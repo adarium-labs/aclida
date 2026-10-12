@@ -137,7 +137,7 @@ package body Aclida_Help_Stack_Probe_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Production_Help_Fits_8MiB_Stack (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.1
+      --@covers none: production-help 8 MiB stack fit is not stated by a test-verified requirement (llr_12_help.1 specifies help structure)
       pragma Unreferenced (T);
       App         : constant Root.Root_Command_Access := New_App;
       Ok          : Boolean := False;
@@ -186,7 +186,7 @@ package body Aclida_Help_Stack_Probe_Tests is
 
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-002)
    procedure Test_Builder_Renderer_Handle_Fits_8MiB_Stack (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.1
+      --@covers none: the builder/renderer handle 8 MiB stack fit is not stated by a test-verified requirement
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := New_App;
       Ok        : Boolean := False;

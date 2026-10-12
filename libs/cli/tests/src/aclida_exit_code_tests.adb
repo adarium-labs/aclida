@@ -188,6 +188,10 @@ package body Aclida_Exit_Code_Tests is
    --  @relation(REQ-EXIT-007)
    procedure Test_Render_Typed_Codes_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  llr_7_exit_codes.12: the narrow-width rendered section is byte-pinned
+   --  and identical on every string backend.
+   procedure Test_Render_Exit_Section_Narrow_Pinned (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    ---------------------------------------------------------------------------
    --  Suite 6: Runtime round-trip  @relation(REQ-EXIT-008)
    ---------------------------------------------------------------------------
@@ -255,8 +259,7 @@ package body Aclida_Exit_Code_Tests is
    end Register_Tests;
 
    procedure Test_New_Command_Has_No_Codes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.2 llr_7_exit_codes.3 llr_7_exit_codes.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.2
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
@@ -264,8 +267,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_New_Command_Has_No_Codes;
 
    procedure Test_Add_Exit_Code_Appends (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.2 llr_7_exit_codes.3 llr_7_exit_codes.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.2
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
@@ -276,8 +278,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Add_Exit_Code_Appends;
 
    procedure Test_Redeclare_Replaces_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.2 llr_7_exit_codes.3 llr_7_exit_codes.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.3
       pragma Unreferenced (T);
       C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
       Entry1 : Cmd.Exit_Code_Entry;
@@ -293,8 +294,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Redeclare_Replaces_Description;
 
    procedure Test_Has_Exit_Code_True_Only_After_Add (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.2 llr_7_exit_codes.3 llr_7_exit_codes.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.2
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
@@ -304,8 +304,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Has_Exit_Code_True_Only_After_Add;
 
    procedure Test_Get_Exit_Code_Entry_By_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.2 llr_7_exit_codes.3 llr_7_exit_codes.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.2
       pragma Unreferenced (T);
       C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
       Entry1 : Cmd.Exit_Code_Entry;
@@ -317,8 +316,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Get_Exit_Code_Entry_By_Index;
 
    procedure Test_Reuse_Default_Constants (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.2 llr_7_exit_codes.3 llr_7_exit_codes.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: reuse of the canonical constants is stated by review-verified llr_7_exit_codes.5
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
@@ -364,8 +362,7 @@ package body Aclida_Exit_Code_Tests is
    end Register_Tests;
 
    procedure Test_Style_Plain_Installs_Five (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.6 llr_7_exit_codes.7 llr_3_hooks.14
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.6
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
@@ -387,8 +384,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Style_Plain_Installs_Five;
 
    procedure Test_Style_Sysexits_Installs_15 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.6 llr_7_exit_codes.7
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.6
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
@@ -399,8 +395,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Style_Sysexits_Installs_15;
 
    procedure Test_Style_None_Clears_Bundle_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.6 llr_7_exit_codes.7
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.7
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
@@ -413,8 +408,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Style_None_Clears_Bundle_Only;
 
    procedure Test_Explicit_After_Bundle_Overrides (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.6 llr_7_exit_codes.7
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.7
       pragma Unreferenced (T);
       C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
       Entry1 : Cmd.Exit_Code_Entry;
@@ -431,8 +425,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Explicit_After_Bundle_Overrides;
 
    procedure Test_Explicit_Survives_Style_Change (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.6 llr_7_exit_codes.7
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.7
       pragma Unreferenced (T);
       C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
       Entry1 : Cmd.Exit_Code_Entry;
@@ -488,8 +481,7 @@ package body Aclida_Exit_Code_Tests is
    end Register_Tests;
 
    procedure Test_Root_Add_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.2 llr_7_exit_codes.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
    begin
@@ -507,8 +499,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Root_Add_Exit_Code;
 
    procedure Test_Root_Get_Sorted_Ascending (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: ascending retrieval through Get_Exit_Codes; the ascending section order is review-verified llr_7_exit_codes.10
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
    begin
@@ -526,8 +517,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Root_Get_Sorted_Ascending;
 
    procedure Test_Root_Subcommand_Add (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.4
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
       Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
@@ -544,8 +534,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Root_Subcommand_Add;
 
    procedure Test_No_Ancestor_Inheritance (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.4
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
       Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
@@ -564,8 +553,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_No_Ancestor_Inheritance;
 
    procedure Test_Root_Set_Exit_Code_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.6
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
    begin
@@ -628,9 +616,7 @@ package body Aclida_Exit_Code_Tests is
    is (Help.Find_Section (Doc, Help.Section_Exit_Codes));
 
    procedure Test_Help_Contains_Exit_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
       --@covers llr_12_help.22
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Exit_Root;
       Path : constant Cmd.Command_Path := Root_Path_Of (R);
@@ -647,9 +633,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Help_Contains_Exit_Section;
 
    procedure Test_Help_Exit_Section_Ordered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
       --@covers llr_12_help.23
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Exit_Root;
       Path : constant Cmd.Command_Path := Root_Path_Of (R);
@@ -669,8 +653,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Help_Exit_Section_Ordered;
 
    procedure Test_Help_Omits_Section_When_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.8 llr_12_help.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"plain_app", Description => +"No declarations");
@@ -690,8 +673,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Help_Omits_Section_When_None;
 
    procedure Test_Help_Subcommand_Shows_Own_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: asserts only that the subcommand's own exit section is present; the non-inheritance of root codes (llr_7_exit_codes.8) is not checked
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
       Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
@@ -734,11 +716,14 @@ package body Aclida_Exit_Code_Tests is
          (Test_Render_Typed_Codes_In_Order'Access,
           AUnit.Format
             ("Renderer lists codes as deterministic 'code  description' lines")));  --  @relation(REQ-EXIT-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Render_Exit_Section_Narrow_Pinned'Access,
+          AUnit.Format ("Renderer pins the narrow exit section on every backend (REQ-EXIT-007)")));
    end Register_Tests;
 
    procedure Test_Render_Exit_Status_Heading (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.11 llr_7_exit_codes.12
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.11
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Exit_Root;
       Path   : constant Cmd.Command_Path := Root_Path_Of (R);
@@ -759,8 +744,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Render_Exit_Status_Heading;
 
    procedure Test_Render_Typed_Codes_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.11 llr_7_exit_codes.12
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_7_exit_codes.11
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Exit_Root;
       Path  : constant Cmd.Command_Path := Root_Path_Of (R);
@@ -785,6 +769,52 @@ package body Aclida_Exit_Code_Tests is
       Assert (Pos_0 < Pos_2 and then Pos_2 < Pos_4, "Rendered entries must appear in ascending code order");
    end Test_Render_Typed_Codes_In_Order;
 
+   --  llr_7_exit_codes.12: build the same root at a narrow width and pin the
+   --  exact rendered bytes.  The test runs on all five anystrings backends
+   --  through run-all-backends.sh, so byte equality here IS the cross-backend
+   --  determinism requirement (same code order, same wrapping).
+   procedure Test_Render_Exit_Section_Narrow_Pinned (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.12
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := Make_Exit_Root;
+      Path : constant Cmd.Command_Path := Root_Path_Of (R);
+      Doc  : Help.Help_Document;
+
+      --  Exact expected bytes of the exit-code section at width 40: the
+      --  section title, then every code in ascending order, each as
+      --  "  <code>  <description>" with a single LF.  The test runs on all
+      --  five anystrings backends through run-all-backends.sh, so byte
+      --  equality here IS llr_7_exit_codes.12 (same order, same wrapping).
+      Expected_Section : constant String :=
+        "Exit status:"
+        & ASCII.LF
+        & "  0  Success"
+        & ASCII.LF
+        & "  1  General failure"
+        & ASCII.LF
+        & "  2  Usage error"
+        & ASCII.LF
+        & "  3  Internal error"
+        & ASCII.LF
+        & "  4  Rejected by a hook"
+        & ASCII.LF;
+   begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 40,
+         Document   => Doc);
+      declare
+         Got : constant String := To_Latin_1 (Renderer.Render (Doc));
+      begin
+         Assert
+           (Contains (Got, Expected_Section),
+            "the rendered exit section SHALL match the pinned bytes on every backend; got: [" & Got & "]");
+      end;
+   end Test_Render_Exit_Section_Narrow_Pinned;
+
    ---------------------------------------------------------------------------
    --  Suite 6 bodies
    ---------------------------------------------------------------------------
@@ -806,8 +836,7 @@ package body Aclida_Exit_Code_Tests is
    end Register_Tests;
 
    procedure Test_Engine_Propagates_Declared_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.11 llr_7_exit_codes.12
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: handler-to-process exit-code propagation is stated by review-verified llr_7_exit_codes.13
       pragma Unreferenced (T);
       --  The application declares 69 ("Registry unavailable"); the handler
       --  requests exactly that code through the runtime API.  The engine
@@ -895,7 +924,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Is_Reserved_Exit_Code;
 
    procedure Test_Reserved_Declaration_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.16 llr_7_exit_codes.3
+      --@covers llr_7_exit_codes.16
       pragma Unreferenced (T);
       C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
       Status : Cmd.Exit_Code_Declaration_Status;
@@ -946,7 +975,7 @@ package body Aclida_Exit_Code_Tests is
    end Test_Sysexits_Declaration_Status;
 
    procedure Test_Style_Getter_Tracks_Installs (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.16
+      --@covers none: Get_Exit_Code_Style getter round-trip; the run-time per-command style lookup of llr_7_exit_codes.16 is not exercised
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");

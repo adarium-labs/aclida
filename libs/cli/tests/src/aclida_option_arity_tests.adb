@@ -242,7 +242,7 @@ package body Aclida_Option_Arity_Tests is
 
    --  @relation(FUNC-PARSE-024)
    procedure Test_Make_Option_Defaults_Start_Of_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers none: AST record-constructor defaults are not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Opt    : constant AST.Parsed_Option := AST.Make_Option (+"files", +"a");
       No_Val : constant AST.Parsed_Option := AST.Make_Option_No_Value (+"files");
@@ -255,7 +255,7 @@ package body Aclida_Option_Arity_Tests is
 
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027)
    procedure Test_Make_Option_And_Flag_Carry_New_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers none: AST node field plumbing is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Cont : constant AST.Parsed_Option :=
         AST.Make_Option (+"files", +"b", Is_Long => True, Is_Continuation => True, Position => 3);
@@ -270,7 +270,7 @@ package body Aclida_Option_Arity_Tests is
 
    --  @relation(FUNC-PARSE-024)
    procedure Test_Nodes_Equal_Compares_New_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers none: AST node equality plumbing is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Start_Node : constant AST.AST_Node := AST.Make_Option_Node (AST.Make_Option (+"f", +"a", Position => 1));
       Same_Node  : constant AST.AST_Node := AST.Make_Option_Node (AST.Make_Option (+"f", +"a", Position => 1));
@@ -292,7 +292,7 @@ package body Aclida_Option_Arity_Tests is
 
    --  @relation(FUNC-PARSE-024)
    procedure Test_Def_Max_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers none: flat-parser Option_Def defaults/equality are not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Unbounded : constant Par.Option_Def := Par.Def_Option ('f', +"files", True, +"", True);
       Bounded   : constant Par.Option_Def := Par.Def_Option ('f', +"files", True, +"", True, Max_Values => 2);
@@ -315,7 +315,7 @@ package body Aclida_Option_Arity_Tests is
    --  are positionals (FUNC-PARSE-024 AC6 at parser level).
    --  @relation(FUNC-PARSE-024)
    procedure Test_Parser_Stops_At_Max_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Defs : Par.Option_Vector (Par.Max_Options);
    begin
@@ -332,7 +332,7 @@ package body Aclida_Option_Arity_Tests is
    --  Unbounded variadic occurrence and occurrence boundaries across repeats.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
    procedure Test_Parser_Marks_Occurrence_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Defs : Par.Option_Vector (Par.Max_Options);
    begin
@@ -354,7 +354,7 @@ package body Aclida_Option_Arity_Tests is
    --  level); attached value: exactly one value, no continuation (AC9).
    --  @relation(FUNC-PARSE-024)
    procedure Test_Parser_Single_And_Attached_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Defs : Par.Option_Vector (Par.Max_Options);
    begin
@@ -373,7 +373,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC1 (declaration part): default arity exactly 1.
    --  @relation(FUNC-PARSE-024)
    procedure Test_Factory_Default_Arity_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.29
       pragma Unreferenced (T);
       Str_Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name");
       Int_Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"count");
@@ -447,7 +447,7 @@ package body Aclida_Option_Arity_Tests is
    --  and Any_Count (AC12, second sentence).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-014)
    procedure Test_AC2_Minimum_Zero_Arity_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.16 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.16 llr_8_parse.30
       pragma Unreferenced (T);
       Opt_Pos : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => +"maybe", Arity_In => Ari.Optional);
@@ -468,7 +468,7 @@ package body Aclida_Option_Arity_Tests is
    --  accepted as option arities, written without a type qualification.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC12_Option_Arity_Constructors_Unqualified (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.30
       pragma Unreferenced (T);
       Pair      : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"pair", Arity_In => Ari.Exactly (2));
@@ -491,7 +491,7 @@ package body Aclida_Option_Arity_Tests is
    --  Single_Value_Arity, the option factories' default, is exactly 1.
    --  @relation(FUNC-PARSE-024)
    procedure Test_Single_Value_Arity_Is_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.29
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name");
    begin
@@ -508,7 +508,7 @@ package body Aclida_Option_Arity_Tests is
    --  precondition (Strings and Integers generics).
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC12_Required_With_Default_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.36
       pragma Unreferenced (T);
    begin
       Assert (Required_Default_String_Raises, "Required + Default (string) must fail the precondition");
@@ -521,7 +521,7 @@ package body Aclida_Option_Arity_Tests is
    --  the arity never does.
    --  @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
    procedure Test_Is_Required_Follows_Declaration (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.36
       pragma Unreferenced (T);
       Plain    : constant Args.Argument_Access := New_Opt ("plain");
       Wide     : constant Args.Argument_Access := New_Opt ("wide", Arity_In => Ari.At_Least (3));
@@ -552,7 +552,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC1: --name v binds exactly one value.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC1_Default_Option_Binds_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.29
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name");
@@ -566,7 +566,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC3 (run part): an absent non-required option does not stop the run.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC3_Absent_Option_Not_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := New_Opt ("name");
@@ -580,7 +580,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC4: exactly 2 per occurrence.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC4_Exactly_Two_Per_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.29 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       declare
@@ -608,7 +608,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC5: 1 or more, greedy up to the next option.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC5_Variadic_Stops_At_Next_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Files : constant Args.Argument_Access := New_Opt ("files", Arity_In => Ari.One_Plus);
@@ -625,7 +625,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC6: at most 2 per occurrence, 'c' goes to positional binding.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC6_Bounded_Variadic_Leaves_Rest_To_Positionals (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Files : constant Args.Argument_Access := New_Opt ("files", Arity_In => Ari.In_Range (1, 2));
@@ -642,7 +642,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC7: arity exactly 1 never consumes a second bare token.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC7_Single_Value_Not_Greedy (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
    begin
       declare
@@ -674,7 +674,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC8: positional arity still counts total values.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC8_Positional_Arity_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.16
       pragma Unreferenced (T);
    begin
       declare
@@ -702,7 +702,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC9: the attached form carries exactly one value.
    --  @relation(FUNC-PARSE-024)
    procedure Test_AC9_Attached_Form_Carries_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
    begin
       declare
@@ -735,7 +735,7 @@ package body Aclida_Option_Arity_Tests is
    --  (Repeatable).
    --  @relation(FUNC-PARSE-024)
    procedure Test_Every_Occurrence_Is_Validated (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.32
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -762,7 +762,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC20/AC21); a replaced occurrence is still converted (AC22).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
    procedure Test_Last_Wins_Validates_Surviving_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
+      --@covers llr_8_parse.32 llr_8_parse.34
       pragma Unreferenced (T);
    begin
       --  AC20: the replaced occurrence is short, the surviving one is right
@@ -875,7 +875,7 @@ package body Aclida_Option_Arity_Tests is
    --  occurrence for a Single option.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H)
    procedure Test_AC10_Source_List_Is_One_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.8 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.8 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_PAIR", "a");
@@ -930,7 +930,7 @@ package body Aclida_Option_Arity_Tests is
    --  Repeatable option.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H)
    procedure Test_AC11_Repeatable_Source_Values_Each_One_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.8 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.8 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_TAG", "a:b:c");
@@ -988,7 +988,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC1: command-line value.
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC1_Command_Line_Satisfies (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.37
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Output : constant Args.Argument_Access := New_Output;
@@ -1002,7 +1002,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC2: environment value.
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC2_Environment_Satisfies (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.37
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Output : constant Args.Argument_Access := New_Output;
@@ -1018,7 +1018,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC3: provider value.
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC3_Provider_Satisfies (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.37
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Output : constant Args.Argument_Access := New_Output;
@@ -1037,7 +1037,7 @@ package body Aclida_Option_Arity_Tests is
    --  required with Set_Required, see New_Output).
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC4_Default_Does_Not_Satisfy (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.37
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -1050,7 +1050,7 @@ package body Aclida_Option_Arity_Tests is
    --  the fragment and exit code are).
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC5_Short_Only_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access :=
@@ -1063,7 +1063,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC6: same as AC4 without a declared default.
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC6_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -1075,7 +1075,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC7: --help wins.
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC7_Help_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers none: --help short-circuiting required-option validation is not stated by a test-verified LLR
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;
@@ -1090,7 +1090,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC10: the fragment goes through the translation callback.
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC10_Fragment_Routed_Through_Callback (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -1102,7 +1102,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC11: required options of every command on the resolved path only.
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC11_Resolved_Path_Scope (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.37
       pragma Unreferenced (T);
 
       procedure Build (App : out Root.Root_Command_Access; With_Sibling : Boolean) is
@@ -1163,7 +1163,7 @@ package body Aclida_Option_Arity_Tests is
    --  handed to positional binding.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015)
    procedure Test_AC13_Delimited_Word_Split_Not_Greedy (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_8_parse.18 llr_8_parse.31
       pragma Unreferenced (T);
 
       procedure Check (Line : String) is
@@ -1192,7 +1192,7 @@ package body Aclida_Option_Arity_Tests is
    --  values in the one occurrence, arity violation.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015)
    procedure Test_AC14_Env_Delimited_Elements (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.8 llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.8 llr_8_parse.18
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_TAGS", "a,b:c");
@@ -1283,7 +1283,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC3: --count "" on an integer option: conversion error.
    --  @relation(FUNC-PARSE-030)
    procedure Test_030_AC3_Empty_Integer_Is_Conversion_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.49
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -1298,7 +1298,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC4: --pair "" b on an option of arity exactly 2: two values.
    --  @relation(FUNC-PARSE-030) @relation(FUNC-PARSE-024)
    procedure Test_030_AC4_Empty_Counts_Toward_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.48 llr_8_parse.49
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pair : constant Args.Argument_Access := New_Opt ("pair", Arity_In => Ari.Exactly (2));
@@ -1315,7 +1315,7 @@ package body Aclida_Option_Arity_Tests is
    --  "unexpected argument ''" (Strict).
    --  @relation(FUNC-PARSE-030) @relation(FUNC-PARSE-023)
    procedure Test_030_AC5_Empty_Positional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28 llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.26 llr_8_parse.48 llr_8_parse.49
       pragma Unreferenced (T);
    begin
       declare
@@ -1361,7 +1361,7 @@ package body Aclida_Option_Arity_Tests is
    --  unchanged: treated as unset unless Allow_Empty_Env.
    --  @relation(FUNC-PARSE-030) @relation(FUNC-SHELL-002-F)
    procedure Test_030_AC7_Empty_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6 llr_8_parse.48 llr_8_parse.49
+      --@covers llr_20_shell.6
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_NAME", "");

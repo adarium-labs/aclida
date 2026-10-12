@@ -1,0 +1,196 @@
+{
+  "verdict": "DO NOT SHIP",
+  "sampled": {
+    "count": 34,
+    "changed": 18,
+    "kept": 16,
+    "i18n_kept": 10,
+    "by_file": {
+      "aclida_declaration_checks_tests.adb": [
+        "Test_AC1_Conflicting_Declaration_Rejected", "Test_AC3_Capacity"
+      ],
+      "aclida_run_reset_tests.adb": [
+        "Test_Required_Option_Missing_In_Second_Run", "Test_Declared_Default_Kept"
+      ],
+      "aclida_scoped_env_tests.adb": [
+        "Test_Inheritable_Bound_On_Owner_And_Descendant", "Test_Conflicting_Declarations"
+      ],
+      "aclida_scoped_constraints_tests.adb": [
+        "Test_Inheritable_Rule_In_Scope_Only", "Test_Dump_Owner_Node_And_Recursive"
+      ],
+      "aclida_env_tests.adb": [
+        "Test_Integer_Env_Factory_Returns_Handle", "Test_Integer_Env_Var_Class_Membership", "Test_Required_Single_Arity_Registration", "Test_Add_Environment_Variable_Accepted", "Test_Alias_Conversion_Pipeline_Resolves_Typed_Value"
+      ],
+      "aclida_captured_run_tests.adb": [
+        "Test_Required_Missing_Exact_Text", "Test_Unknown_Option_Goes_To_Stderr", "Test_Install_Bash_Into_Scratch_Home", "Test_Failing_Finalizer_Keeps_Original_Exception"
+      ],
+      "aclida_concrete_conditions_effects_tests.adb": [
+        "Test_Present_Condition_True", "Test_Condition_To_String", "Test_And_Condition_Both_True", "Test_Must_Have_Failure", "Test_Effect_To_String", "Test_Format_Argument_List_Multi", "Test_Rule_Auto_Message_Generation"
+      ],
+      "aclida_i18n_tests.adb": [
+        "Test_Translate_Identity_When_No_Callback_Installed", "Test_Translate_Invokes_Installed_Callback_Simple_Msgid", "Test_Plural_Tuple_Transmitted_Exactly_As_Sent", "Test_Normalize_Locale_Primary_Subtag_Table", "Test_Root_Set_Locale_Override_Roundtrip", "Test_Root_Set_Get_Translation_Function_Roundtrip", "Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet", "Test_Arity_Validation_Messages_Identity_Exact", "Test_Parser_Missing_Value_Callback_Params", "Test_Translate_Contextual_Matches_Msgctxt_And_Msgid"
+      ]
+    }
+  },
+  "wrong": 7,
+  "rate": 0.2059,
+  "a41_rechecks": [
+    {
+      "file": "aclida_declaration_checks_tests.adb",
+      "line": 180,
+      "routine": "Test_AC1_Conflicting_Declaration_Rejected",
+      "fixed": true,
+      "note": "The former family banner was narrowed to llr_8_parse.42, and the body exercises same-command spelling conflicts plus cross-command acceptance."
+    },
+    {
+      "file": "aclida_run_reset_tests.adb",
+      "line": 248,
+      "routine": "Test_Builtins_Installed_Once",
+      "fixed": true,
+      "note": "The former llr_1_cmd.11 tag is now an honest none: reset/idempotence is not the root-entry-point requirement."
+    },
+    {
+      "file": "aclida_scoped_env_tests.adb",
+      "line": 132,
+      "routine": "Test_Inheritable_Bound_On_Owner_And_Descendant",
+      "fixed": true,
+      "note": "The unsupported llr_17_env.32 conflict tag was removed; the remaining .28/.29 tags match declaration on a subcommand and inheritable owner/descendant scope."
+    },
+    {
+      "file": "aclida_scoped_constraints_tests.adb",
+      "line": 149,
+      "routine": "Test_Inheritable_Rule_In_Scope_Only",
+      "fixed": true,
+      "note": "The blanket .22-.26 tag was narrowed to scoped declaration/evaluation (.22/.23); the body runs root, sibling, owner and descendant cases."
+    },
+    {
+      "file": "aclida_concrete_conditions_effects_tests.adb",
+      "line": 805,
+      "routine": "Test_Format_Argument_List_Multi",
+      "fixed": true,
+      "note": "The condition tag llr_9_val.14 was corrected to the Must_Have-effect requirement llr_9_val.15."
+    },
+    {
+      "file": "aclida_i18n_tests.adb",
+      "line": 1015,
+      "routine": "Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet",
+      "fixed": false,
+      "note": "It still cites llr_16_i18n.3. Its assertion is an unstated installation-timing detail (Set_Translation_Function alone does not activate the process seam), not the requirement's root-installed callback / framework-rendered-message contract. This is also the report's own listed suspicious routine."
+    }
+  ],
+  "uncovered_checks": [
+    {
+      "statement": "llr_17_env.5",
+      "lost_by": "Test_Declared_Default_Kept; Test_Out_Of_Scope_Not_Read_Nor_Defaulted",
+      "truly_unverified": true,
+      "note": "No test found exercises Empty versus Unset for a standalone entity, nor Set_Allow_Empty_Env passing an empty raw value to conversion. The cited losing routines cover Unset/default and out-of-scope behaviour only."
+    },
+    {
+      "statement": "llr_17_env.6",
+      "lost_by": "Test_Declared_Default_Kept; Test_Out_Of_Scope_Not_Read_Nor_Defaulted",
+      "truly_unverified": true,
+      "note": "No test found checks an unset or empty standalone Boolean entity for Unset/Default rather than Environment=False. The losing routines use a string environment entity."
+    },
+    {
+      "statement": "llr_17_env.9",
+      "lost_by": "the six arity-registration tests in aclida_env_tests.adb",
+      "truly_unverified": true,
+      "note": "No test found declares and evaluates a Typed_Rule/Add_Constraint mandatory-if rule over standalone environment entities. The losing routines only inspect factory arities/preconditions."
+    },
+    {
+      "statement": "llr_17_env.14",
+      "lost_by": "Test_Out_Of_Scope_Not_Validated",
+      "truly_unverified": true,
+      "note": "No test found drives a non-sensitive standalone entity through a binding conversion/validation failure and asserts its name, raw value, and reason. The losing routine deliberately proves it is not evaluated out of scope."
+    },
+    {
+      "statement": "llr_17_env.15",
+      "lost_by": "Test_Out_Of_Scope_Not_Validated",
+      "truly_unverified": false,
+      "note": "The losing routine does not verify it, but aclida_parse_diagnostics_tests.adb:564 Test_Env_Value_Error does: APP_WORKERS=bogus on an option-bound environment value is asserted as a span-less diagnostic with the environment-variable note. It is currently mis-tagged with unrelated parse-family statements, so the statement is missing from traceability but is not untested."
+    },
+    {
+      "statement": "llr_17_env.21",
+      "lost_by": "Test_Help_Lists_Entities_In_Scope",
+      "truly_unverified": true,
+      "note": "No test found asserts the Definition_Entry columns, required/optional placeholder, and default/arity/allowed annotations. The losing routine checks section enablement and names in scope only."
+    },
+    {
+      "statement": "llr_17_env.22",
+      "lost_by": "Test_Help_Lists_Entities_In_Scope",
+      "truly_unverified": true,
+      "note": "No test found checks standalone-only default listing, option-bound inline annotation, or the opt-in reserved category. The losing routine does not construct these alternatives."
+    },
+    {
+      "statement": "llr_17_env.23",
+      "lost_by": "Test_Out_Of_Scope_Not_Validated",
+      "truly_unverified": true,
+      "note": "Option-bound sensitive-redaction tests exist, but no test found establishes this standalone-entity binding-error rule. The losing routine does not create a sensitive entity or error."
+    },
+    {
+      "statement": "llr_17_env.24",
+      "lost_by": "Test_Help_Lists_Entities_In_Scope",
+      "truly_unverified": true,
+      "note": "Tests only inspect hidden/sensitive factory storage or IR facets, not help output masking/omission for standalone entities. The losing routine does not test either sensitive or hidden help entries."
+    }
+  ],
+  "findings": [
+    {
+      "file": "libs/cli/tests/src/aclida_env_tests.adb",
+      "line": 95,
+      "routine": "Test_Integer_Env_Factory_Returns_Handle",
+      "tag": "llr_17_env.1",
+      "class": "OVER-BROAD",
+      "evidence": "The only assertion is Handle /= null after an integer factory call. llr_17_env.1 also requires a dedicated hierarchy entity, no CLI token, binding-phase resolution, captured-handle access, help, and restricted value sources. The report itself calls this family weak, but retained it as PRECISE."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_env_tests.adb",
+      "line": 178,
+      "routine": "Test_Integer_Env_Var_Class_Membership",
+      "tag": "llr_17_env.2",
+      "class": "OVER-BROAD",
+      "evidence": "Class membership establishes only one portion of the dedicated-type clause. It does not assert absence of CLI names/token matching, Set_Env_Name/Env_Is_Explicit, or the distinct registration path required by .2."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_env_tests.adb",
+      "line": 220,
+      "routine": "Test_Required_Single_Arity_Registration",
+      "tag": "llr_17_env.7",
+      "class": "OVER-BROAD",
+      "evidence": "It checks a factory accepts Required_Single_Arity and stores minimum=1. It neither runs Validate to enforce presence nor checks that a declared default is forbidden, both explicit .7 obligations."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb",
+      "line": 182,
+      "routine": "Test_Present_Condition_True",
+      "tag": "llr_5_validation_callback_arg_ref.3",
+      "class": "OVER-BROAD",
+      "evidence": "The callback helper classifies the received handle only by Get_Name and the test asserts a true result. It does not establish that the condition stored the captured handle at construction or that runtime identity resolution by name is absent, as .3 requires."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_i18n_tests.adb",
+      "line": 500,
+      "routine": "Test_Translate_Invokes_Installed_Callback_Simple_Msgid",
+      "tag": "llr_16_i18n.3 llr_16_i18n.4",
+      "class": "OVER-BROAD",
+      "evidence": "This directly activates I18n and translates one simple message. It does not install through Root_Command or prove every framework-rendered help/error call site routes through it (.3); it also has no parameters or plural tuple, so it does not establish the parameter contract of .4."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_i18n_tests.adb",
+      "line": 981,
+      "routine": "Test_Root_Set_Get_Translation_Function_Roundtrip",
+      "tag": "llr_16_i18n.3",
+      "class": "OVER-BROAD",
+      "evidence": "The body proves only storage and clearing of a callback pointer. It neither activates rendering nor asserts callback invocation or verbatim framework output, which are the stated .3 behaviour."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_i18n_tests.adb",
+      "line": 1015,
+      "routine": "Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet",
+      "tag": "llr_16_i18n.3",
+      "class": "OVER-BROAD",
+      "evidence": "It asserts a timing rule absent from .3: setting the root callback alone leaves the process seam inactive until a pipeline entry. It therefore does not assert the cited requirement; this is the unfixed earlier A41 finding."
+    }
+  ],
+  "summary": "34 routines were sampled across all eight group-G files (at least two each), including 18 changed tags and 10 kept i18n tags. Seven sampled tags are non-PRECISE (20.59%), above the 5% gate. The earlier i18n A41 finding remains unfixed. The report's claimed nine genuinely newly-uncovered statements is additionally inaccurate: llr_17_env.15 is substantively verified by aclida_parse_diagnostics_tests.adb:564, although that routine lacks the correct tag."
+}

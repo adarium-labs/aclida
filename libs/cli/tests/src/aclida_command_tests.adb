@@ -96,8 +96,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Make_Command (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: command construction; llr_1_cmd.1 is review-verified
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("A test command"));
    begin
@@ -109,8 +108,7 @@ package body Aclida_Command_Tests is
    end Test_Make_Command;
 
    procedure Test_Make_Root_Command (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry root marker; llr_1_cmd.11 is the Root_Command type (built-ins, Run, metadata)
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My App"));
    begin
@@ -119,8 +117,7 @@ package body Aclida_Command_Tests is
    end Test_Make_Root_Command;
 
    procedure Test_Command_Accessors (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: accessors are not cited by a test-verified LLR
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("example"), To_String_Type ("Example description"));
    begin
@@ -135,8 +132,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Command_Aliases (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.2 (command aliases) is review-verified
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (To_String_Type ("remove"), To_String_Type ("Remove items"));
    begin
@@ -149,8 +145,7 @@ package body Aclida_Command_Tests is
    end Test_Command_Aliases;
 
    procedure Test_Matches_Name_With_Aliases (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.2 is review-verified
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (To_String_Type ("remove"), To_String_Type ("Remove items"));
    begin
@@ -164,8 +159,7 @@ package body Aclida_Command_Tests is
    end Test_Matches_Name_With_Aliases;
 
    procedure Test_Case_Insensitive_Matching (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.2 is review-verified
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (To_String_Type ("Remove"), To_String_Type ("Remove items"));
    begin
@@ -183,8 +177,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Create_Registry (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R : constant Cmd.Command_Registry := Cmd.Create_Registry;
    begin
@@ -194,8 +187,7 @@ package body Aclida_Command_Tests is
    end Test_Create_Registry;
 
    procedure Test_Add_Command (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R  : Cmd.Command_Registry := Cmd.Create_Registry;
       C  : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test app"));
@@ -209,8 +201,7 @@ package body Aclida_Command_Tests is
    end Test_Add_Command;
 
    procedure Test_Get_Command (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry access is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R         : Cmd.Command_Registry := Cmd.Create_Registry;
       C         : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My App"));
@@ -225,8 +216,7 @@ package body Aclida_Command_Tests is
    end Test_Get_Command;
 
    procedure Test_Root_Command_Detection (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry root marker; llr_1_cmd.11 is the Root_Command type (built-ins, Run, metadata)
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root            : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
@@ -246,8 +236,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Add_Subcommand (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.1 (command hierarchy) is review-verified
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root            : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
@@ -265,8 +254,7 @@ package body Aclida_Command_Tests is
    end Test_Add_Subcommand;
 
    procedure Test_Nested_Subcommands_2_Levels (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.25 (nested sub-commands) is review-verified
       pragma Unreferenced (T);
       R                     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root                  : constant Cmd.Command :=
@@ -286,8 +274,7 @@ package body Aclida_Command_Tests is
    end Test_Nested_Subcommands_2_Levels;
 
    procedure Test_Nested_Subcommands_3_Levels (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R                            : Cmd.Command_Registry := Cmd.Create_Registry;
       Root                         : constant Cmd.Command :=
@@ -314,8 +301,7 @@ package body Aclida_Command_Tests is
    end Test_Nested_Subcommands_3_Levels;
 
    procedure Test_Parent_Child_Relationships (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry structure is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
@@ -341,8 +327,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Find_Subcommand (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry navigation is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
@@ -359,8 +344,7 @@ package body Aclida_Command_Tests is
    end Test_Find_Subcommand;
 
    procedure Test_Find_Subcommand_By_Alias (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.2 (command aliases) is review-verified
       pragma Unreferenced (T);
       R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
@@ -378,8 +362,7 @@ package body Aclida_Command_Tests is
    end Test_Find_Subcommand_By_Alias;
 
    procedure Test_Find_Unknown_Subcommand (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry navigation is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
@@ -390,8 +373,7 @@ package body Aclida_Command_Tests is
    end Test_Find_Unknown_Subcommand;
 
    procedure Test_Get_Parent_Command (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry navigation is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R       : constant Cmd.Command_Registry := Create_Test_Registry;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
@@ -419,8 +401,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Resolve_Root_Only (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.25 (command resolution) is review-verified
       pragma Unreferenced (T);
       R      : constant Cmd.Command_Registry := Create_Test_Registry;
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
@@ -435,8 +416,7 @@ package body Aclida_Command_Tests is
    end Test_Resolve_Root_Only;
 
    procedure Test_Resolve_One_Subcommand (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R      : constant Cmd.Command_Registry := Create_Test_Registry;
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
@@ -459,8 +439,7 @@ package body Aclida_Command_Tests is
    end Test_Resolve_One_Subcommand;
 
    procedure Test_Resolve_Nested_Subcommands (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R      : constant Cmd.Command_Registry := Create_Test_Registry;
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
@@ -484,8 +463,7 @@ package body Aclida_Command_Tests is
    end Test_Resolve_Nested_Subcommands;
 
    procedure Test_Resolve_Unknown_Subcommand (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R      : constant Cmd.Command_Registry := Create_Test_Registry;
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
@@ -503,8 +481,7 @@ package body Aclida_Command_Tests is
    end Test_Resolve_Unknown_Subcommand;
 
    procedure Test_Resolve_With_Remaining_Args (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R      : constant Cmd.Command_Registry := Create_Test_Registry;
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
@@ -523,8 +500,7 @@ package body Aclida_Command_Tests is
    end Test_Resolve_With_Remaining_Args;
 
    procedure Test_Resolve_Explicit_Root (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R      : constant Cmd.Command_Registry := Create_Test_Registry;
       Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
@@ -545,8 +521,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Resolve_From_Parse_Tree (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R      : constant Cmd.Command_Registry := Create_Test_Registry;
       Tree   : constant AST.Parse_Tree := Parse_String ("serve start");
@@ -559,8 +534,7 @@ package body Aclida_Command_Tests is
    end Test_Resolve_From_Parse_Tree;
 
    procedure Test_Resolve_Mixed_Commands_Args (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R      : constant Cmd.Command_Registry := Create_Test_Registry;
       Tree   : constant AST.Parse_Tree := Parse_String ("config show output.txt");
@@ -578,8 +552,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Resolve_No_Root_Error (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: registry precondition check is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R    : Cmd.Command_Registry := Cmd.Create_Registry;
       --  Add a non-root command
@@ -601,8 +574,7 @@ package body Aclida_Command_Tests is
    end Test_Resolve_No_Root_Error;
 
    procedure Test_Circular_Dependency_Detection (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: cycle detection is not cited by a test-verified LLR
       pragma Unreferenced (T);
       R                 : Cmd.Command_Registry := Cmd.Create_Registry;
       Root              : constant Cmd.Command :=
@@ -629,8 +601,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Default_Mode_Is_Normal (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.6/.7 (command modes) are review-verified
       pragma Unreferenced (T);
       C    : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Test"));
       Root : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
@@ -642,8 +613,7 @@ package body Aclida_Command_Tests is
    end Test_Default_Mode_Is_Normal;
 
    procedure Test_Make_Direct_Command (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.6 (direct mode) is review-verified
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate"));
    begin
@@ -654,8 +624,7 @@ package body Aclida_Command_Tests is
    end Test_Make_Direct_Command;
 
    procedure Test_Make_Hybrid_Command (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.7 (hybrid mode) is review-verified
       pragma Unreferenced (T);
       C : constant Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
    begin
@@ -666,8 +635,7 @@ package body Aclida_Command_Tests is
    end Test_Make_Hybrid_Command;
 
    procedure Test_Set_Mode (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.6/.7 are review-verified
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Test"));
    begin
@@ -688,8 +656,7 @@ package body Aclida_Command_Tests is
    end Test_Set_Mode;
 
    procedure Test_Set_Direct_Mode (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.6 is review-verified
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Test"));
    begin
@@ -699,8 +666,7 @@ package body Aclida_Command_Tests is
    end Test_Set_Direct_Mode;
 
    procedure Test_Set_Hybrid_Mode (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.7 is review-verified
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (To_String_Type ("test"), To_String_Type ("Test"));
    begin
@@ -714,8 +680,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Direct_Mode_Skips_Resolution (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.6 (direct mode) is review-verified
       pragma Unreferenced (T);
       R       : Cmd.Command_Registry := Cmd.Create_Registry;
       Root    : constant Cmd.Command :=
@@ -745,8 +710,7 @@ package body Aclida_Command_Tests is
    end Test_Direct_Mode_Skips_Resolution;
 
    procedure Test_Direct_Mode_Ignores_Subcommands (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.6 is review-verified
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
@@ -775,8 +739,7 @@ package body Aclida_Command_Tests is
    end Test_Direct_Mode_Ignores_Subcommands;
 
    procedure Test_Direct_Mode_In_Nested_Command (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.6 is review-verified
       pragma Unreferenced (T);
       R                         : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub1_Id, Sub2_Id : Cmd.Command_Id;
@@ -812,8 +775,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Hybrid_Mode_Matches_Subcommand (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_1_cmd.7 is review-verified
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
@@ -848,8 +810,7 @@ package body Aclida_Command_Tests is
    end Test_Hybrid_Mode_Matches_Subcommand;
 
    procedure Test_Hybrid_Mode_Positional_Fallback (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_1_cmd.7 (hybrid mode) is review-verified
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
@@ -877,8 +838,7 @@ package body Aclida_Command_Tests is
    end Test_Hybrid_Mode_Positional_Fallback;
 
    procedure Test_Hybrid_Mode_Mixed_Resolution (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_1_cmd.7 is review-verified
       pragma Unreferenced (T);
       R                         : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub1_Id, Sub2_Id : Cmd.Command_Id;
@@ -913,8 +873,7 @@ package body Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Subcommand_Priority (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;
@@ -948,8 +907,7 @@ package body Aclida_Command_Tests is
    end Test_Subcommand_Priority;
 
    procedure Test_Ambiguous_Name_As_Subcommand (T : in out Command_Test) is
-      --@covers llr_8_parse.7 llr_8_parse.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
       R               : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id, Sub_Id : Cmd.Command_Id;

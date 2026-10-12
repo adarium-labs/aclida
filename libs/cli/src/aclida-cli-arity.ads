@@ -326,12 +326,17 @@ is
    ---------------------------------------------------------------------------
 
    --  Splits a string by the specified delimiter.
+   --  An empty Input yields exactly ONE empty value (FUNC-PARSE-030 /
+   --  llr_8_parse.49); a No_Delimiter spec keeps the whole input as one
+   --  value, empty included.
    --  @param Input The string to split
    --  @param Spec The delimiter specification
-   --  @return Value_List containing the split values
+   --  @return Value_List containing the split values (never empty)
    function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List;
 
    --  Splits by a single character delimiter (convenience function).
+   --  An empty Input yields exactly one empty value (FUNC-PARSE-030 /
+   --  llr_8_parse.49).
    function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List;
 
    ---------------------------------------------------------------------------

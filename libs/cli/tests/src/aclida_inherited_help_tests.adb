@@ -122,8 +122,7 @@ package body Aclida_Inherited_Help_Tests is
      & LF;
 
    procedure Test_Leaf_Lists_Ancestor_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.20
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Inherited Options help section is stated by review-verified llr_12_help.17
       pragma Unreferenced (T);
       R : constant Captured_Run := Run_Captured (New_Tree, "project build --help");
    begin
@@ -137,8 +136,7 @@ package body Aclida_Inherited_Help_Tests is
    end Test_Leaf_Lists_Ancestor_Options;
 
    procedure Test_Middle_Lists_Root_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.20
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Inherited Options help section is stated by review-verified llr_12_help.17
       pragma Unreferenced (T);
       R        : constant Captured_Run := Run_Captured (New_Tree, "project --help");
       Expected : constant String :=
@@ -161,8 +159,7 @@ package body Aclida_Inherited_Help_Tests is
    end Test_Middle_Lists_Root_Options;
 
    procedure Test_Root_Has_No_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.20
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Inherited Options help section is stated by review-verified llr_12_help.17
       pragma Unreferenced (T);
       R : constant Captured_Run := Run_Captured (New_Tree, "--help");
    begin
@@ -170,8 +167,7 @@ package body Aclida_Inherited_Help_Tests is
    end Test_Root_Has_No_Section;
 
    procedure Test_Section_Can_Be_Disabled (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.20
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Inherited Options help section is stated by review-verified llr_12_help.17
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Tree;
    begin
@@ -193,7 +189,6 @@ package body Aclida_Inherited_Help_Tests is
    --  `--version` flag and the built-in `completion --install` flag.
    procedure Test_Dump_Marks_Non_Inheritable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.20
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R     : constant Captured_Run := Run_Captured (New_Tree, "__dump-registry");
       Text  : constant String := R.Stdout;

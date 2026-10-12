@@ -329,7 +329,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Empty_Tree_Has_No_Delimiter_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Tree : constant AST.Parse_Tree := AST.Empty_Tree;
    begin
@@ -340,7 +340,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Mark_Delimiter_Records_First_Position_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Tree : AST.Parse_Tree := AST.Empty_Tree;
    begin
@@ -361,7 +361,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Delimiter_Index_After_Leading_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Tree : constant AST.Parse_Tree := Parse_Argv ("a -- b c");
    begin
@@ -373,7 +373,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Delimiter_Index_At_Start (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Tree : constant AST.Parse_Tree := Parse_Argv ("-- x");
    begin
@@ -385,7 +385,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_No_Delimiter_Limit_Is_Argument_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Tree : constant AST.Parse_Tree := Parse_Argv ("a b");
    begin
@@ -396,7 +396,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Second_Delimiter_Is_Operand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Tree : constant AST.Parse_Tree := Parse_Argv ("a -- b -- c");
    begin
@@ -414,7 +414,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Resolve_Stops_At_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Cmd.Resolution_Result :=
         Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve -- start"));
@@ -430,7 +430,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Resolve_Delimiter_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Cmd.Resolution_Result := Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("-- serve"));
    begin
@@ -443,7 +443,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Resolve_Nested_Before_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Cmd.Resolution_Result :=
         Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve start -- stop"));
@@ -455,7 +455,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Resolve_Without_Delimiter_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers none: control case for llr_8_parse.8; this routine has no delimiter and asserts normal resolution
       pragma Unreferenced (T);
       Result : constant Cmd.Resolution_Result := Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve start"));
    begin
@@ -469,7 +469,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Early_Exit_Ignores_Help_After_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Long_Form  : constant Args.String_Type_Array := [1 => +"--", 2 => +"--help"];
       Short_Form : constant Args.String_Type_Array := [1 => +"--", 2 => +"-h"];
@@ -480,7 +480,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Early_Exit_Ignores_Version_After_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Long_Form  : constant Args.String_Type_Array := [1 => +"--", 2 => +"--version"];
       Short_Form : constant Args.String_Type_Array := [1 => +"x", 2 => +"--", 3 => +"-V"];
@@ -491,7 +491,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  @relation(FUNC-PARSE-006)
    procedure Test_Early_Exit_Before_Delimiter_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Help_First    : constant Args.String_Type_Array := [1 => +"--help", 2 => +"--", 3 => +"x"];
       Version_First : constant Args.String_Type_Array := [1 => +"--version", 2 => +"--", 3 => +"x"];
@@ -508,7 +508,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC1 (and 023-AC10 twin): app -- help binds "help".
    --  @relation(FUNC-PARSE-006)
    procedure Test_Delimiter_Help_Word_Binds_As_Operand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pos  : constant Args.Argument_Access := New_Pos ("word");
@@ -526,7 +526,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC1 variant: the built-in "completion" sub-command is never resolved after "--".
    --  @relation(FUNC-PARSE-006)
    procedure Test_Delimiter_Completion_Word_Binds_As_Operand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pos  : constant Args.Argument_Access := New_Pos ("word");
@@ -544,7 +544,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC2 / 023-AC1: app -- foo on a root with sub-commands and no positional.
    --  @relation(FUNC-PARSE-006) @relation(FUNC-PARSE-023)
    procedure Test_Delimiter_Operand_Without_Positional_Is_Unexpected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28 llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.26 llr_8_parse.8
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -560,7 +560,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  @relation(FUNC-PARSE-006)
    procedure Test_Subcommand_Name_After_Delimiter_Binds_To_Sub_Positional (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -583,7 +583,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC4: hybrid app -- sub binds to the root positional.
    --  @relation(FUNC-PARSE-006)
    procedure Test_Hybrid_Delimiter_Sub_Binds_To_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -605,7 +605,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC5: direct app -- version binds "version".
    --  @relation(FUNC-PARSE-006)
    procedure Test_Direct_Delimiter_Version_Binds (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pos  : constant Args.Argument_Access := New_Pos ("word");
@@ -624,7 +624,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC6: app -- --help binds "--help".
    --  @relation(FUNC-PARSE-006)
    procedure Test_Delimiter_Help_Flag_Binds_As_Operand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pos  : constant Args.Argument_Access := New_Pos ("word");
@@ -642,7 +642,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC6 (version flag): app -- -V binds "-V".
    --  @relation(FUNC-PARSE-006)
    procedure Test_Delimiter_Version_Flag_Binds_As_Operand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pos  : constant Args.Argument_Access := New_Pos ("word");
@@ -660,7 +660,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC7: app -- a -- b binds a, --, b to a variadic positional.
    --  @relation(FUNC-PARSE-006)
    procedure Test_Second_Delimiter_Bound_As_Variadic_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pos  : constant Args.Argument_Access := New_Variadic ("items");
@@ -681,7 +681,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC8: without "--", app help still prints help.
    --  @relation(FUNC-PARSE-006)
    procedure Test_Help_Without_Delimiter_Still_Prints_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers none: built-in help subcommand early exit without a delimiter; not llr_8_parse.8, which requires a delimiter
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;
@@ -695,7 +695,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC8: without "--", app sub x still resolves sub.
    --  @relation(FUNC-PARSE-006)
    procedure Test_Sub_Without_Delimiter_Still_Resolves (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers none: sub-command resolution without a delimiter; llr_8_parse.8 governs only the delimiter case
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -711,6 +711,83 @@ package body Aclida_Delimiter_Dispatch_Tests is
          "app sub x must bind 'x' to sub's positional");
    end Test_Sub_Without_Delimiter_Still_Resolves;
 
+   --  R2-T (A37): a root declaring BOTH a sub-command "x" and a positional
+   --  argument: the word "x" selects the sub-command, it is never bound to
+   --  the positional; a non-matching word follows llr_8_parse.27 (command
+   --  mode: unknown command; hybrid mode: bound to the positional).
+   procedure Test_Subcommand_Has_Priority_Over_Positional (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.7
+      pragma Unreferenced (T);
+      Code : Root.Exit_Code;
+   begin
+      --  Command mode (the default): "x" selects the sub-command.
+      declare
+         App    : constant Root.Root_Command_Access := New_App;
+         Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "x", Sub_Handler'Access);
+         Pos    : constant Args.Argument_Access := New_Pos ("word");
+         pragma Unreferenced (Sub_Id);
+      begin
+         Root.Add_Argument (App, Pos);
+         Code := Root.Run (App, Argv ("x"));
+         Assert (Code = Root.Exit_Success, "cmd-mode app x must succeed");
+         Assert (Sub_Ran, "cmd-mode app x must select the sub-command x");
+         Assert (not Root_Ran, "cmd-mode app x must not run the root handler");
+         Assert (not String_Args.Has_Value (Pos), "cmd-mode app x must not bind 'x' to the root positional");
+      end;
+
+      --  Command mode, non-matching word: unknown command, nothing bound.
+      Reset_Spies;
+      declare
+         App    : constant Root.Root_Command_Access := New_App;
+         Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "x", Sub_Handler'Access);
+         Pos    : constant Args.Argument_Access := New_Pos ("word");
+         pragma Unreferenced (Sub_Id);
+      begin
+         Root.Add_Argument (App, Pos);
+         Code := Root.Run (App, Argv ("y"));
+         Assert (Code = Root.Exit_Usage_Error, "cmd-mode app y must be a usage error");
+         Assert
+           (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"y",
+            "cmd-mode app y must report Unknown command 'y'");
+         Assert_No_Handler_Ran ("cmd-mode app y");
+         Assert (not String_Args.Has_Value (Pos), "cmd-mode app y must not bind 'y'");
+      end;
+
+      --  Hybrid mode: the sub-command still wins over the positional.
+      Reset_Spies;
+      declare
+         App    : constant Root.Root_Command_Access := New_App;
+         Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "x", Sub_Handler'Access);
+         Pos    : constant Args.Argument_Access := New_Pos ("word");
+         pragma Unreferenced (Sub_Id);
+      begin
+         Root.Set_Hybrid_Mode (App);
+         Root.Add_Argument (App, Pos);
+         Code := Root.Run (App, Argv ("x"));
+         Assert (Code = Root.Exit_Success, "hybrid app x must succeed");
+         Assert (Sub_Ran and then not Root_Ran, "hybrid app x must select the sub-command x");
+         Assert (not String_Args.Has_Value (Pos), "hybrid app x must not bind 'x' to the root positional");
+      end;
+
+      --  Hybrid mode, non-matching word: bound to the root positional.
+      Reset_Spies;
+      declare
+         App    : constant Root.Root_Command_Access := New_App;
+         Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "x", Sub_Handler'Access);
+         Pos    : constant Args.Argument_Access := New_Pos ("word");
+         pragma Unreferenced (Sub_Id);
+      begin
+         Root.Set_Hybrid_Mode (App);
+         Root.Add_Argument (App, Pos);
+         Code := Root.Run (App, Argv ("y"));
+         Assert (Code = Root.Exit_Success, "hybrid app y must succeed");
+         Assert (Root_Ran and then not Sub_Ran, "hybrid app y must run the root handler");
+         Assert
+           (String_Args.Has_Value (Pos) and then String_Args.Get_Value (Pos) = +"y",
+            "hybrid app y must bind 'y' to the root positional");
+      end;
+   end Test_Subcommand_Has_Priority_Over_Positional;
+
    ---------------------------------------------------------------------------
    --  Run: FUNC-PARSE-023 acceptance criteria
    ---------------------------------------------------------------------------
@@ -718,7 +795,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC2: app sub extra on a leaf sub without positional.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Leaf_Sub_Extra_Is_Unexpected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.26
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -733,7 +810,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC3: direct app a b with exactly one positional.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Direct_Surplus_Is_Unexpected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.26
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pos  : constant Args.Argument_Access := New_Pos ("word");
@@ -749,7 +826,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC4: app sub a -- b c reports the first surplus token only.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Surplus_After_Delimiter_Reports_First_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.26
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -766,7 +843,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  sub-commands are the built-ins reports an unexpected argument.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Unknown_Command_On_Builtins_Only_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.26
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;
@@ -780,7 +857,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC6: app sub extra --help: the help flag wins.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Help_Flag_Wins_Over_Surplus (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers none: built-in --help early exit takes precedence over a surplus token; no parsed surplus error is reported
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -796,7 +873,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC7: app files a b c d with an unbounded variadic: no error.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Variadic_Absorbs_All_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers none: a variadic positional absorbs every token, so no surplus token exists to report
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Files_Id : constant Cmd.Command_Id := Add_Sub (App, "files", Sub_Handler'Access);
@@ -898,7 +975,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC8 (Permissive).
    --  @relation(FUNC-PARSE-023)
    procedure Test_Permissive_Mode_Ignores_Surplus (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.28
       pragma Unreferenced (T);
    begin
       Check_Surplus_Ignored (Par.Mode_Permissive, "Permissive");
@@ -907,7 +984,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC8 (Collector).
    --  @relation(FUNC-PARSE-023)
    procedure Test_Collector_Mode_Ignores_Surplus (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.28
       pragma Unreferenced (T);
    begin
       Check_Surplus_Ignored (Par.Mode_Collector, "Collector");
@@ -916,7 +993,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC9: the new msgid goes through the translation callback.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Unexpected_Msgid_Routed_Through_Callback (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.26
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -940,7 +1017,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  023 + FUNC-CMD-011: the token is passed as decoded code points.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Unexpected_Argument_Non_ASCII_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.26
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -960,7 +1037,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Test_Command_Mode_Root_With_Positional_Reports_Unknown_Command
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28 llr_8_parse.7 llr_8_parse.8
+      --@covers llr_8_parse.27 llr_8_parse.8
       pragma Unreferenced (T);
       Code : Root.Exit_Code;
    begin
@@ -1002,7 +1079,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC11: hybrid root with a positional binds the non-matching word.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Hybrid_Root_With_Positional_Binds_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.27
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -1025,7 +1102,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  @relation(FUNC-PARSE-023)
    procedure Test_Hybrid_Root_Without_Positional_Reports_Unknown_Command (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.27
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -1046,7 +1123,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  suggestions drawn from grp's own sub-commands.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Nested_Group_Reports_Unknown_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.27
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := New_App;
       Grp_Id    : constant Cmd.Command_Id := Add_Sub (App, "grp", Grp_Handler'Access);
@@ -1069,7 +1146,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC12 (plain word): app grp foo -> Unknown command, grp handler not run.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Nested_Group_Unknown_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
+      --@covers llr_8_parse.27
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access := New_App;
       Grp_Id    : constant Cmd.Command_Id := Add_Sub (App, "grp", Grp_Handler'Access);
@@ -1179,6 +1256,10 @@ package body Aclida_Delimiter_Dispatch_Tests is
          (Test_Help_Without_Delimiter_Still_Prints_Help'Access, AUnit.Format ("006-AC8: app help still prints help")));
       Add_Routine
         (T, (Test_Sub_Without_Delimiter_Still_Resolves'Access, AUnit.Format ("006-AC8: app sub x still resolves sub")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Has_Priority_Over_Positional'Access,
+          AUnit.Format ("006: sub-command x wins over the root positional (command and hybrid)")));
       --  Run: FUNC-PARSE-023
       Add_Routine
         (T,

@@ -392,7 +392,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Hook_Point_Name_Count (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3 llr_3_hooks.13
       pragma Unreferenced (T);
       Count : constant Natural := Hks.Get_Hook_Point_Count;
    begin
@@ -402,7 +402,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006)
    --  Verify On_Initialize exists in the enumeration at position 0
    procedure Test_Hook_Point_Name_On_Initialize (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.9 llr_3_hooks.10 llr_3_hooks.3 llr_3_hooks.11 llr_3_hooks.7 llr_3_hooks.8
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Initialize;
    begin
@@ -411,7 +411,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-001)
    procedure Test_Hook_Point_Name_On_Pre_Parse (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.1 llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Pre_Parse;
    begin
@@ -420,7 +420,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Hook_Point_Name_On_Post_Parse (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Post_Parse;
    begin
@@ -429,7 +429,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-002)
    procedure Test_Hook_Point_Name_On_Validation_Success (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.2 llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Validation_Success;
    begin
@@ -438,7 +438,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Hook_Point_Name_On_Validation_Failure (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Validation_Failure;
    begin
@@ -447,7 +447,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Hook_Point_Name_On_Command_Not_Found (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Command_Not_Found;
    begin
@@ -456,7 +456,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Hook_Point_Name_On_Parse_Error (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Parse_Error;
    begin
@@ -465,7 +465,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Hook_Point_Name_On_Pre_Handler (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Pre_Handler;
    begin
@@ -474,7 +474,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Hook_Point_Name_On_Post_Handler (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Post_Handler;
    begin
@@ -483,7 +483,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006)
    procedure Test_Hook_Point_Name_On_Finalize (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.9 llr_3_hooks.10 llr_3_hooks.3 llr_3_hooks.11 llr_3_hooks.7 llr_3_hooks.8
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
       Point : constant Hks.Hook_Point_Name := Hks.On_Finalize;
    begin
@@ -496,7 +496,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  < On_Validation_Failure < On_Command_Not_Found < On_Parse_Error
    --  < On_Pre_Handler < On_Post_Handler < On_Finalize
    procedure Test_Hook_Point_Name_Pipeline_Order (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3
       pragma Unreferenced (T);
    begin
       Assert (Hks.Hook_Point_Name'Pos (Hks.On_Initialize) = 0, "On_Initialize should be at position 0");
@@ -517,7 +517,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Get_Hook_Point_Count (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_3_hooks.3 llr_3_hooks.13
       pragma Unreferenced (T);
    begin
       Assert (Hks.Get_Hook_Point_Count = 10, "Get_Hook_Point_Count must return 10");
@@ -529,7 +529,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Result_Continue (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.5 llr_3_hooks.6
+      --@covers none: tautological self-equality of the Hook_Continue literal; no propagation between hooks (llr_3_hooks.4) is exercised
       pragma Unreferenced (T);
       R : constant Hks.Hook_Result := Hks.Hook_Continue;
    begin
@@ -538,7 +538,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Result_Short_Circuit (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.5 llr_3_hooks.6
+      --@covers none: tautological self-equality of the Hook_Short_Circuit literal; no propagation between hooks (llr_3_hooks.4) is exercised
       pragma Unreferenced (T);
       R : constant Hks.Hook_Result := Hks.Hook_Short_Circuit;
    begin
@@ -547,7 +547,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Result_Error (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.5 llr_3_hooks.6
+      --@covers none: tautological self-equality of the Hook_Error literal; no propagation between hooks (llr_3_hooks.4) is exercised
       pragma Unreferenced (T);
       R : constant Hks.Hook_Result := Hks.Hook_Error;
    begin
@@ -557,7 +557,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-004)
    --  Hook_Result shall have exactly 3 enumeration values
    procedure Test_Hook_Result_Enumerations (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.5 llr_3_hooks.6
+      --@covers none: counts the three Hook_Result literals only; no hook runs, so the result propagation of llr_3_hooks.4 is not exercised
       pragma Unreferenced (T);
       Count : constant Natural :=
         Hks.Hook_Result'Pos (Hks.Hook_Result'Last) - Hks.Hook_Result'Pos (Hks.Hook_Result'First) + 1;
@@ -571,7 +571,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Context_Empty (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.5 llr_3_hooks.6
+      --@covers none: empty Hook_Context container length; the per-point scope of llr_3_hooks.5 is not exercised
       pragma Unreferenced (T);
       HC : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
    begin
@@ -580,7 +580,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Context_Insert_And_Retrieve (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.5 llr_3_hooks.6
+      --@covers none: Hook_Context container append/element round-trip; the per-point scope of llr_3_hooks.5 is not exercised
       pragma Unreferenced (T);
       HC      : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
       Entry_1 : Hks.Hook_Context_Entry;
@@ -596,7 +596,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-004)
    --  Hook_Context_Equal compares by key only (value-agnostic equality)
    procedure Test_Hook_Context_Equal_By_Key (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.5 llr_3_hooks.6
+      --@covers none: key-only equality of Hook_Context entries; no test-verified statement specifies it
       pragma Unreferenced (T);
       Entry_A          : constant Hks.Hook_Context_Entry :=
         (Key => To_String_Type ("same_key"), Value => To_String_Type ("value_a"));
@@ -616,7 +616,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-007)
    procedure Test_Register_Hook_In_Vector_Increments_Count (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.13
       pragma Unreferenced (T);
       Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
@@ -633,7 +633,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-007)
    procedure Test_Register_Global_Hook_In_Vector_Increments_Count (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.13
       pragma Unreferenced (T);
       Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
@@ -647,7 +647,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-007)
    procedure Test_Hook_Count_Empty_Vector (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.13
       pragma Unreferenced (T);
       Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
@@ -658,7 +658,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-007)
    procedure Test_Multiple_Hooks_Same_Point (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.13
       pragma Unreferenced (T);
       Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
@@ -675,7 +675,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-007)
    procedure Test_Hooks_Different_Points_Counted_Separately (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.13
       pragma Unreferenced (T);
       Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
@@ -698,7 +698,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-007)
    procedure Test_Is_Global_Hook_Registered_True (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.13
       pragma Unreferenced (T);
       Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
@@ -711,7 +711,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-007)
    procedure Test_Is_Global_Hook_Registered_False_For_Per_Command (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.13
       pragma Unreferenced (T);
       Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
@@ -733,7 +733,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-007)
    --  Hooks with lower priority numbers execute first (ascending order)
    procedure Test_Hook_Priority_Ordering (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.11
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
@@ -765,7 +765,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-007)
    --  Hooks with equal priority execute in registration order
    procedure Test_Hook_Registration_Order_Tiebreaking (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.11
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
@@ -858,7 +858,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-007)
    --  Lifecycle points stop executing remaining hooks on Hook_Error
    procedure Test_Lifecycle_Stops_On_Error (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.12
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
@@ -888,7 +888,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-007)
    --  Lifecycle points stop executing on Hook_Short_Circuit
    procedure Test_Lifecycle_Stops_On_Short_Circuit (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.4 llr_3_hooks.12
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
@@ -919,7 +919,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-007)
    --  Event points run all hooks regardless of individual results
    procedure Test_Event_Runs_All_Hooks (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.12
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
@@ -949,7 +949,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-007)
    --  Guaranteed points stop only on Error; Short_Circuit = Continue
    procedure Test_Guaranteed_Stops_Only_On_Error (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.12
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
@@ -985,7 +985,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
    procedure Test_On_Initialize_Descriptor_Category (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.9 llr_3_hooks.10 llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13 llr_3_hooks.7 llr_3_hooks.8
+      --@covers llr_3_hooks.12
       pragma Unreferenced (T);
       Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Initialize);
    begin
@@ -994,7 +994,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
    procedure Test_On_Finalize_Descriptor_Category (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.9 llr_3_hooks.10 llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13 llr_3_hooks.7 llr_3_hooks.8
+      --@covers llr_3_hooks.12
       pragma Unreferenced (T);
       Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Finalize);
    begin
@@ -1005,7 +1005,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-006)
    procedure Test_On_Initialize_Descriptor_No_Error (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.9 llr_3_hooks.10 llr_3_hooks.7 llr_3_hooks.8
+      --@covers none: Runs_On_Error descriptor flag of On_Initialize; no test-verified statement states it and no hook runs
       pragma Unreferenced (T);
       Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Initialize);
    begin
@@ -1015,7 +1015,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-006)
    --  On_Finalize SHALL execute even on error paths
    procedure Test_On_Finalize_Descriptor_Runs_On_Error (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.9 llr_3_hooks.10 llr_3_hooks.7 llr_3_hooks.8
+      --@covers llr_3_hooks.8
       pragma Unreferenced (T);
       Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Finalize);
    begin
@@ -1024,7 +1024,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-001) @relation(FUNC-HOOK-007)
    procedure Test_On_Pre_Parse_Receives_Raw_Args (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.1 llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.1
       pragma Unreferenced (T);
       Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Pre_Parse);
    begin
@@ -1035,7 +1035,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  Error-condition points (On_Parse_Error, On_Validation_Failure,
    --  On_Command_Not_Found) are Event category
    procedure Test_Error_Points_Are_Event_Category (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.12
       pragma Unreferenced (T);
       Pe_Desc  : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Parse_Error);
       Vf_Desc  : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Validation_Failure);
@@ -1050,7 +1050,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  On_Post_Parse, On_Validation_Success, On_Pre_Handler, On_Post_Handler
    --  are Lifecycle category
    procedure Test_Lifecycle_Points_Category (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.12
       pragma Unreferenced (T);
       Pp_Desc   : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Post_Parse);
       Vs_Desc   : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Validation_Success);
@@ -1143,7 +1143,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-003) @relation(FUNC-CMD-004)
    --  Verify that Pre_Run_Hook type exists in Execution package
    procedure Test_Pre_Run_Hook_Subtype_Exists (T : in out Hooks_Test) is
-      --@covers llr_1_cmd.4 llr_3_hooks.3 llr_3_hooks.11
+      --@covers none: Pre_Run_Hook access type is non-null; no hook is registered or run, so neither llr_1_cmd.4 nor the On_Pre_Handler mapping of llr_3_hooks.3 is exercised
       pragma Unreferenced (T);
       Hook_Val : Exec.Pre_Run_Hook := Legacy_Pre_Run_Hook'Access;
    begin
@@ -1153,7 +1153,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-003) @relation(FUNC-CMD-004)
    --  Verify that Post_Run_Hook type exists in Execution package
    procedure Test_Post_Run_Hook_Subtype_Exists (T : in out Hooks_Test) is
-      --@covers llr_1_cmd.4 llr_3_hooks.3 llr_3_hooks.11
+      --@covers none: Post_Run_Hook access type is non-null; no hook is registered or run, so neither llr_1_cmd.4 nor the On_Post_Handler mapping of llr_3_hooks.3 is exercised
       pragma Unreferenced (T);
       Hook_Val : Exec.Post_Run_Hook := Legacy_Post_Run_Hook'Access;
    begin
@@ -1177,7 +1177,7 @@ package body Aclida_CLI_Hooks_Tests is
    is (Ada.Strings.Fixed.Index (Source, Pattern) > 0);
 
    procedure Test_Hook_Rejection_On_Initialize (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.14
+      --@covers llr_3_hooks.14 llr_3_hooks.6
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1192,7 +1192,7 @@ package body Aclida_CLI_Hooks_Tests is
    end Test_Hook_Rejection_On_Initialize;
 
    procedure Test_Hook_Rejection_On_Pre_Parse_Prints_Message (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.14
+      --@covers llr_3_hooks.1 llr_3_hooks.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1222,7 +1222,7 @@ package body Aclida_CLI_Hooks_Tests is
    end Test_Hook_Rejection_On_Post_Parse;
 
    procedure Test_Hook_Rejection_On_Validation_Success (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.14
+      --@covers llr_3_hooks.2 llr_3_hooks.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1467,7 +1467,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  no message set by the hook, the framework emits the generic message
    --  naming the point (this test used to assert the R1-era silence).
    procedure Test_Hook_Rejection_Short_Circuit_No_Message (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.14
+      --@covers llr_3_hooks.1 llr_3_hooks.4 llr_3_hooks.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1484,7 +1484,7 @@ package body Aclida_CLI_Hooks_Tests is
    end Test_Hook_Rejection_Short_Circuit_No_Message;
 
    procedure Test_Hook_Short_Circuit_Pre_Handler_Proceeds (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.14
+      --@covers llr_3_hooks.4
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1532,7 +1532,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  writer does not run, see no payload; execution-context metadata stored
    --  at the first point survives.
    procedure Test_Hook_Context_Discarded_Between_Points (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.5
+      --@covers llr_3_hooks.5 llr_3_hooks.6
       pragma Unreferenced (T);
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Repeated : Hks.Hook_Vector := Create_Test_Hook_Vector;
@@ -1597,7 +1597,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  llr_3_hooks.3/.11: a legacy Pre_Run_Hook is an On_Pre_Handler entry,
    --  so its priority orders against the named hooks in one sequence.
    procedure Test_Legacy_And_Named_Hooks_Compose_By_Priority (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.3 llr_3_hooks.11
+      --@covers llr_1_cmd.4 llr_3_hooks.3 llr_3_hooks.11
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1621,7 +1621,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  remaining hooks (legacy ones included) at its position, then the
    --  handler still runs.
    procedure Test_Named_Short_Circuit_Stops_Merged_Chain (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.11
+      --@covers llr_3_hooks.4 llr_3_hooks.12
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1669,7 +1669,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  llr_3_hooks.11: a legacy hook and a middleware registered at
    --  Natural'Last run, and nothing overflows scanning for them.
    procedure Test_Natural_Last_Priority_Does_Not_Overflow (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11
+      --@covers none: robustness of a Natural'Last priority scan (one hook, one middleware); no ordering among hooks of llr_3_hooks.11 is discriminated
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1693,7 +1693,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  a Short_Circuit: the handler does not run, the declared hook-rejection
    --  code is returned, and stderr carries a diagnostic naming the point.
    procedure Test_Hook_Error_Without_Message_Rejects_Run (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.14
+      --@covers llr_3_hooks.4 llr_3_hooks.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1770,7 +1770,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  Q11-a (llr_3_hooks.4/.14): every terminating Short_Circuit prints a
    --  diagnostic naming its hook point.
    procedure Test_Short_Circuit_Pre_Parse_Prints_Generic (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.14
+      --@covers llr_3_hooks.1 llr_3_hooks.4 llr_3_hooks.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1789,7 +1789,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  Q11-a: the hook's own message (set through the context error channel)
    --  is shown instead of the generic one.
    procedure Test_Short_Circuit_Post_Parse_Prints_Hook_Message (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.14
+      --@covers llr_3_hooks.4 llr_3_hooks.6 llr_3_hooks.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1806,7 +1806,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  Q11-a: the same rule at On_Validation_Success.
    procedure Test_Short_Circuit_Validation_Success_Prints_Generic (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4 llr_3_hooks.14
+      --@covers llr_3_hooks.2 llr_3_hooks.4 llr_3_hooks.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1826,7 +1826,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  Q11-b / T5: the public registration contracts carry the total-capacity
    --  term, so the 129th hook fails its contract at the call.
    procedure Test_Total_Hook_Capacity_Contract (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.13
+      --@covers none: Max_Total_Hooks registration contract; no test-verified statement states the bound (llr_3_hooks.13 introspection is not what is asserted)
       pragma Unreferenced (T);
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
       Raised : Boolean := False;
@@ -1882,7 +1882,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  F3 (llr_3_hooks.12): the same rule at On_Finalize, whose Error outcome
    --  was discarded; the run's exit code is unchanged.
    procedure Test_Finalize_Hook_Error_Warns (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.12 llr_3_hooks.8
+      --@covers llr_3_hooks.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1929,6 +1929,153 @@ package body Aclida_CLI_Hooks_Tests is
             "the error hook reads the command name, got '" & As_UTF_8 (Error_Hook_Command_Name) & "'");
       end;
    end Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv;
+
+   ---------------------------------------------------------------------------
+   --  R2-T: On_Initialize ordering spies (llr_3_hooks.7)
+   --
+   --  Each spy appends its point to the execution-order log, so one run's log
+   --  is the sequence of hook points it reached.
+   ---------------------------------------------------------------------------
+
+   procedure Initialize_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("init");
+      Result := Hks.Hook_Continue;
+   end Initialize_Order_Hook;
+
+   procedure Pre_Parse_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("pre_parse");
+      Result := Hks.Hook_Continue;
+   end Pre_Parse_Order_Hook;
+
+   procedure Post_Parse_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("post_parse");
+      Result := Hks.Hook_Continue;
+   end Post_Parse_Order_Hook;
+
+   procedure Parse_Error_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("parse_error");
+      Result := Hks.Hook_Continue;
+   end Parse_Error_Order_Hook;
+
+   procedure Not_Found_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("not_found");
+      Result := Hks.Hook_Continue;
+   end Not_Found_Order_Hook;
+
+   procedure Validation_Success_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("validated");
+      Result := Hks.Hook_Continue;
+   end Validation_Success_Order_Hook;
+
+   procedure Pre_Handler_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("pre_handler");
+      Result := Hks.Hook_Continue;
+   end Pre_Handler_Order_Hook;
+
+   --  Number of occurrences of Item in the comma-separated order log.
+   function Order_Log_Count (Item : String) return Natural is
+   begin
+      return Ada.Strings.Fixed.Count ("," & Get_Order_Log & ",", "," & Item & ",");
+   end Order_Log_Count;
+
+   --  True when the order log starts with the two entries First, Second.
+   function Order_Log_Starts_With (First, Second : String) return Boolean is
+      Log    : constant String := Get_Order_Log & ",";
+      Prefix : constant String := First & "," & Second & ",";
+   begin
+      return Log'Length >= Prefix'Length and then Log (Log'First .. Log'First + Prefix'Length - 1) = Prefix;
+   end Order_Log_Starts_With;
+
+   procedure Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.7
+      pragma Unreferenced (T);
+      Sub_Id : Cmd.Command_Id;
+      App    : constant Root.Root_Command_Access := New_Sub_App_With_Handler (Sub_Id);
+
+      --  Run App on Line and check the On_Initialize contract on the log;
+      --  Then_Point is a hook point the run must reach after initialization
+      --  (so the order is observed, not vacuous); Alternative, when not
+      --  empty, is accepted in its place.
+      procedure Check (Line, Then_Point : String; Alternative : String := ""; Expect_Success : Boolean) is
+      begin
+         Clear_Order_Log;
+         Occ.Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line);
+         begin
+            Assert
+              (Order_Log_Count ("init") = 1,
+               "'" & Line & "': On_Initialize runs exactly once, log '" & Get_Order_Log & "'");
+            Assert
+              (Order_Log_Starts_With ("init", "pre_parse"),
+               "'" & Line & "': On_Initialize runs first, before On_Pre_Parse, log '" & Get_Order_Log & "'");
+            Assert
+              (Order_Log_Count (Then_Point) = 1 or else (Alternative /= "" and then Order_Log_Count (Alternative) = 1),
+               "'" & Line & "': the run reaches " & Then_Point & " after On_Initialize, log '" & Get_Order_Log & "'");
+            if Expect_Success then
+               Assert (Run.Code = 0, "'" & Line & "' is a valid line and exits 0, got" & Run.Code'Image);
+            else
+               Assert (Run.Code /= 0, "'" & Line & "' is an invalid line and exits non-zero");
+               Assert (Occ.No_Handler_Ran, "'" & Line & "': no handler runs on an invalid line");
+            end if;
+         end;
+      end Check;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Pre_Handler_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Validation_Success, Validation_Success_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Command_Not_Found, Not_Found_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Parse_Error, Parse_Error_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Post_Parse_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Pre_Parse_Order_Hook'Access);
+      --  Registered last and at the lowest priority value of all: its first
+      --  place in the log comes from the pipeline, not from the registration.
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Initialize_Order_Hook'Access, Priority => 1_000);
+
+      --  A valid line: the parse, validation and pre-handler points follow.
+      Check ("sub", Then_Point => "pre_handler", Expect_Success => True);
+      Assert (Occ.Sub_Ran, "the valid line runs the subcommand handler");
+      Assert
+        (Order_Log_Count ("post_parse") = 1 and then Order_Log_Count ("validated") = 1,
+         "the valid line parses and validates after On_Initialize, log '" & Get_Order_Log & "'");
+
+      --  An empty line still initializes first.
+      Check ("", Then_Point => "pre_handler", Expect_Success => True);
+      Assert (Occ.Root_Ran, "the empty line runs the root handler");
+
+      --  An unknown option: parsing fails after On_Initialize.
+      Check ("--bogus", Then_Point => "parse_error", Expect_Success => False);
+
+      --  An unknown subcommand word: resolution fails after On_Initialize.
+      Check ("nosuchcmd", Then_Point => "not_found", Alternative => "parse_error", Expect_Success => False);
+   end Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line;
 
    ---------------------------------------------------------------------------
    --  Test Suite
@@ -2107,6 +2254,12 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv", Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv'Access));
+
+      --  R2-T (A37): On_Initialize ordering on valid, empty and invalid lines
+      S.Add_Test
+        (Caller.Create
+           ("Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line",
+            Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line'Access));
 
       return S;
    end Suite;

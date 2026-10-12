@@ -9,8 +9,9 @@
 #
 # Exit codes:
 #   0  every requested backend built and ran with 0 failed assertions / errors,
-#      and its help surface probe (check_help_surface.sh) and its string regex
-#      absence probe (check_string_regex.sh) passed
+#      and its help surface probe (check_help_surface.sh), its string regex
+#      absence probe (check_string_regex.sh) and its execution-context
+#      narrowing probe (check_execution_context.sh) passed
 #   1  build failed or a backend reported failed assertions or unexpected errors
 #   2  invalid backend name / invocation
 #
@@ -168,6 +169,14 @@ run_backend () {
    #  missing-selector marker.
    if ! "$SCRIPT_DIR/check_string_regex.sh" "$backend"; then
       printf 'error: backend %s — string regex absence probe failed\n' "$backend" >&2
+      return 1
+   fi
+
+   #  The removed name-based execution-context accessor (A40 / FUNC-ECN-004):
+   #  an application calling `Get_Option (Ctx, Name)` must be rejected by the
+   #  compiler with the precise missing-Strategy marker.
+   if ! "$SCRIPT_DIR/check_execution_context.sh" "$backend"; then
+      printf 'error: backend %s — execution-context narrowing probe failed\n' "$backend" >&2
       return 1
    fi
    return 0

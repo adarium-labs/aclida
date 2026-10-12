@@ -99,8 +99,7 @@ package body Aclida_Arguments_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Group_Support (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.19
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Set_Group_ID/Get_Group_ID have no test-verified requirement (FUNC-ENV-012 Group_ID part dropped, ADR-0033)
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("test"), Group_ID => To_String_Type ("mygroup"));
@@ -112,8 +111,7 @@ package body Aclida_Arguments_Tests is
    end Test_Group_Support;
 
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.19
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the positional value-vector accessor is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Arg : Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
@@ -137,8 +135,7 @@ package body Aclida_Arguments_Tests is
    end Test_Get_Values;
 
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.19
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing
       pragma Unreferenced (T);
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
    begin
@@ -157,7 +154,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-VAL-007)
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.8 llr_9_val.9
+      --@covers none: reads the stored default; llr_9_val.8 (applied when the value is absent) is not run
       pragma Unreferenced (T);
       Flag_False : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("flag1"), Default_Value => False);
@@ -169,8 +166,7 @@ package body Aclida_Arguments_Tests is
    end Test_Get_Default_Value;
 
    procedure Test_Set_Flag_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.19
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Set_Flag_Value state accessor is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("test"), Default_Value => False);
    begin
@@ -187,8 +183,7 @@ package body Aclida_Arguments_Tests is
    end Test_Set_Flag_Value;
 
    procedure Test_Is_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.19
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Is_Set state accessor is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Arg  : Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("test"));
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
@@ -205,7 +200,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-VAL-007)
    procedure Test_Default_Value_As_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.8 llr_9_val.9
+      --@covers none: the default's string image; llr_9_val.9's help output is not rendered
       pragma Unreferenced (T);
       --  Flag with default False
       Flag_False : constant Args.Flag_Access :=
@@ -240,7 +235,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-PARSE-010)
    procedure Test_Flag_Occurrence_Counting (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.12
+      --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing
       pragma Unreferenced (T);
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v');
    begin
@@ -274,7 +269,6 @@ package body Aclida_Arguments_Tests is
 
    procedure Test_Polymorphic_Argument_Storage (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.19
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
 
       --  Create different argument types.
@@ -316,7 +310,6 @@ package body Aclida_Arguments_Tests is
 
    procedure Test_Argument_Kind_Identification (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.19
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
 
       Positional  : constant Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("file"));
@@ -345,7 +338,6 @@ package body Aclida_Arguments_Tests is
 
    procedure Test_Uniform_Handling (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.19
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
 
       --  Test uniform handling with constrained string positional arguments

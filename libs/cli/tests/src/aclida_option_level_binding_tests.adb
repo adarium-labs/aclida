@@ -112,7 +112,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC1 (+ AC9): distinct declarations; context view resolves to sub.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC1_AC9_Distinct_Declarations_Bind_Per_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.39
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -134,7 +134,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC2: only app declares --x: both occurrences bind to the app handle.
    --  @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-025)
    procedure Test_AC2_Inherited_Declaration_Receives_Both (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.34 llr_8_parse.35 llr_8_parse.39
       pragma Unreferenced (T);
    begin
       declare
@@ -166,7 +166,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC3: each level binds its own declaration only.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC3_Own_Level_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.39
       pragma Unreferenced (T);
    begin
       declare
@@ -199,7 +199,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC4: nearest ancestor declaration wins.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC4_Nearest_Ancestor_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.39
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -219,7 +219,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC5: short spellings bind the same way.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC5_Short_Spellings (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.39
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -236,7 +236,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC6: a non-inheritable ancestor declaration is not visible below.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC6_Non_Inheritable_Not_Visible_Below (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.39 llr_8_parse.40
       pragma Unreferenced (T);
    begin
       declare
@@ -263,7 +263,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC7: after "--", --x is an operand.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC7_Delimiter_Operand_Never_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       App_X : constant Args.Argument_Access := New_X;
@@ -287,7 +287,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC10: an option typed before its sub-command word.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC10_Option_Before_Its_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.39 llr_8_parse.40
       pragma Unreferenced (T);
    begin
       declare
@@ -353,7 +353,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC11: Permissive ignores, Collector collects.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC11_Permissive_And_Collector (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.40
       pragma Unreferenced (T);
    begin
       Check_Out_Of_Scope_Lenient ("--subopt v sub", False, Par.Mode_Permissive, "027-AC11 Permissive");
@@ -364,7 +364,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC12: an option declared only on a sibling command.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC12_Sibling_Option_Out_Of_Scope (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.40
       pragma Unreferenced (T);
    begin
       declare
@@ -385,7 +385,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC13: precedence against --help (same as a genuinely unknown option).
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC13_Precedence_Against_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.41
       pragma Unreferenced (T);
       Code : Root.Exit_Code;
    begin
@@ -421,7 +421,7 @@ package body Aclida_Option_Level_Binding_Tests is
    --  AC14: built-ins are in scope at every level.
    --  @relation(FUNC-PARSE-027)
    procedure Test_AC14_Builtins_In_Scope_Everywhere (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --@covers llr_8_parse.41
       pragma Unreferenced (T);
 
       procedure Check (Line : String) is

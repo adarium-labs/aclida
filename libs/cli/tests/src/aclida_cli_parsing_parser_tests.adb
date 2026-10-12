@@ -64,8 +64,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Single_Positional (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("file.txt");
    begin
@@ -74,8 +73,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Single_Positional;
 
    procedure Test_Multiple_Positionals (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("input.txt output.txt");
    begin
@@ -86,8 +84,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Multiple_Positionals;
 
    procedure Test_Empty_Input (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("");
    begin
@@ -101,8 +98,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Short_Flag (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-v");
    begin
@@ -111,8 +107,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Short_Flag;
 
    procedure Test_Short_Option_With_Value (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-o=output.txt");
    begin
@@ -124,8 +119,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Short_Option_With_Value;
 
    procedure Test_Multiple_Short_Flags (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-v -f -x");
    begin
@@ -136,8 +130,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Multiple_Short_Flags;
 
    procedure Test_Combined_Short_Flags (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-vfx");
    begin
@@ -148,8 +141,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Combined_Short_Flags;
 
    procedure Test_Builtin_Help_Version_Bundle (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: built-in -h/-V flag bundling; llr_1_cmd.12 is review-verified
       pragma Unreferenced (T);
       Forward  : constant Par.Parse_Result := Parse_OK ("-hV");
       Reversed : constant Par.Parse_Result := Parse_OK ("-Vh");
@@ -172,8 +164,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Long_Flag (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--verbose");
    begin
@@ -182,8 +173,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Long_Flag;
 
    procedure Test_Long_Option_With_Equals (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt");
    begin
@@ -195,8 +185,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Long_Option_With_Equals;
 
    procedure Test_Multiple_Long_Options (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--input=in.txt --output=out.txt");
    begin
@@ -214,8 +203,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Mixed_Options_And_Args (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       --  Use the attached '=' value format since basic Parse doesn't know
       --  which options require values; the declaration-free lexer treats a
@@ -233,8 +221,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Mixed_Options_And_Args;
 
    procedure Test_Complex_Command (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-v --config=app.conf input1.txt input2.txt -n=3");
    begin
@@ -248,8 +235,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Delimiter_Forces_Positional (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-- -v --verbose file.txt");
    begin
@@ -262,8 +248,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Delimiter_Forces_Positional;
 
    procedure Test_Stdio_Marker (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the '-' stdio marker token has no test-verified requirement
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("- input.txt");
    begin
@@ -272,8 +257,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Stdio_Marker;
 
    procedure Test_Options_After_Delimiter (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-v -- --help -h");
    begin
@@ -286,8 +270,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Variadic_Separator_In_Tree (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("file1.txt file2.txt ++ file3.txt");
    begin
@@ -296,8 +279,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Separator_In_Tree;
 
    procedure Test_Has_Variadic_Sep_Flag (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result_With    : constant Par.Parse_Result := Parse_OK ("a ++ b");
       Result_Without : constant Par.Parse_Result := Parse_OK ("a b");
@@ -307,8 +289,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Has_Variadic_Sep_Flag;
 
    procedure Test_Multiple_Variadic_Separators (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("a b ++ c d ++ e f");
    begin
@@ -318,8 +299,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Multiple_Variadic_Separators;
 
    procedure Test_Variadic_Sep_Then_Options (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("file1.txt file2.txt ++ --output=result.txt -v");
    begin
@@ -334,8 +314,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Sep_Then_Options;
 
    procedure Test_Variadic_Option_Before_Sep (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar ++ baz qux"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -358,8 +337,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Option_Before_Sep;
 
    procedure Test_Variadic_Option_Sep_Then_Option (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar ++ --port 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -388,8 +366,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Parse_String_Simple (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("hello world"));
    begin
@@ -398,8 +375,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Parse_String_Simple;
 
    procedure Test_Parse_String_Complex (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       --  Use the attached '=' value format for basic parsing (W1-RD T3)
       Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose -o=output.txt input.txt"));
@@ -415,8 +391,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Valid_Options (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-v --output=file.txt input.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -439,8 +414,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Valid_Options;
 
    procedure Test_Unknown_Option_Error (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: asserts a parser error only; llr_8_parse.40's diagnostic, exit code and modes are unchecked
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--unknown-option"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -459,8 +433,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Unknown_Option_Error;
 
    procedure Test_Missing_Value_Error (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--output"));  --  Missing value
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -483,8 +456,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Space_Separated_Long_Option (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -507,8 +479,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Long_Option;
 
    procedure Test_Space_Separated_Short_Option (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-o output.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -530,8 +501,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Short_Option;
 
    procedure Test_Space_Separated_Multiple_Options (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000 --host localhost"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -558,8 +528,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Multiple_Options;
 
    procedure Test_Mixed_Equals_And_Space_Syntax (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000 --name=test -v"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -589,8 +558,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Mixed_Equals_And_Space_Syntax;
 
    procedure Test_Space_Sep_Option_Followed_By_Option (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port --verbose"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -610,8 +578,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_Followed_By_Option;
 
    procedure Test_Space_Sep_Option_At_End (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--verbose --port"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -631,8 +598,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_At_End;
 
    procedure Test_Space_Sep_Option_Before_Delimiter (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port -- 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -650,8 +616,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_Before_Delimiter;
 
    procedure Test_Space_Sep_Option_Before_Variadic_Sep (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port ++ 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -669,8 +634,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_Before_Variadic_Sep;
 
    procedure Test_Space_Sep_With_Positional_Args (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result :=
         Lex.Tokenize (To_String_Type ("--output result.txt input1.txt input2.txt"));
@@ -701,8 +665,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Has_Option_Query (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: AST query helpers are not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt --input=in.txt");
    begin
@@ -712,8 +675,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Has_Option_Query;
 
    procedure Test_Get_Option_Value_Query (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: AST query helpers are not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=result.txt");
    begin
@@ -726,8 +688,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Get_Option_Value_Query;
 
    procedure Test_Has_Flag_Query (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: AST query helpers are not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--verbose -d");
    begin
@@ -737,8 +698,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Has_Flag_Query;
 
    procedure Test_Get_Argument_Query (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: AST query helpers are not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("first.txt second.txt third.txt");
    begin
@@ -752,8 +712,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Variadic_Option_Multiple_Values (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar baz"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -776,8 +735,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Option_Multiple_Values;
 
    procedure Test_Variadic_Option_Followed_By_Flag (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar -v"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -801,8 +759,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Option_Followed_By_Flag;
 
    procedure Test_Variadic_Option_Followed_By_Positional (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31 llr_8_parse.8
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar -- output.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -869,7 +826,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    --  AST.Make_Option with an empty value: Has_Value is True.
    --  @relation(FUNC-PARSE-030)
    procedure Test_Make_Option_Empty_Value_Has_Value (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.48
       pragma Unreferenced (T);
       Empty_Opt : constant AST.Parsed_Option := AST.Make_Option (To_String_Type ("name"), Empty_String);
    begin
@@ -880,7 +837,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    --  --name= : the attached empty value is a value (030 AC2).
    --  @relation(FUNC-PARSE-030)
    procedure Test_Long_Option_Equals_Empty_Has_Value (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name="));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -954,7 +911,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Six_Hundred_Positionals_Succeed (T : in out Parser_Test) is
-      --@covers llr_8_parse.50
+      --@covers none: 600 positionals stay under the node capacity; llr_8_parse.50's overflow is not reached
       pragma Unreferenced (T);
       Count  : constant Natural := 600;
       Tokens : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
@@ -1131,7 +1088,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
 
    --  A value-taking option keeps the attached form (GNU convention).
    procedure Test_Value_Option_Attached_Value_Still_Succeeds (T : in out Parser_Test) is
-      --@covers llr_8_parse.51
+      --@covers none: attached value of a value option (llr_8_parse.24, review); llr_8_parse.51 is about flags
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name=v"));
       Options    : Par.Option_Vector (Par.Max_Options);

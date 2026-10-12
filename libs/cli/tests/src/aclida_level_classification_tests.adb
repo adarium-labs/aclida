@@ -9,6 +9,8 @@
 --    @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-028) @relation(FUNC-CMD-006)
 --    @relation(FUNC-DIAG-001)
 
+with Ada.Strings.Fixed;
+
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -93,8 +95,7 @@ package body Aclida_Level_Classification_Tests is
 
    --  FUNC-PARSE-027 AC15: a sub-command's value-taking --version
    procedure Test_Sub_Command_Version_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.39 llr_8_parse.41
       pragma Unreferenced (T);
       App        : constant Root.Root_Command_Access := New_Plain_App;
       Install_Id : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
@@ -131,8 +132,7 @@ package body Aclida_Level_Classification_Tests is
 
    --  FUNC-PARSE-027 AC14 (unchanged): the built-in at a sub-command level
    procedure Test_Builtin_Version_At_Sub_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.41
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -145,8 +145,7 @@ package body Aclida_Level_Classification_Tests is
 
    --  FUNC-PARSE-027 AC16: a root flag -x and a sub-command option -x
    procedure Test_Short_Spelling_Two_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.39 llr_8_parse.41
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -176,8 +175,7 @@ package body Aclida_Level_Classification_Tests is
    --  FUNC-CMD-006 AC1 (KI-026): a direct-mode root resolves its
    --  sub-command words first; "--" passes the word as a value
    procedure Test_Direct_Mode_Sub_Command_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.7 llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_Plain_App;
       Name : constant Args.Argument_Access := New_Pos ("name");
@@ -211,8 +209,7 @@ package body Aclida_Level_Classification_Tests is
 
    --  FUNC-DIAG-001: argv locations of the tokens
    procedure Test_Token_Locations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: lexer Source_Loc fields have no test-verified LLR; the DIAG-001 span payload is verified in aclida_diagnostics_rendering_tests
       pragma Unreferenced (T);
       Defs   : constant Lex.Lexer_Option_Def_Array :=
         [(Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True)];
@@ -232,8 +229,7 @@ package body Aclida_Level_Classification_Tests is
 
    --  Levels: a token records the level of its element
    procedure Test_Token_Levels (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.41
       pragma Unreferenced (T);
       Defs   : constant Lex.Leveled_Option_Def_Array :=
         [(Def => (Short_Name => 'x', Requires_Value => False), Level => 0, Inherited => True),
@@ -249,6 +245,95 @@ package body Aclida_Level_Classification_Tests is
       Assert (Tok.Element (Result.Tokens, 5).Level = 1, "the value token has level 1");
    end Test_Token_Levels;
 
+   --  R2-T (A38): a user root flag and the built-in --help are global (before
+   --  or after nested sub-command words); the built-in --version is declared
+   --  on the root only and reports the root application's version.
+   procedure Test_Global_Flags_Around_Nested_Sub_Commands (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.15
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Grp_Id  : constant Cmd.Command_Id := Add_Sub (App, "grp", Sub_Handler'Access);
+      Leaf_Id : constant Cmd.Command_Id := Add_Nested (App, Grp_Id, "leaf", Sub2_Handler'Access);
+      Verbose : constant Args.Flag_Access := Switch ("verbose", 'v');
+      pragma Unreferenced (Leaf_Id);
+
+      type Line_List is array (Positive range <>) of String_Type;
+      Flag_Lines : constant Line_List := [+"--verbose grp leaf", +"grp leaf --verbose", +"grp --verbose leaf"];
+      Help_Lines : constant Line_List := [+"--help grp leaf", +"grp leaf --help", +"grp leaf -h"];
+
+      function Contains (Text, Pattern : String) return Boolean
+      is (Ada.Strings.Fixed.Index (Text, Pattern) > 0);
+
+      function Verbose_Set return Boolean
+      is (Args.Is_Set (Args.To_Argument_Access (Verbose)));
+   begin
+      Root.Add_Flag (App, Verbose);
+
+      --  A user-declared root flag, before and after the nested words.
+      for Line of Flag_Lines loop
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, As_UTF_8 (Line));
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success and then Sub2_Ran and then not Sub_Ran,
+               As_UTF_8 (Line) & ": runs grp leaf, stderr [" & Run.Stderr & "]");
+            Assert (Verbose_Set, As_UTF_8 (Line) & ": the root flag --verbose is set");
+         end;
+      end loop;
+
+      --  The built-in --help, before and after the nested words.
+      for Line of Help_Lines loop
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, As_UTF_8 (Line));
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success and then No_Handler_Ran,
+               As_UTF_8 (Line) & ": help is shown, no handler runs, stderr [" & Run.Stderr & "]");
+            Assert
+              (Contains (Run.Stdout, "Usage"), As_UTF_8 (Line) & ": help text on stdout, got [" & Run.Stdout & "]");
+         end;
+      end loop;
+
+      --  The built-in --version on the root reports the root application.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app --version is the built-in");
+         Assert (Run.Stdout = "app 1.0" & Integ.LF, "app --version prints the root version, got [" & Run.Stdout & "]");
+      end;
+
+      --  Not redeclared by grp / leaf: the spelling reaches the root built-in.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "grp leaf --version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "grp leaf --version is the root built-in");
+         Assert
+           (Run.Stdout = "app 1.0" & Integ.LF,
+            "grp leaf --version prints the root application's version, got [" & Run.Stdout & "]");
+      end;
+
+      --  Root-only declaration: the nested command's help does not list it.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "grp leaf --help");
+      begin
+         Assert (Contains (Run.Stdout, "--help"), "grp leaf --help lists --help, got [" & Run.Stdout & "]");
+         Assert
+           (not Contains (Run.Stdout, "--version"),
+            "grp leaf --help does not list the root-only --version, got [" & Run.Stdout & "]");
+      end;
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
+      begin
+         Assert (Contains (Run.Stdout, "--version"), "the root help lists --version, got [" & Run.Stdout & "]");
+      end;
+   end Test_Global_Flags_Around_Nested_Sub_Commands;
+
    overriding
    procedure Register_Tests (T : in out Level_Test) is
       use AUnit.Test_Cases.Registration;
@@ -259,6 +344,10 @@ package body Aclida_Level_Classification_Tests is
       Register_Routine (T, Test_Direct_Mode_Sub_Command_Word'Access, "Direct mode sub-command word (CMD-006 AC1)");
       Register_Routine (T, Test_Token_Locations'Access, "Token argv locations (DIAG-001)");
       Register_Routine (T, Test_Token_Levels'Access, "Token levels (027 amended)");
+      Register_Routine
+        (T,
+         Test_Global_Flags_Around_Nested_Sub_Commands'Access,
+         "Global root flag and --help around nested sub-commands, root-only --version (013 / A38)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
