@@ -276,3 +276,152 @@ compiled with no dependency search paths (`file "string_types.ads" not
 found`). Deleting the gitignored `alire/` + `config/` and re-running `alr
 build` re-solved the path pins and built cleanly; no tracked file was touched
 by that step.
+
+---
+
+## Follow-up (A64) — second targeted attempt
+
+Re-review `W4-RD-rereview.md` (committed with this fix) rejected the first
+attempt on two findings:
+
+- **W4-RD-R1 (P1)** — `check_no_coupling.sh --built` still passed when an
+  enumerated `.ali` could not be read: `find` matched directories named
+  `*.ali`, and each `grep` was only an `if` condition, so its status 2
+  (`Is a directory`, unreadable file) followed the same false branch as a
+  legitimate no-match.
+- **W4-RD-R2 (P2)** — `format_code.sh` still hid `find`/`sort` failures inside
+  the process substitution and suppressed `find` diagnostics, so a partial or
+  empty enumeration could still end with a success message.
+
+### R1 — changes (`libs/docgen/scripts/check_no_coupling.sh`)
+
+- Both ALI enumerations are now `-type f -name ...`, so a directory named
+  `*.ali` is not an artifact.
+- Every enumerated ALI must be readable (`[[ -r ]]`), else the check fails.
+- Every `grep` status is captured: `0` = match, `1` = no-match, `>1` = fatal
+  scan error with a diagnostic. Applied to both ALI loops, the project-level
+  GPR loop, and the positive twin.
+
+### R1 — negative runs (verbatim, both bashes)
+
+```
+################ BASH=/bin/bash ################
+---- NEGATIVE A: bad.ali/ directory under libs/cli/obj ----
+ok (project level): /tmp/rd a64 coupling 空间/libs/docgen/aclida_docgen.gpr withs aclida_cli (dogfooding, ADR-0028)
+ok (project level): no cli/common/meta gpr withs aclida_docgen
+check_no_coupling: no *.ali artifacts under /tmp/rd a64 coupling 空间/libs/cli/obj; run alr build in libs/cli first.
+ok (data path): only the CLI surface units with Aclida.CLI under /tmp/rd a64 coupling 空间/libs/docgen/obj
+exit=1
+---- NEGATIVE B: unreadable regular .ali ----
+ok (project level): /tmp/rd a64 coupling 空间/libs/docgen/aclida_docgen.gpr withs aclida_cli (dogfooding, ADR-0028)
+ok (project level): no cli/common/meta gpr withs aclida_docgen
+check_no_coupling: ALI artifact is not readable: /tmp/rd a64 coupling 空间/libs/cli/obj/secret.ali
+ok (data path): only the CLI surface units with Aclida.CLI under /tmp/rd a64 coupling 空间/libs/docgen/obj
+exit=1
+
+################ BASH=/opt/homebrew/bin/bash ################
+---- NEGATIVE A: bad.ali/ directory under libs/cli/obj ----
+ok (project level): /tmp/rd a64 coupling 空间/libs/docgen/aclida_docgen.gpr withs aclida_cli (dogfooding, ADR-0028)
+ok (project level): no cli/common/meta gpr withs aclida_docgen
+check_no_coupling: no *.ali artifacts under /tmp/rd a64 coupling 空间/libs/cli/obj; run alr build in libs/cli first.
+ok (data path): only the CLI surface units with Aclida.CLI under /tmp/rd a64 coupling 空间/libs/docgen/obj
+exit=1
+---- NEGATIVE B: unreadable regular .ali ----
+ok (project level): /tmp/rd a64 coupling 空间/libs/docgen/aclida_docgen.gpr withs aclida_cli (dogfooding, ADR-0028)
+ok (project level): no cli/common/meta gpr withs aclida_docgen
+check_no_coupling: ALI artifact is not readable: /tmp/rd a64 coupling 空间/libs/cli/obj/secret.ali
+ok (data path): only the CLI surface units with Aclida.CLI under /tmp/rd a64 coupling 空间/libs/docgen/obj
+exit=1
+```
+
+(The `bad.ali/` directory is no longer enumerated by `-type f`; with no other
+ALI file the gate fails the count requirement. A readable file that is later
+removed/unreadable is caught by the `[[ -r ]]` check or the `grep` status `>1`
+branch.)
+
+### R1 — positive run (real tree, verbatim)
+
+```
+$ /bin/bash libs/docgen/scripts/check_no_coupling.sh --built
+ok (project level): .../libs/docgen/aclida_docgen.gpr withs aclida_cli (dogfooding, ADR-0028)
+ok (project level): no cli/common/meta gpr withs aclida_docgen
+ok (ALI level): no aclida_docgen dependency under .../libs/cli/obj
+ok (data path): only the CLI surface units with Aclida.CLI under .../libs/docgen/obj
+check_no_coupling: PASS (one-way docgen -> cli arrow holds; ADR-0028).
+exit=0
+```
+
+### R2 — changes (`tools/format_code.sh`)
+
+- `collect_sources_into` writes `find` stdout/stderr to temp files, checks the
+  `find` status (diagnostics are printed, not suppressed), then checks `sort`,
+  then reads into the array. Any failure returns 1.
+- The library `src/` root must yield at least one Ada file (a production
+  source root with zero files aborts). `tests/src` is checked the same way when
+  it exists. `examples/` may legitimately be an empty placeholder
+  (`libs/layout/examples`), so zero files is allowed there, but enumeration
+  errors remain fatal.
+
+### R2 — negative runs (verbatim, both bashes)
+
+```
+################ BASH=/bin/bash ################
+---- NEGATIVE 1: missing source root ----
+=== Code Formatter ===
+format_code.sh: source enumeration failed (find exit 1):
+    find: ‘/tmp/rd a64 fmt missing 空间/libs/demo//src’: No such file or directory
+exit=1
+---- NEGATIVE 2: unreadable source directory ----
+=== Code Formatter ===
+format_code.sh: source enumeration failed (find exit 1):
+    find: ‘/tmp/rd a64 fmt unreadable 空间/libs/demo//src’: Permission denied
+exit=1
+---- NEGATIVE 3: production src root with zero Ada files ----
+=== Code Formatter ===
+format_code.sh: no Ada sources under libs/demo/src; aborting.
+exit=1
+
+################ BASH=/opt/homebrew/bin/bash ################
+---- NEGATIVE 1: missing source root ----
+=== Code Formatter ===
+format_code.sh: source enumeration failed (find exit 1):
+    find: ‘/tmp/rd a64 fmt missing 空间/libs/demo//src’: No such file or directory
+exit=1
+---- NEGATIVE 2: unreadable source directory ----
+=== Code Formatter ===
+format_code.sh: source enumeration failed (find exit 1):
+    find: ‘/tmp/rd a64 fmt unreadable 空间/libs/demo//src’: Permission denied
+exit=1
+---- NEGATIVE 3: production src root with zero Ada files ----
+=== Code Formatter ===
+format_code.sh: no Ada sources under libs/demo/src; aborting.
+exit=1
+```
+
+### R2 — positive runs (verbatim)
+
+```
+---- POSITIVE: placeholder examples + real src (no abort) ----
+=== Code Formatter ===
+Formatting libs/demo/src...
+=== Code formatting complete ===
+exit=0
+
+$ gmake format
+...
+=== Code formatting complete ===
+exit=0
+$ git diff --exit-code   # after committing the fix
+exit=0
+```
+
+### A64 gate summary
+
+| Gate | Result |
+|---|---|
+| `bash -n` (both bashes) on the two changed scripts | pass |
+| coupling `--built`, real tree | PASS, exit 0 |
+| `gmake format && git diff --exit-code` | exit 0 |
+| `gmake test` | 6 suites, 2861 tests, 0 failed, 0 errors |
+| Text_IO gates, real tree (both bashes) | OK, exit 0 (unchanged) |
+| `loc_report.ts` bare output | writes `report.html` (unchanged) |

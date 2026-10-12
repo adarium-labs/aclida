@@ -91,7 +91,13 @@ Collect_Find0_Into () {
 # --- 1. Positive twin: docgen MUST depend on cli (dogfooding) ---------------
 Check_Docgen_Withs_Cli () {
   local Gpr="${CRATE_DIR}/aclida_docgen.gpr"
-  if grep -Eq "${Docgen_With_Cli}" "${Gpr}"; then
+  local GStatus=0
+  grep -Eq "${Docgen_With_Cli}" "${Gpr}" || GStatus=$?
+  if (( GStatus > 1 )); then
+    echo "check_no_coupling: cannot scan ${Gpr} (grep exit ${GStatus})." >&2
+    return 1
+  fi
+  if (( GStatus == 0 )); then
     echo "ok (project level): ${Gpr} withs aclida_cli (dogfooding, ADR-0028)"
     return 0
   fi
@@ -110,7 +116,13 @@ Check_No_Reverse_Gpr () {
       case "${Gpr}" in
         */alire/cache/*) continue ;;
       esac
-      if grep -Eq "${Forbidden_With_Docgen}" "${Gpr}"; then
+      local GStatus=0
+      grep -Eq "${Forbidden_With_Docgen}" "${Gpr}" || GStatus=$?
+      if (( GStatus > 1 )); then
+        echo "check_no_coupling: cannot scan ${Gpr} (grep exit ${GStatus})." >&2
+        return 1
+      fi
+      if (( GStatus == 0 )); then
         echo "COUPLING VIOLATION (project level): ${Gpr} withs aclida_docgen.gpr" >&2
         grep -n 'aclida_docgen' "${Gpr}" >&2
         Hits=$((Hits + 1))
@@ -130,13 +142,23 @@ Check_Ali_Tree () {
   local Obj_Dir="$1"
   local Hits=0 Ali
   local Ali_Files=()
-  Collect_Find0_Into Ali_Files "${Obj_Dir}" -name '*.ali' || return 1
+  Collect_Find0_Into Ali_Files "${Obj_Dir}" -type f -name '*.ali' || return 1
   if (( ${#Ali_Files[@]} == 0 )); then
     echo "check_no_coupling: no *.ali artifacts under ${Obj_Dir}; run alr build in libs/cli first." >&2
     return 1
   fi
   for Ali in "${Ali_Files[@]}"; do
-    if grep -Eqi "(^|[[:space:]])${Forbidden_Ali_Docgen}([._-]|$)" "${Ali}"; then
+    if [[ ! -r "${Ali}" ]]; then
+      echo "check_no_coupling: ALI artifact is not readable: ${Ali}" >&2
+      return 1
+    fi
+    local GStatus=0
+    grep -Eqi "(^|[[:space:]])${Forbidden_Ali_Docgen}([._-]|$)" "${Ali}" || GStatus=$?
+    if (( GStatus > 1 )); then
+      echo "check_no_coupling: cannot scan ${Ali} (grep exit ${GStatus})." >&2
+      return 1
+    fi
+    if (( GStatus == 0 )); then
       echo "COUPLING VIOLATION (ALI level): ${Ali}" >&2
       grep -Eni "${Forbidden_Ali_Docgen}" "${Ali}" | sed 's/^/    /' >&2
       Hits=$((Hits + 1))
@@ -157,14 +179,23 @@ Check_Data_Path_Ali () {
   local Obj_Dir="$1"
   local Hits=0 Ali
   local Ali_Files=()
-  Collect_Find0_Into Ali_Files "${Obj_Dir}" -name 'aclida_docgen*.ali' || return 1
+  Collect_Find0_Into Ali_Files "${Obj_Dir}" -type f -name 'aclida_docgen*.ali' || return 1
   if (( ${#Ali_Files[@]} == 0 )); then
     echo "check_no_coupling: no aclida_docgen*.ali artifacts under ${Obj_Dir}; run alr build in libs/docgen first." >&2
     return 1
   fi
   for Ali in "${Ali_Files[@]}"; do
-    if grep -Eq '^W aclida\.cli[.%]' "${Ali}" \
-       && ! [[ "$(basename "${Ali}")" =~ ${Allowed_Cli_Clients} ]]; then
+    if [[ ! -r "${Ali}" ]]; then
+      echo "check_no_coupling: ALI artifact is not readable: ${Ali}" >&2
+      return 1
+    fi
+    local GStatus=0
+    grep -Eq '^W aclida\.cli[.%]' "${Ali}" || GStatus=$?
+    if (( GStatus > 1 )); then
+      echo "check_no_coupling: cannot scan ${Ali} (grep exit ${GStatus})." >&2
+      return 1
+    fi
+    if (( GStatus == 0 )) && ! [[ "$(basename "${Ali}")" =~ ${Allowed_Cli_Clients} ]]; then
       echo "COUPLING VIOLATION (data path): ${Ali} withs Aclida.CLI.*" >&2
       grep -E '^W aclida\.cli[.%]' "${Ali}" | sed 's/^/    /' >&2
       Hits=$((Hits + 1))

@@ -27,14 +27,32 @@ echo "=== Code Formatter ==="
 
 # Populate the array named by $1 with one element per `find` result. Reading
 # line by line keeps each discovered path a single argument even when the
-# checkout lives under a directory whose name contains spaces.
+# checkout lives under a directory whose name contains spaces. `find` and
+# `sort` statuses are captured explicitly so a partial or empty enumeration
+# cannot be mistaken for a clean run (a process substitution would swallow
+# the producer's status and hide its diagnostics).
 collect_sources_into () {
     local __name="$1"; shift
     eval "$__name=()"
-    local __line
+    local __raw __err __fstatus=0 __sstatus=0 __line
+    __raw="$(mktemp)"; __err="$(mktemp)"
+    find "$@" >"${__raw}" 2>"${__err}" || __fstatus=$?
+    if (( __fstatus != 0 )); then
+        echo "format_code.sh: source enumeration failed (find exit ${__fstatus}):" >&2
+        sed 's/^/    /' "${__err}" >&2
+        rm -f "${__raw}" "${__err}"
+        return 1
+    fi
+    sort "${__raw}" -o "${__raw}" || __sstatus=$?
+    if (( __sstatus != 0 )); then
+        echo "format_code.sh: source enumeration failed (sort exit ${__sstatus})." >&2
+        rm -f "${__raw}" "${__err}"
+        return 1
+    fi
     while IFS= read -r __line; do
         eval "$__name+=($(printf '%q' "$__line"))"
-    done < <(find "$@" 2>/dev/null | sort)
+    done <"${__raw}"
+    rm -f "${__raw}" "${__err}"
     return 0
 }
 
@@ -51,26 +69,37 @@ shopt -s nullglob
 for lib_dir in "$REPO_ROOT"/libs/*/; do
     lib_name="$(basename "$lib_dir")"
 
-    # Library sources.
+    # Library sources. Every library is expected to have src/ with sources.
     lib_srcs=()
     collect_sources_into lib_srcs "$lib_dir/src" \
-        -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \)
+        -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) || exit 1
+    if [ ${#lib_srcs[@]} -eq 0 ]; then
+        echo "format_code.sh: no Ada sources under libs/$lib_name/src; aborting." >&2
+        exit 1
+    fi
     format_sources "libs/$lib_name/src" "${lib_srcs[@]}"
 
-    # Test sources.
+    # Test sources (only when the directory exists).
     if [ -d "$lib_dir/tests/src" ]; then
         test_srcs=()
         collect_sources_into test_srcs "$lib_dir/tests/src" \
-            -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \)
+            -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) || exit 1
+        if [ ${#test_srcs[@]} -eq 0 ]; then
+            echo "format_code.sh: no Ada sources under libs/$lib_name/tests/src; aborting." >&2
+            exit 1
+        fi
         format_sources "libs/$lib_name/tests/src" "${test_srcs[@]}"
     fi
 
     # Examples (multiple sub-examples with src/ dirs). Skip Alire pin caches.
+    # An examples/ directory may be a placeholder with no sources yet
+    # (libs/layout), so an empty result is allowed here; enumeration errors
+    # are still fatal.
     if [ -d "$lib_dir/examples" ]; then
         example_srcs=()
         collect_sources_into example_srcs "$lib_dir/examples" \
             -path '*/alire/cache/*' -prune -o \
-            -type f \( -path '*/src/*.ads' -o -path '*/src/*.adb' \) -print
+            -type f \( -path '*/src/*.ads' -o -path '*/src/*.adb' \) -print || exit 1
         format_sources "libs/$lib_name/examples" "${example_srcs[@]}"
     fi
 done
