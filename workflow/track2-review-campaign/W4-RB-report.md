@@ -175,3 +175,220 @@ EXIT=2
 
 `gmake signoff` / `requirements/signoffs.yaml` were not touched. No merge, rebase
 or push. Lockfile committed with `git add -f` because the repo ignores `alire/`.
+(That lockfile was superseded by the A69 follow-up below, which removes it.)
+
+---
+
+# Follow-up (A69/A70)
+
+Second attempt at W4-RB after `W4-RB-rereview.md` and human decisions A69/A70.
+Commit **`40f31dc`**.
+
+## A69 — no committed lock; exact manifest pins + a drift check
+
+**Change.** Removed `engine/ada_tracer/alire/alire.lock` from git (`git rm`);
+`alire/` was already ignored — the file had only been force-added, so no
+`.gitignore` edit was needed (`git check-ignore -v` still reports
+`.gitignore:2:alire/`). The manifest now pins every *fetchable* crate of the
+solution exactly — direct and transitive — with `=version`, taken from
+`alr with --solve` on the validated macOS/aarch64 solution:
+
+```toml
+[[depends-on]]
+adasat = "=26.0.0"
+gnat = "=15.1.2"
+gnat_native = "=15.1.2"
+gnatcoll = "=26.0.0"
+gnatcoll_gmp = "=26.0.0"
+gnatcoll_iconv = "=26.0.0"
+gnatcoll_minimal = "=26.0.0"
+gnatcoll_projects = "=26.0.0"
+gprconfig_kb = "=26.0.0"
+langkit_support = "=26.0.0"
+libadalang = "=26.0.0"
+libgpr = "=26.0.0"
+libgpr2 = "=26.0.0"
+prettier_ada = "=26.0.0"
+vss_text = "=26.2.0"
+xmlada = "=26.0.0"
+# External system crates are host-detected, not fetched: their version is a
+# property of the platform (Ubuntu's make is 4.3, macOS/Homebrew's is 4.4.1),
+# so an exact pin would make the solution unsatisfiable on the other host.
+# They stay `*` and the drift check exempts `system`-origin crates.
+libgmp = "*"
+make = "*"
+```
+
+`gnat_native` (and every binary/source/git crate) is pinned by version and
+resolves to the host's own archive, so the pin is portable. The two
+external/system crates (`make`, `libgmp`) are the documented exception: an
+exact `make` pin would fail on Ubuntu (make 4.3) while macOS has 4.4.1.
+
+`tools/check_tracer_solution.py` (new, stdlib only, ~2 s) copies the manifest to
+a throwaway dir — so a local `alire/alire.lock` cannot mask a fresh solve — runs
+`alr with --solve`, and fails when a fetchable solution crate is not pinned
+exactly, a pin is not exact, a pin is absent from the solution, the solve cannot
+be met, or a `system` crate is pinned to something other than `*`. It is wired
+into the gate path: `build-tracer: check-tracer-solution`, so
+`gmake trace-check` (→ `inventories` → `build-tracer`) runs it first, and
+`gmake check-tracer-solution` is the standalone target CI can call.
+
+**Positive run — clean state.**
+
+```console
+$ rm -rf engine/ada_tracer/{alire,obj,bin}          # no lock, no objects
+$ gmake check-tracer-solution
+python3 tools/check_tracer_solution.py --tracer-dir ".../engine/ada_tracer"
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+$ gmake build-tracer          # runs the check, then alr build from clean
+Success: Build finished successfully in 14.40 seconds.   EXIT=0
+$ cd engine/ada_tracer && alr -n clean && alr -n build --release
+Success: Build finished successfully in 222.86 seconds.  EXIT=0
+```
+
+The local solve writes an ignored `engine/ada_tracer/alire/alire.lock`
+(`git check-ignore` confirms it is untracked); `git status` shows no lockfile.
+
+**Negative runs — manifest drift is detected** (target dir `/tmp/drift`,
+manifest edited in place there):
+
+```console
+# under-pinned: the xmlada pin removed
+check_tracer_solution: tracer solution has drifted from the manifest pins:
+  - xmlada: solved 26.0.0 is not pinned in engine/ada_tracer/alire.toml (add xmlada = "=26.0.0")
+EXIT=1
+
+# loosened pin: libadalang = ">=26"
+check_tracer_solution: tracer solution has drifted from the manifest pins:
+  - libadalang: solved 26.0.0, but engine/ada_tracer/alire.toml pins '>=26' (want "=26.0.0")
+EXIT=1
+
+# pin naming a release the index cannot provide: libadalang = "=25.0.0"
+check_tracer_solution: the manifest does not solve — a pin names a release the index cannot provide (see the missing dependency above)
+EXIT=1
+```
+
+**Untested:** the Linux resolution is **not exercised here**. The pins are
+platform-neutral for fetchable crates, and CI's tracer job is Ubuntu, but only
+the macOS/aarch64 solve has been run; the Ubuntu solve and build remain to be
+proven (the `make`/`libgmp` host detection in particular).
+
+## F2 — the unrestricted gate now checks the complete source inventory
+
+**Change.** `check_coverage.py` unrestricted mode derives the expected set
+deterministically from the tree: **every `.adb` and `.ads` under every
+`--library-root`**. Measured-but-extra files are reported, not failed. This is
+strictly the on-disk inventory: the six roots hold 11 / 2 / 2 / 37 / 2 / 118
+Ada files (172 total), and the report measures all 172 plus the generated
+`libs/cli/config/aclida_cli_config.ads`. **Exempted:** generated
+`config/*_config.ads` (outside the roots — machine-generated, not authored
+source), and an explicit `--exclude NAME` for any genuinely uninstrumented pure
+spec; today no root contains one, every spec is annotated and measured, so the
+list is empty. (The prior gate only required one measured file per root, so a
+report with six files passed — the rereview F2 defect.)
+
+**Negative run — one real source missing:**
+
+```console
+$ python3 -c '... remove the <file name=...aclida-cli-help.adb> block ...'   # /tmp/cov-missing
+$ uv run ... tools/check_coverage.py --xml-dir /tmp/cov-missing \
+    --baseline tools/coverage_baseline.json --library-root libs/common/src ... --library-root libs/cli/src
+check_coverage: the report is missing expected measured sources under the library roots: aclida-cli-help.adb
+EXIT=2
+```
+
+**Positive run — the real report is complete:**
+
+```console
+coverage gate: 172 expected sources all measured; overall 81.45% fully covered (21160/25980) ...
+```
+
+The escape hatch is explicit and audited:
+
+```console
+$ ... --xml-dir /tmp/cov-missing --exclude aclida-cli-help.adb ...
+coverage gate: 171 expected sources all measured; ...
+EXIT=0
+```
+
+## A70 — coverage ratchet
+
+**Change.** `tools/coverage_baseline.json` (committed) records the current
+stmt+mcdc baseline: `overall_percent` 81.45 (fully 21160 / total 25980),
+`partially_covered` 1513, `not_covered` 3307, and the per-file non-exempted
+violation counts (90 files, 3728 total). `gmake report` runs the unrestricted
+gate, which now also fails when the overall percentage drops below the baseline
+or any file's violation count grows. `gmake coverage-baseline-update` rewrites
+the baseline but refuses a regression with a clear message unless
+`RESET=1` explicitly accepts it.
+
+**Positive run — the current report holds the ratchet:**
+
+```console
+$ gmake coverage-baseline-update
+coverage baseline written: tools/coverage_baseline.json — overall 81.45% fully covered, 90 files with non-exempted violations
+
+$ gmake check-coverage       # and inside gmake report
+gmake check-coverage COVERAGE_FILES=
+... coverage gate: 172 expected sources all measured; overall 81.45% fully covered (21160/25980) at or above the baseline 81.45%; 90 files hold non-exempted violations, none grown
+EXIT=0
+```
+
+**Negative runs:**
+
+```console
+# worse overall coverage (global fully_covered -100, not_covered +100)
+$ uv run ... tools/check_coverage.py --xml-dir /tmp/cov-drop --baseline tools/coverage_baseline.json ...
+coverage gate: ratchet regression against tools/coverage_baseline.json:
+  - overall coverage dropped: 81.06% < baseline 81.45% (fully covered 21060/25980)
+EXIT=1
+
+# one file's violation count grew (aclida-cli-arguments.adb 22 -> 23)
+$ uv run ... tools/check_coverage.py --xml-dir /tmp/cov-grow --baseline tools/coverage_baseline.json ...
+coverage gate: ratchet regression against tools/coverage_baseline.json:
+  - aclida-cli-arguments.adb: non-exempted violations grew 22 -> 23
+EXIT=1
+
+# end to end: gmake report aborts on the ratchet regression
+$ gmake -o all-coverage -o validate-reqs-corpus -o trace-report -o requirements-doc -o prove-report \
+    COVERAGE_XML=/tmp/cov-drop report
+gmake check-coverage COVERAGE_FILES=
+... coverage gate: ratchet regression ...
+gmake[1]: *** [Makefile:385: check-coverage] Error 1
+gmake: *** [Makefile:408: report-gate-coverage] Error 2
+EXIT=2
+
+# baseline update refuses to lower the floor
+$ uv run ... --xml-dir /tmp/cov-drop --baseline /tmp/baseline-test.json --update-baseline ...
+coverage baseline update refused: /tmp/baseline-test.json would get worse
+  - overall coverage dropped: 81.06% < baseline 81.45% (fully covered 21060/25980)
+re-run with RESET=1 (or --allow-regressions) to reset the baseline explicitly, accepting the regression as the new floor
+EXIT=1
+# ... and resets only when asked: --allow-regressions -> written, overall 81.06
+```
+
+**Docs.** `docs/architecture/02-constraints.md` (the claim the rereview cited)
+now reads "Code-coverage target: 95% (a documented goal, ratchet-enforced
+against `tools/coverage_baseline.json` ...)". The requirement sources
+(`requirements/**`, `docs/requirements/03-non-functional.sdoc`) keep the 95%
+goal; they are outside this batch's ownership and the requirement is a target,
+not an enforcement claim.
+
+## GATE (follow-up)
+
+| # | Command | Raw result |
+|---|---------|-----------|
+| 1 | `gmake build-tracer` clean; `alr build --release` clean | both **exit 0**; no Ada compiler message |
+| 1 | `gmake check-tracer-solution` | **exit 0** (positive); three drift cases **exit 1** (verbatim above) |
+| 2 | `gmake test` | **exit 0** — cli 2163, docgen 311, style 182, reflow 87, common 90, aclida_terminal 28; 0 failures/errors |
+| 4 | `gmake format` + Ada diff | **exit 0**, diff clean |
+| 4 | `gmake validate-reqs` | **exit 0** — 711 statements, 0 violations; trace 0 errors |
+| 4 | `gmake trace-check` | **exit 2** — exactly the expected `llr_20_shell.32` |
+| 4 | `gmake report` | **exit 0** (22m38s): `172 expected sources all measured; overall 81.45% ... at or above the baseline 81.45%`; `obligations: 9 of 19 need human review` |
+| 2/3 | coverage negatives | missing source **exit 2**, overall drop **exit 1**, per-file growth **exit 1**, `report` over drop **exit 2** (verbatim above) |
+
+`gmake signoff` / `requirements/signoffs.yaml` untouched; no merge, rebase or
+push.
+
