@@ -74,18 +74,29 @@ not the handler's own `usage:` line and exit 1.
 
 FUNC-PARSE-030 AC1 (ADR-0031): `-m ""` binds the empty value, so the handler
 tells "empty" (`Aborting commit ...`) from "not given". `--message=` is the
-same value in the attached form.
+same value in the attached form. Like the missing-message branch, this branch
+reports through `Ctx.Report_Error` on the captured option handle (ADR-0030):
+the diagnostic carries the `-m ''` span and the root usage code.
 
 - When I run `sh -c "./bin/git_like_app commit -m ''; echo exit: $?"`
-- Then the output contains `Aborting commit due to empty commit message.`
+- Then the output contains
+```
+error: Aborting commit due to empty commit message.
+  |
+  | mygit commit -m ''
+  |              -- ^^
+```
+- And the output contains `exit: 2`
 - And the output does not contain `error: no commit message provided`
 - And the output does not contain `requires a value`
 - And the output does not contain `[main abc1234]`
 - When I run `sh -c "./bin/git_like_app commit --message=; echo exit: $?"`
 - Then the output contains `Aborting commit due to empty commit message.`
+- And the output contains `exit: 2`
 - And the output does not contain `requires a value`
 - When I run `sh -c "./bin/git_like_app commit --message ''; echo exit: $?"`
 - Then the output contains `Aborting commit due to empty commit message.`
+- And the output contains `exit: 2`
 
 ## Scenario: the message option without its value is a usage error
 

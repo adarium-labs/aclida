@@ -235,3 +235,53 @@ lines 82–84 and the `Handle_Info` tail) and `telemetry_hooks.adb` (C7 flag
 reads) — distinct lines from their unreachable-branch / header cleanups; a
 clean merge is expected, but those two files are the conflict candidates to
 watch. `README.md` only the Handler Pattern; `AGENTS.md` untouched.
+
+## Follow-up (A78) — explicit-empty `Report_Error` golden (W4-RE1-F1)
+
+Independent re-review `W4-RE1-rereview.md` found one P2: the
+explicit-empty-message branch (`git_like_app_handlers.adb:63-66`) also uses
+`Ctx.Report_Error`, but its golden only checked the message text, not the
+ADR-0030 result (span, stderr, exit 2). Reverting that branch to
+`IO.Put_Line` + `Set_Exit_Code (Context, 1)` could leave the scenario green.
+
+**Change.** `libs/cli/examples/git_like_app/tests/git_like_app.md`, scenario
+*an explicit empty message reaches the handler*:
+
+- the `-m ''` run now asserts the rendered handle span
+  ```
+  error: Aborting commit due to empty commit message.
+    |
+    | mygit commit -m ''
+    |              -- ^^
+  ```
+  and `exit: 2` (in the same style as the missing-message and
+  package_manager_app info scenarios);
+- the `--message=` and `--message ''` runs each add `exit: 2`.
+
+**Other `Report_Error` scenarios re-checked.** `git_like_app` missing-message
+(`tests/git_like_app.md:67-71`) already asserts `exit: 2` and the absence of
+the old `usage:` line; it has no span because the option was not on the command
+line (verified: the diagnostic is a bare message, so no span assertion is
+possible). `package_manager_app` info unknown-package
+(`tests/package_manager_app.md:226-234`) already asserts the span block and
+`exit: 2`. No further gap.
+
+**Revert proof.** Locally restoring the old branch
+(`IO.Put_Line ("Aborting commit due to empty commit message.")` +
+`Ctx.Set_Exit_Code (Context, 1)`) and rebuilding makes the new assertions
+fail:
+
+```
+- **NOK** : Then the output contains (libs/cli/examples/git_like_app/tests/git_like_app.md:82)
+- **NOK** : And the output contains `exit: 2` (libs/cli/examples/git_like_app/tests/git_like_app.md:89)
+- **NOK** : And the output contains `exit: 2` (libs/cli/examples/git_like_app/tests/git_like_app.md:95)
+- **NOK** : And the output contains `exit: 2` (libs/cli/examples/git_like_app/tests/git_like_app.md:99)
+```
+
+Source restored from HEAD and rebuilt; golden green.
+
+**Gate (A78).** `alr build` of `git_like_app` OK. `tools/run_e2e.sh
+git_like_app` on all five backends (standard, wide_string, wide_wide_string,
+vss, uxstring) under both `TERM=dumb` and `TERM=xterm-256color`: **10/10 exit
+0, 0 FAIL**. `gmake format` is idempotent (`git diff` unchanged across a
+second run). The re-review `W4-RE1-rereview.md` is committed with this fix.
