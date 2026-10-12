@@ -1,0 +1,67 @@
+{
+  "verdict": "DO NOT SHIP",
+  "sampled": [
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 333, "routine": "Test_Document_Queries", "tag": "llr_12_help.22", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 353, "routine": "Test_Find_Section_Present_And_Absent", "tag": "llr_12_help.22", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 455, "routine": "Test_Section_Titles", "tag": "llr_12_help.23", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 476, "routine": "Test_Env_Section_Description_Via_Facade", "tag": "llr_12_help.23; llr_17_env.19", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 500, "routine": "Test_Section_Content_Kinds", "tag": "llr_12_help.23", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 532, "routine": "Test_Free_Text_Queries", "tag": "llr_12_help.23", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 557, "routine": "Test_Group_Count_Normalised", "tag": "llr_12_help.23", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 611, "routine": "Test_Definition_List_As_One_Group", "tag": "llr_12_help.24", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 630, "routine": "Test_Group_List_Order_And_Metadata", "tag": "llr_12_help.24; llr_17_env.20", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_facade_tests.adb", "line": 651, "routine": "Test_Entry_At_Round_Trips", "tag": "llr_12_help.24", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_unified_defaults_tests.adb", "line": 72, "routine": "Test_Default_Help_Layout_Values", "tag": "llr_19_config.3", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_unified_defaults_tests.adb", "line": 92, "routine": "Test_Terminal_Width_Variable_Default", "tag": "llr_19_config.2", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_unified_defaults_tests.adb", "line": 111, "routine": "Test_Resolved_Terminal_Width_Modes", "tag": "llr_19_config.4", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_unified_defaults_tests.adb", "line": 138, "routine": "Test_Terminal_Width_Reaches_Help", "tag": "llr_19_config.4", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_unified_defaults_tests.adb", "line": 172, "routine": "Test_Dynamic_Candidates_Not_Capped", "tag": "llr_19_config.9", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_unified_defaults_tests.adb", "line": 194, "routine": "Test_Exit_Codes", "tag": "llr_19_config.12", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_suggestions_tests.adb", "line": 58, "routine": "Test_Identical_Strings", "tag": "llr_9_val.5", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_suggestions_tests.adb", "line": 109, "routine": "Test_Case_Insensitive", "tag": "llr_9_val.5", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_suggestions_tests.adb", "line": 218, "routine": "Test_Command_Distance_Threshold", "tag": "llr_9_val.5", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_suggestions_tests.adb", "line": 228, "routine": "Test_Command_Max_Three_Suggestions", "tag": "llr_9_val.5; llr_19_config.8", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_suggestions_tests.adb", "line": 286, "routine": "Test_Option_Short_Typo", "tag": "llr_9_val.5", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_suggestions_tests.adb", "line": 371, "routine": "Test_Result_Holds_Only_Kept_Candidates", "tag": "llr_9_val.5", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_error_tests.adb", "line": 62, "routine": "Test_Make_Basic_Error", "tag": "none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_error_tests.adb", "line": 138, "routine": "Test_Unknown_Command_With_Suggestion", "tag": "none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR", "class": "BAD-NONE"},
+    {"file": "libs/cli/tests/src/aclida_error_tests.adb", "line": 337, "routine": "Test_Parsing_Error_With_Position", "tag": "none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_error_tests.adb", "line": 504, "routine": "Test_Template_Repeated_Placeholder", "tag": "none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_help_topic_tests.adb", "line": 485, "routine": "Test_Run_Topic_Dispatch_Does_Not_Invoke_Hooks", "tag": "llr_3_hooks.10", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_topic_tests.adb", "line": 747, "routine": "Test_Builder_Excludes_Hidden_Topics", "tag": "llr_13_help_topics.6", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_parse_diagnostics_tests.adb", "line": 554, "routine": "Test_Env_Value_Error", "tag": "llr_17_env.15", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_parse_diagnostics_tests.adb", "line": 325, "routine": "Test_Surplus_After_Variadic_Delimited_Option", "tag": "llr_8_parse.17; llr_8_parse.26; llr_8_parse.29", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_tests.adb", "line": 466, "routine": "Test_Env_Section_Disabled_By_Default", "tag": "llr_17_env.22", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_tests.adb", "line": 488, "routine": "Test_Env_Section_Enabled_Renders_Section", "tag": "llr_17_env.22", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_completion_runtime_tests.adb", "line": 246, "routine": "Test_Leaf_After_Parent_Option_Value", "tag": "llr_20_shell.28", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_completion_runtime_tests.adb", "line": 310, "routine": "Test_Bash_Attached_Delimited_Value", "tag": "llr_20_shell.29", "class": "PRECISE"}
+  ],
+  "wrong": 1,
+  "rate": {"wrong": 1, "sampled": 34, "percent": 2.94},
+  "env15": {
+    "ok": true,
+    "note": "PRECISE: Test_Env_Value_Error binds invalid APP_WORKERS to an option, then asserts the span-less error and the exact note naming APP_WORKERS, the operative clauses of llr_17_env.15 (verification: test)."
+  },
+  "coverage_claims": [
+    {"statement": "llr_12_help.22", "verified_by": "Aclida_Help_Facade_Tests.Test_Document_Queries (libs/cli/tests/src/aclida_help_facade_tests.adb:333)", "ok": true},
+    {"statement": "llr_12_help.23", "verified_by": "Aclida_Help_Facade_Tests.Test_Section_Titles (libs/cli/tests/src/aclida_help_facade_tests.adb:455)", "ok": true},
+    {"statement": "llr_12_help.24", "verified_by": "Aclida_Help_Facade_Tests.Test_Definition_List_As_One_Group (libs/cli/tests/src/aclida_help_facade_tests.adb:611)", "ok": true},
+    {"statement": "llr_9_val.5", "verified_by": "Aclida_Suggestion_Policy_Tests.Test_Suggestion_Policy_Distance_Reaches_Report (libs/cli/tests/src/aclida_suggestion_policy_tests.adb:154)", "ok": true},
+    {"statement": "llr_19_config.7", "verified_by": "Aclida_Error_Styles_Tests.Test_Error_Msgids_Are_Fixed (libs/cli/tests/src/aclida_error_styles_tests.adb:217)", "ok": true}
+  ],
+  "findings": [
+    {
+      "file": "libs/cli/tests/src/aclida_error_tests.adb",
+      "line": 138,
+      "routine": "Test_Unknown_Command_With_Suggestion",
+      "tag": "none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR",
+      "class": "BAD-NONE",
+      "evidence": "The routine calls Unknown_Command_Error with comit and a valid command set, asserts Has_Suggestions, and asserts the formatted output names commit. Unknown_Command_Error reaches Suggest_Command. llr_9_val.5 (verification: test) explicitly requires unknown commands to suggest closest valid names with Levenshtein matching. Under A43, this asserted suggestion clause is valid evidence even though the legacy parenthesized inline presentation is not the current Diagnostics presentation. Replace none: with llr_9_val.5 (and do not infer llr_19_config.7 or llr_15_diagnostics from this test)."
+    }
+  ],
+  "summary": "34 routines were sampled across all eight tagged files: 10 kept Help_Facade routines, all 6 kept Unified_Defaults routines, 6 of 21 retagged Suggestions routines, and 4 of 25 Error none: routines, plus two each from Help_Topic, Parse_Diagnostics, Help, and Completion_Runtime. All sampled positive tags are precise, including llr_17_env.15. The five stopped-citation coverage claims are true. However, the report's blanket claim that the legacy Aclida.CLI.Errors formatter checks have no test-verified governing statement is false: Test_Unknown_Command_With_Suggestion verifies llr_9_val.5's unknown-command suggestion clause. This BAD-NONE makes the claim false; do not ship until the tag/reason is corrected and the other none: suggestion routines are re-audited. llr_15_diagnostics governs Diagnostic rendering, llr_19_config.14 governs Format_Error_Color styling, llr_19_config.7 governs fixed i18n msgids, and llr_12_help is irrelevant; none governs the legacy inline parenthesized format itself."
+}

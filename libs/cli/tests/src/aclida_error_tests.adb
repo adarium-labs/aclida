@@ -60,7 +60,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Make_Basic_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Make_Error/Get_Category/Get_Message round-trip; no test-verified LLR states this legacy API
       pragma Unreferenced (T);
       Err : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test message"));
    begin
@@ -69,7 +69,7 @@ package body Aclida_Error_Tests is
    end Test_Make_Basic_Error;
 
    procedure Test_Make_Error_With_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Make_Error/Format_Error carry context; no test-verified LLR states this legacy formatting
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
         Make_Error
@@ -81,7 +81,7 @@ package body Aclida_Error_Tests is
    end Test_Make_Error_With_Context;
 
    procedure Test_All_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: loops Error_Category constructing/formatting each; no test-verified LLR states that enumeration
       pragma Unreferenced (T);
    begin
       --  Test each category creates valid error
@@ -136,7 +136,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"commit", 2 => +"checkout", 3 => +"push"];
       Err       : constant CLI_Error := Unknown_Command_Error (To_String_Type ("comit"), Valid);
@@ -151,7 +151,7 @@ package body Aclida_Error_Tests is
    end Test_Unknown_Command_With_Suggestion;
 
    procedure Test_Unknown_Command_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"commit", 2 => +"push"];
       Err       : constant CLI_Error := Unknown_Command_Error (To_String_Type ("xyz123abc"), Valid);
@@ -164,7 +164,7 @@ package body Aclida_Error_Tests is
    end Test_Unknown_Command_No_Suggestion;
 
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"--verbose", 2 => +"--version", 3 => +"--help"];
       Err       : constant CLI_Error := Unknown_Option_Error (To_String_Type ("--verbos"), Valid);
@@ -176,7 +176,7 @@ package body Aclida_Error_Tests is
    end Test_Unknown_Option_With_Suggestion;
 
    procedure Test_Unknown_Option_Multiple_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"--cat", 2 => +"--bat", 3 => +"--rat", 4 => +"--hat"];
       Err       : constant CLI_Error := Unknown_Option_Error (To_String_Type ("--sat"), Valid);
@@ -222,7 +222,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Command_Path_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Format_Error embeds the command path; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
         Make_Error (Validation_Error, To_String_Type ("Invalid input"), To_String_Type ("git commit"), Empty_String);
@@ -232,7 +232,7 @@ package body Aclida_Error_Tests is
    end Test_Command_Path_In_Error;
 
    procedure Test_Argument_Name_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Missing_Required_Error's text names the argument; no test-verified LLR states this inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error := Missing_Required_Error (To_String_Type ("--message"), True);
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
@@ -241,7 +241,7 @@ package body Aclida_Error_Tests is
    end Test_Argument_Name_In_Error;
 
    procedure Test_With_Command_Path_Modifier (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: With_Command_Path sets Get_Command_Path; no test-verified LLR states this legacy modifier
       pragma Unreferenced (T);
       Base_Err : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test"));
       Modified : constant CLI_Error := With_Command_Path (Base_Err, To_String_Type ("myapp run"));
@@ -286,7 +286,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Missing_Required_Error category and wording; no test-verified LLR states this inline text
       pragma Unreferenced (T);
       Err_Arg : constant CLI_Error := Missing_Required_Error (To_String_Type ("filename"), False);
       Err_Opt : constant CLI_Error := Missing_Required_Error (To_String_Type ("--output"), True);
@@ -299,7 +299,7 @@ package body Aclida_Error_Tests is
    end Test_Missing_Required_Error;
 
    procedure Test_Arity_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Arity_Error category and expected/actual text; no test-verified LLR states this inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error := Arity_Error (To_String_Type ("files"), To_String_Type ("1..3"), 5);
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
@@ -310,7 +310,7 @@ package body Aclida_Error_Tests is
    end Test_Arity_Error;
 
    procedure Test_Invalid_Value_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Invalid_Value_Error names value and expected type; no test-verified LLR states this inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
         Invalid_Value_Error (To_String_Type ("--port"), To_String_Type ("abc"), To_String_Type ("integer"));
@@ -322,7 +322,7 @@ package body Aclida_Error_Tests is
    end Test_Invalid_Value_Error;
 
    procedure Test_Relationship_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Relationship_Error names both options; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
         Relationship_Error
@@ -335,7 +335,7 @@ package body Aclida_Error_Tests is
    end Test_Relationship_Error;
 
    procedure Test_Parsing_Error_With_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Parsing_Error_Create embeds 'position 15'; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error := Parsing_Error_Create (To_String_Type ("Unexpected token"), 15);
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
@@ -381,7 +381,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_From_Validation_Result_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: From_Validation_Result maps a Validation_Failure; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result := Val.Validation_Failure (To_String_Type ("Value must be positive"));
       Err        : constant CLI_Error :=
@@ -393,7 +393,7 @@ package body Aclida_Error_Tests is
    end Test_From_Validation_Result_Failure;
 
    procedure Test_From_Validation_Result_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: From_Validation_Result maps success to No_Error; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result := Val.Validation_Success;
       Err        : constant CLI_Error :=
@@ -403,7 +403,7 @@ package body Aclida_Error_Tests is
    end Test_From_Validation_Result_Success;
 
    procedure Test_From_Aggregate_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: From_Aggregate_Result maps two aggregate errors; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Agg : Val.Aggregate_Result := Val.Create_Aggregate;
    begin
@@ -421,7 +421,7 @@ package body Aclida_Error_Tests is
    end Test_From_Aggregate_Result;
 
    procedure Test_From_Aggregate_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: From_Aggregate_Result of an empty aggregate is empty; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Agg    : constant Val.Aggregate_Result := Val.Create_Aggregate;
       Errors : constant CLI_Error_Array := From_Aggregate_Result (Agg, To_String_Type ("x"), Empty_String);
@@ -466,7 +466,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Set_Custom_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Set_Custom_Message/Has_Custom_Message round-trip; llr_9_val.6 (custom messages) is review
       pragma Unreferenced (T);
       Base      : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Default message"));
       Custom    : constant CLI_Error := Set_Custom_Message (Base, To_String_Type ("My custom error"));
@@ -477,7 +477,7 @@ package body Aclida_Error_Tests is
    end Test_Set_Custom_Message;
 
    procedure Test_Template_Single_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Format_With_Template substitutes {name}; no test-verified LLR states this legacy template helper
       pragma Unreferenced (T);
       Template : constant String_Type := To_String_Type ("Invalid value for {name}");
       Subs     : constant Substitution_Array := [1 => Make_Sub (To_String_Type ("{name}"), To_String_Type ("count"))];
@@ -487,7 +487,7 @@ package body Aclida_Error_Tests is
    end Test_Template_Single_Placeholder;
 
    procedure Test_Template_Multiple_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Format_With_Template substitutes several placeholders; no test-verified LLR states this helper
       pragma Unreferenced (T);
       Template : constant String_Type := To_String_Type ("Argument {name}: expected {expected}, got {got}");
       Subs     : constant Substitution_Array :=
@@ -502,7 +502,7 @@ package body Aclida_Error_Tests is
    end Test_Template_Multiple_Placeholders;
 
    procedure Test_Template_Repeated_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Format_With_Template substitutes every occurrence; no test-verified LLR states this helper
       pragma Unreferenced (T);
       Template : constant String_Type := To_String_Type ("{name} is {name}");
       Subs     : constant Substitution_Array := [1 => Make_Sub (To_String_Type ("{name}"), To_String_Type ("foo"))];
@@ -543,7 +543,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Empty_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: Make_Error defaults path/argument name to empty; no test-verified LLR states these legacy defaults
       pragma Unreferenced (T);
       Err       : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Simple error"));
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
@@ -554,7 +554,7 @@ package body Aclida_Error_Tests is
    end Test_Empty_Context;
 
    procedure Test_No_Error_Constant (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: legacy Aclida.CLI.Errors inline-formatting check; not governed by a test-verified LLR
+      --@covers none: No_Error sentinel's empty fields; no test-verified LLR states this legacy sentinel
       pragma Unreferenced (T);
    begin
       Assert (not Has_Suggestions (No_Error), "No_Error should not have suggestions");

@@ -171,3 +171,69 @@ is no follow-up test batch required from this audit.
    aclida_terminal 28 — all 0 failures.
 3. `gmake trace-check` — **PASS**: `52 file(s): 0 error(s), 0 warning(s)`.
 4. No E-TRACE-METHOD reported.
+
+## Follow-up (Terra review)
+
+`R2c-H-review.json` sampled 34 routines and returned one **BAD-NONE**:
+`aclida_error_tests.adb:138` `Test_Unknown_Command_With_Suggestion`. Accepted.
+The routine calls `Unknown_Command_Error` (which reaches
+`Sug.Suggest_Command`, `aclida-cli-errors.adb:315`) and asserts the closest
+command `commit` is suggested for `comit`, so it is valid evidence for
+`llr_9_val.5` under A43 (one stated clause is enough); the file-level `none:`
+reason was false for it. All 25 `none:` routines of `aclida_error_tests.adb`
+were then re-audited one by one against `llr_9_val.5`, `llr_19_config.8`,
+`llr_19_config.7`, `llr_19_config.14` and `llr_15_diagnostics`.
+
+**Retagged (follow-up):**
+
+| routine | old | new | reason |
+|---|---|---|---|
+| `Test_Unknown_Command_With_Suggestion` | `none: legacy …` | `llr_9_val.5` | unknown-command closest-name suggestion (Terra BAD-NONE) |
+| `Test_Unknown_Command_No_Suggestion` | `none: legacy …` | `llr_9_val.5` | a far input produces no suggestion (distance limit clause) |
+| `Test_Unknown_Option_With_Suggestion` | `none: legacy …` | `llr_9_val.5` | unknown-option closest-name suggestion |
+| `Test_Unknown_Option_Multiple_Suggestions` | `none: legacy …` | `llr_9_val.5` | several candidates kept for one typo (candidate-count/order clause) |
+
+Each of those four calls `Unknown_Command_Error` / `Unknown_Option_Error`,
+verified above to call `Suggest_Command` / `Suggest_Option`. No routine really
+verifies `llr_19_config.8` (the per-root `Suggestion_Policy` record/setter) or
+`llr_19_config.7` (the i18n msgid seam: the canonical evidence stays
+`aclida_error_styles_tests.Test_Error_Msgids_Are_Fixed`, which spies the
+translation function; these legacy factories do not), so no further tags were
+added.
+
+**21 remaining `none:` routines — per-routine, true reasons** (all replace the
+old file-level reason; the old text was false for the four suggestion routines
+and imprecise for the rest):
+
+| routine | new `none:` reason |
+|---|---|
+| `Test_Make_Basic_Error` | `Make_Error/Get_Category/Get_Message` round-trip; no test-verified LLR states this legacy API |
+| `Test_Make_Error_With_Context` | `Make_Error/Format_Error` carry context; no test-verified LLR states this legacy formatting |
+| `Test_All_Categories` | loops `Error_Category` constructing/formatting each; no test-verified LLR states that enumeration |
+| `Test_Command_Path_In_Error` | `Format_Error` embeds the command path; no test-verified LLR states this legacy inline text |
+| `Test_Argument_Name_In_Error` | `Missing_Required_Error`'s text names the argument; no test-verified LLR states this inline text |
+| `Test_With_Command_Path_Modifier` | `With_Command_Path` sets `Get_Command_Path`; no test-verified LLR states this legacy modifier |
+| `Test_Missing_Required_Error` | `Missing_Required_Error` category and wording; no test-verified LLR states this inline text |
+| `Test_Arity_Error` | `Arity_Error` category and expected/actual text; no test-verified LLR states this inline text |
+| `Test_Invalid_Value_Error` | `Invalid_Value_Error` names value and expected type; no test-verified LLR states this inline text |
+| `Test_Relationship_Error` | `Relationship_Error` names both options; no test-verified LLR states this legacy inline text |
+| `Test_Parsing_Error_With_Position` | `Parsing_Error_Create` embeds `'position 15'`; no test-verified LLR states this legacy inline text |
+| `Test_From_Validation_Result_Failure` | `From_Validation_Result` maps a `Validation_Failure`; no test-verified LLR states this conversion |
+| `Test_From_Validation_Result_Success` | `From_Validation_Result` maps success to `No_Error`; no test-verified LLR states this conversion |
+| `Test_From_Aggregate_Result` | `From_Aggregate_Result` maps two aggregate errors; no test-verified LLR states this conversion |
+| `Test_From_Aggregate_Empty` | `From_Aggregate_Result` of an empty aggregate is empty; no test-verified LLR states this conversion |
+| `Test_Set_Custom_Message` | `Set_Custom_Message`/`Has_Custom_Message` round-trip; `llr_9_val.6` (custom messages) is `verification: review` |
+| `Test_Template_Single_Placeholder` | `Format_With_Template` substitutes `{name}`; no test-verified LLR states this legacy template helper |
+| `Test_Template_Multiple_Placeholders` | `Format_With_Template` substitutes several placeholders; no test-verified LLR states this helper |
+| `Test_Template_Repeated_Placeholder` | `Format_With_Template` substitutes every occurrence; no test-verified LLR states this helper |
+| `Test_Empty_Context` | `Make_Error` defaults path/argument name to empty; no test-verified LLR states these legacy defaults |
+| `Test_No_Error_Constant` | `No_Error` sentinel's empty fields; no test-verified LLR states this legacy sentinel |
+
+**Corrected `aclida_error_tests.adb` counts:** audited 26, kept 0, retagged 5
+(`Test_Colored_Output` → `llr_19_config.14` from the first pass; the four
+suggestion routines → `llr_9_val.5` here), `none:` 21.
+
+**Follow-up gate:** `alr build` PASS; `gmake test` cli **2113 run, 0 failed, 0
+errors** (docgen 311, style 182, reflow 87, common 90, terminal 28 — all 0);
+`gmake trace-check` `52 file(s): 0 error(s), 0 warning(s)`. Newly uncovered:
+none.
