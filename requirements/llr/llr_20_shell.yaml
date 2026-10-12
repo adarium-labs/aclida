@@ -371,9 +371,7 @@ description:
       the framework, not the provider.
     parent_req:
       - hlr_7_cli_shell.1
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Value_Providers
       - Aclida.CLI.Commands.Root_Command
@@ -382,6 +380,7 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
+      decision: "A79 (human, 2026-10-12): provider-reported sensitivity is honoured (W4-RE1 finding); the test-gap note is closed by the provider-sensitive masking tests"
 
   15:
     text: |-

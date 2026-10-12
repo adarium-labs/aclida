@@ -397,7 +397,7 @@ violations: 0
 | FUNC-SHELL-003-B | Approved | Must | 1:1 | `llr_20_shell.11` | implemented |  |
 | FUNC-SHELL-003-C | Approved | Must | 1:1 | `llr_20_shell.12` | implemented |  |
 | FUNC-SHELL-003-D | Approved | Must | 1:1 | `llr_20_shell.13` | implemented |  |
-| FUNC-SHELL-003-E | Approved | Must | 1:1 | `llr_20_shell.14` | implemented |  |
+| FUNC-SHELL-003-E | Approved | Must | 1:1 | `llr_20_shell.14` | implemented | A79 (human, 2026-10-12): provider-reported sensitivity is honoured (W4-RE1 finding); the test-gap note is closed by the provider-sensitive masking tests |
 | FUNC-SHELL-003-F | Draft | Must | 1:1 | `llr_20_shell.15` | implemented |  |
 | FUNC-SHELL-011 | Approved | Should | 1:1 | `llr_20_shell.16` | implemented |  |
 | FUNC-SHELL-011-A | Approved | Should | 1:1 | `llr_20_shell.17` | implemented |  |

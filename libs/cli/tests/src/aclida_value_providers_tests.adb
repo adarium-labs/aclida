@@ -723,6 +723,70 @@ package body Aclida_Value_Providers_Tests is
          "the source of a provider-bound value must be Configuration_Provider");
    end Test_Provider_Value_Validator_Acceptance;
 
+   --  llr_20_shell.14: a Found result marked Sensitive that fails coercion
+   --  must not leak the raw value, even though the application did NOT declare
+   --  the argument sensitive.  A generic line names the argument and the
+   --  provider source note is kept.
+   procedure Test_Provider_Sensitive_Conversion_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"s3cr3t-not-a-number", Sensitive => True, others => <>);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error, "a sensitive provider value that fails coercion must be a usage error");
+         Assert
+           (not Contains (Run.Stderr, "s3cr3t-not-a-number"), "the raw sensitive value must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "the value of '--port' is not valid"),
+            "the generic masked line must name the argument: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "configuration provider '" & P_Name & "'"),
+            "the source note must still name the provider: " & Run.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag must mark the argument sensitive");
+      end;
+   end Test_Provider_Sensitive_Conversion_Masked;
+
+   --  llr_20_shell.14: a Found result marked Sensitive that coerces but is
+   --  rejected by a validator must emit the A48 generic rejection naming the
+   --  argument, never the validator's text nor the raw value, without the
+   --  application declaring the argument sensitive.
+   procedure Test_Provider_Sensitive_Validator_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a sensitive provider value rejected by a validator must be a usage error");
+         Assert
+           (not Contains (Run.Stderr, "port 12345 is not allowed"), "the validator text must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "value of --port rejected by validation"),
+            "the A48 generic rejection must name the argument: " & Run.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag must mark the argument sensitive");
+      end;
+   end Test_Provider_Sensitive_Validator_Masked;
+
    ---------------------------------------------------------------------------
    --  Declared delimiters on provider elements (FUNC-SHELL-003-F amended,
    --  ADR-0031): each element returned by a provider is split on the
@@ -938,6 +1002,10 @@ package body Aclida_Value_Providers_Tests is
            ("Test_Provider_Value_Validator_Rejection_Named", Test_Provider_Value_Validator_Rejection_Named'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Value_Validator_Acceptance", Test_Provider_Value_Validator_Acceptance'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitive_Conversion_Masked", Test_Provider_Sensitive_Conversion_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitive_Validator_Masked", Test_Provider_Sensitive_Validator_Masked'Access));
 
       --  Declared delimiters on provider elements (FUNC-SHELL-003-F, ADR-0031)
       S.Add_Test

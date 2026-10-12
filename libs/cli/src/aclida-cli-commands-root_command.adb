@@ -4868,6 +4868,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Source_Note  : Translated_Text;
       Env_Var      : String_Type;
       Stamp_Always : Boolean;
+      Sensitive    : Boolean := False;
       Diags        : in out Diag.Diagnostic_List)
    is
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
@@ -4877,6 +4878,16 @@ package body Aclida.CLI.Commands.Root_Command is
       Total      : Natural := 0;
       Failed     : Boolean := False;
    begin
+      --  A provider-reported sensitive value marks the target argument
+      --  sensitive for the rest of the run, exactly as an application-side
+      --  Sensitive declaration or a sensitive environment binding does
+      --  (llr_20_shell.14).  Every masking path keys off this flag, so a
+      --  provider-marked secret is redacted in diagnostics and help without
+      --  the application having to declare the argument sensitive itself.
+      if Sensitive and then not Args.Is_Sensitive (Entity) then
+         Args.Set_Sensitive (Entity.all, True);
+      end if;
+
       for Element of Elements loop
          declare
             Fields : constant Args.String_Type_Vectors.Vector := Args.Split_Option_Value (Entity, Element);
@@ -4892,9 +4903,29 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Length (Env_Var) > 0 then
                         Diag.Append (Diags, Env_Value_Error (Entity, Env_Var, E));
                      else
+                        --  llr_20_shell.14: a provider-marked sensitive value
+                        --  must not leak through the coercion error either; emit
+                        --  a generic line naming only the argument and keep the
+                        --  provider source note.  Non-sensitive provider values
+                        --  keep the rich coercion message verbatim.
                         declare
-                           D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                           D : Diag.Diagnostic;
                         begin
+                           if Args.Is_Sensitive (Entity) then
+                              D :=
+                                Diag.Error
+                                  ("invalid-value",
+                                   I18n_Calls.Tr_Text
+                                     (Msgid   => "the value of '{0}' is not valid",
+                                      Ctxt    => "error",
+                                      Params  => [1 => Display_Name (Entity)],
+                                      Default =>
+                                        To_String_Type ("the value of ")
+                                        & Quoted (Display_Name (Entity))
+                                        & To_String_Type (" is not valid")));
+                           else
+                              D := Diag.Error ("invalid-value", Message_Of (E));
+                           end if;
                            Diag.Add_Note (D, Source_Note);
                            Diag.Append (Diags, D);
                         end;
@@ -4999,6 +5030,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Provider_Note,
                                  Env_Var      => Empty_String,
                                  Stamp_Always => True,
+                                 Sensitive    => VP.Is_Sensitive (Result),
                                  Diags        => Diags);
                            end;
                            --  The validation-failure source note must name this
@@ -6686,26 +6718,38 @@ package body Aclida.CLI.Commands.Root_Command is
                                        declare
                                           D : Diag.Diagnostic;
                                        begin
-                                          --  A48/llr_17_env.23: a sensitive option
-                                          --  whose value comes from the environment
-                                          --  never publishes the validator's text or
-                                          --  the raw value; the generic rejection
-                                          --  keeps the variable name.
+                                          --  A48/llr_17_env.23 and llr_20_shell.14: a
+                                          --  sensitive option whose value comes from the
+                                          --  environment or from a value provider never
+                                          --  publishes the validator's text or the raw
+                                          --  value; the generic rejection keeps the
+                                          --  variable name (environment) or the argument
+                                          --  name (provider).
                                           if Args.Is_Sensitive (Reg_Arg)
-                                            and then Args.Get_Value_Source (Reg_Arg)
-                                                     = Aclida.CLI.Value_Source.Environment
+                                            and then (Args.Get_Value_Source (Reg_Arg)
+                                                      = Aclida.CLI.Value_Source.Environment
+                                                      or else Args.Get_Value_Source (Reg_Arg)
+                                                              = Aclida.CLI.Value_Source.Configuration_Provider)
                                           then
-                                             D :=
-                                               Diag.Error
-                                                 ("invalid-value",
-                                                  I18n_Calls.Tr_Text
-                                                    (Msgid   => "value of {0} rejected by validation",
-                                                     Ctxt    => "error",
-                                                     Params  => [1 => Env_Name],
-                                                     Default =>
-                                                       To_String_Type ("value of ")
-                                                       & Env_Name
-                                                       & To_String_Type (" rejected by validation")));
+                                             declare
+                                                Source_Label : constant String_Type :=
+                                                  (if Args.Get_Value_Source (Reg_Arg)
+                                                     = Aclida.CLI.Value_Source.Environment
+                                                   then Env_Name
+                                                   else Display_Name (Reg_Arg));
+                                             begin
+                                                D :=
+                                                  Diag.Error
+                                                    ("invalid-value",
+                                                     I18n_Calls.Tr_Text
+                                                       (Msgid   => "value of {0} rejected by validation",
+                                                        Ctxt    => "error",
+                                                        Params  => [1 => Source_Label],
+                                                        Default =>
+                                                          To_String_Type ("value of ")
+                                                          & Source_Label
+                                                          & To_String_Type (" rejected by validation")));
+                                             end;
                                           else
                                              D :=
                                                Diag.Error
