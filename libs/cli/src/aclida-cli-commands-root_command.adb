@@ -6607,12 +6607,35 @@ package body Aclida.CLI.Commands.Root_Command is
                                  begin
                                     if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                        declare
-                                          D : Diag.Diagnostic :=
-                                            Diag.Error
-                                              ("invalid-value",
-                                               Aclida.Errors.Get_Message
-                                                 (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
+                                          D : Diag.Diagnostic;
                                        begin
+                                          --  A48/llr_17_env.23: a sensitive option
+                                          --  whose value comes from the environment
+                                          --  never publishes the validator's text or
+                                          --  the raw value; the generic rejection
+                                          --  keeps the variable name.
+                                          if Args.Is_Sensitive (Reg_Arg)
+                                            and then Args.Get_Value_Source (Reg_Arg)
+                                                     = Aclida.CLI.Value_Source.Environment
+                                          then
+                                             D :=
+                                               Diag.Error
+                                                 ("invalid-value",
+                                                  I18n_Calls.Tr_Text
+                                                    (Msgid   => "value of {0} rejected by validation",
+                                                     Ctxt    => "error",
+                                                     Params  => [1 => Env_Name],
+                                                     Default =>
+                                                       To_String_Type ("value of ")
+                                                       & Env_Name
+                                                       & To_String_Type (" rejected by validation")));
+                                          else
+                                             D :=
+                                               Diag.Error
+                                                 ("invalid-value",
+                                                  Aclida.Errors.Get_Message
+                                                    (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
+                                          end if;
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
                                           Diag.Append (Diags, D);
                                        end;
