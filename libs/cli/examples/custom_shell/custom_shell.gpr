@@ -1,0 +1,36 @@
+-------------------------------------------------------------------------------
+--  Custom Shell Example Project
+--
+--  Demonstrates registering an application-owned completion shell backend on
+--  the root command before Run (FUNC-SHELL-009, ADR-0038).
+-------------------------------------------------------------------------------
+
+with "aclida_cli.gpr";
+
+project Custom_Shell is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard");  --  per anystrings backend
+   for Exec_Dir use "bin";
+   for Main use ("custom_shell.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022",        --  Ada 2022 standard
+         "-gnatwe",          --  Warnings are errors
+         "-gnatwa",          --  All warnings enabled
+         "-gnatyM120",       --  Line length 120
+         "-gnato",           --  Overflow checks
+         "-gnatf",           --  Full error messages
+         "-gnatVa");         --  All validity checks
+   end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-E");  --  Store tracebacks
+   end Binder;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
+end Custom_Shell;

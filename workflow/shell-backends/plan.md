@@ -27,7 +27,12 @@ integrated, full gate green). All tasks run in this worktree
   and the registry-driven detection core; `-gnatc` clean on the three touched units,
   `gmake trace-check` 52 file(s) 0 error(s)/0 warning(s); runtime red expected until
   implementation)
-- [ ] example — todo
+- [x] example — worker-passed (`libs/cli/examples/custom_shell/`: a toy Nushell-like
+  `Nu_Backend` registered before `Run`, its `Result_Type` checked; bbt golden
+  `tests/custom_shell.md` for the listing, script, alias, invalid-value and
+  `--install` scenarios; `-gnatc` clean on the two sources with zero compiler
+  messages; registered in `aclida_cli_examples.gpr` and the examples README; the
+  two usability findings below are recorded in notes.md)
 - [ ] implementation — todo
 - [ ] prove — todo
 - [ ] validate — todo

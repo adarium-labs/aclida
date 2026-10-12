@@ -156,6 +156,29 @@ cd completion_demo && alr build && ./bin/completion_demo --help
 cd defaults_demo && alr build && ./bin/defaults_demo
 ```
 
+### 12. custom_shell
+**Application-registered completion shell backend**
+
+- Demonstrates: the extensible `Aclida.CLI.Completion.Shells.Backend`
+  interface, the per-root `Shell_Backend` registry, `Register_Shell_Backend`
+  before `Run`, and the built-in `completion` subcommand selecting, listing
+  and installing a custom shell
+- Requirements: FUNC-SHELL-009 (llr_20_shell.32, .39, .42–.48); ADR-0038
+- Features: a toy Nushell-like backend (`nu`, alias `nushell`) with its own
+  script, output format, version/env detection descriptors and install path;
+  registration result checked through `Aclida.Results`; `completion` lists
+  the four built-ins first, then `nu`
+
+```bash
+cd custom_shell && alr build
+./bin/custom_shell                        # banner; registration succeeded
+./bin/custom_shell completion             # built-ins then nu
+./bin/custom_shell completion nu          # the custom backend's script
+./bin/custom_shell completion nushell     # the alias
+./bin/custom_shell completion csh         # usage error (invalid value)
+./bin/custom_shell completion nu --install
+```
+
 ### 11. value-provider-dotenv
 **Pluggable value providers (bring your own config backend)**
 

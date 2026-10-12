@@ -206,3 +206,58 @@ the base accepts every value and no `arguments.adb` default body is needed.
 `-gnatc` clean on `aclida-cli-arguments.ads`, `aclida-cli-completion-shells-registry.ads`
 and the eight previously changed specs; `gmake trace-check-code` reports
 `52 file(s): 0 error(s), 0 warning(s)`.
+
+## Example hand-over (worker-passed)
+
+New example `libs/cli/examples/custom_shell/` — the first application-facing use of
+the new API, written before any body exists:
+
+- `src/custom_shell_handler.ads/.adb` — `Nu_Backend is new Backend.Shell_Backend`,
+the library-level aliased `Nu` object and its non-owning `Nu_Access` handle
+(ADR-0015).  Overrides the sixteen contract primitives; the two convenience
+totals it changes (`Reload_Hint => "Restart nu"`) or leaves at the default
+(`Is_Version_Supported`, `Generate_Install_Instructions`, `Unsupported_Message`)
+are used as-is.
+- `src/custom_shell.adb` — `New_Root_Command`, then
+`Register_Shell_Backend (App, Handler.Nu_Access)` before `Run`, with the
+returned `Registry.Result_Type` checked through `Registry_Results.Is_Failure`;
+a failure aborts with `Exit_Failure`.
+- `tests/custom_shell.md` — six bbt scenarios (root banner; no-positional
+listing with `$SHELL` cleared: bash, zsh, fish, powershell, nu; `completion nu`
+script; `nushell` alias; `csh` invalid-value diagnostic with the registry
+listing and the `zsh` did-you-mean; `completion nu --install` under a scratch
+`$HOME`).  Expected bytes derive from llr_20_shell.45/.46/.48 and the
+`completion_demo` golden; they pass once the `implementation` bodies land.
+- `custom_shell.gpr` carries `-gnatwe`/`-gnatwa`/`-gnatyM120` like the other
+examples.  Added to `aclida_cli_examples.gpr` and to `examples/README.md`.
+
+### Oracle
+
+```bash
+cd libs/cli/examples/custom_shell && alr exec -- \
+  gprbuild -P custom_shell.gpr -c -u -gnatc src/custom_shell.adb src/custom_shell_handler.adb
+```
+
+`Compile` + the two `[Ada]` lines, zero compiler messages for the example
+sources.  The only line in the transcript is the pre-existing
+`shared.gpr:3:09: warning: there are no sources of language "Ada" in this
+project`, present for every example (verified against `hello_world`);
+`alr build` links only after `implementation` supplies the bodies.
+
+### API usability findings
+
+1. **An extension declared in a package spec must repeat every abstract
+   primitive declaration in the spec**, not only complete them in the body:
+   the first draft declared `Nu_Backend` in the spec and the `overriding`
+   bodies only in the `.adb`, and GNAT rejected the still-abstract type
+   (`type must be declared abstract or "Name" overridden`, ...).  The test
+   double in `aclida_shell_backend_tests.adb` hides this because its type and
+   overrides live together in the package body.  Not a defect of the API, but
+   the canonical example should show the split explicitly — the spec now lists
+   all sixteen overrides.
+2. **Prefixed notation `Result.Item_Count` is rejected**
+   (`no selector "Item_Count"`), although the function is a primitive of the
+   untagged `Completion_Result` and takes it as its first parameter; the
+   example uses `Completion.Item_Count (Result)` instead.  This is existing
+   behaviour of `Aclida.CLI.Completion` (not introduced by this feature) and
+   only affects how `Format_Output` is written.
