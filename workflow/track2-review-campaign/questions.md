@@ -1091,3 +1091,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - ENV-FIX review (Terra) DO NOT SHIP, 2 P0: .24 sensitive env help still shows allowed-values /
   delimiter / deprecation annotations; .26 default-resolved standalone env values bypass custom
   validators → sent back (one attempt) together with the A54 implementation.
+- A55 (human, 2026-10-12): ENV-FIX re-review SHIPS with a P2 (identity-only help mask also applied,
+  incompletely, to sensitive OPTIONS bound to an env variable — beyond llr_17_env.24). EXTEND THE
+  REQUIREMENT: amend .24 (or add a statement) to cover sensitive option-bound env values in help,
+  make the mask complete for both shapes, tests; then re-review and merge.
