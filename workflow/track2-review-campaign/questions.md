@@ -1184,3 +1184,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A87 (human, 2026-10-13): A39 re-review P2 — assert the full built-in listing order (`a6ceadc`);
   re-review 2 APPROVED. A88 (human): MERGE A39 into integration → `ced97e7` (conflicts in the
   examples aggregate / README / AGENTS resolved by hand: 26 examples incl. custom_shell).
+- A89 (human, 2026-10-13): PROV-SENS re-review 4 — P1-a pre-bind parser diagnostics render the
+  secret before redaction (redact declared-sensitive value tokens from the token stream); P1-b the
+  excerpt layout uses code points, not display width (pre-existing renderer defect made visible by
+  llr_15_diagnostics.14) — FIX BOTH IN PROV-SENS (display width via the existing umwi facility).
