@@ -93,6 +93,9 @@ package body Aclida_Value_Providers_Tests is
       Match_Name     : String_Type := Empty_String;     --  empty = match any
       Canned_Value   : String_Type := To_String_Type ("from-provider");
       Sensitive      : Boolean := False;
+      --  A provider is allowed to return an empty public Name (no
+      --  non-empty contract); Name_Empty exercises that supported case.
+      Name_Empty     : Boolean := False;
       --  A80: the Failed outcome's error text and its sensitivity flag.
       Failed_Message : String_Type := To_String_Type ("stub provider failure");
    end record;
@@ -106,6 +109,9 @@ package body Aclida_Value_Providers_Tests is
    overriding
    function Name (Self : Stub_Provider) return String_Type is
    begin
+      if Self.Name_Empty then
+         return Empty_String;
+      end if;
       return To_String_Type ("stub-") & To_String_Type (Self.Id'Image);
    end Name;
 
@@ -791,6 +797,42 @@ package body Aclida_Value_Providers_Tests is
       end;
    end Test_Provider_Sensitive_Validator_Masked;
 
+   --  llr_20_shell.14: a value provider is allowed to return an empty public
+   --  Name.  A sensitive provider value rejected by a validator must fall back
+   --  to the option display name in the generic rejection, never render an
+   --  empty/misleading label, and never leak the raw value.
+   procedure Test_Provider_Empty_Name_Validator_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with
+           Id           => 1,
+           Match_Name   => +"port",
+           Canned_Value => +"12345",
+           Sensitive    => True,
+           Name_Empty   => True,
+           others       => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error, "a sensitive provider value rejected by a validator is a usage error");
+         Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "value of --port rejected by validation"),
+            "an empty provider name must fall back to the option display name: " & Run.Stderr);
+         Assert (not Contains (Run.Stderr, "value of  rejected"), "no empty label: " & Run.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag marks the argument sensitive");
+      end;
+   end Test_Provider_Empty_Name_Validator_Masked;
+
    --  llr_20_shell.14 / P1: provider sensitivity is RUN-SCOPED.  The first Run
    --  binds a provider-marked sensitive value and masks it; a second Run on the
    --  SAME root receives a non-sensitive CLI value and must show it, i.e.
@@ -1393,6 +1435,8 @@ package body Aclida_Value_Providers_Tests is
         (Caller.Create ("Test_Provider_Sensitive_Conversion_Masked", Test_Provider_Sensitive_Conversion_Masked'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Sensitive_Validator_Masked", Test_Provider_Sensitive_Validator_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Empty_Name_Validator_Masked", Test_Provider_Empty_Name_Validator_Masked'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Sensitivity_Is_Run_Scoped", Test_Provider_Sensitivity_Is_Run_Scoped'Access));
       S.Add_Test

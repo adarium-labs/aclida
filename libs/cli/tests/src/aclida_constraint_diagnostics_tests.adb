@@ -132,6 +132,63 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end Assert_Usage_Error;
 
    ---------------------------------------------------------------------------
+   --  Application-style custom argument types (public polymorphic API)
+   ---------------------------------------------------------------------------
+
+   --  A public Option subtype whose dispatching Rejection_Message rejects one
+   --  value without raising (A68): the parser emits the standard invalid-value
+   --  diagnostic and never calls Add_Value_From_String.
+   type Rejecting_Option is new Args.Option with null record;
+
+   overriding
+   function Rejection_Message (Self : Rejecting_Option; Value : String_Type) return String_Type;
+
+   overriding
+   function Rejection_Message (Self : Rejecting_Option; Value : String_Type) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      if Value = To_String_Type ("bad") then
+         return To_String_Type ("rejected value");
+      end if;
+      return Empty_String;
+   end Rejection_Message;
+
+   --  A public Option subtype with one malformed declared default: the default
+   --  is fed back through Add_Value_From_String, which raises, reaching the
+   --  declared-default conversion handler.
+   type Bad_Default_Option is new Args.Option with null record;
+
+   overriding
+   function Default_Count (Self : access Bad_Default_Option) return Natural;
+
+   overriding
+   function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return String_Type;
+
+   overriding
+   procedure Add_Value_From_String (Self : in out Bad_Default_Option; Value : String_Type);
+
+   overriding
+   function Default_Count (Self : access Bad_Default_Option) return Natural is
+      pragma Unreferenced (Self);
+   begin
+      return 1;
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return String_Type is
+      pragma Unreferenced (Self, Index);
+   begin
+      return To_String_Type ("bad");
+   end Get_Default_Value;
+
+   overriding
+   procedure Add_Value_From_String (Self : in out Bad_Default_Option; Value : String_Type) is
+      pragma Unreferenced (Self, Value);
+   begin
+      raise Constraint_Error with "bad default value";
+   end Add_Value_From_String;
+
+   ---------------------------------------------------------------------------
    --  Test case
    ---------------------------------------------------------------------------
 
@@ -1397,6 +1454,106 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_A84_Non_Sensitive_Positional_Conversion_Verbatim;
 
+   --  llr_15_diagnostics.14 / A89+A91: a BARE optional-value occurrence
+   --  carries no value token (Parsed_Option.Has_Value = False), so the
+   --  redaction scan must short-circuit before reading a value location: the
+   --  sensitive value of the sibling option is redacted and the bare option
+   --  itself is kept, with no index out of range.
+   procedure Test_A91_Bare_Optional_Value_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Token  : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name => +"token", Description => +"token", Implicit_Value => +"on", Sensitive => True);
+      Secret : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"secret", Description => +"secret", Sensitive => True);
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Option (App, Secret);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--secret s3cr3t --token --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "the sensitive value is redacted: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "--token") > 0, "the bare option is kept: " & Run.Stderr);
+      end;
+   end Test_A91_Bare_Optional_Value_Kept;
+
+   --  llr_15_diagnostics.14 / A84: an application-defined Option that overrides
+   --  the public dispatching Rejection_Message reaches the option rejection
+   --  branch.  Non-sensitive keeps the rejection text verbatim; declared
+   --  sensitive masks it with the value-free generic and redacts the value.
+   procedure Test_A84_Custom_Option_Rejection_Masked (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Arg : constant Args.Argument_Access := new Rejecting_Option;
+   begin
+      Args.Set_Name (Arg.all, +"mode");
+      Args.Set_Description (Arg.all, +"mode");
+      Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
+      Root.Add_Option (App, Arg);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode bad");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "non-sensitive: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "rejected value") > 0,
+            "the rejection text is verbatim: " & Run.Stderr);
+      end;
+      Args.Set_Sensitive (Arg.all, True);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode bad");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "sensitive: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "rejected value") = 0, "the rejection text is masked: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "the value of '--mode' is not valid") > 0,
+            "the generic masked line names the option: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "bad") = 0, "the raw value must not leak: " & Run.Stderr);
+      end;
+   end Test_A84_Custom_Option_Rejection_Masked;
+
+   --  llr_15_diagnostics.14 / A84: an application-defined Option whose declared
+   --  default fails conversion reaches the invalid-default handler.  Masked
+   --  when sensitive, verbatim (with the default note) when not.
+   procedure Test_A84_Custom_Invalid_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Arg : constant Args.Argument_Access := new Bad_Default_Option;
+   begin
+      Args.Set_Name (Arg.all, +"mode");
+      Args.Set_Description (Arg.all, +"mode");
+      Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
+      Root.Add_Option (App, Arg);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "non-sensitive: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "bad default value") > 0,
+            "the conversion message is verbatim: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "the value is the default of '--mode'") > 0,
+            "the default note is kept: " & Run.Stderr);
+      end;
+      Args.Set_Sensitive (Arg.all, True);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "sensitive: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "bad default value") = 0,
+            "the conversion message is masked: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "the value of '--mode' is not valid") > 0,
+            "the generic masked line names the option: " & Run.Stderr);
+      end;
+   end Test_A84_Custom_Invalid_Default;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -1469,6 +1626,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T,
          Test_A84_Non_Sensitive_Positional_Conversion_Verbatim'Access,
          "A84: non-sensitive positional conversion verbatim");
+      Register_Routine (T, Test_A91_Bare_Optional_Value_Kept'Access, "A91: bare optional-value occurrence kept");
+      Register_Routine
+        (T, Test_A84_Custom_Option_Rejection_Masked'Access, "A84: custom Option Rejection_Message masked");
+      Register_Routine (T, Test_A84_Custom_Invalid_Default'Access, "A84: custom invalid declared default");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

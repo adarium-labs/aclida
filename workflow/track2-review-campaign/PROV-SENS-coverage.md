@@ -117,3 +117,93 @@ needed.
 ## 6. Commit
 
 `1b1d5f0` — `test(coverage): close the PROV-SENS ratchet with real tests and justified exemptions`
+
+---
+
+# Follow-up (review)
+
+Independent review `PROV-SENS-coverage-review.md` (committed with this work)
+found that 4 of the 5 exemptions covered paths reachable through the public
+API. **No CODE DEFECT.** Exemption 1 (the `Mark_Redacted_Values` null guard)
+was kept. The other four were removed and replaced by real tests through the
+public API; no library behaviour changed (the library diff of this follow-up is
+a pure deletion of the four `pragma Annotate` regions).
+
+## 1. Exemption 2 — option-node attribution bounds (`root_command.adb`)
+
+Removed. `Test_A91_Bare_Optional_Value_Kept` (constraint diagnostics) registers
+`String_Args.Create_Optional_Value_Option (--token, Implicit_Value => "on",
+Sensitive => True)` next to a declared-sensitive `--secret` and runs
+`--secret s3cr3t --token --zzz`. The bare occurrence is a `Parsed_Option` with
+`Has_Value = False` and no value location, so the short-circuiting decision
+returns False **before** any value-location read.
+
+Behaviour asserted: the run is a usage error, `s3cr3t` is redacted (the sibling
+sensitive value), `--token` is kept as the bare option, and no index-out-of-
+range is raised (AoRTE — the guard is safe).
+
+## 2. Exemption 3 — `Sensitive_Source_Label` provider-name case (`root_command.adb`)
+
+Removed. The review confirmed the Environment half is unreachable (binding only
+records an effective name when `Length (Effective) > 0`), so only the provider
+half needed a test. `Test_Provider_Empty_Name_Validator_Masked`
+(value providers) registers a `Stub_Provider` whose public `Name` returns
+`Empty_String` (`Name_Empty => True`), returns a sensitive `Found`, and has the
+value rejected by a validator.
+
+Behaviour asserted: the generic rejection is
+`value of --port rejected by validation` — it falls back to the **option
+display name**, never an empty `''` label and never a double-space; the raw
+value `12345` does not leak; the argument is marked sensitive. The environment
+guard's unreachable False outcome remains counted (below baseline), not
+exempted.
+
+## 3. Exemption 4 — option `Rejection_Message` (`root_command.adb`)
+
+Removed. A new application-style type `Rejecting_Option` derives from the
+public `Args.Option`, overrides the public dispatching `Rejection_Message`
+(rejecting `bad` with `rejected value`), is configured with `Set_Name` /
+`Set_Description` / `Set_Arity`, and is registered with `Root.Add_Option`.
+
+`Test_A84_Custom_Option_Rejection_Masked` asserts both branches: non-sensitive
+shows the rejection text **verbatim**; declared-sensitive shows the value-free
+generic `the value of '--mode' is not valid`, hides the rejection text, and
+redacts the raw value (`bad` absent).
+
+## 4. Exemption 5 — declared-default conversion handler (`root_command.adb`)
+
+Removed. A new application-style type `Bad_Default_Option` derives from the
+public `Args.Option` and overrides `Default_Count` (1), `Get_Default_Value`
+(`bad`) and `Add_Value_From_String` (raises `Constraint_Error` with
+`bad default value`), then is registered with `Root.Add_Option`.
+
+`Test_A84_Custom_Invalid_Default` asserts both branches: non-sensitive shows the
+verbatim conversion message plus the `the value is the default of '--mode'`
+note; declared-sensitive shows the value-free generic and hides the conversion
+message.
+
+## 5. After numbers (follow-up)
+
+| metric | previous | after review fixes | baseline |
+|---|---|---|---|
+| overall | 82.15 % (21821 / 26564) | **82.37 % (21882 / 26564)** | ≥ 82.06 % |
+| `aclida-cli-commands-root_command.adb` | 430 | **430** | ≤ 442 |
+| `aclida-cli-diagnostics-rendering.adb` | 29 | **29** | ≤ 31 |
+| exemptions in these files | 5 | **1** (the justified null guard) | — |
+
+The four removed exemptions had been hiding violations that the new tests now
+cover; the counts are unchanged without the exemptions.
+
+## 6. Gate counts (follow-up, re-run from scratch)
+
+| gate | result |
+|---|---|
+| `gmake report` | exit 0 — `coverage gate: 178 expected sources all measured; overall 82.37% fully covered (21882/26564) at or above the baseline 82.06%; 89 files hold non-exempted violations, none grown` |
+| `gmake test` | exit 0 — 2245 tests in `libs/cli`, 0 failed / 0 unexpected |
+| `run-all-backends.sh` | exit 0 — `standard`, `wide_string`, `wide_wide_string`, `vss`, `uxstring` |
+| `gmake format && git diff --exit-code` | clean |
+| `gmake trace-check` | exit 0 — 52 file(s): 0 error(s), 0 warning(s) |
+
+## 7. Commit
+
+`<hash>` — `test(coverage): replace reachable PROV-SENS exemptions with public-API tests`
