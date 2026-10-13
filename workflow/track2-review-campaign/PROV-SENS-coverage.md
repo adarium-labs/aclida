@@ -207,3 +207,99 @@ cover; the counts are unchanged without the exemptions.
 ## 7. Commit
 
 `b7b981d` — `test(coverage): replace reachable PROV-SENS exemptions with public-API tests`
+
+---
+
+# Follow-up (A95)
+
+Human decision A95: a final targeted test-strength pass, tests only (coverage
+must not drop). Re-review `PROV-SENS-coverage-rereview.md` (committed with this
+work) raised three P1 test-strength findings; each is fixed below and proven
+non-vacuous by a plausible library mutation.
+
+## 1. Bare optional-value excerpt (`Test_A91_Bare_Optional_Value_Kept`)
+
+Was two substrings; now one exact `Assert_Text` of the rendered diagnostic:
+
+```
+error: unknown option '--zzz'
+  |
+  | app --secret *** --token --zzz
+  |                          ^^^^^
+```
+
+It requires the fixed marker `***` in place of the sibling sensitive value, the
+bare `--token` kept as written, and the caret row **exactly** under `--zzz` (so
+a shifted/dropped span fails).
+
+**Mutation proof (A):** disabled the option-value redaction
+(`Diag.Add_Redacted_Token` in the `AST.Node_Option` branch → `null`). Result:
+the test failed, showing the raw `s3cr3t` and a 5-column-shifted caret row
+(`^` under `s3cr3t` instead of `--zzz`). Reverted.
+
+## 2. Custom option `Rejection_Message` excerpt (`Test_A84_Custom_Option_Rejection_Masked`)
+
+Was message substrings; now both halves assert the exact rendered diagnostic,
+value and span geometry included:
+
+```
+# non-sensitive                              # declared-sensitive
+error: rejected value                        error: the value of '--mode' is not valid
+  |                                            |
+  | app --mode bad                              | app --mode ***
+  |     ------ ^^^                              |     ------ ^^^
+```
+
+**Mutation proof (B):** dropped the two `Diag.Add_Span` calls in the option
+rejection branch. Result: the non-sensitive half failed (expected the excerpt,
+got the message alone). Reverted.
+
+**Mutation proof (D):** disabled both redaction paths simultaneously (the
+`AST.Node_Option` attribution and the post-bind `Run_Locations` loop). Result:
+the sensitive half failed, showing `app --mode bad` where `app --mode ***` was
+required. Reverted.
+
+## 3. Invalid-default diagnostic (`Test_A84_Custom_Invalid_Default`)
+
+Tag fixed: `--@covers llr_15_diagnostics.14` → `--@covers llr_20_shell.14`
+(this run has no command-line excerpt; the sensitive suppression is
+`llr_20_shell.14`'s declared-sensitive every-error clause). The span-less
+default-source-note clause `llr_15_diagnostics.5` is review-verified, so it is
+asserted as a regression guard and named in the comment. Both halves now assert
+the exact **span-less** diagnostic and the default-source note:
+
+```
+# non-sensitive                              # declared-sensitive
+error: bad default value                     error: the value of '--mode' is not valid
+  = note: the value is the default of '--mode'   = note: the value is the default of '--mode'
+```
+
+**Mutation proof (E):** dropped the default-source note for both halves.
+Result: the test failed (expected the note, got the message alone). Reverted.
+
+**Mutation proof (F):** dropped the note only on the sensitive path
+(`if not Args.Is_Sensitive (Entity)`). Result: the non-sensitive half passed and
+the **sensitive** half failed on the missing note. Reverted.
+
+All mutations were applied to the working tree only and reverted; the committed
+library is byte-identical to the previous green state (the only library change
+in the whole batch remains the single justified `Mark_Redacted_Values` null
+guard).
+
+## 4. Coverage and gates (A95)
+
+Coverage did not drop — the tests only add assertions and change no executed
+library code. Scoped instrumented re-run: `root_command.adb` **430**
+non-exempted violations, `diagnostics-rendering.adb` **29** — unchanged.
+
+| gate | result |
+|---|---|
+| `gmake test` | exit 0, all suites 0 failed / 0 unexpected |
+| `run-all-backends.sh standard uxstring` | exit 0 — `standard`, `uxstring` |
+| `gmake format && git diff --exit-code` | clean |
+| `gmake trace-check` | exit 0 — 52 file(s): 0 error(s), 0 warning(s) |
+| scoped coverage check | 430 / 29 non-exempted, unchanged (ratchet holds) |
+
+## 5. Commit
+
+`<hash>` — `test(coverage): strengthen PROV-SENS excerpt and note assertions`

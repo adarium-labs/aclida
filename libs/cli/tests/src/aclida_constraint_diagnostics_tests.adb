@@ -1475,8 +1475,18 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--secret s3cr3t --token --zzz");
       begin
          Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
-         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "the sensitive value is redacted: " & Run.Stderr);
-         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "--token") > 0, "the bare option is kept: " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: unknown option '--zzz'"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --secret *** --token --zzz"
+            & LF
+            & "  |                          ^^^^^"
+            & LF,
+            "bare optional-value excerpt: the sensitive value is the fixed marker, the bare option is kept,"
+            & " and the caret stays under --zzz");
       end;
    end Test_A91_Bare_Optional_Value_Kept;
 
@@ -1498,29 +1508,39 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode bad");
       begin
          Assert (Run.Code = Root.Exit_Usage_Error, "non-sensitive: usage error, got " & Run.Stderr);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "rejected value") > 0,
-            "the rejection text is verbatim: " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: rejected value" & LF & "  |" & LF & "  | app --mode bad" & LF & "  |     ------ ^^^" & LF,
+            "non-sensitive rejection excerpt: the raw value stays visible with both spans aligned");
       end;
       Args.Set_Sensitive (Arg.all, True);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode bad");
       begin
          Assert (Run.Code = Root.Exit_Usage_Error, "sensitive: usage error, got " & Run.Stderr);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "rejected value") = 0, "the rejection text is masked: " & Run.Stderr);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "the value of '--mode' is not valid") > 0,
-            "the generic masked line names the option: " & Run.Stderr);
-         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "bad") = 0, "the raw value must not leak: " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: the value of '--mode' is not valid"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --mode ***"
+            & LF
+            & "  |     ------ ^^^"
+            & LF,
+            "sensitive rejection excerpt: the fixed marker replaces the value and the span geometry is unchanged");
       end;
    end Test_A84_Custom_Option_Rejection_Masked;
 
-   --  llr_15_diagnostics.14 / A84: an application-defined Option whose declared
-   --  default fails conversion reaches the invalid-default handler.  Masked
-   --  when sensitive, verbatim (with the default note) when not.
+   --  llr_20_shell.14 / llr_15_diagnostics.5: an application-defined Option
+   --  whose declared default fails conversion reaches the invalid-default
+   --  handler.  The diagnostic is span-less and names the declared default in a
+   --  note; a declared-sensitive argument suppresses the conversion text with
+   --  the value-free generic (llr_20_shell.14).  (The span-less/default-note
+   --  clause llr_15_diagnostics.5 is review-verified and is asserted here as a
+   --  regression guard.)
    procedure Test_A84_Custom_Invalid_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.14
+      --@covers llr_20_shell.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Arg : constant Args.Argument_Access := new Bad_Default_Option;
@@ -1533,24 +1553,20 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
          Assert (Run.Code = Root.Exit_Usage_Error, "non-sensitive: usage error, got " & Run.Stderr);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "bad default value") > 0,
-            "the conversion message is verbatim: " & Run.Stderr);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "the value is the default of '--mode'") > 0,
-            "the default note is kept: " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: bad default value" & LF & "  = note: the value is the default of '--mode'" & LF,
+            "non-sensitive invalid default: verbatim conversion text, span-less, default-source note");
       end;
       Args.Set_Sensitive (Arg.all, True);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
          Assert (Run.Code = Root.Exit_Usage_Error, "sensitive: usage error, got " & Run.Stderr);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "bad default value") = 0,
-            "the conversion message is masked: " & Run.Stderr);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "the value of '--mode' is not valid") > 0,
-            "the generic masked line names the option: " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: the value of '--mode' is not valid" & LF & "  = note: the value is the default of '--mode'" & LF,
+            "sensitive invalid default: value-free generic, span-less, default-source note kept");
       end;
    end Test_A84_Custom_Invalid_Default;
 
