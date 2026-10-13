@@ -29,6 +29,13 @@
 --  into typed parsing, help listing and error messages with no extra work
 --  here (FUNC-SHELL-009).
 --
+--  The framework's own `completion <shell>` selection no longer uses this
+--  instantiation: it goes through the registry-aware selector in
+--  Aclida.CLI.Completion.Shells.Registry, which accepts application-registered
+--  backends and their aliases (llr_20_shell.46).  Shell_Enums remains the
+--  catalog-typed factory for applications that want a built-in Shell_Kind
+--  argument or option.
+--
 --  Requirements Coverage:
 --    - FUNC-SHELL-004: Built-in completion subcommand @relation(FUNC-SHELL-004)
 --    - FUNC-SHELL-009: typed shell argument derives from the catalog

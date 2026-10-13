@@ -1,6 +1,6 @@
 # CLI EXAMPLES
 
-25 example applications demonstrating framework usage. Each has its own `.gpr` + `alire.toml`.
+26 example applications demonstrating framework usage. Each has its own `.gpr` + `alire.toml`.
 
 ## EXAMPLES
 | App | Demonstrates |
@@ -30,10 +30,11 @@
 | `showcase_app` | Exhaustive framework demonstration |
 | `command-shortcuts` | Single-token argv expansion via providers |
 | `doc_producer_demo` | Producer app whose registry dump feeds aclida-doc |
+| `custom_shell` | Application-registered completion shell backend (ADR-0038) |
 
 ## HOW TO ADD
 1. Copy `hello_world/` as scaffold
 2. Create `alire.toml` with `[[depends-on]] aclida_cli = "*"`
 3. Create `{name}.gpr` importing `aclida_cli.gpr`
-4. Add to aggregate `aclida_cli_examples.gpr` (keep all 25 entries: the list is a gate)
+4. Add to aggregate `aclida_cli_examples.gpr` (keep all 26 entries: the list is a gate)
 5. Build: `cd examples/{name} && alr build && alr run`

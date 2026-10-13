@@ -14,6 +14,7 @@ with String_Types.Environment;
 package body Aclida.CLI.Completion.Install is
 
    package Shells renames Aclida.CLI.Completion.Shells;
+   use Aclida.CLI.Completion.Shells.Backend;
 
    --  I18N-LOCALIZATION (§4.6.AB, D4 identity): the install guidance and
    --  diagnostics route through the seam (ADR-0027).
@@ -164,6 +165,42 @@ package body Aclida.CLI.Completion.Install is
         Resolve_Install_Path
           (Shell           => Shell,
            App_Name        => App_Name,
+           Home            => Home_Value,
+           XDG_Data_Home   => XDG_Data_Home_Value,
+           XDG_Config_Home => XDG_Config_Home_Value);
+   end Resolve_Install_Path_From_Environment;
+
+   --  Backend-agnostic form (llr_20_shell.48): the same three environment
+   --  reads, then the pure path decision is delegated to the backend itself.
+   function Resolve_Install_Path_From_Environment
+     (Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend'Class; App_Name : String_Type)
+      return Resolved_Install_Path
+   is
+      Home_Value            : String_Type;
+      XDG_Data_Home_Value   : String_Type;
+      XDG_Config_Home_Value : String_Type;
+   begin
+      if String_Types.Environment.Env_Exists (To_String_Type ("HOME")) then
+         Home_Value := String_Types.Environment.Get_Env (To_String_Type ("HOME"));
+      else
+         Home_Value := Empty_String;
+      end if;
+
+      if String_Types.Environment.Env_Exists (To_String_Type ("XDG_DATA_HOME")) then
+         XDG_Data_Home_Value := String_Types.Environment.Get_Env (To_String_Type ("XDG_DATA_HOME"));
+      else
+         XDG_Data_Home_Value := Empty_String;
+      end if;
+
+      if String_Types.Environment.Env_Exists (To_String_Type ("XDG_CONFIG_HOME")) then
+         XDG_Config_Home_Value := String_Types.Environment.Get_Env (To_String_Type ("XDG_CONFIG_HOME"));
+      else
+         XDG_Config_Home_Value := Empty_String;
+      end if;
+
+      return
+        Backend.Resolve_Install_Path
+          (App_Name        => App_Name,
            Home            => Home_Value,
            XDG_Data_Home   => XDG_Data_Home_Value,
            XDG_Config_Home => XDG_Config_Home_Value);

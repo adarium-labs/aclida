@@ -860,24 +860,37 @@ description:
 
   32:
     text: |-
-      The framework shall provide an extensible shell backend architecture
-      allowing developers to add support for additional shells beyond the four
-      built-in ones, where a shell backend interface defines the contract for
-      script generation, each backend generates and formats its shell-specific
-      completion script and output, new shells can be registered at
-      application setup time, and the `completion` subcommand dynamically
-      lists all registered shells; this enables community-contributed support
-      for shells such as Elvish, Nushell or custom shell environments.
+      The framework shall define `Shell_Backend` in package
+      `Aclida.CLI.Completion.Shells.Backend` as an abstract limited tagged
+      type whose dispatching primitives are the shell backend contract:
+
+      * identity — `Name`, `Display_Name`, `Description`, `Aliases` and
+        `Usage_Example`;
+      * version gate — `Minimum_Version` and `Is_Version_Supported`;
+      * generation and formatting — `Generate_Script`, `Format_Output` and
+        `Generate_Install_Instructions`;
+      * detection descriptors — `Version_Env_Vars`, `Edition_Env_Vars`,
+        `Hint_Env_Vars`, `Shell_Name_Suffixes` and `Detection_Priority`;
+      * installation — `Is_Install_Supported`, `Resolve_Install_Path`,
+        `Reload_Hint` and `Unsupported_Message`.
+
+      Every name, alias, script, formatted-output, probe and install-path
+      value crossed by the contract is a `String_Type`, and the convenience
+      totals `Matches_Name`, `Aliases`, `Is_Version_Supported`,
+      `Generate_Install_Instructions`, `Reload_Hint` and
+      `Unsupported_Message` are implemented from the abstract primitives.
     parent_req:
       - hlr_7_cli_shell.3
     verification: test
     implemented_by:
-      - Aclida.CLI.Completion.Shells
-      - Aclida.CLI.Completion.Shells.Arguments
+      - Aclida.CLI.Completion.Shells.Backend
+      - Aclida.CLI.Completion.Shells.Backend.Shell_Backend
+      - Aclida.CLI.Completion.Shells.Backend.Matches_Name
     meta:
       legacy: [FUNC-SHELL-009]
       priority: could
       status: implemented
+      decision: "split: the interface contract is one behaviour of the extensible backend architecture; the registry, its policies and the integration points are the others (llr_20_shell.39-49)"
 
   33:
     text: |-
@@ -928,7 +941,7 @@ description:
       The shell backend is selected by a single positional argument on the
       `completion` subcommand (`app completion bash`) with no second,
       redundant shell-selection mechanism; the subcommand additionally accepts
-      an `--install` mode that resolves the target path for the given shell
+      an `--install` mode that resolves the target path for the given backend
       (creating parent directories as needed), writes the generated script to
       that path, and reports the written location together with any required
       reload or `compinit`/`exec` follow-up action, reporting a clear error and
@@ -936,14 +949,16 @@ description:
 
       When the target shell is not named by that positional argument, the
       framework may detect it from the process environment through
-      ``Aclida.CLI.Completion.Shells.Detect``: the version variables of the
-      supported shells in a fixed priority order (Zsh, Bash, Fish,
-      PowerShell), then the edition markers, then the basename of ``$SHELL``
+      ``Aclida.CLI.Completion.Shells.Detect``, which consults the registered
+      shell backends' detection descriptors: the version variables of the
+      registered backends in a fixed priority order (the four built-ins first
+      as Zsh, Bash, Fish, PowerShell, then additional backends in registration
+      order), then the edition markers, then the basename of ``$SHELL``
       (matched case-insensitively after a trailing ``.exe`` is stripped),
       then the weak hint variables; a recognized shell below its minimum
       version is reported as unsupported, a ``$SHELL`` basename outside the
-      catalog as unrecognized, and no usable signal as not detected.
-      Detection is the only automatic selection mechanism and never
+      registered backends as unrecognized, and no usable signal as not
+      detected. Detection is the only automatic selection mechanism and never
       overrides an explicitly named positional shell.
     parent_req:
       - hlr_7_cli_shell.3
@@ -1054,3 +1069,217 @@ description:
       legacy: [FUNC-SHELL-010]
       priority: should
       status: implemented
+
+  39:
+    text: |-
+      When a root command is created, the framework shall pre-register the
+      four built-in shell backends — Bash, Zsh, Fish and PowerShell — on that
+      root command's shell backend registry, in that fixed order, so that the
+      default registry always contains the four built-ins.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Builtins
+      - Aclida.CLI.Commands.Root_Command.Add_Builtin_Completion_Subcommand
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: pre-registering the built-in instances is an independent behaviour of the extensible backend architecture"
+
+  40:
+    text: |-
+      The framework shall provide no operation that removes or replaces a shell
+      backend registered on a root command.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification:
+      - method: review
+        justification: "absence of API: inspecting the public surface of Aclida.CLI.Commands.Root_Command and Aclida.CLI.Completion.Shells.Registry shows no removal or replacement operation, which no test can execute"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Completion.Shells.Registry
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the absence of a removal or replacement operation is an independent policy behaviour. A63 (human LLR gate): no removal operation (design Q1)"
+
+  41:
+    text: |-
+      The framework shall keep the four built-in shell backends byte-identical
+      in the completion scripts, formatted output and install paths they
+      produce and in their listing and detection order and results, both with
+      an otherwise empty registry and with additional backends registered.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Builtins
+      - Aclida.CLI.Completion.Shells.Bash_Backend
+      - Aclida.CLI.Completion.Shells.Zsh_Backend
+      - Aclida.CLI.Completion.Shells.Fish_Backend
+      - Aclida.CLI.Completion.Shells.Powershell_Backend
+      - Aclida.CLI.Completion.Shells.Detect
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the byte-identical built-in guarantee is an independent regression behaviour"
+
+  42:
+    text: |-
+      The framework shall keep a shell backend registry on each root command
+      and provide `Register_Shell_Backend` on that root command to append a
+      caller-owned `Shell_Backend` instance to it, holding only a non-owning
+      access value, preserving registration order, and reporting success or
+      failure through `Aclida.Results.Result_Type`.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Registry
+      - Aclida.CLI.Completion.Shells.Registry.Register
+      - Aclida.CLI.Commands.Root_Command.Register_Shell_Backend
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the per-root registry and its registration result are an independent mechanism"
+
+  43:
+    text: |-
+      If a backend's canonical name or one of its aliases collides,
+      case-insensitively, with the canonical name or an alias of a shell
+      backend already registered on the same root command, then the framework
+      shall reject the registration with a failure `Aclida.Results.Result_Type`
+      naming the colliding value and leave the registry unchanged.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Registry.Register
+      - Aclida.CLI.Commands.Root_Command.Register_Shell_Backend
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the fail-fast collision policy over one case-insensitive namespace is an independent behaviour"
+
+  44:
+    text: |-
+      The framework shall restrict `Register_Shell_Backend` to the interval
+      before the first dispatch (`Run`) of the root command, rejecting any
+      call made afterwards with a failure `Aclida.Results.Result_Type`.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Register_Shell_Backend
+      - Aclida.CLI.Commands.Root_Command.Run
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the registration window relative to the first dispatch is an independent behaviour"
+
+  45:
+    text: |-
+      When the `completion` subcommand is invoked without a shell positional
+      and detection recognises no registered backend, the framework shall list
+      every shell backend registered on the root command, the four built-ins
+      first in their fixed order and any additional backends in registration
+      order.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Handle_Completion
+      - Aclida.CLI.Completion.Shells.Registry.Length
+      - Aclida.CLI.Completion.Shells.Registry.Element
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the registry-derived dynamic listing is an independent behaviour; A85 (human, 2026-10-13): reconciled with llr_20_shell.34 detection (feature review P1)"
+
+  46:
+    text: |-
+      The framework shall accept, for the `completion` positional, the
+      canonical name and every alias of each registered shell backend matched
+      case-insensitively, and reject a name that matches no registered backend
+      at parse time with the existing invalid-value diagnostic whose supported
+      listing is derived from the registry.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Registry
+      - Aclida.CLI.Completion.Shells.Arguments
+      - Aclida.CLI.Commands.Root_Command.Add_Builtin_Completion_Subcommand
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the registry-aware selector and its parse-time rejection are an independent mechanism"
+
+  47:
+    text: |-
+      The framework shall derive the `acceptedValues` and per-value
+      descriptions of the `completion` subcommand's shell positional in the
+      command IR from the registered shell backends, preserving the four-name
+      default golden when only the built-ins are registered and appending
+      additional names and descriptions in registration order.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Registry
+      - Aclida.CLI.Command.Serialization
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: carrying the registry-derived shell names and descriptions into the IR is an independent facet"
+
+  48:
+    text: |-
+      When `--install` is requested for a shell backend, the framework shall
+      obtain the target path from that backend's `Resolve_Install_Path` and
+      write the generated script there, or, when the backend reports
+      `Is_Install_Supported` as False, report the existing unsupported message.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Install
+      - Aclida.CLI.Commands.Root_Command.Handle_Completion
+      - Aclida.CLI.Completion.Shells.Backend.Resolve_Install_Path
+      - Aclida.CLI.Completion.Shells.Backend.Is_Install_Supported
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the backend-supplied install path and the unsupported fallback are an independent behaviour"
+
+  49:
+    text: |-
+      The framework shall detect the invoking shell by consulting the
+      registered shell backends in a fixed priority order — the four built-ins
+      first as Zsh, Bash, Fish, PowerShell, then additional backends in
+      registration order — using each backend's detection descriptors, and
+      report a recognized backend whose version is below its minimum as
+      unsupported.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Detect
+      - Aclida.CLI.Completion.Shells.Detect.Detect_Shell_From_Env
+      - Aclida.CLI.Completion.Shells.Detect.Detect_Shell
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+      decision: "split: the registry-driven detection order is an independent behaviour"

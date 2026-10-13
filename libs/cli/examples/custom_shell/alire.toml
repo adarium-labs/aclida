@@ -1,0 +1,30 @@
+# Custom Shell Backend Example
+#
+# Demonstrates the extensible completion shell backend API: an application
+# defines a Shell_Backend descendant, registers it on its own root command
+# before Run, and the built-in `completion` subcommand then lists, selects
+# and installs it.
+#
+# Requirements: FUNC-SHELL-009 / llr_20_shell.32, .39, .42-.48
+# ADR: docs/adr/0038-application-registered-shell-backends.md
+#
+# Usage:
+#   alr build
+#   ./bin/custom_shell                        # banner; registration succeeded
+#   ./bin/custom_shell completion             # built-ins then nu (llr_20_shell.45)
+#   ./bin/custom_shell completion nu          # the custom backend's script
+#   ./bin/custom_shell completion nushell     # the alias
+#   ./bin/custom_shell completion csh         # usage error (invalid value)
+#   ./bin/custom_shell completion nu --install
+
+name = "custom_shell"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "Application-registered completion shell backend example"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }
