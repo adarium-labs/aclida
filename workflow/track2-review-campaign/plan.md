@@ -67,13 +67,19 @@ the Track 1 gate decisions (questions.md). Status per line:
   P3 flag help status wording A57) → a later test-quality batch; requirement gap: `--help`
   wins over required/repeat validation (no test-verified LLR); RRA3-F1, RRG-F1, W-RS3 on
   llr_1_cmd.17 (carried P2).
-- [ ] A39 — feature: application-registered shell backends (llr_20_shell.32) — architecture →
-  ADR → human design gate → llr → plan → ads → tests → example → implementation → prove →
-  validate → review → merge — next
-- [ ] W4 — build system, scripts, examples, CI, style-root — unblocked (W3 merged). Add: Alire
-  "unexpected error" / tracer races between concurrent worktree builds; Serena Ada language
-  server not initialising in Pi agents (session_id error); test-crate `-gnatyc` warnings
-- [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) — blocked on W4 merge
+- [x] A39 — feature: application-registered shell backends — DONE 2026-10-13 (full chain, gates
+  A59-A88; ADR-0038; llr_20_shell.32/.34/.39-.49; merged `ced97e7`, coverage task `326e361`).
+- [x] W4 — build system, scripts, examples, CI, style-root — DONE 2026-10-14. Review wave Terra +
+  Sol + Opus (A58) → 7 P1 + 13 P2/P3 (A60-A62); batches RA (CI full parity, published sibling
+  pins A93, fail-closed checkout A94), RB (tracer exact pins + drift check, coverage inventory +
+  ratchet A69-A76), RC (-gnatwe everywhere A61) + RC2 (-O0 coverage regression), RD (fail-closed
+  scripts), RE1/RE2 (honest examples); PROV-SENS (A79-A95: provider/declared sensitivity masked in
+  every diagnostic, excerpt redaction, display width; KI-041). Integration `28b7624`: full gate
+  green — cli 2245 ×5 backends, e2e 161 ×2 TERM, report 82.37 % (baseline ratcheted), flow 300,
+  no uncovered statement. Carried: CI never run on a GitHub runner; Linux tracer solve untested;
+  Serena / Alire-race tooling notes; weak-test backlog (W3 list) → post-campaign.
+- [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) + N7 stale package
+  headers — next
 - [ ] final — consolidated report + STATUS/CHANGELOG refresh, human merge gate — blocked on W5
 
 Pre-loaded remediation batch (parallel with W1, does not wait for findings):
