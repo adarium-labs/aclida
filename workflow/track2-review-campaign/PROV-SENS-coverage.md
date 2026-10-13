@@ -206,4 +206,4 @@ cover; the counts are unchanged without the exemptions.
 
 ## 7. Commit
 
-`<hash>` — `test(coverage): replace reachable PROV-SENS exemptions with public-API tests`
+`b7b981d` — `test(coverage): replace reachable PROV-SENS exemptions with public-API tests`
