@@ -156,8 +156,10 @@ package body Custom_Shell_Handler is
    is
       pragma Unreferenced (Self, XDG_Data_Home);
       Base : constant String_Type :=
-        (if not Is_Empty (XDG_Config_Home) then XDG_Config_Home
-         elsif not Is_Empty (Home) then Home & To_String_Type ("/.config")
+        (if not Is_Empty (XDG_Config_Home)
+         then XDG_Config_Home
+         elsif not Is_Empty (Home)
+         then Home & To_String_Type ("/.config")
          else Empty_String);
    begin
       if Is_Empty (Base) then
@@ -165,8 +167,7 @@ package body Custom_Shell_Handler is
       end if;
       return
         (Status => Backend.Supported,
-         Path =>
-           Base & To_String_Type ("/nushell/completions/") & App_Name & To_String_Type (".nu"));
+         Path   => Base & To_String_Type ("/nushell/completions/") & App_Name & To_String_Type (".nu"));
    end Resolve_Install_Path;
 
    overriding

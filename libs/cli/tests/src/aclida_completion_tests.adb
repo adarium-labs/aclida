@@ -3011,8 +3011,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Detect_From_Env
-          (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2.15(1)-release")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2.15(1)-release")));
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "BASH_VERSION must detect bash");
       Assert (Detection.Backend = Builtins.Backend (Shells.Bash), "BASH_VERSION must detect the Bash kind");
@@ -3044,11 +3043,9 @@ package body Aclida_Completion_Tests is
         Detect_From_Env
           (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2"), 2 => E ("FISH_VERSION", "3.7.1")));
    begin
+      Assert (Zsh_Wins.Backend = Builtins.Backend (Shells.Zsh), "ZSH_VERSION must be probed before BASH_VERSION");
       Assert
-        (Zsh_Wins.Backend = Builtins.Backend (Shells.Zsh), "ZSH_VERSION must be probed before BASH_VERSION");
-      Assert
-        (Bash_Over_Fish.Backend = Builtins.Backend (Shells.Bash),
-         "BASH_VERSION must be probed before FISH_VERSION");
+        (Bash_Over_Fish.Backend = Builtins.Backend (Shells.Bash), "BASH_VERSION must be probed before FISH_VERSION");
    end Test_Detect_Priority_Order;
 
    --  @relation(FUNC-SHELL-016)
@@ -3061,9 +3058,7 @@ package body Aclida_Completion_Tests is
       Assert
         (Detect_Via ("/usr/bin/bash").Backend = Builtins.Backend (Shells.Bash),
          "SHELL ending in bash must detect Bash");
-      Assert
-        (Detect_Via ("/bin/zsh").Backend = Builtins.Backend (Shells.Zsh),
-         "SHELL ending in zsh must detect Zsh");
+      Assert (Detect_Via ("/bin/zsh").Backend = Builtins.Backend (Shells.Zsh), "SHELL ending in zsh must detect Zsh");
       Assert
         (Detect_Via ("/usr/local/bin/fish").Backend = Builtins.Backend (Shells.Fish),
          "SHELL ending in fish must detect Fish");
@@ -3080,12 +3075,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Detect_From_Env
-          (Shell_Detect.Env_Binding_Array'(1 => E ("PSEDITION", "Core"), 2 => E ("SHELL", "/bin/bash")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("PSEDITION", "Core"), 2 => E ("SHELL", "/bin/bash")));
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "PSEDITION must detect PowerShell Core");
-      Assert
-        (Detection.Backend = Builtins.Backend (Shells.Powershell), "PSEDITION must detect the Powershell kind");
+      Assert (Detection.Backend = Builtins.Backend (Shells.Powershell), "PSEDITION must detect the Powershell kind");
       Assert
         (Detection.Backend /= Builtins.Backend (Shells.Bash),
          "PSEDITION must outrank the stale inherited SHELL value (/bin/bash)");
@@ -3096,8 +3089,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Detect_From_Env
-          (Shell_Detect.Env_Binding_Array'(1 => E ("COMSPEC", "C:\Windows\system32\cmd.exe")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("COMSPEC", "C:\Windows\system32\cmd.exe")));
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "ComSpec without SHELL must detect Powershell");
       Assert (Detection.Backend = Builtins.Backend (Shells.Powershell), "ComSpec hint must detect the Powershell kind");
@@ -3353,16 +3345,14 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Reg : constant Shell_Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg : constant Args.Argument_Access :=
-        Shell_Registry.Create_Selector
-          (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
+        Shell_Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
    begin
       Assert (not Args.Is_Set (Arg), "A fresh shell argument must be unset");
       Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"pwsh")), "pwsh must be accepted by the selector");
 
       Args.Add_Value_From_String (Arg.all, +"pwsh");
       Assert (Args.Is_Set (Arg), "pwsh must set the selector argument");
-      Assert
-        (To_Latin_1 (Args.Get_Value (Arg)) = "pwsh", "The accepted alias must be stored verbatim");
+      Assert (To_Latin_1 (Args.Get_Value (Arg)) = "pwsh", "The accepted alias must be stored verbatim");
    end Test_Typed_Shell_Argument_Parses;
 
    --  @relation(FUNC-SHELL-009)
@@ -3371,8 +3361,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Reg     : constant Shell_Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Arg     : constant Args.Argument_Access :=
-        Shell_Registry.Create_Selector
-          (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
+        Shell_Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
       Message : String_Type;
    begin
 

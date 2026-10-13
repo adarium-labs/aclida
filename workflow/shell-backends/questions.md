@@ -193,4 +193,30 @@ Q2b's three IR assertions, 0 unexpected errors.
 
 ### A
 
-_(pending human decision)_
+**A81 (2026-10-12):** Approved — apply Q2a, Q2b and Q2c; all A39 routines must pass
+with 0 failures. Applied:
+
+- **Q2a** — `Suite` now qualifies the allocator:
+  `Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Backend_Test_Case));`.
+- **Q2b** — the three IR routines perform a first `Run_Captured (App, "--help")`
+  *after* registering the toy (so the registry is not yet sealed), and `Dump_Of`
+  now runs the hidden `__dump-registry` subcommand (the registry-only
+  `Serialize_To_JSON` overload does not carry the `Custom_Args` supplemental feed
+  that holds the registry-aware shell selector). The approved first-`Run` dispatch
+  alone was necessary but not sufficient; this is Q2b's offered alternative
+  ("make `Dump_Of` itself trigger the first `Run`").
+- **Q2b follow-up (found while running)** — the IR help listing renders the toy
+  exactly like any other backend, i.e. canonical name plus alias
+  (`toy/t`, mirroring the default `powershell/pwsh`), as verified from the live
+  `__dump-registry` output. The two `x-aclida-allowed` assertions that expected
+  the bare `toy` were corrected to the registry-rendered
+  `"bash, zsh, fish, powershell/pwsh, toy/t"`. Tags and routine structure unchanged;
+  the per-value `"description": "Toy completion script"` assertion already passed.
+- **Q2c** — `gmake format` was run; it touched only the A39 test and example
+  sources (`aclida_shell_backend_tests.adb`, `aclida_completion_tests.adb`,
+  `custom_shell/src/*`), and its changes there are line wrapping/indentation only.
+  No other file was touched.
+
+Result: `./bin/standard/aclida_cli_tests` reports **2194/2194 passing, 0 failing,
+0 unexpected errors**; `gmake format && git diff --exit-code` is clean. No library
+code was changed.

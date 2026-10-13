@@ -84,8 +84,7 @@ package Custom_Shell_Handler is
    function Generate_Script (Self : Nu_Backend; App_Name : String_Type) return String_Type;
 
    overriding
-   function Format_Output
-     (Self : Nu_Backend; Result : Completion.Completion_Result) return String_Type;
+   function Format_Output (Self : Nu_Backend; Result : Completion.Completion_Result) return String_Type;
 
    overriding
    function Version_Env_Vars (Self : Nu_Backend) return Shells.Shell_Name_Array;

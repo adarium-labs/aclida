@@ -24,8 +24,6 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arity;
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Command;
-with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Install;
@@ -44,14 +42,12 @@ package body Aclida_Shell_Backend_Tests is
    package Ari renames Aclida.CLI.Arity;
    package Backend renames Aclida.CLI.Completion.Shells.Backend;
    package Builtins renames Aclida.CLI.Completion.Shells.Builtins;
-   package Cmd renames Aclida.CLI.Command;
    package Completion renames Aclida.CLI.Completion;
    package Detect renames Aclida.CLI.Completion.Shells.Detect;
    package Install renames Aclida.CLI.Completion.Install;
    package Registry renames Aclida.CLI.Completion.Shells.Registry;
    package Reg_Results renames Registry.Registry_Results;
    package Root renames Aclida.CLI.Commands.Root_Command;
-   package Ser renames Aclida.CLI.Command.Serialization;
    package Shells renames Aclida.CLI.Completion.Shells;
    package UB renames Ada.Strings.Unbounded;
 
@@ -404,10 +400,10 @@ package body Aclida_Shell_Backend_Tests is
    end Builtin_Registry;
 
    function Dump_Of (App : Root.Root_Command_Access) return String is
-      Reg : constant Cmd.Command_Registry := Root.Get_Registry (App);
-      Id  : constant Cmd.Command_Id := Root.Get_Command_Id (App);
+      Ran : constant Captured_Run := Run_Captured (App, "__dump-registry");
    begin
-      return To_Latin_1 (Ser.Serialize_To_JSON (Reg, Id));
+      Assert (Ran.Code = Root.Exit_Success, "__dump-registry must succeed: " & Ran.Stderr);
+      return Ran.Stdout;
    end Dump_Of;
 
    --  Clear every environment probe consulted by the built-ins and by the
@@ -540,23 +536,17 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Register_Collision_Leaves_Registry_Unchanged'Access, "Collision leaves registry unchanged (.43)");
       Add (Test_Register_Before_Run_Succeeds'Access, "Register before Run succeeds (.44)");
       Add (Test_Register_After_Run_Fails'Access, "Register after Run fails (.44)");
-      Add
-        (Test_Completion_Lists_Builtins_Then_Registered'Access,
-         "completion lists built-ins then registered (.45)");
+      Add (Test_Completion_Lists_Builtins_Then_Registered'Access, "completion lists built-ins then registered (.45)");
       Add (Test_Selector_Accepts_Canonical_And_Alias'Access, "Selector accepts canonical names and aliases (.46)");
       Add (Test_Selector_Rejects_Unknown_At_Parse_Time'Access, "Selector rejects unknown at parse time (.46)");
-      Add
-        (Test_Selector_Rejection_Message_Non_Raising'Access,
-         "Selector Rejection_Message is non-raising (.46)");
+      Add (Test_Selector_Rejection_Message_Non_Raising'Access, "Selector Rejection_Message is non-raising (.46)");
       Add (Test_Selector_Accepts_Registered_Backend'Access, "Selector accepts a registered backend (.46)");
       Add (Test_IR_AcceptedValues_Default_Golden'Access, "IR acceptedValues default golden (.47)");
       Add (Test_IR_AcceptedValues_Includes_Registered'Access, "IR acceptedValues gains the registered name (.47)");
       Add (Test_IR_Allowed_Description_Registry_Derived'Access, "IR allowed description is registry-derived (.47)");
       Add (Test_Install_Uses_Backend_Path'Access, "Install resolves through the backend (.48)");
       Add (Test_Install_Unsupported_Falls_Back'Access, "Install unsupported falls back (.48)");
-      Add
-        (Test_Detect_Builtins_First_Then_Registration'Access,
-         "Detection: built-ins first, then registration (.49)");
+      Add (Test_Detect_Builtins_First_Then_Registration'Access, "Detection: built-ins first, then registration (.49)");
       Add (Test_Detect_Custom_Backend_Probes'Access, "Detection: custom backend probes (.49)");
       Add (Test_Detect_Unsupported_Version'Access, "Detection: unsupported version (.49)");
       Add (Test_Builtin_Scripts_Byte_Identical'Access, "Built-in scripts byte-identical (.41)");
@@ -574,8 +564,7 @@ package body Aclida_Shell_Backend_Tests is
       --@covers llr_20_shell.32
       pragma Unreferenced (T);
       Class_Wide : constant Backend.Shell_Backend_Access := Toy_Ptr;
-      Resolved   : constant Backend.Resolved_Install_Path :=
-        Class_Wide.Resolve_Install_Path (+"myapp", +"", +"", +"");
+      Resolved   : constant Backend.Resolved_Install_Path := Class_Wide.Resolve_Install_Path (+"myapp", +"", +"", +"");
    begin
       Assert (To_Latin_1 (Class_Wide.Name) = "toy", "Name must dispatch to the toy backend");
       Assert (To_Latin_1 (Class_Wide.Display_Name) = "Toy", "Display_Name must dispatch");
@@ -626,8 +615,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert (not Backend_Class.Matches_Name (+"bash"), "Matches_Name must reject an unrelated name");
       Assert (not Backend_Class.Matches_Name (+"toy2"), "Matches_Name must reject a prefix-extended name");
       Assert
-        (not Backend_Class.Matches_Name (+"notoy"),
-         "Matches_Name must reject an unrelated name with a shared prefix");
+        (not Backend_Class.Matches_Name (+"notoy"), "Matches_Name must reject an unrelated name with a shared prefix");
    end Test_Matches_Name_Case_Insensitive;
 
    ---------------------------------------------------------------------------
@@ -649,7 +637,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Register_Appends_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.42
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Reg     : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Ignored : Registry.Result_Type;
    begin
       Registry.Register (Reg.all, Toy_Ptr, Ignored);
@@ -658,8 +646,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Registry.Length (Reg.all) = 6, "The registry must preserve registration order and length");
       Assert (Registry.Element (Reg.all, 5) = Toy_Ptr, "The fifth entry must be the first registered backend");
       Assert
-        (Registry.Element (Reg.all, 6) = Second_Object'Access,
-         "The sixth entry must be the second registered one");
+        (Registry.Element (Reg.all, 6) = Second_Object'Access, "The sixth entry must be the second registered one");
       Assert (To_Latin_1 (Registry.Element (Reg.all, 5).Name) = "toy", "Registration order must be observable");
    end Test_Register_Appends_In_Order;
 
@@ -677,7 +664,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Registry_Holds_Non_Owning_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.42
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
+      Reg     : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
       Ignored : Registry.Result_Type;
    begin
       Registry.Register (Reg.all, Toy_Ptr, Ignored);
@@ -732,7 +719,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Register_Collision_Leaves_Registry_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.43
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Reg   : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       R     : Registry.Result_Type;
       Len   : Natural;
       First : Backend.Nullable_Shell_Backend_Access;
@@ -795,8 +782,7 @@ package body Aclida_Shell_Backend_Tests is
 
       declare
          Listing : constant Captured_Run := Run_Captured (App, "completion");
-         Text    : constant String :=
-           UB.To_String (UB.To_Unbounded_String (Listing.Stdout) & Listing.Stderr);
+         Text    : constant String := UB.To_String (UB.To_Unbounded_String (Listing.Stdout) & Listing.Stderr);
       begin
          Assert (Text'Length > 0, "The completion listing must not be empty");
          Assert (Has (Text, "bash"), "The listing must contain the Bash built-in");
@@ -804,10 +790,10 @@ package body Aclida_Shell_Backend_Tests is
          Assert (Has (Text, "fish"), "The listing must contain the Fish built-in");
          Assert (Has (Text, "powershell"), "The listing must contain the PowerShell built-in");
          Assert (Has (Text, "toy"), "The listing must contain the registered toy backend");
-         Assert (Pos (Text, "bash") < Pos (Text, "toy"),
-                 "The built-ins must be listed before the registered backend");
-         Assert (Pos (Text, "toy") > Pos (Text, "powershell"),
-                 "The registered backend must be listed after the four built-ins");
+         Assert (Pos (Text, "bash") < Pos (Text, "toy"), "The built-ins must be listed before the registered backend");
+         Assert
+           (Pos (Text, "toy") > Pos (Text, "powershell"),
+            "The registered backend must be listed after the four built-ins");
       end;
    end Test_Completion_Lists_Builtins_Then_Registered;
 
@@ -835,11 +821,11 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Selector_Rejects_Unknown_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.46
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
-      Arg : constant Args.Argument_Access :=
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      Reg  : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Arg  : constant Args.Argument_Access :=
         Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
-      Info  : Args.Type_Info;
+      Info : Args.Type_Info;
    begin
       declare
          Ran : constant Captured_Run := Run_Captured (App, "completion csh");
@@ -847,8 +833,7 @@ package body Aclida_Shell_Backend_Tests is
          Assert (Ran.Code = Root.Exit_Usage_Error, "An unknown shell must be a usage error, not an exception");
          Assert
            (Has
-              (Ran.Stderr,
-               "value 'csh' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'"),
+              (Ran.Stderr, "value 'csh' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'"),
             "The rejected value must carry the registry-derived allowed listing");
          Assert (Has (Ran.Stderr, "a similar value exists: 'zsh'"), "The did-you-mean must be preserved");
       end;
@@ -887,7 +872,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Selector_Accepts_Registered_Backend (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.46
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Reg     : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Ignored : Registry.Result_Type;
       Info    : Args.Type_Info;
       Found   : Boolean := False;
@@ -925,12 +910,21 @@ package body Aclida_Shell_Backend_Tests is
       --@covers llr_20_shell.47
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
-      Doc : constant String := Dump_Of (App);
    begin
-      Assert (Has (Doc, """acceptedValues"": ["), "The completion positional must carry acceptedValues");
-      Assert
-        (Has (Doc, """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh"""),
-         "The default allowed description must stay byte-identical to the catalog golden");
+      declare
+         Ran : constant Captured_Run := Run_Captured (App, "--help");
+      begin
+         Assert (Ran.Code = Root.Exit_Success, "The no-op dispatch must succeed before the IR is dumped");
+      end;
+
+      declare
+         Doc : constant String := Dump_Of (App);
+      begin
+         Assert (Has (Doc, """acceptedValues"": ["), "The completion positional must carry acceptedValues");
+         Assert
+           (Has (Doc, """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh"""),
+            "The default allowed description must stay byte-identical to the catalog golden");
+      end;
    end Test_IR_AcceptedValues_Default_Golden;
 
    procedure Test_IR_AcceptedValues_Includes_Registered (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -942,9 +936,15 @@ package body Aclida_Shell_Backend_Tests is
    begin
       R := Root.Register_Shell_Backend (App, Toy_Ptr);
       Assert (Reg_Results.Is_Success (R), "The toy backend must register before the IR is dumped");
+      declare
+         Ran : constant Captured_Run := Run_Captured (App, "--help");
+      begin
+         Assert (Ran.Code = Root.Exit_Success, "The no-op dispatch must succeed before the IR is dumped");
+      end;
+
       Doc := To_String_Type (Dump_Of (App));
       Assert
-        (Has (To_Latin_1 (Doc), """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy"""),
+        (Has (To_Latin_1 (Doc), """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy/t"""),
          "The allowed description must append the registered name in registration order");
    end Test_IR_AcceptedValues_Includes_Registered;
 
@@ -956,12 +956,17 @@ package body Aclida_Shell_Backend_Tests is
    begin
       R := Root.Register_Shell_Backend (App, Toy_Ptr);
       Assert (Reg_Results.Is_Success (R), "The toy backend must register before the IR is dumped");
+      declare
+         Ran : constant Captured_Run := Run_Captured (App, "--help");
+      begin
+         Assert (Ran.Code = Root.Exit_Success, "The no-op dispatch must succeed before the IR is dumped");
+      end;
 
       declare
          Doc : constant String := Dump_Of (App);
       begin
          Assert
-           (Has (Doc, """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy"""),
+           (Has (Doc, """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy/t"""),
             "The allowed description must be registry-derived, not catalog-only");
          Assert
            (Has (Doc, """description"": ""Toy completion script"""),
@@ -989,8 +994,8 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Install_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.48
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
-      R     : Registry.Result_Type;
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      R   : Registry.Result_Type;
    begin
       R := Root.Register_Shell_Backend (App, Unsupported_Object'Access);
       Assert (Reg_Results.Is_Success (R), "The unsupported toy backend must register before Run");
@@ -1014,20 +1019,17 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Detect_Builtins_First_Then_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.49
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
-      Ignored : Registry.Result_Type;
-      Both    : Detect.Shell_Detection;
+      Reg      : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored  : Registry.Result_Type;
+      Both     : Detect.Shell_Detection;
       Toy_Wins : Detect.Shell_Detection;
    begin
       Registry.Register (Reg.all, Toy_Ptr, Ignored);
 
       Both :=
-        Detect_With
-          (Reg, Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9"), 2 => E ("TOY_VERSION", "0.5")));
+        Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9"), 2 => E ("TOY_VERSION", "0.5")));
       Assert (Both.Status = Detect.Detected, "A version signal must be detected");
-      Assert
-        (Both.Backend = Builtins.Backend (Shells.Zsh),
-         "A built-in (Zsh) must win over a registered backend");
+      Assert (Both.Backend = Builtins.Backend (Shells.Zsh), "A built-in (Zsh) must win over a registered backend");
 
       Toy_Wins := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("TOY_VERSION", "0.5")));
       Assert (Toy_Wins.Status = Detect.Detected, "A registered backend must be detected by its version variable");
@@ -1037,11 +1039,11 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Detect_Custom_Backend_Probes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.49
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
-      Ignored   : Registry.Result_Type;
+      Reg        : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored    : Registry.Result_Type;
       By_Version : Detect.Shell_Detection;
-      By_Hint   : Detect.Shell_Detection;
-      By_Suffix : Detect.Shell_Detection;
+      By_Hint    : Detect.Shell_Detection;
+      By_Suffix  : Detect.Shell_Detection;
    begin
       Registry.Register (Reg.all, Toy_Ptr, Ignored);
 
@@ -1057,7 +1059,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Detect_Unsupported_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.49
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Reg     : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
       Ignored : Registry.Result_Type;
       Result  : Detect.Shell_Detection;
    begin
@@ -1103,8 +1105,7 @@ package body Aclida_Shell_Backend_Tests is
    begin
       for K in Shells.Shell_Kind loop
          Catalog := Install.Resolve_Install_Path (K, +"myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
-         Instance :=
-           Builtins.Backend (K).Resolve_Install_Path (+"myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
+         Instance := Builtins.Backend (K).Resolve_Install_Path (+"myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
          Assert (Catalog.Status = Instance.Status, "The install status must stay byte-identical");
          Assert (Catalog.Path = Instance.Path, "The install path must stay byte-identical");
       end loop;
@@ -1114,8 +1115,7 @@ package body Aclida_Shell_Backend_Tests is
       --@covers llr_20_shell.41
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
-      Kinds : constant array (1 .. 4) of Shells.Shell_Kind :=
-        [Shells.Bash, Shells.Zsh, Shells.Fish, Shells.Powershell];
+      Kinds : constant array (1 .. 4) of Shells.Shell_Kind := [Shells.Bash, Shells.Zsh, Shells.Fish, Shells.Powershell];
       Acc   : String_Type := Empty_String;
    begin
       Assert (Root.Shell_Backend_Count (App) = 4, "The default registry must list exactly the four built-ins");
@@ -1129,16 +1129,15 @@ package body Aclida_Shell_Backend_Tests is
          Acc := Acc & Root.Shell_Backend_At (App, I).Name;
       end loop;
       Assert
-        (Acc = Shells.Supported_Shell_Names,
-         "The registry listing must stay byte-identical to the catalog listing");
+        (Acc = Shells.Supported_Shell_Names, "The registry listing must stay byte-identical to the catalog listing");
    end Test_Builtin_Listing_Byte_Identical;
 
    procedure Test_Builtin_Detection_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.41
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
-      Ignored : Registry.Result_Type;
-      Bindings : Detect.Env_Binding_Array (1 .. 1);
+      Reg       : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored   : Registry.Result_Type;
+      Bindings  : Detect.Env_Binding_Array (1 .. 1);
       Detection : Detect.Shell_Detection;
    begin
 
@@ -1165,7 +1164,7 @@ package body Aclida_Shell_Backend_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Shell_Backend_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Backend_Test_Case));
       return Result;
    end Suite;
 

@@ -74,8 +74,7 @@ procedure Custom_Shell is
    --  llr_20_shell.42/.43/.44: registration is a Result, not an exception.
    --  It must happen before the first Run; a name/alias collision or a late
    --  call returns a failure to handle here.
-   Registration : constant Registry.Result_Type :=
-     Root.Register_Shell_Backend (App, Handler.Nu_Access);
+   Registration : constant Registry.Result_Type := Root.Register_Shell_Backend (App, Handler.Nu_Access);
 
    Exit_Status : Root.Exit_Code := Root.Exit_Success;
 
