@@ -21,7 +21,8 @@ is
       Is_Continuation : Boolean := False;
       Position        : Natural := 0;
       Name_Loc        : Source_Loc := No_Loc;
-      Value_Loc       : Source_Loc := No_Loc) return Parsed_Option is
+      Value_Loc       : Source_Loc := No_Loc;
+      Tag             : Natural := 0) return Parsed_Option is
    begin
       return
         (Name            => Name,
@@ -32,13 +33,17 @@ is
          Is_Continuation => Is_Continuation,
          Position        => Position,
          Name_Loc        => Name_Loc,
-         Value_Loc       => Value_Loc);
+         Value_Loc       => Value_Loc,
+         Tag             => Tag);
    end Make_Option;
 
    --  @relation(FUNC-PARSE-029)
    function Make_Option_No_Value
-     (Name : String_Type; Is_Long : Boolean := True; Position : Natural := 0; Name_Loc : Source_Loc := No_Loc)
-      return Parsed_Option is
+     (Name     : String_Type;
+      Is_Long  : Boolean := True;
+      Position : Natural := 0;
+      Name_Loc : Source_Loc := No_Loc;
+      Tag      : Natural := 0) return Parsed_Option is
    begin
       return
         (Name            => Name,
@@ -48,7 +53,8 @@ is
          Is_Continuation => False,
          Position        => Position,
          Name_Loc        => Name_Loc,
-         Value_Loc       => No_Loc);
+         Value_Loc       => No_Loc,
+         Tag             => Tag);
    end Make_Option_No_Value;
 
    ---------------------------------------------------------------------------

@@ -654,7 +654,8 @@ is
                                     Is_Long,
                                     Position  => Opt_Pos,
                                     Name_Loc  => Current_Token.Loc,
-                                    Value_Loc => Value_Token.Loc));
+                                    Value_Loc => Value_Token.Loc,
+                                    Tag       => Opt_Def.Tag));
                               Context.Current_Index := Context.Current_Index + 1;
                            end;
                         elsif Opt_Def.Optional_Value then
@@ -668,7 +669,11 @@ is
                            AST.Add_Option
                              (Result.Tree,
                               AST.Make_Option_No_Value
-                                (Token_Value, Is_Long, Position => Opt_Pos, Name_Loc => Current_Token.Loc));
+                                (Token_Value,
+                                 Is_Long,
+                                 Position => Opt_Pos,
+                                 Name_Loc => Current_Token.Loc,
+                                 Tag      => Opt_Def.Tag));
                         else
                            --  Check for space-separated value (--opt value syntax)
                            --  Next token must be Argument (not another option,
@@ -690,7 +695,8 @@ is
                                        Is_Long,
                                        Position  => Opt_Pos,
                                        Name_Loc  => Current_Token.Loc,
-                                       Value_Loc => Next_Tok.Loc));
+                                       Value_Loc => Next_Tok.Loc,
+                                       Tag       => Opt_Def.Tag));
                                  Context.Current_Index := Context.Current_Index + 1;
 
                                  --  For variadic options, consume additional
@@ -727,7 +733,8 @@ is
                                                    Is_Continuation => True,
                                                    Position        => Opt_Pos,
                                                    Name_Loc        => Current_Token.Loc,
-                                                   Value_Loc       => Lookahead.Loc));
+                                                   Value_Loc       => Lookahead.Loc,
+                                                   Tag             => Opt_Def.Tag));
                                              Context.Current_Index := Context.Current_Index + 1;
                                              Taken :=
                                                Natural'Min

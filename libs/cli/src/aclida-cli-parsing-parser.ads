@@ -202,6 +202,9 @@ is
       --  Declared delimiters: the variadic loop counts fields, not words
       --  @relation(FUNC-PARSE-015)
       Delimiters     : String_Type := Empty_String;
+      --  A91: identity of the declared argument this definition came from
+      --  (a Root_Command declaration index; 0 = none).
+      Tag            : Natural := 0;
    end record;
 
    --  Def with its command level and inheritance (FUNC-PARSE-027, amended).

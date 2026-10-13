@@ -371,13 +371,15 @@ description:
       When an argument is marked sensitive, the framework shall render any
       command-line excerpt in a diagnostic with a fixed marker (`***`) in place
       of every value token of that argument, whether the sensitivity was
-      declared by the application or — once a value has been bound — reported by
-      a value provider, while keeping every span and label the diagnostic
-      requires and aligning the span carets and underlines with the redacted
-      excerpt; a non-sensitive argument renders unchanged.  Before binding, only
-      a declared-sensitive option's value tokens are known from the command
-      line; a provider-reported sensitivity applies to the diagnostics emitted
-      after the value has been bound.
+      declared by the application or reported by a value provider, while
+      keeping every span and label the diagnostic requires and aligning the
+      span carets and underlines with the redacted excerpt; a non-sensitive
+      argument renders unchanged.  The parser attributes each value token to its
+      declared argument as it classifies it, and a parse error retains those
+      attributions, so every token parsed before the abort is already covered;
+      every token the parser did not reach that is not a known option or command
+      name of the scope is redacted whenever the scope declares a sensitive
+      argument.
     parent_req:
       - hlr_5_cli_diagnostics.2
     verification: test
@@ -385,9 +387,11 @@ description:
       - Aclida.CLI.Diagnostics
       - Aclida.CLI.Diagnostics.Rendering
       - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Parsing.AST
     meta:
       legacy: [FUNC-DIAG-007]
       legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
       priority: must
       status: implemented
-      decision: "A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3); A89 (human, 2026-10-13): pre-bind redaction from the argv token stream, display-width aligned carets"
+      decision: "A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3); A89 (human, 2026-10-13): pre-bind redaction, display-width aligned carets; A91 (human, 2026-10-13): parser-attributed redaction + conservative fallback"

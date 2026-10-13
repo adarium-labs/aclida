@@ -929,3 +929,102 @@ requirement update, the regenerated `.pot`/migration map, the re-review file
 and this section are committed together on `track2/prov-sens`
 (no Co-Authored-By).
 
+---
+
+# Follow-up (A91)
+
+Re-review 5 `PROV-SENS-rereview5.md` verdict **DO NOT SHIP**: P1 the A89 argv
+scan duplicated (and diverged from) the parser; P1 stage-2 clipping indexed
+code points as cells (reachable raise for combining text); P2 the declared-
+sensitive positional still leaked; P2 the test matrix was thin. Human A91: **the
+parser records attribution itself**, plus a conservative fallback.
+
+## Attribution design
+
+- `Aclida.CLI.Parsing.Parser.Option_Def` gains `Tag : Natural` (the declaring
+  argument's index); `Root_Command.Build_Option_Definitions` sets `Tag := I`
+  for every option/flag definition, so the defs carry the declaration identity
+  the parser already resolves by level/visibility.
+- `Aclida.CLI.Parsing.AST.Parsed_Option` gains `Tag`; `Make_Option` and
+  `Make_Option_No_Value` take it (default 0).
+- At every classification point in `Parse_With_Options` the parser copies
+  `Opt_Def.Tag` into the node: the attached `--opt=value`, the space-separated
+  `--opt value`, **each variadic continuation word**, and the bare
+  optional-value occurrence. Positionals are ordinary `Node_Argument`s in
+  order.
+- `Root_Command.Classify_Levels` stores the final `Parse_Result.Tree` in
+  `Current_Parse_Tree` (and the abort token in `Current_Parse_Error_Token`).
+- `Mark_Redacted_Values` now walks `Current_Parse_Tree`: for each `Node_Option`
+  with a value location whose `Tag` maps to an effectively sensitive argument,
+  it redacts `Value_Loc.Arg`; for each `Node_Argument` in order, the N-th slot
+  maps to the N-th declared positional. **The AST is the single source of
+  truth** (pre-bind and post-bind, declared sensitivity). `Run_Locations` is
+  kept and still consulted because provider-effective sensitivity only exists
+  once binding has run: the AST knows declared sensitivity, `Run_Locations`
+  adds provider sensitivity. Both feed the same redaction set; neither
+  duplicates the other.
+
+## Conservative fallback
+
+Tokens the parser never reached after the abort are unclassified. When
+`Current_Parse_Error_Token > 0` and the root declares any sensitive argument,
+every token after the abort point that is **not exactly a known option
+spelling or command name of the scope** is redacted. A sensitive value can
+therefore never leak through a token that was never analysed. Known spellings
+and command names stay readable.
+
+## Width fix and the no-raise argument
+
+Stage 2 no longer allocates `Full : WWS (1 .. display_width)` and assigns the
+code-point line into it (which raised when combining marks made
+`Line_0'Length > Total`). It now builds `Col_Prefix : array (0 ..
+Line_0'Length) of Natural` (the display width at each code-point boundary) and
+windows in display columns: `Lo` is the first boundary with
+`Col_Prefix (Lo) >= Start`, `Hi` the last with `Col_Prefix (Hi) <= Stop`, and
+`Shown := Line_0 (Lo .. Hi)` is a **code-point** slice. Every index is bounded
+by `1 .. Line_0'Length` (guarded by `Hi >= Lo`), so no slice or index can be
+out of range: the only raise path the review found is gone. Span columns are
+translated by `- Start + 1` in display columns, so carets and underlines stay
+aligned.
+
+## Test matrix
+
+Five new tests in `aclida_constraint_diagnostics_tests.adb`, all
+`--@covers llr_15_diagnostics.14`:
+
+| case | before A91 | after |
+|------|-----------|-------|
+| variadic `--token secret-1 secret-2 --zzz` | `secret-2` leaked (A89 consumed one word) | both `***` |
+| attached `--token=s3cr3t --zzz`, `-ts3cr3t --zzz` | already redacted (A89) | `***`, no secret |
+| declared-sensitive positional `s3cr3t --zzz` | leaked (no positional handling) | `***` |
+| fallback `--zzz --token s3cr3t` | already redacted (A89 scanned every token) | `***`, `--token` kept |
+| stage-2 clip of a long CJK/emoji/combining line at width 24 | **raised** `Constraint_Error` | renders, no raise |
+
+The existing ASCII byte-exact test and every redaction/masking test are kept.
+Before A91 the variadic, positional and stage-2 tests fail (3); the attached and
+fallback cases pass through the A89 paths and are kept as regressions.
+
+## A91 gate results
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake build` (debug) | exit 0, 0 compiler messages |
+| 2 | `cd libs/cli && alr build --release` | exit 0 (21.3 s) |
+| 3 | `gmake test` | exit 0 — cli **2188**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 unexpected each (also proves the worktree has no stale manifest edits) |
+| 4 | `run-all-backends.sh` (all five) | exit 0 — standard/wide_string/wide_wide_string/vss/uxstring **2188** each |
+| 5 | `tools/run_e2e.sh --all-backends` `TERM=xterm-256color` | exit 0 — **156 ok**, 0 fail (first attempt hit a transient `termicap`/`gprlib` build failure at 125/125 scenarios; re-run green) |
+| 5b | `tools/run_e2e.sh --all-backends` `TERM=dumb` | exit 0 — **156 ok**, 0 fail |
+| 6 | `gmake format && git diff --exit-code` | exit 0 on the committed tree |
+| 7 | `regen_pot.sh --check --no-build` | up to date; **no new msgid** |
+| 8 | `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039) — **1305 lines / 1303 errors / 300 unique error-only**, identical to A89 (no growth) |
+| 9 | combined `validate-reqs` with `track2/w2-integration` | **0 errors, 0 violations** (schema, EARS, migration, trace) |
+
+`gmake migration-check`: 0 violations; EARS 0 errors.
+
+## A91 commit
+
+The parser/AST attribution, the AST-based redaction and conservative fallback,
+the stage-2 display-width clip, the five new tests, the requirement update, the
+regenerated `.pot`/migration map, the re-review file and this section are
+committed together on `track2/prov-sens` (no Co-Authored-By).
+

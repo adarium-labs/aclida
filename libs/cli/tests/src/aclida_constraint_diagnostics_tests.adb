@@ -16,7 +16,11 @@ with AUnit.Test_Cases;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.Terminal;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -30,6 +34,7 @@ with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 package body Aclida_Constraint_Diagnostics_Tests is
 
    package Args renames Aclida.CLI.Arguments;
+   package Diag renames Aclida.CLI.Diagnostics;
    package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Rel renames Aclida.CLI.Validation.Typed_Relationships;
@@ -893,6 +898,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
    function Combining_Bytes return String
    is (Character'Val (16#65#) & Character'Val (16#CC#) & Character'Val (16#81#));
 
+   function Emoji_Bytes return String
+   is (Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#));
+
    --  Three-token argv (String_Type tokens, so a UTF-8 value is decoded to
    --  the backend's real characters rather than mapped byte by byte).
    function Argv (A, B, C : String_Type) return Integ.Str_Vec.Vector is
@@ -1055,6 +1063,125 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "combining mark before a relationship span");
    end Test_Wide_Combining_Before_Span;
 
+   --  llr_15_diagnostics.14 / A91: the parser attributes every captured
+   --  value, so a variadic occurrence's further words are redacted too.
+   procedure Test_A91_Variadic_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name    => +"token",
+           Description  => +"token",
+           Arity_In     => Aclida.CLI.Arity.One_Plus,
+           Sensitive    => True,
+           Delimiters   => ",",
+           Word_Capture => Aclida.CLI.Arity.Variadic);
+   begin
+      Root.Add_Option (App, Token);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--token secret-1 secret-2 --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "variadic: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "secret-1") = 0, "no secret-1: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "secret-2") = 0, "no secret-2: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "--token *** ***") > 0, "both redacted: " & Run.Stderr);
+      end;
+   end Test_A91_Variadic_Redacted;
+
+   --  llr_15_diagnostics.14 / A91: the attached forms are attributed by the
+   --  parser before the abort.
+   procedure Test_A91_Attached_PreBind_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+   begin
+      Root.Add_Option (App, Token);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--token=s3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "attached: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-ts3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "clustered: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+   end Test_A91_Attached_PreBind_Redacted;
+
+   --  llr_15_diagnostics.14 / A91: a declared-sensitive positional slot is
+   --  attributed by the parser, closing the pre-bind positional gap.
+   procedure Test_A91_Positional_PreBind_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Name : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"name", Description => +"name", Sensitive => True);
+   begin
+      Root.Add_Argument (App, Name);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "s3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "positional: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+   end Test_A91_Positional_PreBind_Redacted;
+
+   --  llr_15_diagnostics.14 / A91: conservative fallback — an error before a
+   --  sensitive token the parser never reached still redacts it.
+   procedure Test_A91_Fallback_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+   begin
+      Root.Add_Option (App, Token);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--zzz --token s3cr3t");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "fallback: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "--token") > 0, "known option spelling kept: " & Run.Stderr);
+      end;
+   end Test_A91_Fallback_Redacted;
+
+   --  llr_15_diagnostics.14 / A91: stage-2 clipping in display columns over a
+   --  code-point map must not raise for CJK, emoji or combining input.
+   procedure Test_A91_Stage2_No_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("excerpt", +"long line");
+      Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
+      Buf  : Aclida.Terminal.Terminal_Buffer;
+   begin
+      Diag.String_Lists.Append (Argv, +"app");
+      for K in 1 .. 12 loop
+         Diag.String_Lists.Append (Argv, +"padding");
+      end loop;
+      Diag.String_Lists.Append (Argv, From_Bytes (CJK_Bytes));
+      Diag.String_Lists.Append (Argv, From_Bytes (Emoji_Bytes));
+      for K in 1 .. 20 loop
+         Diag.String_Lists.Append (Argv, From_Bytes (Combining_Bytes));
+      end loop;
+      for K in 1 .. 12 loop
+         Diag.String_Lists.Append (Argv, +"trailing");
+      end loop;
+      Diag.Set_Argv (D, Argv);
+      Diag.Add_Span (D, Diag.Token_Span (5));
+      Buf := Aclida.CLI.Diagnostics.Rendering.Render (D, 24);
+      Assert (Length (Buf.Text) > 0, "the clipped excerpt is non-empty");
+   end Test_A91_Stage2_No_Raise;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -1102,6 +1229,12 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Wide_CJK_Sensitive_Value_Redacted'Access, "A89: CJK sensitive value redacted to ***");
       Register_Routine
         (T, Test_Wide_Combining_Before_Span'Access, "A89: combining mark before a span does not shift carets");
+      Register_Routine (T, Test_A91_Variadic_Redacted'Access, "A91: variadic values redacted");
+      Register_Routine (T, Test_A91_Attached_PreBind_Redacted'Access, "A91: attached pre-bind values redacted");
+      Register_Routine
+        (T, Test_A91_Positional_PreBind_Redacted'Access, "A91: declared-sensitive positional pre-bind redacted");
+      Register_Routine (T, Test_A91_Fallback_Redacted'Access, "A91: conservative fallback redacts the unparsed tail");
+      Register_Routine (T, Test_A91_Stage2_No_Raise'Access, "A91: stage-2 clipping does not raise");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

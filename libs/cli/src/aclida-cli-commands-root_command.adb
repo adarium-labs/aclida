@@ -734,6 +734,13 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
 
+   --  A91: the parse tree of the current run (the parser's own record of
+   --  every classified token), and the argv token that aborted parsing
+   --  (0 = success).  Used to redact sensitive values from any diagnostic,
+   --  pre-bind included.
+   Current_Parse_Tree        : AST.Parse_Tree := AST.Empty_Tree;
+   Current_Parse_Error_Token : Natural := 0;
+
    --  Built-in surface of the running root, read by the built-in handlers
    --  (an empty surface when no root is running).
    function Running_Builtins return Builtin_Surface
@@ -3141,30 +3148,31 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if not Args.Is_Argument (Reg_Arg) then
                Add_Lexer_Def (Short_Name, not Args.Is_Flag (Reg_Arg), Depth, Inherited);
-               if Args.Is_Flag (Reg_Arg) then
-                  Par.Option_Vectors.Append
-                    (Parser_Defs,
-                     Par.With_Level (Par.Def_Flag (Short_Name, Long_Name, Empty_String), Depth, Inherited));
-               else
-                  --  Bounded variadic capture: one occurrence takes at most
-                  --  the arity maximum (FUNC-PARSE-024).  Only an option that
-                  --  captures the following words is variadic for the parser
-                  --  (FUNC-PARSE-015 One_Word / Variadic, FUNC-PARSE-029).
-                  Par.Option_Vectors.Append
-                    (Parser_Defs,
-                     Par.With_Level
-                       (Par.Def_Option
-                          (Short_Name,
-                           Long_Name,
-                           True,
-                           Empty_String,
-                           Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
-                           Max_Values     => Option_Max_Values (Reg_Arg),
-                           Optional_Value => Args.Is_Optional_Value (Reg_Arg),
-                           Delimiters     => Args.Get_Delimiters (Reg_Arg)),
-                        Depth,
-                        Inherited));
-               end if;
+               declare
+                  D : Par.Option_Def;
+               begin
+                  if Args.Is_Flag (Reg_Arg) then
+                     D := Par.Def_Flag (Short_Name, Long_Name, Empty_String);
+                  else
+                     --  Bounded variadic capture: one occurrence takes at most
+                     --  the arity maximum (FUNC-PARSE-024).  Only an option that
+                     --  captures the following words is variadic for the parser
+                     --  (FUNC-PARSE-015 One_Word / Variadic, FUNC-PARSE-029).
+                     D :=
+                       Par.Def_Option
+                         (Short_Name,
+                          Long_Name,
+                          True,
+                          Empty_String,
+                          Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
+                          Max_Values     => Option_Max_Values (Reg_Arg),
+                          Optional_Value => Args.Is_Optional_Value (Reg_Arg),
+                          Delimiters     => Args.Get_Delimiters (Reg_Arg));
+                  end if;
+                  --  A91: the declaration index is the redaction identity.
+                  D.Tag := I;
+                  Par.Option_Vectors.Append (Parser_Defs, Par.With_Level (D, Depth, Inherited));
+               end;
             end if;
          end;
       end loop;
@@ -3417,52 +3425,81 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Run_With_Argv.
    Run_Provider_Name : array (1 .. Max_Custom_Args) of String_Type;
 
-   --  A86/llr_15_diagnostics.14: mark every value token of every effectively
-   --  sensitive argument of the current run so the renderer redacts it.
-   --
-   --  A89: a pre-bind diagnostic (parser, lexer, unknown option/command,
-   --  surplus, ...) has no Run_Locations yet, so the value tokens of a
-   --  DECLARED-sensitive option are also identified from the argv itself.
-   --  Provider-effective sensitivity is only known after binding and is not
-   --  covered for pre-bind diagnostics; declared-sensitive POSITIONAL values
-   --  are not identified pre-bind because their arity-dependent slot is not
-   --  known yet.
+   --  A86/A89/A91/llr_15_diagnostics.14: mark every value token of every
+   --  effectively sensitive argument of the current run so the renderer
+   --  redacts it.  The parser records each classified value's owner in the
+   --  AST (Parsed_Option.Tag); a mid-parse abort therefore keeps every
+   --  token it already reached.  A conservative fallback redacts the
+   --  unclassified tail.  Provider-effective sensitivity is known only
+   --  after binding and joins through Run_Locations.
    procedure Mark_Redacted_Values (D : in out Diag.Diagnostic) is
-      function Sensitive_Option (A : Args.Argument_Access) return Boolean
-      is (Args.Is_Option (A) and then Args.Is_Sensitive (A));
+      Tree : constant AST.Parse_Tree := Current_Parse_Tree;
 
-      --  Index of the declared option with this long name (0 when none).
-      function Long_Index (Name : String_Type) return Natural is
+      --  True when any declared argument of the current root is sensitive.
+      function Any_Sensitive_Declared return Boolean is
       begin
          for J in 1 .. Current_Root.Custom_Args.Count loop
-            if Args.Get_Long_Name (Current_Root.Custom_Args.Args (J).Arg) = Name then
-               return J;
+            if Args.Is_Sensitive (Current_Root.Custom_Args.Args (J).Arg) then
+               return True;
             end if;
          end loop;
-         return 0;
-      end Long_Index;
+         return False;
+      end Any_Sensitive_Declared;
 
-      function Short_Index (C : String_Types.Character_Type) return Natural is
+      --  The Slot-th declared positional of the root, sensitive or not.
+      function Sensitive_Positional (Slot : Positive) return Boolean is
+         Seen : Natural := 0;
       begin
          for J in 1 .. Current_Root.Custom_Args.Count loop
-            if Args.Get_Short_Name (Current_Root.Custom_Args.Args (J).Arg) = C then
-               return J;
+            if Args.Is_Argument (Current_Root.Custom_Args.Args (J).Arg) then
+               Seen := Seen + 1;
+               if Seen = Slot then
+                  return Args.Is_Sensitive (Current_Root.Custom_Args.Args (J).Arg);
+               end if;
             end if;
          end loop;
-         return 0;
-      end Short_Index;
+         return False;
+      end Sensitive_Positional;
 
-      Argv      : constant Diag.String_List := Current_Run.Argv;
-      Last      : constant Natural := Argv.Last_Index;
-      Long_Dash : constant String_Type := To_String_Type ("--");
-      I         : Positive := Argv.First_Index;
+      --  True when the token spells a known option or command name.
+      function Is_Known_Spelling (Token : Natural) return Boolean is
+      begin
+         if Token >= Natural (Current_Run.Argv.Length) then
+            return False;
+         end if;
+         declare
+            S : constant String_Type := Current_Run.Argv.Element (Positive (Token + 1));
+         begin
+            if Length (S) = 0 then
+               return False;
+            end if;
+            if String_Types.Element (S, 1) = '-' then
+               for J in 1 .. Current_Root.Custom_Args.Count loop
+                  declare
+                     A : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+                  begin
+                     if not Args.Is_Argument (A) then
+                        if Length (S) >= 2 and then String_Types.Element (S, 2) = '-' then
+                           if Args.Get_Name (A) = String_Types.Slice (S, 3, Length (S)) then
+                              return True;
+                           end if;
+                        elsif Length (S) = 2 and then Args.Get_Short_Name (A) = String_Types.Element (S, 2) then
+                           return True;
+                        end if;
+                     end if;
+                  end;
+               end loop;
+               return False;
+            end if;
+            return Cmd.Find_Subcommand (Current_Root.Registry, Current_Root.Root_Id, S) /= Cmd.No_Command;
+         end;
+      end Is_Known_Spelling;
    begin
       if Current_Root = null then
          return;
       end if;
 
-      --  Post-bind: every recorded value location of an effectively sensitive
-      --  argument (includes provider sensitivity).
+      --  Post-bind value locations (provider sensitivity included).
       for J in 1 .. Current_Root.Custom_Args.Count loop
          declare
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
@@ -3477,72 +3514,51 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end loop;
 
-      --  Pre-bind: declared-sensitive options from the argv token stream.
-      --  Values of every declared value-taking option are consumed so a value
-      --  is never mistaken for an option word.
-      while I <= Last loop
+      --  Parser-attributed values (the single source of truth, pre-bind too).
+      if not AST.Is_Empty (Tree.Nodes) then
          declare
-            S : constant String_Type := Argv.Element (I);
-            T : constant Natural := I - Argv.First_Index;  --  argv token index
+            Positional_Slot : Natural := 0;
          begin
-            if S = Long_Dash then
-               exit;  --  the rest are positionals
-            elsif Length (S) >= 2 and then String_Types.Element (S, 1) = '-' and then String_Types.Element (S, 2) = '-'
-            then
+            for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
                declare
-                  Eq   : constant Natural := String_Types.Index (S, To_String_Type ("="));
-                  Name : constant String_Type :=
-                    (if Eq > 0 then String_Types.Slice (S, 3, Eq - 1) else String_Types.Slice (S, 3, Length (S)));
-                  J    : constant Natural := Long_Index (Name);
+                  Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
                begin
-                  if J > 0 and then Args.Is_Option (Current_Root.Custom_Args.Args (J).Arg) then
-                     if Sensitive_Option (Current_Root.Custom_Args.Args (J).Arg) then
-                        if Eq > 0 then
-                           Diag.Add_Redacted_Token (D, T);
-                        elsif I < Last then
-                           Diag.Add_Redacted_Token (D, T + 1);
+                  case Node.Kind is
+                     when AST.Node_Option   =>
+                        if Node.Option_Data.Has_Value
+                          and then Node.Option_Data.Value_Loc.Arg > 0
+                          and then Node.Option_Data.Tag > 0
+                          and then Node.Option_Data.Tag <= Current_Root.Custom_Args.Count
+                          and then Args.Is_Sensitive (Current_Root.Custom_Args.Args (Node.Option_Data.Tag).Arg)
+                        then
+                           Diag.Add_Redacted_Token (D, Node.Option_Data.Value_Loc.Arg);
                         end if;
-                     end if;
-                     if Eq = 0 and then I < Last then
-                        I := I + 1;  --  consume the value of the option
 
-                     end if;
-                  end if;
-               end;
-            elsif Length (S) >= 2 and then String_Types.Element (S, 1) = '-' then
-               declare
-                  P    : Positive := 2;
-                  Done : Boolean := False;
-               begin
-                  while P <= Length (S) and then not Done loop
-                     declare
-                        C : constant String_Types.Character_Type := String_Types.Element (S, P);
-                        J : constant Natural := Short_Index (C);
-                     begin
-                        if J > 0 and then Args.Is_Option (Current_Root.Custom_Args.Args (J).Arg) then
-                           if Sensitive_Option (Current_Root.Custom_Args.Args (J).Arg) then
-                              if P = Length (S) then
-                                 if I < Last then
-                                    Diag.Add_Redacted_Token (D, T + 1);
-                                 end if;
-                              else
-                                 Diag.Add_Redacted_Token (D, T);
-                              end if;
+                     when AST.Node_Argument =>
+                        if Node.Arg_Data.Loc.Arg > 0 then
+                           Positional_Slot := Positional_Slot + 1;
+                           if Sensitive_Positional (Positional_Slot) then
+                              Diag.Add_Redacted_Token (D, Node.Arg_Data.Loc.Arg);
                            end if;
-                           if P = Length (S) and then I < Last then
-                              I := I + 1;  --  consume the value of the option
-
-                           end if;
-                           Done := True;
                         end if;
-                     end;
-                     P := P + 1;
-                  end loop;
+
+                     when others            =>
+                        null;
+                  end case;
                end;
-            end if;
+            end loop;
          end;
-         I := I + 1;
-      end loop;
+      end if;
+
+      --  Conservative fallback: tokens the parser never reached after the
+      --  abort point, when any declared argument is sensitive.
+      if Current_Parse_Error_Token > 0 and then Any_Sensitive_Declared then
+         for T in Current_Parse_Error_Token + 1 .. Natural (Current_Run.Argv.Length) - 1 loop
+            if not Is_Known_Spelling (T) then
+               Diag.Add_Redacted_Token (D, T);
+            end if;
+         end loop;
+      end if;
    end Mark_Redacted_Values;
 
    --  Custom_Args index of Handle, 0 when it is not registered.
@@ -6021,6 +6037,10 @@ package body Aclida.CLI.Commands.Root_Command is
             Levels,
             Classified,
             Shape_Conflict);
+
+         --  A91: the parser's own attribution record for this run.
+         Current_Parse_Tree := Classified.Tree;
+         Current_Parse_Error_Token := (if Par.Is_Error (Classified) then Par.Error_Of (Classified).Loc.Arg else 0);
 
          --  The names of the command path, for the diagnostics
          Current_Run.Path.Clear;

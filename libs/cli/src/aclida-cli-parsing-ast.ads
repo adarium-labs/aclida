@@ -128,6 +128,9 @@ is
       --  Argv locations of the option word and of this value (ADR-0030)
       Name_Loc        : Source_Loc := No_Loc;
       Value_Loc       : Source_Loc := No_Loc;
+      --  A91: identity of the declared argument this value belongs to
+      --  (a Root_Command declaration tag; 0 = unspecified).
+      Tag             : Natural := 0;
    end record;
 
    --  Create a parsed option from name and value.
@@ -150,12 +153,14 @@ is
       Is_Continuation : Boolean := False;
       Position        : Natural := 0;
       Name_Loc        : Source_Loc := No_Loc;
-      Value_Loc       : Source_Loc := No_Loc) return Parsed_Option
+      Value_Loc       : Source_Loc := No_Loc;
+      Tag             : Natural := 0) return Parsed_Option
    with
      Post =>
        Make_Option'Result.Has_Value
        and then Make_Option'Result.Is_Continuation = Is_Continuation
-       and then Make_Option'Result.Position = Position;
+       and then Make_Option'Result.Position = Position
+       and then Make_Option'Result.Tag = Tag;
 
    --  Create a parsed option without value: the BARE occurrence of an
    --  optional-value option (--color with no attached value), which binds
@@ -168,14 +173,18 @@ is
    --  @return The parsed option record (Has_Value = False)
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-029)
    function Make_Option_No_Value
-     (Name : String_Type; Is_Long : Boolean := True; Position : Natural := 0; Name_Loc : Source_Loc := No_Loc)
-      return Parsed_Option
+     (Name     : String_Type;
+      Is_Long  : Boolean := True;
+      Position : Natural := 0;
+      Name_Loc : Source_Loc := No_Loc;
+      Tag      : Natural := 0) return Parsed_Option
    with
      Post =>
        not Make_Option_No_Value'Result.Has_Value
        and then not Make_Option_No_Value'Result.Is_Continuation
        and then Make_Option_No_Value'Result.Position = Position
-       and then Make_Option_No_Value'Result.Value_Loc = No_Loc;
+       and then Make_Option_No_Value'Result.Value_Loc = No_Loc
+       and then Make_Option_No_Value'Result.Tag = Tag;
 
    --  Get option name
    function Get_Name (Opt : Parsed_Option) return String_Type

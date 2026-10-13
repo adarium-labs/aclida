@@ -717,15 +717,20 @@ package body Aclida.CLI.Diagnostics.Rendering is
          end;
 
          --  Stage 2: a window of the full line centred on the primary span.
+         --  A89/A91: window in DISPLAY columns over a code-point prefix map,
+         --  so a wide or zero-width character can never push an index out of
+         --  range and combining input cannot raise.
          declare
-            Total  : constant Positive := Needed_Width (Line_0, Spans);
-            Full   : WWS (1 .. Total) := [others => ' '];
-            Prim   : Positive := Spans'First;
-            Center : Positive;
-            Start  : Positive;
-            Stop   : Positive;
+            Total      : constant Natural := Needed_Width (Line_0, Spans);
+            Col_Prefix : array (0 .. Line_0'Length) of Natural := [others => 0];
+            Prim       : Positive := Spans'First;
+            Center     : Natural;
+            Start      : Natural;
+            Stop       : Natural;
          begin
-            Full (1 .. Line_0'Length) := Line_0;
+            for K in 1 .. Line_0'Length loop
+               Col_Prefix (K) := Col_Prefix (K - 1) + Char_Cell_Width (Line_0 (K));
+            end loop;
             for K in Spans'Range loop
                if Spans (K).Kind = Primary then
                   Prim := K;
@@ -735,49 +740,60 @@ package body Aclida.CLI.Diagnostics.Rendering is
             Center := (Spans (Prim).C1 + Spans (Prim).C2) / 2;
             Start := (if Center > Avail / 2 then Center - Avail / 2 else 1);
             Stop := Start + Avail - 1;
-            if Stop > Total then
+            if Total > 0 and then Stop > Total then
                Stop := Total;
                Start := (if Stop > Avail then Stop - Avail + 1 else 1);
             end if;
 
             declare
+               Lo        : Natural := 1;
+               Hi        : Natural := Line_0'Length;
                Cut_Left  : constant Boolean := Start > 1;
-               Cut_Right : constant Boolean := Stop < Line_0'Length;
-               Inner_Lo  : constant Positive := Start + (if Cut_Left then 1 else 0);
-               Inner_Hi  : constant Positive := Stop - (if Cut_Right then 1 else 0);
-               Shown     : WWS := Full (Start .. Stop);
+               Cut_Right : constant Boolean := Total > Stop;
+               Inner_Lo  : constant Natural := Start + (if Cut_Left then 1 else 0);
+               Inner_Hi  : constant Natural := Stop - (if Cut_Right then 1 else 0);
             begin
-               if Cut_Left then
-                  Shown (Shown'First) := ELLIPSIS;
-               end if;
-               if Cut_Right then
-                  Shown (Shown'Last) := ELLIPSIS;
-               end if;
-               for S of Spans loop
-                  if S.C1 >= Inner_Lo and then S.C2 <= Inner_Hi then
-                     S.C1 := S.C1 - Start + 1;
-                     S.C2 := S.C2 - Start + 1;
-                  elsif S.Kind = Primary and then S.C2 >= Inner_Lo and then S.C1 <= Inner_Hi then
-                     S.C1 := Positive'Max (S.C1, Inner_Lo) - Start + 1;
-                     S.C2 := Positive'Min (S.C2, Inner_Hi) - Start + 1;
-                  else
-                     S.Visible := False;
-                     declare
-                        Lbl : constant String_Type :=
-                          (if Length (S.Label.Text) > 0
-                           then S.Label.Text
-                           else Calls.Tr (To_String_Type ("related token"), "label"));
-                     begin
-                        Dropped.Append
-                          (Calls.Tr_Text
-                             (Msgid   => "{0}: {1}",
-                              Ctxt    => "note",
-                              Params  => [1 => Lbl, 2 => Q (S.Token)],
-                              Default => Cat (Lbl, Cat (To_String_Type (": "), Q (S.Token)))));
-                     end;
-                  end if;
+               while Lo <= Line_0'Length and then Col_Prefix (Lo) < Start loop
+                  Lo := Lo + 1;
                end loop;
-               return Rows (Shown, Spans);
+               while Hi >= Lo and then Col_Prefix (Hi) > Stop loop
+                  Hi := Hi - 1;
+               end loop;
+               declare
+                  Shown : WWS := (if Hi >= Lo then Line_0 (Lo .. Hi) else [1 .. 0 => ' ']);
+               begin
+                  if Cut_Left and then Shown'Length > 0 then
+                     Shown (Shown'First) := ELLIPSIS;
+                  end if;
+                  if Cut_Right and then Shown'Length > 0 then
+                     Shown (Shown'Last) := ELLIPSIS;
+                  end if;
+                  for S of Spans loop
+                     if S.C1 >= Inner_Lo and then S.C2 <= Inner_Hi then
+                        S.C1 := S.C1 - Start + 1;
+                        S.C2 := S.C2 - Start + 1;
+                     elsif S.Kind = Primary and then S.C2 >= Inner_Lo and then S.C1 <= Inner_Hi then
+                        S.C1 := Positive'Max (S.C1, Inner_Lo) - Start + 1;
+                        S.C2 := Positive'Min (S.C2, Inner_Hi) - Start + 1;
+                     else
+                        S.Visible := False;
+                        declare
+                           Lbl : constant String_Type :=
+                             (if Length (S.Label.Text) > 0
+                              then S.Label.Text
+                              else Calls.Tr (To_String_Type ("related token"), "label"));
+                        begin
+                           Dropped.Append
+                             (Calls.Tr_Text
+                                (Msgid   => "{0}: {1}",
+                                 Ctxt    => "note",
+                                 Params  => [1 => Lbl, 2 => Q (S.Token)],
+                                 Default => Cat (Lbl, Cat (To_String_Type (": "), Q (S.Token)))));
+                        end;
+                     end if;
+                  end loop;
+                  return Rows (Shown, Spans);
+               end;
             end;
          end;
       end;
