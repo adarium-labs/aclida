@@ -61,9 +61,6 @@ package body Aclida_Shell_Backend_Tests is
    function Has (Source : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (Source, Pattern) > 0);
 
-   function Pos (Source : String; Pattern : String) return Natural
-   is (Ada.Strings.Fixed.Index (Source, Pattern));
-
    ---------------------------------------------------------------------------
    --  Toy backends
    --
@@ -791,10 +788,9 @@ package body Aclida_Shell_Backend_Tests is
          Assert (Has (Text, "fish"), "The listing must contain the Fish built-in");
          Assert (Has (Text, "powershell"), "The listing must contain the PowerShell built-in");
          Assert (Has (Text, "toy"), "The listing must contain the registered toy backend");
-         Assert (Pos (Text, "bash") < Pos (Text, "toy"), "The built-ins must be listed before the registered backend");
          Assert
-           (Pos (Text, "toy") > Pos (Text, "powershell"),
-            "The registered backend must be listed after the four built-ins");
+           (Has (Text, "<bash|zsh|fish|powershell|toy>"),
+            "The listing must render bash, zsh, fish, powershell then toy, in that order");
       end;
    end Test_Completion_Lists_Builtins_Then_Registered;
 
