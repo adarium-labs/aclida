@@ -302,4 +302,4 @@ non-exempted violations, `diagnostics-rendering.adb` **29** — unchanged.
 
 ## 5. Commit
 
-`<hash>` — `test(coverage): strengthen PROV-SENS excerpt and note assertions`
+`42b874a` — `test(coverage): strengthen PROV-SENS excerpt and note assertions`
