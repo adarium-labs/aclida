@@ -1163,3 +1163,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A81 (human): A39 implementation STOP Q2 — approve the three test/example-side fixes (Q2a
   allocator qualifier, Q2b first no-op Run before the IR dumps, Q2c format of the A39 test /
   example sources).
+- A82 (human, 2026-10-13): PROV-SENS interface checkpoint — Lookup_Result sensitivity for every
+  status, Make_Failed (Error; Sensitive), Is_Sensitive without Pre, sensitive Failed suppresses the
+  provider-error note — APPROVED; implement + tests, then split llr_20_shell.14 if help/log stay
+  review-only. (P1 run-scoped provider sensitivity and P2 fixed in `4879a2a`.)
