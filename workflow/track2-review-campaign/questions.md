@@ -1197,3 +1197,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   RECORDS value-token attribution itself (single source of truth, incremental, conservative
   redaction of unparsed tokens when a sensitive argument is in scope); fix the width clipping
   (AoRTE); full test matrix; amend llr_15_diagnostics.14.
+- A92 (human, 2026-10-13): PROV-SENS re-review 6 (sensitive positional across subcommand scope;
+  fallback allowlist leaks values spelled like known options) — LAST simplified attempt: redact
+  everything after the abort token when any argument is sensitive (no allowlist), scope-aware
+  positional mapping, missing tests; then MERGE whatever remains, residuals → KI.
