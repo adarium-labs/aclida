@@ -15,9 +15,8 @@ Branch `track2/w4-ra` (base `0a66e1f`). Owning batch: `.github/workflows/**` plu
 | File | Role |
 |---|---|
 | `.github/workflows/ci.yml` | Rewritten: 11 jobs, no disabled job, sibling setup + Alire cache in every toolchain job |
-| `tools/ci/siblings.txt` | The six pins in one place (name / public remote / commit / fetch-ref / base / patch) |
-| `tools/ci/checkout-siblings.sh` | Materialises the six checkouts next to the repo (or in a cache dir) at the pinned commits; idempotent |
-| `tools/ci/patches/anystring.patch` | The one unpushed anystring commit, applied on its public base (same tree hash) |
+| `tools/ci/siblings.txt` | The six pins in one place (name / public remote / commit) |
+| `tools/ci/checkout-siblings.sh` | Materialises the six checkouts next to the repo (or in a cache dir) at the pinned commits, and fails closed unless HEAD equals the pin; idempotent |
 | `tools/ci/build_all_crates.sh` | dev + release build of every first-party library crate |
 | `tools/ci/prove_flow_baseline.txt` | The 300 unique error-only `(file, message)` pairs of the libs/cli flow run |
 | `tools/ci/check_prove_flow.sh` | Fails only when the flow error set grows past the baseline |
@@ -54,16 +53,20 @@ No job is disabled. `trace-check` is **expected red** on this baseline (the sing
 now visible instead of green by omission. `prove-flow` is red by design (KI-039) but
 bounded by the committed baseline.
 
-## Sibling pins
+## Sibling pins (A65 publication, 2026-10-13)
 
 | name | pinned commit | remote (public HTTPS) | reachable? |
 |---|---|---|---|
-| anystring | `648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66` | Heziode/anystring | **no** — one unpushed local commit on public `57dc941`; reproduced as `57dc941` + `tools/ci/patches/anystring.patch` (tree hash `ce3ad09…` verified equal) |
-| umwi | `b7b0e104ca9bb72833c367709c77ccc469a45044` | mosteo/umwi (upstream) | **fragile** — the origin `git@github.com:Heziode/umwi.git` is private ("not found"); the pin is public only as `refs/pull/1/head` (an unmerged PR) |
+| anystring | `648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66` | adarium-labs/anystring | yes — `master` HEAD |
+| umwi | `9b9bd64ddf6692fe91eed3961d289f635e171705` | mosteo/umwi | yes — `main` HEAD (upstream merge, replaces fork `b7b0e10`) |
 | radix_literals | `026e1badcaa44b0be0641a2d683deacb98f4149f` | adarium-labs/radix_literals | yes — current `main` |
 | termicap | `2883ec6f3ba8fb2b5a9bf8d7c9ef3e9eebaa620d` | adarium-labs/termicap | yes — ancestor of `main` |
 | functional | `9795914f8c0c3ad82921ddf2f589b8d5413a2014` | abitofhelp/functional | yes — ancestor of `main` |
 | vss_text | `7dd4c487cac67b822104f65160c97aa252055c96` | AdaCore/vss-text | yes — ancestor of `main` |
+
+Every sibling is now a plain fetch of a public commit; the anystring base+patch
+fallback and the umwi `refs/pull/1/head` workaround are gone (see the follow-up
+section).
 
 Pins follow AGENTS.md/CLAUDE.md where documented (termicap `2883ec6`, functional
 `9795914`, vss_text `7dd4c48`) and each local sibling's HEAD otherwise. **Discrepancy
@@ -83,7 +86,7 @@ Tooling: `actionlint` was not installed; it was built from source for this run
 | 2 | YAML parse (`uv run --with pyyaml`) | parsed; 11 jobs |
 | 3 | `tools/ci/checkout-siblings.sh` (fresh `SIBLINGS_DIR`) | exit 0; all six pins fetched; anystring tree = target tree `ce3ad09…`; second run idempotent |
 | 4 | `tools/ci/build_all_crates.sh` (standard, local siblings) | exit 0; 7 crates × {debug, release} |
-| 5 | isolated worktree + the **pinned** siblings (patch/PR-ref/2883ec6) | all 7 crates × {debug, release} build, exit 0 |
+| 5 | isolated worktree + the **pinned** siblings (A65 pins, termicap `2883ec6`) | all 7 crates × {debug, release} build, exit 0 |
 | 6 | `gmake test` (local tree) | exit 0 — cli **2163/2163**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 errors each |
 | 7 | `gmake test` (isolated worktree, pinned siblings) | exit 0 — same counts |
 | 8 | `gmake check-workflow` | exit 0 — 12 tasks, thin agents for 3 harnesses, `/dev` twins in step |
@@ -119,10 +122,92 @@ check_prove_flow: baseline '/tmp/nonexistent.baseline' not found
 exit 1
 ```
 
-The sibling script also fails closed on an unreachable pin (no public ref, no
-patch fallback) instead of leaving the directory empty — the fresh/link-test runs
-exercised the patch and PR-ref paths, and the `require .git`/`cat-file` guards make
-a missing checkout a hard error before any build.
+The sibling script fails closed on an unreachable pin and, after checkout, a
+`HEAD` equality guard rejects any drift; the `require .git`/`cat-file` guards make
+a missing checkout a hard error before any build (the A65 follow-up shows the
+negative run verbatim).
+
+## Follow-up (A65 publication)
+
+The W4-RA re-review (`W4-RA-rereview.md`) raised one P1: the unpublished anystring
+fallback was not verified to reproduce its declared pin. The human then published
+both siblings, so the fallback and the umwi PR-ref workaround were removed rather
+than hardened.
+
+### Pins after A65
+
+| name | old pin | new pin | remote |
+|---|---|---|---|
+| anystring | `648d2cf` via `Heziode/anystring` base+patch | `648d2cf` | **adarium-labs/anystring** (`master` HEAD) |
+| umwi | `b7b0e10` via `mosteo/umwi` `refs/pull/1/head` | `9b9bd64` | **mosteo/umwi** (`main` HEAD) |
+
+`tools/ci/siblings.txt` is now `name | remote | commit`; `checkout-siblings.sh`
+plain-fetches all heads/tags, checks out the pin, and fails closed unless
+`git rev-parse HEAD` equals it. `tools/ci/patches/anystring.patch` and the
+`tools/ci/patches/` directory are deleted.
+
+### umwi `9b9bd64` vs local `b7b0e10`
+
+After `git -C …/umwi fetch https://github.com/mosteo/umwi`:
+
+- `b7b0e10` **is an ancestor** of `9b9bd64` (`git merge-base --is-ancestor`).
+- `9b9bd64` is the upstream **merge** of mosteo `32496c1` with the fork `b7b0e10`
+  (`feat: grapheme-clustering, update to Unicode 17`), and its tree resolved to
+  the fork side.
+- **The trees are byte-identical:** `git rev-parse 9b9bd64^{tree}` ==
+  `git rev-parse b7b0e10^{tree}` == `985a054ccb227039ec59b28d6db279af8e1af61e`;
+  `git diff b7b0e10 9b9bd64` is empty.
+
+So no file the project uses differs, and a build against `9b9bd64` cannot differ
+from one against `b7b0e10`. The full scratch suite was still run against
+`9b9bd64` in a layout that mimics CI (`checkout-siblings.sh` into
+`/tmp/w4ra-a65/cache`, symlinks at `/tmp/w4ra-a65/<name>`, a detached worktree at
+`/tmp/w4ra-a65/aclida`), **not** in the human's checkout:
+
+| Check against umwi `9b9bd64` | Result |
+|---|---|
+| `tools/ci/build_all_crates.sh` (7 crates × debug/release) | exit 0 |
+| `gmake test` | exit 0 — cli 2163, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 errors each |
+| `tools/prove.sh cli -- -k --mode=flow` + `check_prove_flow.sh` | exit 1 / exit 0 — 300 unique vs 300 baseline |
+| `run-all-backends.sh` (all five) | **exit 1** — `standard`, `wide_string`, `wide_wide_string` ok (2163 each); **`vss` and `uxstring` fail to compile** |
+
+### Pre-existing backend failure found (not A65, not W4-RA)
+
+`run-all-backends.sh` is red on the current tree under `vss` and `uxstring`, in a
+test file this batch does not own:
+
+```
+aclida_typed_env_vars_tests.adb:2279:62: error: ambiguous expression (cannot resolve "&")
+   possible interpretation at string_types.ads:98 / :83   (vss)
+   possible interpretation at string_types.ads:96 / :81   (uxstring)
+```
+
+The line is `Args.Set_Env_Name (Delimited_Secret.all, +ENV_SENS_DEP & "_PAIR");`
+(from `88f067c`, carried by the ENV-FIX merge). The same failure reproduces in the
+**main worktree with the local (old) siblings** (`run-all-backends.sh vss uxstring`,
+exit 1), so it is independent of the A65 pins and of the scratch layout. It is a
+backend-portability defect for the owner of `libs/cli/tests/**`; the CI
+`backend-gates` job will be red on this baseline until it is fixed. Reported here,
+not fixed (outside W4-RA's file ownership).
+
+### Local dev sibling: should it move?
+
+Functionally no (identical tree), but for pin hygiene/consistency with CI, yes.
+The human's checkout was **not** changed here; the exact commands:
+
+```
+git -C /Users/heziode/workspaces/Ada/umwi fetch https://github.com/mosteo/umwi
+git -C /Users/heziode/workspaces/Ada/umwi checkout --detach 9b9bd64ddf6692fe91eed3961d289f635e171705
+```
+
+### Re-validation for A65
+
+| # | Check | Result |
+|---|---|---|
+| 1 | `actionlint .github/workflows/ci.yml` | exit 0 |
+| 2 | `bash -n` on the three `tools/ci/*.sh` | ok |
+| 3 | `checkout-siblings.sh` in a scratch dir | all six pins ok; anystring tree `ce3ad09…` == local; umwi tree `985a054…` == local `b7b0e10`; second run idempotent |
+| 4 | negative: umwi pin replaced by `000…0` | `checkout-siblings: umwi: commit 000…0 is not reachable from https://github.com/mosteo/umwi.git`, exit 1, no build attempted |
 
 ## Untested here (cannot run GitHub Actions)
 
@@ -133,9 +218,10 @@ a missing checkout a hard error before any build.
   restore were not run under the runner. The sibling provisioning, the full
   build/test and the prove baseline **were** run in an isolated worktree against
   the exact pinned commits, which is the closest local reproduction.
-- `backend-gates`, `e2e`, `report`/`check-coverage` and the `.pot` job were not run
-  end-to-end for this batch (RA's GATE asks those of RC/RE1/RE2). The scripts they
-  call exist and are unchanged.
+- `e2e`, `report`/`check-coverage` and the `.pot` job were not run end-to-end
+  for this batch (RA's GATE asks those of RC/RE1/RE2). The scripts they
+  call exist and are unchanged. `backend-gates` was run in the A65 scratch
+  layout and is red on the pre-existing `vss`/`uxstring` test bug above.
 - termicap is built at the documented `2883ec6`; the local sibling HEAD `472f5e1`
   was never the CI pin, so the Windows-only delta is not exercised (Linux runner).
 

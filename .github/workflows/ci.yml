@@ -6,6 +6,13 @@
 # file for the per-repo reachability notes; tools/ci/checkout-siblings.sh
 # rebuilds the aclida path pins. No `if: ${{ false }}` job remains.
 #
+# Sibling pins (A65 publication, 2026-10-13): every sibling is a plain fetch
+# of a public commit. Both previously unpublished pins now live on public
+# remotes (anystring on adarium-labs/anystring, umwi on mosteo/umwi), so the
+# anystring base+patch fallback and the umwi refs/pull/1/head workaround are
+# gone. checkout-siblings.sh fails closed unless the checked-out HEAD equals
+# the pin.
+#
 # What runs here (mirrors `gmake` on a developer machine + the W4 packet):
 #   * ADR-0019 Text_IO grep gates
 #   * requirements schema/EARS/trace/lineage + engine self-tests + workflow surface
@@ -26,10 +33,8 @@
 #     tools/i18n_extract/scripts/regen_pot.sh --check directly.
 #   * termicap is pinned at the AGENTS.md commit 2883ec6 while the local
 #     sibling HEAD is 472f5e1 (Windows-only changes); the CI build is Linux.
-#   * anystring's pin is an unpushed commit: it is reproduced from the public
-#     base 57dc941 + tools/ci/patches/anystring.patch (same tree hash).
-#   * umwi's origin is private; the pin is fetched from the upstream public
-#     fork as refs/pull/1/head (an unmerged PR).
+#   * the umwi pin moved to the upstream merge 9b9bd64 (A65), whose tree is
+#     byte-identical to the fork commit b7b0e10 it replaces.
 
 name: CI
 

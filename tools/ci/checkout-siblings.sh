@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
 # checkout-siblings.sh
 # Materialise the six path-pinned sibling checkouts CI needs, next to the
-# aclida checkout, at the commits recorded in tools/ci/siblings.txt.
+# aclida checkout, at the published commits recorded in tools/ci/siblings.txt.
 #
 # Alire resolves the `[[pins]] ... path = "../../../<name>"` entries of
 # libs/*/alire.toml against the checkout's parent directory, so every sibling
 # lands in $(dirname <repo>)/<name>. The script is idempotent: an existing
 # sibling is fetched rather than re-cloned.
 #
-# Wiring: the workflow caches $(dirname <repo>)/{anystring,umwi,...}, so a
-# warm run only verifies the commit is present.
+# Every pin is a plain fetch of a public commit (A65 publication). The script
+# fails closed: after checking out, it asserts HEAD equals the pinned commit,
+# so a wrong or drifted checkout can never be reported as the pin.
 #
 # Usage:
 #   tools/ci/checkout-siblings.sh                 # siblings next to the repo
 #   SIBLINGS_DIR=/tmp/sib tools/ci/checkout-siblings.sh
 #
 # Exit codes: 0 every sibling is at its pinned commit; 1 a commit cannot be
-# fetched (with a message naming the unreachable remote) or a patch fails.
+# fetched (with a message naming the unreachable remote) or the checked-out
+# HEAD does not equal the pin.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,7 +32,7 @@ SIBLINGS_DIR="$(cd "$SIBLINGS_DIR" && pwd)"
 
 fail () { echo "checkout-siblings: $*" >&2; exit 1; }
 
-while IFS='|' read -r name remote commit ref base patch; do
+while IFS='|' read -r name remote commit; do
    # Tolerate leading/trailing blanks and comment/blank rows.
    name="${name#"${name%%[![:space:]]*}"}"; name="${name%"${name##*[![:space:]]}"}"
    [ -z "$name" ] && continue
@@ -43,39 +45,23 @@ while IFS='|' read -r name remote commit ref base patch; do
    fi
    git -C "$dest" remote set-url origin "$remote"
 
-   # Fetch until the pinned commit is present, then check it out.
+   # Fetch the pinned commit (all heads + tags: every pin is an ancestor of a
+   # public branch tip), then check it out.
    if ! git -C "$dest" cat-file -e "$commit^{commit}" 2>/dev/null; then
-      if [ -n "$ref" ]; then
-         git -C "$dest" fetch -q origin "$ref" \
-            || fail "$name: cannot fetch $ref from $remote"
-      else
-         git -C "$dest" fetch -q origin \
-            "+refs/heads/*:refs/remotes/origin/*" "+refs/tags/*:refs/tags/*" \
-            || fail "$name: cannot fetch from $remote"
-      fi
-   fi
-
-   if git -C "$dest" cat-file -e "$commit^{commit}" 2>/dev/null; then
-      git -C "$dest" checkout -q -f --detach "$commit"
-      echo "ok     $name @ $commit"
-      continue
-   fi
-
-   # The commit is not published (unpushed local commit): reconstruct its tree
-   # from a fetchable base plus the recorded patch.
-   if [ -n "$base" ] && [ -n "$patch" ]; then
-      git -C "$dest" fetch -q origin "+refs/heads/*:refs/remotes/origin/*" "+refs/tags/*:refs/tags/*" \
+      git -C "$dest" fetch -q origin \
+         "+refs/heads/*:refs/remotes/origin/*" "+refs/tags/*:refs/tags/*" \
          || fail "$name: cannot fetch from $remote"
-      git -C "$dest" cat-file -e "$base^{commit}" 2>/dev/null \
-         || fail "$name: base commit $base not reachable from $remote"
-      git -C "$dest" checkout -q -f --detach "$base"
-      git -C "$dest" apply "$ROOT/$patch" \
-         || fail "$name: cannot apply $patch on $base"
-      echo "ok     $name @ $commit (base $base + ${patch##*/})"
-      continue
    fi
+   git -C "$dest" cat-file -e "$commit^{commit}" 2>/dev/null \
+      || fail "$name: commit $commit is not reachable from $remote"
 
-   fail "$name: commit $commit is not reachable from $remote (no public ref, no patch fallback)"
+   git -C "$dest" checkout -q -f --detach "$commit"
+
+   # Fail closed: the worktree must be exactly the pin, never a neighbour.
+   head="$(git -C "$dest" rev-parse HEAD)"
+   [ "$head" = "$commit" ] \
+      || fail "$name: HEAD is $head, expected the pin $commit (refusing to report a drift)"
+   echo "ok     $name @ $commit"
 done < "$LIST"
 
 # When the checkouts live somewhere other than the repository's parent (the
