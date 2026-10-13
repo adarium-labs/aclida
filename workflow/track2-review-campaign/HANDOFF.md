@@ -407,3 +407,6 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - A39 MERGED into integration `ced97e7` (A88). Full gate running (/tmp/a39-int-gate); `gmake
   report` expected RED until W4-RC2. Next merges: PROV-SENS (after its A86 re-review), W4-RC2,
   W4-RA (waits on the human's sibling publication).
+- W4-RC2 merged `3987572` (root cause: -O0 coverage build emits -gnatwj; one-char fix). Integration
+  `gmake report` now compiles but fails the ratchet on A39 code → A39 coverage task (A90), branch
+  `track2/a39-coverage` off `3987572` (wks_26ce1d06e7e0dd13).

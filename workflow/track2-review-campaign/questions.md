@@ -1188,3 +1188,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   secret before redaction (redact declared-sensitive value tokens from the token stream); P1-b the
   excerpt layout uses code points, not display width (pre-existing renderer defect made visible by
   llr_15_diagnostics.14) — FIX BOTH IN PROV-SENS (display width via the existing umwi facility).
+- A90 (human, 2026-10-13): after the A39 + W4-RC2 merges, `gmake report` compiles again but FAILS
+  the coverage ratchet (new A39 units 0 → 17 / 6 / 4 violations, install.adb 5 → 18,
+  constrained-enumerations.adb 136 → 153 unexplained) — run the A39 COVERAGE TASK (real tests,
+  justified exemptions only, explain the enumerations growth), never reset the baseline.
