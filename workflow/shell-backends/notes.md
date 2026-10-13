@@ -306,3 +306,24 @@ traceability is unaffected.  The `ads` task should formally ratify this
 one-word private addition.
 
 Open blocker: Q2 in `questions.md` (test-side; Q2a and Q2b).
+
+## Implementation gate (HEAD `1a612ea`, A81 test fixes; re-run by the implementation task)
+
+| Gate | Result |
+|---|---|
+| `libs/cli` debug build | PASS (exit 0, `-gnatwe`) |
+| `libs/cli` release build (`ACLIDA_BUILD_MODE=release`) | PASS (exit 0, `-gnatwe`) |
+| `gmake test` | PASS — cli 2194/2194, docgen 311/311, style 182/182, reflow 87/87, common 90/90, aclida_terminal 28/28; 0 failed assertions, 0 unexpected errors (2892 total) |
+| `run-all-backends.sh` (all five) | **RED — Q3** — `standard` ok; `wide_string`, `wide_wide_string`, `vss`, `uxstring` fail to compile `aclida_shell_backend_tests.adb:785` (test source; not the bodies) |
+| `run_e2e.sh --all-backends` `TERM=dumb` | PASS — 141/141 scenarios, 0 FAIL (custom_shell + completion_demo goldens pass) |
+| `run_e2e.sh --all-backends` `TERM=xterm-256color` | PASS — 141/141 scenarios, 0 FAIL |
+| `gmake format && git diff --exit-code` | PASS (clean) |
+| `gmake validate-reqs` | PASS — 0 violations |
+| `gmake trace-check` | PASS — 52 file(s): 0 error(s), 0 warning(s) |
+| `gmake trace-check-code` | PASS — 52 file(s): 0 error(s), 0 warning(s) |
+| `regen_pot.sh --check --no-build` | PASS — `aclida_cli.pot` is up to date (0 new msgids) |
+
+Byte-identity: `completion_demo` and every other golden unchanged; `custom_shell`
+golden passes on all five backends under both `TERM`s.
+
+`plan.md` implementation line left NOT `worker-passed` pending Q3.

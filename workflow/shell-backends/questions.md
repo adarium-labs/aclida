@@ -220,3 +220,81 @@ with 0 failures. Applied:
 Result: `./bin/standard/aclida_cli_tests` reports **2194/2194 passing, 0 failing,
 0 unexpected errors**; `gmake format && git diff --exit-code` is clean. No library
 code was changed.
+
+---
+
+## Q3 — `aclida_shell_backend_tests.adb:785` does not compile on any wide backend (BLOCKER for the all-backends gate)
+
+**Raised by:** implementation task, 2026-10-13 (resumed after A81).
+**Status:** BLOCKED — every other implementation gate is green (see the table in
+`notes.md`); `run-all-backends.sh` (all five) is red on a test-source line only.
+
+### Observation
+
+`libs/cli/tests/src/aclida_shell_backend_tests.adb:785`, inside
+`Test_Completion_Lists_Builtins_Then_Registered`:
+
+```ada
+Text : constant String := UB.To_String (UB.To_Unbounded_String (Listing.Stdout) & Listing.Stderr);
+```
+
+`run-all-backends.sh` (standard + wide_string + wide_wide_string + vss + uxstring):
+
+```
+ok  standard
+FAIL wide_string
+FAIL wide_wide_string
+FAIL vss
+FAIL uxstring
+
+aclida_shell_backend_tests.adb:785:93: error: no legal interpretation for operator "&"
+aclida_shell_backend_tests.adb:785:93: error: use clause on "Unbounded" would make operation legal
+```
+
+It is the *only* error on the four wide backends (distinct-error grep); the
+library, `libs/cli`, and every other test unit compile per backend.
+
+### Cause
+
+`Captured_Run.Stdout`/`Stderr` are `Standard.String`
+(`aclida_integration_support.ads:42-43`). `UB.To_Unbounded_String (Listing.Stdout)
+& Listing.Stderr` relies on `Ada.Strings.Unbounded."&" (Unbounded_String, String)`,
+which is directly visible under the **standard** backend because there
+`String_Type = Ada.Strings.Unbounded.Unbounded_String` and the test's
+`use String_Types;` re-exports that operator. Under the wide backends
+`String_Type` is a different type, so `String_Types` no longer re-exports the
+`Ada.Strings.Unbounded` operator and the `&` has no legal interpretation.
+
+This is a test-portability defect introduced by `c3a27fe` (test-generation) and
+reformatted (same semantics, now one physical line) by `1a612ea` (A81). The
+implementation bodies do not affect visibility of `Ada.Strings.Unbounded`
+operators: the line compiles and passes on `standard` and cannot be fixed by any
+library change.
+
+### Proposed fix (test-generation re-run; not applied here)
+
+Build the captured text through `String_Type`, the backend-portable idiom already
+available in the test (`To_String_Type`, `To_Latin_1`, `use String_Types`):
+
+```ada
+Text : constant String :=
+  To_Latin_1 (To_String_Type (Listing.Stdout) & To_String_Type (Listing.Stderr));
+```
+
+(or make the `Ada.Strings.Unbounded` operator visible with `use
+Ada.Strings.Unbounded;`, or write `UB."&"`). No assertion changes; the captured
+bytes are ASCII on every backend.
+
+### Gate state at this STOP (current HEAD, `1a612ea`)
+
+`workflow/shell-backends/notes.md` § Implementation gate carries the raw table:
+debug + release builds, `gmake test` (2892 assertions across 6 crates, 0
+failures), e2e `--all-backends` under `TERM=dumb` and `TERM=xterm-256color`
+(141/141 each), `gmake format` (clean), `validate-reqs` (0 violations),
+`trace-check` / `trace-check-code` (52 file(s), 0 error(s), 0 warning(s)),
+`regen_pot.sh --check --no-build` (up to date). Only `run-all-backends.sh` is
+red, on this line.
+
+### A
+
+_(pending human decision)_
