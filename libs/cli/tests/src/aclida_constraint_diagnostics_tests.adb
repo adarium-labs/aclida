@@ -1282,6 +1282,27 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_A92_Fallback_Known_Spelling_Redacted;
 
+   --  Integration sync / A89/A91: force the stage-2 window (far-apart spans,
+   --  narrow width) so Cut_Left/Cut_Right and the dropped-label branch are
+   --  exercised and no raise occurs.
+   procedure Test_Stage2_Window_No_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("excerpt", +"windowed line");
+      Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
+      Buf  : Aclida.Terminal.Terminal_Buffer;
+   begin
+      Diag.String_Lists.Append (Argv, +"app");
+      for K in 1 .. 40 loop
+         Diag.String_Lists.Append (Argv, +"token");
+      end loop;
+      Diag.Set_Argv (D, Argv);
+      Diag.Add_Span (D, Diag.Token_Span (2, Diag.Primary));
+      Diag.Add_Span (D, Diag.Token_Span (38, Diag.Secondary));
+      Buf := Aclida.CLI.Diagnostics.Rendering.Render (D, 20);
+      Assert (Length (Buf.Text) > 0, "the windowed excerpt is non-empty");
+   end Test_Stage2_Window_No_Raise;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -1335,6 +1356,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T, Test_A91_Positional_PreBind_Redacted'Access, "A91: declared-sensitive positional pre-bind redacted");
       Register_Routine (T, Test_A91_Fallback_Redacted'Access, "A91: conservative fallback redacts the unparsed tail");
       Register_Routine (T, Test_A91_Stage2_No_Raise'Access, "A91: stage-2 clipping does not raise");
+      Register_Routine (T, Test_Stage2_Window_No_Raise'Access, "A89/A91: stage-2 window clips without raising");
       Register_Routine
         (T, Test_A92_Clustered_Short_Separate_Value'Access, "A92: clustered short separate value redacted");
       Register_Routine
