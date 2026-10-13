@@ -404,3 +404,6 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   (first failure aclida_help_examples_tests.adb:102 `(1 .. 14 => ' ')`). Fix batch W4-RC2
   (branch `track2/w4-rc2` off `9bb143a`, wks_e2f099ed3a7a251e). The integration gate (step 12)
   was not re-run after RC/RB/RE*: run the FULL gate after RC2 + PROV-SENS + A39 + RA.
+- A39 MERGED into integration `ced97e7` (A88). Full gate running (/tmp/a39-int-gate); `gmake
+  report` expected RED until W4-RC2. Next merges: PROV-SENS (after its A86 re-review), W4-RC2,
+  W4-RA (waits on the human's sibling publication).

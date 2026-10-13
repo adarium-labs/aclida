@@ -1181,3 +1181,6 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   re-renders, and the A84 span suppression conflicts with llr_15_diagnostics.7 → REDACT IN THE
   EXCERPT (fixed marker, spans kept and aligned), revert the span suppression, add the clause to
   llr_15_diagnostics, full-diagnostic byte-identity test for non-sensitive options.
+- A87 (human, 2026-10-13): A39 re-review P2 — assert the full built-in listing order (`a6ceadc`);
+  re-review 2 APPROVED. A88 (human): MERGE A39 into integration → `ced97e7` (conflicts in the
+  examples aggregate / README / AGENTS resolved by hand: 26 examples incl. custom_shell).
