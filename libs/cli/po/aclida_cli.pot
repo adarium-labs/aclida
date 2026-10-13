@@ -708,7 +708,7 @@ msgctxt "error"
 msgid "value '{0}' is not of the type '{1}'"
 msgstr ""
 
-#: src/aclida-cli-completion-shells-registry.adb:192 src/aclida-cli-types-constrained-booleans.adb:17 src/aclida-cli-types-constrained-enumerations.adb:894 src/aclida-cli-types-constrained-strings.adb:354
+#: src/aclida-cli-completion-shells-registry.adb:201 src/aclida-cli-types-constrained-booleans.adb:17 src/aclida-cli-types-constrained-enumerations.adb:894 src/aclida-cli-types-constrained-strings.adb:354
 msgctxt "error"
 msgid "value '{0}' is not one of the allowed values: {1}"
 msgstr ""
