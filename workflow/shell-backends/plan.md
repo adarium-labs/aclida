@@ -46,5 +46,11 @@ integrated, full gate green). All tasks run in this worktree
   targeted gnatprove exit 0; the named backend totals proved; registry `Find`/`Length` proved,
   `Element`/`Register` residuals justified with exact messages; `gmake trace-check-proof` green;
   build/test/all-five-backends/format green)
-- [ ] validate — todo
+- [ ] validate — worker-passed: NO (see `workflow/shell-backends/validate.md`). 8/10 oracle steps green; 2 red:
+  (1) `regen_pot.sh --check --no-build` exit 1 — `libs/cli/po/aclida_cli.pot` line reference stale
+  (`aclida-cli-completion-shells-registry.adb:192` vs current `:201`, introduced by prove `9d1de8a`);
+  (2) `gmake report` exit 2 — `coverage-test` fails compiling the unrelated, feature-untouched
+  `libs/cli/tests/src/aclida_help_examples_tests.adb:102:11` under `-gnatwe` (`-gnatwj` obsolescent aggregate);
+  diagnostic all-crates coverage 81.54 % stmt+mcdc (fully 21490/26355) vs integration baseline 81.45 % — no drop.
+  Prove flow-set guard 300 unique errors = baseline. `.ai/.impl-lock` absent.
 - [ ] review — todo
