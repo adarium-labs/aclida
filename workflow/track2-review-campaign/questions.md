@@ -1201,3 +1201,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   fallback allowlist leaks values spelled like known options) — LAST simplified attempt: redact
   everything after the abort token when any argument is sensitive (no allowlist), scope-aware
   positional mapping, missing tests; then MERGE whatever remains, residuals → KI.
+- A93 (human, 2026-10-13): siblings published — umwi pinned at mosteo/umwi 9b9bd64ddf66… (not
+  b7b0e10), anystring at adarium-labs/anystring 648d2cfd9935…; W4-RA swaps to plain public pins
+  (drops the anystring patch and the umwi PR-ref workaround) and checks the umwi b7b0e10 → 9b9bd64
+  delta against the whole project.
