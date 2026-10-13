@@ -1192,3 +1192,8 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   the coverage ratchet (new A39 units 0 → 17 / 6 / 4 violations, install.adb 5 → 18,
   constrained-enumerations.adb 136 → 153 unexplained) — run the A39 COVERAGE TASK (real tests,
   justified exemptions only, explain the enumerations growth), never reset the baseline.
+- A91 (human, 2026-10-13): PROV-SENS re-review 5 (argv scan duplicates the parser and leaks;
+  stage-2 width clipping can raise on combining input; positional + test-matrix gaps) — THE PARSER
+  RECORDS value-token attribution itself (single source of truth, incremental, conservative
+  redaction of unparsed tokens when a sensitive argument is in scope); fix the width clipping
+  (AoRTE); full test matrix; amend llr_15_diagnostics.14.
