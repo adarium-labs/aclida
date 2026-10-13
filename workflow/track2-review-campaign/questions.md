@@ -1156,3 +1156,10 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A79 (human): LIBRARY DEFECT — value-provider `Sensitive` never propagated
   (Bind_Config_Providers, root_command.adb ~4970-5007): FIX NOW (batch PROV-SENS, branch
   `track2/prov-sens` off `d1372c9`; LLR cited or added with meta.decision A79).
+- A80 (human, 2026-10-12): PROV-SENS review P0 (llr_20_shell.14 promoted to test while a Failed
+  lookup cannot be marked sensitive) — EXTEND THE API NOW (Lookup_Result / Make_Failed
+  sensitivity; interface checkpoint before implementing); P1 (provider sensitivity not reset
+  between runs) and P2 (raw value absence assertion) fixed in the same round.
+- A81 (human): A39 implementation STOP Q2 — approve the three test/example-side fixes (Q2a
+  allocator qualifier, Q2b first no-op Run before the IR dumps, Q2c format of the A39 test /
+  example sources).

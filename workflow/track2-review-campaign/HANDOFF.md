@@ -386,3 +386,7 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - Integration `d1372c9`: W4-RD, RC, RB, RE2 merged. Pending W4: RE1 (A78 second attempt), RA
   (waits for the human's sibling publication, A65). New PROV-SENS batch 98ed4474 (A79). A39
   implementation resumed after A77. W4 full gate after RE1 + RA + PROV-SENS merges.
+- Integration `9bb143a`: W4-RE1 merged (conflict in package_manager_handlers resolved by hand:
+  pragma Unreferenced + Get_Flag; 8 touched examples e2e ok). PROV-SENS `3cabcaf` review DO NOT
+  SHIP → A80 (API extension, checkpoint pending) + P1/P2 fixes. A39 implementation `305a6a1`
+  (lib clean, e2e 141 ok both TERM) → Q2 test-side fixes (A81) sent to the test-generation agent.
