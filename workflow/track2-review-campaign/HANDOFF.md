@@ -399,3 +399,8 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   exclusion), Register 4/12, Generate_Install_Instructions & preconditions; post-checkpoint API
   tweaks: Nullable_Shell_Backend_Access now `access constant`, Element `Pre'Class` — FOR THE
   REVIEW to rule (AoRTE + A67 checkpoint). Validate worker launched.
+- REGRESSION found: since W4-RC (-gnatwe), `gmake report` is RED on integration — the
+  gnatcov-instrumented coverage build of the test crates uses a warning set with -gnatwj etc.
+  (first failure aclida_help_examples_tests.adb:102 `(1 .. 14 => ' ')`). Fix batch W4-RC2
+  (branch `track2/w4-rc2` off `9bb143a`, wks_e2f099ed3a7a251e). The integration gate (step 12)
+  was not re-run after RC/RB/RE*: run the FULL gate after RC2 + PROV-SENS + A39 + RA.
