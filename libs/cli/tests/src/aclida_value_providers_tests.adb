@@ -1092,6 +1092,33 @@ package body Aclida_Value_Providers_Tests is
       end;
    end Test_Declared_Sensitive_CLI_Arity_Masked;
 
+   --  llr_20_shell.14 / A79: a provider that marks its Found result Sensitive
+   --  for an argument the application ALSO declared sensitive must not clear
+   --  the declaration; the run-scoped provider flag only ever adds sensitivity.
+   procedure Test_Provider_Sensitive_Declared_Already (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a provider-sensitive value on a declared-sensitive argument is a usage error");
+         Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "the application's declaration must survive the provider run");
+      end;
+   end Test_Provider_Sensitive_Declared_Already;
+
    --  llr_20_shell.14 / A84 counterexample: without the declaration the CLI
    --  messages stay verbatim — the rich conversion text and the validator
    --  text are shown, raw value included.  This proves the masking is
@@ -1386,6 +1413,8 @@ package body Aclida_Value_Providers_Tests is
            ("Test_Declared_Sensitive_CLI_Conversion_Masked", Test_Declared_Sensitive_CLI_Conversion_Masked'Access));
       S.Add_Test
         (Caller.Create ("Test_Declared_Sensitive_CLI_Arity_Masked", Test_Declared_Sensitive_CLI_Arity_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitive_Declared_Already", Test_Provider_Sensitive_Declared_Already'Access));
       S.Add_Test
         (Caller.Create ("Test_Non_Sensitive_CLI_Messages_Verbatim", Test_Non_Sensitive_CLI_Messages_Verbatim'Access));
 

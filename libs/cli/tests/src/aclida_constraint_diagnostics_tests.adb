@@ -1303,6 +1303,100 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Assert (Length (Buf.Text) > 0, "the windowed excerpt is non-empty");
    end Test_Stage2_Window_No_Raise;
 
+   --  llr_15_diagnostics.14 / A92: the resolved-scope scan walks the command
+   --  path, so a sensitive positional declared on an INHERITED ancestor scope
+   --  is in scope inside a subcommand, and its value token is redacted even
+   --  though the subcommand's own positional is not sensitive.
+   procedure Test_A92_Inherited_Positional_Scopes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := New_Plain_App;
+      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy_Id : Cmd.Command_Id;
+      Secret    : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+      Name      : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"name", Description => +"name");
+   begin
+      Root.Add_Subcommand (App, Deploy, Deploy_Id);
+      Root.Add_Argument (App, Secret);
+      Root.Add_Argument (App, Deploy_Id, Name);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "deploy alice --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "inherited: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "alice") = 0,
+            "an inherited sensitive positional is redacted: " & Run.Stderr);
+      end;
+   end Test_A92_Inherited_Positional_Scopes;
+
+   --  llr_15_diagnostics.14 / A91: the parser attribution is per node, so a
+   --  NON-sensitive option value stays verbatim even when another argument in
+   --  the command tree is sensitive.
+   procedure Test_A91_Non_Sensitive_Option_Value_Shown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+      Name  : constant Args.Argument_Access := Value_Option ("name");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Option (App, Name);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--token s3cr3t --name alice --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "the sensitive value is redacted: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "alice") > 0, "the non-sensitive value is shown: " & Run.Stderr);
+      end;
+   end Test_A91_Non_Sensitive_Option_Value_Shown;
+
+   --  llr_15_diagnostics.14 / A84: a sensitive POSITIONAL whose CLI value
+   --  fails coercion uses the value-free generic; neither the raw value nor
+   --  the rich conversion message is emitted.
+   procedure Test_A84_Sensitive_Positional_Conversion_Masked (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access :=
+        Age_Args.Create_Argument (Name => +"age", Description => +"age", Sensitive => True);
+   begin
+      Root.Add_Argument (App, Age);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "not-a-number") = 0,
+            "the raw positional value must not leak: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "the value of '<age>' is not valid") > 0,
+            "the value-free generic names the positional: " & Run.Stderr);
+      end;
+   end Test_A84_Sensitive_Positional_Conversion_Masked;
+
+   --  llr_15_diagnostics.14 / A84 counterexample: a NON-sensitive positional
+   --  conversion failure keeps the rich conversion message and the raw value;
+   --  masking is sensitivity-driven, not positional-driven.
+   procedure Test_A84_Non_Sensitive_Positional_Conversion_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the non-sensitive positional branch is a regression guard, not a sensitive clause
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Argument (Name => +"age", Description => +"age");
+   begin
+      Root.Add_Argument (App, Age);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "not-a-number") > 0,
+            "a non-sensitive positional value is shown: " & Run.Stderr);
+      end;
+   end Test_A84_Non_Sensitive_Positional_Conversion_Verbatim;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -1365,6 +1459,16 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T, Test_A92_Scopeless_Positional_Unchanged'Access, "A92: scopeless positional renders unchanged");
       Register_Routine
         (T, Test_A92_Fallback_Known_Spelling_Redacted'Access, "A92: known-spelling sensitive value redacted");
+      Register_Routine
+        (T, Test_A92_Inherited_Positional_Scopes'Access, "A92: inherited/scoped sensitive positional redaction");
+      Register_Routine
+        (T, Test_A91_Non_Sensitive_Option_Value_Shown'Access, "A91: non-sensitive option value verbatim");
+      Register_Routine
+        (T, Test_A84_Sensitive_Positional_Conversion_Masked'Access, "A84: sensitive positional conversion masked");
+      Register_Routine
+        (T,
+         Test_A84_Non_Sensitive_Positional_Conversion_Verbatim'Access,
+         "A84: non-sensitive positional conversion verbatim");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

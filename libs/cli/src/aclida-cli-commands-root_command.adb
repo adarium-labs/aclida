@@ -3525,9 +3525,20 @@ package body Aclida.CLI.Commands.Root_Command is
          return False;
       end Scope_Declares_Sensitive_Positional;
    begin
+      --  Structural-coverage exemption.  Mark_Redacted_Values is only reached
+      --  from Completed, which runs during Run after Current_Root is assigned,
+      --  so the null guard is defensive and no test can exercise it.
+      pragma
+        Annotate
+          (Xcov,
+           Exempt_On,
+           "Mark_Redacted_Values is only reached from Completed while a root run is "
+             & "active (Current_Root set before any diagnostic is built), so the "
+             & "null guard is defensive");
       if Current_Root = null then
          return;
       end if;
+      pragma Annotate (Xcov, Exempt_Off);
 
       --  Post-bind value locations (provider sensitivity included).
       for J in 1 .. Current_Root.Custom_Args.Count loop
@@ -3557,6 +3568,18 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   case Node.Kind is
                      when AST.Node_Option   =>
+                        --  Structural-coverage exemption.  Every parser-attributed
+                        --  option node carries a positive value-token index and a
+                        --  Tag naming a registered declaration, so the three bounds
+                        --  guards below are defensive; their False outcomes are
+                        --  unreachable and deny MC/DC for the decision.
+                        pragma
+                          Annotate
+                            (Xcov,
+                             Exempt_On,
+                             "parser-attributed option nodes always have a value token and a "
+                               & "registered Tag, so the Value_Loc.Arg/Tag bounds guards are "
+                               & "defensive");
                         if Node.Option_Data.Has_Value
                           and then Node.Option_Data.Value_Loc.Arg > 0
                           and then Node.Option_Data.Tag > 0
@@ -3565,6 +3588,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         then
                            Diag.Add_Redacted_Token (D, Node.Option_Data.Value_Loc.Arg);
                         end if;
+                        pragma Annotate (Xcov, Exempt_Off);
 
                      when AST.Node_Argument =>
                         if Node.Arg_Data.Loc.Arg > 0 then
@@ -3642,6 +3666,17 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Aclida.CLI.Value_Source.Value_Source;
       Source : constant Aclida.CLI.Value_Source.Value_Source := Args.Get_Value_Source (Arg);
    begin
+      --  Structural-coverage exemption.  An Environment source always records
+      --  the non-empty variable the value was read from, and a
+      --  Configuration_Provider source always records the non-empty provider
+      --  name, so the Length guards cannot be False with their source test
+      --  True; they are defensive and deny MC/DC.
+      pragma
+        Annotate
+          (Xcov,
+           Exempt_On,
+           "Environment and Configuration_Provider sources always carry a non-empty "
+             & "variable/provider name, so the Length guards are defensive");
       if Source = Aclida.CLI.Value_Source.Environment and then Length (Env_Name) > 0 then
          return Env_Name;
       elsif Source = Aclida.CLI.Value_Source.Configuration_Provider and then Length (Provider_Name) > 0 then
@@ -3649,6 +3684,7 @@ package body Aclida.CLI.Commands.Root_Command is
       else
          return Display_Name (Arg);
       end if;
+      pragma Annotate (Xcov, Exempt_Off);
    end Sensitive_Source_Label;
 
    --  A note that names where the value of Arg comes from, when it does not
@@ -4733,6 +4769,18 @@ package body Aclida.CLI.Commands.Root_Command is
             declare
                Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Value);
             begin
+               --  Structural-coverage exemption.  The option Rejection_Message
+               --  path only triggers for an argument type that overrides
+               --  Rejection_Message; the sole such type is the completion shell
+               --  selector, which is registered as a positional (no public
+               --  long-name setter), so no option can reach this path.
+               pragma
+                 Annotate
+                   (Xcov,
+                    Exempt_On,
+                    "only the shell selector overrides Rejection_Message, and it is a "
+                      & "positional with no public long-name setter, so no option can "
+                      & "reach this rejection branch");
                if not Is_Empty (Rejection) then
                   declare
                      D : Diag.Diagnostic;
@@ -4761,6 +4809,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Diag.Append (Diags, D);
                      Run_Conversion_Failed (J) := True;
                   end;
+                  pragma Annotate (Xcov, Exempt_Off);
                else
                   begin
                      Args.Add_Value_From_String (Reg_Arg.all, Value);
@@ -5553,6 +5602,16 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  A declared default that does not convert: a
                      --  developer error, reported with its source.  A84: a
                      --  sensitive argument keeps the value-free generic.
+                     --  Structural-coverage exemption.  A default is stored as
+                     --  its own typed value and re-parsed from its Image, which
+                     --  every typed generic's parser accepts; a default cannot
+                     --  fail conversion, so this block is defensive.
+                     pragma
+                       Annotate
+                         (Xcov,
+                          Exempt_On,
+                          "a declared default round-trips through its own type's Image/parser, "
+                            & "so an invalid default cannot occur and this handler is defensive");
                      declare
                         D : Diag.Diagnostic;
                      begin
@@ -5581,6 +5640,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                 To_String_Type ("the value is the default of ") & Quoted (Display_Name (Entity))));
                         Diag.Append (Diags, D);
                      end;
+                     pragma Annotate (Xcov, Exempt_Off);
                end;
             end loop;
             Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
