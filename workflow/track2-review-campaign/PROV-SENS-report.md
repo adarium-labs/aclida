@@ -505,3 +505,72 @@ where `.39`–`.49` and `.50` coexist contiguously. The migration map was
 regenerated on this branch via `gmake migration-check` (0 violations) and
 records `llr_20_shell.14, llr_20_shell.50`.
 
+---
+
+# Follow-up (A83)
+
+Re-review `PROV-SENS-rereview.md` (pi/gpt-5.6-terra) verdict **SHIPS**, two
+P2 test-strength findings. A83: tests only, no library change. Committed
+`3aab97f` is the re-review target; this section is the fix.
+
+## F1 — declared sensitivity survives `Reset_Run_State`
+
+New test `Test_Declared_Sensitivity_Survives_Reset` (`--@covers llr_20_shell.14`):
+
+- `Opt` is declared `Sensitive => True`; the provider returns a **non-flagged**
+  Found value, so the declaration is the only masking source.
+- **Run 1**: the provider supplies `12345`; the validator rejects it; the raw
+  value and the validator text are suppressed.
+- **Run 2** on the same root: an **environment-bound** value (no provider
+  consulted) is rejected; the argument is still `Is_Sensitive`, the raw value
+  is still suppressed and the generic
+  `value of ACLIDA_A83_PORT rejected by validation` is emitted. A
+  `Reset_Run_State` that cleared the declaration would leak `12345` here.
+
+Observation (out of scope, tests only): a **CLI-sourced** validator failure is
+not masked today — the A48 generic path is `Environment`/`Provider` only — so
+the run-2 value is environment-bound to exercise the declared-flag masking.
+
+**Mutation proof A** — `Reset_Run_State` changed to clear every argument's flag
+unconditionally (the reviewer's counterexample):
+
+```
+FAIL Test_Declared_Sensitivity_Survives_Reset
+    run 1: the declared-sensitive value is masked: error: port 12345 is not allowed
+  = note: the value of '--port' comes from the configuration provider 'stub- 1'
+5 failed assertions across Test_Declared_Sensitivity_Survives_Reset,
+Test_Provider_Value_Masked_When_Argument_Declared_Sensitive and 3 existing
+env/IR tests
+```
+
+Reverted; no library diff remains.
+
+## F2 — full unchanged non-sensitive Failed rendering
+
+`Test_Provider_Failed_Note_Verbatim` now asserts the promised structure, not
+just the payload substring: the generic line
+`error: the configuration provider '<name>' failed for '--token'` is present,
+the payload is rendered as `= note: provider backend unreachable`, and the
+generic line **precedes** the note (`Ada.Strings.Fixed.Index` positions).
+
+**Mutation proof B** — the `Diag.Add_Note` for non-sensitive Failed results
+dropped:
+
+```
+FAIL Test_Provider_Failed_Note_Verbatim
+    the provider payload is rendered as a note verbatim: error: the configuration provider 'stub- 1' failed for '--token'
+```
+
+Reverted; no library diff remains.
+
+## A83 gate results
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake test` | exit 0 — cli **2171**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 unexpected each |
+| 2 | `run-all-backends.sh uxstring wide_wide_string` | exit 0 — uxstring **2171**, wide_wide_string **2171** |
+| 3 | `gmake format && git diff --exit-code` | exit 0 on the committed tree |
+
+The A83 commit and this section are on `track2/prov-sens`; the re-review file
+is committed with them (no Co-Authored-By). No library source changed.
+

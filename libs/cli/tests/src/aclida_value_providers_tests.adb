@@ -833,6 +833,64 @@ package body Aclida_Value_Providers_Tests is
       end;
    end Test_Provider_Sensitivity_Is_Run_Scoped;
 
+   --  llr_20_shell.14 / F1: a DECLARED Sensitive argument must stay masked
+   --  across runs — Reset_Run_State clears only the run-scoped provider half,
+   --  never the application's declaration.  Run 1 binds a provider value that
+   --  the provider does NOT flag; run 2 binds a non-provider (CLI) value; both
+   --  must stay masked because of the declaration alone.
+   procedure Test_Declared_Sensitivity_Survives_Reset (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => False, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Args.Set_Env_Name (Opt.all, +"ACLIDA_A83_PORT");
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+
+      --  Run 1: provider value, not flagged by the provider; masked by the
+      --  application declaration alone.
+      declare
+         First : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert (First.Code = Root.Exit_Usage_Error, "run 1: the declared-sensitive value is a usage error");
+         Assert
+           (not Contains (First.Stderr, "12345"), "run 1: the declared-sensitive value is masked: " & First.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "run 1: the declared flag is in effect");
+      end;
+
+      --  Run 2: an environment value (no provider is consulted); the declared
+      --  flag must survive Reset_Run_State and keep masking the rejection.
+      --  A CLI-sourced validator failure is not masked today (the A48 path is
+      --  Environment/Provider only), so the run-2 value is environment-bound.
+      Aclida_Integration_Support.Set_Env ("ACLIDA_A83_PORT", "12345");
+      begin
+         declare
+            Second : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (R, "");
+         begin
+            Assert (Second.Code = Root.Exit_Usage_Error, "run 2: the environment value is rejected by the validator");
+            Assert (Args.Is_Sensitive (Opt), "run 2: a declared Sensitive argument must survive Reset_Run_State");
+            Assert
+              (not Contains (Second.Stderr, "12345"),
+               "run 2: the declared-sensitive value stays masked: " & Second.Stderr);
+            Assert
+              (Contains (Second.Stderr, "value of ACLIDA_A83_PORT rejected by validation"),
+               "run 2: the generic rejection names the source: " & Second.Stderr);
+         end;
+      exception
+         when others =>
+            Aclida_Integration_Support.Restore_Env;
+            raise;
+      end;
+      Aclida_Integration_Support.Restore_Env;
+   end Test_Declared_Sensitivity_Survives_Reset;
+
    --  llr_20_shell.14 / A80: the Sensitive flag is defined for every status —
    --  True on a flagged Found/Failed result, False otherwise (Absent and
    --  Skipped are never sensitive).
@@ -910,11 +968,20 @@ package body Aclida_Value_Providers_Tests is
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         Run         : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name      : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         --  The F2 finding: assert the promised unchanged rendering is the
+         --  generic provider-failure line followed by the payload as a note,
+         --  in that order — not merely the payload substring.
+         Generic_Pos : constant Natural :=
+           Ada.Strings.Fixed.Index
+             (Run.Stderr, "error: the configuration provider '" & P_Name & "' failed for '--token'");
+         Note_Pos    : constant Natural := Ada.Strings.Fixed.Index (Run.Stderr, "= note: provider backend unreachable");
       begin
-         Assert
-           (Contains (Run.Stderr, "provider backend unreachable"),
-            "a non-sensitive Failed note is emitted verbatim: " & Run.Stderr);
+         Assert (Generic_Pos > 0, "the generic provider-failure line is rendered: " & Run.Stderr);
+         Assert (Note_Pos > 0, "the provider payload is rendered as a note verbatim: " & Run.Stderr);
+         Assert (Generic_Pos < Note_Pos, "the generic line precedes its note: " & Run.Stderr);
       end;
    end Test_Provider_Failed_Note_Verbatim;
 
@@ -1168,6 +1235,8 @@ package body Aclida_Value_Providers_Tests is
         (Caller.Create ("Test_Provider_Sensitive_Validator_Masked", Test_Provider_Sensitive_Validator_Masked'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Sensitivity_Is_Run_Scoped", Test_Provider_Sensitivity_Is_Run_Scoped'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Declared_Sensitivity_Survives_Reset", Test_Declared_Sensitivity_Survives_Reset'Access));
       S.Add_Test (Caller.Create ("Test_Is_Sensitive_Every_Status", Test_Is_Sensitive_Every_Status'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Sensitive_Failed_Masked", Test_Provider_Sensitive_Failed_Masked'Access));
