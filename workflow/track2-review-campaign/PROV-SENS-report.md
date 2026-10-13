@@ -198,3 +198,160 @@ requirement unrelated to this fix).
 | `libs/cli/examples/value-provider-dotenv/src/dotenv_app.ads` | comment: provider flag now propagated |
 
 Commit **`3cabcaf`** on `track2/prov-sens`; nothing merged, rebased or pushed.
+
+---
+
+# Follow-up (review)
+
+Review: `PROV-SENS-review.md` (pi/gpt-5.6-terra), verdict DO NOT SHIP,
+3 findings (F1 P0, F2 P1, F3 P2). A80 answers F1: extend the public
+`Lookup_Result`/`Make_Failed` API for sensitive Failed results, stop at the
+interface checkpoint before implementing. F2 and F3 are fixed here. The review
+file is committed with the work (`4879a2a`).
+
+## F1 (P0) — `.14` test promotion was overclaimed; A80 extends the API
+
+`llr_20_shell.14` is **restored to `verification: review`** with a
+`PARTIAL-TEST-GAP` justification: the Found-value conversion/validator
+diagnostics are exercised, but the help/log surfaces and the sensitive
+Failed-payload clause are review-only pending the A80 extension. The three
+provider tests now carry `--@covers none` (prose still references `.14`), so
+`gmake trace-check` reports only the pre-existing `llr_20_shell.32`.
+`meta.decision` records A79/A80.
+
+### `llr_20_shell.14` clause coverage plan (after P0 is implemented)
+
+| clause | coverage |
+|--------|----------|
+| raw value suppressed in **error messages / diagnostics** for a Found value | **test**: `Test_Provider_Sensitive_Conversion_Masked`, `Test_Provider_Sensitive_Validator_Masked` (already), plus the P0 Failed test |
+| raw value suppressed in a **sensitive Failed provider payload** | **test**: new P0 test — provider returns `Make_Failed (…, Sensitive => True)` embedding the secret; assert the provider error text is absent and the generic provider-failure line is present |
+| “**or the target argument is itself marked sensitive**” branch | **test**: existing env/CLI declared-sensitive tests (`llr_17_env.23/.24`) |
+| **help output** | **review-only**: a provider value is bound only during `Run`; help renders before/without binding, so no provider value is reachable in help. A test would be vacuous. |
+| **log entries** | **review-only**: there is no provider-sourced logging surface; no observable to assert. |
+
+Because the help/log clauses stay review-only, `.14` remains `review` (not
+`test`) even after P0. The new tests are supplementary evidence.
+
+## F2 (P1) — provider sensitivity is now run-scoped
+
+**Fix.** `Bind_Config_Providers` no longer writes the provider's flag into the
+argument declaration. The declared `Argument.Sensitive` is untouched; the
+provider-set half is recorded in a new run-scoped
+`Root_Command.Provider_Sensitive : Provider_Sensitive_Array` (parallel to
+`Custom_Args.Args`, in the private part). `Bind_Source_Elements` loses its
+`Sensitive` parameter. `Reset_Run_State` clears the run half and calls
+`Args.Set_Sensitive (…, False)` only for arguments this run marked, so an
+application-declared sensitive argument is preserved.
+
+**Semantics.** During a run the effective sensitivity is **declared OR
+run-provider** (`Args.Is_Sensitive` stays the single read point); across runs
+only the declared flag survives.
+
+**Test before/after** — `Test_Provider_Sensitivity_Is_Run_Scoped`: run 1 binds
+the provider-sensitive `12345` and masks it; run 2 on the **same root** gives a
+non-sensitive CLI `--port 12345` and must show the ordinary validator
+diagnostic.
+
+```
+# before (library at d8ff3dc, test present)
+FAIL Test_Provider_Sensitivity_Is_Run_Scoped
+    run 2: provider sensitivity must not outlive its Run
+Total Tests Run: 2166  Successful: 2165  Failed Assertions: 1
+
+# after
+OK Test_Provider_Sensitivity_Is_Run_Scoped
+Total Tests Run: 2166  Successful: 2166  Failed Assertions: 0
+```
+
+## F3 (P2) — the raw provider value is asserted absent
+
+`Test_Provider_Sensitive_Validator_Masked` now also asserts
+`not Contains (Run.Stderr, "12345")`, so a diagnostic that disclosed the raw
+value through any other message fails. Passes on the fixed code.
+
+## P0 (A80) — proposed public API, STOP at interface checkpoint
+
+Committed as a spec-only proposal (`2711516`); **no bodies or behaviour
+change**. The spec compiles with `-gnatc`:
+
+```
+cd libs/cli && alr exec -- gprbuild -P aclida_cli.gpr -c -u -gnatc src/aclida-cli-value_providers.ads
+exit 0 (only the shared.gpr "no Ada sources" warning)
+```
+
+The full crate build intentionally stops at the untouched bodies
+(`aclida-cli-value_providers.adb:88/93/96/98`) until A80 is approved; this is
+the requested checkpoint state, not a regression of the P1/P2 commit.
+
+**Profile.** Public API addition to `Aclida.CLI.Value_Providers`:
+
+- `Lookup_Result`: the `Sensitive : Boolean := False` component moves out of
+the `Found` variant into the common part of the discriminated record, so it
+is defined for `Failed` too (`Absent`/`Skipped` stay always False).
+- `Make_Failed (Error; Sensitive : Boolean := False)`.
+- `Is_Sensitive (Result)` loses its `Pre => Is_Found (Result)` and is defined
+for every status.
+
+**Proposed `.ads` diff** (already committed):
+
+```diff
+--- a/libs/cli/src/aclida-cli-value_providers.ads
++++ b/libs/cli/src/aclida-cli-value_providers.ads
+@@ private
+    type Lookup_Result (Status : Lookup_Status) is record
++      --  Sensitivity is attached to the value(s) carried by a Found result and
++      --  to the failure description carried by a Failed result (A80) …
++      Sensitive : Boolean := False;
++
+       case Status is
+          when Found =>
+             Found_Values : Value_Vector;
+-            Sensitive    : Boolean := False;
+ 
+          when Failed =>
+             Failure : Aclida.Errors.String_Error;
+@@ public
+-   function Make_Failed (Error : Aclida.Errors.String_Error) return Lookup_Result
++   function Make_Failed (Error : Aclida.Errors.String_Error; Sensitive : Boolean := False) return Lookup_Result
+    with Post => Make_Failed'Result.Status = Failed;
+ 
+-   function Is_Sensitive (Result : Lookup_Result) return Boolean
+-   with Pre => Is_Found (Result);
++   function Is_Sensitive (Result : Lookup_Result) return Boolean;
+```
+
+**Proposed rendering of a sensitive Failed message** (implemented only after the
+checkpoint). In `Bind_Config_Providers`, on `VP.Is_Failed (Result)`:
+
+- if `VP.Is_Sensitive (Result)` is **False** — today's behaviour verbatim: the
+generic `error: the configuration provider '{0}' failed for '{1}'` plus
+`Diag.Add_Note` carrying the provider's error text;
+- if **True** — keep the same generic line (provider name + argument long
+name, no value) and **suppress the provider error note**, so a provider whose
+message embeds the raw value cannot leak it. This is the A48 generic pattern
+applied to the Failed state; the provider name is preserved, as the current
+non-sensitive path already does.
+
+The `llr_20_shell.14` coverage table above records what the P0 tests will
+then cover.
+
+## P1/P2 gate results
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake test` | exit 0 — cli **2166**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 unexpected each |
+| 2 | `run-all-backends.sh uxstring wide_wide_string` | exit 0 — uxstring **2166**, wide_wide_string **2166** |
+| 3 | `gmake format && git diff --exit-code` | exit 0 — clean on the P1/P2 commit |
+| (4) | `gmake validate-reqs` | 0 errors (1 pre-existing warning); migration map regenerated |
+| (5) | `gmake trace-check` | only `E-TRACE-UNCOVERED llr_20_shell.32` (expected) |
+| (6) | P0 spec `-gnatc` | exit 0 |
+
+## Follow-up commits
+
+| hash | subject | content |
+|------|---------|---------|
+| `4879a2a` | `fix(cli): make provider sensitivity run-scoped; harden sensitive-validator test` | P1 (F2) + P2 (F3) + F1 `.14`→review; includes this review file |
+| `2711516` | `feat(cli): propose sensitive Failed lookup results (A80 interface checkpoint)` | P0 spec-only proposal (does not build the bodies by design) |
+| (this report) | `docs(workflow): PROV-SENS follow-up` | this section |
+
+Nothing merged, rebased or pushed.
