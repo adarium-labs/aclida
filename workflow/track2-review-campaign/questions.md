@@ -1173,3 +1173,11 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   value leaks the validator text / raw value (sensitive generic path covers env + provider only,
   root_command.adb ~6741-6771; violates llr_20_shell.14) — FIX IN PROV-SENS: mask for every source
   when the argument is effectively sensitive; enumerate every raw-value diagnostic path.
+- A85 (human, 2026-10-13): A39 feature review — P1 requirement conflict (.45 "list when no
+  positional" vs .34 detection) → AMEND .45 (list when no positional AND detection recognises no
+  backend); fix the P2 IR test; record the post-A67 refinements (access constant, Pre'Class) and the
+  known proof limitations in ADR-0038 + tech spec.
+- A86 (human): PROV-SENS re-review 3 — sensitive values leak through the argv excerpt that every span
+  re-renders, and the A84 span suppression conflicts with llr_15_diagnostics.7 → REDACT IN THE
+  EXCERPT (fixed marker, spans kept and aligned), revert the span suppression, add the clause to
+  llr_15_diagnostics, full-diagnostic byte-identity test for non-sensitive options.
