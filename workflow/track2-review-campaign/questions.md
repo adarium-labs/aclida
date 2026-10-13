@@ -1208,3 +1208,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A94 (human, 2026-10-13): W4-RA re-review 2 P1 (warm CI cache skips the fetch, so a pin unreachable
   from its public remote still passes) — fix: fetch every run + verify the pin is contained in a
   fetched public ref.
+- A95 (human, 2026-10-13): PROV-SENS coverage re-review — 3 test-strength P1 (excerpt / span
+  assertions, one inexact tag, missing default-source note) — LAST targeted pass, then MERGE
+  whatever remains (leftovers → the later weak-test batch). State before it: integration sync
+  SHIPS, KI-041 added, coverage 82.37 % (4 reachable exemptions replaced by public-API tests).
