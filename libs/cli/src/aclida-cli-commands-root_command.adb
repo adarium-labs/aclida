@@ -3419,11 +3419,50 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  A86/llr_15_diagnostics.14: mark every value token of every effectively
    --  sensitive argument of the current run so the renderer redacts it.
+   --
+   --  A89: a pre-bind diagnostic (parser, lexer, unknown option/command,
+   --  surplus, ...) has no Run_Locations yet, so the value tokens of a
+   --  DECLARED-sensitive option are also identified from the argv itself.
+   --  Provider-effective sensitivity is only known after binding and is not
+   --  covered for pre-bind diagnostics; declared-sensitive POSITIONAL values
+   --  are not identified pre-bind because their arity-dependent slot is not
+   --  known yet.
    procedure Mark_Redacted_Values (D : in out Diag.Diagnostic) is
+      function Sensitive_Option (A : Args.Argument_Access) return Boolean
+      is (Args.Is_Option (A) and then Args.Is_Sensitive (A));
+
+      --  Index of the declared option with this long name (0 when none).
+      function Long_Index (Name : String_Type) return Natural is
+      begin
+         for J in 1 .. Current_Root.Custom_Args.Count loop
+            if Args.Get_Long_Name (Current_Root.Custom_Args.Args (J).Arg) = Name then
+               return J;
+            end if;
+         end loop;
+         return 0;
+      end Long_Index;
+
+      function Short_Index (C : String_Types.Character_Type) return Natural is
+      begin
+         for J in 1 .. Current_Root.Custom_Args.Count loop
+            if Args.Get_Short_Name (Current_Root.Custom_Args.Args (J).Arg) = C then
+               return J;
+            end if;
+         end loop;
+         return 0;
+      end Short_Index;
+
+      Argv      : constant Diag.String_List := Current_Run.Argv;
+      Last      : constant Natural := Argv.Last_Index;
+      Long_Dash : constant String_Type := To_String_Type ("--");
+      I         : Positive := Argv.First_Index;
    begin
       if Current_Root = null then
          return;
       end if;
+
+      --  Post-bind: every recorded value location of an effectively sensitive
+      --  argument (includes provider sensitivity).
       for J in 1 .. Current_Root.Custom_Args.Count loop
          declare
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
@@ -3436,6 +3475,73 @@ package body Aclida.CLI.Commands.Root_Command is
                end loop;
             end if;
          end;
+      end loop;
+
+      --  Pre-bind: declared-sensitive options from the argv token stream.
+      --  Values of every declared value-taking option are consumed so a value
+      --  is never mistaken for an option word.
+      while I <= Last loop
+         declare
+            S : constant String_Type := Argv.Element (I);
+            T : constant Natural := I - Argv.First_Index;  --  argv token index
+         begin
+            if S = Long_Dash then
+               exit;  --  the rest are positionals
+            elsif Length (S) >= 2 and then String_Types.Element (S, 1) = '-' and then String_Types.Element (S, 2) = '-'
+            then
+               declare
+                  Eq   : constant Natural := String_Types.Index (S, To_String_Type ("="));
+                  Name : constant String_Type :=
+                    (if Eq > 0 then String_Types.Slice (S, 3, Eq - 1) else String_Types.Slice (S, 3, Length (S)));
+                  J    : constant Natural := Long_Index (Name);
+               begin
+                  if J > 0 and then Args.Is_Option (Current_Root.Custom_Args.Args (J).Arg) then
+                     if Sensitive_Option (Current_Root.Custom_Args.Args (J).Arg) then
+                        if Eq > 0 then
+                           Diag.Add_Redacted_Token (D, T);
+                        elsif I < Last then
+                           Diag.Add_Redacted_Token (D, T + 1);
+                        end if;
+                     end if;
+                     if Eq = 0 and then I < Last then
+                        I := I + 1;  --  consume the value of the option
+
+                     end if;
+                  end if;
+               end;
+            elsif Length (S) >= 2 and then String_Types.Element (S, 1) = '-' then
+               declare
+                  P    : Positive := 2;
+                  Done : Boolean := False;
+               begin
+                  while P <= Length (S) and then not Done loop
+                     declare
+                        C : constant String_Types.Character_Type := String_Types.Element (S, P);
+                        J : constant Natural := Short_Index (C);
+                     begin
+                        if J > 0 and then Args.Is_Option (Current_Root.Custom_Args.Args (J).Arg) then
+                           if Sensitive_Option (Current_Root.Custom_Args.Args (J).Arg) then
+                              if P = Length (S) then
+                                 if I < Last then
+                                    Diag.Add_Redacted_Token (D, T + 1);
+                                 end if;
+                              else
+                                 Diag.Add_Redacted_Token (D, T);
+                              end if;
+                           end if;
+                           if P = Length (S) and then I < Last then
+                              I := I + 1;  --  consume the value of the option
+
+                           end if;
+                           Done := True;
+                        end if;
+                     end;
+                     P := P + 1;
+                  end loop;
+               end;
+            end if;
+         end;
+         I := I + 1;
       end loop;
    end Mark_Redacted_Values;
 

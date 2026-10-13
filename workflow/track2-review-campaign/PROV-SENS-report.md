@@ -822,3 +822,110 @@ conversion spans, the three new tests, the strengthened non-sensitive test, the
 new `llr_15_diagnostics.14`, the regenerated `.pot`, the re-review file and this
 section are committed together on `track2/prov-sens` (no Co-Authored-By).
 
+---
+
+# Follow-up (A89)
+
+Re-review 4 `PROV-SENS-rereview4.md` verdict **DO NOT SHIP**: P1-a pre-bind
+excerpt leak; P1-b code-point columns instead of display width. Human A89: fix
+both in this batch.
+
+## P1-a — pre-bind redaction from the argv
+
+`Mark_Redacted_Values` (root_command) learned sensitive tokens only from
+`Run_Locations`, which binding populates — so parser/lexer/unknown-option
+ diagnostics, emitted before binding, rendered the raw secret.
+
+It now **also scans `Current_Run.Argv`** and marks the value tokens of every
+**declared-sensitive option**, independent of binding:
+
+- `--opt v` and `-o v` mark the following token;
+- `--opt=v` and `-ov` mark the attached token;
+- clustered short options (`-abtv`) are walked character by character;
+- repeated occurrences are all marked;
+- a delimited list is one token, so the whole token is marked;
+- the value of **every** declared value-taking option is consumed, so a value
+  is never mistaken for an option word.
+
+**Limitations, stated in `llr_15_diagnostics.14`.** Provider-reported
+sensitivity is only known after binding, so pre-bind diagnostics redact
+declared sensitivity only. A declared-sensitive **positional** value is not
+identified pre-bind (its arity-dependent slot is not yet known).
+
+## P1-b — display-width columns
+
+The snippet layout counted code points, so a CJK token before a later span
+shifted the carets by one per wide character.  The renderer now measures with
+`Umwi.Count` (the project's Unicode width facility, also used by
+`Aclida.Style` / `Aclida.Reflow`):
+
+- `Char_Cell_Width` / `Cell_Width` wrap `Umwi.Count` (0 for a combining mark,
+  2 for CJK/emoji);
+- `Build_Line` computes each kept token's start in **display columns** (two
+  passes: display starts + the code-point line the terminal renders);
+- `Char_Columns` advances by display width per character (quoted/control
+  images keep their 4-column `\xHH` / `'\''` width);
+- `Needed_Width` measures the line in display columns.
+
+Non-sensitive ASCII output is byte-identical: every existing exact-text test
+and e2e golden still passes.  A `Quoted` flag keeps a redacted `***`
+unquoted in the geometry.
+
+## Requirement
+
+`llr_15_diagnostics.14` now states the pre-bind/provider limitation (declared
+sensitivity only before binding; provider sensitivity applies once the value
+has been bound) and carries `meta.decision` "A86 …, A89 (human, 2026-10-13):
+pre-bind redaction from the argv token stream, display-width aligned carets".
+`.7` keeps its split decision.
+
+## Tests before / after
+
+New in `aclida_constraint_diagnostics_tests.adb` (all `--@covers
+llr_15_diagnostics.14`):
+
+| test | before A89 | after |
+|------|-----------|-------|
+| `Test_PreBind_Unknown_Option_After_Sensitive` — `--token s3cr3t --zzz-not-an-option` | excerpt renders `s3cr3t` | `app --token *** --zzz…`, caret on the unknown token |
+| `Test_PreBind_Missing_Value_After_Sensitive` — `--token s3cr3t --host` | excerpt renders `s3cr3t` | `app --token *** --host`, insertion caret |
+| `Test_Wide_CJK_Before_Span` — CJK positional before `--json --yaml` | carets one column early per CJK char | carets at display columns |
+| `Test_Wide_CJK_Sensitive_Value_Redacted` — `--token <CJK> --yaml` | already `***` (A86 token redaction) | `--token *** --yaml`, no CJK byte |
+| `Test_Wide_Combining_Before_Span` — combining mark before spans | carets one column late | zero-width respected |
+
+The wide tests are gated with `Has_Non_Latin1` on the decoded code points, so
+they run where the backend resolves the code points (`standard` decodes UTF-8
+via `To_Wide_Wide_String`, as do `wide_string`, `wide_wide_string`, `vss`,
+`uxstring`); the same pattern as `aclida_unicode_help_tests.adb`.  Before A89,
+**four** of the five new tests fail (the two pre-bind and the two
+wide-position ones); `Test_Wide_CJK_Sensitive_Value_Redacted` already passed
+through the A86 token redaction and now guards that no wide byte leaks.
+
+## Golden changes
+
+**None.** e2e `--all-backends` passes 156 ok / 0 fail under both TERM values
+with the existing goldens; no example renders a sensitive value in a pre-bind
+excerpt or a wide-character excerpt.
+
+## A89 gate results
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake build` (debug) | exit 0, 0 compiler messages |
+| 2 | `cd libs/cli && alr build --release` | exit 0 (20.4 s) |
+| 3 | `gmake test` | exit 0 — cli **2183**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 unexpected each |
+| 4 | `run-all-backends.sh` (all five) | exit 0 — **2183** each; wide backends run the display-width tests |
+| 5 | `tools/run_e2e.sh --all-backends` `TERM=xterm-256color` | exit 0 — **156 ok**, 0 fail |
+| 6 | `tools/run_e2e.sh --all-backends` `TERM=dumb` | exit 0 — **156 ok**, 0 fail |
+| 7 | `gmake format && git diff --exit-code` | exit 0 on the committed tree |
+| 8 | `regen_pot.sh --check --no-build` | exit 0 — up to date; **no new msgid** |
+| 9 | `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039) — **1305 lines / 1303 errors / 300 unique error-only**, identical to A86 (no growth) |
+
+`gmake migration-check`: 0 violations; EARS 0 errors.
+
+## A89 commit
+
+The argv pre-bind scan, the display-width layout, the five new tests, the
+requirement update, the regenerated `.pot`/migration map, the re-review file
+and this section are committed together on `track2/prov-sens`
+(no Co-Authored-By).
+

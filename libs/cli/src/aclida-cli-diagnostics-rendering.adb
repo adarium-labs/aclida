@@ -13,6 +13,7 @@
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Defaults;
 with Aclida.Style;
+with Umwi;
 
 package body Aclida.CLI.Diagnostics.Rendering is
 
@@ -116,6 +117,25 @@ package body Aclida.CLI.Diagnostics.Rendering is
    function Quote_Token (Token : String_Type) return String_Type
    is (From_Wide_Wide_String (Quote_WW (To_Wide_Wide_String (Token))));
 
+   --  A89: terminal display width, via umwi (the project's Unicode width
+   --  facility, also used by Aclida.Style / Aclida.Reflow).  A zero-width
+   --  character (combining mark) advances no column; a wide character
+   --  (CJK, emoji) advances two.
+   function Char_Cell_Width (C : WWC) return Natural is
+      Counts : constant Umwi.Counts := Umwi.Count (WWS'([1 => C]), Umwi.Default);
+   begin
+      return Counts.Width;
+   end Char_Cell_Width;
+
+   function Cell_Width (T : WWS) return Natural is
+      Result : Natural := 0;
+   begin
+      for C of T loop
+         Result := Result + Char_Cell_Width (C);
+      end loop;
+      return Result;
+   end Cell_Width;
+
    --  Columns (1-based, relative to the token start) of the raw characters
    --  First .. Last of T in its quoted form.
    procedure Char_Columns (T : WWS; First, Last : Positive; C1, C2 : out Positive; Quoted : Boolean) is
@@ -126,13 +146,16 @@ package body Aclida.CLI.Diagnostics.Rendering is
       for K in T'Range loop
          declare
             Rank  : constant Positive := K - T'First + 1;
-            Width : constant Positive := (if Quoted then Image_Length (T (K)) else 1);
+            Width : constant Natural :=
+              (if Quoted and then (T (K) = ''' or else Is_Control (T (K)))
+               then Natural (Image_Length (T (K)))
+               else Char_Cell_Width (T (K)));
          begin
             if Rank = First then
                C1 := Col;
             end if;
             if Rank = Last then
-               C2 := Col + Width - 1;
+               C2 := Col + Natural'Max (1, Width) - 1;
             end if;
             Col := Col + Width;
          end;
@@ -166,55 +189,64 @@ package body Aclida.CLI.Diagnostics.Rendering is
    --  dropped tokens replaced by one ELLIPSIS item.  Starts receives the
    --  column of every kept token (0 for a dropped one).
    function Build_Line (Q : ST_Array; Keep : Bool_Array; Starts : out Col_Array) return WWS is
-      Col        : Positive := 1;
+      DCol       : Positive := 1;
+      Points     : Natural := 0;
       First_Item : Boolean := True;
       In_Gap     : Boolean := False;
    begin
       Starts := [others => 0];
+      --  Pass 1: display-column start of every kept token, plus the
+      --  code-point length of the line (A89: columns use terminal width).
       for I in Q'Range loop
          if Keep (I) then
             if not First_Item then
-               Col := Col + 1;
+               DCol := DCol + 1;
+               Points := Points + 1;
             end if;
-            Starts (I) := Col;
-            Col := Col + WW_Length (Q (I));
+            Starts (I) := DCol;
+            DCol := DCol + Cell_Width (To_Wide_Wide_String (Q (I)));
+            Points := Points + WW_Length (Q (I));
             First_Item := False;
             In_Gap := False;
          elsif not In_Gap then
             if not First_Item then
-               Col := Col + 1;
+               DCol := DCol + 1;
+               Points := Points + 1;
             end if;
-            Col := Col + 1;
+            DCol := DCol + 1;
+            Points := Points + 1;
             First_Item := False;
             In_Gap := True;
          end if;
       end loop;
 
       declare
-         Line : WWS (1 .. Col - 1) := [others => ' '];
+         Line       : WWS (1 .. Points) := [others => ' '];
+         PCol       : Positive := 1;
+         First_Item : Boolean := True;
+         In_Gap     : Boolean := False;
       begin
-         Col := 1;
-         First_Item := True;
-         In_Gap := False;
+         --  Pass 2: the code-point line; the terminal advances by display
+         --  width, which the marker rows take from Starts above.
          for I in Q'Range loop
             if Keep (I) then
                declare
                   Text : constant WWS := To_Wide_Wide_String (Q (I));
                begin
                   if not First_Item then
-                     Col := Col + 1;
+                     PCol := PCol + 1;
                   end if;
-                  Line (Col .. Col + Text'Length - 1) := Text;
-                  Col := Col + Text'Length;
+                  Line (PCol .. PCol + Text'Length - 1) := Text;
+                  PCol := PCol + Text'Length;
                   First_Item := False;
                   In_Gap := False;
                end;
             elsif not In_Gap then
                if not First_Item then
-                  Col := Col + 1;
+                  PCol := PCol + 1;
                end if;
-               Line (Col) := ELLIPSIS;
-               Col := Col + 1;
+               Line (PCol) := ELLIPSIS;
+               PCol := PCol + 1;
                First_Item := False;
                In_Gap := True;
             end if;
@@ -233,7 +265,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
    end Place;
 
    function Needed_Width (Line : WWS; Spans : Placed_Array) return Natural is
-      Result : Natural := Line'Length;
+      Result : Natural := Cell_Width (Line);
    begin
       for S of Spans loop
          Result := Natural'Max (Result, S.C2);

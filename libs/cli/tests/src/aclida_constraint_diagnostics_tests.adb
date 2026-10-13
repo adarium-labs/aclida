@@ -864,6 +864,197 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "-ts3cr3t --yaml");
    end Test_Sensitive_Attached_Forms_Redacted;
 
+   --  A89 helpers: build a String_Type from UTF-8 bytes portably, and tell
+   --  whether the active backend represents them as real wide characters.
+   function From_Bytes (B : String) return String_Type is
+      R : constant UTF_8_Decode_Result := From_UTF_8 (B);
+   begin
+      return (if Is_Ok (R) then Get_Value (R) else To_String_Type (B));
+   end From_Bytes;
+
+   function Has_Non_Latin1 (S : String_Type) return Boolean is
+   begin
+      for C of To_Wide_Wide_String (S) loop
+         if Wide_Wide_Character'Pos (C) > 255 then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Non_Latin1;
+
+   function CJK_Bytes return String
+   is (Character'Val (16#E6#)
+       & Character'Val (16#97#)
+       & Character'Val (16#A5#)
+       & Character'Val (16#E6#)
+       & Character'Val (16#9C#)
+       & Character'Val (16#AC#));
+
+   function Combining_Bytes return String
+   is (Character'Val (16#65#) & Character'Val (16#CC#) & Character'Val (16#81#));
+
+   --  Three-token argv (String_Type tokens, so a UTF-8 value is decoded to
+   --  the backend's real characters rather than mapped byte by byte).
+   function Argv (A, B, C : String_Type) return Integ.Str_Vec.Vector is
+      V : Integ.Str_Vec.Vector := Integ.Str_Vec.Empty_Vector;
+   begin
+      Integ.Str_Vec.Append (V, A);
+      Integ.Str_Vec.Append (V, B);
+      Integ.Str_Vec.Append (V, C);
+      return V;
+   end Argv;
+
+   --  llr_15_diagnostics.14 / A89: a parser diagnostic emitted BEFORE binding
+   --  (Run_Locations still empty) must redact a declared-sensitive value from
+   --  the argv token stream.
+   procedure Test_PreBind_Unknown_Option_After_Sensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+   begin
+      Root.Add_Option (App, Token);
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--token s3cr3t --zzz-not-an-option"),
+         "error: unknown option '--zzz-not-an-option'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --token *** --zzz-not-an-option"
+         & LF
+         & "  |                 ^^^^^^^^^^^^^^^^^^^"
+         & LF,
+         "pre-bind unknown option after a sensitive value");
+   end Test_PreBind_Unknown_Option_After_Sensitive;
+
+   --  llr_15_diagnostics.14 / A89: a second pre-bind path — a missing value
+   --  after a sensitive value.
+   procedure Test_PreBind_Missing_Value_After_Sensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+      Host  : constant Args.Argument_Access := Value_Option ("host");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Option (App, Host);
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--token s3cr3t --host"),
+         "error: option '--host' requires a value"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --token *** --host"
+         & LF
+         & "  |                       ^"
+         & LF
+         & "  = help: write a value after '--host'"
+         & LF,
+         "pre-bind missing value after a sensitive value");
+   end Test_PreBind_Missing_Value_After_Sensitive;
+
+   --  llr_15_diagnostics.14 / A89: a CJK token before a relationship span
+   --  must shift the carets by DISPLAY width (2 per CJK char), not code
+   --  points.  Gated off on backends that do not hold the code points.
+   procedure Test_Wide_CJK_Before_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Name : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"name", Description => +"name");
+      Json : constant Args.Flag_Access := Switch ("json");
+      Yaml : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Argument (App, Name);
+      Root.Add_Flag (App, Json);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint
+        (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json), Args.To_Argument_Access (Yaml)]));
+      if not Has_Non_Latin1 (From_Bytes (CJK_Bytes)) then
+         return;  --  width is not available on this backend
+
+      end if;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, Argv (From_Bytes (CJK_Bytes), +"--json", +"--yaml")),
+         "error: options '--json', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app "
+         & CJK_Bytes
+         & " --json --yaml"
+         & LF
+         & "  |          ------ ^^^^^^"
+         & LF
+         & "  |          |"
+         & LF
+         & "  |          cannot be used with this"
+         & LF,
+         "CJK before a relationship span");
+   end Test_Wide_CJK_Before_Span;
+
+   --  llr_15_diagnostics.14 / A89: a CJK sensitive value is replaced by the
+   --  marker, and no CJK byte survives.
+   procedure Test_Wide_CJK_Sensitive_Value_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+      Yaml  : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Token, Args.To_Argument_Access (Yaml)]));
+      declare
+         Run : constant Integ.Captured_Run :=
+           Integ.Run_Captured (App, Argv (+"--token", From_Bytes (CJK_Bytes), +"--yaml"));
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "CJK sensitive value: usage error");
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, CJK_Bytes) = 0, "the CJK value must not leak: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "--token *** --yaml") > 0, "the marker is shown: " & Run.Stderr);
+      end;
+   end Test_Wide_CJK_Sensitive_Value_Redacted;
+
+   --  llr_15_diagnostics.14 / A89: a combining mark (zero width) before a
+   --  span must not shift the carets.  Gated off on backends without the
+   --  code point.
+   procedure Test_Wide_Combining_Before_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Name : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"name", Description => +"name");
+      Json : constant Args.Flag_Access := Switch ("json");
+      Yaml : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Argument (App, Name);
+      Root.Add_Flag (App, Json);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint
+        (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json), Args.To_Argument_Access (Yaml)]));
+      if not Has_Non_Latin1 (From_Bytes (Combining_Bytes)) then
+         return;
+      end if;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, Argv (From_Bytes (Combining_Bytes), +"--json", +"--yaml")),
+         "error: options '--json', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app "
+         & Combining_Bytes
+         & " --json --yaml"
+         & LF
+         & "  |       ------ ^^^^^^"
+         & LF
+         & "  |       |"
+         & LF
+         & "  |       cannot be used with this"
+         & LF,
+         "combining mark before a relationship span");
+   end Test_Wide_Combining_Before_Span;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -899,6 +1090,18 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T, Test_Sensitive_Value_Condition_Redacted'Access, "A86: sensitive value redacted under a value condition");
       Register_Routine
         (T, Test_Sensitive_Attached_Forms_Redacted'Access, "A86: attached value forms redacted (--opt=value, -ovalue)");
+      Register_Routine
+        (T,
+         Test_PreBind_Unknown_Option_After_Sensitive'Access,
+         "A89: pre-bind unknown option after a sensitive value is redacted");
+      Register_Routine
+        (T,
+         Test_PreBind_Missing_Value_After_Sensitive'Access,
+         "A89: pre-bind missing value after a sensitive value is redacted");
+      Register_Routine (T, Test_Wide_CJK_Before_Span'Access, "A89: CJK token before a span aligns by display width");
+      Register_Routine (T, Test_Wide_CJK_Sensitive_Value_Redacted'Access, "A89: CJK sensitive value redacted to ***");
+      Register_Routine
+        (T, Test_Wide_Combining_Before_Span'Access, "A89: combining mark before a span does not shift carets");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
