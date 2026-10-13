@@ -1115,4 +1115,106 @@ updated A91 expectation, the requirement update, the regenerated
 `.pot`/migration map, the re-review file and this section are committed
 together on `track2/prov-sens` (no Co-Authored-By).
 
+---
+
+# Integration sync
+
+Ordered by the orchestrator and authorised for this task only.  Merged
+`track2/w2-integration` (`4b9393b`: A39 shell backends incl. the A68 non-raising
+`Rejection_Message` parse path, W4-RA, W4-RC2, A39 coverage) into
+`track2/prov-sens`.
+
+## Conflict resolution
+
+- `requirements/llr/llr_20_shell.yaml`: kept A39's `.39`–`.49` verbatim and
+  this branch's `.50` after them (contiguous); regenerated
+  `docs/requirements-migration-map.md` via `gmake migration-check`.
+- `libs/cli/po/aclida_cli.pot`: regenerated with
+  `tools/i18n_extract/scripts/regen_pot.sh` (no msgid lost).
+- `libs/cli/src/aclida-cli-commands-root_command.adb` (semantic): A39 added the
+  non-raising A68 rejection branch **before** `Add_Value_From_String`; this
+  branch's A84/A86 masking lived in the `Constraint_Error` handler.  Both
+  conversion sites (positional and option) now mask on **both** paths:
+
+```ada
+if not Is_Empty (Rejection) then
+   declare
+      D : Diag.Diagnostic;
+   begin
+      if Args.Is_Sensitive (Reg_Arg) then
+         D := <generic "the value of '{0}' is not valid" with Sensitive_Source_Label>;
+      else
+         D := Diag.Error ("invalid-value", Rejection);
+      end if;
+      <span(s) + suggestion + Append + Run_Conversion_Failed>
+   end;
+else
+   begin
+      Args.Add_Value_From_String (...);
+      Args.Set_Value_Source (..., CLI);
+   exception
+      when E : Constraint_Error =>
+         declare
+            D : Diag.Diagnostic;
+         begin
+            if Args.Is_Sensitive (Reg_Arg) then
+               D := <same generic>;
+            else
+               D := Diag.Error ("invalid-value", Message_Of (E));
+            end if;
+            <span(s) + suggestion + Append + Run_Conversion_Failed>
+         end;
+   end;
+end if;
+```
+
+  The excerpt redaction (A86/A91/A92) and the value-free generic are therefore
+  applied on both the A68 rejection path and the exception path; the spans and
+  suggestions stay on both.  A non-sensitive value keeps `Rejection` /
+  `Message_Of (E)` verbatim.
+
+## New test
+
+`Test_Selector_Sensitive_Rejection_Masked` (`aclida_shell_backend_tests.adb`,
+`--@covers llr_15_diagnostics.14`): a `Create_Selector` argument marked
+`Set_Sensitive` is rejected through the A68 `Rejection_Message` path; the run is
+a usage error and the assertion requires the raw value `s3cr3t-shell` to be
+absent and the generic `the value of '<shell>' is not valid` to be present.
+Also `Test_Stage2_Window_No_Raise` forces the stage-2 window (far-apart spans,
+width 20).
+
+## Known issue
+
+`docs/known-issues.md` **KI-041** records the A92 residual limitations
+(whole-tail over-redaction, conservative positional redaction, inherited
+positionals, provider pre-bind, bare optional-value, stage-2 clip assertion).
+
+## Integration-sync commits
+
+| hash | subject |
+|------|---------|
+| `c6cb966` | `merge(track2): w2-integration into prov-sens (A39 + W4-RA/RC2)` — four conflicts resolved |
+| `aa87734` | `style(cli): gmake format on the merge resolution` |
+| `0d6ef63` | `fix(build): restore non-pinned alire manifests and drop stray backend backups` |
+| `d92b816` | `docs(known-issues): KI-041 A92 redaction over-redaction and scope limits` |
+| `0b2f242` | `test(cli): stage-2 window clipping coverage (integration sync)` |
+
+## Integration-sync gate
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake build` (debug) | exit 0, 0 compiler messages |
+| 2 | `cd libs/cli && alr build --release` | exit 0 (19.9 s) |
+| 3 | `gmake test` | exit 0 — cli **2232**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failures |
+| 4 | `run-all-backends.sh` (all five) | exit 0 — **2232** each |
+| 5 | e2e both TERM values | exit 0 — **161 ok**, 0 fail each |
+| 6 | `gmake validate-reqs` | exit 0 — 0 errors, 0 violations |
+| 7 | `gmake trace-check` | exit 0 — `52 file(s): 0 error(s), 0 warning(s)` |
+| 8 | `gmake format && git diff --exit-code` | exit 0 on the committed tree |
+| 9 | `.pot` check | up to date |
+| 10 | `gmake report` | coverage ratchet **regressed to 81.99% < 82.06%** (`root_command.adb` +20, `diagnostics-rendering.adb` +5); see the follow-up below |
+
+`gmake validate-reqs`/`trace-check` are now 0 errors because A39 is present.
+
+
 
