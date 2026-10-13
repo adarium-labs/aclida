@@ -231,3 +231,74 @@ git -C /Users/heziode/workspaces/Ada/umwi checkout --detach 9b9bd64ddf6692fe91ee
   gate explicitly until then.
 - There is no make target for the `.pot` drift check; the workflow calls
   `tools/i18n_extract/scripts/regen_pot.sh --check`.
+
+## Follow-up (A94)
+
+W4-RA re-review 2 (`W4-RA-rereview2.md`) found one P1 in
+`tools/ci/checkout-siblings.sh`: the script fetched only when the pin object was
+absent locally, so a restored/warm sibling cache could satisfy the check with an
+object the declared remote no longer advertised (force-push, deleted branch).
+The reachability guard was therefore local, not remote.
+
+### Change
+
+`checkout-siblings.sh` now, for every sibling and every run:
+
+1. **always fetches** the declared remote with pruning —
+   `git fetch -q --prune --prune-tags origin "+refs/heads/*:refs/remotes/origin/*" "+refs/tags/*:refs/tags/*"`
+   — even when the object already exists locally;
+2. requires the pin to be **contained in a ref fetched this run** —
+   `git for-each-ref --format='%(refname)' --contains "$commit" refs/remotes/origin refs/tags`
+   must be non-empty — and fails closed with a force-push/deleted-branch message
+   otherwise; a missing object fails earlier with "not advertised by any fetched
+   head or tag";
+3. keeps the post-checkout `HEAD == pin` assertion.
+
+`--prune` drops stale remote-tracking branches and `--prune-tags` drops local
+tags the remote no longer has, so nothing left by an older checkout can count as
+reachable. The script stays idempotent (second run is a fast no-op fetch).
+
+### Runs (verbatim)
+
+Positive — fresh checkout, then warm-cache rerun:
+
+```
+$ SIBLINGS_DIR=/tmp/w4ra-a94/cache tools/ci/checkout-siblings.sh   # fresh
+ok     anystring @ 648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66
+ok     umwi @ 9b9bd64ddf6692fe91eed3961d289f635e171705
+ok     radix_literals @ 026e1badcaa44b0be0641a2d683deacb98f4149f
+ok     termicap @ 2883ec6f3ba8fb2b5a9bf8d7c9ef3e9eebaa620d
+ok     functional @ 9795914f8c0c3ad82921ddf2f589b8d5413a2014
+ok     vss_text @ 7dd4c487cac67b822104f65160c97aa252055c96
+exit 0
+
+$ SIBLINGS_DIR=/tmp/w4ra-a94/cache tools/ci/checkout-siblings.sh   # warm
+(same six ok lines)  exit 0
+```
+
+Negative (a) — a cache whose pin exists locally but is not contained in any
+fetched ref (a dangling local commit the remote does not have):
+
+```
+$ sha=$(echo a94-local-only | git -C /tmp/w4ra-a94/cache/umwi commit-tree \
+          "$(git -C /tmp/w4ra-a94/cache/umwi rev-parse HEAD^{tree})")
+$ git -C /tmp/w4ra-a94/cache/umwi cat-file -e "$sha^{commit}"   # object exists locally
+$ # umwi pin set to $sha in siblings.txt
+ok     anystring @ 648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66
+checkout-siblings: umwi: commit daa8b60393199e4796df69f39459a114997e49ce exists locally but is not contained in any fetched head or tag of https://github.com/mosteo/umwi.git (force-push or deleted branch?)
+exit 1
+```
+
+Negative (b) — an unreachable commit id:
+
+```
+$ # umwi pin set to 0000000000000000000000000000000000000000
+ok     anystring @ 648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66
+checkout-siblings: umwi: commit 0000000000000000000000000000000000000000 is not advertised by any fetched head or tag of https://github.com/mosteo/umwi.git
+exit 1
+```
+
+A warm rerun after the negative cases passes again (the failed run left no bad
+ref behind). `actionlint .github/workflows/ci.yml` exits 0; `bash -n` on the
+script is clean.
+
