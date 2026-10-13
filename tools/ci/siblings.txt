@@ -1,0 +1,29 @@
+# Sibling checkouts for CI (W4-RA). One row per sibling, pipe-separated:
+#
+#   name | remote | commit
+#
+#   name     directory name next to the aclida checkout (the `../../..` path
+#            pins in libs/*/alire.toml resolve to it)
+#   remote   public HTTPS URL CI fetches from (never an SSH URL: the runner
+#            has no key)
+#   commit   the exact published commit the local gate was validated against
+#
+# Every pin is a plain fetch of a public commit (A65 publication, 2026-10-13):
+# both previously unpublished siblings now live on public remotes, so the
+# anystring base+patch fallback and the umwi `refs/pull/1/head` workaround are
+# gone.
+#
+# Pins follow AGENTS.md / CLAUDE.md where documented (termicap 2883ec6,
+# functional 9795914, vss_text 7dd4c48) and each local sibling's HEAD
+# otherwise. The umwi pin moved from the fork commit b7b0e10 to the upstream
+# merge 9b9bd64, whose tree is byte-identical to b7b0e10 (`git rev-parse
+# 9b9bd64^{tree}` == `b7b0e10^{tree}` == 985a054ccb227039ec59b28d6db279af8e1af61e),
+# so the project builds exactly the same files.
+#
+# name|remote|commit
+anystring|https://github.com/adarium-labs/anystring.git|648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66
+umwi|https://github.com/mosteo/umwi.git|9b9bd64ddf6692fe91eed3961d289f635e171705
+radix_literals|https://github.com/adarium-labs/radix_literals.git|026e1badcaa44b0be0641a2d683deacb98f4149f
+termicap|https://github.com/adarium-labs/termicap.git|2883ec6f3ba8fb2b5a9bf8d7c9ef3e9eebaa620d
+functional|https://github.com/abitofhelp/functional.git|9795914f8c0c3ad82921ddf2f589b8d5413a2014
+vss_text|https://github.com/AdaCore/vss-text.git|7dd4c487cac67b822104f65160c97aa252055c96

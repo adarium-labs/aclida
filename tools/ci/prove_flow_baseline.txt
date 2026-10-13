@@ -1,0 +1,300 @@
+aclida-cli-command-options.ads: "Command_Registry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "Command" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "Command_Registry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "Current_Id" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "E" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "Existing" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "Idx" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "Last" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "New_Index" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: "Prerequisite_Definition" is not allowed in SPARK
+aclida-cli-command.adb: "Styled" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.adb: subtype of "Integer" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.ads: "Command" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.ads: "Command_Registry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-command.ads: "Prerequisite_Definition" is not allowed in SPARK
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:1050
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:22
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:233
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:268
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:295
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:308
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:317
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:327
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:355
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:365
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:371
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:381
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:399
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:420
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:429
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:438
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:459
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:472
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:496
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:513
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:528
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:536
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:557
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:584
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:600
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:605
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:620
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:640
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:660
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:668
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:689
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:707
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:722
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:742
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:75
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:757
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:772
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:776
+aclida-cli-command.ads: instantiation error at spark-containers-formal-vectors.ads:788
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:19
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:236
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:249
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:267
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:272
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:290
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:295
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:515
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:70
+aclida-cli-command.ads: instantiation error at spark-containers-functional-vectors.ads:75
+aclida-cli-command.ads: instantiation error at spark-containers-parameter_checks.ads:21
+aclida-cli-command.ads: instantiation error at spark-containers-parameter_checks.ads:51
+aclida-cli-command.ads: instantiation error at spark-containers-parameter_checks.ads:91
+aclida-cli-command.ads: record component type whose primitive equality is not in SPARK is not allowed in SPARK
+aclida-cli-commands-root_command.adb: instantiation error at spark-containers-formal-unbounded_vectors.ads:1016
+aclida-cli-commands-root_command.adb: instantiation error at spark-containers-formal-unbounded_vectors.ads:70
+aclida-cli-commands-root_command.ads: instantiation error at spark-containers-formal-unbounded_vectors.ads:1016
+aclida-cli-commands-root_command.ads: instantiation error at spark-containers-formal-unbounded_vectors.ads:70
+aclida-cli-completion-shells-arguments.ads: instantiation error at spark-containers-formal-unbounded_vectors.ads:1016
+aclida-cli-completion-shells-arguments.ads: instantiation error at spark-containers-formal-unbounded_vectors.ads:70
+aclida-cli-context.adb: "Depth" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.adb: "Entry_Val" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.adb: "Execution_Context" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.adb: "Level_Id" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.adb: "Opt_Entry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.adb: "Parent_Id" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.adb: "Result" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.adb: "Root_Id" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.adb: subtype of "Integer" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.ads: "Command" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-context.ads: "Execution_Context" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Command" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Command_Id" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Element_Type" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Execute_Next_In_Chain" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Execution_Context" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Execution_Engine" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Had_Error" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Had_Stage_Middleware" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Handler_Entry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Handler_Procedure" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Insert_Pos" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Middleware_Chain_State" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Middleware_Entry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Middleware_Procedure" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Mw_Count" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "Next_Procedure" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.adb: "No_Handler_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-execution.adb: subtype of "Integer" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Execution_Context" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Execution_Engine" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Handler_Entry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Handler_Procedure" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Hook_Procedure" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Legacy_Post_Run_Hook" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Legacy_Pre_Run_Hook" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Middleware_Entry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Middleware_Procedure" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: "Next_Procedure" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:1050
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:22
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:233
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:268
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:295
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:308
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:317
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:327
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:355
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:365
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:371
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:381
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:399
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:420
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:429
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:438
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:459
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:472
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:496
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:513
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:528
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:536
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:557
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:584
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:600
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:605
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:620
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:640
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:660
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:668
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:689
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:707
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:722
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:742
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:75
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:757
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:772
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:776
+aclida-cli-execution.ads: instantiation error at spark-containers-formal-vectors.ads:788
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:19
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:236
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:249
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:267
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:272
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:290
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:295
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:515
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:70
+aclida-cli-execution.ads: instantiation error at spark-containers-functional-vectors.ads:75
+aclida-cli-execution.ads: instantiation error at spark-containers-parameter_checks.ads:21
+aclida-cli-execution.ads: instantiation error at spark-containers-parameter_checks.ads:51
+aclida-cli-execution.ads: instantiation error at spark-containers-parameter_checks.ads:91
+aclida-cli-execution.ads: record component type whose primitive equality is not in SPARK is not allowed in SPARK
+aclida-cli-help-renderer.ads: function "Render" with output global "Live_Merged_Lists" is not allowed in SPARK [E0005]
+aclida-cli-help-renderer.ads: limited view of type "Root_Command_Access" coming from limited with is not yet supported
+aclida-cli-hooks.ads: "Execution_Context" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-hooks.ads: "Hook_Entry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-hooks.ads: "Hook_Procedure" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-hooks.ads: "Legacy_Post_Run_Hook" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-hooks.ads: "Legacy_Pre_Run_Hook" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:1050
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:22
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:233
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:268
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:295
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:308
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:317
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:327
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:355
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:365
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:371
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:381
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:399
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:420
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:429
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:438
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:459
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:472
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:496
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:513
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:528
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:536
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:557
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:584
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:600
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:605
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:620
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:640
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:660
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:668
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:689
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:707
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:722
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:742
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:75
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:757
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:772
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:776
+aclida-cli-hooks.ads: instantiation error at spark-containers-formal-vectors.ads:788
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:19
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:236
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:249
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:267
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:272
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:290
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:295
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:515
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:70
+aclida-cli-hooks.ads: instantiation error at spark-containers-functional-vectors.ads:75
+aclida-cli-hooks.ads: instantiation error at spark-containers-parameter_checks.ads:21
+aclida-cli-hooks.ads: instantiation error at spark-containers-parameter_checks.ads:51
+aclida-cli-hooks.ads: instantiation error at spark-containers-parameter_checks.ads:91
+aclida-cli-parsing-lexer.adb: box notation without default or relaxed initialization is not allowed in SPARK (SPARK RM 4.3(1))
+aclida-cli-parsing-parser.adb: "Missing_Value_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-parsing-parser.adb: "Unexpected_Value_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-parsing-parser.adb: "Unknown_Option_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-prerequisites.ads: "Predicate_Function" is not allowed in SPARK
+aclida-cli-prerequisites.ads: "Prerequisite_Definition" is not allowed in SPARK
+aclida-cli-prerequisites.ads: access to type derived from "Boolean" is not allowed in SPARK
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:1050
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:22
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:233
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:268
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:27
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:29
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:295
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:308
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:31
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:317
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:327
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:355
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:365
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:371
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:381
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:399
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:420
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:429
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:438
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:459
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:472
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:496
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:513
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:528
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:536
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:557
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:584
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:600
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:605
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:620
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:640
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:660
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:668
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:689
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:707
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:722
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:742
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:75
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:757
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:772
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:776
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-formal-vectors.ads:788
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:19
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:236
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:249
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:267
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:272
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:28
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:290
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:295
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:30
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:32
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:515
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:70
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-functional-vectors.ads:75
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.adb:130
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.adb:20
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.adb:29
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.adb:38
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.adb:55
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.adb:61
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.adb:70
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.adb:79
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.ads:21
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.ads:51
+aclida-cli-prerequisites.ads: instantiation error at spark-containers-parameter_checks.ads:91
+aclida-cli-prerequisites.ads: limited view of type "Command" coming from limited with is not yet supported
+aclida-cli-prerequisites.ads: limited view of type "Execution_Context" coming from limited with is not yet supported
