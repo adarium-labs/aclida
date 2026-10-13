@@ -55,6 +55,3 @@ termicap = { path = "../../../termicap" }  # clone of adarium-labs/termicap at 2
 aclida_style = { path = "../style" }
 aclida_terminal = { path = "../aclida_terminal" }
 
-
-[environment]
-STRING_TYPE.set = "standard"
