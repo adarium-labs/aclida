@@ -314,7 +314,7 @@ Open blocker: Q2 in `questions.md` (test-side; Q2a and Q2b).
 | `libs/cli` debug build | PASS (exit 0, `-gnatwe`) |
 | `libs/cli` release build (`ACLIDA_BUILD_MODE=release`) | PASS (exit 0, `-gnatwe`) |
 | `gmake test` | PASS — cli 2194/2194, docgen 311/311, style 182/182, reflow 87/87, common 90/90, aclida_terminal 28/28; 0 failed assertions, 0 unexpected errors (2892 total) |
-| `run-all-backends.sh` (all five) | **RED — Q3** — `standard` ok; `wide_string`, `wide_wide_string`, `vss`, `uxstring` fail to compile `aclida_shell_backend_tests.adb:785` (test source; not the bodies) |
+| `run-all-backends.sh` (all five) | PASS — `standard`, `uxstring`, `vss`, `wide_string`, `wide_wide_string` each 2194/2194, 0 failed assertions / 0 unexpected errors, probes pass (Q3 fixed by `c3abc42`) |
 | `run_e2e.sh --all-backends` `TERM=dumb` | PASS — 141/141 scenarios, 0 FAIL (custom_shell + completion_demo goldens pass) |
 | `run_e2e.sh --all-backends` `TERM=xterm-256color` | PASS — 141/141 scenarios, 0 FAIL |
 | `gmake format && git diff --exit-code` | PASS (clean) |
@@ -326,4 +326,4 @@ Open blocker: Q2 in `questions.md` (test-side; Q2a and Q2b).
 Byte-identity: `completion_demo` and every other golden unchanged; `custom_shell`
 golden passes on all five backends under both `TERM`s.
 
-`plan.md` implementation line left NOT `worker-passed` pending Q3.
+`plan.md` implementation line set to `worker-passed` (Q3 fixed by `c3abc42`).

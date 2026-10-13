@@ -33,7 +33,15 @@ integrated, full gate green). All tasks run in this worktree
   `--install` scenarios; `-gnatc` clean on the two sources with zero compiler
   messages; registered in `aclida_cli_examples.gpr` and the examples README; the
   two usability findings below are recorded in notes.md)
-- [ ] implementation — todo
+- [x] implementation — worker-passed (bodies for the eight units; debug + release `libs/cli`
+  builds clean under `-gnatwe`; `gmake test` 2892/2892 — cli 2194, docgen 311, style 182,
+  reflow 87, common 90, aclida_terminal 28; 0 failed assertions / 0 unexpected errors;
+  `run-all-backends.sh` all five green, 2194/2194 each + probes; e2e `--all-backends`
+  141/141 under `TERM=dumb` and `TERM=xterm-256color`; `gmake format && git diff --exit-code`
+  clean; `validate-reqs` 0 violations; `trace-check` / `trace-check-code` 52 file(s)
+  0 error(s)/0 warning(s); `.pot` up to date.  Q1–Q3 resolved (A77/A81).  One disclosed
+  private-part deviation: `aliased` on `Root_Command.Shell_Backends` (blueprint §6.7 needs
+  `'Access`))
 - [ ] prove — todo
 - [ ] validate — todo
 - [ ] review — todo
