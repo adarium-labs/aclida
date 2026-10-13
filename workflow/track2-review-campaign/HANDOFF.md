@@ -390,3 +390,8 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   pragma Unreferenced + Get_Flag; 8 touched examples e2e ok). PROV-SENS `3cabcaf` review DO NOT
   SHIP → A80 (API extension, checkpoint pending) + P1/P2 fixes. A39 implementation `305a6a1`
   (lib clean, e2e 141 ok both TERM) → Q2 test-side fixes (A81) sent to the test-generation agent.
+- MERGE ORDER CONSTRAINT: requirement keys must be contiguous (E-DESCKEY). A39 owns
+  llr_20_shell.39-.49; PROV-SENS's review-only split statement is llr_20_shell.50 (`3aab97f`).
+  → merge `track2/shell-backends` into integration FIRST, then `track2/prov-sens`; validate-reqs
+  / trace-check only on the combined state. PROV-SENS (A82 `e1d59c3`, 2170 tests, flow 300)
+  under Terra re-review 04c9e556. A39: implementation worker-passed `bbd77b6`; prove 3eb8e410.
