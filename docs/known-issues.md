@@ -13,6 +13,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
+| KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -495,3 +496,24 @@ allocation behind (`llr_12_help.29`).  The positive compile probe in
 `libs/cli/tests/probe_help_surface` runs on all five backends and asserts that
 every public help type stays at or below 8 KiB (llr_12_help.27), which closes
 the by-value exposure this issue recorded.
+
+## KI-041 — Sensitive-value redaction: whole-tail over-redaction and scope limits
+
+**Found:** 2026-10-13, PROV-SENS A92 / re-review 6 (integration sync).
+
+The A92 simplified fallback redacts every token after a parse abort whenever
+any argument in the command tree is declared sensitive.  Accepted for safety;
+the residual limitations are:
+
+- **Whole-tail over-redaction** — post-abort known option spellings and
+  command names become `***` (trailing context is lost).
+- **Conservative positional redaction** — when the resolved scope declares any
+  sensitive positional, all positionals of that scope are redacted;
+  optional/variadic layouts are not mapped slot-by-slot.
+- **Inherited positionals** — only `Is_Inheritable` ancestors on the resolved
+  path are considered; unusual nested inheritance is not separately tested.
+- **Provider sensitivity pre-bind** — only *declared* sensitivity is
+  attributed before binding; provider-reported sensitivity joins post-bind.
+- **Optional-value options** — a bare `--color[=WHEN]` has no dedicated test.
+- **Stage-2 clip assertion** — the A91 stage-2 test asserts non-empty output
+  and no raise, not exact clipped caret geometry.
