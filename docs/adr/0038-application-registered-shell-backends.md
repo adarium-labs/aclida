@@ -132,6 +132,48 @@ The design (full detail in `docs/tech-specs/shell-backends.md` §3–§4):
 * Bad, because there is no `'Class` dispatch and no per-backend tag/state.
 * Bad, because it contradicts ADR-0020's provider conventions for no benefit.
 
+## Post-checkpoint refinements (post-implementation, A85)
+
+The A59 design gate approved the indicative interface in
+`docs/tech-specs/shell-backends.md` §4.1. Two API aspects were refined while
+proving and wiring the implementation; they are recorded here because the ADR is
+the durable decision record (feature review F3/F4).
+
+* **`Nullable_Shell_Backend_Access` is `access constant Shell_Backend'Class`**
+  (the approved sketch said `access all`). A mutable access component fails the
+  SPARK formal container's `Copy_Element` ownership rule: the registry stores
+  handles in `SPARK.Containers.Formal.Unbounded_Vectors`, and a `Copy_Element`
+  over an access-to-variable element is not ownership-safe, so `Register` could
+  not be proved with `access all`. An access-to-constant handle is the correct
+  non-owning view for this contract in any case — every backend primitive is a
+  function and the registry is specified as non-owning. Consequence for
+  applications: a registered backend is read through the registry and can never
+  be mutated through a registry handle; registration is unaffected, so the
+  example's `Nu'Access` (access to a library-level mutable object) still
+  converts to the access-to-constant handle and works.
+
+* **`Registry.Element` carries `Pre'Class => Index <= Length (Registry)`** (the
+  approved sketch used a plain `Pre`). `Element` is a dispatching primitive of
+  the tagged registry type, and SPARK forbids a non-class-wide `Pre` aspect on a
+  dispatching primitive; the class-wide form is required. The observable
+  contract is unchanged, and callers still satisfy the same predicate.
+
+## Known proof limitations
+
+The feature's targeted `gnatprove` run leaves the checks below unproved (medium
+level; `gmake prove` on `libs/cli` is separately red by the pre-existing
+KI-039). None is a runtime defect for a contract-respecting caller; each names
+the contract that would discharge it.
+
+| Unproved check (`workflow/shell-backends/prove.md` §3) | Contract that would discharge it |
+|---|---|
+| `Generate_Install_Instructions` — 0/7 `precondition might fail` (the anystrings `&` preconditions, `…shells-backend.adb:162-168`) | explicit maximum-length preconditions on each concatenated `String_Type` operand (or a length-bound lemma tying `Display_Name`/`App_Name`/`Usage_Example` to the anystrings `&` precondition). |
+| `Element` — 0/2 (container `Element` precondition; handle null-exclusion) | a SPARK type invariant / element predicate stating every stored `Shell_Backend_Handle` is non-null and preserved by `Append` (the naive attempt only moves the obligation into `Register`), or a SPARK-legal non-null store. |
+| `Register` — 4/12 (variant `Result_Type` discriminant check; anystrings `To_Lower`/`&` preconditions in the collision message; container `Append` precondition) | a discriminant/initialization contract on the `out Result` parameter, maximum-length preconditions for the collision-message concatenations, and the container capacity/bounds contract. |
+| `Registry_Results.Get_Error` / `Get_Value` — 0/1 each | the `Aclida.Results` generic's own contracts (outside this feature). |
+| container equivalence lemmas — `spark-containers-parameter_checks.ads:32/37/42` `postcondition might fail` | a SPARK-visible `"="` for `Shell_Backend_Handle` (its body is `SPARK_Mode => Off` because access equality is not in SPARK), or reflexivity/symmetry/transitivity lemmas for the element predicate. |
+| termination hints on `Matches_Name`, `Is_Version_Supported`, `Generate_Install_Instructions` (dispatching calls to the abstract primitives) and on `Find` (dispatching `Matches_Name`) | `Always_Terminates` on the abstract primitives (an interface aspect) or on every concrete override. |
+
 ## Links
 
 * Design: `docs/tech-specs/shell-backends.md` (survey, contracts, open questions)

@@ -249,6 +249,20 @@ private
 end Aclida.CLI.Completion.Shells.Backend;
 ```
 
+> **Post-checkpoint refinement (A85).** The shipped declarations differ from
+> this indicative sketch in two recorded ways. `Nullable_Shell_Backend_Access`
+> is `access constant Shell_Backend'Class` (not `access all`): a mutable access
+> component fails the SPARK formal container's `Copy_Element` ownership rule, so
+> `Register` could not be proved with `access all`. Backends are therefore
+> read-only through the registry — every primitive is a function, and
+> registration still accepts the example's `Nu'Access` (access to a
+> library-level mutable object converts to the access-to-constant handle).
+> `Registry.Element` carries `Pre'Class => Index <= Length (Registry)` rather
+> than a plain `Pre`, because a non-class-wide `Pre` on a dispatching primitive
+> is illegal in SPARK; the observable contract is unchanged. The known proof
+> limitations of these units are listed in ADR-0038 § "Known proof
+> limitations".
+
 Registry (order is registration order; `Find` is the only name lookup, and it exists to *select
 a backend* from the subcommand's positional, not to retrieve argument values):
 

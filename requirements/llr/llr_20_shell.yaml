@@ -1186,10 +1186,11 @@ description:
 
   45:
     text: |-
-      When the `completion` subcommand is invoked without a shell positional,
-      the framework shall list every shell backend registered on the root
-      command, the four built-ins first in their fixed order and any
-      additional backends in registration order.
+      When the `completion` subcommand is invoked without a shell positional
+      and detection recognises no registered backend, the framework shall list
+      every shell backend registered on the root command, the four built-ins
+      first in their fixed order and any additional backends in registration
+      order.
     parent_req:
       - hlr_7_cli_shell.3
     verification: test
@@ -1201,7 +1202,7 @@ description:
       legacy: [FUNC-SHELL-009]
       priority: could
       status: implemented
-      decision: "split: the registry-derived dynamic listing is an independent behaviour"
+      decision: "split: the registry-derived dynamic listing is an independent behaviour; A85 (human, 2026-10-13): reconciled with llr_20_shell.34 detection (feature review P1)"
 
   46:
     text: |-

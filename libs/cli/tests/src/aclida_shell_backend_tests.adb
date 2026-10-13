@@ -783,6 +783,9 @@ package body Aclida_Shell_Backend_Tests is
          Text    : constant String := Listing.Stdout & Listing.Stderr;
       begin
          Assert (Text'Length > 0, "The completion listing must not be empty");
+         Assert
+           (Has (Text, "cannot find the current shell"),
+            "Detection must fail before the registered listing is rendered");
          Assert (Has (Text, "bash"), "The listing must contain the Bash built-in");
          Assert (Has (Text, "zsh"), "The listing must contain the Zsh built-in");
          Assert (Has (Text, "fish"), "The listing must contain the Fish built-in");
@@ -918,7 +921,21 @@ package body Aclida_Shell_Backend_Tests is
       declare
          Doc : constant String := Dump_Of (App);
       begin
-         Assert (Has (Doc, """acceptedValues"": ["), "The completion positional must carry acceptedValues");
+         Assert
+           (Has
+              (Doc,
+               """acceptedValues"": ["
+               & LF
+               & "              ""bash"","
+               & LF
+               & "              ""zsh"","
+               & LF
+               & "              ""fish"","
+               & LF
+               & "              ""powershell"""
+               & LF
+               & "            ],"),
+            "The completion positional must carry the exact default acceptedValues array");
          Assert
            (Has (Doc, """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh"""),
             "The default allowed description must stay byte-identical to the catalog golden");
@@ -941,6 +958,42 @@ package body Aclida_Shell_Backend_Tests is
       end;
 
       Doc := To_String_Type (Dump_Of (App));
+      Assert
+        (Has
+           (To_Latin_1 (Doc),
+            """acceptedValues"": ["
+            & LF
+            & "              ""bash"","
+            & LF
+            & "              ""zsh"","
+            & LF
+            & "              ""fish"","
+            & LF
+            & "              ""powershell"","
+            & LF
+            & "              ""toy"""
+            & LF
+            & "            ],"),
+         "The acceptedValues array must gain the registered name in registration order");
+      Assert
+        (Has
+           (To_Latin_1 (Doc),
+            "                {"
+            & LF
+            & "                  ""value"": ""toy"","
+            & LF
+            & "                  ""image"": ""TOY"","
+            & LF
+            & "                  ""aliases"": ["
+            & LF
+            & "                    ""t"""
+            & LF
+            & "                  ],"
+            & LF
+            & "                  ""description"": ""Toy completion script"""
+            & LF
+            & "                }"),
+         "The registered value must carry its alias and per-value description");
       Assert
         (Has (To_Latin_1 (Doc), """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy/t"""),
          "The allowed description must append the registered name in registration order");
