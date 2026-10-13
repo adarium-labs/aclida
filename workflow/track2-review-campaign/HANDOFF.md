@@ -413,3 +413,8 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - Integration `aeec1fd`: A39 coverage merged (`326e361`), coverage baseline ratcheted to 82.06 %.
   W4-RA published pins `962ee26` (umwi 9b9bd64 == b7b0e10 tree; anystring 648d2cf) → A94 cache fix.
   PROV-SENS A92 last attempt running.
+- PROV-SENS merged into integration `39f0aa4` (A79-A95: provider/declared sensitivity in every
+  diagnostic, excerpt redaction, parser-attributed redaction, display-width excerpts, KI-041,
+  coverage 82.37 %). All W4 lines merged (RA, RB, RC, RC2, RD, RE1, RE2) + A39 + A39 coverage.
+  W4 closing full gate running (/tmp/w4-close-gate); then raise the coverage baseline, write the
+  W4 close report, close W4 in plan.md, start W5 (docs).
