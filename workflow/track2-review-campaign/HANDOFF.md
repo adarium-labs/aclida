@@ -418,3 +418,13 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   coverage 82.37 %). All W4 lines merged (RA, RB, RC, RC2, RD, RE1, RE2) + A39 + A39 coverage.
   W4 closing full gate running (/tmp/w4-close-gate); then raise the coverage baseline, write the
   W4 close report, close W4 in plan.md, start W5 (docs).
+
+## STATE 2026-10-14 — W4 CLOSED, W5 NEXT
+- Integration `track2/w2-integration` HEAD `28b7624` (W4-CLOSE report): every W1-W4 line, A39 and
+  PROV-SENS merged; full gate green (cli 2245 ×5, e2e 161 ×2 TERM, report 82.37 % with the ratchet
+  baseline raised, flow 300 KI-039, trace-check 0, no uncovered statement). Decisions A1-A95.
+- Plan `4bedac3`: W3, R2, A39, W4 done. Remaining: W5 (docs: guide rewrite getting-started /
+  reference / validation how-to + N7 stale package headers), then final (consolidated report,
+  STATUS/CHANGELOG, human merge gate onto main).
+- Sub-agents: Paseo Pi DeepSeek V4.1 Flash workers; Terra reviewers; Opus allowed only as a
+  reviewer when the human says so (A58). Integration gate script: /tmp/track2_int_gate.sh <wt> <logdir>.
