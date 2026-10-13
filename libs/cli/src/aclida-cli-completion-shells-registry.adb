@@ -13,8 +13,22 @@ with String_Types; use String_Types;
 package body Aclida.CLI.Completion.Shells.Registry is
 
    overriding
-   function "=" (Left, Right : Shell_Backend_Handle) return Boolean
-   is (Left.Ptr = Right.Ptr);
+   function "=" (Left, Right : Shell_Backend_Handle) return Boolean is
+   begin
+      --  Structural-coverage exemption.  The formal vector requires a visible
+      --  "=" over its element type, but no public registry operation compares
+      --  two handles (Append / Length / Element never invoke it), so this body
+      --  cannot be reached through the API and no test can exercise it.
+      pragma
+        Annotate
+          (Xcov,
+           Exempt_On,
+           "private shell-backend handle equality: required by the SPARK formal "
+             & "vector's element-equality contract, but no public operation compares "
+             & "handles");
+      return Left.Ptr = Right.Ptr;
+      pragma Annotate (Xcov, Exempt_Off);
+   end "=";
 
    package Args renames Aclida.CLI.Arguments;
    package Info_Vectors renames Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors;
