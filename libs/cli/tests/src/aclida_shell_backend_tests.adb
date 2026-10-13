@@ -350,6 +350,164 @@ package body Aclida_Shell_Backend_Tests is
       return +"toy cannot be installed automatically";
    end Unsupported_Message;
 
+   --  A toy variant whose every value lacks a registered description, so the
+   --  selector's "no value has a description" fallback is exercised
+   --  (llr_20_shell.47).
+   type Silent_Backend is new Toy_Backend with null record;
+
+   overriding
+   function Description (Self : Silent_Backend) return String_Type;
+
+   overriding
+   function Description (Self : Silent_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return Empty_String;
+   end Description;
+
+   --  A minimal concrete backend that overrides only the abstract contract and
+   --  leaves the non-abstract convenience totals at their defaults, so the
+   --  default Aliases body (the empty array) is exercised (llr_20_shell.32).
+   type Naked_Backend is new Backend.Shell_Backend with null record;
+
+   overriding
+   function Name (Self : Naked_Backend) return String_Type;
+   overriding
+   function Display_Name (Self : Naked_Backend) return String_Type;
+   overriding
+   function Description (Self : Naked_Backend) return String_Type;
+   overriding
+   function Usage_Example (Self : Naked_Backend; App_Name : String_Type) return String_Type;
+   overriding
+   function Minimum_Version (Self : Naked_Backend) return String_Type;
+   overriding
+   function Generate_Script (Self : Naked_Backend; App_Name : String_Type) return String_Type;
+   overriding
+   function Format_Output (Self : Naked_Backend; Result : Completion.Completion_Result) return String_Type;
+   overriding
+   function Version_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Edition_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Hint_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Shell_Name_Suffixes (Self : Naked_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Detection_Priority (Self : Naked_Backend) return Natural;
+   overriding
+   function Is_Install_Supported (Self : Naked_Backend) return Boolean;
+   overriding
+   function Resolve_Install_Path
+     (Self            : Naked_Backend;
+      App_Name        : String_Type;
+      Home            : String_Type;
+      XDG_Data_Home   : String_Type;
+      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
+
+   overriding
+   function Name (Self : Naked_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"naked";
+   end Name;
+
+   overriding
+   function Display_Name (Self : Naked_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"Naked";
+   end Display_Name;
+
+   overriding
+   function Description (Self : Naked_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"Naked backend";
+   end Description;
+
+   overriding
+   function Usage_Example (Self : Naked_Backend; App_Name : String_Type) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return App_Name;
+   end Usage_Example;
+
+   overriding
+   function Minimum_Version (Self : Naked_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"0.0";
+   end Minimum_Version;
+
+   overriding
+   function Generate_Script (Self : Naked_Backend; App_Name : String_Type) return String_Type is
+      pragma Unreferenced (Self, App_Name);
+   begin
+      return Empty_String;
+   end Generate_Script;
+
+   overriding
+   function Format_Output (Self : Naked_Backend; Result : Completion.Completion_Result) return String_Type is
+      pragma Unreferenced (Self, Result);
+   begin
+      return Empty_String;
+   end Format_Output;
+
+   overriding
+   function Version_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return [1 .. 0 => Empty_String];
+   end Version_Env_Vars;
+
+   overriding
+   function Edition_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return [1 .. 0 => Empty_String];
+   end Edition_Env_Vars;
+
+   overriding
+   function Hint_Env_Vars (Self : Naked_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return [1 .. 0 => Empty_String];
+   end Hint_Env_Vars;
+
+   overriding
+   function Shell_Name_Suffixes (Self : Naked_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return [1 .. 0 => Empty_String];
+   end Shell_Name_Suffixes;
+
+   overriding
+   function Detection_Priority (Self : Naked_Backend) return Natural is
+      pragma Unreferenced (Self);
+   begin
+      return 999;
+   end Detection_Priority;
+
+   overriding
+   function Is_Install_Supported (Self : Naked_Backend) return Boolean is
+      pragma Unreferenced (Self);
+   begin
+      return False;
+   end Is_Install_Supported;
+
+   overriding
+   function Resolve_Install_Path
+     (Self            : Naked_Backend;
+      App_Name        : String_Type;
+      Home            : String_Type;
+      XDG_Data_Home   : String_Type;
+      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
+   is
+      pragma Unreferenced (Self, App_Name, Home, XDG_Data_Home, XDG_Config_Home);
+   begin
+      return (Status => Backend.Unsupported, Path => Empty_String);
+   end Resolve_Install_Path;
+
    ---------------------------------------------------------------------------
    --  Library-level instances and handles
    ---------------------------------------------------------------------------
@@ -360,6 +518,8 @@ package body Aclida_Shell_Backend_Tests is
    Bash_Clone_Object  : aliased Bash_Clone_Backend;
    Alias_Clash_Object : aliased Alias_Clash_Backend;
    Unsupported_Object : aliased Unsupported_Toy_Backend;
+   Silent_Object      : aliased Silent_Backend;
+   Naked_Object       : aliased Naked_Backend;
 
    Toy_Ptr : constant Backend.Shell_Backend_Access := Toy_Object'Access;
 
@@ -508,6 +668,16 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Builtin_Listing_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.41
    procedure Test_Builtin_Detection_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.32
+   procedure Test_Version_Gate_Edges (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.32
+   procedure Test_Default_Aliases_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.41
+   procedure Test_Builtin_Delegation_Primitives (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.47
+   procedure Test_Selector_Detailed_Values_Empty_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.48
+   procedure Test_Install_Env_Resolution_And_Reload (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    procedure Register_Tests (T : in out Shell_Backend_Test_Case) is
@@ -549,6 +719,13 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Builtin_Install_Paths_Byte_Identical'Access, "Built-in install paths byte-identical (.41)");
       Add (Test_Builtin_Listing_Byte_Identical'Access, "Built-in listing byte-identical (.41)");
       Add (Test_Builtin_Detection_Byte_Identical'Access, "Built-in detection byte-identical (.41)");
+      Add (Test_Version_Gate_Edges'Access, "Backend: version-gate edges (.32)");
+      Add (Test_Default_Aliases_Empty'Access, "Backend: default Aliases is empty (.32)");
+      Add (Test_Builtin_Delegation_Primitives'Access, "Built-in delegation primitives (.41)");
+      Add
+        (Test_Selector_Detailed_Values_Empty_Descriptions'Access,
+         "Selector detailed values fall back when no description (.47)");
+      Add (Test_Install_Env_Resolution_And_Reload'Access, "Install environment resolution and PowerShell reload (.48)");
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -1206,6 +1383,138 @@ package body Aclida_Shell_Backend_Tests is
             "The detected backend must be the byte-identical catalog instance");
       end loop;
    end Test_Builtin_Detection_Byte_Identical;
+
+   ---------------------------------------------------------------------------
+   --  Version gate edges and convenience totals
+   ---------------------------------------------------------------------------
+
+   procedure Test_Version_Gate_Edges (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.32
+      pragma Unreferenced (T);
+
+      function Meets (Minimum : String; Version : String) return Boolean
+      is (Backend.Version_Meets_Minimum (To_String_Type (Minimum), To_String_Type (Version)));
+   begin
+      --  Empty minimum / empty version / unparseable inputs cannot reject.
+      Assert (Meets ("", "1.0"), "An empty minimum must accept any version");
+      Assert (Meets ("1.0", ""), "An empty version must be accepted");
+      Assert (Meets ("abc", "1.0"), "A minimum without a leading digit must not reject");
+      Assert (Meets ("1.0", "abc"), "A version without a leading digit must not reject");
+
+      --  Ordering on major and minor.
+      Assert (Meets ("1.0", "2.0"), "A greater major must meet the minimum");
+      Assert (not Meets ("2.0", "1.0"), "A lower major must not meet the minimum");
+      Assert (Meets ("1.0", "1.5"), "An equal major with a greater minor must meet the minimum");
+      Assert (not Meets ("1.5", "1.0"), "An equal major with a lower minor must not meet the minimum");
+
+      --  Decorated, multi-component and saturation-cap inputs stay total.
+      Assert (Meets ("0.1", "v0.2"), "A decorated version must parse from its first digit");
+      Assert (Meets ("0.1", "3.7.1"), "A three-component version must compare on major.minor");
+      Assert (Meets ("0.1", "5"), "A major-only version must parse");
+      Assert (Meets ("0.1", "5x"), "A major followed by decoration must parse");
+      Assert (Meets ("0.1", "10001"), "The major saturation cap must keep the comparison total");
+      Assert (Meets ("0.1", "1.10001"), "The minor saturation cap must keep the comparison total");
+   end Test_Version_Gate_Edges;
+
+   procedure Test_Default_Aliases_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.32
+      pragma Unreferenced (T);
+      Naked : constant Backend.Shell_Backend_Access := Naked_Object'Access;
+   begin
+      Assert (Naked.Aliases'Length = 0, "A backend declaring no alias must inherit an empty alias array");
+      Assert (Naked.Matches_Name (+"naked"), "The default Matches_Name must accept the canonical name");
+      Assert (not Naked.Matches_Name (+"other"), "The default Matches_Name must reject a different name");
+   end Test_Default_Aliases_Empty;
+
+   ---------------------------------------------------------------------------
+   --  Built-in delegation
+   ---------------------------------------------------------------------------
+
+   procedure Test_Builtin_Delegation_Primitives (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.41
+      pragma Unreferenced (T);
+   begin
+      for K in Shells.Shell_Kind loop
+         Assert
+           (Builtins.Backend (K).Display_Name = Shells.Kind_Display_Name (K),
+            "The built-in display name must delegate to the catalog");
+         Assert
+           (Builtins.Backend (K).Usage_Example (+"myapp") = Shells.Kind_Usage_Example (K, +"myapp"),
+            "The built-in usage example must delegate to the catalog");
+         Assert
+           (Builtins.Backend (K).Minimum_Version = Shells.Minimum_Version (K),
+            "The built-in minimum version must delegate to the catalog");
+         Assert
+           (Builtins.Backend (K).Generate_Install_Instructions (+"myapp")
+            = Shells.Generate_Install_Instructions (K, +"myapp"),
+            "The built-in install instructions must delegate to the catalog");
+         Assert
+           (Builtins.Backend (K).Unsupported_Message (+"myapp") = Install.Unsupported_Message (K, +"myapp"),
+            "The built-in unsupported message must delegate to the catalog");
+      end loop;
+      Assert (Builtins.Backend (Shells.Bash).Detection_Priority = 2, "Bash priority is 2");
+      Assert (Builtins.Backend (Shells.Zsh).Detection_Priority = 1, "Zsh priority is 1");
+      Assert (Builtins.Backend (Shells.Fish).Detection_Priority = 3, "Fish priority is 3");
+      Assert (Builtins.Backend (Shells.Powershell).Detection_Priority = 4, "PowerShell priority is 4");
+      Assert
+        (not Is_Empty (Builtins.Backend (Shells.Powershell).Unsupported_Message (+"myapp")),
+         "PowerShell must explain why automatic installation is unsupported");
+   end Test_Builtin_Delegation_Primitives;
+
+   ---------------------------------------------------------------------------
+   --  Selector per-value details fallback
+   ---------------------------------------------------------------------------
+
+   procedure Test_Selector_Detailed_Values_Empty_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.47
+      pragma Unreferenced (T);
+      Reg     : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
+      Ignored : Registry.Result_Type;
+      Arg     : constant Args.Argument_Access := Registry.Create_Selector (Reg, +"shell", +"", Ari.Optional);
+      Details : Args.Allowed_Value_Details;
+   begin
+      Registry.Register (Reg.all, Silent_Object'Access, Ignored);
+      Details := Args.Get_Allowed_Values_Detailed (Arg.all);
+      Assert
+        (Args.Allowed_Value_Detail_Vectors.Length (Details) = 0,
+         "No registered backend declares a description, so the detailed list must stay empty");
+   end Test_Selector_Detailed_Values_Empty_Descriptions;
+
+   ---------------------------------------------------------------------------
+   --  Environment-driven install resolution
+   ---------------------------------------------------------------------------
+
+   procedure Test_Install_Env_Resolution_And_Reload (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.48
+      pragma Unreferenced (T);
+      Resolved : Backend.Resolved_Install_Path;
+      From_Env : Backend.Resolved_Install_Path;
+   begin
+      --  Kind-based resolver with every XDG variable set.
+      Set_Env ("HOME", "/home/kind");
+      Set_Env ("XDG_DATA_HOME", "/xdg/data");
+      Set_Env ("XDG_CONFIG_HOME", "/xdg/config");
+      Resolved := Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+      Assert (Resolved.Status = Backend.Supported, "Bash must resolve a supported path");
+      Assert
+        (To_Latin_1 (Resolved.Path) = "/xdg/data/bash-completion/completions/myapp",
+         "The kind resolver must use XDG_DATA_HOME when set");
+
+      --  Kind-based resolver with every variable absent.
+      Clear_Env ("HOME");
+      Clear_Env ("XDG_DATA_HOME");
+      Clear_Env ("XDG_CONFIG_HOME");
+      Resolved := Install.Resolve_Install_Path_From_Environment (Shells.Bash, +"myapp");
+      Assert (Resolved.Status = Backend.Undeterminable, "Bash without any base directory is undeterminable");
+
+      --  Backend-agnostic resolver: HOME absent, XDG_DATA_HOME present.
+      Set_Env ("XDG_DATA_HOME", "/xdg/data2");
+      From_Env := Install.Resolve_Install_Path_From_Environment (Toy_Object, +"myapp");
+      Assert (To_Latin_1 (From_Env.Path) = "/toy/myapp", "The backend resolver must delegate to the backend");
+
+      --  PowerShell has no follow-up action after an install.
+      Assert (Is_Empty (Install.Reload_Hint (Shells.Powershell)), "PowerShell has no reload hint");
+   end Test_Install_Env_Resolution_And_Reload;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       use AUnit.Test_Suites;

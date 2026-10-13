@@ -495,6 +495,150 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Explicit_Value_Representation_Is_Used;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Enum Argument (Positional) Operations
+   ---------------------------------------------------------------------------
+   type Argument_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Argument_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Argument_Test_Case);
+
+   procedure Test_Argument_Value_Lifecycle (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Argument_Invalid_Value_Raises (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Argument_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Argument_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Enumeration Argument Type Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Argument_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Argument_Value_Lifecycle'Access, AUnit.Format ("Argument value lifecycle and defaults")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Argument_Invalid_Value_Raises'Access, AUnit.Format ("Argument rejects an invalid value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Argument_Validators'Access, AUnit.Format ("Argument applies validators")));
+   end Register_Tests;
+
+   function Reject_Critical (Value : Log_Level) return Validation_Result is
+   begin
+      if Value = Critical then
+         return Validation_Failure (To_String_Type ("Critical not allowed"));
+      end if;
+      return Validation_Success;
+   end Reject_Critical;
+
+   procedure Test_Argument_Value_Lifecycle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the positional Enum_Argument factory, default, reset and value accessors are generic
+      --  enum plumbing; no test-verified LLR governs these accessors
+      pragma Unreferenced (T);
+      Arg     : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("level"));
+      Default : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Argument (Name => To_String_Type ("level"), Default => Info);
+   begin
+      Assert (not Log_Args.Has_Value (Arg), "A fresh argument must have no value");
+      Assert (not Aclida.CLI.Arguments.Is_Set (Arg), "A fresh argument must be unset");
+      Assert (Log_Args.Value_Count (Arg) = 0, "A fresh argument must have zero values");
+      Assert (Aclida.CLI.Arguments.Default_Count (Arg) = 0, "A fresh argument must have no default");
+      Assert
+        (Is_Empty (Aclida.CLI.Arguments.Get_Default_Value_As_String (Arg)),
+         "A fresh argument's default string must be empty");
+      Assert
+        (Length (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all)) > 0,
+         "The allowed-values description must be non-empty");
+      declare
+         Completion_Values : constant Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
+           Aclida.CLI.Arguments.Get_Completion_Values (Arg.all);
+      begin
+         Assert
+           (Natural (Aclida.CLI.Arguments.String_Type_Vectors.Length (Completion_Values)) > 0,
+            "The completion values must be non-empty");
+      end;
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Arg)),
+         "Validating an argument with no values must succeed");
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("warning"));
+      Assert (Log_Args.Has_Value (Arg), "A converted argument must report a value");
+      Assert (Aclida.CLI.Arguments.Is_Set (Arg), "A converted argument must be set");
+      Assert (Log_Args.Value_Count (Arg) = 1, "One conversion must store one typed value");
+      Assert (Log_Args.Get_Value (Arg) = Warning, "The stored typed value must be Warning");
+
+      Aclida.CLI.Arguments.Reset (Arg.all);
+      Assert (not Aclida.CLI.Arguments.Is_Set (Arg), "Reset must clear the typed values");
+      Assert (Log_Args.Value_Count (Arg) = 0, "Reset must leave zero values");
+
+      Assert (Aclida.CLI.Arguments.Default_Count (Default) = 1, "The declared default must be counted");
+      Assert
+        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default) = To_String_Type ("info"),
+         "The default string must use the value representation");
+      Assert (Log_Args.Has_Value (Default), "A default-only argument must report a value");
+
+      declare
+         Info : constant Aclida.CLI.Arguments.Type_Info := Aclida.CLI.Arguments.Get_Type_Info (Arg.all);
+      begin
+         Assert
+           (Natural (Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors.Length (Info.Values)) = 5,
+            "Get_Type_Info must list every enumeration literal");
+      end;
+   end Test_Argument_Value_Lifecycle;
+
+   procedure Test_Argument_Invalid_Value_Raises (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.2
+      pragma Unreferenced (T);
+      Arg          : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("level"));
+      Parse_Failed : Boolean := False;
+   begin
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("verbose"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed, "Converting an unknown value must raise Constraint_Error");
+   end Test_Argument_Invalid_Value_Raises;
+
+   procedure Test_Argument_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.7
+      pragma Unreferenced (T);
+      Instance_Only : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Argument (Name => To_String_Type ("instance"));
+      Unvalidated   : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("plain"));
+      Typed         : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("typed"));
+      Result        : Validation_Result;
+   begin
+      --  Instance validator only: the type-validator branch is skipped.
+      Log_Args.Add_Validator (Instance_Only, Reject_Critical'Access);
+      Aclida.CLI.Arguments.Add_Value_From_String (Instance_Only.all, To_String_Type ("info"));
+      Result := Aclida.CLI.Arguments.Validate (Instance_Only);
+      Assert (not Validation_Results.Is_Failure (Result), "Info must pass the instance validator");
+      Aclida.CLI.Arguments.Add_Value_From_String (Instance_Only.all, To_String_Type ("critical"));
+      Result := Aclida.CLI.Arguments.Validate (Instance_Only);
+      Assert (Validation_Results.Is_Failure (Result), "Critical must fail the instance validator");
+
+      --  No validators: the validator loop does not run.
+      Aclida.CLI.Arguments.Add_Value_From_String (Unvalidated.all, To_String_Type ("info"));
+      Result := Aclida.CLI.Arguments.Validate (Unvalidated);
+      Assert (not Validation_Results.Is_Failure (Result), "An argument without validators must pass");
+
+      --  Type validator and instance validator: both paths run.
+      Log_Args.Set_Type_Validator (Typed, Reject_Critical'Access);
+      Log_Args.Add_Validator (Typed, Reject_Critical'Access);
+      Aclida.CLI.Arguments.Add_Value_From_String (Typed.all, To_String_Type ("info"));
+      Result := Aclida.CLI.Arguments.Validate (Typed);
+      Assert (not Validation_Results.Is_Failure (Result), "Info must pass the type and instance validators");
+      Aclida.CLI.Arguments.Add_Value_From_String (Typed.all, To_String_Type ("critical"));
+      Result := Aclida.CLI.Arguments.Validate (Typed);
+      Assert (Validation_Results.Is_Failure (Result), "Critical must fail the type validator");
+   end Test_Argument_Validators;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -503,6 +647,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Log_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Format_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Argument_Test_Case));
       return Result;
    end Suite;
 
