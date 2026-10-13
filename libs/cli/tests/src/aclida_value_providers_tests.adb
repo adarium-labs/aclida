@@ -728,7 +728,7 @@ package body Aclida_Value_Providers_Tests is
    --  the argument sensitive.  A generic line names the argument and the
    --  provider source note is kept.
    procedure Test_Provider_Sensitive_Conversion_Masked (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.14
+      --@covers none: llr_20_shell.14 stays review-verified (A80 extension + full-surface tests pending)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
@@ -761,7 +761,7 @@ package body Aclida_Value_Providers_Tests is
    --  argument, never the validator's text nor the raw value, without the
    --  application declaring the argument sensitive.
    procedure Test_Provider_Sensitive_Validator_Masked (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.14
+      --@covers none: llr_20_shell.14 stays review-verified (A80 extension + full-surface tests pending)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
@@ -780,12 +780,56 @@ package body Aclida_Value_Providers_Tests is
             "a sensitive provider value rejected by a validator must be a usage error");
          Assert
            (not Contains (Run.Stderr, "port 12345 is not allowed"), "the validator text must not leak: " & Run.Stderr);
+         Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
          Assert
            (Contains (Run.Stderr, "value of --port rejected by validation"),
             "the A48 generic rejection must name the argument: " & Run.Stderr);
          Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag must mark the argument sensitive");
       end;
    end Test_Provider_Sensitive_Validator_Masked;
+
+   --  llr_20_shell.14 / P1: provider sensitivity is RUN-SCOPED.  The first Run
+   --  binds a provider-marked sensitive value and masks it; a second Run on the
+   --  SAME root receives a non-sensitive CLI value and must show it, i.e.
+   --  Reset_Run_State dropped the run-scoped provider flag and the declared
+   --  sensitivity was never overwritten.
+   procedure Test_Provider_Sensitivity_Is_Run_Scoped (T : in out Value_Providers_Test) is
+      --@covers none: run-scoped sensitivity is review-verified in llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+
+      --  Run 1: the provider supplies the sensitive value; the validator
+      --  rejects it and the framework masks both the value and the text.
+      declare
+         First : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert (First.Code = Root.Exit_Usage_Error, "run 1: the provider-sensitive value is a usage error");
+         Assert
+           (not Contains (First.Stderr, "12345"), "run 1: the provider-sensitive value is masked: " & First.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "run 1: the provider flag marks the argument sensitive for the run");
+      end;
+
+      --  Run 2: a CLI value bypasses the provider; without a sensitive value
+      --  the argument is not sensitive and the ordinary rejection is shown.
+      declare
+         Second : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--port 12345");
+      begin
+         Assert (Second.Code = Root.Exit_Usage_Error, "run 2: the CLI value is rejected by the same validator");
+         Assert (not Args.Is_Sensitive (Opt), "run 2: provider sensitivity must not outlive its Run");
+         Assert
+           (Contains (Second.Stderr, "port 12345 is not allowed"),
+            "run 2: a non-sensitive CLI value is shown (normal behaviour): " & Second.Stderr);
+      end;
+   end Test_Provider_Sensitivity_Is_Run_Scoped;
 
    ---------------------------------------------------------------------------
    --  Declared delimiters on provider elements (FUNC-SHELL-003-F amended,
@@ -1006,6 +1050,8 @@ package body Aclida_Value_Providers_Tests is
         (Caller.Create ("Test_Provider_Sensitive_Conversion_Masked", Test_Provider_Sensitive_Conversion_Masked'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Sensitive_Validator_Masked", Test_Provider_Sensitive_Validator_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitivity_Is_Run_Scoped", Test_Provider_Sensitivity_Is_Run_Scoped'Access));
 
       --  Declared delimiters on provider elements (FUNC-SHELL-003-F, ADR-0031)
       S.Add_Test

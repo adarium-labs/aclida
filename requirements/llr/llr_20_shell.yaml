@@ -371,7 +371,9 @@ description:
       the framework, not the provider.
     parent_req:
       - hlr_7_cli_shell.1
-    verification: test
+    verification:
+      - method: review
+        justification: "PARTIAL-TEST-GAP: aclida_value_providers_tests exercises the Found-value conversion and validator diagnostics, but the help/log surfaces and the sensitive Failed-payload clause remain review-only pending the A80 Lookup_Result extension (PROV-SENS-report.md, Follow-up (review) §P0)"
     implemented_by:
       - Aclida.CLI.Value_Providers
       - Aclida.CLI.Commands.Root_Command
@@ -380,7 +382,7 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
-      decision: "A79 (human, 2026-10-12): provider-reported sensitivity is honoured (W4-RE1 finding); the test-gap note is closed by the provider-sensitive masking tests"
+      decision: "A79/A80 (human, 2026-10-12): provider-reported sensitivity is honoured (W4-RE1 finding); A80 extends Lookup_Result with Failed sensitivity (interface checkpoint pending); llr_20_shell.14 stays review-verified until the full-surface tests land"
 
   15:
     text: |-

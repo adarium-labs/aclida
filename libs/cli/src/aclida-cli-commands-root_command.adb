@@ -4868,7 +4868,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Source_Note  : Translated_Text;
       Env_Var      : String_Type;
       Stamp_Always : Boolean;
-      Sensitive    : Boolean := False;
       Diags        : in out Diag.Diagnostic_List)
    is
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
@@ -4878,16 +4877,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Total      : Natural := 0;
       Failed     : Boolean := False;
    begin
-      --  A provider-reported sensitive value marks the target argument
-      --  sensitive for the rest of the run, exactly as an application-side
-      --  Sensitive declaration or a sensitive environment binding does
-      --  (llr_20_shell.14).  Every masking path keys off this flag, so a
-      --  provider-marked secret is redacted in diagnostics and help without
-      --  the application having to declare the argument sensitive itself.
-      if Sensitive and then not Args.Is_Sensitive (Entity) then
-         Args.Set_Sensitive (Entity.all, True);
-      end if;
-
       for Element of Elements loop
          declare
             Fields : constant Args.String_Type_Vectors.Vector := Args.Split_Option_Value (Entity, Element);
@@ -4999,6 +4988,15 @@ package body Aclida.CLI.Commands.Root_Command is
                         Result : constant VP.Lookup_Result := Handle.Ptr.all.Lookup (Long_Name, Path);
                      begin
                         if VP.Is_Found (Result) then
+                           --  A provider-reported sensitive value marks the
+                           --  target argument run-sensitive (llr_20_shell.14).
+                           --  The effective flag is declared OR run-provider;
+                           --  Reset_Run_State drops the run half so a later Run
+                           --  without a sensitive value is not over-masked.
+                           if VP.Is_Sensitive (Result) and then not Args.Is_Sensitive (Entity) then
+                              Root_Cmd.Provider_Sensitive (J) := True;
+                              Args.Set_Sensitive (Entity.all, True);
+                           end if;
                            declare
                               Vals          : constant VP.Value_Vector := VP.Values (Result);
                               --  The source of these values, for the
@@ -5030,7 +5028,6 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Provider_Note,
                                  Env_Var      => Empty_String,
                                  Stamp_Always => True,
-                                 Sensitive    => VP.Is_Sensitive (Result),
                                  Diags        => Diags);
                            end;
                            --  The validation-failure source note must name this
@@ -5259,6 +5256,14 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
          Clear (Root_Cmd.Custom_Args.Args (I).Arg);
+         --  Provider sensitivity is run-scoped, not part of the argument's
+         --  declaration: drop it so the next Run starts from the declared flag
+         --  alone (llr_20_shell.14).  An application-declared sensitive
+         --  argument is never entered here and is left untouched.
+         if Root_Cmd.Provider_Sensitive (I) then
+            Args.Set_Sensitive (Root_Cmd.Custom_Args.Args (I).Arg.all, False);
+            Root_Cmd.Provider_Sensitive (I) := False;
+         end if;
       end loop;
       for I in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
          Clear (Get_Env_Entity (Root_Cmd, I));

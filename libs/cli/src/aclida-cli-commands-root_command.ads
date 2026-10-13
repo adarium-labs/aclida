@@ -2098,6 +2098,11 @@ private
 
    type Custom_Arg_Array is array (Positive range <>) of Custom_Arg_Entry;
 
+   --  Run-scoped provider sensitivity, indexed like Custom_Args.Args (1-based).
+   --  True when THIS run marked the argument sensitive from a provider's Found
+   --  result (llr_20_shell.14).  @relation(FUNC-SHELL-003-E)
+   type Provider_Sensitive_Array is array (1 .. Max_Custom_Args) of Boolean;
+
    type Custom_Args_Record is record
       Args  : Custom_Arg_Array (1 .. Max_Custom_Args);
       Count : Natural := 0;
@@ -2224,6 +2229,14 @@ private
 
       --  Custom flags and options
       Custom_Args : Custom_Args_Record;
+
+      --  Run-scoped provider sensitivity, parallel to Custom_Args.Args (1-based).
+      --  True when THIS run marked the argument sensitive from a provider's
+      --  Found result (llr_20_shell.14): the effective sensitivity during a run
+      --  is the declared flag OR this run-scoped half.  Reset_Run_State clears
+      --  it so a later Run on the same root is not over-masked; an argument the
+      --  application declared sensitive is never entered here.
+      Provider_Sensitive : Provider_Sensitive_Array := [others => False];
 
       --  Standalone environment variable entities (declaration order preserved)
       --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
