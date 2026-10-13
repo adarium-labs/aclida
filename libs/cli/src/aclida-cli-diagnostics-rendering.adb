@@ -13,6 +13,7 @@
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Defaults;
 with Aclida.Style;
+with Umwi;
 
 package body Aclida.CLI.Diagnostics.Rendering is
 
@@ -116,24 +117,45 @@ package body Aclida.CLI.Diagnostics.Rendering is
    function Quote_Token (Token : String_Type) return String_Type
    is (From_Wide_Wide_String (Quote_WW (To_Wide_Wide_String (Token))));
 
+   --  A89: terminal display width, via umwi (the project's Unicode width
+   --  facility, also used by Aclida.Style / Aclida.Reflow).  A zero-width
+   --  character (combining mark) advances no column; a wide character
+   --  (CJK, emoji) advances two.
+   function Char_Cell_Width (C : WWC) return Natural is
+      Counts : constant Umwi.Counts := Umwi.Count (WWS'([1 => C]), Umwi.Default);
+   begin
+      return Counts.Width;
+   end Char_Cell_Width;
+
+   function Cell_Width (T : WWS) return Natural is
+      Result : Natural := 0;
+   begin
+      for C of T loop
+         Result := Result + Char_Cell_Width (C);
+      end loop;
+      return Result;
+   end Cell_Width;
+
    --  Columns (1-based, relative to the token start) of the raw characters
    --  First .. Last of T in its quoted form.
-   procedure Char_Columns (T : WWS; First, Last : Positive; C1, C2 : out Positive) is
-      Quoted : constant Boolean := Needs_Quotes (T);
-      Col    : Positive := (if Quoted then 2 else 1);
+   procedure Char_Columns (T : WWS; First, Last : Positive; C1, C2 : out Positive; Quoted : Boolean) is
+      Col : Positive := (if Quoted then 2 else 1);
    begin
       C1 := Col;
       C2 := Col;
       for K in T'Range loop
          declare
             Rank  : constant Positive := K - T'First + 1;
-            Width : constant Positive := (if Quoted then Image_Length (T (K)) else 1);
+            Width : constant Natural :=
+              (if Quoted and then (T (K) = ''' or else Is_Control (T (K)))
+               then Natural (Image_Length (T (K)))
+               else Char_Cell_Width (T (K)));
          begin
             if Rank = First then
                C1 := Col;
             end if;
             if Rank = Last then
-               C2 := Col + Width - 1;
+               C2 := Col + Natural'Max (1, Width) - 1;
             end if;
             Col := Col + Width;
          end;
@@ -167,55 +189,64 @@ package body Aclida.CLI.Diagnostics.Rendering is
    --  dropped tokens replaced by one ELLIPSIS item.  Starts receives the
    --  column of every kept token (0 for a dropped one).
    function Build_Line (Q : ST_Array; Keep : Bool_Array; Starts : out Col_Array) return WWS is
-      Col        : Positive := 1;
+      DCol       : Positive := 1;
+      Points     : Natural := 0;
       First_Item : Boolean := True;
       In_Gap     : Boolean := False;
    begin
       Starts := [others => 0];
+      --  Pass 1: display-column start of every kept token, plus the
+      --  code-point length of the line (A89: columns use terminal width).
       for I in Q'Range loop
          if Keep (I) then
             if not First_Item then
-               Col := Col + 1;
+               DCol := DCol + 1;
+               Points := Points + 1;
             end if;
-            Starts (I) := Col;
-            Col := Col + WW_Length (Q (I));
+            Starts (I) := DCol;
+            DCol := DCol + Cell_Width (To_Wide_Wide_String (Q (I)));
+            Points := Points + WW_Length (Q (I));
             First_Item := False;
             In_Gap := False;
          elsif not In_Gap then
             if not First_Item then
-               Col := Col + 1;
+               DCol := DCol + 1;
+               Points := Points + 1;
             end if;
-            Col := Col + 1;
+            DCol := DCol + 1;
+            Points := Points + 1;
             First_Item := False;
             In_Gap := True;
          end if;
       end loop;
 
       declare
-         Line : WWS (1 .. Col - 1) := [others => ' '];
+         Line       : WWS (1 .. Points) := [others => ' '];
+         PCol       : Positive := 1;
+         First_Item : Boolean := True;
+         In_Gap     : Boolean := False;
       begin
-         Col := 1;
-         First_Item := True;
-         In_Gap := False;
+         --  Pass 2: the code-point line; the terminal advances by display
+         --  width, which the marker rows take from Starts above.
          for I in Q'Range loop
             if Keep (I) then
                declare
                   Text : constant WWS := To_Wide_Wide_String (Q (I));
                begin
                   if not First_Item then
-                     Col := Col + 1;
+                     PCol := PCol + 1;
                   end if;
-                  Line (Col .. Col + Text'Length - 1) := Text;
-                  Col := Col + Text'Length;
+                  Line (PCol .. PCol + Text'Length - 1) := Text;
+                  PCol := PCol + Text'Length;
                   First_Item := False;
                   In_Gap := False;
                end;
             elsif not In_Gap then
                if not First_Item then
-                  Col := Col + 1;
+                  PCol := PCol + 1;
                end if;
-               Line (Col) := ELLIPSIS;
-               Col := Col + 1;
+               Line (PCol) := ELLIPSIS;
+               PCol := PCol + 1;
                First_Item := False;
                In_Gap := True;
             end if;
@@ -234,7 +265,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
    end Place;
 
    function Needed_Width (Line : WWS; Spans : Placed_Array) return Natural is
-      Result : Natural := Line'Length;
+      Result : Natural := Cell_Width (Line);
    begin
       for S of Spans loop
          Result := Natural'Max (Result, S.C2);
@@ -580,8 +611,17 @@ package body Aclida.CLI.Diagnostics.Rendering is
       Spans : Placed_Array (1 .. Span_Count (D));
    begin
       for I in Q'Range loop
-         Raw (I) := Args.Element (I + 1);
-         Q (I) := Quote_Token (Raw (I));
+         if Is_Redacted (D, I) then
+            --  A86/llr_15_diagnostics.14: an effectively sensitive value
+            --  token is shown as a fixed marker.  The geometry below reads
+            --  Raw, so span carets and underlines stay aligned with the
+            --  redacted excerpt.
+            Raw (I) := To_String_Type (Redacted_Marker);
+            Q (I) := To_String_Type (Redacted_Marker);
+         else
+            Raw (I) := Args.Element (I + 1);
+            Q (I) := Quote_Token (Raw (I));
+         end if;
       end loop;
 
       --  Geometry of every span, relative to its token
@@ -607,7 +647,10 @@ package body Aclida.CLI.Diagnostics.Rendering is
                   L      : constant Positive := Natural'Max (F, Natural'Min (Sp.Last, Txt'Length));
                   C1, C2 : Positive;
                begin
-                  Char_Columns (Txt, F, L, C1, C2);
+                  --  A redacted token is shown unquoted, so the geometry must
+                  --  not assume the quoting Needs_Quotes would apply to the raw
+                  --  text (A86).
+                  Char_Columns (Txt, F, L, C1, C2, Quoted => Needs_Quotes (Txt) and then not Is_Redacted (D, T));
                   Spans (K).R1 := C1 - 1;
                   Spans (K).R2 := C2 - 1;
                end;
@@ -674,15 +717,20 @@ package body Aclida.CLI.Diagnostics.Rendering is
          end;
 
          --  Stage 2: a window of the full line centred on the primary span.
+         --  A89/A91: window in DISPLAY columns over a code-point prefix map,
+         --  so a wide or zero-width character can never push an index out of
+         --  range and combining input cannot raise.
          declare
-            Total  : constant Positive := Needed_Width (Line_0, Spans);
-            Full   : WWS (1 .. Total) := [others => ' '];
-            Prim   : Positive := Spans'First;
-            Center : Positive;
-            Start  : Positive;
-            Stop   : Positive;
+            Total      : constant Natural := Needed_Width (Line_0, Spans);
+            Col_Prefix : array (0 .. Line_0'Length) of Natural := [others => 0];
+            Prim       : Positive := Spans'First;
+            Center     : Natural;
+            Start      : Natural;
+            Stop       : Natural;
          begin
-            Full (1 .. Line_0'Length) := Line_0;
+            for K in 1 .. Line_0'Length loop
+               Col_Prefix (K) := Col_Prefix (K - 1) + Char_Cell_Width (Line_0 (K));
+            end loop;
             for K in Spans'Range loop
                if Spans (K).Kind = Primary then
                   Prim := K;
@@ -692,49 +740,60 @@ package body Aclida.CLI.Diagnostics.Rendering is
             Center := (Spans (Prim).C1 + Spans (Prim).C2) / 2;
             Start := (if Center > Avail / 2 then Center - Avail / 2 else 1);
             Stop := Start + Avail - 1;
-            if Stop > Total then
+            if Total > 0 and then Stop > Total then
                Stop := Total;
                Start := (if Stop > Avail then Stop - Avail + 1 else 1);
             end if;
 
             declare
+               Lo        : Natural := 1;
+               Hi        : Natural := Line_0'Length;
                Cut_Left  : constant Boolean := Start > 1;
-               Cut_Right : constant Boolean := Stop < Line_0'Length;
-               Inner_Lo  : constant Positive := Start + (if Cut_Left then 1 else 0);
-               Inner_Hi  : constant Positive := Stop - (if Cut_Right then 1 else 0);
-               Shown     : WWS := Full (Start .. Stop);
+               Cut_Right : constant Boolean := Total > Stop;
+               Inner_Lo  : constant Natural := Start + (if Cut_Left then 1 else 0);
+               Inner_Hi  : constant Natural := Stop - (if Cut_Right then 1 else 0);
             begin
-               if Cut_Left then
-                  Shown (Shown'First) := ELLIPSIS;
-               end if;
-               if Cut_Right then
-                  Shown (Shown'Last) := ELLIPSIS;
-               end if;
-               for S of Spans loop
-                  if S.C1 >= Inner_Lo and then S.C2 <= Inner_Hi then
-                     S.C1 := S.C1 - Start + 1;
-                     S.C2 := S.C2 - Start + 1;
-                  elsif S.Kind = Primary and then S.C2 >= Inner_Lo and then S.C1 <= Inner_Hi then
-                     S.C1 := Positive'Max (S.C1, Inner_Lo) - Start + 1;
-                     S.C2 := Positive'Min (S.C2, Inner_Hi) - Start + 1;
-                  else
-                     S.Visible := False;
-                     declare
-                        Lbl : constant String_Type :=
-                          (if Length (S.Label.Text) > 0
-                           then S.Label.Text
-                           else Calls.Tr (To_String_Type ("related token"), "label"));
-                     begin
-                        Dropped.Append
-                          (Calls.Tr_Text
-                             (Msgid   => "{0}: {1}",
-                              Ctxt    => "note",
-                              Params  => [1 => Lbl, 2 => Q (S.Token)],
-                              Default => Cat (Lbl, Cat (To_String_Type (": "), Q (S.Token)))));
-                     end;
-                  end if;
+               while Lo <= Line_0'Length and then Col_Prefix (Lo) < Start loop
+                  Lo := Lo + 1;
                end loop;
-               return Rows (Shown, Spans);
+               while Hi >= Lo and then Col_Prefix (Hi) > Stop loop
+                  Hi := Hi - 1;
+               end loop;
+               declare
+                  Shown : WWS := (if Hi >= Lo then Line_0 (Lo .. Hi) else [1 .. 0 => ' ']);
+               begin
+                  if Cut_Left and then Shown'Length > 0 then
+                     Shown (Shown'First) := ELLIPSIS;
+                  end if;
+                  if Cut_Right and then Shown'Length > 0 then
+                     Shown (Shown'Last) := ELLIPSIS;
+                  end if;
+                  for S of Spans loop
+                     if S.C1 >= Inner_Lo and then S.C2 <= Inner_Hi then
+                        S.C1 := S.C1 - Start + 1;
+                        S.C2 := S.C2 - Start + 1;
+                     elsif S.Kind = Primary and then S.C2 >= Inner_Lo and then S.C1 <= Inner_Hi then
+                        S.C1 := Positive'Max (S.C1, Inner_Lo) - Start + 1;
+                        S.C2 := Positive'Min (S.C2, Inner_Hi) - Start + 1;
+                     else
+                        S.Visible := False;
+                        declare
+                           Lbl : constant String_Type :=
+                             (if Length (S.Label.Text) > 0
+                              then S.Label.Text
+                              else Calls.Tr (To_String_Type ("related token"), "label"));
+                        begin
+                           Dropped.Append
+                             (Calls.Tr_Text
+                                (Msgid   => "{0}: {1}",
+                                 Ctxt    => "note",
+                                 Params  => [1 => Lbl, 2 => Q (S.Token)],
+                                 Default => Cat (Lbl, Cat (To_String_Type (": "), Q (S.Token)))));
+                        end;
+                     end if;
+                  end loop;
+                  return Rows (Shown, Spans);
+               end;
             end;
          end;
       end;

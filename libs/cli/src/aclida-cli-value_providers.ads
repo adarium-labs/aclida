@@ -56,7 +56,8 @@
 --      Command_Path key, multi-value results @relation(FUNC-SHELL-003-A)
 --    - FUNC-SHELL-003-C: Configuration_Provider precedence slot @relation(FUNC-SHELL-003-C)
 --    - FUNC-SHELL-003-D: Failed payload aggregated, not raised @relation(FUNC-SHELL-003-D)
---    - FUNC-SHELL-003-E: Sensitive flag on Found results @relation(FUNC-SHELL-003-E)
+--    - FUNC-SHELL-003-E: Sensitive flag on Found values and Failed messages
+--      @relation(FUNC-SHELL-003-E)
 --    - FUNC-SHELL-003-F: Raw String_Type values reuse the coercion pipeline @relation(FUNC-SHELL-003-F)
 --
 --  Architecture:
@@ -209,10 +210,14 @@ is
 
    --  Constructs a Failed result carrying the provider's error.
    --
-   --  @param Error The failure description (an Aclida.Errors.String_Error).
+   --  @param Error     The failure description (an Aclida.Errors.String_Error).
+   --  @param Sensitive True when the failure description embeds or references
+   --                   the raw value and must therefore be redacted from every
+   --                   framework-emitted message, following the same generic
+   --                   rendering as a sensitive Found value (A80).
    --  @return A Lookup_Result with Status => Failed.
-   --  @relation(FUNC-SHELL-003-A) @relation(FUNC-SHELL-003-D)
-   function Make_Failed (Error : Aclida.Errors.String_Error) return Lookup_Result
+   --  @relation(FUNC-SHELL-003-A) @relation(FUNC-SHELL-003-D) @relation(FUNC-SHELL-003-E)
+   function Make_Failed (Error : Aclida.Errors.String_Error; Sensitive : Boolean := False) return Lookup_Result
    with Post => Make_Failed'Result.Status = Failed;
 
    --  Returns the outcome status of the result.
@@ -247,13 +252,13 @@ is
    function Values (Result : Lookup_Result) return Value_Vector
    with Pre => Is_Found (Result);
 
-   --  Returns the Sensitive flag of a Found result.
-   --
-   --  **Preconditions:**
-   --    - Is_Found (Result)
+   --  Returns the Sensitive flag of the result.  Defined for every status: a
+   --  Found result is sensitive when the provider flagged its value(s); a
+   --  Failed result is sensitive when the provider flagged its error message
+   --  (A80); Absent and Skipped are never sensitive.  Callers consult it for
+   --  Found/Failed, where the flag is meaningful.
    --  @relation(FUNC-SHELL-003-E)
-   function Is_Sensitive (Result : Lookup_Result) return Boolean
-   with Pre => Is_Found (Result);
+   function Is_Sensitive (Result : Lookup_Result) return Boolean;
 
    --  Returns the error payload of a Failed result.
    --
@@ -327,10 +332,16 @@ private
    end record;
 
    type Lookup_Result (Status : Lookup_Status) is record
+      --  Sensitivity is attached to the value(s) carried by a Found result and
+      --  to the failure description carried by a Failed result (A80): a
+      --  provider may embed the raw value in its error message, so the
+      --  framework must be able to redact it.  Absent/Skipped are never
+      --  sensitive (always False).
+      Sensitive : Boolean := False;
+
       case Status is
          when Found =>
             Found_Values : Value_Vector;
-            Sensitive    : Boolean := False;
 
          when Failed =>
             Failure : Aclida.Errors.String_Error;

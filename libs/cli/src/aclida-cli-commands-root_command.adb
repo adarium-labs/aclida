@@ -194,12 +194,23 @@ package body Aclida.CLI.Commands.Root_Command is
        then Termicap.Dimensions.DEFAULT_COLUMNS
        else Aclida.Defaults.Resolved_Terminal_Width);
 
+   --  A86/llr_15_diagnostics.14: mark the value tokens of every effectively
+   --  sensitive argument of the current run for redaction in the excerpt.
+   --  The body sits after Run_Locations / Current_Root (declared later).
+   procedure Mark_Redacted_Values (D : in out Diag.Diagnostic);
+
    --  D with the argv and the command path of the current run.
    function Completed (D : Diag.Diagnostic) return Diag.Diagnostic is
       Result : Diag.Diagnostic := D;
    begin
       Diag.Set_Argv (Result, Current_Run.Argv);
       Diag.Set_Command_Path (Result, Current_Run.Path);
+      --  A86/llr_15_diagnostics.14: every diagnostic that renders the argv
+      --  excerpt redacts the value tokens of every effectively sensitive
+      --  argument, whatever span it was built for — a relationship span on
+      --  another argument must not expose a sensitive value elsewhere on the
+      --  command line.
+      Mark_Redacted_Values (Result);
       return Result;
    end Completed;
 
@@ -726,6 +737,17 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
+
+   --  A91: the parse tree of the current run (the parser's own record of
+   --  every classified token), and the argv token that aborted parsing
+   --  (0 = success).  Used to redact sensitive values from any diagnostic,
+   --  pre-bind included.
+   Current_Parse_Tree        : AST.Parse_Tree := AST.Empty_Tree;
+   Current_Parse_Error_Token : Natural := 0;
+   --  A92: the resolved command path (for positional scope) and the number
+   --  of leading positional words that are command words, not scope values.
+   Current_Path_Ids          : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   Current_Command_Words     : Natural := 0;
 
    --  Built-in surface of the running root, read by the built-in handlers
    --  (an empty surface when no root is running).
@@ -3183,30 +3205,31 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if not Args.Is_Argument (Reg_Arg) then
                Add_Lexer_Def (Short_Name, not Args.Is_Flag (Reg_Arg), Depth, Inherited);
-               if Args.Is_Flag (Reg_Arg) then
-                  Par.Option_Vectors.Append
-                    (Parser_Defs,
-                     Par.With_Level (Par.Def_Flag (Short_Name, Long_Name, Empty_String), Depth, Inherited));
-               else
-                  --  Bounded variadic capture: one occurrence takes at most
-                  --  the arity maximum (FUNC-PARSE-024).  Only an option that
-                  --  captures the following words is variadic for the parser
-                  --  (FUNC-PARSE-015 One_Word / Variadic, FUNC-PARSE-029).
-                  Par.Option_Vectors.Append
-                    (Parser_Defs,
-                     Par.With_Level
-                       (Par.Def_Option
-                          (Short_Name,
-                           Long_Name,
-                           True,
-                           Empty_String,
-                           Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
-                           Max_Values     => Option_Max_Values (Reg_Arg),
-                           Optional_Value => Args.Is_Optional_Value (Reg_Arg),
-                           Delimiters     => Args.Get_Delimiters (Reg_Arg)),
-                        Depth,
-                        Inherited));
-               end if;
+               declare
+                  D : Par.Option_Def;
+               begin
+                  if Args.Is_Flag (Reg_Arg) then
+                     D := Par.Def_Flag (Short_Name, Long_Name, Empty_String);
+                  else
+                     --  Bounded variadic capture: one occurrence takes at most
+                     --  the arity maximum (FUNC-PARSE-024).  Only an option that
+                     --  captures the following words is variadic for the parser
+                     --  (FUNC-PARSE-015 One_Word / Variadic, FUNC-PARSE-029).
+                     D :=
+                       Par.Def_Option
+                         (Short_Name,
+                          Long_Name,
+                          True,
+                          Empty_String,
+                          Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
+                          Max_Values     => Option_Max_Values (Reg_Arg),
+                          Optional_Value => Args.Is_Optional_Value (Reg_Arg),
+                          Delimiters     => Args.Get_Delimiters (Reg_Arg));
+                  end if;
+                  --  A91: the declaration index is the redaction identity.
+                  D.Tag := I;
+                  Par.Option_Vectors.Append (Parser_Defs, Par.With_Level (D, Depth, Inherited));
+               end;
             end if;
          end;
       end loop;
@@ -3459,6 +3482,132 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Run_With_Argv.
    Run_Provider_Name : array (1 .. Max_Custom_Args) of String_Type;
 
+   --  A86/A89/A91/A92/llr_15_diagnostics.14: mark every value token of every
+   --  effectively sensitive argument of the current run so the renderer
+   --  redacts it.  The parser records each classified option value's owner in
+   --  the AST (Parsed_Option.Tag); positionals are attributed to the resolved
+   --  command scope after the command words.  A simplified fallback redacts
+   --  every token after a parse abort when any argument is sensitive.
+   procedure Mark_Redacted_Values (D : in out Diag.Diagnostic) is
+      Tree : constant AST.Parse_Tree := Current_Parse_Tree;
+
+      --  True when any argument in the command tree is declared sensitive.
+      function Any_Sensitive_Declared return Boolean is
+      begin
+         for J in 1 .. Current_Root.Custom_Args.Count loop
+            if Args.Is_Sensitive (Current_Root.Custom_Args.Args (J).Arg) then
+               return True;
+            end if;
+         end loop;
+         return False;
+      end Any_Sensitive_Declared;
+
+      --  A92: true when the RESOLVED scope declares a sensitive positional
+      --  (own scope, or an inherited one of an ancestor on the path).
+      function Scope_Declares_Sensitive_Positional return Boolean is
+      begin
+         for J in 1 .. Current_Root.Custom_Args.Count loop
+            declare
+               A : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+            begin
+               if Args.Is_Argument (A) and then Args.Is_Sensitive (A) then
+                  for K in 1 .. Cmd.Path_Length (Current_Path_Ids) loop
+                     if Cmd.Command_Id_Extended (Cmd.Path_Element (Current_Path_Ids, K))
+                       = Current_Root.Custom_Args.Args (J).Command_Id
+                       and then (K = Cmd.Path_Length (Current_Path_Ids) or else Args.Is_Inheritable (A))
+                     then
+                        return True;
+                     end if;
+                  end loop;
+               end if;
+            end;
+         end loop;
+         return False;
+      end Scope_Declares_Sensitive_Positional;
+   begin
+      --  Structural-coverage exemption.  Mark_Redacted_Values is only reached
+      --  from Completed, which runs during Run after Current_Root is assigned,
+      --  so the null guard is defensive and no test can exercise it.
+      pragma
+        Annotate
+          (Xcov,
+           Exempt_On,
+           "Mark_Redacted_Values is only reached from Completed while a root run is "
+             & "active (Current_Root set before any diagnostic is built), so the "
+             & "null guard is defensive");
+      if Current_Root = null then
+         return;
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+
+      --  Post-bind value locations (provider sensitivity included).
+      for J in 1 .. Current_Root.Custom_Args.Count loop
+         declare
+            Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+         begin
+            if Args.Is_Sensitive (Arg) then
+               for Loc of Run_Locations (J) loop
+                  if Loc.Value.Arg > 0 then
+                     Diag.Add_Redacted_Token (D, Loc.Value.Arg);
+                  end if;
+               end loop;
+            end if;
+         end;
+      end loop;
+
+      --  Parser-attributed option values (the single source of truth, pre-bind
+      --  included) and the resolved scope's positionals.
+      if not AST.Is_Empty (Tree.Nodes) then
+         declare
+            Positional_Ordinal : Natural := 0;
+            Scope_Sensitive    : constant Boolean := Scope_Declares_Sensitive_Positional;
+         begin
+            for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
+               declare
+                  Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
+               begin
+                  case Node.Kind is
+                     when AST.Node_Option   =>
+                        if Node.Option_Data.Has_Value
+                          and then Node.Option_Data.Value_Loc.Arg > 0
+                          and then Node.Option_Data.Tag > 0
+                          and then Node.Option_Data.Tag <= Current_Root.Custom_Args.Count
+                          and then Args.Is_Sensitive (Current_Root.Custom_Args.Args (Node.Option_Data.Tag).Arg)
+                        then
+                           Diag.Add_Redacted_Token (D, Node.Option_Data.Value_Loc.Arg);
+                        end if;
+
+                     when AST.Node_Argument =>
+                        if Node.Arg_Data.Loc.Arg > 0 then
+                           Positional_Ordinal := Positional_Ordinal + 1;
+                           --  Command words are not scope positionals.  When the
+                           --  resolved scope declares any sensitive positional,
+                           --  redact every positional of the scope (conservative
+                           --  for optional/variadic shapes).
+                           if Positional_Ordinal > Current_Command_Words and then Scope_Sensitive then
+                              Diag.Add_Redacted_Token (D, Node.Arg_Data.Loc.Arg);
+                           end if;
+                        end if;
+
+                     when others            =>
+                        null;
+                  end case;
+               end;
+            end loop;
+         end;
+      end if;
+
+      --  A92 simplified fallback: once a parse aborts and any argument in the
+      --  command tree is sensitive, redact EVERY token after the abort token.
+      --  No allowlist: a sensitive value spelled like a known option is
+      --  redacted too.  Trade-off: trailing context becomes `***`.
+      if Current_Parse_Error_Token > 0 and then Any_Sensitive_Declared then
+         for T in Current_Parse_Error_Token + 1 .. Natural (Current_Run.Argv.Length) - 1 loop
+            Diag.Add_Redacted_Token (D, T);
+         end loop;
+      end if;
+   end Mark_Redacted_Values;
+
    --  Custom_Args index of Handle, 0 when it is not registered.
    function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
    begin
@@ -3492,6 +3641,26 @@ package body Aclida.CLI.Commands.Root_Command is
          return To_String_Type ("-") & From_Character (Args.Get_Short_Name (Arg));
       end if;
    end Display_Name;
+
+   --  How a sensitive-value diagnostic names where the value came from
+   --  (llr_20_shell.14, A84): the option/argument name for CLI and default
+   --  values, the environment variable for environment values, and the
+   --  provider's display name for configuration-provider values.  A raw value
+   --  is never used.
+   function Sensitive_Source_Label
+     (Arg : Args.Argument_Access; Env_Name : String_Type; Provider_Name : String_Type) return String_Type
+   is
+      use type Aclida.CLI.Value_Source.Value_Source;
+      Source : constant Aclida.CLI.Value_Source.Value_Source := Args.Get_Value_Source (Arg);
+   begin
+      if Source = Aclida.CLI.Value_Source.Environment and then Length (Env_Name) > 0 then
+         return Env_Name;
+      elsif Source = Aclida.CLI.Value_Source.Configuration_Provider and then Length (Provider_Name) > 0 then
+         return Provider_Name;
+      else
+         return Display_Name (Arg);
+      end if;
+   end Sensitive_Source_Label;
 
    --  A note that names where the value of Arg comes from, when it does not
    --  come from the command line (FUNC-DIAG-005).  Env_Name is the variable
@@ -4421,8 +4590,27 @@ package body Aclida.CLI.Commands.Root_Command is
                         begin
                            if not Is_Empty (Rejection) then
                               declare
-                                 D : Diag.Diagnostic := Diag.Error ("invalid-value", Rejection);
+                                 D : Diag.Diagnostic;
                               begin
+                                 if Args.Is_Sensitive (Reg_Arg) then
+                                    --  A84 message masking; A86 redacts the
+                                    --  value token in the snippet, so the span
+                                    --  and suggestion stay.
+                                    D :=
+                                      Diag.Error
+                                        ("invalid-value",
+                                         I18n_Calls.Tr_Text
+                                           (Msgid   => "the value of '{0}' is not valid",
+                                            Ctxt    => "error",
+                                            Params  =>
+                                              [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                            Default =>
+                                              To_String_Type ("the value of ")
+                                              & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                              & To_String_Type (" is not valid")));
+                                 else
+                                    D := Diag.Error ("invalid-value", Rejection);
+                                 end if;
                                  Diag.Add_Span
                                    (D,
                                     Span_Of
@@ -4453,8 +4641,27 @@ package body Aclida.CLI.Commands.Root_Command is
                                     --  (FUNC-DIAG-001); no arity error follows it
                                     --  (KI-023).
                                     declare
-                                       D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                                       D : Diag.Diagnostic;
                                     begin
+                                       --  A84/A86: an effectively sensitive value
+                                       --  keeps the value-free generic here too.
+                                       if Args.Is_Sensitive (Reg_Arg) then
+                                          D :=
+                                            Diag.Error
+                                              ("invalid-value",
+                                               I18n_Calls.Tr_Text
+                                                 (Msgid   => "the value of '{0}' is not valid",
+                                                  Ctxt    => "error",
+                                                  Params  =>
+                                                    [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                                  Default =>
+                                                    To_String_Type ("the value of ")
+                                                    & Quoted
+                                                        (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                                    & To_String_Type (" is not valid")));
+                                       else
+                                          D := Diag.Error ("invalid-value", Message_Of (E));
+                                       end if;
                                        Diag.Add_Span
                                          (D,
                                           Span_Of
@@ -4539,8 +4746,26 @@ package body Aclida.CLI.Commands.Root_Command is
             begin
                if not Is_Empty (Rejection) then
                   declare
-                     D : Diag.Diagnostic := Diag.Error ("invalid-value", Rejection);
+                     D : Diag.Diagnostic;
                   begin
+                     if Args.Is_Sensitive (Reg_Arg) then
+                        --  A84 message masking; the A86 renderer redacts the
+                        --  value token in the snippet, so the spans and the
+                        --  suggestion stay (llr_15_diagnostics.7/.14).
+                        D :=
+                          Diag.Error
+                            ("invalid-value",
+                             I18n_Calls.Tr_Text
+                               (Msgid   => "the value of '{0}' is not valid",
+                                Ctxt    => "error",
+                                Params  => [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                Default =>
+                                  To_String_Type ("the value of ")
+                                  & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                  & To_String_Type (" is not valid")));
+                     else
+                        D := Diag.Error ("invalid-value", Rejection);
+                     end if;
                      Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                      Diag.Add_Span (D, Span_Of (Value_Loc));
                      Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
@@ -4559,8 +4784,25 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  the option word (FUNC-DIAG-001); no arity error follows
                         --  it (KI-023).
                         declare
-                           D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                           D : Diag.Diagnostic;
                         begin
+                           --  A84/A86: an effectively sensitive value keeps the
+                           --  value-free generic here too.
+                           if Args.Is_Sensitive (Reg_Arg) then
+                              D :=
+                                Diag.Error
+                                  ("invalid-value",
+                                   I18n_Calls.Tr_Text
+                                     (Msgid   => "the value of '{0}' is not valid",
+                                      Ctxt    => "error",
+                                      Params  => [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                      Default =>
+                                        To_String_Type ("the value of ")
+                                        & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                        & To_String_Type (" is not valid")));
+                           else
+                              D := Diag.Error ("invalid-value", Message_Of (E));
+                           end if;
                            Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                            Diag.Add_Span (D, Span_Of (Value_Loc));
                            Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
@@ -4973,6 +5215,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Source_Note  : Translated_Text;
       Env_Var      : String_Type;
       Stamp_Always : Boolean;
+      Source_Label : String_Type := Empty_String;
       Diags        : in out Diag.Diagnostic_List)
    is
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
@@ -4997,9 +5240,35 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Length (Env_Var) > 0 then
                         Diag.Append (Diags, Env_Value_Error (Entity, Env_Var, E));
                      else
+                        --  llr_20_shell.14 (A84): an effectively sensitive value
+                        --  must not leak through the coercion error either; emit
+                        --  a generic line naming the source (the provider display
+                        --  name when given) and keep the source note.
+                        --  Non-sensitive provider values keep the rich coercion
+                        --  message verbatim.
                         declare
-                           D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                           D : Diag.Diagnostic;
                         begin
+                           if Args.Is_Sensitive (Entity) then
+                              declare
+                                 Label : constant String_Type :=
+                                   (if Length (Source_Label) > 0 then Source_Label else Display_Name (Entity));
+                              begin
+                                 D :=
+                                   Diag.Error
+                                     ("invalid-value",
+                                      I18n_Calls.Tr_Text
+                                        (Msgid   => "the value of '{0}' is not valid",
+                                         Ctxt    => "error",
+                                         Params  => [1 => Label],
+                                         Default =>
+                                           To_String_Type ("the value of ")
+                                           & Quoted (Label)
+                                           & To_String_Type (" is not valid")));
+                              end;
+                           else
+                              D := Diag.Error ("invalid-value", Message_Of (E));
+                           end if;
                            Diag.Add_Note (D, Source_Note);
                            Diag.Append (Diags, D);
                         end;
@@ -5073,6 +5342,15 @@ package body Aclida.CLI.Commands.Root_Command is
                         Result : constant VP.Lookup_Result := Handle.Ptr.all.Lookup (Long_Name, Path);
                      begin
                         if VP.Is_Found (Result) then
+                           --  A provider-reported sensitive value marks the
+                           --  target argument run-sensitive (llr_20_shell.14).
+                           --  The effective flag is declared OR run-provider;
+                           --  Reset_Run_State drops the run half so a later Run
+                           --  without a sensitive value is not over-masked.
+                           if VP.Is_Sensitive (Result) and then not Args.Is_Sensitive (Entity) then
+                              Root_Cmd.Provider_Sensitive (J) := True;
+                              Args.Set_Sensitive (Entity.all, True);
+                           end if;
                            declare
                               Vals          : constant VP.Value_Vector := VP.Values (Result);
                               --  The source of these values, for the
@@ -5104,6 +5382,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Provider_Note,
                                  Env_Var      => Empty_String,
                                  Stamp_Always => True,
+                                 Source_Label => VP.Name (Handle.Ptr.all),
                                  Diags        => Diags);
                            end;
                            --  The validation-failure source note must name this
@@ -5128,7 +5407,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                         & To_String_Type (" failed for ")
                                         & Quoted (Display_Name (Entity))));
                            begin
-                              Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
+                              --  A80/llr_20_shell.14: a provider whose Failed
+                              --  error message embeds or references the raw
+                              --  value marks the result Sensitive; keep the
+                              --  value-free generic line above and suppress the
+                              --  note that carries the provider's text.  A
+                              --  non-sensitive Failed keeps the note verbatim.
+                              if not VP.Is_Sensitive (Result) then
+                                 Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
+                              end if;
                               Diag.Append (Diags, D);
                            end;
                         else
@@ -5275,10 +5562,26 @@ package body Aclida.CLI.Commands.Root_Command is
                   when E : others =>
                      Failed := True;
                      --  A declared default that does not convert: a
-                     --  developer error, reported with its source.
+                     --  developer error, reported with its source.  A84: a
+                     --  sensitive argument keeps the value-free generic.
                      declare
-                        D : Diag.Diagnostic := Diag.Error ("invalid-default", Message_Of (E));
+                        D : Diag.Diagnostic;
                      begin
+                        if Args.Is_Sensitive (Entity) then
+                           D :=
+                             Diag.Error
+                               ("invalid-default",
+                                I18n_Calls.Tr_Text
+                                  (Msgid   => "the value of '{0}' is not valid",
+                                   Ctxt    => "error",
+                                   Params  => [1 => Display_Name (Entity)],
+                                   Default =>
+                                     To_String_Type ("the value of ")
+                                     & Quoted (Display_Name (Entity))
+                                     & To_String_Type (" is not valid")));
+                        else
+                           D := Diag.Error ("invalid-default", Message_Of (E));
+                        end if;
                         Diag.Add_Note
                           (D,
                            I18n_Calls.Tr_Text
@@ -5332,6 +5635,14 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
          Clear (Root_Cmd.Custom_Args.Args (I).Arg);
+         --  Provider sensitivity is run-scoped, not part of the argument's
+         --  declaration: drop it so the next Run starts from the declared flag
+         --  alone (llr_20_shell.14).  An application-declared sensitive
+         --  argument is never entered here and is left untouched.
+         if Root_Cmd.Provider_Sensitive (I) then
+            Args.Set_Sensitive (Root_Cmd.Custom_Args.Args (I).Arg.all, False);
+            Root_Cmd.Provider_Sensitive (I) := False;
+         end if;
       end loop;
       for I in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
          Clear (Get_Env_Entity (Root_Cmd, I));
@@ -5866,6 +6177,12 @@ package body Aclida.CLI.Commands.Root_Command is
             Levels,
             Classified,
             Shape_Conflict);
+
+         --  A91: the parser's own attribution record for this run.
+         Current_Parse_Tree := Classified.Tree;
+         Current_Parse_Error_Token := (if Par.Is_Error (Classified) then Par.Error_Of (Classified).Loc.Arg else 0);
+         Current_Path_Ids := Classified_Path;
+         Current_Command_Words := Command_Words;
 
          --  The names of the command path, for the diagnostics
          Current_Run.Path.Clear;
@@ -6796,26 +7113,30 @@ package body Aclida.CLI.Commands.Root_Command is
                                        declare
                                           D : Diag.Diagnostic;
                                        begin
-                                          --  A48/llr_17_env.23: a sensitive option
-                                          --  whose value comes from the environment
-                                          --  never publishes the validator's text or
-                                          --  the raw value; the generic rejection
-                                          --  keeps the variable name.
-                                          if Args.Is_Sensitive (Reg_Arg)
-                                            and then Args.Get_Value_Source (Reg_Arg)
-                                                     = Aclida.CLI.Value_Source.Environment
-                                          then
-                                             D :=
-                                               Diag.Error
-                                                 ("invalid-value",
-                                                  I18n_Calls.Tr_Text
-                                                    (Msgid   => "value of {0} rejected by validation",
-                                                     Ctxt    => "error",
-                                                     Params  => [1 => Env_Name],
-                                                     Default =>
-                                                       To_String_Type ("value of ")
-                                                       & Env_Name
-                                                       & To_String_Type (" rejected by validation")));
+                                          --  A48/llr_17_env.23 and llr_20_shell.14 (A84): an
+                                          --  EFFECTIVELY sensitive option (declared or
+                                          --  run-provider) never publishes the validator's
+                                          --  text or the raw value, whatever the source —
+                                          --  CLI, default, environment or provider.  The
+                                          --  generic rejection names the source instead
+                                          --  (option name, variable, provider name).
+                                          if Args.Is_Sensitive (Reg_Arg) then
+                                             declare
+                                                Source_Label : constant String_Type :=
+                                                  Sensitive_Source_Label (Reg_Arg, Env_Name, Run_Provider_Name (J));
+                                             begin
+                                                D :=
+                                                  Diag.Error
+                                                    ("invalid-value",
+                                                     I18n_Calls.Tr_Text
+                                                       (Msgid   => "value of {0} rejected by validation",
+                                                        Ctxt    => "error",
+                                                        Params  => [1 => Source_Label],
+                                                        Default =>
+                                                          To_String_Type ("value of ")
+                                                          & Source_Label
+                                                          & To_String_Type (" rejected by validation")));
+                                             end;
                                           else
                                              D :=
                                                Diag.Error

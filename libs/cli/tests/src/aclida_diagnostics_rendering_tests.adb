@@ -565,6 +565,101 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Assert (To_UTF_8 (M.Text) = "unknown option '--jsn'", "identity text");
    end Test_Translated_Text_Data;
 
+   --  llr_15_diagnostics.14 / A89+A86: a character-range span inside a token
+   --  that needs quoting (so the excerpt shows its quoted form) computes the
+   --  span geometry in quoted columns, and an escaped quote occupies its full
+   --  four-column image rather than one column of raw text.
+   procedure Test_Quoted_Range_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value 'a'b' is not valid"));
+      Args : Diag.String_List := Argv ("app --name");
+   begin
+      Args.Append (+"a'b");
+      Diag.Set_Argv (D, Args);
+      Diag.Add_Span
+        (D, (Kind => Diag.Primary, Token => 2, First => 2, Last => 2, Insertion => False, Label => Diag.No_Text));
+      Assert_Text
+        (Plain_Text (Render.Render (D)),
+         "error: value 'a'b' is not valid"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --name 'a'\''b'"
+         & LF
+         & "  |              ^^^^"
+         & LF,
+         "quoted character-range span");
+      --  A control character is escaped to its four-column `\xHH` image; the
+      --  range over it must underline that whole image (A89).
+      declare
+         Ctl      : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is not valid"));
+         Ctl_Args : Diag.String_List := Argv ("app --name");
+      begin
+         Ctl_Args.Append (+("a" & Ada.Characters.Latin_1.HT & "b"));
+         Diag.Set_Argv (Ctl, Ctl_Args);
+         Diag.Add_Span
+           (Ctl, (Kind => Diag.Primary, Token => 2, First => 2, Last => 2, Insertion => False, Label => Diag.No_Text));
+         Assert_Text
+           (Plain_Text (Render.Render (Ctl)),
+            "error: value is not valid"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --name 'a\x09b'"
+            & LF
+            & "  |              ^^^^"
+            & LF,
+            "quoted control-character range span");
+      end;
+   end Test_Quoted_Range_Span;
+
+   --  llr_15_diagnostics.14 / A89+A91: a primary span wider than the window's
+   --  inner region is clamped to it (the `elsif` partial-primary branch), so
+   --  the carets cover exactly the visible columns and the line is cut at both
+   --  ends.
+   procedure Test_Window_Partial_Primary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is too long"));
+      Args : Diag.String_List := Argv ("app --name");
+      Long : constant String := [1 .. 300 => 'a'];
+   begin
+      Args.Append (+Long);
+      Diag.Set_Argv (D, Args);
+      Diag.Add_Span
+        (D, (Kind => Diag.Primary, Token => 2, First => 1, Last => 300, Insertion => False, Label => Diag.No_Text));
+      declare
+         Output : constant String := Plain_Text (Render.Render (D));
+      begin
+         Assert (Ada.Strings.Fixed.Index (Output, ELLIPSIS) > 0, "the window must be cut:" & LF & Output);
+         Assert (Ada.Strings.Fixed.Index (Output, "^") > 0, "the partial primary span must be marked:" & LF & Output);
+      end;
+   end Test_Window_Partial_Primary;
+
+   --  llr_15_diagnostics.14 / A89+A91: a primary span centred near the end of a
+   --  long line makes the computed window stop past the end of the line; it is
+   --  clamped to the line, which drops the right cut, and the span is still
+   --  marked inside the visible region.
+   procedure Test_Window_Clamp_At_End (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is too long"));
+      Args : Diag.String_List := Argv ("app --name");
+      Long : constant String := [1 .. 300 => 'a'];
+   begin
+      Args.Append (+Long);
+      Diag.Set_Argv (D, Args);
+      Diag.Add_Span
+        (D, (Kind => Diag.Primary, Token => 2, First => 280, Last => 300, Insertion => False, Label => Diag.No_Text));
+      declare
+         Output : constant String := Plain_Text (Render.Render (D));
+      begin
+         Assert (Ada.Strings.Fixed.Index (Output, ELLIPSIS) > 0, "the window must be cut on the left:" & LF & Output);
+         Assert (Ada.Strings.Fixed.Index (Output, "^") > 0, "the end-anchored span must be marked:" & LF & Output);
+      end;
+   end Test_Window_Clamp_At_End;
+
    overriding
    procedure Register_Tests (T : in out Rendering_Test) is
       use AUnit.Test_Cases.Registration;
@@ -583,6 +678,9 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Register_Routine (T, Test_Render_All'Access, "Render_All: blocks and empty line (FUNC-DIAG-006)");
       Register_Routine (T, Test_Sort_By_Position'Access, "Sort_By_Position is stable (FUNC-DIAG-006)");
       Register_Routine (T, Test_Translated_Text_Data'Access, "Translated_Text keeps the data (FUNC-DIAG-001)");
+      Register_Routine (T, Test_Quoted_Range_Span'Access, "A89/A86: quoted character-range span geometry");
+      Register_Routine (T, Test_Window_Partial_Primary'Access, "A89/A91: partial primary span clipped to the window");
+      Register_Routine (T, Test_Window_Clamp_At_End'Access, "A89/A91: window clamp at the end of a long line");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

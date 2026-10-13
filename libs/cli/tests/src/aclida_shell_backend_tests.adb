@@ -640,6 +640,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Selector_Rejects_Unknown_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.46
    procedure Test_Selector_Rejection_Message_Non_Raising (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Selector_Sensitive_Rejection_Masked (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.46
    procedure Test_Selector_Accepts_Registered_Backend (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.47
@@ -705,6 +706,9 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Selector_Accepts_Canonical_And_Alias'Access, "Selector accepts canonical names and aliases (.46)");
       Add (Test_Selector_Rejects_Unknown_At_Parse_Time'Access, "Selector rejects unknown at parse time (.46)");
       Add (Test_Selector_Rejection_Message_Non_Raising'Access, "Selector Rejection_Message is non-raising (.46)");
+      Add
+        (Test_Selector_Sensitive_Rejection_Masked'Access,
+         "Selector Rejection_Message is masked for a sensitive argument");
       Add (Test_Selector_Accepts_Registered_Backend'Access, "Selector accepts a registered backend (.46)");
       Add (Test_IR_AcceptedValues_Default_Golden'Access, "IR acceptedValues default golden (.47)");
       Add (Test_IR_AcceptedValues_Includes_Registered'Access, "IR acceptedValues gains the registered name (.47)");
@@ -1042,6 +1046,32 @@ package body Aclida_Shell_Backend_Tests is
       Args.Add_Value_From_String (Arg.all, +"csh");
       Assert (not Args.Is_Set (Arg), "A rejected value must not be stored");
    end Test_Selector_Rejection_Message_Non_Raising;
+
+   --  Integration sync / A84/A86: a SENSITIVE selector argument going through
+   --  the A68 Rejection_Message path uses the value-free generic, keeps the
+   --  span/suggestion, and redacts the value in the excerpt.
+   procedure Test_Selector_Sensitive_Rejection_Masked (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"app");
+      Arg : constant Args.Argument_Access :=
+        Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+   begin
+      Args.Set_Sensitive (Arg.all, True);
+      Root.Add_Argument (App, Arg);
+      declare
+         Run : constant Captured_Run := Run_Captured (App, "s3cr3t-shell");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "the sensitive selector rejection is a usage error: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t-shell") = 0,
+            "the raw value must not leak via Rejection_Message: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "the value of '<shell>' is not valid") > 0,
+            "the generic masked line names the positional: " & Run.Stderr);
+      end;
+   end Test_Selector_Sensitive_Rejection_Masked;
 
    procedure Test_Selector_Accepts_Registered_Backend (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.46

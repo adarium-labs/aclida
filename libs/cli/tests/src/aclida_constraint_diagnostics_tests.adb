@@ -16,7 +16,12 @@ with AUnit.Test_Cases;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.CLI.Command;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.Terminal;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -30,6 +35,8 @@ with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 package body Aclida_Constraint_Diagnostics_Tests is
 
    package Args renames Aclida.CLI.Arguments;
+   package Cmd renames Aclida.CLI.Command;
+   package Diag renames Aclida.CLI.Diagnostics;
    package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Rel renames Aclida.CLI.Validation.Typed_Relationships;
@@ -123,6 +130,63 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Assert_Text (Run.Stderr, Expected, Label);
       Assert (No_Handler_Ran, Label & ": no handler runs");
    end Assert_Usage_Error;
+
+   ---------------------------------------------------------------------------
+   --  Application-style custom argument types (public polymorphic API)
+   ---------------------------------------------------------------------------
+
+   --  A public Option subtype whose dispatching Rejection_Message rejects one
+   --  value without raising (A68): the parser emits the standard invalid-value
+   --  diagnostic and never calls Add_Value_From_String.
+   type Rejecting_Option is new Args.Option with null record;
+
+   overriding
+   function Rejection_Message (Self : Rejecting_Option; Value : String_Type) return String_Type;
+
+   overriding
+   function Rejection_Message (Self : Rejecting_Option; Value : String_Type) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      if Value = To_String_Type ("bad") then
+         return To_String_Type ("rejected value");
+      end if;
+      return Empty_String;
+   end Rejection_Message;
+
+   --  A public Option subtype with one malformed declared default: the default
+   --  is fed back through Add_Value_From_String, which raises, reaching the
+   --  declared-default conversion handler.
+   type Bad_Default_Option is new Args.Option with null record;
+
+   overriding
+   function Default_Count (Self : access Bad_Default_Option) return Natural;
+
+   overriding
+   function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return String_Type;
+
+   overriding
+   procedure Add_Value_From_String (Self : in out Bad_Default_Option; Value : String_Type);
+
+   overriding
+   function Default_Count (Self : access Bad_Default_Option) return Natural is
+      pragma Unreferenced (Self);
+   begin
+      return 1;
+   end Default_Count;
+
+   overriding
+   function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return String_Type is
+      pragma Unreferenced (Self, Index);
+   begin
+      return To_String_Type ("bad");
+   end Get_Default_Value;
+
+   overriding
+   procedure Add_Value_From_String (Self : in out Bad_Default_Option; Value : String_Type) is
+      pragma Unreferenced (Self, Value);
+   begin
+      raise Constraint_Error with "bad default value";
+   end Add_Value_From_String;
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -757,6 +821,755 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_Kleene_Mixed_And_Blocks;
 
+   --  llr_15_diagnostics.14 / A86: a sensitive CLI value is redacted in the
+   --  command-line excerpt, while every relationship span (both arguments)
+   --  stays.  @relation(FUNC-DIAG-007)
+   procedure Test_Sensitive_Mutual_Exclusion_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+      Yaml  : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Token, Args.To_Argument_Access (Yaml)]));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--token s3cr3t --yaml"),
+         "error: options '--token', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --token *** --yaml"
+         & LF
+         & "  |     -------     ^^^^^^"
+         & LF
+         & "  |     |"
+         & LF
+         & "  |     cannot be used with this"
+         & LF,
+         "--token s3cr3t --yaml");
+   end Test_Sensitive_Mutual_Exclusion_Redacted;
+
+   --  llr_15_diagnostics.14 / A86: a value-condition span on a sensitive
+   --  option — the value token is redacted, the span stays.
+   procedure Test_Sensitive_Value_Condition_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Vip_F : constant Args.Flag_Access := Switch ("vip");
+      Vip   : constant Args.Argument_Access := Args.To_Argument_Access (Vip_F);
+      Age   : constant Args.Argument_Access :=
+        Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Sensitive => True);
+      Cond  : constant Conds.Condition_Interface_Ref :=
+        Conds."and" (Conds.Present (Vip), Age_Rules.Make_Less_Than_Condition (Age, 18));
+   begin
+      Root.Add_Flag (App, Vip_F);
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"VIP members must be adults"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--vip --age 17"),
+         "error: VIP members must be adults"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --vip --age ***"
+         & LF
+         & "  |     ----- ----- ^^^"
+         & LF,
+         "--vip --age 17");
+   end Test_Sensitive_Value_Condition_Redacted;
+
+   --  llr_15_diagnostics.14 / A86: the attached value forms are fully
+   --  redacted too (`--token=value`, `-tvalue`); no raw value survives.
+   procedure Test_Sensitive_Attached_Forms_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+      Yaml  : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Token, Args.To_Argument_Access (Yaml)]));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--token=s3cr3t --yaml"),
+         "error: options '--token', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app *** --yaml"
+         & LF
+         & "  |     --- ^^^^^^"
+         & LF
+         & "  |     |"
+         & LF
+         & "  |     cannot be used with this"
+         & LF,
+         "--token=s3cr3t --yaml");
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "-ts3cr3t --yaml"),
+         "error: options 't' ('--token'), '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app *** --yaml"
+         & LF
+         & "  |      -  ^^^^^^"
+         & LF
+         & "  |      |"
+         & LF
+         & "  |      cannot be used with this"
+         & LF,
+         "-ts3cr3t --yaml");
+   end Test_Sensitive_Attached_Forms_Redacted;
+
+   --  A89 helpers: build a String_Type from UTF-8 bytes portably, and tell
+   --  whether the active backend represents them as real wide characters.
+   function From_Bytes (B : String) return String_Type is
+      R : constant UTF_8_Decode_Result := From_UTF_8 (B);
+   begin
+      return (if Is_Ok (R) then Get_Value (R) else To_String_Type (B));
+   end From_Bytes;
+
+   function Has_Non_Latin1 (S : String_Type) return Boolean is
+   begin
+      for C of To_Wide_Wide_String (S) loop
+         if Wide_Wide_Character'Pos (C) > 255 then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Non_Latin1;
+
+   function CJK_Bytes return String
+   is (Character'Val (16#E6#)
+       & Character'Val (16#97#)
+       & Character'Val (16#A5#)
+       & Character'Val (16#E6#)
+       & Character'Val (16#9C#)
+       & Character'Val (16#AC#));
+
+   function Combining_Bytes return String
+   is (Character'Val (16#65#) & Character'Val (16#CC#) & Character'Val (16#81#));
+
+   function Emoji_Bytes return String
+   is (Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#));
+
+   --  Three-token argv (String_Type tokens, so a UTF-8 value is decoded to
+   --  the backend's real characters rather than mapped byte by byte).
+   function Argv (A, B, C : String_Type) return Integ.Str_Vec.Vector is
+      V : Integ.Str_Vec.Vector := Integ.Str_Vec.Empty_Vector;
+   begin
+      Integ.Str_Vec.Append (V, A);
+      Integ.Str_Vec.Append (V, B);
+      Integ.Str_Vec.Append (V, C);
+      return V;
+   end Argv;
+
+   --  llr_15_diagnostics.14 / A89: a parser diagnostic emitted BEFORE binding
+   --  (Run_Locations still empty) must redact a declared-sensitive value from
+   --  the argv token stream.
+   procedure Test_PreBind_Unknown_Option_After_Sensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+   begin
+      Root.Add_Option (App, Token);
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--token s3cr3t --zzz-not-an-option"),
+         "error: unknown option '--zzz-not-an-option'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --token *** --zzz-not-an-option"
+         & LF
+         & "  |                 ^^^^^^^^^^^^^^^^^^^"
+         & LF,
+         "pre-bind unknown option after a sensitive value");
+   end Test_PreBind_Unknown_Option_After_Sensitive;
+
+   --  llr_15_diagnostics.14 / A89: a second pre-bind path — a missing value
+   --  after a sensitive value.
+   procedure Test_PreBind_Missing_Value_After_Sensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+      Host  : constant Args.Argument_Access := Value_Option ("host");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Option (App, Host);
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--token s3cr3t --host"),
+         "error: option '--host' requires a value"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --token *** --host"
+         & LF
+         & "  |                       ^"
+         & LF
+         & "  = help: write a value after '--host'"
+         & LF,
+         "pre-bind missing value after a sensitive value");
+   end Test_PreBind_Missing_Value_After_Sensitive;
+
+   --  llr_15_diagnostics.14 / A89: a CJK token before a relationship span
+   --  must shift the carets by DISPLAY width (2 per CJK char), not code
+   --  points.  Gated off on backends that do not hold the code points.
+   procedure Test_Wide_CJK_Before_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Name : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"name", Description => +"name");
+      Json : constant Args.Flag_Access := Switch ("json");
+      Yaml : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Argument (App, Name);
+      Root.Add_Flag (App, Json);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint
+        (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json), Args.To_Argument_Access (Yaml)]));
+      if not Has_Non_Latin1 (From_Bytes (CJK_Bytes)) then
+         return;  --  width is not available on this backend
+
+      end if;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, Argv (From_Bytes (CJK_Bytes), +"--json", +"--yaml")),
+         "error: options '--json', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app "
+         & CJK_Bytes
+         & " --json --yaml"
+         & LF
+         & "  |          ------ ^^^^^^"
+         & LF
+         & "  |          |"
+         & LF
+         & "  |          cannot be used with this"
+         & LF,
+         "CJK before a relationship span");
+   end Test_Wide_CJK_Before_Span;
+
+   --  llr_15_diagnostics.14 / A89: a CJK sensitive value is replaced by the
+   --  marker, and no CJK byte survives.
+   procedure Test_Wide_CJK_Sensitive_Value_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+      Yaml  : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Token, Args.To_Argument_Access (Yaml)]));
+      declare
+         Run : constant Integ.Captured_Run :=
+           Integ.Run_Captured (App, Argv (+"--token", From_Bytes (CJK_Bytes), +"--yaml"));
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "CJK sensitive value: usage error");
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, CJK_Bytes) = 0, "the CJK value must not leak: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "--token *** --yaml") > 0, "the marker is shown: " & Run.Stderr);
+      end;
+   end Test_Wide_CJK_Sensitive_Value_Redacted;
+
+   --  llr_15_diagnostics.14 / A89: a combining mark (zero width) before a
+   --  span must not shift the carets.  Gated off on backends without the
+   --  code point.
+   procedure Test_Wide_Combining_Before_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Name : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"name", Description => +"name");
+      Json : constant Args.Flag_Access := Switch ("json");
+      Yaml : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Argument (App, Name);
+      Root.Add_Flag (App, Json);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint
+        (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json), Args.To_Argument_Access (Yaml)]));
+      if not Has_Non_Latin1 (From_Bytes (Combining_Bytes)) then
+         return;
+      end if;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, Argv (From_Bytes (Combining_Bytes), +"--json", +"--yaml")),
+         "error: options '--json', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app "
+         & Combining_Bytes
+         & " --json --yaml"
+         & LF
+         & "  |       ------ ^^^^^^"
+         & LF
+         & "  |       |"
+         & LF
+         & "  |       cannot be used with this"
+         & LF,
+         "combining mark before a relationship span");
+   end Test_Wide_Combining_Before_Span;
+
+   --  llr_15_diagnostics.14 / A91: the parser attributes every captured
+   --  value, so a variadic occurrence's further words are redacted too.
+   procedure Test_A91_Variadic_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name    => +"token",
+           Description  => +"token",
+           Arity_In     => Aclida.CLI.Arity.One_Plus,
+           Sensitive    => True,
+           Delimiters   => ",",
+           Word_Capture => Aclida.CLI.Arity.Variadic);
+   begin
+      Root.Add_Option (App, Token);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--token secret-1 secret-2 --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "variadic: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "secret-1") = 0, "no secret-1: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "secret-2") = 0, "no secret-2: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "--token *** ***") > 0, "both redacted: " & Run.Stderr);
+      end;
+   end Test_A91_Variadic_Redacted;
+
+   --  llr_15_diagnostics.14 / A91: the attached forms are attributed by the
+   --  parser before the abort.
+   procedure Test_A91_Attached_PreBind_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+   begin
+      Root.Add_Option (App, Token);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--token=s3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "attached: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-ts3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "clustered: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+   end Test_A91_Attached_PreBind_Redacted;
+
+   --  llr_15_diagnostics.14 / A91: a declared-sensitive positional slot is
+   --  attributed by the parser, closing the pre-bind positional gap.
+   procedure Test_A91_Positional_PreBind_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Name : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"name", Description => +"name", Sensitive => True);
+   begin
+      Root.Add_Argument (App, Name);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "s3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "positional: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+   end Test_A91_Positional_PreBind_Redacted;
+
+   --  llr_15_diagnostics.14 / A91: conservative fallback — an error before a
+   --  sensitive token the parser never reached still redacts it.
+   procedure Test_A91_Fallback_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+   begin
+      Root.Add_Option (App, Token);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--zzz --token s3cr3t");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "fallback: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "--token") = 0,
+            "A92: the whole post-abort tail is redacted: " & Run.Stderr);
+      end;
+   end Test_A91_Fallback_Redacted;
+
+   --  llr_15_diagnostics.14 / A91: stage-2 clipping in display columns over a
+   --  code-point map must not raise for CJK, emoji or combining input.
+   procedure Test_A91_Stage2_No_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("excerpt", +"long line");
+      Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
+      Buf  : Aclida.Terminal.Terminal_Buffer;
+   begin
+      Diag.String_Lists.Append (Argv, +"app");
+      for K in 1 .. 12 loop
+         Diag.String_Lists.Append (Argv, +"padding");
+      end loop;
+      Diag.String_Lists.Append (Argv, From_Bytes (CJK_Bytes));
+      Diag.String_Lists.Append (Argv, From_Bytes (Emoji_Bytes));
+      for K in 1 .. 20 loop
+         Diag.String_Lists.Append (Argv, From_Bytes (Combining_Bytes));
+      end loop;
+      for K in 1 .. 12 loop
+         Diag.String_Lists.Append (Argv, +"trailing");
+      end loop;
+      Diag.Set_Argv (D, Argv);
+      Diag.Add_Span (D, Diag.Token_Span (5));
+      Buf := Aclida.CLI.Diagnostics.Rendering.Render (D, 24);
+      Assert (Length (Buf.Text) > 0, "the clipped excerpt is non-empty");
+   end Test_A91_Stage2_No_Raise;
+
+   --  llr_15_diagnostics.14 / A92: a clustered short option with a SEPARATE
+   --  value (`-xo s3cr3t`, `-o` sensitive) is attributed by the parser.
+   procedure Test_A92_Clustered_Short_Separate_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      X   : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"x", Short_Name => 'x', Description => +"x");
+      O   : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"o", Short_Name => 'o', Description => +"o", Sensitive => True);
+   begin
+      Root.Add_Flag (App, X);
+      Root.Add_Option (App, O);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-xo s3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "cluster: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+   end Test_A92_Clustered_Short_Separate_Value;
+
+   --  llr_15_diagnostics.14 / A92: a sensitive positional of a SUBCOMMAND,
+   --  with the error raised in that subcommand, is scoped and redacted.
+   procedure Test_A92_Subcommand_Positional_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := New_Plain_App;
+      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy_Id : Cmd.Command_Id;
+      Secret    : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+   begin
+      Root.Add_Subcommand (App, Deploy, Deploy_Id);
+      Root.Add_Argument (App, Deploy_Id, Secret);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "deploy s3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "sub positional: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "deploy") > 0, "the command word is kept: " & Run.Stderr);
+      end;
+   end Test_A92_Subcommand_Positional_Redacted;
+
+   --  llr_15_diagnostics.14 / A92: the same positional shape in a scope with
+   --  NO sensitive arguments renders unchanged.
+   procedure Test_A92_Scopeless_Positional_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := New_Plain_App;
+      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy_Id : Cmd.Command_Id;
+      Secret    : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+      Status    : Cmd.Command := Cmd.Make_Command (+"status", +"Status");
+      Status_Id : Cmd.Command_Id;
+      Name      : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"name", Description => +"name");
+   begin
+      Root.Add_Subcommand (App, Deploy, Deploy_Id);
+      Root.Add_Argument (App, Deploy_Id, Secret);
+      Root.Add_Subcommand (App, Status, Status_Id);
+      Root.Add_Argument (App, Status_Id, Name);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "status alice --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "scopeless: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "alice") > 0,
+            "the non-sensitive positional is unchanged: " & Run.Stderr);
+      end;
+   end Test_A92_Scopeless_Positional_Unchanged;
+
+   --  llr_15_diagnostics.14 / A92: the simplified fallback redacts a
+   --  sensitive value spelled like a known option (`--token --help`).
+   procedure Test_A92_Fallback_Known_Spelling_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Token   : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+      Visible : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"visible", Description => +"visible");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Flag (App, Visible);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--token --visible");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "known-spelling: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "--visible") = 0,
+            "the known-spelling value is redacted: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+   end Test_A92_Fallback_Known_Spelling_Redacted;
+
+   --  Integration sync / A89/A91: force the stage-2 window (far-apart spans,
+   --  narrow width) so Cut_Left/Cut_Right and the dropped-label branch are
+   --  exercised and no raise occurs.
+   procedure Test_Stage2_Window_No_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("excerpt", +"windowed line");
+      Argv : Diag.String_List := Diag.String_Lists.Empty_Vector;
+      Buf  : Aclida.Terminal.Terminal_Buffer;
+   begin
+      Diag.String_Lists.Append (Argv, +"app");
+      for K in 1 .. 40 loop
+         Diag.String_Lists.Append (Argv, +"token");
+      end loop;
+      Diag.Set_Argv (D, Argv);
+      Diag.Add_Span (D, Diag.Token_Span (2, Diag.Primary));
+      Diag.Add_Span (D, Diag.Token_Span (38, Diag.Secondary));
+      Buf := Aclida.CLI.Diagnostics.Rendering.Render (D, 20);
+      Assert (Length (Buf.Text) > 0, "the windowed excerpt is non-empty");
+   end Test_Stage2_Window_No_Raise;
+
+   --  llr_15_diagnostics.14 / A92: the resolved-scope scan walks the command
+   --  path, so a sensitive positional declared on an INHERITED ancestor scope
+   --  is in scope inside a subcommand, and its value token is redacted even
+   --  though the subcommand's own positional is not sensitive.
+   procedure Test_A92_Inherited_Positional_Scopes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := New_Plain_App;
+      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy_Id : Cmd.Command_Id;
+      Secret    : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+      Name      : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"name", Description => +"name");
+   begin
+      Root.Add_Subcommand (App, Deploy, Deploy_Id);
+      Root.Add_Argument (App, Secret);
+      Root.Add_Argument (App, Deploy_Id, Name);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "deploy alice --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "inherited: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "alice") = 0,
+            "an inherited sensitive positional is redacted: " & Run.Stderr);
+      end;
+   end Test_A92_Inherited_Positional_Scopes;
+
+   --  llr_15_diagnostics.14 / A91: the parser attribution is per node, so a
+   --  NON-sensitive option value stays verbatim even when another argument in
+   --  the command tree is sensitive.
+   procedure Test_A91_Non_Sensitive_Option_Value_Shown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+      Name  : constant Args.Argument_Access := Value_Option ("name");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Option (App, Name);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--token s3cr3t --name alice --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "the sensitive value is redacted: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "alice") > 0, "the non-sensitive value is shown: " & Run.Stderr);
+      end;
+   end Test_A91_Non_Sensitive_Option_Value_Shown;
+
+   --  llr_15_diagnostics.14 / A84: a sensitive POSITIONAL whose CLI value
+   --  fails coercion uses the value-free generic; neither the raw value nor
+   --  the rich conversion message is emitted.
+   procedure Test_A84_Sensitive_Positional_Conversion_Masked (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access :=
+        Age_Args.Create_Argument (Name => +"age", Description => +"age", Sensitive => True);
+   begin
+      Root.Add_Argument (App, Age);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "not-a-number") = 0,
+            "the raw positional value must not leak: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "the value of '<age>' is not valid") > 0,
+            "the value-free generic names the positional: " & Run.Stderr);
+      end;
+   end Test_A84_Sensitive_Positional_Conversion_Masked;
+
+   --  llr_15_diagnostics.14 / A84 counterexample: a NON-sensitive positional
+   --  conversion failure keeps the rich conversion message and the raw value;
+   --  masking is sensitivity-driven, not positional-driven.
+   procedure Test_A84_Non_Sensitive_Positional_Conversion_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the non-sensitive positional branch is a regression guard, not a sensitive clause
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Argument (Name => +"age", Description => +"age");
+   begin
+      Root.Add_Argument (App, Age);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "not-a-number") > 0,
+            "a non-sensitive positional value is shown: " & Run.Stderr);
+      end;
+   end Test_A84_Non_Sensitive_Positional_Conversion_Verbatim;
+
+   --  llr_15_diagnostics.14 / A89+A91: a BARE optional-value occurrence
+   --  carries no value token (Parsed_Option.Has_Value = False), so the
+   --  redaction scan must short-circuit before reading a value location: the
+   --  sensitive value of the sibling option is redacted and the bare option
+   --  itself is kept, with no index out of range.
+   procedure Test_A91_Bare_Optional_Value_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Token  : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name => +"token", Description => +"token", Implicit_Value => +"on", Sensitive => True);
+      Secret : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"secret", Description => +"secret", Sensitive => True);
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Option (App, Secret);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--secret s3cr3t --token --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "usage error, got " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: unknown option '--zzz'"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --secret *** --token --zzz"
+            & LF
+            & "  |                          ^^^^^"
+            & LF,
+            "bare optional-value excerpt: the sensitive value is the fixed marker, the bare option is kept,"
+            & " and the caret stays under --zzz");
+      end;
+   end Test_A91_Bare_Optional_Value_Kept;
+
+   --  llr_15_diagnostics.14 / A84: an application-defined Option that overrides
+   --  the public dispatching Rejection_Message reaches the option rejection
+   --  branch.  Non-sensitive keeps the rejection text verbatim; declared
+   --  sensitive masks it with the value-free generic and redacts the value.
+   procedure Test_A84_Custom_Option_Rejection_Masked (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Arg : constant Args.Argument_Access := new Rejecting_Option;
+   begin
+      Args.Set_Name (Arg.all, +"mode");
+      Args.Set_Description (Arg.all, +"mode");
+      Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
+      Root.Add_Option (App, Arg);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode bad");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "non-sensitive: usage error, got " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: rejected value" & LF & "  |" & LF & "  | app --mode bad" & LF & "  |     ------ ^^^" & LF,
+            "non-sensitive rejection excerpt: the raw value stays visible with both spans aligned");
+      end;
+      Args.Set_Sensitive (Arg.all, True);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--mode bad");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "sensitive: usage error, got " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: the value of '--mode' is not valid"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --mode ***"
+            & LF
+            & "  |     ------ ^^^"
+            & LF,
+            "sensitive rejection excerpt: the fixed marker replaces the value and the span geometry is unchanged");
+      end;
+   end Test_A84_Custom_Option_Rejection_Masked;
+
+   --  llr_20_shell.14 / llr_15_diagnostics.5: an application-defined Option
+   --  whose declared default fails conversion reaches the invalid-default
+   --  handler.  The diagnostic is span-less and names the declared default in a
+   --  note; a declared-sensitive argument suppresses the conversion text with
+   --  the value-free generic (llr_20_shell.14).  (The span-less/default-note
+   --  clause llr_15_diagnostics.5 is review-verified and is asserted here as a
+   --  regression guard.)
+   procedure Test_A84_Custom_Invalid_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Arg : constant Args.Argument_Access := new Bad_Default_Option;
+   begin
+      Args.Set_Name (Arg.all, +"mode");
+      Args.Set_Description (Arg.all, +"mode");
+      Args.Set_Arity (Arg.all, Aclida.CLI.Arity.Exactly (1));
+      Root.Add_Option (App, Arg);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "non-sensitive: usage error, got " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: bad default value" & LF & "  = note: the value is the default of '--mode'" & LF,
+            "non-sensitive invalid default: verbatim conversion text, span-less, default-source note");
+      end;
+      Args.Set_Sensitive (Arg.all, True);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "sensitive: usage error, got " & Run.Stderr);
+         Assert_Text
+           (Run.Stderr,
+            "error: the value of '--mode' is not valid" & LF & "  = note: the value is the default of '--mode'" & LF,
+            "sensitive invalid default: value-free generic, span-less, default-source note kept");
+      end;
+   end Test_A84_Custom_Invalid_Default;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -786,6 +1599,53 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Requires_Value_Condition'Access, "Requires under a value condition (DIAG-007)");
       Register_Routine (T, Test_String_Value_Condition'Access, "String condition on a value (DIAG-007)");
       Register_Routine (T, Test_Exactly_One'Access, "Exactly_One: none, one, two (VAL-003)");
+      Register_Routine
+        (T, Test_Sensitive_Mutual_Exclusion_Redacted'Access, "A86: sensitive value redacted in a relationship excerpt");
+      Register_Routine
+        (T, Test_Sensitive_Value_Condition_Redacted'Access, "A86: sensitive value redacted under a value condition");
+      Register_Routine
+        (T, Test_Sensitive_Attached_Forms_Redacted'Access, "A86: attached value forms redacted (--opt=value, -ovalue)");
+      Register_Routine
+        (T,
+         Test_PreBind_Unknown_Option_After_Sensitive'Access,
+         "A89: pre-bind unknown option after a sensitive value is redacted");
+      Register_Routine
+        (T,
+         Test_PreBind_Missing_Value_After_Sensitive'Access,
+         "A89: pre-bind missing value after a sensitive value is redacted");
+      Register_Routine (T, Test_Wide_CJK_Before_Span'Access, "A89: CJK token before a span aligns by display width");
+      Register_Routine (T, Test_Wide_CJK_Sensitive_Value_Redacted'Access, "A89: CJK sensitive value redacted to ***");
+      Register_Routine
+        (T, Test_Wide_Combining_Before_Span'Access, "A89: combining mark before a span does not shift carets");
+      Register_Routine (T, Test_A91_Variadic_Redacted'Access, "A91: variadic values redacted");
+      Register_Routine (T, Test_A91_Attached_PreBind_Redacted'Access, "A91: attached pre-bind values redacted");
+      Register_Routine
+        (T, Test_A91_Positional_PreBind_Redacted'Access, "A91: declared-sensitive positional pre-bind redacted");
+      Register_Routine (T, Test_A91_Fallback_Redacted'Access, "A91: conservative fallback redacts the unparsed tail");
+      Register_Routine (T, Test_A91_Stage2_No_Raise'Access, "A91: stage-2 clipping does not raise");
+      Register_Routine (T, Test_Stage2_Window_No_Raise'Access, "A89/A91: stage-2 window clips without raising");
+      Register_Routine
+        (T, Test_A92_Clustered_Short_Separate_Value'Access, "A92: clustered short separate value redacted");
+      Register_Routine
+        (T, Test_A92_Subcommand_Positional_Redacted'Access, "A92: subcommand sensitive positional redacted");
+      Register_Routine
+        (T, Test_A92_Scopeless_Positional_Unchanged'Access, "A92: scopeless positional renders unchanged");
+      Register_Routine
+        (T, Test_A92_Fallback_Known_Spelling_Redacted'Access, "A92: known-spelling sensitive value redacted");
+      Register_Routine
+        (T, Test_A92_Inherited_Positional_Scopes'Access, "A92: inherited/scoped sensitive positional redaction");
+      Register_Routine
+        (T, Test_A91_Non_Sensitive_Option_Value_Shown'Access, "A91: non-sensitive option value verbatim");
+      Register_Routine
+        (T, Test_A84_Sensitive_Positional_Conversion_Masked'Access, "A84: sensitive positional conversion masked");
+      Register_Routine
+        (T,
+         Test_A84_Non_Sensitive_Positional_Conversion_Verbatim'Access,
+         "A84: non-sensitive positional conversion verbatim");
+      Register_Routine (T, Test_A91_Bare_Optional_Value_Kept'Access, "A91: bare optional-value occurrence kept");
+      Register_Routine
+        (T, Test_A84_Custom_Option_Rejection_Masked'Access, "A84: custom Option Rejection_Message masked");
+      Register_Routine (T, Test_A84_Custom_Invalid_Default'Access, "A84: custom invalid declared default");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

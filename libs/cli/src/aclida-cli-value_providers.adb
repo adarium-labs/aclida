@@ -85,17 +85,20 @@ is
 
    function Make_Absent return Lookup_Result is
    begin
-      return (Status => Absent);
+      --  Absent and Skipped carry no payload and are never sensitive.
+      return (Status => Absent, Sensitive => False);
    end Make_Absent;
 
    function Make_Skipped return Lookup_Result is
    begin
-      return (Status => Skipped);
+      return (Status => Skipped, Sensitive => False);
    end Make_Skipped;
 
-   function Make_Failed (Error : Aclida.Errors.String_Error) return Lookup_Result is
+   function Make_Failed (Error : Aclida.Errors.String_Error; Sensitive : Boolean := False) return Lookup_Result is
    begin
-      return (Status => Failed, Failure => Error);
+      --  A80: a provider whose failure description embeds the raw value marks
+      --  the Failed result sensitive so the framework suppresses its text.
+      return (Status => Failed, Failure => Error, Sensitive => Sensitive);
    end Make_Failed;
 
    ---------------------------------------------------------------------------

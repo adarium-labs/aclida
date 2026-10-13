@@ -58,10 +58,10 @@ existed. All seven are dispositioned below.
 ## Summary
 
 ```
-legacy in scope: 478  1:1 372  split 73  merged 17  disposed 16  lost 0
-statements: 722 (hlr 117, llr 605)
-status: approved=43, draft=4, implemented=675
-status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 123, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
+legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
+statements: 724 (hlr 117, llr 607)
+status: approved=43, draft=4, implemented=677
+status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
 ```
@@ -190,7 +190,7 @@ violations: 0
 | FUNC-DIAG-004 | Draft | Must | 1:1 | `llr_15_diagnostics.4` | implemented |  |
 | FUNC-DIAG-005 | Draft | Must | 1:1 | `llr_15_diagnostics.5` | implemented |  |
 | FUNC-DIAG-006 | Draft | Must | 1:1 | `llr_15_diagnostics.6` | implemented |  |
-| FUNC-DIAG-007 | Draft | Must | 1:1 | `llr_15_diagnostics.7` | implemented |  |
+| FUNC-DIAG-007 | Draft | Must | split | `llr_15_diagnostics.7`, `llr_15_diagnostics.14` | implemented | A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged; A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3); A89 (human, 2026-10-13): pre-bind redaction, display-width aligned carets; A91 (human, 2026-10-13): parser-attributed redaction + conservative fallback; A92 (human, 2026-10-13): whole-tail fallback + scoped positional redaction |
 | FUNC-DIAG-008 | Draft | Must | 1:1 | `llr_15_diagnostics.8` | approved | amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the fixed bounds 3 / 3 become the root's Suggestion_Policy (defaults unchanged); verification promoted to test (the policy tests observe the help lines of the diagnostic). |
 | FUNC-DIAG-009 | Draft | Must | 1:1 | `llr_15_diagnostics.9` | implemented |  |
 | FUNC-DIAG-010 | Draft | Must | 1:1 | `llr_15_diagnostics.10` | implemented |  |
@@ -397,7 +397,7 @@ violations: 0
 | FUNC-SHELL-003-B | Approved | Must | 1:1 | `llr_20_shell.11` | implemented |  |
 | FUNC-SHELL-003-C | Approved | Must | 1:1 | `llr_20_shell.12` | implemented |  |
 | FUNC-SHELL-003-D | Approved | Must | 1:1 | `llr_20_shell.13` | implemented |  |
-| FUNC-SHELL-003-E | Approved | Must | 1:1 | `llr_20_shell.14` | implemented |  |
+| FUNC-SHELL-003-E | Approved | Must | split | `llr_20_shell.14`, `llr_20_shell.50` | implemented | A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.50 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified; A80/A82 (human, 2026-10-12): split from llr_20_shell.14 — help/log masking is review-only; the diagnostic and sensitive Failed-payload clauses stay test-verified in .14 |
 | FUNC-SHELL-003-F | Draft | Must | 1:1 | `llr_20_shell.15` | implemented |  |
 | FUNC-SHELL-011 | Approved | Should | 1:1 | `llr_20_shell.16` | implemented |  |
 | FUNC-SHELL-011-A | Approved | Should | 1:1 | `llr_20_shell.17` | implemented |  |

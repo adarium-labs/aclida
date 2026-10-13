@@ -203,6 +203,8 @@ description:
       priority: must
       status: implemented
       legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
+      decision: "A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged"
+
   8:
     text: |-
       The framework shall express a did-you-mean suggestion as a `help` line of
@@ -363,3 +365,35 @@ description:
       priority: should
       status: implemented
       legacy_parent: [FUNC-PARSE-023]
+
+  14:
+    text: |-
+      When an argument is marked sensitive, the framework shall render any
+      command-line excerpt in a diagnostic with a fixed marker (`***`) in place
+      of every value token of that argument, whether the sensitivity was
+      declared by the application or reported by a value provider, while
+      keeping every span and label the diagnostic requires and aligning the
+      span carets and underlines with the redacted excerpt; a non-sensitive
+      argument renders unchanged.  The parser attributes each option value token
+      to its declared argument as it classifies it, and a parse error keeps
+      those attributions.  A positional value is attributed to the declared
+      positional of the resolved command scope after the command words; when
+      that scope declares any sensitive positional, every positional of the
+      scope is redacted conservatively.  Once a parse aborts, every token after
+      the abort token is redacted whenever any argument in the command tree is
+      declared sensitive (trailing context in such errors becomes `***`).
+    parent_req:
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics
+      - Aclida.CLI.Diagnostics.Rendering
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Parsing.AST
+    meta:
+      legacy: [FUNC-DIAG-007]
+      legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
+      priority: must
+      status: implemented
+      decision: "A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3); A89 (human, 2026-10-13): pre-bind redaction, display-width aligned carets; A91 (human, 2026-10-13): parser-attributed redaction + conservative fallback; A92 (human, 2026-10-13): whole-tail fallback + scoped positional redaction"
