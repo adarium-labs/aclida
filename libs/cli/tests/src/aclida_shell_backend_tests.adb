@@ -15,7 +15,6 @@
 
 with Ada.Containers;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -49,7 +48,6 @@ package body Aclida_Shell_Backend_Tests is
    package Reg_Results renames Registry.Registry_Results;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Shells renames Aclida.CLI.Completion.Shells;
-   package UB renames Ada.Strings.Unbounded;
 
    use type Ada.Containers.Count_Type;
    use type Backend.Nullable_Shell_Backend_Access;
@@ -782,7 +780,7 @@ package body Aclida_Shell_Backend_Tests is
 
       declare
          Listing : constant Captured_Run := Run_Captured (App, "completion");
-         Text    : constant String := UB.To_String (UB.To_Unbounded_String (Listing.Stdout) & Listing.Stderr);
+         Text    : constant String := Listing.Stdout & Listing.Stderr;
       begin
          Assert (Text'Length > 0, "The completion listing must not be empty");
          Assert (Has (Text, "bash"), "The listing must contain the Bash built-in");

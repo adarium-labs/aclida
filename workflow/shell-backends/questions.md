@@ -297,4 +297,25 @@ red, on this line.
 
 ### A
 
-_(pending human decision)_
+**A81 extension (orchestrator ruling):** approved — same class as Q2c/A81, a test-side
+portability fix. `aclida_shell_backend_tests.adb` no longer uses the
+`Ada.Strings.Unbounded` operator: the captured text is built with plain
+`Standard.String` concatenation (`Listing.Stdout & Listing.Stderr`; both parts
+are `String`), and the now-unused `with Ada.Strings.Unbounded;` / `package UB`
+rename were removed. A grep of the whole suite and of the author's lines in
+`aclida_completion_tests.adb` found no other non-portable construct (no
+`Unbounded` operators, no `Character` arithmetic, no `'Image` on wide types).
+
+`libs/cli/tests/scripts/run-all-backends.sh` is green on all five backends,
+with the A39 suite at 31/31 on each:
+
+| backend | result | A39 | total |
+|---|---|---|---|
+| standard | ok | 31/31 | 2194/2194 |
+| wide_string | ok | 31/31 | 2194/2194 |
+| wide_wide_string | ok | 31/31 | 2194/2194 |
+| vss | ok | 31/31 | 2194/2194 |
+| uxstring | ok | 31/31 | 2194/2194 |
+
+All five: 0 failed assertions, 0 unexpected errors. `gmake format &&
+ git diff --exit-code` is clean. No library code changed.
