@@ -1167,3 +1167,9 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   status, Make_Failed (Error; Sensitive), Is_Sensitive without Pre, sensitive Failed suppresses the
   provider-error note — APPROVED; implement + tests, then split llr_20_shell.14 if help/log stay
   review-only. (P1 run-scoped provider sensitivity and P2 fixed in `4879a2a`.)
+- A83 (human, 2026-10-13): PROV-SENS re-review SHIPS with 2 P2 test-strength findings —
+  strengthened (`04d20bc`, mutation-proven; re-review 2 SHIPS).
+- A84 (human): CODE DEFECT P1 (Terra-confirmed) — a declared-sensitive argument with a CLI-sourced
+  value leaks the validator text / raw value (sensitive generic path covers env + provider only,
+  root_command.adb ~6741-6771; violates llr_20_shell.14) — FIX IN PROV-SENS: mask for every source
+  when the argument is effectively sensitive; enumerate every raw-value diagnostic path.
