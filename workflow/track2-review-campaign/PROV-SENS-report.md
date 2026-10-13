@@ -574,3 +574,129 @@ Reverted; no library diff remains.
 The A83 commit and this section are on `track2/prov-sens`; the re-review file
 is committed with them (no Co-Authored-By). No library source changed.
 
+---
+
+# Follow-up (A84)
+
+Re-review `PROV-SENS-rereview2.md` (pi/gpt-5.6-terra) verdict **SHIPS**, one
+out-of-scope P1 code defect **OOS-1**. A84: fix the code defect in this batch;
+library change authorised. Committed `04d20bc` is the re-review target.
+
+## The defect and the fix
+
+A declared-sensitive option whose value came from the **CLI** and was rejected
+by a validator took the non-sensitive branch and printed the validator text
+verbatim, raw value included. The sensitive generic path was guarded by
+`Value_Source = Environment or Configuration_Provider` only.
+
+`libs/cli/src/aclida-cli-commands-root_command.adb`:
+
+- New `Sensitive_Source_Label` names the source for a masked diagnostic: the
+  option/argument name for CLI and default values, the environment variable
+  for environment values, the provider display name for provider values.
+- The validator branch (`~6826`) now masks whenever the argument is
+  **effectively sensitive (declared OR run-provider)**, whatever the source,
+  using the A48 generic `value of {0} rejected by validation`.
+- `Point_At_Argument` (`~3532`) no longer adds a span for a sensitive argument.
+  A span triggers the diagnostic snippet, which echoes the command line and
+  would print the raw value; env/provider values are not on the command line,
+  so their source note still applies.
+- The CLI option and positional conversion paths (`~4399`, `~4503`) emit the
+  value-free generic `the value of '{0}' is not valid`, with no span and no
+  value suggestion, for a sensitive argument.
+- `Bind_Source_Elements` (`~4934`) gained `Source_Label`, so a provider
+  conversion failure names the provider (the option name before); the
+  default-value conversion path (`~5281`) masks a sensitive argument too.
+- The option-arity path (`~6746`) suppresses its span for a sensitive option.
+
+## Diagnostic-path enumeration
+
+| path | echoes a raw value? | A84 handling |
+|------|--------------------|--------------|
+| Validator failure (CLI/env/provider/default) | validator text may embed the value | masked: A48 generic + source label, no span. **Tests.** |
+| Conversion failure — CLI option | rich coercion text + snippet | value-free generic, no span/suggestion. **Test.** |
+| Conversion failure — CLI positional | same | same |
+| Conversion failure — environment | `Env_Value_Error` | already masked for sensitive; unchanged |
+| Conversion failure — provider | `Bind_Source_Elements` | already masked; now names the provider. **Test updated.** |
+| Conversion failure — default | `invalid-default` + `Message_Of` | now masked for sensitive |
+| Arity — option | counts in message, snippet echoes | span suppressed. **Test.** |
+| Arity — positional | counts, snippet echoes | `Point_At_Argument` suppressed |
+| Required option / missing argument | insertion span only, no value | no raw value |
+| Delimiter decoding | emits nothing; a wrong field count reaches arity | no raw value |
+| Allowed-values / built-in constraints | via the validator result | masked by the validator fix |
+| Value suggestions / did-you-mean | rendered candidates are accepted values, never the raw value | skipped for sensitive conversion; no raw value |
+| Unknown option / command / parameter | typed option/command spelling | no argument value |
+| Deprecation warning | option spelling | no argument value |
+| Collected surplus positional warning | spans surplus tokens | unregistered tokens, no sensitivity metadata |
+| Typed relationship / constraint messages | option names | `Point_At_Argument` suppressed for sensitive conditions |
+| Internal error | framework exception | not an argument value |
+
+## Tests (before / after)
+
+New in `aclida_value_providers_tests.adb`:
+
+- `Test_Declared_Sensitive_CLI_Validator_Masked` (`llr_20_shell.14`)
+- `Test_Declared_Sensitive_CLI_Conversion_Masked` (`llr_20_shell.14`)
+- `Test_Declared_Sensitive_CLI_Arity_Masked` (`llr_20_shell.14`)
+- `Test_Non_Sensitive_CLI_Messages_Verbatim` (`--@covers none`: regression guard)
+
+Before the fix (library stashed):
+
+```
+FAIL Test_Declared_Sensitive_CLI_Validator_Masked
+    the raw CLI value must not leak: error: port 12345 is not allowed
+  |
+  | app --port 12345
+  |     ------ ^^^^^
+FAIL Test_Declared_Sensitive_CLI_Conversion_Masked
+    the raw CLI value must not leak: error: value 'not-a-number' is not an integer in the range 0 .. 65535
+  |
+  | app --port not-a-number
+  |     ------ ^^^^^^^^^^^^
+```
+
+After: `error: value of --port rejected by validation` and
+`error: the value of '--port' is not valid`, no raw value, no snippet;
+`Test_Non_Sensitive_CLI_Messages_Verbatim` shows the non-sensitive CLI
+messages stay verbatim (`port 12345 is not allowed`, `is not an integer`).
+CLI suite **2175/2175**.
+
+Three provider tests were updated because the source label is now the provider
+display name (A84 source-appropriate naming): `Test_Provider_Sensitive_Conversion_Masked`
+(`the value of 'stub- 1' is not valid`), `Test_Provider_Sensitive_Validator_Masked`
+and `Test_Provider_Value_Masked_When_Argument_Declared_Sensitive`
+(`value of stub- 1 rejected by validation`).
+
+## Golden changes
+
+**None.** `tools/run_e2e.sh --all-backends` passes 156 ok / 0 fail under both
+`TERM=xterm-256color` and `TERM=dumb` with the existing goldens. No example
+declares a sensitive option and exercises a CLI rejection that would change
+(`env_mapping`'s sensitive `--token` CLI scenario uses a valid value;
+`env_mapping`'s CLI rejection is the non-sensitive `--log-level`;
+`env_vars` rejections are environment-sourced and already masked).
+
+## A84 gate results
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake build` (debug) | exit 0, 0 compiler messages |
+| 2 | `cd libs/cli && alr build --release` | exit 0 (20.2 s) |
+| 3 | `gmake test` | exit 0 — cli **2175**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 unexpected each |
+| 4 | `run-all-backends.sh` (all five) | exit 0 — standard/wide_string/wide_wide_string/vss/uxstring **2175** each |
+| 5 | `tools/run_e2e.sh --all-backends` `TERM=xterm-256color` | exit 0 — **156 ok**, 0 fail |
+| 6 | `tools/run_e2e.sh --all-backends` `TERM=dumb` | exit 0 — **156 ok**, 0 fail |
+| 7 | `gmake format && git diff --exit-code` | exit 0 on the committed tree |
+| 8 | `regen_pot.sh --check --no-build` | exit 0 — up to date; **no new msgid** (existing `the value of '{0}' is not valid` and `value of {0} rejected by validation` reused) |
+| 9 | `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039) — **1305 lines / 1303 errors / 300 unique error-only**, set identical to A82 (no growth) |
+
+`validate-reqs` / `trace-check` are expected to fail `E-DESCKEY` on this
+branch alone (`.39`–`.49` live on the unmerged `track2/shell-backends`); the
+orchestrator validates them after merging A39.
+
+## A84 commit
+
+The library fix, the four new/updated tests plus the three provider-test
+adjustments, the regenerated `.pot`, the re-review file and this section are
+committed together on `track2/prov-sens` (no Co-Authored-By).
+

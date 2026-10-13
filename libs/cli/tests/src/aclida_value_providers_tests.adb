@@ -749,8 +749,8 @@ package body Aclida_Value_Providers_Tests is
          Assert
            (not Contains (Run.Stderr, "s3cr3t-not-a-number"), "the raw sensitive value must not leak: " & Run.Stderr);
          Assert
-           (Contains (Run.Stderr, "the value of '--port' is not valid"),
-            "the generic masked line must name the argument: " & Run.Stderr);
+           (Contains (Run.Stderr, "the value of '" & P_Name & "' is not valid"),
+            "the generic masked line must name the provider: " & Run.Stderr);
          Assert
            (Contains (Run.Stderr, "configuration provider '" & P_Name & "'"),
             "the source note must still name the provider: " & Run.Stderr);
@@ -775,7 +775,8 @@ package body Aclida_Value_Providers_Tests is
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
       begin
          Assert
            (Run.Code = Root.Exit_Usage_Error,
@@ -784,8 +785,8 @@ package body Aclida_Value_Providers_Tests is
            (not Contains (Run.Stderr, "port 12345 is not allowed"), "the validator text must not leak: " & Run.Stderr);
          Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
          Assert
-           (Contains (Run.Stderr, "value of --port rejected by validation"),
-            "the A48 generic rejection must name the argument: " & Run.Stderr);
+           (Contains (Run.Stderr, "value of " & P_Name & " rejected by validation"),
+            "the A48 generic rejection must name the provider: " & Run.Stderr);
          Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag must mark the argument sensitive");
       end;
    end Test_Provider_Sensitive_Validator_Masked;
@@ -1002,17 +1003,129 @@ package body Aclida_Value_Providers_Tests is
       Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
       begin
          Assert
            (not Contains (Run.Stderr, "port 12345 is not allowed"),
             "the validator text must not leak for a declared-sensitive argument: " & Run.Stderr);
          Assert (not Contains (Run.Stderr, "12345"), "the raw value must not leak for a declared-sensitive argument");
          Assert
-           (Contains (Run.Stderr, "value of --port rejected by validation"),
-            "the generic rejection names the argument: " & Run.Stderr);
+           (Contains (Run.Stderr, "value of " & P_Name & " rejected by validation"),
+            "the generic rejection names the provider: " & Run.Stderr);
       end;
    end Test_Provider_Value_Masked_When_Argument_Declared_Sensitive;
+
+   --  llr_20_shell.14 / A84: a declared-Sensitive option whose value comes
+   --  from the CLI and is rejected by a validator must not leak the raw value
+   --  nor the validator's text; the generic A48 rejection names the option and
+   --  no snippet echoes the command line.
+   procedure Test_Declared_Sensitive_CLI_Validator_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--port 12345");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "a declared-sensitive CLI validator failure is a usage error");
+         Assert (not Contains (Run.Stderr, "12345"), "the raw CLI value must not leak: " & Run.Stderr);
+         Assert
+           (not Contains (Run.Stderr, "port 12345 is not allowed"), "the validator text must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "value of --port rejected by validation"),
+            "the generic rejection names the option: " & Run.Stderr);
+      end;
+   end Test_Declared_Sensitive_CLI_Validator_Masked;
+
+   --  llr_20_shell.14 / A84: a declared-Sensitive option whose CLI value fails
+   --  coercion must use the value-free generic; the raw value and the rich
+   --  conversion message are absent.
+   procedure Test_Declared_Sensitive_CLI_Conversion_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+   begin
+      Root.Add_Option (R, Opt);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--port not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "a declared-sensitive CLI conversion failure is a usage error");
+         Assert (not Contains (Run.Stderr, "not-a-number"), "the raw CLI value must not leak: " & Run.Stderr);
+         Assert
+           (not Contains (Run.Stderr, "is not an integer"), "the rich conversion message must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "the value of '--port' is not valid"),
+            "the generic conversion line names the option: " & Run.Stderr);
+      end;
+   end Test_Declared_Sensitive_CLI_Conversion_Masked;
+
+   --  llr_20_shell.14 / A84: a declared-Sensitive option with a wrong value
+   --  count must not echo the raw value through the arity snippet; the arity
+   --  reason names the option only.
+   procedure Test_Declared_Sensitive_CLI_Arity_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option
+          (Long_Name => +"pair", Description => +"A pair", Arity_In => Aclida.CLI.Arity.Exactly (2), Sensitive => True);
+   begin
+      Root.Add_Option (R, Opt);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--pair 12345");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "the sensitive arity failure is a usage error");
+         Assert (not Contains (Run.Stderr, "12345"), "the arity snippet must not echo the value: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "wrong number of values for '--pair'"),
+            "the arity reason names the option: " & Run.Stderr);
+      end;
+   end Test_Declared_Sensitive_CLI_Arity_Masked;
+
+   --  llr_20_shell.14 / A84 counterexample: without the declaration the CLI
+   --  messages stay verbatim — the rich conversion text and the validator
+   --  text are shown, raw value included.  This proves the masking is
+   --  sensitivity-driven, not source-driven.
+   procedure Test_Non_Sensitive_CLI_Messages_Verbatim (T : in out Value_Providers_Test) is
+      --@covers none: the non-sensitive verbatim branch is a regression guard, not a sensitive clause
+      pragma Unreferenced (T);
+      R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Port  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Count : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"count", Description => +"A count");
+   begin
+      Int_Args.Add_Validator (Port, Reject_Port_12345'Access);
+      Root.Add_Option (R, Port);
+      Root.Add_Option (R, Count);
+      declare
+         Validator : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--port 12345");
+      begin
+         Assert (Validator.Code = Root.Exit_Usage_Error, "the non-sensitive validator failure is a usage error");
+         Assert
+           (Contains (Validator.Stderr, "port 12345 is not allowed"),
+            "a non-sensitive CLI validator failure keeps its text: " & Validator.Stderr);
+      end;
+      declare
+         Conversion : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--count not-a-number");
+      begin
+         Assert (Conversion.Code = Root.Exit_Usage_Error, "the non-sensitive conversion failure is a usage error");
+         Assert
+           (Contains (Conversion.Stderr, "is not an integer"),
+            "a non-sensitive CLI conversion failure keeps its text: " & Conversion.Stderr);
+      end;
+   end Test_Non_Sensitive_CLI_Messages_Verbatim;
 
    ---------------------------------------------------------------------------
    --  Declared delimiters on provider elements (FUNC-SHELL-003-F amended,
@@ -1245,6 +1358,16 @@ package body Aclida_Value_Providers_Tests is
         (Caller.Create
            ("Test_Provider_Value_Masked_When_Argument_Declared_Sensitive",
             Test_Provider_Value_Masked_When_Argument_Declared_Sensitive'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Declared_Sensitive_CLI_Validator_Masked", Test_Declared_Sensitive_CLI_Validator_Masked'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Declared_Sensitive_CLI_Conversion_Masked", Test_Declared_Sensitive_CLI_Conversion_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Declared_Sensitive_CLI_Arity_Masked", Test_Declared_Sensitive_CLI_Arity_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Non_Sensitive_CLI_Messages_Verbatim", Test_Non_Sensitive_CLI_Messages_Verbatim'Access));
 
       --  Declared delimiters on provider elements (FUNC-SHELL-003-F, ADR-0031)
       S.Add_Test
