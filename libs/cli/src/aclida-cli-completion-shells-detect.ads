@@ -6,51 +6,55 @@
 -------------------------------------------------------------------------------
 
 --  @summary
---  Environment-based detection of the invoking shell and its version.
+--  Registry-driven detection of the invoking shell and its version.
 --
 --  @description
 --  This package lets the `completion` subcommand emit the right script when
---  the user does not name a shell explicitly.  The per-shell probe facts
---  (version variables, edition markers, weak hints, $SHELL endings) live in
---  the parent shell catalog (Aclida.CLI.Completion.Shells), so registering
---  a new shell requires NO change in this package beyond, optionally, one
---  row in Probe_Priority below.
+--  the user does not name a shell explicitly.  Detection consults the shell
+--  backends registered on the root command: each backend supplies its own
+--  version variables, edition markers, weak hints, $SHELL suffixes and
+--  minimum version, so registering a backend requires no change here
+--  (llr_20_shell.49, ADR-0038).
 --
 --  Detection is split into two layers, mirroring the
 --  Aclida.CLI.Completion.Install design:
 --
---    - Detect_Shell_From_Env: a pure function that takes the relevant
---      environment values as an array of Name/Value bindings (empty value
---      means "unset").  This keeps the detection logic fully unit-testable
---      with injected values and free of process-environment reads.
---    - Detect_Shell: a convenience wrapper that collects every variable
---      named by the shell catalog, reads the live process environment via
---      the anystrings `String_Types.Environment` API (Get_Env / Env_Exists)
---      and delegates to the pure core.  This keeps all environment access
---      on the project-standard String_Type boundary and fully
---      backend-portable.
+--    - Detect_Shell_From_Env: a pure function that takes a registry handle
+--      and the relevant environment values as an array of Name/Value bindings
+--      (empty value means "unset").  This keeps the detection logic fully
+--      unit-testable with injected values and free of process-environment
+--      reads.
+--    - Detect_Shell: a convenience wrapper that collects every variable named
+--      by the registered backends, reads the live process environment via the
+--      anystrings `String_Types.Environment` API (Get_Env / Env_Exists) and
+--      delegates to the pure core.  This keeps all environment access on the
+--      project-standard String_Type boundary and fully backend-portable.
 --
---  Algorithm (first match wins):
+--  Detection order (first match wins): the four built-ins first as
+--  Zsh, Bash, Fish, PowerShell (Probe_Priority), then any additional backend
+--  in registration order.  Algorithm:
 --
---    1. Version variables of Probe_Priority shells, in priority order and
---       per-shell variable order -> the shell, with the variable value as
---       version (gated by Shells.Is_Version_Supported).
---    2. Edition variables of any shell -> the shell with no version info
+--    1. Version variables of the ordered backends, in order and per-backend
+--       variable order -> the backend, with the variable value as version
+--       (gated by the backend's Is_Version_Supported / Minimum_Version).
+--    2. Edition variables of any backend -> the backend with no version info
 --       (e.g. PSEDITION announces PowerShell Core and outranks a stale
 --       inherited $SHELL login-shell value).
 --    3. Basename of $SHELL (case-insensitive, ".exe" stripped) matched
---       against Shells.Shell_Name_Suffixes -> the matching shell; an
+--       against each backend's Shell_Name_Suffixes -> the matching backend; an
 --       unmatched basename yields Unrecognized_Shell.
---    4. Hint variables of any shell -> the shell, no version
---       (e.g. COMSPEC as a Windows PowerShell hint).
+--    4. Hint variables of any backend -> the backend, no version.
 --    otherwise Not_Detected
 --
 --  Requirements Coverage:
 --    - FUNC-SHELL-016: automatic shell detection @relation(FUNC-SHELL-016)
 --    - FUNC-SHELL-001: minimum supported-version gate
 --      @relation(FUNC-SHELL-001)
+--    - FUNC-SHELL-009: registry-driven detection order @relation(FUNC-SHELL-009)
 --
 --  Architecture:
+--    - ADR-0038: Application-Registered Completion Shell Backends behind an
+--      Abstract Interface and a Per-Root Registry
 --    - ADR-0014: Shell Completion Architecture
 --
 --  External Effects: None in the pure core; the Detect_Shell wrapper reads
@@ -58,18 +62,21 @@
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Non-SPARK (string operations / environment reads)
 
-package Aclida.CLI.Completion.Shells.Detect is
+with Aclida.CLI.Completion.Shells.Backend;
+with Aclida.CLI.Completion.Shells.Registry;
+
+package Aclida.CLI.Completion.Shells.Detect
+  with SPARK_Mode => Off
+is
 
    ---------------------------------------------------------------------------
    --  Probe Priority
    ---------------------------------------------------------------------------
 
-   --  Shells probed via their version environment variables, in priority
-   --  order: earlier entries win when several version variables are
-   --  exported at once (nested shells).  Every shell that publishes version
-   --  variables must appear exactly once; shells without version variables
-   --  are harmless placeholders (their Shells.Version_Env_Vars array is
-   --  empty and they are skipped).  @relation(FUNC-SHELL-016)
+   --  The four built-in shells probed via their version environment
+   --  variables, in fixed priority order: earlier entries win when several
+   --  version variables are exported at once (nested shells).  Custom
+   --  backends follow, in registration order.  @relation(FUNC-SHELL-016)
    Probe_Priority : constant Shell_Kind_Array := [Zsh, Bash, Fish, Powershell];
 
    ---------------------------------------------------------------------------
@@ -94,17 +101,21 @@ package Aclida.CLI.Completion.Shells.Detect is
 
    --  Outcome of a shell-detection attempt.  @relation(FUNC-SHELL-016)
    type Detection_Status is
-     (Detected,             --  A supported shell was identified
+     (Detected,             --  A supported backend was identified
       Not_Detected,         --  No usable signal found in the environment
-      Unrecognized_Shell,   --  $SHELL named a shell outside the supported set
-      Unsupported_Version); --  Shell identified but below its minimum version
+      Unrecognized_Shell,   --  $SHELL named a shell outside the registry
+      Unsupported_Version); --  Backend identified but below its minimum version
 
-   --  Full detection outcome: an identification plus, when relevant, the
-   --  detected version string and the offending shell name (set when
-   --  Status is Unrecognized_Shell).  @relation(FUNC-SHELL-016)
+   --  Full detection outcome: the identified backend plus, when relevant, the
+   --  detected version string and the offending shell name (set when Status is
+   --  Unrecognized_Shell).  Backend is null for Not_Detected and
+   --  Unrecognized_Shell; it identifies the backend for Detected and
+   --  Unsupported_Version.  A custom backend has no Shell_Kind, so the
+   --  identification is the non-owning backend handle itself (ADR-0015).
+   --  @relation(FUNC-SHELL-016) @relation(FUNC-SHELL-009)
    type Shell_Detection is record
       Status     : Detection_Status := Not_Detected;
-      Kind       : Shell_Kind := Bash;
+      Backend    : Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access := null;
       Version    : String_Type := Empty_String;
       Shell_Name : String_Type := Empty_String;
    end record;
@@ -113,20 +124,32 @@ package Aclida.CLI.Completion.Shells.Detect is
    --  Detection Core
    ---------------------------------------------------------------------------
 
-   --  Pure detection core over injected environment bindings (empty value
-   --  means "unset"; the first binding of a name wins).  Shell_Var_Name
-   --  selects the login-shell variable consulted for the basename suffix
-   --  matching.  See the package header for the algorithm; a recognized
-   --  shell below its minimum version (Shells.Minimum_Version) yields
-   --  Unsupported_Version, and a $SHELL basename outside the catalog
-   --  suffixes yields Unrecognized_Shell with Shell_Name set to that
-   --  basename.  @relation(FUNC-SHELL-016) @relation(FUNC-SHELL-001)
+   --  Pure detection core over a registry handle and injected environment
+   --  bindings (empty value means "unset"; the first binding of a name wins).
+   --  Shell_Var_Name selects the login-shell variable consulted for the
+   --  basename suffix matching.  See the package header for the algorithm; a
+   --  recognized backend below its minimum version yields Unsupported_Version
+   --  with Backend set, and a $SHELL basename outside the registered suffixes
+   --  yields Unrecognized_Shell with Shell_Name set to that basename.
+   --
+   --  @param Registry       Non-owning handle to the root's backend registry.
+   --  @param Env            Injected environment observations.
+   --  @param Shell_Var_Name The login-shell variable name (default "SHELL").
+   --  @return The detection outcome.
+   --  @relation(FUNC-SHELL-016) @relation(FUNC-SHELL-001) @relation(FUNC-SHELL-009)
    function Detect_Shell_From_Env
-     (Env : Env_Binding_Array; Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection;
+     (Registry       : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access;
+      Env            : Env_Binding_Array;
+      Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection;
 
-   --  Detect the shell of the current process: gather every variable named
-   --  by the shell catalog and read it through String_Types.Environment
-   --  (Get_Env / Env_Exists).  @relation(FUNC-SHELL-016)
-   function Detect_Shell return Shell_Detection;
+   --  Detect the shell of the current process: gather every variable named by
+   --  the registered backends and read it through String_Types.Environment
+   --  (Get_Env / Env_Exists).
+   --
+   --  @param Registry Non-owning handle to the root's backend registry.
+   --  @return The detection outcome.
+   --  @relation(FUNC-SHELL-016) @relation(FUNC-SHELL-009)
+   function Detect_Shell
+     (Registry : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access) return Shell_Detection;
 
 end Aclida.CLI.Completion.Shells.Detect;

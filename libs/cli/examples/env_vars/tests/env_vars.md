@@ -65,6 +65,17 @@ non-empty value is a presence, `0` included.
 - Then I get no error
 - And the output contains `FORCE_COLOR : source=ENVIRONMENT value=TRUE`
 
+## Scenario: a rejected sensitive value is not echoed (FUNC-SHELL-002-G)
+
+API_TOKEN is sensitive and comes from the environment; its custom validator
+rejects a too-short token. The framework names the variable but never the
+value.
+
+- When I run `sh -c "API_TOKEN=abc ./bin/env_vars; echo exit: $?"`
+- Then the output contains `error: value of API_TOKEN rejected by validation`
+- And the output does not contain `abc`
+- And the output contains `exit: 2`
+
 ## Scenario: the sensitive API_TOKEN is redacted
 
 - When I run `env API_TOKEN=s3cret ./bin/env_vars`

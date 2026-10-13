@@ -733,6 +733,32 @@ package Aclida.CLI.Arguments is
    is abstract;
 
    ---------------------------------------------------------------------------
+   --  Value Acceptance (Dispatching)
+   ---------------------------------------------------------------------------
+
+   --  Returns the rejection message for Value when this argument's closed set
+   --  of allowed values does not accept it, or Empty_String when Value is
+   --  acceptable.  The parser consults this dispatching query BEFORE
+   --  Add_Value_From_String, so an argument with a closed value set (for
+   --  example the registry-aware shell selector) rejects a value through the
+   --  standard invalid-value diagnostic WITHOUT raising an exception
+   --  (CONOPS §7.1: no exception as control flow).  The BASE implementation
+   --  accepts every value.
+   --
+   --  Contract: Rejection_Message (Arg, Value) = Empty_String exactly when
+   --  Add_Value_From_String (Arg, Value) accepts Value, so the caller may
+   --  rely on the empty result and call Add_Value_From_String safely.  (A
+   --  `Pre` on the overriding Add_Value_From_String cannot express this: an
+   --  override may not strengthen the inherited precondition.)
+   --
+   --  @param Argument_Instance The argument to query
+   --  @param Value             The candidate value
+   --  @return The invalid-value message, or Empty_String when accepted
+   --  @relation(FUNC-DIAG-008)
+   function Rejection_Message (Argument_Instance : Abstract_Argument; Value : String_Type) return String_Type
+   is (Empty_String);
+
+   ---------------------------------------------------------------------------
    --  Help Generation Primitives (Dispatching)
    ---------------------------------------------------------------------------
 

@@ -232,6 +232,15 @@ Aclida
     ├── Aclida.CLI.Context           # Execution context for handlers
     │   # Parsed arguments, options, flags, metadata
     │
+    ├── Aclida.CLI.Completion        # Shell completion (llr_20_shell); ADR-0014, ADR-0038
+    │   ├── Aclida.CLI.Completion.Shells           # Built-in catalog (Shell_Kind, Kind_*)
+    │   ├── Aclida.CLI.Completion.Shells.Backend   # ADR-0038: abstract Shell_Backend interface
+    │   ├── Aclida.CLI.Completion.Shells.Registry  # ADR-0038: per-root Shell_Backend_Registry + selector
+    │   ├── Aclida.CLI.Completion.Shells.Builtins  # ADR-0038: the four built-in backend instances
+    │   ├── Aclida.CLI.Completion.Shells.Bash_Backend / Zsh_Backend / Fish_Backend / Powershell_Backend
+    │   ├── Aclida.CLI.Completion.Shells.Detect    # Registry-driven shell detection
+    │   └── Aclida.CLI.Completion.Install          # XDG install-path façade over the backends
+    │
     ├── Aclida.CLI.Execution         # Handler dispatch, hooks, middleware
     │   # Command_Handler type, Pre/Post hooks
     │

@@ -38,7 +38,7 @@ with Aclida.CLI.Value_Source;
 with Aclida.Errors;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
-with Aclida.CLI.Completion.Shells.Arguments;
+with Aclida.CLI.Completion.Shells.Builtins;
 with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation.Condition_Interface;
@@ -77,6 +77,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Ada.Containers.Count_Type;
+   use type Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access;
    use type AST.AST_Node_Kind;
    use type Aclida.CLI.Parsing.Parse_Error_Kind;
    use type Aclida.CLI.Help.Section_Kind;
@@ -89,7 +90,10 @@ package body Aclida.CLI.Commands.Root_Command is
    package Env renames Aclida.CLI.Environment;
    package Inst renames Aclida.CLI.Completion.Install;
    package Shell_Detect renames Aclida.CLI.Completion.Shells.Detect;
-   package Shell_Args renames Aclida.CLI.Completion.Shells.Arguments;
+   package Shell_Backend renames Aclida.CLI.Completion.Shells.Backend;
+   package Shell_Registry renames Aclida.CLI.Completion.Shells.Registry;
+   package Shell_Registry_Results renames Shell_Registry.Registry_Results;
+   package Shell_Builtins renames Aclida.CLI.Completion.Shells.Builtins;
    package OS_Args renames String_Types.Command_Line;
    package VP renames Aclida.CLI.Value_Providers;
    package Term renames Aclida.Terminal;
@@ -989,6 +993,18 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Built-in subcommands (help and version) are added at Run() time
       --  to ensure they don't interfere with user's subcommand setup
 
+      --  Pre-register the four built-in shell backends, in the fixed order
+      --  Bash, Zsh, Fish, PowerShell (llr_20_shell.39).  This must happen at
+      --  creation, before any application backend, so the listing and the
+      --  detection order are built-ins first (llr_20_shell.45/.49).
+      declare
+         Ignored : Aclida.CLI.Completion.Shells.Registry.Result_Type;
+      begin
+         for K in Aclida.CLI.Completion.Shells.Shell_Kind loop
+            Shell_Registry.Register (Result.Shell_Backends, Shell_Builtins.Backend (K), Ignored);
+         end loop;
+      end;
+
       return Result;
    end New_Root_Command;
 
@@ -1320,6 +1336,43 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       Value_Provider_Vectors.Append (Root.Value_Providers, (Ptr => Provider));
    end Register_Value_Provider;
+
+   --  Shell backend registration (llr_20_shell.42-.44) @relation(FUNC-SHELL-009)
+   procedure Register_Shell_Backend
+     (Root    : in out Root_Command;
+      Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access;
+      Result  : out Aclida.CLI.Completion.Shells.Registry.Result_Type) is
+   begin
+      --  Registration is application setup time only: the first Run seals
+      --  the registry (llr_20_shell.44), a late call fails without touching
+      --  the registry.
+      if Root.Shell_Backends_Sealed then
+         Result :=
+           Shell_Registry_Results.Failure
+             (Aclida.Errors.Make_Error
+                (To_String_Type ("the shell backend registry is sealed; register before the first Run")));
+         return;
+      end if;
+
+      Shell_Registry.Register (Root.Shell_Backends, Backend, Result);
+   end Register_Shell_Backend;
+
+   function Register_Shell_Backend
+     (Root : Root_Command_Access; Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access)
+      return Aclida.CLI.Completion.Shells.Registry.Result_Type
+   is
+      Result : Aclida.CLI.Completion.Shells.Registry.Result_Type;
+   begin
+      Register_Shell_Backend (Root.all, Backend, Result);
+      return Result;
+   end Register_Shell_Backend;
+
+   function Shell_Backend_Count (Root : Root_Command_Access) return Natural
+   is (Shell_Registry.Length (Root.Shell_Backends));
+
+   function Shell_Backend_At
+     (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access
+   is (Shell_Registry.Element (Root.Shell_Backends, Index));
 
    --  Per-command argument registration @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
    procedure Add_Argument (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) is
@@ -4516,19 +4569,15 @@ package body Aclida.CLI.Commands.Root_Command is
                         Next_Positional_Index := Next_Positional_Index + 1;
                         Run_Locations (J).Append (Arg_Location'(Word => Aclida.CLI.Parsing.No_Loc, Value => Value_Loc));
 
+                        --  A registry-aware selector reports rejection through
+                        --  Rejection_Message instead of raising (A68); the
+                        --  parser emits the standard invalid-value diagnostic
+                        --  and consults Add_Value_From_String only when the
+                        --  query is empty.
+                        declare
+                           Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Positional_Value);
                         begin
-                           Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
-                           --  Gap B: record that this positional was sourced
-                           --  from the command line so the precedence chain
-                           --  (CLI > Environment > Configuration_Provider >
-                           --  Default) can short-circuit later phases.
-                           --  @relation(FUNC-SHELL-002-C)
-                           Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
-                        exception
-                           when E : Constraint_Error =>
-                              --  A conversion error, on the value token
-                              --  (FUNC-DIAG-001); no arity error follows it
-                              --  (KI-023).
+                           if not Is_Empty (Rejection) then
                               declare
                                  D : Diag.Diagnostic;
                               begin
@@ -4549,7 +4598,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                               & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                               & To_String_Type (" is not valid")));
                                  else
-                                    D := Diag.Error ("invalid-value", Message_Of (E));
+                                    D := Diag.Error ("invalid-value", Rejection);
                                  end if;
                                  Diag.Add_Span
                                    (D,
@@ -4566,6 +4615,62 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Diag.Append (Diags, D);
                                  Run_Conversion_Failed (J) := True;
                               end;
+                           else
+                              begin
+                                 Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
+                                 --  Gap B: record that this positional was sourced
+                                 --  from the command line so the precedence chain
+                                 --  (CLI > Environment > Configuration_Provider >
+                                 --  Default) can short-circuit later phases.
+                                 --  @relation(FUNC-SHELL-002-C)
+                                 Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+                              exception
+                                 when E : Constraint_Error =>
+                                    --  A conversion error, on the value token
+                                    --  (FUNC-DIAG-001); no arity error follows it
+                                    --  (KI-023).
+                                    declare
+                                       D : Diag.Diagnostic;
+                                    begin
+                                       --  A84/A86: an effectively sensitive value
+                                       --  keeps the value-free generic here too.
+                                       if Args.Is_Sensitive (Reg_Arg) then
+                                          D :=
+                                            Diag.Error
+                                              ("invalid-value",
+                                               I18n_Calls.Tr_Text
+                                                 (Msgid   => "the value of '{0}' is not valid",
+                                                  Ctxt    => "error",
+                                                  Params  =>
+                                                    [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                                  Default =>
+                                                    To_String_Type ("the value of ")
+                                                    & Quoted
+                                                        (Sensitive_Source_Label
+                                                           (Reg_Arg, Empty_String, Empty_String))
+                                                    & To_String_Type (" is not valid")));
+                                       else
+                                          D := Diag.Error ("invalid-value", Message_Of (E));
+                                       end if;
+                                       Diag.Add_Span
+                                         (D,
+                                          Span_Of
+                                            (Value_Loc,
+                                             Diag.Primary,
+                                             I18n_Calls.Tr_Text
+                                               (Msgid   => "for the argument '{0}'",
+                                                Ctxt    => "label",
+                                                Params  => [1 => Display_Name (Reg_Arg)],
+                                                Default =>
+                                                  To_String_Type ("for the argument ")
+                                                  & Quoted (Display_Name (Reg_Arg)))));
+                                       Add_Value_Suggestion
+                                         (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
+                                       Diag.Append (Diags, D);
+                                       Run_Conversion_Failed (J) := True;
+                                    end;
+                              end;
+                           end if;
                         end;
                      end;
                   end loop;
@@ -4622,16 +4727,14 @@ package body Aclida.CLI.Commands.Root_Command is
                Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
             end if;
             Run_Locations (J).Append (Arg_Location'(Word => Word_Loc, Value => Value_Loc));
+            --  A registry-aware selector reports rejection through
+            --  Rejection_Message instead of raising (A68); the parser emits
+            --  the standard invalid-value diagnostic and consults
+            --  Add_Value_From_String only when the query is empty.
+            declare
+               Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Value);
             begin
-               Args.Add_Value_From_String (Reg_Arg.all, Value);
-               --  Gap B: this option's value came from the command line.
-               --  @relation(FUNC-SHELL-002-C)
-               Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
-            exception
-               when E : Constraint_Error =>
-                  --  A conversion error: primary on the value, secondary on
-                  --  the option word (FUNC-DIAG-001); no arity error follows
-                  --  it (KI-023).
+               if not Is_Empty (Rejection) then
                   declare
                      D : Diag.Diagnostic;
                   begin
@@ -4651,7 +4754,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                   & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                   & To_String_Type (" is not valid")));
                      else
-                        D := Diag.Error ("invalid-value", Message_Of (E));
+                        D := Diag.Error ("invalid-value", Rejection);
                      end if;
                      Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                      Diag.Add_Span (D, Span_Of (Value_Loc));
@@ -4659,6 +4762,45 @@ package body Aclida.CLI.Commands.Root_Command is
                      Diag.Append (Diags, D);
                      Run_Conversion_Failed (J) := True;
                   end;
+               else
+                  begin
+                     Args.Add_Value_From_String (Reg_Arg.all, Value);
+                     --  Gap B: this option's value came from the command line.
+                     --  @relation(FUNC-SHELL-002-C)
+                     Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+                  exception
+                     when E : Constraint_Error =>
+                        --  A conversion error: primary on the value, secondary on
+                        --  the option word (FUNC-DIAG-001); no arity error follows
+                        --  it (KI-023).
+                        declare
+                           D : Diag.Diagnostic;
+                        begin
+                           --  A84/A86: an effectively sensitive value keeps the
+                           --  value-free generic here too.
+                           if Args.Is_Sensitive (Reg_Arg) then
+                              D :=
+                                Diag.Error
+                                  ("invalid-value",
+                                   I18n_Calls.Tr_Text
+                                     (Msgid   => "the value of '{0}' is not valid",
+                                      Ctxt    => "error",
+                                      Params  => [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                      Default =>
+                                        To_String_Type ("the value of ")
+                                        & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                        & To_String_Type (" is not valid")));
+                           else
+                              D := Diag.Error ("invalid-value", Message_Of (E));
+                           end if;
+                           Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
+                           Diag.Add_Span (D, Span_Of (Value_Loc));
+                           Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
+                           Diag.Append (Diags, D);
+                           Run_Conversion_Failed (J) := True;
+                        end;
+                  end;
+               end if;
             end;
             Mirror
               (Args.Get_Short_Name (Reg_Arg),
@@ -5885,6 +6027,11 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       --  Set current root for built-in handlers
       Current_Root := Root_Cmd;
+
+      --  Seal the shell backend registry on entry: registration is
+      --  application setup time only (llr_20_shell.44).  Idempotent across
+      --  repeated Runs of the same root.
+      Root_Cmd.Shell_Backends_Sealed := True;
 
       --  What the diagnostics of this run show (ADR-0030)
       Current_Run.Argv.Clear;
@@ -7552,16 +7699,18 @@ package body Aclida.CLI.Commands.Root_Command is
             To_String_Type ("eval ""$(") & App & To_String_Type (" completion bash)"""));
       end;
 
-      --  FUNC-SHELL-009: the shell selector is a typed enumeration argument
-      --  derived from the shell catalog — invalid shells are rejected by the
-      --  parser with the supported-values listing, the "pwsh" alias parses,
-      --  and --help lists the allowed values with their descriptions.
+      --  FUNC-SHELL-009 / llr_20_shell.46: the shell selector is registry-
+      --  aware, so it accepts the built-ins, their aliases and every
+      --  application-registered backend, and derives the help listing, the
+      --  allowed-values listing and the IR acceptedValues from the registry.
+      --  Invalid shells are rejected by the parser (A68) with the same
+      --  invalid-value diagnostic and did-you-mean as the catalog channel.
       Root.Builtins.Completion_Shell_Arg :=
-        Shell_Args.Shell_Enums.Create_Argument
-          (Name        => To_String_Type ("shell"),
+        Shell_Registry.Create_Selector
+          (Registry    => Root_Command (Root.all).Shell_Backends'Access,
+           Name        => To_String_Type ("shell"),
            Description => To_String_Type ("Shell to generate completions for (auto-detected when omitted)"),
            Arity_In    => Ari.Optional);
-      Shell_Args.Register_Catalog_Aliases (Root.Builtins.Completion_Shell_Arg);
 
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -7651,12 +7800,28 @@ package body Aclida.CLI.Commands.Root_Command is
       --  FUNC-SHELL-016: the shell backend is selected by the single positional
       --  argument; there is no redundant output-format selector.
 
+      --  Registry-derived selector listing for the "cannot find the current
+      --  shell" help (llr_20_shell.45): built-ins first, then registered
+      --  backends, in registration order.  With only the four built-ins it
+      --  is byte-identical to the catalog listing (llr_20_shell.41).
+      function Registered_Shell_Selectors return String_Type is
+         Result : String_Type := Empty_String;
+      begin
+         for I in 1 .. Shell_Registry.Length (Current_Root.Shell_Backends) loop
+            if I > 1 then
+               Result := Result & To_String_Type ("|");
+            end if;
+            Result := Result & Shell_Registry.Element (Current_Root.Shell_Backends, I).Name;
+         end loop;
+         return Result;
+      end Registered_Shell_Selectors;
+
       --  Write the generated script to an install target path (FUNC-SHELL-016):
       --  create the parent directories as needed, write the script bytes, and
       --  report the written location plus any follow-up action.
-      procedure Write_And_Report (Path : String_Type; Shell : Shell_Kind) is
+      procedure Write_And_Report (Path : String_Type; Backend : Shell_Backend.Shell_Backend_Access) is
          use Ada.Directories;
-         Script : constant String := To_UTF_8 (Generate_Script (Shell, App_Name));
+         Script : constant String := To_UTF_8 (Backend.Generate_Script (App_Name));
       begin
          --  Convert to Standard.String for Ada.Directories / Stream_IO.
          declare
@@ -7684,10 +7849,10 @@ package body Aclida.CLI.Commands.Root_Command is
               (To_String_Type ("Installed ")
                & App_Name
                & To_String_Type (" completions for ")
-               & Kind_Name (Shell)
+               & Backend.Name
                & To_String_Type (": ")
                & Path));
-         Term.Emit_Line (Active_Stdout.all, Term.Plain (Inst.Reload_Hint (Shell)));
+         Term.Emit_Line (Active_Stdout.all, Term.Plain (Backend.Reload_Hint));
       end Write_And_Report;
    begin
       if Current_Root = null then
@@ -7725,12 +7890,13 @@ package body Aclida.CLI.Commands.Root_Command is
          --  shell argument — detect the invoking shell from the environment
          --  and emit its script exactly as if the shell had been named.
          declare
-            Detection : constant Shell_Detect.Shell_Detection := Shell_Detect.Detect_Shell;
+            Detection : constant Shell_Detect.Shell_Detection :=
+              Shell_Detect.Detect_Shell (Root_Command (Current_Root.all).Shell_Backends'Access);
          begin
             if Detection.Status = Shell_Detect.Not_Detected then
                declare
                   Form : constant String_Type :=
-                    App_Name & To_String_Type (" completion <") & Supported_Shell_Selectors & To_String_Type (">");
+                    App_Name & To_String_Type (" completion <") & Registered_Shell_Selectors & To_String_Type (">");
                   D    : Diag.Diagnostic :=
                     Diag.Error
                       ("completion-error",
@@ -7782,12 +7948,12 @@ package body Aclida.CLI.Commands.Root_Command is
                        I18n_Calls.Tr_Text
                          (Msgid   => "version {1} of {0} is not supported",
                           Ctxt    => "error",
-                          Params  => [1 => Kind_Name (Detection.Kind), 2 => Detection.Version],
+                          Params  => [1 => Detection.Backend.Name, 2 => Detection.Version],
                           Default =>
                             To_String_Type ("version ")
                             & Detection.Version
                             & To_String_Type (" of ")
-                            & Kind_Name (Detection.Kind)
+                            & Detection.Backend.Name
                             & To_String_Type (" is not supported")));
                begin
                   Diag.Add_Note
@@ -7795,45 +7961,65 @@ package body Aclida.CLI.Commands.Root_Command is
                      I18n_Calls.Tr_Text
                        (Msgid   => "the minimum version is {0} {1}",
                         Ctxt    => "note",
-                        Params  => [1 => Kind_Name (Detection.Kind), 2 => Minimum_Version (Detection.Kind)],
+                        Params  => [1 => Detection.Backend.Name, 2 => Detection.Backend.Minimum_Version],
                         Default =>
                           To_String_Type ("the minimum version is ")
-                          & Kind_Name (Detection.Kind)
+                          & Detection.Backend.Name
                           & To_String_Type (" ")
-                          & Minimum_Version (Detection.Kind)));
+                          & Detection.Backend.Minimum_Version));
                   Builtin_Failure (Context, D);
                end;
                return;
             end if;
 
-            --  Detection succeeded: emit the script for the detected shell.
-            Term.Emit (Active_Stdout.all, Term.Plain (Generate_Script (Detection.Kind, App_Name)));
+            --  Detection succeeded: emit the script for the detected backend.
+            Term.Emit (Active_Stdout.all, Term.Plain (Detection.Backend.Generate_Script (App_Name)));
             return;
          end;
       else
-         --  FUNC-SHELL-009: the shell selector is a typed enumeration argument;
-         --  invalid shells were already rejected by the parser with the
-         --  supported-values listing, so the typed value is authoritative here.
+         --  FUNC-SHELL-009: the shell selector is registry-aware; invalid
+         --  shells were already rejected by the parser (A68) with the
+         --  registry-derived listing, so the selected value resolves to a
+         --  registered backend here.
          declare
-            Shell : constant Shell_Kind := Shell_Args.Shell_Enums.Get_Value (Running_Builtins.Completion_Shell_Arg);
+            Selected : constant Shell_Backend.Nullable_Shell_Backend_Access :=
+              Shell_Registry.Find (Current_Root.Shell_Backends, Args.Get_Value (Running_Builtins.Completion_Shell_Arg));
          begin
-            if not Install_Requested then
-               --  Default mode: emit the script to stdout.
-               Term.Emit (Active_Stdout.all, Term.Plain (Generate_Script (Shell, App_Name)));
+            if Selected = null then
+               --  Defensive: the parser rejects unknown shells before the
+               --  handler runs; keep the diagnostic registry-derived.
+               Builtin_Failure
+                 (Context,
+                  Diag.Error
+                    ("completion-error",
+                     I18n_Calls.Tr_Text
+                       (Msgid   => "the current shell '{0}' is not supported",
+                        Ctxt    => "error",
+                        Params  => [1 => Args.Get_Value (Running_Builtins.Completion_Shell_Arg)],
+                        Default =>
+                          To_String_Type ("the current shell ")
+                          & Quoted (Args.Get_Value (Running_Builtins.Completion_Shell_Arg))
+                          & To_String_Type (" is not supported"))));
                return;
             end if;
 
-            --  FUNC-SHELL-016: --install auto-install mode.
-            if not Inst.Is_Install_Supported (Shell) then
-               Builtin_Failure (Context, Diag.Error ("completion-error", Inst.Unsupported_Message (Shell, App_Name)));
+            if not Install_Requested then
+               --  Default mode: emit the backend's script to stdout.
+               Term.Emit (Active_Stdout.all, Term.Plain (Selected.Generate_Script (App_Name)));
+               return;
+            end if;
+
+            --  FUNC-SHELL-016 / llr_20_shell.48: --install auto-install mode.
+            if not Selected.Is_Install_Supported then
+               Builtin_Failure (Context, Diag.Error ("completion-error", Selected.Unsupported_Message (App_Name)));
                return;
             end if;
 
             declare
                Resolved : constant Inst.Resolved_Install_Path :=
-                 Inst.Resolve_Install_Path_From_Environment (Shell, App_Name);
+                 Inst.Resolve_Install_Path_From_Environment (Selected.all, App_Name);
             begin
-               if Resolved.Status = Inst.Undeterminable or else Is_Empty (Resolved.Path) then
+               if Resolved.Status = Shell_Backend.Undeterminable or else Is_Empty (Resolved.Path) then
                   declare
                      D : Diag.Diagnostic :=
                        Diag.Error
@@ -7841,8 +8027,8 @@ package body Aclida.CLI.Commands.Root_Command is
                           I18n_Calls.Tr_Text
                             (Msgid   => "cannot find the installation path for {0}",
                              Ctxt    => "error",
-                             Params  => [1 => Kind_Name (Shell)],
-                             Default => To_String_Type ("cannot find the installation path for ") & Kind_Name (Shell)));
+                             Params  => [1 => Selected.Name],
+                             Default => To_String_Type ("cannot find the installation path for ") & Selected.Name));
                   begin
                      Diag.Add_Help
                        (D,
@@ -7856,7 +8042,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   return;
                end if;
 
-               Write_And_Report (Resolved.Path, Shell);
+               Write_And_Report (Resolved.Path, Selected);
             end;
          end;
       end if;
@@ -7864,7 +8050,6 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Handle_Complete (Context : in out Aclida.CLI.Context.Execution_Context) is
       use Aclida.CLI.Completion.Engine;
-      use Aclida.CLI.Completion.Shells;
 
       Word_Values : constant Args.String_Type_Vectors.Vector :=
         (if Running_Builtins.Complete_Words_Arg /= null
@@ -7894,7 +8079,6 @@ package body Aclida.CLI.Commands.Root_Command is
          Words  : Args.String_Type_Array (1 .. Arg_Count + 1);
          Cursor : Positive;
          Result : Aclida.CLI.Completion.Completion_Result;
-         Shell  : Shell_Kind := Bash;
       begin
          Words (1) := Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id));
          for I in 1 .. Arg_Count loop
@@ -7944,24 +8128,28 @@ package body Aclida.CLI.Commands.Root_Command is
               Default_Policy    => Current_Root.Default_Occurrences,
               Positional_Lookup => Lookup_Positional'Access);
 
-         --  Detect shell from environment variable, default to Bash
+         --  Select the backend from ACLIDA_COMPLETE_SHELL through the
+         --  registry, so an application-registered backend formats the
+         --  result too; fall back to the first registered backend (today:
+         --  Bash) when the variable is unset or names no backend.
          declare
             Shell_Name : constant String_Type := To_String_Type ("ACLIDA_COMPLETE_SHELL");
+            Selected   : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
             if String_Types.Environment.Env_Exists (Shell_Name) then
-               declare
-                  Shell_Env : constant String_Type := String_Types.Environment.Get_Env (Shell_Name);
-                  Parsed    : Shell_Kind;
-               begin
-                  if Parse_Shell_Name (Shell_Env, Parsed) then
-                     Shell := Parsed;
-                  end if;
-               end;
+               Selected :=
+                 Shell_Registry.Find (Current_Root.Shell_Backends, String_Types.Environment.Get_Env (Shell_Name));
+            end if;
+
+            if Selected = null and then Shell_Registry.Length (Current_Root.Shell_Backends) > 0 then
+               Selected := Shell_Registry.Element (Current_Root.Shell_Backends, 1);
+            end if;
+
+            if Selected /= null then
+               --  Output formatted result for the shell to parse
+               Term.Emit (Active_Stdout.all, Term.Plain (Selected.Format_Output (Result)));
             end if;
          end;
-
-         --  Output formatted result for the shell to parse
-         Term.Emit (Active_Stdout.all, Term.Plain (Format_Output (Shell, Result)));
       end;
    exception
       when others =>

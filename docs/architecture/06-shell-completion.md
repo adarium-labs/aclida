@@ -243,7 +243,12 @@ function Apply_Value_Hint
 
 ## Shell Backend Interface (Aclida.CLI.Completion.Shells)
 
-### Shell_Kind
+> **ADR-0038 (Proposed):** the interface is now *open*. `Shell_Kind` below is retained as the
+> built-in catalog type only; the extension mechanism is the abstract
+> `Aclida.CLI.Completion.Shells.Backend.Shell_Backend` and the per-root
+> `Shell_Backend_Registry`. See `docs/tech-specs/shell-backends.md` and ADR-0038.
+
+### Shell_Kind (built-in catalog)
 
 ```ada
 type Shell_Kind is (Bash, Zsh, Fish, Powershell);
@@ -280,6 +285,25 @@ function Format_Output
 | Zsh | `#compdef app` with `_app()` function | `value:description` per line |
 | Fish | `complete -c app -n ...` | `value\tdescription` per line |
 | PowerShell | `Register-ArgumentCompleter` | `value\tdescription` per line |
+
+### Extensibility (ADR-0038)
+
+The four built-in shells are instances of the abstract tagged `Shell_Backend`
+(`Aclida.CLI.Completion.Shells.Backend`), pre-registered in the fixed order Bash, Zsh, Fish,
+PowerShell on every root command. A backend's dispatching primitives cover identity
+(`Name`, `Display_Name`, `Description`, `Aliases`, `Usage_Example`), the version gate, generation
+and formatting, the detection descriptors (version/edition/hint variables, `$SHELL` suffixes,
+`Detection_Priority`) and install resolution (`Is_Install_Supported`, `Resolve_Install_Path`,
+`Reload_Hint`).
+
+An application adds a shell at setup time (before the first `Run`) with
+`Register_Shell_Backend` on its `Root_Command`. The per-root `Shell_Backend_Registry`
+(`Aclida.CLI.Completion.Shells.Registry`) stores only non-owning handles, in registration order;
+a name/alias collision fails fast with a `Result_Type`, and the registry-aware selector for
+`completion <shell>` derives its accepted values and its help/IR listing from the registry
+(ADR-0037: no process-global registry; ADR-0015: captured handles). Detection
+(`Shells.Detect`) and install (`Completion.Install`) iterate the registry instead of the closed
+catalog.
 
 ## Internal Completion Protocol
 

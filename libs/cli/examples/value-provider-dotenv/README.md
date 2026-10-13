@@ -65,10 +65,11 @@ the framework stores them. The handler reads each value and its
 
 ## SECURITY
 
-The demo **never prints `db-pass`**: only its source is shown. Applications
-must not print sensitive values either: honour `Is_Sensitive` (on the
-argument) / the `Sensitive` flag on the Found result and redact the value in all
-output, logs, and error messages (`Redact => True` in `src/dotenv_app.adb`).
+The demo **never prints `db-pass`**: `Report` reads the framework's own
+`Args.Is_Sensitive` flag on the captured handle and redacts the value
+(`src/dotenv_app.adb`). Applications must not print sensitive values either:
+honour `Is_Sensitive` (on the argument) / the `Sensitive` flag on the Found
+result and redact the value in all output, logs, and error messages.
 
 ## References
 

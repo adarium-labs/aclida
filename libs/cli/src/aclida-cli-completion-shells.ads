@@ -13,7 +13,8 @@
 --  This package provides the shell-specific layer of the completion system.
 --  It defines:
 --
---    - Shell_Kind: Enumeration of supported shells
+--    - Shell_Kind: Enumeration of the four built-in shells (the built-in
+--      catalog, not the extension mechanism)
 --    - The per-kind shell catalog: canonical name, display name, aliases,
 --      description, minimum version, usage example, and the environment
 --      probes consumed by Aclida.CLI.Completion.Shells.Detect.  Help text,
@@ -32,17 +33,14 @@
 --  child package. This parent package dispatches to the correct backend
 --  based on Shell_Kind.
 --
---  Adding a new shell backend (FUNC-SHELL-009) requires exactly:
---    1. One enum literal in Shell_Kind;
---    2. One backend child package (generation + formatting + instructions);
---    3. One case branch in every catalog function and dispatch case of the
---       body — the compiler rejects each omitted one, so no fact can be
---       forgotten;
---    4. Optionally one row in the detection probe priority list of the
---       Detect child (see Aclida.CLI.Completion.Shells.Detect header).
---  Messages, usage text, version gates, typed parsing/help/error reporting
---  (Aclida.CLI.Completion.Shells.Arguments) and environment probing then
---  pick the new shell up automatically.
+--  Shell_Kind is the built-in catalog; extension goes through
+--  Aclida.CLI.Completion.Shells.Backend (the abstract backend contract) and
+--  Aclida.CLI.Completion.Shells.Registry (the per-root registry), which
+--  together are the FUNC-SHELL-009 extension point (ADR-0038).  The four
+--  built-ins are exposed as backend instances by
+--  Aclida.CLI.Completion.Shells.Builtins, delegating to this catalog so
+--  their scripts, formatted output, install paths, listings and detection
+--  results stay byte-identical.
 --
 --  Requirements Coverage:
 --    - FUNC-SHELL-001: Shell completion scripts @relation(FUNC-SHELL-001)
@@ -72,7 +70,10 @@ package Aclida.CLI.Completion.Shells is
    --  List of shell kinds (probe priority lists, iteration helpers).
    type Shell_Kind_Array is array (Positive range <>) of Shell_Kind;
 
-   --  List of shell names / env-variable names.
+   --  List of shell names / env-variable names.  Declared here (the catalog is
+   --  the child Backend's parent, so a parent-child `with` cycle forbids the
+   --  reverse placement) and inherited by Aclida.CLI.Completion.Shells.Backend,
+   --  Registry, Builtins and Detect, which share this one type.
    type Shell_Name_Array is array (Positive range <>) of String_Type;
 
    ---------------------------------------------------------------------------

@@ -20,6 +20,7 @@ covered below.
 [On_Validation_Success] Command validated: deploy
 [On_Pre_Handler] Authentication check...
 [On_Pre_Handler] Authentication verified.
+[On_Pre_Handler] Hook_Context authenticated=true read by the dry-run hook
 [On_Pre_Handler] Proceeding with real deployment...
 [Handler:deploy] Executing deployment...
 [Handler:deploy] Deploying to: production
@@ -61,6 +62,41 @@ covered below.
 - And the output contains `[On_Pre_Handler] Would deploy to: dev`
 - And the output contains `[Handler:deploy] Dry run: nothing deployed.`
 - And the output does not contain `Executing deployment`
+
+## Scenario: the dry-run hook reads the Hook_Context entry the auth hook wrote
+
+Hook_Context is shared by every hook at one named point (FUNC-HOOK-004): the
+authentication hook writes `authenticated`, the next On_Pre_Handler hook reads
+it.
+
+- When I run `./bin/hook_points_example production --dry-run`
+- Then I get no error
+- And the output contains `[On_Pre_Handler] Authentication verified.`
+- And the output contains `[On_Pre_Handler] Hook_Context authenticated=true read by the dry-run hook`
+- And the output contains `[On_Pre_Handler] --dry-run flag set; skipping actual deployment.`
+
+## Scenario: --no-dry-run reads the flag value
+
+`--no-dry-run` sets the dry-run flag to false; the hook must read the value, so
+the real deployment path runs.
+
+- When I run `./bin/hook_points_example staging --no-dry-run`
+- Then I get no error
+- And the output contains `[On_Pre_Handler] Proceeding with real deployment...`
+- And the output contains `[Handler:deploy] Executing deployment...`
+- And the output does not contain `Dry run`
+
+## Scenario: a failed authentication makes the dry-run hook return Hook_Error
+
+A Hook_Error at the Lifecycle On_Pre_Handler point aborts the run before the
+handler, with a diagnostic and the hook-rejection exit code (4).
+
+- When I run `sh -c "./bin/hook_points_example intranet; echo exit: $?"`
+- Then the output contains `[On_Pre_Handler] Authentication failed for environment: intranet.`
+- And the output contains `[On_Pre_Handler] Hook_Context authenticated=false read by the dry-run hook`
+- And the output contains `error: authentication rejected for environment 'intranet'`
+- And the output contains `exit: 4`
+- And the output does not contain `[Handler:deploy]`
 
 ## Scenario: the verbose flag is accepted
 

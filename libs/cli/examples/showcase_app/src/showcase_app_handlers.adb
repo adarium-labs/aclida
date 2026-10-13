@@ -30,7 +30,7 @@ package body Showcase_App_Handlers is
    ---------------------------------------------------------------------------
 
    function Yes_No (Flag : Args.Flag_Access) return String
-   is (if Flag.Is_Set then "yes" else "no");
+   is (if Args.Get_Flag (Flag) then "yes" else "no");
 
    function Str_Or (Opt : Args.Argument_Access; Fallback : String) return String
    is (if T.Strings_Pkg.Has_Value (Opt) then To_Latin_1 (T.Strings_Pkg.Get_Value (Opt)) else Fallback);
@@ -40,9 +40,9 @@ package body Showcase_App_Handlers is
    ---------------------------------------------------------------------------
 
    function Is_Verbose return Boolean
-   is (A.Verbose_Flag.Is_Set);
+   is (Args.Get_Flag (A.Verbose_Flag));
    function Is_Quiet return Boolean
-   is (A.Quiet_Flag.Is_Set);
+   is (Args.Get_Flag (A.Quiet_Flag));
 
    procedure Echo (Message : String);
    procedure Echo (Message : String) is
@@ -211,7 +211,7 @@ package body Showcase_App_Handlers is
    is
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
+      if Args.Get_Flag (A.Verbose_Flag) then
          --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
          IO.Put_Line
            (IO.Standard_Error,
@@ -226,7 +226,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
+      if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_post_handler/install] audit log entry written");
       end if;
       Result := Hks.Hook_Continue;
@@ -238,7 +238,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
+      if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_post_parse/install] delimiter-separated tag values folded");
       end if;
       Result := Hks.Hook_Continue;
@@ -284,7 +284,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
+      if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_validation_success] resolved value set logged");
       end if;
       Result := Hks.Hook_Continue;
@@ -296,7 +296,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
+      if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_validation_failure] rendering typed-rule violations");
       end if;
       Result := Hks.Hook_Continue;
@@ -319,7 +319,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
+      if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_finalize] audit log flushed");
       end if;
       Result := Hks.Hook_Continue;
