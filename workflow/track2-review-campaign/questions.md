@@ -1205,3 +1205,6 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   b7b0e10), anystring at adarium-labs/anystring 648d2cfd9935…; W4-RA swaps to plain public pins
   (drops the anystring patch and the umwi PR-ref workaround) and checks the umwi b7b0e10 → 9b9bd64
   delta against the whole project.
+- A94 (human, 2026-10-13): W4-RA re-review 2 P1 (warm CI cache skips the fetch, so a pin unreachable
+  from its public remote still passes) — fix: fetch every run + verify the pin is contained in a
+  fetched public ref.

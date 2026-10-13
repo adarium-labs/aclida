@@ -410,3 +410,6 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - W4-RC2 merged `3987572` (root cause: -O0 coverage build emits -gnatwj; one-char fix). Integration
   `gmake report` now compiles but fails the ratchet on A39 code → A39 coverage task (A90), branch
   `track2/a39-coverage` off `3987572` (wks_26ce1d06e7e0dd13).
+- Integration `aeec1fd`: A39 coverage merged (`326e361`), coverage baseline ratcheted to 82.06 %.
+  W4-RA published pins `962ee26` (umwi 9b9bd64 == b7b0e10 tree; anystring 648d2cf) → A94 cache fix.
+  PROV-SENS A92 last attempt running.
