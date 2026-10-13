@@ -374,12 +374,14 @@ description:
       declared by the application or reported by a value provider, while
       keeping every span and label the diagnostic requires and aligning the
       span carets and underlines with the redacted excerpt; a non-sensitive
-      argument renders unchanged.  The parser attributes each value token to its
-      declared argument as it classifies it, and a parse error retains those
-      attributions, so every token parsed before the abort is already covered;
-      every token the parser did not reach that is not a known option or command
-      name of the scope is redacted whenever the scope declares a sensitive
-      argument.
+      argument renders unchanged.  The parser attributes each option value token
+      to its declared argument as it classifies it, and a parse error keeps
+      those attributions.  A positional value is attributed to the declared
+      positional of the resolved command scope after the command words; when
+      that scope declares any sensitive positional, every positional of the
+      scope is redacted conservatively.  Once a parse aborts, every token after
+      the abort token is redacted whenever any argument in the command tree is
+      declared sensitive (trailing context in such errors becomes `***`).
     parent_req:
       - hlr_5_cli_diagnostics.2
     verification: test
@@ -394,4 +396,4 @@ description:
       legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
       priority: must
       status: implemented
-      decision: "A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3); A89 (human, 2026-10-13): pre-bind redaction, display-width aligned carets; A91 (human, 2026-10-13): parser-attributed redaction + conservative fallback"
+      decision: "A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3); A89 (human, 2026-10-13): pre-bind redaction, display-width aligned carets; A91 (human, 2026-10-13): parser-attributed redaction + conservative fallback; A92 (human, 2026-10-13): whole-tail fallback + scoped positional redaction"

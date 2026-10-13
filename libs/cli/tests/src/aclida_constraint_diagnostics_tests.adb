@@ -17,6 +17,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Command;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -34,6 +35,7 @@ with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 package body Aclida_Constraint_Diagnostics_Tests is
 
    package Args renames Aclida.CLI.Arguments;
+   package Cmd renames Aclida.CLI.Command;
    package Diag renames Aclida.CLI.Diagnostics;
    package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
@@ -1151,7 +1153,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Assert (Run.Code = Root.Exit_Usage_Error, "fallback: usage error, got " & Run.Stderr);
          Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
          Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
-         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "--token") > 0, "known option spelling kept: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "--token") = 0,
+            "A92: the whole post-abort tail is redacted: " & Run.Stderr);
       end;
    end Test_A91_Fallback_Redacted;
 
@@ -1181,6 +1185,102 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Buf := Aclida.CLI.Diagnostics.Rendering.Render (D, 24);
       Assert (Length (Buf.Text) > 0, "the clipped excerpt is non-empty");
    end Test_A91_Stage2_No_Raise;
+
+   --  llr_15_diagnostics.14 / A92: a clustered short option with a SEPARATE
+   --  value (`-xo s3cr3t`, `-o` sensitive) is attributed by the parser.
+   procedure Test_A92_Clustered_Short_Separate_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      X   : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"x", Short_Name => 'x', Description => +"x");
+      O   : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"o", Short_Name => 'o', Description => +"o", Sensitive => True);
+   begin
+      Root.Add_Flag (App, X);
+      Root.Add_Option (App, O);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-xo s3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "cluster: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+   end Test_A92_Clustered_Short_Separate_Value;
+
+   --  llr_15_diagnostics.14 / A92: a sensitive positional of a SUBCOMMAND,
+   --  with the error raised in that subcommand, is scoped and redacted.
+   procedure Test_A92_Subcommand_Positional_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := New_Plain_App;
+      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy_Id : Cmd.Command_Id;
+      Secret    : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+   begin
+      Root.Add_Subcommand (App, Deploy, Deploy_Id);
+      Root.Add_Argument (App, Deploy_Id, Secret);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "deploy s3cr3t --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "sub positional: usage error, got " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t") = 0, "no secret: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "deploy") > 0, "the command word is kept: " & Run.Stderr);
+      end;
+   end Test_A92_Subcommand_Positional_Redacted;
+
+   --  llr_15_diagnostics.14 / A92: the same positional shape in a scope with
+   --  NO sensitive arguments renders unchanged.
+   procedure Test_A92_Scopeless_Positional_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := New_Plain_App;
+      Deploy    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      Deploy_Id : Cmd.Command_Id;
+      Secret    : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"secret", Description => +"secret", Sensitive => True);
+      Status    : Cmd.Command := Cmd.Make_Command (+"status", +"Status");
+      Status_Id : Cmd.Command_Id;
+      Name      : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"name", Description => +"name");
+   begin
+      Root.Add_Subcommand (App, Deploy, Deploy_Id);
+      Root.Add_Argument (App, Deploy_Id, Secret);
+      Root.Add_Subcommand (App, Status, Status_Id);
+      Root.Add_Argument (App, Status_Id, Name);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "status alice --zzz");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "scopeless: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "alice") > 0,
+            "the non-sensitive positional is unchanged: " & Run.Stderr);
+      end;
+   end Test_A92_Scopeless_Positional_Unchanged;
+
+   --  llr_15_diagnostics.14 / A92: the simplified fallback redacts a
+   --  sensitive value spelled like a known option (`--token --help`).
+   procedure Test_A92_Fallback_Known_Spelling_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Token   : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"token", Sensitive => True);
+      Visible : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"visible", Description => +"visible");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Flag (App, Visible);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--token --visible");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "known-spelling: usage error, got " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "--visible") = 0,
+            "the known-spelling value is redacted: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "***") > 0, "marker shown: " & Run.Stderr);
+      end;
+   end Test_A92_Fallback_Known_Spelling_Redacted;
 
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
@@ -1235,6 +1335,14 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T, Test_A91_Positional_PreBind_Redacted'Access, "A91: declared-sensitive positional pre-bind redacted");
       Register_Routine (T, Test_A91_Fallback_Redacted'Access, "A91: conservative fallback redacts the unparsed tail");
       Register_Routine (T, Test_A91_Stage2_No_Raise'Access, "A91: stage-2 clipping does not raise");
+      Register_Routine
+        (T, Test_A92_Clustered_Short_Separate_Value'Access, "A92: clustered short separate value redacted");
+      Register_Routine
+        (T, Test_A92_Subcommand_Positional_Redacted'Access, "A92: subcommand sensitive positional redacted");
+      Register_Routine
+        (T, Test_A92_Scopeless_Positional_Unchanged'Access, "A92: scopeless positional renders unchanged");
+      Register_Routine
+        (T, Test_A92_Fallback_Known_Spelling_Redacted'Access, "A92: known-spelling sensitive value redacted");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

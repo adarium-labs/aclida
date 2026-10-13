@@ -1028,3 +1028,91 @@ the stage-2 display-width clip, the five new tests, the requirement update, the
 regenerated `.pot`/migration map, the re-review file and this section are
 committed together on `track2/prov-sens` (no Co-Authored-By).
 
+---
+
+# Follow-up (A92)
+
+Re-review 6 `PROV-SENS-rereview6.md` verdict **DO NOT SHIP** (2 P1, 1 P2).
+Human A92: one last SIMPLIFIED attempt; leftovers become a KI.
+
+## Changes
+
+1. **Simplified fallback** (`root_command.adb`): the allowlist
+   (`Is_Known_Spelling`) is deleted.  Once a parse aborts
+   (`Current_Parse_Error_Token > 0`) and **any** argument in the command tree
+   is declared sensitive, **every token after the abort token is redacted**.
+   A sensitive value spelled like a known option therefore cannot leak.
+   **Trade-off:** trailing context in such errors becomes `***`.
+2. **Scoped positional rule** (`root_command.adb`): the resolved command path
+   (`Current_Path_Ids`) and the command-word count (`Current_Command_Words`)
+   are recorded with the parse tree.  A `Node_Argument` with ordinal greater
+   than the command words is a value of the resolved scope; when the resolved
+   scope declares any sensitive positional (own scope, or an inherited one of
+   an ancestor on the path), **every positional of that scope is redacted**.
+   Command words are never redacted.  A scope with no sensitive positional
+   renders unchanged.
+3. **Requirement** `llr_15_diagnostics.14` now states the scoped positional
+   rule and the whole-tail fallback, with `meta.decision` A92.
+
+## Tests before / after (standard backend)
+
+| test | before A92 | after |
+|------|-----------|-------|
+| `Test_A92_Clustered_Short_Separate_Value` (`-xo s3cr3t --zzz`) | pass (A91 parser attributed it) | `***` |
+| `Test_A92_Subcommand_Positional_Redacted` (`deploy s3cr3t --zzz`) | **FAIL** — `s3cr3t` leaked (root-wide ordinal) | `***`, `deploy` kept |
+| `Test_A92_Scopeless_Positional_Unchanged` (`status alice --zzz`) | pass | `alice` unchanged |
+| `Test_A92_Fallback_Known_Spelling_Redacted` (`--token --visible`) | **FAIL** — `--visible` leaked (allowlist) | `***` |
+| `Test_A91_Fallback_Redacted` | **FAIL** (asserted `--token` kept) | whole tail `***` |
+
+Before A92, 3 tests fail.  Every existing redaction, masking and byte-exact
+test is kept: CLI **2192/2192**.
+
+## Residual limitations (KI candidates)
+
+- **Whole-tail over-redaction.** The simplified fallback redacts every
+  post-abort token — including known option spellings and command names —
+  whenever any argument in the tree is sensitive, so non-sensitive trailing
+  context in that error shape is lost (`***`).  Accepted for safety.
+- **Conservative positional redaction.** When the resolved scope declares any
+  sensitive positional, *all* positionals of that scope are redacted (including
+  non-sensitive ones).  Optional/variadic positional layouts are not mapped
+  slot-by-slot; command-word offset is the only positional distinction.
+- **Inherited positionals.** `Scope_Declares_Sensitive_Positional` treats an
+  ancestor's positional as in scope only when it is `Is_Inheritable`; deeply
+  nested or unusual inheritance combinations are not separately tested.
+- **Provider sensitivity pre-bind.** Only *declared* sensitivity is attributed
+  before binding; provider-reported sensitivity joins post-bind through
+  `Run_Locations`.
+- **Optional-value options.** A bare `--color[=WHEN]` occurrence is attributed
+  by the parser only when it carries an attached value; the bare form and its
+  neighbourhood are covered by the general rules but have no dedicated test.
+- **Stage-2 clip assertion.** The A91 stage-2 test asserts non-empty output and
+  no raise, not exact clipped caret geometry.
+- **Displaced A91 test expectation.** `Test_A91_Fallback_Redacted` was updated
+  from "known spelling kept" to "whole tail redacted" because A92 supersedes
+  the allowlist.
+
+## A92 gate results
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake build` (debug) | exit 0, 0 compiler messages |
+| 2 | `cd libs/cli && alr build --release` | exit 0 (24.4 s) |
+| 3 | `gmake test` | exit 0 — cli **2192**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 unexpected each |
+| 4 | `run-all-backends.sh` (all five) | exit 0 — **2192** each |
+| 5 | `tools/run_e2e.sh --all-backends` both TERM values | exit 0 — **156 ok** each, 0 fail |
+| 6 | `gmake format && git diff --exit-code` | exit 0 on the committed tree |
+| 7 | `regen_pot.sh --check --no-build` | up to date; **no new msgid** |
+| 8 | `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039) — **300 unique error-only**, no growth |
+| 9 | combined `validate-reqs` with `track2/w2-integration` | **0 errors, 0 violations** (schema, EARS, migration, trace) |
+
+`gmake migration-check`: 0 violations; EARS 0 errors.
+
+## A92 commit
+
+The simplified fallback, the scoped positional rule, the four new tests, the
+updated A91 expectation, the requirement update, the regenerated
+`.pot`/migration map, the re-review file and this section are committed
+together on `track2/prov-sens` (no Co-Authored-By).
+
+

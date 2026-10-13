@@ -740,6 +740,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  pre-bind included.
    Current_Parse_Tree        : AST.Parse_Tree := AST.Empty_Tree;
    Current_Parse_Error_Token : Natural := 0;
+   --  A92: the resolved command path (for positional scope) and the number
+   --  of leading positional words that are command words, not scope values.
+   Current_Path_Ids          : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   Current_Command_Words     : Natural := 0;
 
    --  Built-in surface of the running root, read by the built-in handlers
    --  (an empty surface when no root is running).
@@ -3425,17 +3429,16 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Run_With_Argv.
    Run_Provider_Name : array (1 .. Max_Custom_Args) of String_Type;
 
-   --  A86/A89/A91/llr_15_diagnostics.14: mark every value token of every
+   --  A86/A89/A91/A92/llr_15_diagnostics.14: mark every value token of every
    --  effectively sensitive argument of the current run so the renderer
-   --  redacts it.  The parser records each classified value's owner in the
-   --  AST (Parsed_Option.Tag); a mid-parse abort therefore keeps every
-   --  token it already reached.  A conservative fallback redacts the
-   --  unclassified tail.  Provider-effective sensitivity is known only
-   --  after binding and joins through Run_Locations.
+   --  redacts it.  The parser records each classified option value's owner in
+   --  the AST (Parsed_Option.Tag); positionals are attributed to the resolved
+   --  command scope after the command words.  A simplified fallback redacts
+   --  every token after a parse abort when any argument is sensitive.
    procedure Mark_Redacted_Values (D : in out Diag.Diagnostic) is
       Tree : constant AST.Parse_Tree := Current_Parse_Tree;
 
-      --  True when any declared argument of the current root is sensitive.
+      --  True when any argument in the command tree is declared sensitive.
       function Any_Sensitive_Declared return Boolean is
       begin
          for J in 1 .. Current_Root.Custom_Args.Count loop
@@ -3446,54 +3449,28 @@ package body Aclida.CLI.Commands.Root_Command is
          return False;
       end Any_Sensitive_Declared;
 
-      --  The Slot-th declared positional of the root, sensitive or not.
-      function Sensitive_Positional (Slot : Positive) return Boolean is
-         Seen : Natural := 0;
+      --  A92: true when the RESOLVED scope declares a sensitive positional
+      --  (own scope, or an inherited one of an ancestor on the path).
+      function Scope_Declares_Sensitive_Positional return Boolean is
       begin
          for J in 1 .. Current_Root.Custom_Args.Count loop
-            if Args.Is_Argument (Current_Root.Custom_Args.Args (J).Arg) then
-               Seen := Seen + 1;
-               if Seen = Slot then
-                  return Args.Is_Sensitive (Current_Root.Custom_Args.Args (J).Arg);
+            declare
+               A : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+            begin
+               if Args.Is_Argument (A) and then Args.Is_Sensitive (A) then
+                  for K in 1 .. Cmd.Path_Length (Current_Path_Ids) loop
+                     if Cmd.Command_Id_Extended (Cmd.Path_Element (Current_Path_Ids, K))
+                       = Current_Root.Custom_Args.Args (J).Command_Id
+                       and then (K = Cmd.Path_Length (Current_Path_Ids) or else Args.Is_Inheritable (A))
+                     then
+                        return True;
+                     end if;
+                  end loop;
                end if;
-            end if;
+            end;
          end loop;
          return False;
-      end Sensitive_Positional;
-
-      --  True when the token spells a known option or command name.
-      function Is_Known_Spelling (Token : Natural) return Boolean is
-      begin
-         if Token >= Natural (Current_Run.Argv.Length) then
-            return False;
-         end if;
-         declare
-            S : constant String_Type := Current_Run.Argv.Element (Positive (Token + 1));
-         begin
-            if Length (S) = 0 then
-               return False;
-            end if;
-            if String_Types.Element (S, 1) = '-' then
-               for J in 1 .. Current_Root.Custom_Args.Count loop
-                  declare
-                     A : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
-                  begin
-                     if not Args.Is_Argument (A) then
-                        if Length (S) >= 2 and then String_Types.Element (S, 2) = '-' then
-                           if Args.Get_Name (A) = String_Types.Slice (S, 3, Length (S)) then
-                              return True;
-                           end if;
-                        elsif Length (S) = 2 and then Args.Get_Short_Name (A) = String_Types.Element (S, 2) then
-                           return True;
-                        end if;
-                     end if;
-                  end;
-               end loop;
-               return False;
-            end if;
-            return Cmd.Find_Subcommand (Current_Root.Registry, Current_Root.Root_Id, S) /= Cmd.No_Command;
-         end;
-      end Is_Known_Spelling;
+      end Scope_Declares_Sensitive_Positional;
    begin
       if Current_Root = null then
          return;
@@ -3514,10 +3491,12 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end loop;
 
-      --  Parser-attributed values (the single source of truth, pre-bind too).
+      --  Parser-attributed option values (the single source of truth, pre-bind
+      --  included) and the resolved scope's positionals.
       if not AST.Is_Empty (Tree.Nodes) then
          declare
-            Positional_Slot : Natural := 0;
+            Positional_Ordinal : Natural := 0;
+            Scope_Sensitive    : constant Boolean := Scope_Declares_Sensitive_Positional;
          begin
             for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
                declare
@@ -3536,8 +3515,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      when AST.Node_Argument =>
                         if Node.Arg_Data.Loc.Arg > 0 then
-                           Positional_Slot := Positional_Slot + 1;
-                           if Sensitive_Positional (Positional_Slot) then
+                           Positional_Ordinal := Positional_Ordinal + 1;
+                           --  Command words are not scope positionals.  When the
+                           --  resolved scope declares any sensitive positional,
+                           --  redact every positional of the scope (conservative
+                           --  for optional/variadic shapes).
+                           if Positional_Ordinal > Current_Command_Words and then Scope_Sensitive then
                               Diag.Add_Redacted_Token (D, Node.Arg_Data.Loc.Arg);
                            end if;
                         end if;
@@ -3550,13 +3533,13 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end if;
 
-      --  Conservative fallback: tokens the parser never reached after the
-      --  abort point, when any declared argument is sensitive.
+      --  A92 simplified fallback: once a parse aborts and any argument in the
+      --  command tree is sensitive, redact EVERY token after the abort token.
+      --  No allowlist: a sensitive value spelled like a known option is
+      --  redacted too.  Trade-off: trailing context becomes `***`.
       if Current_Parse_Error_Token > 0 and then Any_Sensitive_Declared then
          for T in Current_Parse_Error_Token + 1 .. Natural (Current_Run.Argv.Length) - 1 loop
-            if not Is_Known_Spelling (T) then
-               Diag.Add_Redacted_Token (D, T);
-            end if;
+            Diag.Add_Redacted_Token (D, T);
          end loop;
       end if;
    end Mark_Redacted_Values;
@@ -6041,6 +6024,8 @@ package body Aclida.CLI.Commands.Root_Command is
          --  A91: the parser's own attribution record for this run.
          Current_Parse_Tree := Classified.Tree;
          Current_Parse_Error_Token := (if Par.Is_Error (Classified) then Par.Error_Of (Classified).Loc.Arg else 0);
+         Current_Path_Ids := Classified_Path;
+         Current_Command_Words := Command_Words;
 
          --  The names of the command path, for the diagnostics
          Current_Run.Path.Clear;
