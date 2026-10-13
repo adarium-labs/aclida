@@ -42,6 +42,9 @@ integrated, full gate green). All tasks run in this worktree
   0 error(s)/0 warning(s); `.pot` up to date.  Q1–Q3 resolved (A77/A81).  One disclosed
   private-part deviation: `aliased` on `Root_Command.Shell_Backends` (blueprint §6.7 needs
   `'Access`))
-- [ ] prove — todo
+- [x] prove — worker-passed (`workflow/shell-backends/prove.md`; KI-039 flow set 300 = baseline, 0 new;
+  targeted gnatprove exit 0; the named backend totals proved; registry `Find`/`Length` proved,
+  `Element`/`Register` residuals justified with exact messages; `gmake trace-check-proof` green;
+  build/test/all-five-backends/format green)
 - [ ] validate — todo
 - [ ] review — todo

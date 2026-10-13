@@ -12,6 +12,10 @@ with String_Types; use String_Types;
 
 package body Aclida.CLI.Completion.Shells.Registry is
 
+   overriding
+   function "=" (Left, Right : Shell_Backend_Handle) return Boolean
+   is (Left.Ptr = Right.Ptr);
+
    package Args renames Aclida.CLI.Arguments;
    package Info_Vectors renames Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors;
    package Value_Vectors renames Aclida.CLI.Arguments.String_Type_Vectors;
@@ -95,6 +99,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
 
    procedure Register
      (Registry : in out Shell_Backend_Registry; Backend : Shell_Backend_Access; Result : out Result_Type)
+   with SPARK_Mode => On
    is
       Candidate_Name    : constant String_Type := Backend.Name;
       Candidate_Aliases : constant Shell_Name_Array := Backend.Aliases;
@@ -138,7 +143,9 @@ package body Aclida.CLI.Completion.Shells.Registry is
    --  Lookup and listing
    ---------------------------------------------------------------------------
 
-   function Find (Registry : Shell_Backend_Registry; Name : String_Type) return Nullable_Shell_Backend_Access is
+   function Find (Registry : Shell_Backend_Registry; Name : String_Type) return Nullable_Shell_Backend_Access
+   with SPARK_Mode => On
+   is
    begin
       for I in 1 .. Length (Registry) loop
          declare
@@ -152,12 +159,14 @@ package body Aclida.CLI.Completion.Shells.Registry is
       return null;
    end Find;
 
-   function Length (Registry : Shell_Backend_Registry) return Natural is
+   function Length (Registry : Shell_Backend_Registry) return Natural with SPARK_Mode => On is
    begin
       return Natural (Shell_Backend_Vectors.Length (Registry.Backends));
    end Length;
 
-   function Element (Registry : Shell_Backend_Registry; Index : Positive) return Shell_Backend_Access is
+   function Element (Registry : Shell_Backend_Registry; Index : Positive) return Shell_Backend_Access
+   with SPARK_Mode => On
+   is
    begin
       return Shell_Backend_Vectors.Element (Registry.Backends, Index).Ptr;
    end Element;

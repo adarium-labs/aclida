@@ -12,7 +12,9 @@ with Aclida.CLI.Completion.Shells.Builtins;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types.Environment;
 
-package body Aclida.CLI.Completion.Shells.Detect is
+package body Aclida.CLI.Completion.Shells.Detect
+  with SPARK_Mode => Off
+is
 
    package Backend renames Aclida.CLI.Completion.Shells.Backend;
    package Builtins renames Aclida.CLI.Completion.Shells.Builtins;

@@ -109,8 +109,12 @@ is
    --  Nullable class-wide reference, used for storage where a default ("no
    --  backend yet") value is required -- e.g. elements of the SPARK formal
    --  vector that holds registered backends, which are default-initialized.
+   --  The designated view is constant: the framework holds non-owning handles
+   --  and never mutates a backend, and an access-constant handle satisfies the
+   --  SPARK ownership policy for formal-container elements (access-to-variable
+   --  handles fail its Copy_Element check).
    --  @relation(FUNC-SHELL-009)
-   type Nullable_Shell_Backend_Access is access all Shell_Backend'Class;
+   type Nullable_Shell_Backend_Access is access constant Shell_Backend'Class;
 
    --  Default, recommended non-owning reference to a registered backend.
    --  Registration APIs take this not-null subtype, so the non-null guarantee
@@ -171,7 +175,7 @@ is
    --  @return True on a case-insensitive match.
    --  @relation(FUNC-SHELL-009)
    function Matches_Name (Self : Shell_Backend; Value : String_Type) return Boolean
-   with Global => null;
+   with Global => null, Extensions_Visible => True;
 
    ---------------------------------------------------------------------------
    --  Version Gate
@@ -195,7 +199,7 @@ is
    --  @return True when the version is not below the minimum.
    --  @relation(FUNC-SHELL-009)
    function Is_Version_Supported (Self : Shell_Backend; Version : String_Type) return Boolean
-   with Global => null;
+   with Global => null, Extensions_Visible => True;
 
    --  Shared "major[.minor]" comparison used by the default
    --  Is_Version_Supported and by the built-in catalog.  Total and
@@ -239,7 +243,8 @@ is
    --  @param App_Name The application binary name.
    --  @return Multi-line instruction text.
    --  @relation(FUNC-SHELL-009)
-   function Generate_Install_Instructions (Self : Shell_Backend; App_Name : String_Type) return String_Type;
+   function Generate_Install_Instructions (Self : Shell_Backend; App_Name : String_Type) return String_Type
+   with Extensions_Visible => True;
 
    ---------------------------------------------------------------------------
    --  Detection Descriptors

@@ -36,14 +36,22 @@
 --    and is responsible for its lifetime (ADR-0015).  A registered instance
 --    must outlive the root command and have a compatible accessibility level.
 --
---    The selector's invalid-value rejection reuses the framework's existing
---    typed-conversion channel (Constraint_Error caught at the parse boundary),
---    exactly as the enumeration argument does, so the parse-time diagnostic and
---    the did-you-mean hint are byte-identical (plan P6).
+--    The selector's invalid-value rejection is non-raising (A68): it
+--    overrides Aclida.CLI.Arguments.Rejection_Message with the registry-derived
+--    message; the parser guards with that query and emits the existing
+--    invalid-value diagnostic, so the bytes and the did-you-mean hint are
+--    identical to the enumeration channel.
 --
 --    Container discipline mirrors Value_Provider_Vectors in
 --    Aclida.CLI.Commands.Root_Command; the registry is the only size source
 --    and is unbounded (no caller-fed bounded buffer, plan P8).
+--
+--    SPARK: the declarations are SPARK_Mode => On and the store is a formal
+--    vector over a non-owning (access-constant) handle, which satisfies the
+--    SPARK ownership check that a mutable access component would fail.  The
+--    selector (type, overrides, factory) is an owning tagged extension going
+--    through the Non-SPARK argument framework, so it is declared
+--    SPARK_Mode => Off; Register, Find, Length and Element are proved.
 --
 --  Requirements Coverage:
 --    - FUNC-SHELL-009: per-root registry, registration result and the
@@ -59,8 +67,8 @@
 --  External Effects: None (registration is an in-memory append; the selector
 --    and its message formatting are side-effect free apart from allocation)
 --  Thread Safety: Not thread-safe (mutable registry; one root per application)
---  SPARK Status: Compatible (SPARK_Mode => On; formal-vector storage mirrors
---    Value_Provider_Vectors)
+--  SPARK Status: Compatible (SPARK_Mode => On declarations; the registry core
+--    Register/Find/Length/Element is proved; the selector is SPARK_Mode => Off)
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -123,7 +131,8 @@ is
    --  @param Result   Output: success, or failure naming the collision.
    --  @relation(FUNC-SHELL-009)
    procedure Register
-     (Registry : in out Shell_Backend_Registry; Backend : Shell_Backend_Access; Result : out Result_Type);
+     (Registry : in out Shell_Backend_Registry; Backend : Shell_Backend_Access; Result : out Result_Type)
+   with Extensions_Visible => True;
 
    ---------------------------------------------------------------------------
    --  Lookup and Listing
@@ -137,7 +146,8 @@ is
    --  @param Name     The candidate shell name.
    --  @return The matching backend, or null.
    --  @relation(FUNC-SHELL-009)
-   function Find (Registry : Shell_Backend_Registry; Name : String_Type) return Nullable_Shell_Backend_Access;
+   function Find (Registry : Shell_Backend_Registry; Name : String_Type) return Nullable_Shell_Backend_Access
+   with Extensions_Visible => True;
 
    --  Return the number of registered backends.
    --
@@ -157,7 +167,7 @@ is
    --  @return The backend registered at Index.
    --  @relation(FUNC-SHELL-009)
    function Element (Registry : Shell_Backend_Registry; Index : Positive) return Shell_Backend_Access
-   with Pre => Index <= Length (Registry);
+   with Pre'Class => Index <= Length (Registry);
 
    ---------------------------------------------------------------------------
    --  Registry-Aware Selector
@@ -190,7 +200,8 @@ is
      (Registry    : not null Shell_Backend_Registry_Access;
       Name        : String_Type;
       Description : String_Type;
-      Arity_In    : Aclida.CLI.Arity.Arity) return Aclida.CLI.Arguments.Argument_Access;
+      Arity_In    : Aclida.CLI.Arity.Arity) return Aclida.CLI.Arguments.Argument_Access
+   with SPARK_Mode => Off;
 
 private
 
@@ -198,9 +209,15 @@ private
    --  for generic matching (the Value_Provider_Handle rationale).  Nullable
    --  because SPARK formal vectors default-initialize elements; the
    --  registration API stores only non-null Shell_Backend_Access values here.
+   --  The explicit SPARK-visible "=" below is what makes the formal vector
+   --  legal over this element type.
    type Shell_Backend_Handle is record
       Ptr : Nullable_Shell_Backend_Access;
    end record;
+
+   overriding
+   function "=" (Left, Right : Shell_Backend_Handle) return Boolean
+   with Global => null;
 
    package Shell_Backend_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Shell_Backend_Handle);

@@ -7,7 +7,9 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-009)
 
-package body Aclida.CLI.Completion.Shells.Backend is
+package body Aclida.CLI.Completion.Shells.Backend
+  with SPARK_Mode => On
+is
 
    --  ASCII line feed, built from its code position so it survives the wide
    --  backends (the default install instructions are plain text).
@@ -22,7 +24,8 @@ package body Aclida.CLI.Completion.Shells.Backend is
    --  Decimal value of a digit Character_Type (ASCII digits keep the same
    --  code position on all anystrings backends).
    function Digit_Value (C : Character_Type) return Natural
-   is (Character_Type'Pos (C) - Character_Type'Pos ('0'));
+   is (Character_Type'Pos (C) - Character_Type'Pos ('0'))
+   with Pre => Is_Digit (C), Post => Digit_Value'Result <= 9;
 
    ---------------------------------------------------------------------------
    --  Version Parsing (FUNC-SHELL-001)
@@ -43,6 +46,7 @@ package body Aclida.CLI.Completion.Shells.Backend is
 
       --  Skip leading decoration (defensive; shells emit a digit first).
       while Idx < Len loop
+         pragma Loop_Variant (Decreases => Len - Idx);
          C := Element (Version, Idx + 1);
          exit when Is_Digit (C);
          Idx := Idx + 1;
@@ -54,6 +58,8 @@ package body Aclida.CLI.Completion.Shells.Backend is
 
       --  Major digits.
       while Idx < Len loop
+         pragma Loop_Variant (Decreases => Len - Idx);
+         pragma Loop_Invariant (Major < Max_Version_Part);
          C := Element (Version, Idx + 1);
          exit when not Is_Digit (C);
          Major := Major * 10 + Digit_Value (C);
@@ -65,6 +71,8 @@ package body Aclida.CLI.Completion.Shells.Backend is
       if Idx < Len and then Element (Version, Idx + 1) = '.' then
          Idx := Idx + 1;
          while Idx < Len loop
+            pragma Loop_Variant (Decreases => Len - Idx);
+            pragma Loop_Invariant (Minor < Max_Version_Part);
             C := Element (Version, Idx + 1);
             exit when not Is_Digit (C);
             Minor := Minor * 10 + Digit_Value (C);
@@ -88,13 +96,14 @@ package body Aclida.CLI.Completion.Shells.Backend is
 
    function Matches_Name (Self : Shell_Backend; Value : String_Type) return Boolean is
       Lower : constant String_Type := To_Lower (Value);
+      Names : constant Shell_Name_Array := Aliases (Shell_Backend'Class (Self));
    begin
       if Lower = To_Lower (Name (Shell_Backend'Class (Self))) then
          return True;
       end if;
 
-      for Alias of Aliases (Shell_Backend'Class (Self)) loop
-         if Lower = To_Lower (Alias) then
+      for Index in Names'Range loop
+         if Lower = To_Lower (Names (Index)) then
             return True;
          end if;
       end loop;

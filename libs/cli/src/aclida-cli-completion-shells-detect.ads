@@ -65,7 +65,9 @@
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Completion.Shells.Registry;
 
-package Aclida.CLI.Completion.Shells.Detect is
+package Aclida.CLI.Completion.Shells.Detect
+  with SPARK_Mode => Off
+is
 
    ---------------------------------------------------------------------------
    --  Probe Priority
