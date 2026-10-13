@@ -99,7 +99,7 @@ package body Aclida_Help_Examples_Tests is
         & "Examples:"
         & LF
         & "  app serve"
-        & (1 .. 14 => ' ')
+        & [1 .. 14 => ' ']
         & "Start the server"
         & LF
         & "  app serve --port 9000  Serve on a port"
