@@ -395,3 +395,7 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   → merge `track2/shell-backends` into integration FIRST, then `track2/prov-sens`; validate-reqs
   / trace-check only on the combined state. PROV-SENS (A82 `e1d59c3`, 2170 tests, flow 300)
   under Terra re-review 04c9e556. A39: implementation worker-passed `bbd77b6`; prove 3eb8e410.
+- A39 prove `9d1de8a`: flow set identical (300); unproved: Registry.Element (container Pre + null
+  exclusion), Register 4/12, Generate_Install_Instructions & preconditions; post-checkpoint API
+  tweaks: Nullable_Shell_Backend_Access now `access constant`, Element `Pre'Class` — FOR THE
+  REVIEW to rule (AoRTE + A67 checkpoint). Validate worker launched.
