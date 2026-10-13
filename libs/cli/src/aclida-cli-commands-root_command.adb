@@ -5052,7 +5052,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                         & To_String_Type (" failed for ")
                                         & Quoted (Display_Name (Entity))));
                            begin
-                              Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
+                              --  A80/llr_20_shell.14: a provider whose Failed
+                              --  error message embeds or references the raw
+                              --  value marks the result Sensitive; keep the
+                              --  value-free generic line above and suppress the
+                              --  note that carries the provider's text.  A
+                              --  non-sensitive Failed keeps the note verbatim.
+                              if not VP.Is_Sensitive (Result) then
+                                 Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
+                              end if;
                               Diag.Append (Diags, D);
                            end;
                         else

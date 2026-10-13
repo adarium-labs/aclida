@@ -360,20 +360,19 @@ description:
 
   14:
     text: |-
-      When a `Lookup` returns a **Found** result marked `Sensitive` (or the
-      target argument is itself marked sensitive), the framework shall suppress
-      the raw value in every message it emits — error messages, diagnostics,
-      log entries and help output — allowing only the argument long name with
-      a fixed redacted placeholder (for example `[redacted]`), never printing,
-      logging or hinting at the resolved `String_Type` value, and likewise
-      suppressing any portion of a sensitive **Failed** provider payload
-      that references or embeds the raw value; this redaction duty rests with
-      the framework, not the provider.
+      When a `Lookup` returns a **Found** result marked `Sensitive`, or the
+      target argument is itself marked sensitive, the framework shall suppress
+      the raw value in every error message and diagnostic it emits — allowing
+      only the argument long name (or, for an environment-sourced value, the
+      variable name) with a fixed redacted placeholder (for example
+      `[redacted]`), never printing or hinting at the resolved `String_Type`
+      value — and suppress the provider's error text of a **Failed** result
+      marked `Sensitive`, emitting only the generic provider-failure line
+      naming the provider and the affected argument.  This redaction duty
+      rests with the framework, not the provider.
     parent_req:
       - hlr_7_cli_shell.1
-    verification:
-      - method: review
-        justification: "PARTIAL-TEST-GAP: aclida_value_providers_tests exercises the Found-value conversion and validator diagnostics, but the help/log surfaces and the sensitive Failed-payload clause remain review-only pending the A80 Lookup_Result extension (PROV-SENS-report.md, Follow-up (review) §P0)"
+    verification: test
     implemented_by:
       - Aclida.CLI.Value_Providers
       - Aclida.CLI.Commands.Root_Command
@@ -382,7 +381,7 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
-      decision: "A79/A80 (human, 2026-10-12): provider-reported sensitivity is honoured (W4-RE1 finding); A80 extends Lookup_Result with Failed sensitivity (interface checkpoint pending); llr_20_shell.14 stays review-verified until the full-surface tests land"
+      decision: "A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.39 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified"
 
   15:
     text: |-
@@ -1055,3 +1054,28 @@ description:
       legacy: [FUNC-SHELL-010]
       priority: should
       status: implemented
+
+  39:
+    text: |-
+      While a `Lookup` result is marked `Sensitive`, or the target argument is
+      itself marked sensitive, the framework shall suppress the raw value in
+      the help output and in any log entries it emits, never printing or
+      logging the resolved `String_Type` value; help may show only the
+      argument long name with a fixed redacted placeholder (for example
+      `[redacted]`).  A provider value is bound only during a run, so it is
+      never reachable in help rendered before binding; the framework emits no
+      provider-sourced log entry today.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification:
+      - method: review
+        justification: "REVIEW-ONLY: a provider value is bound only during Run and never reaches help rendered before binding, and there is no provider-sourced log surface to assert; retained as an explicit contract (A80/A82 split from llr_20_shell.14)"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [FUNC-SHELL-003-E]
+      legacy_parent: [llr_20_shell.9]
+      priority: must
+      status: implemented
+      decision: "A80/A82 (human, 2026-10-12): split from llr_20_shell.14 — help/log masking is review-only; the diagnostic and sensitive Failed-payload clauses stay test-verified in .14"

@@ -88,11 +88,13 @@ package body Aclida_Value_Providers_Tests is
    --  to Absent / Skipped / Failed, or to match only a specific long name.
 
    type Stub_Provider is new VP.Value_Provider with record
-      Id           : Natural := 0;
-      Outcome      : VP.Lookup_Status := VP.Found;
-      Match_Name   : String_Type := Empty_String;     --  empty = match any
-      Canned_Value : String_Type := To_String_Type ("from-provider");
-      Sensitive    : Boolean := False;
+      Id             : Natural := 0;
+      Outcome        : VP.Lookup_Status := VP.Found;
+      Match_Name     : String_Type := Empty_String;     --  empty = match any
+      Canned_Value   : String_Type := To_String_Type ("from-provider");
+      Sensitive      : Boolean := False;
+      --  A80: the Failed outcome's error text and its sensitivity flag.
+      Failed_Message : String_Type := To_String_Type ("stub provider failure");
    end record;
 
    overriding
@@ -132,7 +134,7 @@ package body Aclida_Value_Providers_Tests is
             return VP.Make_Skipped;
 
          when VP.Failed  =>
-            return VP.Make_Failed (Errs.Make_Error (To_String_Type ("stub provider failure")));
+            return VP.Make_Failed (Errs.Make_Error (Self.Failed_Message), Self.Sensitive);
       end case;
    end Lookup;
 
@@ -728,7 +730,7 @@ package body Aclida_Value_Providers_Tests is
    --  the argument sensitive.  A generic line names the argument and the
    --  provider source note is kept.
    procedure Test_Provider_Sensitive_Conversion_Masked (T : in out Value_Providers_Test) is
-      --@covers none: llr_20_shell.14 stays review-verified (A80 extension + full-surface tests pending)
+      --@covers llr_20_shell.14
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
@@ -761,7 +763,7 @@ package body Aclida_Value_Providers_Tests is
    --  argument, never the validator's text nor the raw value, without the
    --  application declaring the argument sensitive.
    procedure Test_Provider_Sensitive_Validator_Masked (T : in out Value_Providers_Test) is
-      --@covers none: llr_20_shell.14 stays review-verified (A80 extension + full-surface tests pending)
+      --@covers llr_20_shell.14
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
@@ -794,7 +796,7 @@ package body Aclida_Value_Providers_Tests is
    --  Reset_Run_State dropped the run-scoped provider flag and the declared
    --  sensitivity was never overwritten.
    procedure Test_Provider_Sensitivity_Is_Run_Scoped (T : in out Value_Providers_Test) is
-      --@covers none: run-scoped sensitivity is review-verified in llr_20_shell.14
+      --@covers llr_20_shell.14
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
@@ -830,6 +832,120 @@ package body Aclida_Value_Providers_Tests is
             "run 2: a non-sensitive CLI value is shown (normal behaviour): " & Second.Stderr);
       end;
    end Test_Provider_Sensitivity_Is_Run_Scoped;
+
+   --  llr_20_shell.14 / A80: the Sensitive flag is defined for every status —
+   --  True on a flagged Found/Failed result, False otherwise (Absent and
+   --  Skipped are never sensitive).
+   procedure Test_Is_Sensitive_Every_Status (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      Found_Sensitive  : constant VP.Lookup_Result := VP.Make_Found (+"v", Sensitive => True);
+      Found_Plain      : constant VP.Lookup_Result := VP.Make_Found (+"v");
+      Failed_Sensitive : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (+"boom"), Sensitive => True);
+      Failed_Plain     : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (+"boom"));
+      Absent_Result    : constant VP.Lookup_Result := VP.Make_Absent;
+      Skipped_Result   : constant VP.Lookup_Result := VP.Make_Skipped;
+   begin
+      Assert (VP.Is_Sensitive (Found_Sensitive), "a Found result flagged Sensitive is sensitive");
+      Assert (not VP.Is_Sensitive (Found_Plain), "a Found result without the flag is not sensitive");
+      Assert (VP.Is_Sensitive (Failed_Sensitive), "a Failed result flagged Sensitive is sensitive (A80)");
+      Assert (not VP.Is_Sensitive (Failed_Plain), "a Failed result without the flag is not sensitive");
+      Assert (not VP.Is_Sensitive (Absent_Result), "Absent is never sensitive");
+      Assert (not VP.Is_Sensitive (Skipped_Result), "Skipped is never sensitive");
+   end Test_Is_Sensitive_Every_Status;
+
+   --  llr_20_shell.14 / A80: a Sensitive Failed result whose message embeds the
+   --  raw value must not leak it.  The generic provider-failure line (provider
+   --  name + argument) stays; the note carrying the provider's text is
+   --  suppressed.
+   procedure Test_Provider_Sensitive_Failed_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with
+           Id             => 1,
+           Match_Name     => +"token",
+           Outcome        => VP.Failed,
+           Failed_Message => +"secret s3cr3t-failed-value rejected",
+           Sensitive      => True,
+           others         => <>);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Contains (Run.Stderr, "the configuration provider '" & P_Name & "' failed for '--token'"),
+            "the generic provider-failure line names the provider and the argument: " & Run.Stderr);
+         Assert
+           (not Contains (Run.Stderr, "s3cr3t-failed-value"),
+            "the sensitive Failed payload must not leak: " & Run.Stderr);
+      end;
+   end Test_Provider_Sensitive_Failed_Masked;
+
+   --  llr_20_shell.13: a non-sensitive Failed result keeps the provider's error
+   --  text verbatim as the note on the generic line (unchanged behaviour).
+   procedure Test_Provider_Failed_Note_Verbatim (T : in out Value_Providers_Test) is
+      --@covers none: the non-sensitive Failed note is stated by review-verified llr_20_shell.13
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with
+           Id             => 1,
+           Match_Name     => +"token",
+           Outcome        => VP.Failed,
+           Failed_Message => +"provider backend unreachable",
+           Sensitive      => False,
+           others         => <>);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Contains (Run.Stderr, "provider backend unreachable"),
+            "a non-sensitive Failed note is emitted verbatim: " & Run.Stderr);
+      end;
+   end Test_Provider_Failed_Note_Verbatim;
+
+   --  llr_20_shell.14: the "or the target argument is itself marked sensitive"
+   --  clause.  The provider value is NOT flagged, but the application declared
+   --  the option sensitive, so the rejection is masked all the same.
+   procedure Test_Provider_Value_Masked_When_Argument_Declared_Sensitive (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => False, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (not Contains (Run.Stderr, "port 12345 is not allowed"),
+            "the validator text must not leak for a declared-sensitive argument: " & Run.Stderr);
+         Assert (not Contains (Run.Stderr, "12345"), "the raw value must not leak for a declared-sensitive argument");
+         Assert
+           (Contains (Run.Stderr, "value of --port rejected by validation"),
+            "the generic rejection names the argument: " & Run.Stderr);
+      end;
+   end Test_Provider_Value_Masked_When_Argument_Declared_Sensitive;
 
    ---------------------------------------------------------------------------
    --  Declared delimiters on provider elements (FUNC-SHELL-003-F amended,
@@ -1052,6 +1168,14 @@ package body Aclida_Value_Providers_Tests is
         (Caller.Create ("Test_Provider_Sensitive_Validator_Masked", Test_Provider_Sensitive_Validator_Masked'Access));
       S.Add_Test
         (Caller.Create ("Test_Provider_Sensitivity_Is_Run_Scoped", Test_Provider_Sensitivity_Is_Run_Scoped'Access));
+      S.Add_Test (Caller.Create ("Test_Is_Sensitive_Every_Status", Test_Is_Sensitive_Every_Status'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitive_Failed_Masked", Test_Provider_Sensitive_Failed_Masked'Access));
+      S.Add_Test (Caller.Create ("Test_Provider_Failed_Note_Verbatim", Test_Provider_Failed_Note_Verbatim'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Provider_Value_Masked_When_Argument_Declared_Sensitive",
+            Test_Provider_Value_Masked_When_Argument_Declared_Sensitive'Access));
 
       --  Declared delimiters on provider elements (FUNC-SHELL-003-F, ADR-0031)
       S.Add_Test

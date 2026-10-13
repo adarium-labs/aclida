@@ -355,3 +355,136 @@ then cover.
 | (this report) | `docs(workflow): PROV-SENS follow-up` | this section |
 
 Nothing merged, rebased or pushed.
+
+---
+
+# Follow-up (A82)
+
+Human interface checkpoint **A82** (2026-10-12): the A80 proposal
+(`2711516`) is APPROVED exactly as written. Implemented here; `llr_20_shell.14`
+is split honestly.
+
+## Change
+
+**Bodies** (`libs/cli/src/aclida-cli-value_providers.adb`):
+
+- `Make_Absent` / `Make_Skipped` now spell the common component
+  (`Sensitive => False`); nothing else changed for them.
+- `Make_Failed (Error; Sensitive : Boolean := False)` carries the flag on the
+  `Failed` variant.
+- `Make_Found` bodies were already valid (they supply `Sensitive`); no change.
+- `Is_Sensitive` already returns the common component and now has no `Pre`.
+
+**Rendering** (`libs/cli/src/aclida-cli-commands-root_command.adb`,
+`Bind_Config_Providers`): on a `Failed` result, `Diag.Add_Note` with the
+provider's error text is executed **only when `not VP.Is_Sensitive (Result)`**.
+A sensitive Failed keeps the existing value-free generic line
+`error: the configuration provider '{0}' failed for '{1}'` (provider name +
+argument long name) and suppresses the note. A non-sensitive Failed is
+byte-for-byte unchanged. This reuses the existing msgid — **no new msgid**.
+
+## Tests (through the public API)
+
+| test | purpose | before → after |
+|------|---------|----------------|
+| `Test_Provider_Sensitive_Failed_Masked` | sensitive Failed whose message embeds `s3cr3t-failed-value`: generic line present, note absent, secret absent | **FAIL** on the pre-rendering code: `= note: secret s3cr3t-failed-value rejected` → **OK** |
+| `Test_Provider_Failed_Note_Verbatim` | non-sensitive Failed keeps the provider text as the note | OK (guards unchanged behaviour) |
+| `Test_Is_Sensitive_Every_Status` | `Is_Sensitive` on all statuses: Found True/False, Failed True/False, Absent False, Skipped False | A80 API did not exist (spec-only checkpoint, no bodies) → **OK** |
+| `Test_Provider_Value_Masked_When_Argument_Declared_Sensitive` | the “or the target argument is itself marked sensitive” clause with a provider value | OK |
+
+Before-rendering evidence (only the rendering hunk stashed, A80 bodies present):
+
+```
+FAIL Test_Provider_Sensitive_Failed_Masked
+    the sensitive Failed payload must not leak: error: the configuration provider 'stub- 1' failed for '--token'
+  = note: secret s3cr3t-failed-value rejected
+Total Tests Run: 2170  Successful: 2169  Failed Assertions: 1
+
+# after
+Total Tests Run: 2170  Successful: 2170  Failed Assertions: 0  Unexpected Errors: 0
+```
+
+The pre-A82 state was the interface checkpoint: the approved `.ads` was present
+but the bodies were untouched, so the crate did not build and the A80 tests
+could not run — their “before” is the compile-time absence of
+`Make_Failed (…, Sensitive => …)` / the `Is_Sensitive` precondition, not a
+run-time failure. The rendering detail above is the run-time before/after.
+
+Tags: all six A80/Found tests carry `--@covers llr_20_shell.14`;
+`Test_Provider_Failed_Note_Verbatim` carries `--@covers none` (it guards
+review-verified `llr_20_shell.13`).
+
+## `llr_20_shell.14` — split decision
+
+The test-verifiable clauses are now covered, while help output and log entries
+are not test-verifiable (see reasons below), so the statement is **split**:
+
+```diff
+--- a/requirements/llr/llr_20_shell.yaml
++++ b/requirements/llr/llr_20_shell.yaml
+   14:
+     text: |-
+-      When a `Lookup` returns a **Found** result marked `Sensitive` (or the
+-      target argument is itself marked sensitive), the framework shall suppress
+-      the raw value in every message it emits — error messages, diagnostics,
+-      log entries and help output — … and likewise
+-      suppressing any portion of a sensitive **Failed** provider payload …
++      When a `Lookup` returns a **Found** result marked `Sensitive`, or the
++      target argument is itself marked sensitive, the framework shall suppress
++      the raw value in every error message and diagnostic it emits — … and
++      suppress the provider's error text of a **Failed** result marked
++      `Sensitive`, emitting only the generic provider-failure line naming the
++      provider and the affected argument. …
+-    verification:
+-      - method: review
+-        justification: "PARTIAL-TEST-GAP: …"
++    verification: test
+     meta:
+       …
++      decision: "A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.39 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified"
++
++  39:   # new statement
++    text: |-
++      While a `Lookup` result is marked `Sensitive`, or the target argument is
++      itself marked sensitive, the framework shall suppress the raw value in
++      the help output and in any log entries it emits …
++    verification:
++      - method: review
++        justification: "REVIEW-ONLY: a provider value is bound only during Run and never reaches help rendered before binding, and there is no provider-sourced log surface to assert …"
++    meta:
++      legacy: [FUNC-SHELL-003-E]
++      legacy_parent: [llr_20_shell.9]
++      decision: "A80/A82 (human, 2026-10-12): split from llr_20_shell.14 — help/log masking is review-only …"
+```
+
+**Why help/log stay review-only.** A provider value is bound only inside a
+`Run`; help is rendered from the declaration before binding, so no provider
+value is reachable in help — an assertion would be vacuous. There is no
+framework surface that logs a provider-sourced value, so there is no observable
+to test. Both are retained as an explicit contract in `.39` (review method).
+
+Migration: `FUNC-SHELL-003-E` now splits across `.14` (test) and `.39`
+(review); `migration_check` reports `split 72 → 73`, 0 violations.
+
+## A82 gate results
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake build` (debug) | exit 0, 0 compiler messages |
+| 2 | `cd libs/cli && alr build --release` | exit 0 (19.8 s, real rebuild) |
+| 3 | `gmake test` | exit 0 — cli **2170**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 unexpected each |
+| 4 | `run-all-backends.sh` (all five) | exit 0 — standard/wide_string/wide_wide_string/vss/uxstring **2170** each |
+| 5 | `tools/run_e2e.sh --all-backends` `TERM=xterm-256color` | exit 0 — **156 ok**, 0 fail |
+| 6 | `tools/run_e2e.sh --all-backends` `TERM=dumb` | exit 0 — **156 ok**, 0 fail |
+| 7 | `gmake format && git diff --exit-code` | exit 0 on the committed tree |
+| 8 | `gmake validate-reqs` | exit 0 — 0 errors (1 pre-existing `llr_1_cmd.17` warning), 0 violations, split 73 |
+| 9 | `gmake trace-check` | only `E-TRACE-UNCOVERED llr_20_shell.32` (expected) |
+| 10 | `regen_pot.sh --check --no-build` | exit 0 — up to date; **no new msgid**, only line-reference shifts (230 entries) |
+| 11 | `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039) — **1305 lines / 1303 errors / 300 unique error-only `(file, message)`**; the set is **identical** to the pre-A82 run (`diff` empty) |
+
+## A82 commit
+
+Whole implementation, tests, the `.14`→`.14`+`.39` split, the regenerated
+migration map and `.pot`, plus this section, are committed together on
+`track2/prov-sens` (no Co-Authored-By). The tip builds and passes every gate.
+
