@@ -757,6 +757,113 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_Kleene_Mixed_And_Blocks;
 
+   --  llr_15_diagnostics.14 / A86: a sensitive CLI value is redacted in the
+   --  command-line excerpt, while every relationship span (both arguments)
+   --  stays.  @relation(FUNC-DIAG-007)
+   procedure Test_Sensitive_Mutual_Exclusion_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+      Yaml  : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Token, Args.To_Argument_Access (Yaml)]));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--token s3cr3t --yaml"),
+         "error: options '--token', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --token *** --yaml"
+         & LF
+         & "  |     -------     ^^^^^^"
+         & LF
+         & "  |     |"
+         & LF
+         & "  |     cannot be used with this"
+         & LF,
+         "--token s3cr3t --yaml");
+   end Test_Sensitive_Mutual_Exclusion_Redacted;
+
+   --  llr_15_diagnostics.14 / A86: a value-condition span on a sensitive
+   --  option — the value token is redacted, the span stays.
+   procedure Test_Sensitive_Value_Condition_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Vip_F : constant Args.Flag_Access := Switch ("vip");
+      Vip   : constant Args.Argument_Access := Args.To_Argument_Access (Vip_F);
+      Age   : constant Args.Argument_Access :=
+        Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Sensitive => True);
+      Cond  : constant Conds.Condition_Interface_Ref :=
+        Conds."and" (Conds.Present (Vip), Age_Rules.Make_Less_Than_Condition (Age, 18));
+   begin
+      Root.Add_Flag (App, Vip_F);
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"VIP members must be adults"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--vip --age 17"),
+         "error: VIP members must be adults"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --vip --age ***"
+         & LF
+         & "  |     ----- ----- ^^^"
+         & LF,
+         "--vip --age 17");
+   end Test_Sensitive_Value_Condition_Redacted;
+
+   --  llr_15_diagnostics.14 / A86: the attached value forms are fully
+   --  redacted too (`--token=value`, `-tvalue`); no raw value survives.
+   procedure Test_Sensitive_Attached_Forms_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Token : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"token", Short_Name => 't', Description => +"token", Sensitive => True);
+      Yaml  : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Option (App, Token);
+      Root.Add_Flag (App, Yaml);
+      Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Token, Args.To_Argument_Access (Yaml)]));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--token=s3cr3t --yaml"),
+         "error: options '--token', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app *** --yaml"
+         & LF
+         & "  |     --- ^^^^^^"
+         & LF
+         & "  |     |"
+         & LF
+         & "  |     cannot be used with this"
+         & LF,
+         "--token=s3cr3t --yaml");
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "-ts3cr3t --yaml"),
+         "error: options 't' ('--token'), '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app *** --yaml"
+         & LF
+         & "  |      -  ^^^^^^"
+         & LF
+         & "  |      |"
+         & LF
+         & "  |      cannot be used with this"
+         & LF,
+         "-ts3cr3t --yaml");
+   end Test_Sensitive_Attached_Forms_Redacted;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -786,6 +893,12 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Requires_Value_Condition'Access, "Requires under a value condition (DIAG-007)");
       Register_Routine (T, Test_String_Value_Condition'Access, "String condition on a value (DIAG-007)");
       Register_Routine (T, Test_Exactly_One'Access, "Exactly_One: none, one, two (VAL-003)");
+      Register_Routine
+        (T, Test_Sensitive_Mutual_Exclusion_Redacted'Access, "A86: sensitive value redacted in a relationship excerpt");
+      Register_Routine
+        (T, Test_Sensitive_Value_Condition_Redacted'Access, "A86: sensitive value redacted under a value condition");
+      Register_Routine
+        (T, Test_Sensitive_Attached_Forms_Redacted'Access, "A86: attached value forms redacted (--opt=value, -ovalue)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

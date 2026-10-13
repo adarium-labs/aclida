@@ -118,9 +118,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    --  Columns (1-based, relative to the token start) of the raw characters
    --  First .. Last of T in its quoted form.
-   procedure Char_Columns (T : WWS; First, Last : Positive; C1, C2 : out Positive) is
-      Quoted : constant Boolean := Needs_Quotes (T);
-      Col    : Positive := (if Quoted then 2 else 1);
+   procedure Char_Columns (T : WWS; First, Last : Positive; C1, C2 : out Positive; Quoted : Boolean) is
+      Col : Positive := (if Quoted then 2 else 1);
    begin
       C1 := Col;
       C2 := Col;
@@ -580,8 +579,17 @@ package body Aclida.CLI.Diagnostics.Rendering is
       Spans : Placed_Array (1 .. Span_Count (D));
    begin
       for I in Q'Range loop
-         Raw (I) := Args.Element (I + 1);
-         Q (I) := Quote_Token (Raw (I));
+         if Is_Redacted (D, I) then
+            --  A86/llr_15_diagnostics.14: an effectively sensitive value
+            --  token is shown as a fixed marker.  The geometry below reads
+            --  Raw, so span carets and underlines stay aligned with the
+            --  redacted excerpt.
+            Raw (I) := To_String_Type (Redacted_Marker);
+            Q (I) := To_String_Type (Redacted_Marker);
+         else
+            Raw (I) := Args.Element (I + 1);
+            Q (I) := Quote_Token (Raw (I));
+         end if;
       end loop;
 
       --  Geometry of every span, relative to its token
@@ -607,7 +615,10 @@ package body Aclida.CLI.Diagnostics.Rendering is
                   L      : constant Positive := Natural'Max (F, Natural'Min (Sp.Last, Txt'Length));
                   C1, C2 : Positive;
                begin
-                  Char_Columns (Txt, F, L, C1, C2);
+                  --  A redacted token is shown unquoted, so the geometry must
+                  --  not assume the quoting Needs_Quotes would apply to the raw
+                  --  text (A86).
+                  Char_Columns (Txt, F, L, C1, C2, Quoted => Needs_Quotes (Txt) and then not Is_Redacted (D, T));
                   Spans (K).R1 := C1 - 1;
                   Spans (K).R2 := C2 - 1;
                end;

@@ -700,3 +700,125 @@ The library fix, the four new/updated tests plus the three provider-test
 adjustments, the regenerated `.pot`, the re-review file and this section are
 committed together on `track2/prov-sens` (no Co-Authored-By).
 
+---
+
+# Follow-up (A86)
+
+Re-review 3 `PROV-SENS-rereview3.md` verdict **DO NOT SHIP**: P1 relationship
+spans leak argv; P1 the A84 blanket span suppression conflicts with
+`llr_15_diagnostics.7`; P2 the non-sensitive test is substring-only. Human
+decision A86: **redact in the snippet**, keep every span.
+
+## The rendering change and its alignment strategy
+
+- `Aclida.CLI.Diagnostics` gains a `Redacted` token set
+  (`Add_Redacted_Token` / `Is_Redacted`) and `Redacted_Marker = "***"`.
+- `Completed` (root_command) marks every value token (`Run_Locations (J).Value.Arg`)
+  of every **effectively sensitive** argument.  Because marking happens when a
+  diagnostic is completed, **any** diagnostic that renders the excerpt redacts
+  them — a relationship span on another argument cannot expose a sensitive
+  value elsewhere on the command line.
+- Renderer (`Snippet`): a redacted token's `Raw` and `Q` are both set to the
+  unquoted marker.  The span geometry below reads `Raw`, so `Char_Columns`
+  gained a `Quoted` parameter and now receives
+  `Needs_Quotes (Txt) and then not Is_Redacted (D, T)` — otherwise `***` (whose
+  `*` needs quoting) would shift every caret by one.  Carets and underlines
+  therefore stay aligned with the redacted line, and columns shrink by
+  `original length - 3`.
+- **A84 span suppression reverted**: `Point_At_Argument` and the option-arity
+  path emit their spans again, and the CLI option/positional conversion paths
+  add their spans and suggestions again — only the message stays the A84
+  masked generic.  Every span `llr_15_diagnostics.7` requires is kept.
+- Forms: `--opt value`, positional values and delimited elements redact the
+  value token(s); `--opt=value` and `-ovalue` redact the whole attached token
+  (the value embedded in it cannot be split safely).  Non-sensitive arguments
+  render byte-identically.
+
+## Requirement diff
+
+New statement in `llr_15_diagnostics.yaml` (next free number `.14`, no
+renumbering; A39 touches `llr_20_shell.yaml`, not this file):
+
+```yaml
+  14:
+    text: |-
+      When an argument is marked sensitive, the framework shall render any
+      command-line excerpt in a diagnostic with a fixed marker (`***`) in place
+      of every value token of that argument, whether the sensitivity was
+      declared by the application or reported by a value provider, while
+      keeping every span and label the diagnostic requires and aligning the
+      span carets and underlines with the redacted excerpt; a non-sensitive
+      argument renders unchanged.
+    parent_req:
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics
+      - Aclida.CLI.Diagnostics.Rendering
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-007]
+      legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
+      priority: must
+      status: implemented
+      decision: "A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3)"
+```
+
+## Tests before / after
+
+New in `aclida_constraint_diagnostics_tests.adb`, all tagged
+`--@covers llr_15_diagnostics.14`:
+
+- `Test_Sensitive_Mutual_Exclusion_Redacted` — a sensitive CLI option in a
+  mutual exclusion: the excerpt shows `app --token *** --yaml`, both
+  relationship spans (`-------`, `^^^^^^`) and the hanging label stay.
+- `Test_Sensitive_Value_Condition_Redacted` — a value-condition span on a
+  sensitive option: `app --vip --age ***` with `----- ----- ^^^`.
+- `Test_Sensitive_Attached_Forms_Redacted` — `--token=s3cr3t --yaml` and
+  `-ts3cr3t --yaml` show `app *** --yaml`; no raw value survives.
+
+Before the fix (A86 library stashed, tests present): the three fail, leaking
+`s3cr3t` / `17` in the excerpt, e.g.
+
+```
+FAIL … A86: sensitive value redacted in a relationship excerpt
+  | app --token s3cr3t --yaml     (expected `***`)
+FAIL … A86: sensitive value redacted under a value condition
+  | app --vip --age 17            (and no value span)
+FAIL … A86: attached value forms redacted
+  | app --token=s3cr3t --yaml
+```
+
+After: 2178/2178.  P2
+`Test_Non_Sensitive_CLI_Messages_Verbatim` now compares the complete stderr
+with the exact rendered diagnostic (message, excerpt, carets, labels) for the
+non-sensitive validator and conversion cases.  It passes both before and after
+— the non-sensitive path is unchanged — and now guards byte identity instead of
+substrings.
+
+## Golden changes
+
+**None.** e2e `--all-backends` passes 156 ok / 0 fail under both TERM values
+with the existing goldens; no example renders a sensitive value in an excerpt.
+
+## A86 gate results
+
+| # | Command | Result |
+|---|---------|--------|
+| 1 | `gmake build` (debug) | exit 0, 0 compiler messages |
+| 2 | `cd libs/cli && alr build --release` | exit 0 (19.4 s) |
+| 3 | `gmake test` | exit 0 — cli **2178**, docgen 311, style 182, reflow 87, common 90, terminal 28; 0 failed / 0 unexpected each |
+| 4 | `run-all-backends.sh` (all five) | exit 0 — **2178** each (wide backends exercise the wide-character column geometry) |
+| 5 | `tools/run_e2e.sh --all-backends` `TERM=xterm-256color` | exit 0 — **156 ok**, 0 fail |
+| 6 | `tools/run_e2e.sh --all-backends` `TERM=dumb` | exit 0 — **156 ok**, 0 fail |
+| 7 | `gmake format && git diff --exit-code` | exit 0 on the committed tree |
+| 8 | `regen_pot.sh --check --no-build` | exit 0 — up to date; **no new msgid** |
+| 9 | `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039) — **1305 lines / 1303 errors / 300 unique error-only**, set identical to A84 (no growth) |
+
+## A86 commit
+
+The diagnostics API + renderer, the reverted span suppression and restored
+conversion spans, the three new tests, the strengthened non-sensitive test, the
+new `llr_15_diagnostics.14`, the regenerated `.pot`, the re-review file and this
+section are committed together on `track2/prov-sens` (no Co-Authored-By).
+

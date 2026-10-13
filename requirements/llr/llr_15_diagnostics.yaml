@@ -203,6 +203,8 @@ description:
       priority: must
       status: implemented
       legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
+      decision: "A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged"
+
   8:
     text: |-
       The framework shall express a did-you-mean suggestion as a `help` line of
@@ -363,3 +365,26 @@ description:
       priority: should
       status: implemented
       legacy_parent: [FUNC-PARSE-023]
+
+  14:
+    text: |-
+      When an argument is marked sensitive, the framework shall render any
+      command-line excerpt in a diagnostic with a fixed marker (`***`) in place
+      of every value token of that argument, whether the sensitivity was
+      declared by the application or reported by a value provider, while
+      keeping every span and label the diagnostic requires and aligning the
+      span carets and underlines with the redacted excerpt; a non-sensitive
+      argument renders unchanged.
+    parent_req:
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics
+      - Aclida.CLI.Diagnostics.Rendering
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-007]
+      legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
+      priority: must
+      status: implemented
+      decision: "A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3)"

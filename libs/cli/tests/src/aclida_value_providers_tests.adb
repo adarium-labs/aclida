@@ -1107,23 +1107,43 @@ package body Aclida_Value_Providers_Tests is
       Int_Args.Add_Validator (Port, Reject_Port_12345'Access);
       Root.Add_Option (R, Port);
       Root.Add_Option (R, Count);
+      --  Full rendered diagnostic, byte for byte (P2 / A86): the message,
+      --  the excerpt, the carets and the labels, with no redaction.
       declare
          Validator : constant Aclida_Integration_Support.Captured_Run :=
            Aclida_Integration_Support.Run_Captured (R, "--port 12345");
+         Expected  : constant String :=
+           "error: port 12345 is not allowed"
+           & ASCII.LF
+           & "  |"
+           & ASCII.LF
+           & "  | app --port 12345"
+           & ASCII.LF
+           & "  |     ------ ^^^^^"
+           & ASCII.LF;
       begin
          Assert (Validator.Code = Root.Exit_Usage_Error, "the non-sensitive validator failure is a usage error");
          Assert
-           (Contains (Validator.Stderr, "port 12345 is not allowed"),
-            "a non-sensitive CLI validator failure keeps its text: " & Validator.Stderr);
+           (Validator.Stderr = Expected,
+            "a non-sensitive CLI validator failure is byte-identical, got: " & Validator.Stderr);
       end;
       declare
          Conversion : constant Aclida_Integration_Support.Captured_Run :=
            Aclida_Integration_Support.Run_Captured (R, "--count not-a-number");
+         Expected   : constant String :=
+           "error: value 'not-a-number' is not an integer in the range 0 .. 65535"
+           & ASCII.LF
+           & "  |"
+           & ASCII.LF
+           & "  | app --count not-a-number"
+           & ASCII.LF
+           & "  |     ------- ^^^^^^^^^^^^"
+           & ASCII.LF;
       begin
          Assert (Conversion.Code = Root.Exit_Usage_Error, "the non-sensitive conversion failure is a usage error");
          Assert
-           (Contains (Conversion.Stderr, "is not an integer"),
-            "a non-sensitive CLI conversion failure keeps its text: " & Conversion.Stderr);
+           (Conversion.Stderr = Expected,
+            "a non-sensitive CLI conversion failure is byte-identical, got: " & Conversion.Stderr);
       end;
    end Test_Non_Sensitive_CLI_Messages_Verbatim;
 

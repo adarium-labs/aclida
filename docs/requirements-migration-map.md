@@ -58,10 +58,10 @@ existed. All seven are dispositioned below.
 ## Summary
 
 ```
-legacy in scope: 478  1:1 372  split 73  merged 17  disposed 16  lost 0
-statements: 712 (hlr 117, llr 595)
-status: approved=43, draft=4, implemented=665
-status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 123, Implemented -> approved: 4, Implemented -> implemented: 102, Verified -> approved: 4, Verified -> implemented: 1
+legacy in scope: 478  1:1 371  split 74  merged 17  disposed 16  lost 0
+statements: 713 (hlr 117, llr 596)
+status: approved=43, draft=4, implemented=666
+status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 102, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
 ```
@@ -190,7 +190,7 @@ violations: 0
 | FUNC-DIAG-004 | Draft | Must | 1:1 | `llr_15_diagnostics.4` | implemented |  |
 | FUNC-DIAG-005 | Draft | Must | 1:1 | `llr_15_diagnostics.5` | implemented |  |
 | FUNC-DIAG-006 | Draft | Must | 1:1 | `llr_15_diagnostics.6` | implemented |  |
-| FUNC-DIAG-007 | Draft | Must | 1:1 | `llr_15_diagnostics.7` | implemented |  |
+| FUNC-DIAG-007 | Draft | Must | split | `llr_15_diagnostics.7`, `llr_15_diagnostics.14` | implemented | A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged; A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3) |
 | FUNC-DIAG-008 | Draft | Must | 1:1 | `llr_15_diagnostics.8` | approved | amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the fixed bounds 3 / 3 become the root's Suggestion_Policy (defaults unchanged); verification promoted to test (the policy tests observe the help lines of the diagnostic). |
 | FUNC-DIAG-009 | Draft | Must | 1:1 | `llr_15_diagnostics.9` | implemented |  |
 | FUNC-DIAG-010 | Draft | Must | 1:1 | `llr_15_diagnostics.10` | implemented |  |

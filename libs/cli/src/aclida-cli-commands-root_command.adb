@@ -190,12 +190,23 @@ package body Aclida.CLI.Commands.Root_Command is
        then Termicap.Dimensions.DEFAULT_COLUMNS
        else Aclida.Defaults.Resolved_Terminal_Width);
 
+   --  A86/llr_15_diagnostics.14: mark the value tokens of every effectively
+   --  sensitive argument of the current run for redaction in the excerpt.
+   --  The body sits after Run_Locations / Current_Root (declared later).
+   procedure Mark_Redacted_Values (D : in out Diag.Diagnostic);
+
    --  D with the argv and the command path of the current run.
    function Completed (D : Diag.Diagnostic) return Diag.Diagnostic is
       Result : Diag.Diagnostic := D;
    begin
       Diag.Set_Argv (Result, Current_Run.Argv);
       Diag.Set_Command_Path (Result, Current_Run.Path);
+      --  A86/llr_15_diagnostics.14: every diagnostic that renders the argv
+      --  excerpt redacts the value tokens of every effectively sensitive
+      --  argument, whatever span it was built for — a relationship span on
+      --  another argument must not expose a sensitive value elsewhere on the
+      --  command line.
+      Mark_Redacted_Values (Result);
       return Result;
    end Completed;
 
@@ -3406,6 +3417,28 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Run_With_Argv.
    Run_Provider_Name : array (1 .. Max_Custom_Args) of String_Type;
 
+   --  A86/llr_15_diagnostics.14: mark every value token of every effectively
+   --  sensitive argument of the current run so the renderer redacts it.
+   procedure Mark_Redacted_Values (D : in out Diag.Diagnostic) is
+   begin
+      if Current_Root = null then
+         return;
+      end if;
+      for J in 1 .. Current_Root.Custom_Args.Count loop
+         declare
+            Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+         begin
+            if Args.Is_Sensitive (Arg) then
+               for Loc of Run_Locations (J) loop
+                  if Loc.Value.Arg > 0 then
+                     Diag.Add_Redacted_Token (D, Loc.Value.Arg);
+                  end if;
+               end loop;
+            end if;
+         end;
+      end loop;
+   end Mark_Redacted_Values;
+
    --  Custom_Args index of Handle, 0 when it is not registered.
    function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
    begin
@@ -3532,14 +3565,7 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       Kind : constant Diag.Span_Kind := (if Primary then Diag.Primary else Diag.Secondary);
    begin
-      --  A84/llr_20_shell.14: an effectively sensitive argument is never
-      --  located with a span — the diagnostic snippet echoes the command
-      --  line and would print the raw value.  env/provider values are not on
-      --  the command line, so the source note below still applies.
-      if J <= Root_Cmd.Custom_Args.Count
-        and then not Run_Locations (J).Is_Empty
-        and then not Args.Is_Sensitive (Root_Cmd.Custom_Args.Args (J).Arg)
-      then
+      if J <= Root_Cmd.Custom_Args.Count and then not Run_Locations (J).Is_Empty then
          declare
             Last : constant Arg_Location := Run_Locations (J).Last_Element;
          begin
@@ -4402,9 +4428,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                  D : Diag.Diagnostic;
                               begin
                                  if Args.Is_Sensitive (Reg_Arg) then
-                                    --  A84/llr_20_shell.14: a value-free generic
-                                    --  names the argument; no span and no
-                                    --  suggestion for a sensitive positional.
+                                    --  A84 message masking; A86 redacts the
+                                    --  value token in the snippet, so the span
+                                    --  and suggestion stay.
                                     D :=
                                       Diag.Error
                                         ("invalid-value",
@@ -4419,20 +4445,19 @@ package body Aclida.CLI.Commands.Root_Command is
                                               & To_String_Type (" is not valid")));
                                  else
                                     D := Diag.Error ("invalid-value", Message_Of (E));
-                                    Diag.Add_Span
-                                      (D,
-                                       Span_Of
-                                         (Value_Loc,
-                                          Diag.Primary,
-                                          I18n_Calls.Tr_Text
-                                            (Msgid   => "for the argument '{0}'",
-                                             Ctxt    => "label",
-                                             Params  => [1 => Display_Name (Reg_Arg)],
-                                             Default =>
-                                               To_String_Type ("for the argument ")
-                                               & Quoted (Display_Name (Reg_Arg)))));
-                                    Add_Value_Suggestion (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
                                  end if;
+                                 Diag.Add_Span
+                                   (D,
+                                    Span_Of
+                                      (Value_Loc,
+                                       Diag.Primary,
+                                       I18n_Calls.Tr_Text
+                                         (Msgid   => "for the argument '{0}'",
+                                          Ctxt    => "label",
+                                          Params  => [1 => Display_Name (Reg_Arg)],
+                                          Default =>
+                                            To_String_Type ("for the argument ") & Quoted (Display_Name (Reg_Arg)))));
+                                 Add_Value_Suggestion (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
                                  Diag.Append (Diags, D);
                                  Run_Conversion_Failed (J) := True;
                               end;
@@ -4506,10 +4531,9 @@ package body Aclida.CLI.Commands.Root_Command is
                      D : Diag.Diagnostic;
                   begin
                      if Args.Is_Sensitive (Reg_Arg) then
-                        --  A84/llr_20_shell.14: an effectively sensitive option
-                        --  never publishes the raw value; a value-free generic
-                        --  names the option, and no span/suggestion is added
-                        --  (the snippet would echo the value).
+                        --  A84 message masking; the A86 renderer redacts the
+                        --  value token in the snippet, so the spans and the
+                        --  suggestion stay (llr_15_diagnostics.7/.14).
                         D :=
                           Diag.Error
                             ("invalid-value",
@@ -4523,10 +4547,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                   & To_String_Type (" is not valid")));
                      else
                         D := Diag.Error ("invalid-value", Message_Of (E));
-                        Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
-                        Diag.Add_Span (D, Span_Of (Value_Loc));
-                        Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
                      end if;
+                     Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
+                     Diag.Add_Span (D, Span_Of (Value_Loc));
+                     Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
                      Diag.Append (Diags, D);
                      Run_Conversion_Failed (J) := True;
                   end;
@@ -6746,12 +6770,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                 D : Diag.Diagnostic :=
                                                   Arity_Error (Reg_Arg, Arity_Result.Error_Message);
                                              begin
-                                                --  A84/llr_20_shell.14: no span for a
-                                                --  sensitive option — the snippet would
-                                                --  echo the raw value.
-                                                if not Args.Is_Sensitive (Reg_Arg) then
-                                                   Diag.Add_Span (D, Span_Of (Occurrence_Log.Entries (K).Word_Loc));
-                                                end if;
+                                                Diag.Add_Span (D, Span_Of (Occurrence_Log.Entries (K).Word_Loc));
                                                 Diag.Append (Diags, D);
                                              end;
                                           end if;
