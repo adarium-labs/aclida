@@ -381,7 +381,7 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
-      decision: "A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.39 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified"
+      decision: "A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.50 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified"
 
   15:
     text: |-
@@ -1055,7 +1055,7 @@ description:
       priority: should
       status: implemented
 
-  39:
+  50:
     text: |-
       While a `Lookup` result is marked `Sensitive`, or the target argument is
       itself marked sensitive, the framework shall suppress the raw value in

@@ -441,9 +441,9 @@ are not test-verifiable (see reasons below), so the statement is **split**:
 +    verification: test
      meta:
        …
-+      decision: "A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.39 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified"
++      decision: "A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.50 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified"
 +
-+  39:   # new statement
++  50:   # new statement
 +    text: |-
 +      While a `Lookup` result is marked `Sensitive`, or the target argument is
 +      itself marked sensitive, the framework shall suppress the raw value in
@@ -484,7 +484,24 @@ Migration: `FUNC-SHELL-003-E` now splits across `.14` (test) and `.39`
 
 ## A82 commit
 
-Whole implementation, tests, the `.14`→`.14`+`.39` split, the regenerated
+Whole implementation, tests, the `.14`→`.14`+`.50` split, the regenerated
 migration map and `.pot`, plus this section, are committed together on
-`track2/prov-sens` (no Co-Authored-By). The tip builds and passes every gate.
+`track2/prov-sens` as `e1d59c3` (no Co-Authored-By).
+
+## Renumber correction (A82) — `.39` → `.50`
+
+The parallel branch `track2/shell-backends` (A39) already owns
+`llr_20_shell.39`–`.49`, so this branch's new review-only statement was
+renumbered to `llr_20_shell.50` (statement key, the `.14` `meta.decision`, the
+migration map, and this report); content unchanged.
+
+**Branch-alone oracle note.** The requirement engine requires contiguous
+description keys (`E-DESCKEY`), so `gmake validate-reqs` and `gmake trace-check`
+**cannot be 0 on this branch in isolation**: keys `.39`–`.49` live on the
+unmerged `track2/shell-backends` branch. The combined state is valid — a
+scratch merge of `track2/shell-backends` with the `.39`–`.49` + `.50` keys
+resolved runs `gmake validate-reqs-corpus` at **0 errors**; the integration is
+where `.39`–`.49` and `.50` coexist contiguously. The migration map was
+regenerated on this branch via `gmake migration-check` (0 violations) and
+records `llr_20_shell.14, llr_20_shell.50`.
 

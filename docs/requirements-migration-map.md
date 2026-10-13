@@ -397,7 +397,7 @@ violations: 0
 | FUNC-SHELL-003-B | Approved | Must | 1:1 | `llr_20_shell.11` | implemented |  |
 | FUNC-SHELL-003-C | Approved | Must | 1:1 | `llr_20_shell.12` | implemented |  |
 | FUNC-SHELL-003-D | Approved | Must | 1:1 | `llr_20_shell.13` | implemented |  |
-| FUNC-SHELL-003-E | Approved | Must | split | `llr_20_shell.14`, `llr_20_shell.39` | implemented | A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.39 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified; A80/A82 (human, 2026-10-12): split from llr_20_shell.14 — help/log masking is review-only; the diagnostic and sensitive Failed-payload clauses stay test-verified in .14 |
+| FUNC-SHELL-003-E | Approved | Must | split | `llr_20_shell.14`, `llr_20_shell.50` | implemented | A80/A82 (human, 2026-10-12): split — the help/log masking clauses moved to llr_20_shell.50 (review-only); the error/diagnostic and sensitive Failed-payload clauses are test-verified; A80/A82 (human, 2026-10-12): split from llr_20_shell.14 — help/log masking is review-only; the diagnostic and sensitive Failed-payload clauses stay test-verified in .14 |
 | FUNC-SHELL-003-F | Draft | Must | 1:1 | `llr_20_shell.15` | implemented |  |
 | FUNC-SHELL-011 | Approved | Should | 1:1 | `llr_20_shell.16` | implemented |  |
 | FUNC-SHELL-011-A | Approved | Should | 1:1 | `llr_20_shell.17` | implemented |  |
