@@ -4646,8 +4646,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                   Default =>
                                                     To_String_Type ("the value of ")
                                                     & Quoted
-                                                        (Sensitive_Source_Label
-                                                           (Reg_Arg, Empty_String, Empty_String))
+                                                        (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                                     & To_String_Type (" is not valid")));
                                        else
                                           D := Diag.Error ("invalid-value", Message_Of (E));

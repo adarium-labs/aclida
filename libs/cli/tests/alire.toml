@@ -21,3 +21,4 @@ aclida_cli = { path = ".." }
 FORCE_COLOR.set = "0"
 CLICOLOR_FORCE.set = "0"
 NO_COLOR.set = "1"
+STRING_TYPE.set = "standard"

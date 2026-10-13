@@ -1063,8 +1063,7 @@ package body Aclida_Shell_Backend_Tests is
       declare
          Run : constant Captured_Run := Run_Captured (App, "s3cr3t-shell");
       begin
-         Assert
-           (Run.Code = Root.Exit_Usage_Error, "the sensitive selector rejection is a usage error: " & Run.Stderr);
+         Assert (Run.Code = Root.Exit_Usage_Error, "the sensitive selector rejection is a usage error: " & Run.Stderr);
          Assert
            (Ada.Strings.Fixed.Index (Run.Stderr, "s3cr3t-shell") = 0,
             "the raw value must not leak via Rejection_Message: " & Run.Stderr);
