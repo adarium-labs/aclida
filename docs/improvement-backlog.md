@@ -1566,6 +1566,12 @@ terminal formatters (about 3.9 MB), and `Indefinite_Holders` `Read` /
 `Put_Image` (about 8.9 MB, never called). Moving the parser delimiters out
 of `Option_Def` would recover about 2.2 MB per registry.
 
+**Current state (2026-10-15).** The help path does overflow now:
+`Build_Help_Document_With_Capabilities` carries a 9.1 MB frame under vss
+(`Root.Get_Registry` returns the registry by value). The scripts raise the
+stack limit as a workaround; the real fix and the `-fstack-usage` evidence
+are tracked in [known-issues.md](known-issues.md) § KI-037.
+
 ## KI-038 — docgen lists non-inheritable ancestor options
 
 Found in S2b while fixing KI-022. The man page (FUNC-MAN-026) and the

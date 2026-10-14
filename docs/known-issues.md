@@ -11,6 +11,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
+| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | worked around (`tools/stack_limit.sh`); real fix pending |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
@@ -320,6 +321,63 @@ anystrings `Text_IO_Test`; its test binary is bound with `-Wb` so that
 `wide_wide_string` prints `c3 a9 e2 86 92`. Breaking (anystrings):
 `String_Types.Text_IO.File_Type` is `Ada.Text_IO.File_Type` on the wide
 backends; nothing in Aclida depended on the old type.
+
+---
+
+## KI-037 — Large by-value `Command_Registry` frames overflow the 8 MiB stack under `vss`
+
+**Found:** 2026-09-29, S2 end-to-end run (history and the `__dump-registry`
+fix in [improvement-backlog.md](improvement-backlog.md) § KI-037).
+
+**Symptom (current).** Under the `vss` anystrings backend `showcase_app --help`
+(and any example whose help path builds a document) dies on an 8 MiB main
+stack instead of printing:
+
+```text
+$ cd libs/cli/examples/showcase_app && STRING_TYPE=vss alr build
+$ ulimit -S -s 8176 && ./bin/showcase_app --help
+... error: STORAGE_ERROR: stack overflow
+```
+
+`__dump-registry` no longer overflows (its snapshot lives in an
+`Indefinite_Holders.Holder`, `48b5ef1`), and the `New_Root_Command` /
+`Set_Handler` frames were reduced in `bd82776`; the help path is the remaining
+one.
+
+**Cause.** `Command_Registry` is a bounded vector of 256 commands × 100
+`Option_Def` and is about 8.9 MB under `vss` (where `String_Type` is the
+controlled `VSS.Strings.Virtual_String`). `-fstack-usage` on the vss build
+names the frame:
+
+```text
+ 9108496  libs/cli/src/aclida-cli-help-builder.adb:1533:4:Build_Help_Document_With_Capabilities
+ 9105536  .../adainclude/a-coinho.adb:339:4:Read            (Indefinite_Holders, never called)
+ 9105472  .../adainclude/a-coinho.adb:323:4:Put_Image        (Indefinite_Holders, never called)
+```
+
+`Build_Help_Document_With_Capabilities` tries to avoid the temporary by
+building `Builder_Copies` with an allocator aggregate, but
+`Root.Get_Registry (Root_Cmd)` still returns the registry **by value**, so the
+compiler materialises a ~8.9 MB copy in the caller's frame. One such frame
+exceeds the 8 MiB stack macOS gives a process.
+
+**Workaround (2026-10-15).** The scripts that run the example and probe
+binaries raise the soft stack limit through `tools/stack_limit.sh`:
+`tools/run_e2e.sh` and `libs/cli/tests/scripts/run-all-backends.sh` call
+`aclida_require_stack` at startup (65520 KiB, the macOS maximum; kept when the
+limit is already higher, `unlimited` on Linux), and `tools/prove.sh` reuses the
+same helper. When the hard limit cannot reach 65520 KiB the scripts print the
+required size and the current hard limit and exit non-zero, so a bare
+`STORAGE_ERROR` is never the first symptom. The e2e/backends scripts no longer
+depend on the caller's `ulimit`.
+
+**Real fix (target).** Remove the by-value registry temporary from the help
+path: read `Root.Registry` in place (an accessor returning a reference, as
+`Is_Topic_Command` already does for `Set_Handler`), or have the builder take
+the registry through a handle instead of `Root.Get_Registry`. Independently,
+shrinking `Command_Registry` under `vss` recovers most of the frame: the
+ADR-0031 follow-up (move the parser delimiters out of `Option_Def`) recovers
+about 2.2 MB per registry. Only then can the `ulimit` workaround go away.
 
 ---
 

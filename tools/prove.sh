@@ -69,9 +69,14 @@ while [ $# -gt 0 ]; do
 done
 [ ${#CRATES[@]} -eq 0 ] && CRATES=("${ALL_CRATES[@]}")
 
-#  GNATprove recurses deeply on large units; the default 8 MiB stack is not
-#  always enough.
-ulimit -s 65520 2>/dev/null || true
+#  GNATprove recurses deeply on large units and the vss examples need a large
+#  main-thread stack (KI-037); try to raise the soft limit through the shared
+#  helper.  Proof is not fatal without it: warn and continue (the tolerant
+#  entry point), unlike the e2e / backends scripts.
+# shellcheck source=tools/stack_limit.sh
+# shellcheck disable=SC1091
+source "$REPO_ROOT/tools/stack_limit.sh"
+aclida_warn_stack
 
 FAILED=()
 for crate in "${CRATES[@]}"; do
