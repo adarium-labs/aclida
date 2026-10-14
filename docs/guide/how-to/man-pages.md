@@ -38,7 +38,14 @@ style. Declaring one is rejected: the `Add_Exit_Code` overload carrying an
 `Exit_Code_Declaration_Status` result reports `Rejected_Reserved`, and the
 plain form fails its precondition. Install a bundle with
 `Set_Exit_Code_Style` to document the conventional codes; `0`, `1` and `70`
-stay declarable.
+stay declarable. See [Exit codes](../reference/api-exit-codes.md).
+
+**Documentation facts** (ADR-0035) go into the dump and the pages, not into
+`--help`. On the root: `Set_License`, `Set_Contact`, and the `.TH` defaults
+`Set_Man_Section`, `Set_Man_Title`, `Set_Man_Source`, `Set_Man_Manual` (an
+`aclida-doc` option overrides each one). Per command (`Command_Id`):
+`Add_See_Also` (SEE ALSO), `Add_File` (FILES), `Add_Standard` (STANDARDS),
+`Set_Bugs` (BUGS), `Set_History` (HISTORY) and `Add_Custom_Section`.
 
 Every option description becomes the text under `OPTIONS`; categories
 (`Category =>` on a factory or `Set_Category` on a command) become `.SS`

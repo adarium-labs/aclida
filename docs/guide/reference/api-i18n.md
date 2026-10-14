@@ -1,0 +1,120 @@
+# Internationalization (i18n) Reference
+
+Aclida does not ship translations and does not depend on a translation
+library. It exposes one **seam**: the application installs a translation
+callback on the root command, and the framework passes every text it renders
+(help and error messages alike) through that callback. Without a callback the
+output is byte-identical to the English source.
+
+Design: [ADR-0027](../../adr/0027-i18n-framework-agnostic-translation-seam.md),
+[i18n tech spec](../../tech-specs/i18n.md); requirements
+[`llr_16_i18n`](../../../requirements/llr/llr_16_i18n.yaml).
+
+## The Callback
+
+```ada
+--  Aclida.CLI.I18n (libs/cli/src/aclida-cli-i18n.ads)
+type Translation_Kind is (Message_Simple, Message_Contextual, Message_Plural);
+
+Max_Translation_Params : constant := 8;
+subtype Translation_Param_Count is Natural range 0 .. Max_Translation_Params;
+type Message_Param_Array is array (1 .. Max_Translation_Params) of String_Type;
+
+type Translation_Request is record
+   Kind         : Translation_Kind := Message_Simple;
+   Msgid        : String_Type;                   --  canonical en-US source string
+   Msgctxt      : String_Type := Empty_String;   --  non-empty only for Message_Contextual
+   Msgid_Plural : String_Type := Empty_String;   --  non-empty only for Message_Plural
+   N            : Natural := 0;                  --  count for Message_Plural
+   Params       : Message_Param_Array;           --  ordered parameters
+   Param_Count  : Translation_Param_Count := 0;
+end record;
+
+type Translation_Func is access function (Request : Translation_Request) return String_Type;
+
+function Compose_Identity (Request : Translation_Request) return String_Type;
+```
+
+- `Kind` maps onto the gettext primitives: `Message_Simple` is
+  `gettext (Msgid)`, `Message_Contextual` is `pgettext (Msgctxt, Msgid)`,
+  `Message_Plural` is `ngettext (Msgid, Msgid_Plural, N)`.
+- `Msgid` is the English source text itself, never an invented key. A
+  parameterized message carries `{0}`, `{1}`, ... placeholders, and the values
+  arrive unformatted in `Params (1 .. Param_Count)`.
+- The framework renders the callback's result verbatim. It does not
+  substitute the placeholders and does not pick a plural form: the callback
+  does both. `Compose_Identity` is the English behaviour (plural pick by
+  `N = 1`, then `{k}` substitution); a callback that overrides only some
+  messages returns `Compose_Identity (Request)` for the others.
+- The request has no locale field: the callback never receives the locale.
+
+## Root Command API
+
+```ada
+procedure Set_Translation_Function (Root : Root_Command_Access; Translator : Aclida.CLI.I18n.Translation_Func);
+procedure Clear_Translation_Function (Root : Root_Command_Access);
+function Get_Translation_Function (Root : Root_Command_Access) return Aclida.CLI.I18n.Translation_Func;
+
+procedure Set_Locale (Root : Root_Command_Access; Locale : String_Type);
+function Get_Locale (Root : Root_Command_Access) return String_Type;
+```
+
+- Passing `null` to `Set_Translation_Function` is the same as
+  `Clear_Translation_Function`. The callback takes effect at the next `Run`
+  or `Generate_Help`.
+- The framework stores the access value: declare the callback at library
+  level.
+- The locale is metadata for the application. `Get_Locale` returns the
+  override set by `Set_Locale`, else the locale detected from `LC_ALL`, then
+  `LC_MESSAGES`, then `LANG`, reduced to the primary language subtag; empty
+  when none is set. `Set_Locale` with an empty string restores detection.
+
+## Message Catalog and Contexts
+
+The framework messages are listed in
+[`libs/cli/po/aclida_cli.pot`](../../../libs/cli/po/aclida_cli.pot), which a
+gettext workflow (`msginit`, `msgmerge`) can start from. Every framework
+message has a context; the catalog uses `section-title` (help section
+titles), `header-label`, `usage-prefix`, `usage-tag`, `builtin-description`,
+`annotation`, `app-text` (application text copied into the help: descriptions,
+category names, epilogue, exit-code descriptions), `error`, `warning`,
+`help`, `note`, `info`, `label`, `severity` and `suggestion`. The per-message
+parameter order is the
+[published message inventory](../../tech-specs/i18n.md) (tech spec,
+section 4.6). The wording rules for framework messages are in the
+[diagnostic message style guide](../../guides/diagnostic-messages.md).
+
+## Example
+
+Fragment from `libs/cli/examples/defaults_demo`: the callback renames the
+`Options:` section title and delegates every other request.
+
+`src/defaults_demo_i18n.adb`:
+
+```ada
+function Rename_Options (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+begin
+   if Request.Kind = Aclida.CLI.I18n.Message_Contextual
+     and then Request.Msgctxt = To_String_Type ("section-title")
+     and then Request.Msgid = To_String_Type ("Options:")
+   then
+      return To_String_Type ("Flags:");
+   end if;
+
+   return Aclida.CLI.I18n.Compose_Identity (Request);
+end Rename_Options;
+```
+
+`src/defaults_demo.adb`:
+
+```ada
+Root.Set_Translation_Function (App, Defaults_Demo_I18n.Rename_Options'Access);
+```
+
+A fuller callback (French) is in `libs/cli/examples/showcase_app`
+(`showcase_app_i18n.ads`, with `Root.Set_Locale (App, To_String_Type ("fr"))`).
+
+## See Also
+
+- [Command API](api-command.md)
+- [Help API](api-help.md)
