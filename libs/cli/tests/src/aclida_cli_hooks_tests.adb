@@ -15,6 +15,7 @@
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
 with Ada.Assertions;
+with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -1829,35 +1830,170 @@ package body Aclida_CLI_Hooks_Tests is
       end;
    end Test_Short_Circuit_Validation_Success_Prints_Generic;
 
-   --  Q11-b / T5: the public registration contracts carry the total-capacity
-   --  term, so the 129th hook fails its contract at the call.
-   procedure Test_Total_Hook_Capacity_Contract (T : in out Hooks_Test) is
-      --@covers none: Max_Total_Hooks registration contract; no test-verified statement states the bound (llr_3_hooks.13
-      --  introspection is not what is asserted)
+   --  Q11-b / T5 / RRA3-F1 (llr_3_hooks.16): the contract inventory.  Each of
+   --  the eight public registration subprograms rejects, by its OWN
+   --  precondition, the hook beyond the per-point capacity and the hook beyond
+   --  the total capacity: the failed precondition must name the public spec,
+   --  not the inner Hooks vector routine (which carries both terms too, so a
+   --  bare Assertion_Error would pass without the public terms).
+   procedure Test_Public_Registration_Capacity_Contracts (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.16
       pragma Unreferenced (T);
-      Engine : Exec.Execution_Engine := Exec.Create_Engine;
-      Raised : Boolean := False;
-   begin
-      --  8 points * 16 per point = 128 hooks, the total capacity.
-      for I in 0 .. 7 loop
-         for J in 1 .. 16 loop
-            Exec.Register_Hook (Engine, Hks.Hook_Point_Name'Val (I), Continue_Hook'Access, Cmd.No_Command);
-         end loop;
-      end loop;
-      Assert
-        (Exec.Total_Hook_Count (Engine) = 128,
-         "the engine holds the total capacity, got" & Exec.Total_Hook_Count (Engine)'Image);
+      EXEC_SPEC : constant String := "aclida-cli-execution.ads";
+      ROOT_SPEC : constant String := "aclida-cli-commands-root_command.ads";
 
+      Engine : Exec.Execution_Engine := Exec.Create_Engine;
+      App    : Root.Root_Command_Access;
+      Target : Hks.Hook_Point_Name := Hks.On_Initialize;
+
+      procedure Fill_Engine_Point (P : Hks.Hook_Point_Name) is
       begin
-         Exec.Register_Hook (Engine, Hks.Hook_Point_Name'Val (8), Continue_Hook'Access, Cmd.No_Command);
-         Assert (False, "the 129th hook registration must fail its contract");
+         while Exec.Hook_Count_For_Point (Engine, P) < Hks.Max_Hooks_Per_Point loop
+            Exec.Register_Hook (Engine, P, Continue_Hook'Access, Cmd.No_Command);
+         end loop;
+      end Fill_Engine_Point;
+
+      procedure Fill_Root_Point (P : Hks.Hook_Point_Name) is
+      begin
+         while Root.Get_Hook_Count (App, P) < Hks.Max_Hooks_Per_Point loop
+            Root.Register_Global_Hook (App, P, Continue_Hook'Access);
+         end loop;
+      end Fill_Root_Point;
+
+      --  Fill the total capacity on every point except On_Pre_Handler and
+      --  On_Post_Handler, which stay below their per-point capacity.
+      procedure Fill_Engine_Total is
+      begin
+         for P in Hks.Hook_Point_Name loop
+            if P not in Hks.On_Pre_Handler | Hks.On_Post_Handler then
+               Fill_Engine_Point (P);
+            end if;
+         end loop;
+         Assert
+           (Exec.Total_Hook_Count (Engine) = Hks.Max_Total_Hooks,
+            "fixture: eight full points make the total capacity, got" & Exec.Total_Hook_Count (Engine)'Image);
+      end Fill_Engine_Total;
+
+      procedure Fill_Root_Total is
+      begin
+         for P in Hks.Hook_Point_Name loop
+            if P not in Hks.On_Pre_Handler | Hks.On_Post_Handler then
+               Fill_Root_Point (P);
+            end if;
+         end loop;
+         Assert
+           (Root.Total_Hook_Count (App) = Hks.Max_Total_Hooks,
+            "fixture: eight full points make the total capacity, got" & Root.Total_Hook_Count (App)'Image);
+      end Fill_Root_Total;
+
+      procedure Reg_Pre is
+      begin
+         Exec.Register_Pre_Hook (Engine, 1, Legacy_Pre_Run_Hook'Access);
+      end Reg_Pre;
+
+      procedure Reg_Global_Pre is
+      begin
+         Exec.Register_Global_Pre_Hook (Engine, Legacy_Pre_Run_Hook'Access);
+      end Reg_Global_Pre;
+
+      procedure Reg_Post is
+      begin
+         Exec.Register_Post_Hook (Engine, 1, Legacy_Post_Run_Hook'Access);
+      end Reg_Post;
+
+      procedure Reg_Global_Post is
+      begin
+         Exec.Register_Global_Post_Hook (Engine, Legacy_Post_Run_Hook'Access);
+      end Reg_Global_Post;
+
+      procedure Reg_Named is
+      begin
+         Exec.Register_Hook (Engine, Target, Continue_Hook'Access, Cmd.No_Command);
+      end Reg_Named;
+
+      procedure Reg_Global_Named is
+      begin
+         Exec.Register_Global_Hook (Engine, Target, Continue_Hook'Access);
+      end Reg_Global_Named;
+
+      procedure Root_Reg is
+      begin
+         Root.Register_Hook (App, Target, Continue_Hook'Access, Root.Get_Command_Id (App));
+      end Root_Reg;
+
+      procedure Root_Reg_Global is
+      begin
+         Root.Register_Global_Hook (App, Target, Continue_Hook'Access);
+      end Root_Reg_Global;
+
+      function Engine_Total return Natural
+      is (Exec.Total_Hook_Count (Engine));
+
+      function Root_Total return Natural
+      is (Root.Total_Hook_Count (App));
+
+      --  Register must fail a precondition declared in Spec, leaving Count
+      --  unchanged.
+      procedure Expect_Rejected
+        (Label    : String;
+         Spec     : String;
+         Register : not null access procedure;
+         Count    : not null access function return Natural)
+      is
+         Before : constant Natural := Count.all;
+      begin
+         Register.all;
+         Assert (False, Label & ": the registration must fail its contract");
       exception
-         when Ada.Assertions.Assertion_Error =>
-            Raised := True;
-      end;
-      Assert (Raised, "the total-capacity contract must reject the 129th hook");
-      Assert (Exec.Total_Hook_Count (Engine) = 128, "the rejected registration must not change the count");
-   end Test_Total_Hook_Capacity_Contract;
+         when E : Ada.Assertions.Assertion_Error =>
+            declare
+               Msg : constant String := Ada.Exceptions.Exception_Message (E);
+            begin
+               Assert
+                 (Ada.Strings.Fixed.Index (Msg, "precondition") > 0 and then Ada.Strings.Fixed.Index (Msg, Spec) > 0,
+                  Label & ": rejected by the public " & Spec & " precondition, got '" & Msg & "'");
+               Assert (Count.all = Before, Label & ": the rejected registration must not change the count");
+            end;
+      end Expect_Rejected;
+
+      --  Aclida.CLI.Execution: per-point capacity, then total capacity at a
+      --  point that is still below its per-point capacity.
+      procedure Engine_Case (Label : String; Register : not null access procedure; Point : Hks.Hook_Point_Name) is
+      begin
+         Engine := Exec.Create_Engine;
+         Target := Point;
+         Fill_Engine_Point (Point);
+         Expect_Rejected (Label & " (per point)", EXEC_SPEC, Register, Engine_Total'Access);
+
+         Engine := Exec.Create_Engine;
+         Target := (if Point = Hks.On_Initialize then Hks.On_Pre_Handler else Point);
+         Fill_Engine_Total;
+         Expect_Rejected (Label & " (total)", EXEC_SPEC, Register, Engine_Total'Access);
+      end Engine_Case;
+
+      --  Aclida.CLI.Commands.Root_Command: the same two terms on the root.
+      procedure Root_Case (Label : String; Register : not null access procedure) is
+      begin
+         App := New_Rejection_App;
+         Target := Hks.On_Initialize;
+         Fill_Root_Point (Target);
+         Expect_Rejected (Label & " (per point)", ROOT_SPEC, Register, Root_Total'Access);
+
+         App := New_Rejection_App;
+         Target := Hks.On_Pre_Handler;
+         Fill_Root_Total;
+         Expect_Rejected (Label & " (total)", ROOT_SPEC, Register, Root_Total'Access);
+      end Root_Case;
+   begin
+      Engine_Case ("Execution.Register_Pre_Hook", Reg_Pre'Access, Hks.On_Pre_Handler);
+      Engine_Case ("Execution.Register_Global_Pre_Hook", Reg_Global_Pre'Access, Hks.On_Pre_Handler);
+      Engine_Case ("Execution.Register_Post_Hook", Reg_Post'Access, Hks.On_Post_Handler);
+      Engine_Case ("Execution.Register_Global_Post_Hook", Reg_Global_Post'Access, Hks.On_Post_Handler);
+      Engine_Case ("Execution.Register_Hook", Reg_Named'Access, Hks.On_Initialize);
+      Engine_Case ("Execution.Register_Global_Hook", Reg_Global_Named'Access, Hks.On_Initialize);
+      Root_Case ("Root_Command.Register_Hook", Root_Reg'Access);
+      Root_Case ("Root_Command.Register_Global_Hook", Root_Reg_Global'Access);
+   end Test_Public_Registration_Capacity_Contracts;
 
    --  F3 (llr_3_hooks.12): an Event hook returning Error is reported as a
    --  warning naming the point and the hook's message; every hook still runs
@@ -2254,7 +2390,9 @@ package body Aclida_CLI_Hooks_Tests is
         (Caller.Create
            ("Test_Short_Circuit_Validation_Success_Prints_Generic",
             Test_Short_Circuit_Validation_Success_Prints_Generic'Access));
-      S.Add_Test (Caller.Create ("Test_Total_Hook_Capacity_Contract", Test_Total_Hook_Capacity_Contract'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Public_Registration_Capacity_Contracts", Test_Public_Registration_Capacity_Contracts'Access));
       S.Add_Test
         (Caller.Create ("Test_Event_Hook_Error_Warns_And_Continues", Test_Event_Hook_Error_Warns_And_Continues'Access));
       S.Add_Test (Caller.Create ("Test_Finalize_Hook_Error_Warns", Test_Finalize_Hook_Error_Warns'Access));

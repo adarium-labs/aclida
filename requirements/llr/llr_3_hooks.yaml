@@ -441,3 +441,51 @@ description:
         registrations with different procedures at the same priority, command
         and point compared equal.  The full comparison is the one
         Is_Global_Hook_Registered_In_Vector already performs.
+  16:
+    text: |-
+      The framework shall reject, through the precondition of each public hook
+      registration subprogram, a registration at a hook point that already
+      holds ``Aclida.CLI.Hooks.Max_Hooks_Per_Point`` hooks and a registration on
+      an engine that already holds ``Aclida.CLI.Hooks.Max_Total_Hooks`` hooks,
+      leaving the registered hooks unchanged.
+
+      * The inventory of public registration contracts that carry both terms
+        (each next to ``Hook /= null``): in ``Aclida.CLI.Execution``,
+        ``Register_Pre_Hook``, ``Register_Global_Pre_Hook``,
+        ``Register_Post_Hook``, ``Register_Global_Post_Hook`` (legacy, counted
+        at ``On_Pre_Handler`` / ``On_Post_Handler``), ``Register_Hook`` and
+        ``Register_Global_Hook`` (named); in
+        ``Aclida.CLI.Commands.Root_Command``, ``Register_Hook`` and
+        ``Register_Global_Hook``.
+      * Each term is stated with a public query of the same unit, so a caller
+        can discharge it: ``Pre_Hook_Count``, ``Post_Hook_Count``,
+        ``Hook_Count_For_Point`` and ``Total_Hook_Count`` (Execution);
+        ``Get_Hook_Count`` and ``Total_Hook_Count`` (Root_Command).
+      * The rejection is the public subprogram's own precondition, not only
+        the precondition of the inner bounded-vector routine it calls.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution.Register_Pre_Hook
+      - Aclida.CLI.Execution.Register_Global_Pre_Hook
+      - Aclida.CLI.Execution.Register_Post_Hook
+      - Aclida.CLI.Execution.Register_Global_Post_Hook
+      - Aclida.CLI.Execution.Register_Hook
+      - Aclida.CLI.Execution.Register_Global_Hook
+      - Aclida.CLI.Commands.Root_Command.Register_Hook
+      - Aclida.CLI.Commands.Root_Command.Register_Global_Hook
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 release-prep batch (human, 2026-10-14), FG-6 /
+        RRA3-F1 — the W2-RA2 fix (Q11-b / T5, A8) added the total-capacity
+        term to the six Execution registration preconditions and both terms
+        to the two Root_Command ones, but no statement stated them and the
+        total-capacity test also passed on the baseline (the inner
+        Register_Hook_In_Vector precondition already raised).  The test now
+        checks, for each of the eight subprograms and each term, that the
+        failed precondition is the public one (its spec file in the
+        assertion message).

@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 725 (hlr 117, llr 608)
-status: approved=43, draft=4, implemented=678
+statements: 726 (hlr 117, llr 609)
+status: approved=43, draft=4, implemented=679
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -884,6 +884,7 @@ violations: 0
 | `llr_36_reflow_ansi.8` | implemented | synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4; promoted from llr_36_reflow_ansi_backlog.1 after the merge of fix/ci-green-code-findings (16a53e1), questions.md A3 |
 | `llr_3_hooks.14` | implemented | synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS §4.2 (usage errors are distinguished from other failures; the embedder declares the status vocabulary, plain or sysexits). A hook rejection is not a usage error of the declared interface. Track 2 ruling: 78 (EX_CONFIG) under Style_Sysexits, 4 (Exit_Hook_Rejected) under the other styles; promoted from llr_3_hooks_backlog.2. Track 2 A8 (Q11-a): every terminating rejection prints a diagnostic, so the hook-rejection exit status is never reached silently. |
 | `llr_3_hooks.15` | implemented | synthesized: Track 2 review remediation, human answer A7 (N6 / opus:F24) — Hooks_Equal ignored the hook access field, so two registrations with different procedures at the same priority, command and point compared equal.  The full comparison is the one Is_Global_Hook_Registered_In_Vector already performs. |
+| `llr_3_hooks.16` | implemented | synthesized: Track 2 release-prep batch (human, 2026-10-14), FG-6 / RRA3-F1 — the W2-RA2 fix (Q11-b / T5, A8) added the total-capacity term to the six Execution registration preconditions and both terms to the two Root_Command ones, but no statement stated them and the total-capacity test also passed on the baseline (the inner Register_Hook_In_Vector precondition already raised).  The test now checks, for each of the eight subprograms and each term, that the failed precondition is the public one (its spec file in the assertion message). |
 | `llr_7_exit_codes.16` | implemented | synthesized: Track 2 review remediation, human answer A1 (2) — reserve the framework-class codes so an application declaration can no longer shadow them (RR0-F1 and UC-F1). Follow-up human answer A3 (R0-3, RR02-F1/F3): after resolution the resolved leaf command's installed style selects the framework's usage and hook-rejection codes (the root's before resolution; no inheritance), and a full table reports Rejected_Capacity instead of violating the declaration procedure's contract. 70 (EX_SOFTWARE) is not emitted by the framework (internal errors stay 3) and therefore stays declarable. |
 | `llr_7_exit_codes.17` | implemented | synthesized: Track 2 review remediation, human answer A1 (3) — the previous ``when others`` turned every exception into a silent generic ``Exit_Internal``. Narrow the expected (X3 value-conversion) ``Constraint_Error`` to the controlled exit and let any other exception be printed with its identity and propagate (Track 3 removes the exception path later). |
 | `llr_8_parse.50` | implemented | W1 triage B1-B3 / ruling R-1: a capacity overflow is a defined, checked usage error (lexer Status_Error, parser Error_Too_Many_Arguments), never a run-time error |
