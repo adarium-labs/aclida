@@ -248,7 +248,7 @@ message is replaced:
 
 ```text
 $ ./bin/validate_input --staging --token abc; echo "exit: $?"
-error: value of --token rejected by validation
+error: the value of '--token' does not pass validation
   |
   | deploy --staging --token ***
   |                  ------- ^^^

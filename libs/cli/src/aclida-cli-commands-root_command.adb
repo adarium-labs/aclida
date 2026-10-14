@@ -3807,10 +3807,11 @@ package body Aclida.CLI.Commands.Root_Command is
            Diag.Error
              ("invalid-value",
               I18n_Calls.Tr_Text
-                (Msgid   => "value of {0} rejected by validation",
+                (Msgid   => "the value of '{0}' does not pass validation",
                  Ctxt    => "error",
                  Params  => [1 => Var_Name],
-                 Default => To_String_Type ("value of ") & Var_Name & To_String_Type (" rejected by validation")));
+                 Default =>
+                   To_String_Type ("the value of '") & Var_Name & To_String_Type ("' does not pass validation")));
       else
          D :=
            Diag.Error
@@ -7129,13 +7130,13 @@ package body Aclida.CLI.Commands.Root_Command is
                                                   Diag.Error
                                                     ("invalid-value",
                                                      I18n_Calls.Tr_Text
-                                                       (Msgid   => "value of {0} rejected by validation",
+                                                       (Msgid   => "the value of '{0}' does not pass validation",
                                                         Ctxt    => "error",
                                                         Params  => [1 => Source_Label],
                                                         Default =>
-                                                          To_String_Type ("value of ")
+                                                          To_String_Type ("the value of '")
                                                           & Source_Label
-                                                          & To_String_Type (" rejected by validation")));
+                                                          & To_String_Type ("' does not pass validation")));
                                              end;
                                           else
                                              D :=

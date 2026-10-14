@@ -72,7 +72,7 @@ rejects a too-short token. The framework names the variable but never the
 value.
 
 - When I run `sh -c "API_TOKEN=abc ./bin/env_vars; echo exit: $?"`
-- Then the output contains `error: value of API_TOKEN rejected by validation`
+- Then the output contains `error: the value of 'API_TOKEN' does not pass validation`
 - And the output does not contain `abc`
 - And the output contains `exit: 2`
 

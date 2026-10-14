@@ -791,7 +791,7 @@ package body Aclida_Value_Providers_Tests is
            (not Contains (Run.Stderr, "port 12345 is not allowed"), "the validator text must not leak: " & Run.Stderr);
          Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
          Assert
-           (Contains (Run.Stderr, "value of " & P_Name & " rejected by validation"),
+           (Contains (Run.Stderr, "the value of '" & P_Name & "' does not pass validation"),
             "the A48 generic rejection must name the provider: " & Run.Stderr);
          Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag must mark the argument sensitive");
       end;
@@ -826,7 +826,7 @@ package body Aclida_Value_Providers_Tests is
            (Run.Code = Root.Exit_Usage_Error, "a sensitive provider value rejected by a validator is a usage error");
          Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
          Assert
-           (Contains (Run.Stderr, "value of --port rejected by validation"),
+           (Contains (Run.Stderr, "the value of '--port' does not pass validation"),
             "an empty provider name must fall back to the option display name: " & Run.Stderr);
          Assert (not Contains (Run.Stderr, "value of  rejected"), "no empty label: " & Run.Stderr);
          Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag marks the argument sensitive");
@@ -923,7 +923,7 @@ package body Aclida_Value_Providers_Tests is
               (not Contains (Second.Stderr, "12345"),
                "run 2: the declared-sensitive value stays masked: " & Second.Stderr);
             Assert
-              (Contains (Second.Stderr, "value of ACLIDA_A83_PORT rejected by validation"),
+              (Contains (Second.Stderr, "the value of 'ACLIDA_A83_PORT' does not pass validation"),
                "run 2: the generic rejection names the source: " & Second.Stderr);
          end;
       exception
@@ -1053,7 +1053,7 @@ package body Aclida_Value_Providers_Tests is
             "the validator text must not leak for a declared-sensitive argument: " & Run.Stderr);
          Assert (not Contains (Run.Stderr, "12345"), "the raw value must not leak for a declared-sensitive argument");
          Assert
-           (Contains (Run.Stderr, "value of " & P_Name & " rejected by validation"),
+           (Contains (Run.Stderr, "the value of '" & P_Name & "' does not pass validation"),
             "the generic rejection names the provider: " & Run.Stderr);
       end;
    end Test_Provider_Value_Masked_When_Argument_Declared_Sensitive;
@@ -1080,7 +1080,7 @@ package body Aclida_Value_Providers_Tests is
          Assert
            (not Contains (Run.Stderr, "port 12345 is not allowed"), "the validator text must not leak: " & Run.Stderr);
          Assert
-           (Contains (Run.Stderr, "value of --port rejected by validation"),
+           (Contains (Run.Stderr, "the value of '--port' does not pass validation"),
             "the generic rejection names the option: " & Run.Stderr);
       end;
    end Test_Declared_Sensitive_CLI_Validator_Masked;

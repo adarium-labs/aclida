@@ -106,7 +106,7 @@ framework's sensitive path replaces it with a generic rejection naming
 APP_TOKEN.
 
 - When I run `sh -c "env -u MYAPP_LOG_LEVEL -u MYAPP_SEARCH_PATH APP_TOKEN=weak MYAPP_OUTPUT_DIR=/tmp/out ./bin/env_mapping; echo exit: $?"`
-- Then the output contains `error: value of APP_TOKEN rejected by validation`
+- Then the output contains `error: the value of 'APP_TOKEN' does not pass validation`
 - And the output does not contain `weak`
 - And the output contains `exit: 2`
 

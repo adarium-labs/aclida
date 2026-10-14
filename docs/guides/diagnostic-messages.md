@@ -109,7 +109,7 @@ sensitive value never appears in a diagnostic:
    token failed:
 
    ```text
-   error: value of --token rejected by validation
+   error: the value of '--token' does not pass validation
      |
      | deploy --staging --token ***
      |                  ------- ^^^
@@ -120,8 +120,8 @@ sensitive value never appears in a diagnostic:
    that names the source only. The framework uses
    `the value of '{0}' is not valid` (a positional or an option),
    `the value of the environment variable '{0}' is not valid`, and
-   `value of {0} rejected by validation` (a validator on an option or an
-   environment variable).
+   `the value of '{0}' does not pass validation` (a validator on an option,
+   an environment variable or a value provider).
 3. Do not put a value in a `note:` or `help:` line of a sensitive source.
 
 The redaction is conservative: after a parse error in a command tree that

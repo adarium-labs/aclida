@@ -2165,7 +2165,7 @@ package body Aclida_Typed_Env_Vars_Tests is
            (not Has (Run.Stderr, "REJECT-MARKER"),
             "llr_17_env.23 (validator): the validator's own text SHALL NOT be shown, stderr: " & Run.Stderr);
          Assert
-           (Has (Run.Stderr, "value of " & ENV_SENS_VAL & " rejected by validation"),
+           (Has (Run.Stderr, "the value of '" & ENV_SENS_VAL & "' does not pass validation"),
             "llr_17_env.23 (validator): the generic A48 message SHALL name the variable and reason, stderr: "
             & Run.Stderr);
       end;
@@ -2248,7 +2248,7 @@ package body Aclida_Typed_Env_Vars_Tests is
             "llr_17_env.26: a failing sensitive standalone validator SHALL be a usage error, got" & Run.Code'Image);
          Assert (Validator_Calls = 1, "llr_17_env.26: the sensitive validator SHALL run exactly once");
          Assert
-           (Has (Run.Stderr, "value of " & ENV_SENS_VALID & " rejected by validation"),
+           (Has (Run.Stderr, "the value of '" & ENV_SENS_VALID & "' does not pass validation"),
             "llr_17_env.26 (sensitive): the A48 generic line SHALL name the variable and reason, stderr: "
             & Run.Stderr);
          Assert
@@ -2363,7 +2363,7 @@ package body Aclida_Typed_Env_Vars_Tests is
             "llr_17_env.26 (sensitive default): a rejected default SHALL be a usage error, got" & Run.Code'Image);
          Assert (Validator_Calls = 1, "llr_17_env.26 (sensitive default): the validator SHALL run exactly once");
          Assert
-           (Has (Run.Stderr, "value of " & ENV_SENS_DEF & " rejected by validation"),
+           (Has (Run.Stderr, "the value of '" & ENV_SENS_DEF & "' does not pass validation"),
             "llr_17_env.26 (sensitive default): the A48 generic line SHALL name the variable, stderr: " & Run.Stderr);
          Assert
            (not Has (Run.Stderr, SECRET_BAD),
