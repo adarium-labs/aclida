@@ -5870,6 +5870,32 @@ package body Aclida.CLI.Commands.Root_Command is
       return D;
    end Build_Repeated_Option;
 
+   --  Whether the root declares at least one sub-command of its own, that is
+   --  a child which is not one of the framework's built-ins.  The built-in
+   --  help/version registration is re-evaluated on every Run (W5-Q1), so on a
+   --  later Run the framework's own children (completion, __complete,
+   --  __dump-registry) must not count as application declarations.
+   function Has_Application_Subcommand (Root_Cmd : Root_Command_Access) return Boolean is
+      Root_Value : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id);
+   begin
+      for I in 1 .. Cmd.Subcommand_Count (Root_Value) loop
+         declare
+            Sub_Id     : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Root_Value, I);
+            Sub_Id_Ext : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Sub_Id);
+         begin
+            if Sub_Id_Ext /= Root_Cmd.Builtins.Help_Id
+              and then Sub_Id_Ext /= Root_Cmd.Builtins.Version_Id
+              and then Sub_Id_Ext /= Root_Cmd.Builtins.Completion_Id
+              and then Sub_Id_Ext /= Root_Cmd.Builtins.Complete_Id
+              and then Sub_Id_Ext /= Root_Cmd.Builtins.Dump_Id
+            then
+               return True;
+            end if;
+         end;
+      end loop;
+      return False;
+   end Has_Application_Subcommand;
+
    function Run_Core (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
@@ -6070,45 +6096,76 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-002)
       Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
 
-      --  Steps 0 to 0.2 install the built-in surface on the first Run of
-      --  this root only; a later Run reuses it (KI-009).
-      if not Root_Cmd.Builtins.Installed then
+      --  Steps 0 to 0.2 install the built-in surface.  Each built-in has its
+      --  own "installed once" flag (KI-009): the flags, the completion and
+      --  the hidden dump install on the first Run, while the help and version
+      --  sub-commands re-evaluate the "root declares a sub-command of its
+      --  own" rule on every Run (W5-Q1), because Add_Subcommand stays legal
+      --  after a Run.  A registered built-in is never registered again and
+      --  never removed.
+      declare
+         Registered_Help    : Boolean := False;
+         Registered_Version : Boolean := False;
+      begin
          --  Step 0: Setup built-in flags with conflict resolution
          --  This must happen BEFORE early-exit checks so we know which
          --  short names to check for (-h or -? for help, -V or none for version)
-         Setup_Builtin_Flags (Root_Cmd);
+         if not Root_Cmd.Builtins.Flags_Installed then
+            Setup_Builtin_Flags (Root_Cmd);
+            Root_Cmd.Builtins.Flags_Installed := True;
+         end if;
 
-         --  Step 0.1: Add built-in subcommands (help and version).
-         --  These are added at Run() time so they don't interfere with user
-         --  setup.  Human decision 2026-10-14, W5-Q1: the built-in help and
-         --  version sub-commands exist only on a root that declares at least
-         --  one sub-command of its own (clap and cobra register their help
+         --  Step 0.1: Add built-in subcommands (help and version).  Human
+         --  decision 2026-10-14, W5-Q1: the built-in help and version
+         --  sub-commands exist only on a root that declares at least one
+         --  sub-command of its own (clap and cobra register their help
          --  command only when the application does); on a leafless root the
          --  words remain available to the positionals.  The completion
          --  sub-command below is the deliberate exception: cobra keeps it
          --  reachable on a leafless root because it has no flag form.
-         if Cmd.Has_Subcommands (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)) then
-            Add_Builtin_Help_Subcommand (Root_Cmd);
-            Add_Builtin_Version_Subcommand (Root_Cmd);
+         if Has_Application_Subcommand (Root_Cmd) then
+            if not Root_Cmd.Builtins.Help_Installed then
+               Add_Builtin_Help_Subcommand (Root_Cmd);
+               Root_Cmd.Builtins.Help_Installed := True;
+               Registered_Help := True;
+            end if;
+            if not Root_Cmd.Builtins.Version_Installed then
+               Add_Builtin_Version_Subcommand (Root_Cmd);
+               Root_Cmd.Builtins.Version_Installed := True;
+               Registered_Version := True;
+            end if;
          end if;
 
          --  Step 0.1.1: Add built-in completion subcommands if enabled
-         if Root_Cmd.Completion_Enabled then
+         if Root_Cmd.Completion_Enabled and then not Root_Cmd.Builtins.Completion_Installed then
             Add_Builtin_Completion_Subcommand (Root_Cmd);
+            Root_Cmd.Builtins.Completion_Installed := True;
          end if;
 
          --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
          --  unconditionally (dev doc surface, not gated by Completion_Enabled;
          --  hidden registration keeps it out of help/completions).
          --  @relation(REQ-IRJSON-008)
-         Add_Builtin_Dump_Subcommand (Root_Cmd);
+         if not Root_Cmd.Builtins.Dump_Installed then
+            Add_Builtin_Dump_Subcommand (Root_Cmd);
+            Root_Cmd.Builtins.Dump_Installed := True;
+         end if;
 
-         --  Step 0.2: Add help flag definitions to all commands in the tree
-         --  Uses the conflict-resolved short name from Setup_Builtin_Flags
-         Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
-
-         Root_Cmd.Builtins.Installed := True;
-      end if;
+         --  Step 0.2: Add help flag definitions to every command.  The first
+         --  Run covers the whole tree; a help/version sub-command registered
+         --  on a later Run gets its own help flag here.
+         if not Root_Cmd.Builtins.Help_Args_Installed then
+            Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
+            Root_Cmd.Builtins.Help_Args_Installed := True;
+         else
+            if Registered_Help then
+               Add_Builtin_Help_Arg_Recursive (Root_Cmd, Cmd.Command_Id (Root_Cmd.Builtins.Help_Id));
+            end if;
+            if Registered_Version then
+               Add_Builtin_Help_Arg_Recursive (Root_Cmd, Cmd.Command_Id (Root_Cmd.Builtins.Version_Id));
+            end if;
+         end if;
+      end;
 
       --  Step 0.3: Start from a clean per-run state (KI-009)
       Reset_Run_State (Root_Cmd);

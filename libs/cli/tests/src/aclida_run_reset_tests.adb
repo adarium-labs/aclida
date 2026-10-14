@@ -8,6 +8,8 @@
 --  Requirements Verification:
 --    @relation(FUNC-CMD-011) @relation(FUNC-PARSE-026) @relation(FUNC-SHELL-002-C)
 
+with Ada.Strings.Fixed;
+
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -17,10 +19,12 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Value_Source;
 
+with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
 package body Aclida_Run_Reset_Tests is
 
+   package Integ renames Aclida_Integration_Support;
    package Occ renames Aclida.CLI.Occurrences;
    package VS renames Aclida.CLI.Value_Source;
 
@@ -241,6 +245,105 @@ package body Aclida_Run_Reset_Tests is
       Assert (Values_Image (Files) = "", "run 3: no file, got '" & Values_Image (Files) & "'");
    end Test_Positional_Values_Cleared;
 
+   --  P2(a) W5-Q1 (llr_1_cmd.6, llr_1_cmd.13, llr_1_cmd.14, llr_12_help.30):
+   --  a root without sub-commands of its own never registers the built-in
+   --  help/version sub-commands, run after run; the words bind to the
+   --  positional and the help does not list the help command.
+   procedure Test_Lean_Root_Builtins_Every_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.6 llr_1_cmd.13 llr_1_cmd.14 llr_12_help.30
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Name : constant Args.Argument_Access := New_Variadic_Pos ("name");
+   begin
+      Root.Clear_Translation_Function (App);
+      Root.Disable_Completion (App);
+      Root.Set_Direct_Mode (App);
+      Root.Add_Argument (App, Name);
+      for Run_Number in 1 .. 2 loop
+         Reset_Spies;
+         Assert (Root.Run (App, Argv ("version")) = Root.Exit_Success, "run" & Run_Number'Image & " must succeed");
+         Assert (Root_Ran, "run" & Run_Number'Image & ": the root handler runs");
+         Assert
+           (Values_Image (Name) = "version",
+            "run" & Run_Number'Image & ": version is a value, got " & Values_Image (Name));
+         Assert
+           (Root.Find_Subcommand (App, +"help") = Cmd.No_Command
+            and then Root.Find_Subcommand (App, +"version") = Cmd.No_Command,
+            "run" & Run_Number'Image & ": no built-in help/version sub-command");
+         Reset_Spies;
+         declare
+            Help_Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
+         begin
+            Assert
+              (Help_Run.Code = Root.Exit_Success and then not Root_Ran,
+               "run" & Run_Number'Image & ": --help is the built-in");
+            Assert
+              (Ada.Strings.Fixed.Index (Help_Run.Stdout, "Display help for a command") = 0,
+               "run" & Run_Number'Image & ": the help lists no help command, got [" & Help_Run.Stdout & "]");
+         end;
+      end loop;
+   end Test_Lean_Root_Builtins_Every_Run;
+
+   --  P2(b) W5-Q1 (llr_1_cmd.6): the registration condition is re-evaluated
+   --  on every Run, so a sub-command added after a first leafless Run makes
+   --  the built-ins appear, and a third Run registers each one exactly once.
+   procedure Test_Builtins_Appear_After_Subcommand_Added (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.6 llr_1_cmd.13 llr_1_cmd.14 llr_12_help.30
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Name   : constant Args.Argument_Access := New_Variadic_Pos ("name");
+      Deploy : Cmd.Command_Id;
+      Before : Natural;
+   begin
+      Root.Clear_Translation_Function (App);
+      Root.Disable_Completion (App);
+      Root.Set_Version (App, +"1.0");
+      Root.Set_Direct_Mode (App);
+      Root.Add_Argument (App, Name);
+
+      --  Run 1: leafless, no built-in.
+      Assert (Root.Run (App, Argv ("version")) = Root.Exit_Success, "run 1 must succeed");
+      Assert (Values_Image (Name) = "version", "run 1: version binds, got " & Values_Image (Name));
+      Assert (Root.Find_Subcommand (App, +"help") = Cmd.No_Command, "run 1: no built-in help sub-command");
+
+      --  The application now declares its own sub-command.
+      Deploy := Add_Sub (App, "deploy", Sub_Handler'Access);
+      pragma Unreferenced (Deploy);
+
+      --  Run 2: help and version now run the built-ins.
+      Reset_Spies;
+      declare
+         Version_Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "version");
+      begin
+         Assert (Version_Run.Code = Root.Exit_Success and then No_Handler_Ran, "run 2: version runs the built-in");
+         Assert (Version_Run.Stdout = "app 1.0" & Integ.LF, "run 2: version text, got [" & Version_Run.Stdout & "]");
+      end;
+      Before := Root.Subcommand_Count (App);
+      Reset_Spies;
+      declare
+         Help_Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "help");
+      begin
+         Assert (Help_Run.Code = Root.Exit_Success and then No_Handler_Ran, "run 2: help runs the built-in");
+      end;
+
+      --  Run 3: nothing is registered again.
+      Reset_Spies;
+      declare
+         Help_Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
+      begin
+         Assert (Help_Run.Code = Root.Exit_Success, "run 3: --help succeeds");
+         Assert
+           (Ada.Strings.Fixed.Count (Help_Run.Stdout, "Display help for a command") = 1,
+            "run 3: the help lists the help command once, got [" & Help_Run.Stdout & "]");
+      end;
+      Assert
+        (Root.Subcommand_Count (App) = Before,
+         "run 3: no built-in is registered again, got"
+         & Root.Subcommand_Count (App)'Image
+         & " instead of"
+         & Before'Image);
+   end Test_Builtins_Appear_After_Subcommand_Added;
+
    --  The built-in surface installed by Run (help / version / completion /
    --  dump sub-commands and their captured arguments) is installed once.
    --  @relation(FUNC-CMD-011)
@@ -299,6 +402,14 @@ package body Aclida_Run_Reset_Tests is
         (T, (Test_Declared_Default_Kept'Access, AUnit.Format ("Declared environment default kept across runs")));
       Add_Routine (T, (Test_Flag_Count_And_Value_Cleared'Access, AUnit.Format ("Flag count and value cleared")));
       Add_Routine (T, (Test_Positional_Values_Cleared'Access, AUnit.Format ("Positional values cleared")));
+      Add_Routine
+        (T,
+         (Test_Lean_Root_Builtins_Every_Run'Access,
+          AUnit.Format ("A leafless root keeps the built-in words across runs")));
+      Add_Routine
+        (T,
+         (Test_Builtins_Appear_After_Subcommand_Added'Access,
+          AUnit.Format ("A sub-command added after a run registers the built-ins")));
       Add_Routine (T, (Test_Builtins_Installed_Once'Access, AUnit.Format ("Built-in surface installed once")));
    end Register_Tests;
 

@@ -110,6 +110,11 @@ description:
         ``help``, ``version``, the completion commands, the hidden
         ``__dump-registry`` and the hidden ``__complete`` shell-completion
         protocol word;
+      * the registration condition is re-evaluated on every ``Run``: a root
+        that gains its first sub-command after an earlier ``Run`` registers
+        the built-in ``help`` and ``version`` on the next ``Run``, exactly
+        once; a registered built-in is never registered again and never
+        removed;
       * on a root without application sub-commands, ``help`` and ``version``
         are ordinary words: they bind to the positional in direct mode, or
         follow the surplus/unknown-word rules otherwise.  A root that enabled

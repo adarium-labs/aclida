@@ -2248,15 +2248,23 @@ private
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Shortcut_Provider_Handle);
 
    ---------------------------------------------------------------------------
-   --  Built-in Surface (installed once per root by the first Run)
+   --  Built-in Surface (each built-in installed once per root)
    ---------------------------------------------------------------------------
 
    --  Built-in sub-commands and the handles their handlers read.  Run
-   --  installs them on its first call only, so a second Run on the same
-   --  root neither duplicates them nor sees another root's handles (KI-009).
+   --  installs each one at most once, so a second Run on the same root
+   --  neither duplicates it nor sees another root's handles (KI-009).  The
+   --  help/version sub-commands re-evaluate their registration condition on
+   --  every Run (W5-Q1).
    type Builtin_Surface is record
-      --  True once the first Run has installed the built-in surface
-      Installed : Boolean := False;
+      --  Per-built-in "installed once" flags (KI-009).  A registered
+      --  built-in is never registered again and never removed.
+      Flags_Installed      : Boolean := False;
+      Help_Installed       : Boolean := False;
+      Version_Installed    : Boolean := False;
+      Completion_Installed : Boolean := False;
+      Dump_Installed       : Boolean := False;
+      Help_Args_Installed  : Boolean := False;
 
       --  ID of the built-in version subcommand (No_Command until installed)
       Version_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
