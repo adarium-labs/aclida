@@ -118,6 +118,12 @@ post-release; each line gives the orchestrator's recommendation):
   retag), alongside FG-5; the alternative is `rs3:skip` with a meta.decision.
 - FG-8 W4 carried: CI never run on a GitHub runner; Linux tracer solve untested. Rec.: the first
   push of the release branch is the test; this belongs to the human.
+- FG-9 (found in W5): `tools/ci/checkout-siblings.sh` with `SIBLINGS_DIR=<elsewhere>` still runs
+  `ln -sfn` into the repository's parent (lines 79-90, by design for the CI cache), while its
+  header's usage line suggests an isolated run. Root cause of the shared Paseo sibling links
+  pointing into `/tmp/w4ra-rereview3…` since the W4-RA re-review 3. Rec.: document the relink in
+  the header + an opt-out (`NO_LINK=1`) before release; re-point the shared links (human, outside
+  the repo).
 - Closed: RRG-F1 (W2-RJ `198e7ef`); llr_20_shell.32 (A39, covered, no waiver).
 
 Pre-loaded remediation batch (parallel with W1, does not wait for findings):
