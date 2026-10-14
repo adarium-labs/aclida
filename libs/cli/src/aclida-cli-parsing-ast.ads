@@ -68,7 +68,10 @@ is
    --  @relation(FUNC-PARSE-007)
    MAX_UNKNOWN_PARAMETERS : constant := 64;
 
-   --  Equality for unknown parameter records
+   --  Equality for unknown parameter records, used by
+   --  Unknown_Parameter_Vectors: compares Name, Value, Is_Long and Position.
+   --  Loc and Is_Positional are NOT compared, so it differs from the
+   --  predefined "=".
    --  @relation(FUNC-PARSE-007)
    function Unknown_Params_Equal (Left, Right : Unknown_Parameter) return Boolean;
 

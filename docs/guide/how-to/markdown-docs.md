@@ -44,8 +44,12 @@ Root.Set_Version (App, To_String_Type ("1.2.0"));        --  "Version 1.2.0" hea
 Root.Set_Authors (App, [To_String_Type ("Your Name")]);  --  "Authors: ..." header line
 Root.Set_Long_Description (App, ...);                    --  Description body
 Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));     --  Environment table names
-Root.Add_Exit_Code (App, 64, To_String_Type ("Usage error")); --  Exit status table
+Root.Add_Exit_Code (App, 69, To_String_Type ("Service unavailable")); --  Exit status table
 ```
+
+The codes the framework emits itself (`2`, `3`, `4`, `64`, `78`) are reserved:
+`Add_Exit_Code` rejects them, and `Set_Exit_Code_Style` lists them. See
+[Exit codes](../reference/api-exit-codes.md).
 
 Every option description becomes a row of the `Options` table; categories
 (`Category =>` on a factory or `Set_Category` on a command) become bold group
@@ -89,7 +93,7 @@ docs/myapp-config-get.md
 
 The **root command's page is the index** — `myapp.md` links every subcommand,
 so no separate `index.md` is emitted. Cross-links between pages are **relative
-file paths** (`myapp config get (planned)`), and a link can
+file paths** (``[`myapp config get`](myapp-config-get.md)``), and a link can
 never drift from its target because one shared name builder derives both.
 
 The shared flags (`--output-dir`, `--input`, `--separator`, `--date`,

@@ -28,10 +28,9 @@
 --    command handler is to capture the access value returned by the factory
 --    function (New_Flag, or constrained-package Create_Argument /
 --    Create_Option constructors) at registration time and
---    read runtime state through that handle inside the handler body.  This
---    avoids string-based name lookups and index-based lookups, which are
---    fragile and scheduled for removal in downstream feature
---    EXECUTION-CONTEXT-NARROW (see ADR-0015).
+--    read runtime state through that handle inside the handler body.  The
+--    string-based name lookups and index-based lookups on the execution
+--    context were removed by EXECUTION-CONTEXT-NARROW (see ADR-0015).
 --
 --    Pattern summary:
 --
@@ -41,12 +40,12 @@
 --       My_Verbose    : constant Flag_Access     := New_Flag (...);
 --
 --       --  Handler body
---       procedure My_Handler (Ctx : Execution_Context) is
+--       procedure My_Handler (Context : in out Execution_Context) is
 --       begin
---          if My_Name_Arg.Is_Set then
---             Put_Line (To_Latin_1 (Get_Value (My_Name_Arg)));
+--          if String_Args.Has_Value (My_Name_Arg) then
+--             Put_Line (To_Latin_1 (String_Args.Get_Value (My_Name_Arg)));
 --          end if;
---          if My_Verbose.Is_Set then
+--          if Get_Flag (My_Verbose) then   --  the value; Is_Set = given
 --             ...
 --          end if;
 --       end My_Handler;
@@ -55,8 +54,7 @@
 --    modular, fixed-point) use the typed package's Has_Value / Get_Value
 --    pair instead of the raw string Get_Value defined here.
 --
---    A working canonical example is available at:
---      libs/cli/examples/advanced_parsing/
+--    The canonical example is libs/cli/examples/hello_world/.
 --
 --    See also: docs/adr/0015-ban-name-and-index-lookups-in-handlers.md
 --              docs/tech-specs/handler-captured-arg-access.md

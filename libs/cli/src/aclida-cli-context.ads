@@ -21,7 +21,7 @@
 --
 --  Design Notes:
 --    Argument and option *values* are NOT stored on the context.  They live
---    on the registered Argument_Access / Flag_Access / Option_Access objects
+--    on the registered Argument_Access / Flag_Access objects
 --    that handlers capture at registration time.  The handler body reads
 --    runtime state directly through the captured handle:
 --
@@ -33,12 +33,12 @@
 --         Arguments.New_Flag (Long_Name => To_String_Type ("verbose"), ...);
 --
 --       --  Handler body -- no Ctx lookups needed
---       procedure My_Handler (Ctx : Execution_Context) is
+--       procedure My_Handler (Context : in out Execution_Context) is
 --       begin
---          if Name_Arg.Is_Set then
---             Put_Line (To_Latin_1 (Arguments.Get_Value (Name_Arg)));
+--          if String_Args.Has_Value (Name_Arg) then
+--             Put_Line (To_Latin_1 (String_Args.Get_Value (Name_Arg)));
 --          end if;
---          if Verbose_Flag.Is_Set then
+--          if Arguments.Get_Flag (Verbose_Flag) then
 --             ...
 --          end if;
 --       end My_Handler;
@@ -339,9 +339,9 @@ is
    --  information.  They are retained because the captured-handle pattern
    --  does not yet expose per-level option history; that migration is deferred
    --  to a future LEVEL-AWARE-CAPTURED-OPTIONS feature (see design note in the
-   --  package header and tech-spec Â§2.2 Q2).
+   --  package header and tech-spec §2.2 Q2).
    --
-   --  IMPORTANT: FUNC-ECN-010 applies â do NOT add new overloads that identify
+   --  IMPORTANT: FUNC-ECN-010 applies — do NOT add new overloads that identify
    --  an option by plain Name : String_Type without a Strategy discriminant.
 
    --  Get option using the configured conflict resolution strategy.

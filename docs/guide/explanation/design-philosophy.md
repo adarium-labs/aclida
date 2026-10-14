@@ -38,13 +38,17 @@ Safety shouldn't mean suffering. Aclida aims for:
 Simple things should be simple. Complex things should be possible.
 
 ```ada
--- Simple: a root command, one captured handle, one handler
-App := Root.New_Root_Command
-  (Name => To_String_Type ("hello"), Handler => Greet'Access);
-Root.Add_Option (App, Name_Arg);   --  Name_Arg : Argument_Access, read directly in Greet
+--  Simple: a root command, one captured handle, one handler
+--  (fragment; the complete program is in the Getting Started tutorial)
+App : constant Root.Root_Command_Access :=
+  Root.New_Root_Command (Name => To_String_Type ("hello"), Handler => Greet'Access);
+...
+Root.Set_Direct_Mode (App);
+Root.Add_Argument (App, Name_Arg);   --  Name_Arg : Argument_Access, read directly in Greet
+Status := Root.Run (App);
 
--- Complex: Full-featured app with validation, hooks, sub-commands
--- All the power when you need it
+--  Complex: sub-commands, validation rules, hooks, value providers,
+--  help customization -- added on the same root when you need them
 ```
 
 ### 4. Separation of Concerns
@@ -56,8 +60,10 @@ The framework separates:
 - **Core logic** from **I/O**
 
 This separation enables:
-- Testing without side effects
-- SPARK verification of parsing
+- Testing without side effects (`Run` takes an explicit argument vector and
+  injected output sinks)
+- SPARK verification of the core units, step by step (ADR-0003; `libs/cli`
+  does not pass GNATprove yet, KI-039)
 - Customization at each layer
 
 ### 5. Minimal Dependencies
@@ -74,20 +80,23 @@ Aclida keeps its dependencies few and each one is justified by an ADR (for examp
 ### From Clap-rs (Rust)
 
 We borrowed:
-- Derive-style declarative definition
 - Strong type validation
-- Excellent error messages with suggestions
+- Error messages with spans and suggestions (the rustc / clap diagnostic
+  format, ADR-0030)
+- Pluggable completion shell backends (clap's `Generator`, ADR-0038)
 
 We adapted:
-- Rust's macros become Ada's generics
+- clap's derive macros have no Ada equivalent: arguments are declared with
+  the factories of generic packages, one instance per value type
 - Ownership concepts don't apply in Ada
 
 ### From Cobra (Go)
 
 We borrowed:
 - Hierarchical command structure
-- Persistent flags across sub-commands
-- The "Triad" (flags > env > config > defaults)
+- Persistent flags across sub-commands (inheritable options)
+- Value precedence: command line > environment > configuration provider >
+  default
 
 We adapted:
 - Go's interface{} becomes Ada's strong types
@@ -108,13 +117,13 @@ We adapted:
 ### From Click/Typer (Python)
 
 We borrowed:
-- Decorator-style definition approach
-- Type inference from function signatures
-- Built-in shell completion
+- Built-in shell completion with a runtime callback
+- Typed parameter values (click's parameter types)
 
 We adapted:
+- Decorators and type inference from function signatures have no Ada
+  equivalent: the types come from generic instances
 - Dynamic typing becomes static typing
-- Runtime reflection becomes compile-time generics
 
 ## Trade-offs
 

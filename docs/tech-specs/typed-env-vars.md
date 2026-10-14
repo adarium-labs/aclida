@@ -336,7 +336,10 @@ value), `Section_Group` (`Title`/`Description`/`Display_Priority`/`Entries`),
 * Build the section as a `Content_Group_List`: one `Section_Group` per
   `Get_Category`, ordered by `Set_Option_Category_Display_Priority` with the
   uncategorised group first (existing group-ordering policy); category text via
-  `Set_Option_Category_Description`. The section's free-form `Description` field
+  `Set_Option_Category_Description` (*current state, Track 2 W5:* that setter
+  does not exist; the text is the `Description` of the
+  `Category_Description` the entity references). The section's free-form
+  `Description` field
   carries the optional "additional info" line.
 * Per entry (`Definition_Entry`): left column `NAME <PLACEHOLDER>` —
   `<NAME>` for `Required_Single_Arity`, `[TYPE]` otherwise; right column =

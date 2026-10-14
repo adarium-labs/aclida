@@ -119,15 +119,6 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --  @return A typed rule enforcing the dependencies
    function Requires (Source : Argument_Access; Targets : Argument_Access_Array) return Typed_Rule;
 
-   --  Conflicts: Two arguments cannot be used together (bidirectional).
-   --
-   --  **Example:**
-   --     Root.Add_Constraint (App,
-   --       Conflicts (Json_Flag, Xml_Flag));
-   --
-   --  @param Arg1 First conflicting argument
-   --  @param Arg2 Second conflicting argument
-   --  @return A typed rule enforcing the conflict
    --  Implies: Logical implication between two arguments.
    --
    --  Typed alias of the single-target Requires rule, named to mirror the
@@ -142,6 +133,15 @@ package Aclida.CLI.Validation.Typed_Relationships is
    --  @return A typed rule enforcing the implication
    function Implies (Source : Argument_Access; Target : Argument_Access) return Typed_Rule;
 
+   --  Conflicts: Two arguments cannot be used together (bidirectional).
+   --
+   --  **Example:**
+   --     Root.Add_Constraint (App,
+   --       Conflicts (Json_Flag, Xml_Flag));
+   --
+   --  @param Arg1 First conflicting argument
+   --  @param Arg2 Second conflicting argument
+   --  @return A typed rule enforcing the conflict
    function Conflicts (Arg1 : Argument_Access; Arg2 : Argument_Access) return Typed_Rule;
 
 end Aclida.CLI.Validation.Typed_Relationships;

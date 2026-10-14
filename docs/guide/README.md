@@ -34,9 +34,11 @@ Check the how-to guides:
 ### Looking for API Details?
 
 See the reference section:
-- [Command API Reference](reference/api-command.md)
+- [Command API Reference](reference/api-command.md) (root command, sub-commands, execution context)
+- [Help API Reference](reference/api-help.md)
+- [Exit Codes](reference/api-exit-codes.md)
+- [Internationalization](reference/api-i18n.md)
 - Types Reference (planned)
-- Error Codes (planned)
 
 ### Want to Understand Why?
 

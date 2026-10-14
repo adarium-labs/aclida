@@ -4,6 +4,12 @@
 **Date:** 2026-05-21
 **Status:** Implemented (roadmap PROJECT-CONFIG-CONSTANTS done)
 
+> **Current state (Track 2 W5, 2026-10-14).** Historical. This design was
+> superseded by `unified-defaults-config.md`, itself superseded in part by
+> `config-v2.md` (ADR-0037). `Help_Defaults`, `Default_Help_Config` and
+> `Option_Width` no longer exist: the help layout is the per-root
+> `Aclida.CLI.Help.Help_Layout` (`Root.Set_Help_Layout`).
+
 ## 1. Overview
 
 This feature introduces a centralized, domain-split configuration surface under `Aclida.Defaults` that exposes every framework-level default value, layout dimension, formatting constant, and capacity bound.  It replaces the scattered magic numbers and inline string literals that currently live across `Help`, `Errors`, `Completion`, `Parsing`, `Command`, and `Execution` packages with named, overridable constants.

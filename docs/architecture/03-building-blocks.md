@@ -53,7 +53,7 @@ crate, binary, or manifest (ADR-0025). See `libs/docgen/README.md`.
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐ │
 │  │          │  │          │  │          │  │          │  │        │ │
 │  │    CLI   │  │ Prompts  │  │  Style   │  │  Layout  │  │Progress│ │
-│  │   (MVP)  │  │ (future) │  │ (future) │  │ (future) │  │(future)│ │
+│  │   (MVP)  │  │ (future) │  │  (done)  │  │ (future) │  │(future)│ │
 │  │          │  │          │  │          │  │          │  │        │ │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────┘  └────────┘ │
 │         │                │                │              │       │
@@ -63,8 +63,9 @@ crate, binary, or manifest (ADR-0025). See `libs/docgen/README.md`.
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │                 Common Infrastructure                     │   │
 │  │  ┌──────────────┐ ┌──────────────┐ ┌──────────────────┐ │   │
-│  │  │Aclida.Strings│ │Aclida.Results│ │Aclida.Containers │ │   │
-│  │  │  (ADR-0006)  │ │  (ADR-0010)  │ │                  │ │   │
+│  │  │ String_Types │ │Aclida.Results│ │Aclida.Containers │ │   │
+│  │  │ (anystrings, │ │  (ADR-0010)  │ │                  │ │   │
+│  │  │  ADR-0006)   │ │              │ │                  │ │   │
 │  │  └──────────────┘ └──────────────┘ └──────────────────┘ │   │
 │  │  ┌──────────────────────────────────────────────────┐   │   │
 │  │  │              Aclida.Conversion                    │   │   │
