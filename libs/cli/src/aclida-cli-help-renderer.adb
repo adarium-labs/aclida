@@ -862,6 +862,27 @@ is
       end if;
    end Style_Placeholder_Token;
 
+   --  Internal: style an Environment-variables left column.  The builder emits
+   --  it as "NAME <NAME>" (required entity) or "NAME [TYPE]" (optional): the
+   --  variable name keeps the Command_Name role and the trailing placeholder
+   --  follows the option/argument convention through Style_Placeholder_Token
+   --  (Placeholder_Delimiter brackets, Placeholder content), so the type marker
+   --  is not rendered in the name's blue (llr_17_env.21, llr_19_config.13).
+   function Style_Env_Left_Column (Left_Column : String_Type; Context : Rendering_Context) return String_Type is
+      Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
+      Len       : constant Natural := Length (Left_Column);
+      Space_Pos : constant Natural := Index (Left_Column, To_String_Type (" "));
+   begin
+      if Space_Pos > 1 and then Space_Pos < Len then
+         return
+           Aclida.Style.Render (Context.Styles.Command_Name, Slice (Left_Column, 1, Space_Pos - 1), Caps)
+           & To_String_Type (" ")
+           & Style_Placeholder_Token (Slice (Left_Column, Space_Pos + 1, Len), Context);
+      else
+         return Aclida.Style.Render (Context.Styles.Command_Name, Left_Column, Caps);
+      end if;
+   end Style_Env_Left_Column;
+
    ---------------------------------------------------------------------------
    --  Internal: build styled option/flag left column from unstyled text.
    --  Name token (short + long flags) gets Literal style; value placeholder
@@ -1043,8 +1064,11 @@ is
    ---------------------------------------------------------------------------
 
    function Render_Subcommand_Entries
-     (Entries : Definition_List; Width : Positive; Indent : Natural := 2; Context : Rendering_Context)
-      return String_Type
+     (Entries     : Definition_List;
+      Width       : Positive;
+      Indent      : Natural := 2;
+      Context     : Rendering_Context;
+      Env_Section : Boolean := False) return String_Type
    is
       Caps        : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
       Result      : String_Type := Empty_String;
@@ -1058,8 +1082,14 @@ is
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
+            --  Sub-command names take the whole Command_Name role; an
+            --  Environment-variables entry keeps it on the name only and styles
+            --  its trailing type/value placeholder with the option/argument
+            --  roles (Style_Env_Left_Column).
             Styled_Name        : constant String_Type :=
-              Aclida.Style.Render (Context.Styles.Command_Name, Def_Entry.Left_Column, Caps);
+              (if Env_Section
+               then Style_Env_Left_Column (Def_Entry.Left_Column, Context)
+               else Aclida.Style.Render (Context.Styles.Command_Name, Def_Entry.Left_Column, Caps));
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant String_Type :=
               Join_Non_Deprecated_Annotations (Def_Entry.Annotations, Context);
@@ -1238,7 +1268,10 @@ is
                         elsif Sec.Kind = Section_Subcommands then
                            Acc := Acc & Render_Subcommand_Entries (Grp.Entries, Width, Entry_Indent, Context);
                         elsif Sec.Kind = Section_Environment_Variables then
-                           Acc := Acc & Render_Subcommand_Entries (Grp.Entries, Width, Entry_Indent, Context);
+                           Acc :=
+                             Acc
+                             & Render_Subcommand_Entries
+                                 (Grp.Entries, Width, Entry_Indent, Context, Env_Section => True);
                         else
                            Acc := Acc & Render_Entries_With_Annotations (Grp.Entries, Width, Entry_Indent, Context);
                         end if;

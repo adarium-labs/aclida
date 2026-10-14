@@ -548,6 +548,39 @@ package body Aclida_Help_Configuration_Tests is
       Assert (Has_Prefix (Render_Caps (R, 80, Colour_Caps), Marker), "a Command_Name sentinel reaches the help");
    end Test_Help_Styles_Command_Name_Reaches_Help;
 
+   --  llr_17_env.21: the Environment-variables left column follows the
+   --  option/argument placeholder convention -- the variable name keeps the
+   --  Command_Name role, the brackets take Placeholder_Delimiter and the type
+   --  token takes Placeholder (llr_19_config.13).
+   procedure Test_Env_Line_Style_Roles (T : in out Help_Configuration_Test) is
+      --@covers llr_17_env.21
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access := New_Probe_Root;
+      S           : Help.Help_Styles := Help.Default_Help_Styles;
+      Name_Marker : constant Sty.Style_Type := Sentinel (201);
+      Br_Marker   : constant Sty.Style_Type := Sentinel (202);
+      Type_Marker : constant Sty.Style_Type := Sentinel (203);
+   begin
+      S.Command_Name := Name_Marker;
+      S.Placeholder_Delimiter := Br_Marker;
+      S.Placeholder := Type_Marker;
+      Root.Set_Help_Styles (R, S);
+      declare
+         Output   : constant String_Type := Render_Caps (R, 80, Colour_Caps);
+         Expected : constant String_Type :=
+           Sty.Render (Name_Marker, +"APP_SECRET", Colour_Caps)
+           & To_String_Type (" ")
+           & Sty.Render (Br_Marker, +"[", Colour_Caps)
+           & Sty.Render (Type_Marker, +"STRING", Colour_Caps)
+           & Sty.Render (Br_Marker, +"]", Colour_Caps);
+      begin
+         Assert
+           (Index (Output, Expected) > 0,
+            "llr_17_env.21: the env left column SHALL keep Command_Name on the name and use "
+            & "Placeholder_Delimiter/Placeholder for the [TYPE] marker");
+      end;
+   end Test_Env_Line_Style_Roles;
+
    procedure Test_Help_Styles_Required_Marker_Reaches_Help (T : in out Help_Configuration_Test) is
       --@covers llr_19_config.13
       pragma Unreferenced (T);
@@ -905,6 +938,7 @@ package body Aclida_Help_Configuration_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Help_Styles_Command_Name_Reaches_Help", Test_Help_Styles_Command_Name_Reaches_Help'Access));
+      S.Add_Test (Caller.Create ("Test_Env_Line_Style_Roles", Test_Env_Line_Style_Roles'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Help_Styles_Required_Marker_Reaches_Help", Test_Help_Styles_Required_Marker_Reaches_Help'Access));
