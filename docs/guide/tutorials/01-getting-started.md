@@ -47,15 +47,16 @@ soon as you add `aclida_cli` to your crate, so the six checkouts must exist
 `Pin path is not a valid directory: <parent>/anystring`. They live next to
 the Aclida copy, in the same parent directory:
 
-```text
-<parent>/
-├── aclida/          # the Aclida repository
-├── anystring/
-├── functional/
-├── radix_literals/
-├── termicap/
-├── umwi/
-└── vss_text/
+```mermaid
+flowchart TD
+    Parent["parent directory"]
+    Parent --> Aclida["aclida/: the Aclida repository"]
+    Parent --> Anystring["anystring/"]
+    Parent --> Functional["functional/"]
+    Parent --> Radix["radix_literals/"]
+    Parent --> Termicap["termicap/"]
+    Parent --> Umwi["umwi/"]
+    Parent --> Vss["vss_text/"]
 ```
 
 Put the repository at `<parent>/aclida`, then let its script fetch the six

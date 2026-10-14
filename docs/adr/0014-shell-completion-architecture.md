@@ -50,22 +50,12 @@ Chosen option: "Runtime callback via built-in completion subcommand", because it
 
 ### Three-Layer Design
 
-```
-┌─────────────────────────────────────────────────────┐
-│ Layer 1: Shell Scripts (generated, shell-specific)  │
-│  Bash / Zsh / Fish / PowerShell script templates    │
-│  Invoke binary with internal __complete arguments   │
-├─────────────────────────────────────────────────────┤
-│ Layer 2: Completion Engine (Ada, shell-agnostic)    │
-│  Parse partial command line → determine context →   │
-│  query command model → invoke custom providers →    │
-│  return candidates with directives                  │
-├─────────────────────────────────────────────────────┤
-│ Layer 3: Completion Providers (Ada, user-defined)   │
-│  Custom callbacks attached to arguments/options     │
-│  Value hints for shell-native completion            │
-│  Default providers from command model               │
-└─────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    L1["Layer 1: Shell Scripts (generated, shell-specific)<br/>Bash / Zsh / Fish / PowerShell script templates<br/>Invoke the binary with the internal __complete arguments"]
+    L2["Layer 2: Completion Engine (Ada, shell-agnostic)<br/>Parse the partial command line, determine the context,<br/>query the command model, invoke custom providers,<br/>return candidates with directives"]
+    L3["Layer 3: Completion Providers (Ada, user-defined)<br/>Custom callbacks attached to arguments/options<br/>Value hints for shell-native completion<br/>Default providers from the command model"]
+    L1 --> L2 --> L3
 ```
 
 ### Completion Flow
@@ -82,13 +72,13 @@ Chosen option: "Runtime callback via built-in completion subcommand", because it
 
 Integrated into Root_Command (ADR-0013) alongside existing `help` and `version` subcommands:
 
-```
-app completion bash        → outputs Bash completion script
-app completion zsh         → outputs Zsh completion script
-app completion fish        → outputs Fish completion script
-app completion powershell  → outputs PowerShell completion script
-app completion             → shows usage with installation instructions
-```
+| Command | Result |
+|---------|--------|
+| `app completion bash` | outputs the Bash completion script |
+| `app completion zsh` | outputs the Zsh completion script |
+| `app completion fish` | outputs the Fish completion script |
+| `app completion powershell` | outputs the PowerShell completion script |
+| `app completion` | decision: shows usage with installation instructions; as implemented (Track 2), detects the current shell and prints its script, or fails with exit 1 and lists the shells |
 
 ### Shell Backend Interface
 

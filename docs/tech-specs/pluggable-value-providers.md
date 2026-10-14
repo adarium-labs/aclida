@@ -166,14 +166,16 @@ with Pre => Provider /= null;
 
 ### 5.1 Phase order (target, in `Run`, `root_command.adb:1984`)
 
-```
-Parse argv
-  → Sync_AST_To_Handles      (Gap B fix: Set_Value_Source(.., CLI) for parsed values)
-  → Bind_Env_Entities        (unchanged; sets Environment)        [adb:2260]
-  → Bind_Config_Providers    (NEW; sets Configuration_Provider)
-  → Apply_Defaults           (NEW, Gap A; sets Default)
-  → Validate (arity + custom validators + relationships)          [adb:2309]
-  → Dispatch handler
+```mermaid
+flowchart TD
+    Parse["Parse argv"]
+    Sync["Sync_AST_To_Handles (Gap B fix: Set_Value_Source (.., CLI) for parsed values)"]
+    Env["Bind_Env_Entities (unchanged; sets Environment) [adb:2260]"]
+    Cfg["Bind_Config_Providers (NEW; sets Configuration_Provider)"]
+    Def["Apply_Defaults (NEW, Gap A; sets Default)"]
+    Val["Validate: arity + custom validators + relationships [adb:2309]"]
+    Disp["Dispatch handler"]
+    Parse --> Sync --> Env --> Cfg --> Def --> Val --> Disp
 ```
 
 `Bind_Config_Providers` and `Apply_Defaults` each act **only** on arguments whose

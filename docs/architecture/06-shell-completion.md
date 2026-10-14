@@ -330,28 +330,41 @@ Lines 2+: One candidate per line. Value and description separated by a TAB chara
 
 ### Script Generation (`app completion bash`)
 
-```
-User runs: eval "$(app completion bash)"
-  → Handler_Completion called
-  → Reads positional argument "bash" → Shell_Kind = Bash
-  → Calls Generate_Script (Bash, "app")
-  → Outputs Bash completion script to stdout
-  → User's shell sources it
+```mermaid
+sequenceDiagram
+    actor User
+    participant Shell as User's shell
+    participant App as app (Root_Command.Run)
+    participant Backend as Bash Shell_Backend
+    User->>Shell: eval "$(app completion bash)"
+    Shell->>App: app completion bash
+    App->>App: Handle_Completion reads the positional "bash"
+    App->>App: selects the "bash" backend in the root's registry
+    App->>Backend: Generate_Script ("app")
+    Backend-->>App: Bash completion script
+    App-->>Shell: script on stdout
+    Shell->>Shell: sources the script
 ```
 
 ### TAB Completion (runtime)
 
-```
-User types: app cl<TAB>
-  → Shell script calls: app __complete -- app cl
-  → Handle_Complete called
-  → Reads --words: ["app", "cl"], --cursor: 2
-  → Calls Generate_Completions (registry, engine, root_id, words, cursor)
-  → Engine resolves: root command, cursor word "cl" is a subcommand prefix
-  → Matches: "clone", "clean" → Completion_Result with two items
-  → Calls Format_Output (Bash, result)
-  → Outputs: "0\nclone\tClone a repository\nclean\tClean build artifacts\n"
-  → Shell script parses output and presents "clone" and "clean" to user
+```mermaid
+sequenceDiagram
+    actor User
+    participant Script as Completion script
+    participant App as app (Root_Command.Run)
+    participant Engine as Completion engine
+    participant Backend as Bash Shell_Backend
+    User->>Script: app cl, then TAB
+    Script->>App: app __complete -- app cl
+    App->>App: Handle_Complete reads --words ["app", "cl"], --cursor 2
+    App->>Engine: Generate_Completions (registry, engine, root_id, words, cursor)
+    Engine->>Engine: resolves the root command, "cl" is a subcommand prefix
+    Engine-->>App: Completion_Result with two items: clone, clean
+    App->>Backend: Format_Output (result)
+    Backend-->>App: "0\nclone\tClone a repository\nclean\tClean build artifacts\n"
+    App-->>Script: formatted output
+    Script-->>User: presents "clone" and "clean"
 ```
 
 ## SPARK Boundaries

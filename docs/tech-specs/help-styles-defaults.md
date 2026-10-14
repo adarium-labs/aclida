@@ -50,14 +50,14 @@ The tech-spec extends the existing runtime-override surface established by `docs
 
 **Dependency direction (Aclida.Defaults v2):**
 
-```
-aclida_cli (consumer)
-   └── Aclida.Defaults
-          ├── Aclida.Style         (Style_Type, Color_Profile, Adaptive_Color, builders)
-          ├── Aclida.Reflow        (consumer contract, see §4.4)
-          ├── Termicap.Capabilities (transitive via Aclida.Style)
-          ├── Termicap.Downsampling (transitive via Aclida.Style)
-          └── Umwi                 (transitive via Aclida.Reflow / Aclida.Style)
+```mermaid
+flowchart TD
+    Cli["aclida_cli (consumer)"] --> Defaults["Aclida.Defaults"]
+    Defaults --> Style["Aclida.Style (Style_Type, Color_Profile, Adaptive_Color, builders)"]
+    Defaults --> Reflow["Aclida.Reflow (consumer contract, see §4.4)"]
+    Defaults -->|"transitive via Aclida.Style"| Caps["Termicap.Capabilities"]
+    Defaults -->|"transitive via Aclida.Style"| Down["Termicap.Downsampling"]
+    Defaults -->|"transitive via Aclida.Reflow / Aclida.Style"| Umwi["Umwi"]
 ```
 
 No new Alire crates. No subdirectories. Per `libs/style/src/AGENTS.md` and `libs/reflow/src/AGENTS.md`, the work is purely additive to a flat `src/`.

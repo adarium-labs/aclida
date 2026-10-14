@@ -653,13 +653,34 @@ table: `workflow/help-extension-contract-v2/notes.md`.
 * `aclida_reflow` is **not** added: the in-crate `Help.Layout` string
   primitives remain the public wrapping helpers (OQ2).
 * Internal `with` graph after v2:
-  ```
-  Aclida.CLI.Help                 →  String_Types, SPARK.Containers.Formal.Vectors, Aclida.Terminal (type only)
-  Aclida.CLI.Help.Layout          →  String_Types                          (public child)
-  Aclida.CLI.Help.List_Layout     →  Aclida.CLI.Help (private part), Help.Layout   (PRIVATE child)
-  Aclida.CLI.Help.Builder         →  as today (+ nothing)
-  Aclida.CLI.Help.Renderer (body) →  Help.Layout, Help.List_Layout, Aclida.Terminal, Root_Command, Style, Termicap
-  Root_Command                    →  Help, Help.Builder, Help.Renderer      (unchanged)
+  ```mermaid
+  flowchart LR
+      Help["Aclida.CLI.Help"]
+      Layout["Aclida.CLI.Help.Layout (public child)"]
+      ListLayout["Aclida.CLI.Help.List_Layout (PRIVATE child)"]
+      Builder["Aclida.CLI.Help.Builder (as today, + nothing)"]
+      Renderer["Aclida.CLI.Help.Renderer (body)"]
+      Root["Root_Command (unchanged)"]
+      ST["String_Types"]
+      Vectors["SPARK.Containers.Formal.Vectors"]
+      Terminal["Aclida.Terminal"]
+      Style["Style"]
+      Termicap["Termicap"]
+      Help --> ST
+      Help --> Vectors
+      Help -->|"type only"| Terminal
+      Layout --> ST
+      ListLayout -->|"private part"| Help
+      ListLayout --> Layout
+      Renderer --> Layout
+      Renderer --> ListLayout
+      Renderer --> Terminal
+      Renderer --> Root
+      Renderer --> Style
+      Renderer --> Termicap
+      Root --> Help
+      Root --> Builder
+      Root --> Renderer
   ```
 
 ## 8. Error handling

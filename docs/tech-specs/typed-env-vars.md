@@ -23,13 +23,25 @@ token. Today Aclida supports the *option-bound* env fallback (FUNC-SHELL-002): a
 `[env: NAME]` annotation. This feature adds the orthogonal *standalone* case as a
 first-class member of the polymorphic argument hierarchy (ADR-0011):
 
+```mermaid
+classDiagram
+    class Abstract_Argument {
+        <<abstract>>
+    }
+    class Argument
+    class Option
+    class Flag
+    class Environment_Variable
+    note for Abstract_Argument "Aclida.CLI.Arguments, existing root"
+    note for Environment_Variable "NEW: sibling, no CLI token"
+    Abstract_Argument <|-- Argument
+    Abstract_Argument <|-- Option
+    Abstract_Argument <|-- Flag
+    Abstract_Argument <|-- Environment_Variable
 ```
-Abstract_Argument            (Aclida.CLI.Arguments, existing root)
-├── Argument                 (existing)
-├── Option                   (existing)
-├── Flag                     (existing)
-└── Environment_Variable     (NEW — sibling, no CLI token)
-```
+
+As implemented, `Option` derives from `Argument` (`type Option is new
+Argument`), as in ADR-0011.
 
 Design pillars, all reusing existing infrastructure rather than adding parallel
 paths:

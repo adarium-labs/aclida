@@ -289,16 +289,17 @@ goldens are large (full scripts + formatted payloads), regenerate explicitly,
 diff like code, and follow the MAN-PAGE-GEN / MARKDOWN-DOC-GEN precedent of
 checked-in byte-stable fixtures. Location:
 
-```
-libs/cli/tests/test-data/fixtures/completion/
-├── bash/
-│   ├── script.txt
-│   └── formatted.txt
-├── zsh/...
-├── fish/...
-│   ├── script.txt
-│   └── formatted.txt      ← pins value TAB description (FUNC-SHELL-013)
-└── powershell/...
+```mermaid
+flowchart TD
+    Root["libs/cli/tests/test-data/fixtures/completion/"]
+    Root --> Bash["bash/"]
+    Bash --> BashScript["script.txt"]
+    Bash --> BashFormatted["formatted.txt"]
+    Root --> Zsh["zsh/ (same files)"]
+    Root --> Fish["fish/"]
+    Fish --> FishScript["script.txt"]
+    Fish --> FishFormatted["formatted.txt: pins value TAB description (FUNC-SHELL-013)"]
+    Root --> Pwsh["powershell/ (same files)"]
 ```
 
 **Determinism discipline.** `Format_Output` and `Generate_Script` are pure

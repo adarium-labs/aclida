@@ -50,27 +50,20 @@ external dependencies. Output is deterministic and golden-pinnable (FUNC-MAN-015
 
 ### 1.1 Architecture and Data Flow
 
-```
-stdin / --input FILE             aclida-man process
-      |                                 |
-      v                                 |
-  [dump bytes] --(pure-ASCII UTF-8)--> Json_Reader.Read
-                                         |  strict, schema-aware, path-precise errors
-                                         |  Result (Model | Error), no exceptions
-                                         v
-                                    Dump_Model (command tree: options, arguments,
-                                         exit codes, env facets, authors, topics)
-                                         |
-                                         v
-                                    Renderer.Render_Tree (Model, Tool_Options)
-                                         |  one Page per non-hidden command,
-                                         |  depth-first in registration order
-                                         v
-                                    Page vector (filename, roff bytes)
-                                         |
-                                         v
-                                    Writer.Write_Pages (output-dir, pages)
-                                            exit 0 | 1 usage | 2 dump | 3 I/O
+```mermaid
+flowchart TD
+    Input["stdin / --input FILE"]
+    subgraph Proc["aclida-man process"]
+        Bytes["dump bytes"]
+        Reader["Json_Reader.Read: strict, schema-aware, path-precise errors; Result (Model or Error), no exceptions"]
+        Model["Dump_Model: command tree (options, arguments, exit codes, env facets, authors, topics)"]
+        Render["Renderer.Render_Tree (Model, Tool_Options): one Page per non-hidden command, depth-first in registration order"]
+        Pages["Page vector (filename, roff bytes)"]
+        Writer["Writer.Write_Pages (output-dir, pages)"]
+    end
+    Exit(["exit 0, 1 usage, 2 dump, 3 I/O"])
+    Input --> Bytes
+    Bytes -->|"pure-ASCII UTF-8"| Reader --> Model --> Render --> Pages --> Writer --> Exit
 ```
 
 Two-phase design (parse to model, then render) is chosen over streaming render:
@@ -998,20 +991,24 @@ compilation levels.
 * A `libs/tools/` tier would have a single member until DOC-PIVOT-era renderers multiply;
   and even then they are crates first. Zero code impact either way (ADR-0024 rule 3).
 
+```mermaid
+flowchart TD
+    Root["libs/man/"]
+    Root --> Gpr["aclida_man.gpr: main aclida_man.adb; executable renamed aclida-man (§8, R6)"]
+    Root --> Toml["alire.toml: name aclida_man; aclida_common dependency (path pin ../common)"]
+    Root --> Readme["README.md: pipe recipe, single-backend justification, exit codes, build"]
+    Root --> Src["src/: flat, dash-encoded (§4.1); SPARK_Mode Off; Ada 2022; 120-col"]
+    Root --> Tests["tests/"]
+    Tests --> TestsGpr["aclida_man_tests.gpr + alire.toml: AUnit harness (libs/common/tests shape)"]
+    Tests --> TestsSrc["src/: per-module suites + golden tests (§10.2)"]
+    Root --> Data["test-data/"]
+    Data --> Dumps["dumps/: pinned producer dumps (§10.1)"]
+    Data --> Goldens["goldens/: single backend-independent golden tree (§10.3)"]
+    Root --> Scripts["scripts/: regen_fixtures.sh, groff_gate.sh, check_no_coupling.sh"]
 ```
-libs/man/
-├── aclida_man.gpr         # Main aclida_man.adb; Executable renamed "aclida-man" (§8, R6)
-├── alire.toml             # name aclida_man; aclida_common dependency (path pin ../common)
-├── README.md              # pipe recipe, single-backend justification, exit codes, build
-├── src/                   # flat, dash-encoded (§4.1); SPARK_Mode Off; Ada 2022; 120-col
-├── tests/
-│   ├── aclida_man_tests.gpr + alire.toml   # AUnit harness (libs/common/tests shape)
-│   └── src/               # per-module suites + golden tests (§10.2)
-├── test-data/
-│   ├── dumps/             # pinned producer dumps (§10.1)
-│   └── goldens/           # single backend-independent golden tree (§10.3)
-└── scripts/               # regen_fixtures.sh, groff_gate.sh, check_no_coupling.sh
-```
+
+Historical: `libs/man` was later renamed and refactored into `libs/docgen`
+(`markdown-doc-generation.md`, ADR-0025).
 
 **String backend: plain `String`, single standard-backend build.** The tool never touches
 Aclida public APIs (no `String_Type` can leak in), its input is pure-ASCII UTF-8 bytes
