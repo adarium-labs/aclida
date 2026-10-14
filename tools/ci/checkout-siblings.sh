@@ -19,24 +19,46 @@
 # A local object left by an older checkout therefore cannot pass as the pin.
 #
 # Usage:
-#   tools/ci/checkout-siblings.sh                 # siblings next to the repo
-#   SIBLINGS_DIR=/tmp/sib tools/ci/checkout-siblings.sh
+#   tools/ci/checkout-siblings.sh [WORKTREE]
+#
+#   WORKTREE      the aclida checkout or worktree the siblings are for
+#                 (argument, else the WORKTREE variable, else the checkout
+#                 holding this script). Its parent directory is LINK_ROOT,
+#                 the directory the `../../../<name>` path pins resolve to.
+#   SIBLINGS_DIR  where the checkouts live (default: LINK_ROOT).
+#   NO_LINK=1     never create links (an isolated run, a review cache).
+#
+# Links. When SIBLINGS_DIR is not LINK_ROOT (the CI cache under the
+# workspace), the script runs `ln -sfn SIBLINGS_DIR/<name> LINK_ROOT/<name>`
+# for each sibling, so it REPLACES an existing link there. Several
+# worktrees that share one parent (Paseo: ~/.paseo/worktrees/<group>/) share
+# these links: pass NO_LINK=1 for a run that must not repoint them. The
+# script refuses to replace a real directory with a link.
+#
+#   tools/ci/checkout-siblings.sh                         # next to this checkout
+#   SIBLINGS_DIR=.ci-siblings tools/ci/checkout-siblings.sh   # CI cache + links
+#   SIBLINGS_DIR=/tmp/sib tools/ci/checkout-siblings.sh /path/to/worktree
+#   SIBLINGS_DIR=/tmp/sib NO_LINK=1 tools/ci/checkout-siblings.sh
 #
 # Exit codes: 0 every sibling is at its pinned commit; 1 a commit cannot be
-# fetched, is not contained in any fetched head/tag of the declared remote, or
-# the checked-out HEAD does not equal the pin.
+# fetched, is not contained in any fetched head/tag of the declared remote,
+# the checked-out HEAD does not equal the pin, WORKTREE is not an aclida
+# checkout, or a link would replace a real directory.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-LIST="$SCRIPT_DIR/siblings.txt"
-SIBLINGS_DIR="${SIBLINGS_DIR:-$(dirname "$ROOT")}"
+fail () { echo "checkout-siblings: $*" >&2; exit 1; }
 
-[ -f "$LIST" ] || { echo "checkout-siblings: $LIST missing" >&2; exit 1; }
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LIST="$SCRIPT_DIR/siblings.txt"
+WORKTREE="${1:-${WORKTREE:-$SCRIPT_DIR/../..}}"
+
+[ -f "$LIST" ] || fail "$LIST missing"
+[ -f "$WORKTREE/libs/cli/alire.toml" ] || fail "$WORKTREE is not an aclida checkout (no libs/cli/alire.toml)"
+WORKTREE="$(cd "$WORKTREE" && pwd)"
+LINK_ROOT="$(dirname "$WORKTREE")"
+SIBLINGS_DIR="${SIBLINGS_DIR:-$LINK_ROOT}"
 mkdir -p "$SIBLINGS_DIR"
 SIBLINGS_DIR="$(cd "$SIBLINGS_DIR" && pwd)"
-
-fail () { echo "checkout-siblings: $*" >&2; exit 1; }
 
 while IFS='|' read -r name remote commit; do
    # Tolerate leading/trailing blanks and comment/blank rows.
@@ -76,15 +98,21 @@ while IFS='|' read -r name remote commit; do
    echo "ok     $name @ $commit"
 done < "$LIST"
 
-# When the checkouts live somewhere other than the repository's parent (the
-# workflow caches them under the workspace), expose them where the Alire
-# `../../../<name>` path pins look for them.
-LINK_ROOT="$(cd "$(dirname "$ROOT")" && pwd)"
-if [ "$(cd "$SIBLINGS_DIR" && pwd)" != "$LINK_ROOT" ]; then
+# When the checkouts live somewhere other than the requested worktree's parent
+# (the workflow caches them under the workspace), expose them where the Alire
+# `../../../<name>` path pins of THAT worktree look for them — never next to
+# the checkout that holds this script.
+if [ "$SIBLINGS_DIR" != "$LINK_ROOT" ] && [ "${NO_LINK:-0}" != 1 ]; then
    while IFS='|' read -r name _rest; do
       name="${name#"${name%%[![:space:]]*}"}"; name="${name%"${name##*[![:space:]]}"}"
       [ -z "$name" ] && continue
       case "$name" in \#*) continue ;; esac
-      ln -sfn "$SIBLINGS_DIR/$name" "$LINK_ROOT/$name"
+      link="$LINK_ROOT/$name"
+      # `ln -sfn` onto a real directory would create the link INSIDE it.
+      if [ -e "$link" ] && [ ! -L "$link" ]; then
+         fail "$link is a real directory or file, not a link; refusing to replace it (NO_LINK=1 skips linking)"
+      fi
+      ln -sfn "$SIBLINGS_DIR/$name" "$link"
+      echo "link   $link -> $SIBLINGS_DIR/$name"
    done < "$LIST"
 fi
