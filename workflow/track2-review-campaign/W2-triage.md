@@ -100,3 +100,42 @@ chain API), T7 (delete the legacy help surface or make it real), T3 + T4 +
 T5 (hook API completeness), T8 + T9 + N3 (validation interface hygiene),
 T10 → X3 / Track 3, T1 + T2 + N4 (help rendering), T11, N1 (error-shape story,
 like W1-RD), N5, N6.
+
+## Human gate decisions (A7, 2026-10-08 — full text in `questions.md`)
+
+- Q7 (C3) → AMEND `llr_9_val.17` to ADR-0030. Done inline by the
+  orchestrator on `track2/w2-q7-llr` (`7fc607f`): statement reworded
+  (collect every failure, report together, any error-severity failure keeps
+  the handler from running) + `meta.decision`; new Run-level test
+  `Test_Collects_Every_Failure` (`--@covers llr_9_val.17`, two independent
+  failing rules both reported, exit 2, no handler); CLI 1981/1981,
+  validate-reqs and trace-check clean. Terra re-review running.
+- P2/P3 → the suggested grouping is taken. Rulings: T6 ENCAPSULATE (chain API
+  is advertised user API, `docs/features.md:89`); T7 MAKE REAL (correct the
+  false header, document as the legacy renderer; deletion = post-release
+  decision); T10 → X3 / Track 3; N2 note.
+
+| Batch | Items | Base | State |
+|---|---|---|---|
+| W2-RE | T11 (prerequisite msgids keep the expected value) | `track2/w2-review` | **SHIPS** (`5768dde` on `track2/w2-re-prereq-i18n`; new i18n test red on base; CLI 1981/1981, 2 backends, lint_messages, validate-reqs, trace-check green; `.pot` regenerated incl. W1-RB drift) → closed |
+| W2-RA + W2-RA2 | C1, C4, C8, C9, C11 + Q11-a/b/c + T3 + T5 (W2-RF absorbed; T4 → W2-RD2) | `track2/w2-review` | **SHIPS** (`9627924` on `track2/w2-ra-hooks`; 8 red on base; CLI 1994/1994, 2 backends, e2e 28/28, `.pot`, validate-reqs, trace-check green) → **hooks line closed**; re-review P2 **RRA3-F1** for the gate: the total-capacity test also passes on the baseline (the inner routine already had the term) — it does not evidence the strengthened public contract; suggestion: an LLR statement on the public preconditions + a spec/contract inventory check |
+| W2-RB | C2, C6, C7, C10 | `track2/w2-review` | **SHIPS** (`b2da2b6` on `track2/w2-rb-validation`; 4 defects red on base; CLI 1986/1986, 2 backends, e2e, validate-reqs, trace-check green; 16 assertions migrated `V.all` → `Apply`, same values) — re-review P2 RRB-F1: `Make_*_Validator` now return `Parameterized_Validator` (breaking for old `String_Validator_Function` clients), no migration note in `docs/features.md` → folded into W2-RG → **closed** |
+| W2-RG | T6 + T8 + T9 + N3 (validation interface) + RRB-F1 (migration note for the new validator API) | `track2/w2-rb-validation` head (`cb0501d`) | **SHIPS** (`d1a834b` + report `38f120f` on `track2/w2-rg-validation-api`; T9 / T8 red on base; CLI 1990/1990, 2 backends, 9 validation examples, e2e, validate-reqs, trace-check green) → **closed**; re-review P2 **RRG-F1** for the gate: the new obsolescence comment on `Get_Primary_Option_Name` (`condition_interface.ads` ~125) says it has no consumer, but `Concrete_Conditions.Rule_Text` still calls it for constraint diagnostics (`root_command.adb` ~3557, ~3702) — fix the comment, and decide whether a non-overriding application condition should get a better default than the empty name in that text |
+| W2-RH | T1 + T2 + N4 + T7 + N2 (help rendering) + A16 overflow boundary tests | `track2/w2-rc-help` head (`74bda9f`, W2-RC3 accepted by A16 → W2-RC line closed) | in progress (packet `0f6c499`) |
+| W2-RI | N1 + N5 + N6 (outcome shapes, re-entrant middleware, container equality) | after W2-RA and W2-RE close | queued |
+
+**W4 item W4-T2 (build system, found by W2-RE):** `tools/i18n_extract` and
+`ada_tracer` cannot be rebuilt from scratch on this host — their lockfiles pin
+`gnat_native=15.1.2`, whose gcc passes `-mmacosx-version-min=18.0`, rejected
+by Xcode 27 clang; a failed build leaves corrupt objects in the shared
+libadalang / langkit_support / libgpr2 caches. Workarounds used (no lockfile
+touched): `regen_pot.sh --no-build`, `MACOSX_DEPLOYMENT_TARGET=26.0` for the
+tracer. W4 owns the fix (toolchain pin / deployment target in the tool
+manifests).
+
+**W3 pre-loaded finding W3-P1 (test integrity, found by the orchestrator
+while amending `llr_9_val.17`):** the five routines of
+`libs/cli/tests/src/aclida_typed_relationships_tests.adb` that cite
+`llr_9_val.16 llr_9_val.17` (~lines 81-132) only `Assert (True, "... rule
+created successfully")` — vacuous evidence for two `must` statements. W3
+audits them (and searches the suite for the same pattern).

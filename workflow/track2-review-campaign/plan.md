@@ -22,16 +22,109 @@ the Track 1 gate decisions (questions.md). Status per line:
   `Run_Core` handler → W2; W4-T1 PTY harness; post-release encapsulation item
   (`Command`, `Parse_Tree`); N2 → Track 3; N7 → W5; test-crate style warnings
   → W3/W4.
-- [ ] W2 — validation, hooks, help/help-generation review — gate: 3/3
-  reviewers DO NOT SHIP (baseline `3810de6`), 39 findings → `W2-triage.md`
-  (12 clusters C1-C12). P1 batches in-progress: W2-RA (C1, C4, C8, C9, C11
-  hooks), W2-RB (C2, C6, C7, C10 validation), W2-RC (C5, C12 help), W2-RD
-  (`Run_Core` handler, A1 (3)). Human gate: Q7 (C3 — llr_9_val.17 vs
-  ADR-0030) + P2 T1-T11 + P3 N1-N6.
-- [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on W2 merge
-- [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
-- [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) — blocked on W4 merge
-- [ ] final — consolidated report + STATUS/CHANGELOG refresh, human merge gate — blocked on W5
+- [x] W2 — validation, hooks, help/help-generation review — oracle-passed
+  2026-10-10. 3/3 reviewers DO NOT SHIP (baseline `3810de6`), 39 findings →
+  `W2-triage.md` (C1-C12); human gates A7-A24 (`questions.md`). Closed lines,
+  each re-reviewed SHIPS by a fresh Terra: hooks (W2-RA, RA2), validation
+  (W2-Q7, RB, RG, RJ, RJ2, RJ3 text), prerequisite i18n (W2-RE), run core
+  (W2-RD … RD5: nested `Run` rejected, A15 / A17), help (W2-RC … RC3, RH,
+  RH2), outcome records (W2-RI, RI2), legacy help removal + opaque owning
+  help handle + private IR + test seams in the test project (W2-RL … RL4,
+  A20-A24). Integrated on `track2/w2-integration` (NOT main; `b1a3e88`;
+  W2-INT and W2-INT2 merge reviews SHIPS): 5 backends 2022/2022 each + help
+  surface probes, e2e 136 ok / 4 skip under both TERM (all backends), 35
+  examples build, `gmake test` (cli, docgen, style, reflow, common, terminal),
+  validate-reqs (1 warning W-RS3), trace-check, check-workflow, `.pot`; proof
+  error set unchanged (KI-039). Carried: P2 RRA3-F1, RRG-F1, W-RS3; KI-040
+  (custom-renderer `Help_Section` / `Definition_List` by value) → design
+  episode below; post-release: per-run argument storage (full `Run`
+  re-entrancy, A15).
+- [x] DESIGN — help extension contract v2 (human-scheduled, A23) — oracle-passed
+  2026-10-10. Feature `help-extension-contract-v2` (run state
+  `workflow/help-extension-contract-v2/` on `track2/help-contract-v2`): ADR-0036
+  accepted (pull facade over the owning `Help_Document` handle, `Renderer_Func`
+  returning `Terminal_Buffer`, `Render_Section`, private `Help.List_Layout`,
+  in-place builder, `Example_Count` / `Example_At`), llr_12_help.18 .21-.29;
+  full chain to review SHIPS (2 P2 fixed, re-review SHIPS); facade proved at
+  Silver; KI-040 closed (largest public help object 3,248 B on vss). Merged
+  W2-INT3 `6440166`. Then W2-COV (`gmake report` red since the W2 execution
+  changes: gnatcov-instrumented SPARK RM 7.7 early-call error, fixed by a pure
+  reorder) merged W2-INT4 `573039b`; `gmake report` now part of the integration
+  gate (exit 0, stmt+mcdc 80.3 % full). Integration head `f0f3743`.
+- [x] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — DONE 2026-10-12.
+  Census + slices (A25) → W3-RA…RG remediation + re-reviews; code defects fixed by human
+  decision (Last_Wins validation, validation result channel A34, provider name, With_Help_Hint
+  deleted, config retired → config-v2 feature ADR-0037, A50 llr_16_i18n.7); R2 re-tagging
+  (A35-A41; groups A-H, R2-T/T2/T3 real tests; A44 Arity empty split; A43/A52/A53 test rules);
+  ENV-FIX (A46/A48/A49/A54-A57: env help placeholder / reserved category + public API /
+  sensitive masking incl. new llr_17_env.34, generic validator message, standalone env
+  validators). Integration head `0a66e1f` (reports CFG2-INT, R2-INT, R2cH-INT, ENVFIX-INT):
+  full gate green — cli 2163 ×5 backends, e2e 136 ×2 TERM, `gmake report` 81.45 % stmt+mcdc,
+  flow 300 unique (KI-039 unchanged); trace-check: only llr_20_shell.32 (A39 feature).
+  Carried out of W3: test-crate `-gnatyc` style warnings → W4; weak tests reported by the R2c
+  workers (duplicate `or else`, near-unfalsifiable non-empty asserts, env factory `/= null`,
+  i18n goldens not varying the seam, duplicate topics-title tests, Test_Set_Per_Command_Mode,
+  P3 flag help status wording A57) → a later test-quality batch; requirement gap: `--help`
+  wins over required/repeat validation (no test-verified LLR); RRA3-F1, RRG-F1, W-RS3 on
+  llr_1_cmd.17 (carried P2). → all allocated in § Queues (2026-10-14); RRG-F1 closed (W2-RJ).
+- [x] A39 — feature: application-registered shell backends — DONE 2026-10-13 (full chain, gates
+  A59-A88; ADR-0038; llr_20_shell.32/.34/.39-.49; merged `ced97e7`, coverage task `326e361`).
+- [x] W4 — build system, scripts, examples, CI, style-root — DONE 2026-10-14. Review wave Terra +
+  Sol + Opus (A58) → 7 P1 + 13 P2/P3 (A60-A62); batches RA (CI full parity, published sibling
+  pins A93, fail-closed checkout A94), RB (tracer exact pins + drift check, coverage inventory +
+  ratchet A69-A76), RC (-gnatwe everywhere A61) + RC2 (-O0 coverage regression), RD (fail-closed
+  scripts), RE1/RE2 (honest examples); PROV-SENS (A79-A95: provider/declared sensitivity masked in
+  every diagnostic, excerpt redaction, display width; KI-041). Integration `28b7624`: full gate
+  green — cli 2245 ×5 backends, e2e 161 ×2 TERM, report 82.37 % (baseline ratcheted), flow 300,
+  no uncovered statement. Carried: CI never run on a GitHub runner; Linux tracer solve untested;
+  Serena / Alire-race tooling notes; weak-test backlog (W3 list) → post-campaign.
+- [x] W5 — docs (authoring wave, not a review fan-out): guide rewrite from code reality
+  (getting-started, reference, validation how-to), W1 N7 stale package headers, merge the two
+  terminal-layout tech-specs, remaining doc drift (W2-RL-006 class), plus the W5-carry queue
+  below. DONE 2026-10-14: authoring (quotidien) + light review (Terra SHIPS, Sol 1 P1 → fix → Terra SHIPS) + W5-D (Mermaid-only, Diátaxis audit; Terra SHIPS, 44/44 rendered); merged `e9635a9` + `cb48c38`, full gate green
+- [ ] final — consolidated report DONE (`TRACK2-FINAL-report.md`, integration 0f86d44); STATUS/CHANGELOG refresh + HUMAN MERGE GATE pending
+
+## Queues (every carried item has an owner; housekeeping 2026-10-14)
+
+W5-carry (done in W5, by the authoring worker):
+- W1 N3: container equality comments say "all fields" while the `=` ignores fields. Correct the
+  comments to match the code; changing the code is not in scope.
+- W1 N7: stale package headers ("future" parser, `Aclida.Strings`, old SPARK status).
+- W2-RL-006 class: present-tense instructions on deleted APIs (`Format_Argument`,
+  `Format_Option_Or_Flag`, legacy help surface) in `docs/tech-specs/*` and the guides.
+
+Final-gate queue (the human decides at the merge gate: fix before release, or Track 3 /
+post-release; each line gives the orchestrator's recommendation):
+- FG-1 W1 N1: `Get_Option_Value` conflates absent / empty / bare optional value and returns the
+  first occurrence. A28 fixed `Last_Wins` validation, but the accessor semantics were never
+  re-examined. Rec.: Track 3 API item (X3 error-shape design).
+- FG-2 W1 N5: unused `Integer_Vectors`, duplicate `String_Vectors` wrappers, two constructors
+  with different default capacities. Rec.: post-release cleanup.
+- FG-3 W1 N6: `Tokenize_Args_Leveled` treats argv beyond `Levels'Range` as level 0 instead of
+  stating a Pre. Rec.: Track 3 proof-quality queue, next to N2.
+- FG-4 W3 weak-test batch: duplicate `or else` disjunct (help_pipeline), near-unfalsifiable
+  non-empty asserts, 8 env-factory `/= null` tests, i18n goldens that never vary the seam,
+  duplicate topics-title tests, `Test_Set_Per_Command_Mode` never reads back, root_command
+  `Test_Empty_Epilogue_No_Output` / `Test_Fallback_Help_Flag_Character`, A95 leftovers,
+  P3 flag-help status wording (A57). Rec.: one post-campaign test-quality batch (W3 rule:
+  strengthen, a failing strengthened test = code defect).
+- FG-5 Requirement gap: `--help` wins over required / repeat validation, with no test-verified
+  LLR. Rec.: llr task (new statement + test), before release, because this is user-visible
+  behaviour.
+- FG-6 RRA3-F1 (P2): the total-capacity test does not evidence the strengthened public hook
+  registration contracts (no implementation trace). Rec.: one LLR statement on the public
+  preconditions + a contract-inventory check, alongside FG-5.
+- FG-7 W-RS3 on `llr_1_cmd.17` (3 "shall"). Rec.: split it like A56 (new contiguous statement +
+  retag), alongside FG-5; the alternative is `rs3:skip` with a meta.decision.
+- FG-8 W4 carried: CI never run on a GitHub runner; Linux tracer solve untested. Rec.: the first
+  push of the release branch is the test; this belongs to the human.
+- FG-9 (found in W5): `tools/ci/checkout-siblings.sh` with `SIBLINGS_DIR=<elsewhere>` still runs
+  `ln -sfn` into the repository's parent (lines 79-90, by design for the CI cache), while its
+  header's usage line suggests an isolated run. Root cause of the shared Paseo sibling links
+  pointing into `/tmp/w4ra-rereview3…` since the W4-RA re-review 3. Rec.: document the relink in
+  the header + an opt-out (`NO_LINK=1`) before release; re-point the shared links (human, outside
+  the repo).
+- Closed: RRG-F1 (W2-RJ `198e7ef`); llr_20_shell.32 (A39, covered, no waiver).
 
 Pre-loaded remediation batch (parallel with W1, does not wait for findings):
 
@@ -40,8 +133,7 @@ Pre-loaded remediation batch (parallel with W1, does not wait for findings):
   78 EX_CONFIG under sysexits, 4 plain; reserved 2/3/4/64/78), integrated
 - [x] R1 — silent hook errors: the hook Error message is printed —
   oracle-passed (same line as R0), integrated
-- [ ] R2 — broad --@covers re-tagging (469 TAG-GAP, 975 inherited → suite
-  banners reviewed) — after W3 (needs its census) — todo
+- [x] R2 — broad --@covers re-tagging — DONE, integrated (see W3 entry)
 
 ## Per-wave loop
 
@@ -74,8 +166,11 @@ Pre-loaded remediation batch (parallel with W1, does not wait for findings):
   (workflow unchanged from Track 1's usage).
 - Every finding keeps its reviewer attribution and confidence through the
   merge; no silent dedupe.
-- `requirements/conops.md` stays untouched (signed digest); requirement
-  changes go through the hlr/llr task specs.
+- Requirement changes go through the hlr/llr task specs. Since A8
+  (2026-10-08) the project is pre-release and not yet open source, so
+  `requirements/conops.md`, HLR and LLR MAY be modified (each change traced
+  with a `meta.decision` / a dated note citing the human answer); the former
+  "conops.md stays untouched (signed digest)" rule is lifted.
 - Track 3 items stay out: X3 check-then-add, proof scope widening, the 44
   unproved checks.
 - Run state and reports tracked in git; nothing merges to main — the
