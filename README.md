@@ -84,25 +84,26 @@ cover one area each, from `hello_world` to `showcase_app`.
 
 ## Project Structure
 
-```
-aclida/
-├── libs/
-│   ├── cli/              # aclida_cli: the CLI framework (src, tests, examples)
-│   ├── common/           # aclida_common: Results, Errors, containers, conversion
-│   ├── style/            # aclida_style: terminal styling
-│   ├── reflow/           # aclida_reflow: text wrapping and truncation
-│   ├── aclida_terminal/  # aclida_terminal: terminal output abstraction
-│   ├── layout/           # aclida_layout: skeleton (TERMINAL-LAYOUT pending)
-│   └── docgen/           # aclida_docgen: the aclida-doc man/Markdown renderer
-├── meta/aclida/          # meta-package
-├── requirements/         # EARS requirements (CONOPS -> HLR -> LLR)
-├── docs/
-│   ├── adr/              # Architecture Decision Records (MADR)
-│   ├── architecture/     # arc42 architecture
-│   ├── tech-specs/       # per-feature technical specifications
-│   └── guide/            # user documentation (Diátaxis)
-├── tools/                # build, format, trace and roadmap tools
-└── STATUS.md             # current project status
+```mermaid
+flowchart TD
+    Root["aclida/"]
+    Root --> Libs["libs/"]
+    Root --> Meta["meta/aclida/: meta-package"]
+    Root --> Reqs["requirements/: EARS requirements (CONOPS, HLR, LLR)"]
+    Root --> Docs["docs/"]
+    Root --> Tools["tools/: build, format, trace and roadmap tools"]
+    Root --> Status["STATUS.md: current project status"]
+    Libs --> Cli["cli/: aclida_cli, the CLI framework (src, tests, examples)"]
+    Libs --> Common["common/: aclida_common, Results, Errors, containers, conversion"]
+    Libs --> Style["style/: aclida_style, terminal styling"]
+    Libs --> Reflow["reflow/: aclida_reflow, text wrapping and truncation"]
+    Libs --> Term["aclida_terminal/: aclida_terminal, terminal output abstraction"]
+    Libs --> Layout["layout/: aclida_layout, skeleton (TERMINAL-LAYOUT pending)"]
+    Libs --> Docgen["docgen/: aclida_docgen, the aclida-doc man/Markdown renderer"]
+    Docs --> Adr["adr/: Architecture Decision Records (MADR)"]
+    Docs --> Arch["architecture/: arc42 architecture"]
+    Docs --> Specs["tech-specs/: per-feature technical specifications"]
+    Docs --> Guide["guide/: user documentation (Diátaxis)"]
 ```
 
 ## Documentation

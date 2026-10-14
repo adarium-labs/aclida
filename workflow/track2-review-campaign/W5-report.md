@@ -245,3 +245,142 @@ left at the worktree root by the Sol reviewer was deleted (`git status
 Gates after the fix: link check `docs/guide/` 15 files, 0 broken links;
 `gmake validate-reqs` exit 0, unchanged (0 errors, the one W-RS3 on
 `llr_1_cmd.17`); diff `docs/guide/` only (3 files).
+
+## Follow-up round: Mermaid diagrams and Diátaxis audit
+
+Commits: `61e5e0f` docs: convert ASCII diagrams to Mermaid; `b3c2527`
+docs(guide): Diátaxis audit; this report update. Markdown only.
+
+### A. ASCII diagrams converted to Mermaid (44 diagrams, 25 files)
+
+| File | Diagrams | Mermaid type |
+|------|---------:|--------------|
+| `README.md` | 1 | flowchart (directory tree) |
+| `docs/adr/0005-mono-repo-structure.md` | 1 | flowchart (directory tree) |
+| `docs/adr/0011-polymorphic-argument-hierarchy.md` | 1 | classDiagram |
+| `docs/adr/0014-shell-completion-architecture.md` | 1 | flowchart (layers) |
+| `docs/architecture/01-context.md` | 2 | flowchart |
+| `docs/architecture/03-building-blocks.md` | 5 | flowchart (tree, blocks, structure, layers, package tree) |
+| `docs/architecture/04-runtime-view.md` | 8 | flowchart ×7, sequenceDiagram ×1 |
+| `docs/architecture/05-deployment-view.md` | 2 | flowchart (tree, package graph) |
+| `docs/architecture/06-shell-completion.md` | 2 | sequenceDiagram |
+| `docs/architecture/formal-specification-argument-constraints.md` | 3 | flowchart ×2, classDiagram ×1 |
+| `docs/guide/tutorials/01-getting-started.md` | 1 | flowchart (sibling layout; moved by B to `how-to/use-aclida-in-a-crate.md`) |
+| `docs/tech-specs/env-prefix-runtime-binding.md` | 1 | flowchart |
+| `docs/tech-specs/help-extension-contract-v2.md` | 1 | flowchart (with graph) |
+| `docs/tech-specs/help-pipeline-redesign.md` | 1 | flowchart |
+| `docs/tech-specs/help-styles-defaults.md` | 1 | flowchart |
+| `docs/tech-specs/hook-points.md` | 2 | flowchart (pipeline, dependencies) |
+| `docs/tech-specs/man-page-generation.md` | 2 | flowchart (pipeline, tree) |
+| `docs/tech-specs/markdown-doc-generation.md` | 2 | flowchart (pipeline, tree) |
+| `docs/tech-specs/pluggable-value-providers.md` | 1 | flowchart |
+| `docs/tech-specs/shell-backends.md` | 1 | flowchart (dependencies) |
+| `docs/tech-specs/shell-completion-polish.md` | 1 | flowchart (fixture tree) |
+| `docs/tech-specs/styled-output.md` | 1 | flowchart |
+| `docs/tech-specs/styled-output-v2.md` | 1 | flowchart |
+| `docs/tech-specs/text-reflow.md` | 1 | flowchart |
+| `docs/tech-specs/typed-env-vars.md` | 1 | classDiagram |
+
+Two `X → Y` mapping lists in code blocks became tables (not diagrams):
+ADR-0014 (`app completion …` commands) and styled-output-v2
+(`Theme_Result` → `Background_Mode`).
+
+**Diagrams corrected against the code** (each says so next to the diagram):
+
+- `01-context` and `05-deployment-view`: crate set and dependency edges
+  from the `alire.toml` files (style and reflow implemented, layout a
+  skeleton, no prompts/progress crate, meta-package depends on `aclida_cli`
+  only, `common` under `libs/`, examples under `libs/cli/examples/`,
+  `distance` used by cli and style, not common).
+- `03-building-blocks`: no `aclida-strings.ads`, `Aclida.String_Types` or
+  `Aclida.Standard_String_Operations` (strings come from `anystrings`);
+  `Validation.Relationships` → `Validation.Typed_Relationships`; the context
+  carries no typed values (ADR-0015).
+- `04-runtime-view`: help flow through `Help.Builder` / `Help.Renderer`
+  (the template formatter was deleted, A20); the diagnostic is the ADR-0030
+  format (`= help: a similar option exists`); hook phases named after
+  `On_Pre_Handler` / `On_Post_Handler`.
+- `06-shell-completion`: `Handle_Completion` selects a registered
+  `Shell_Backend` (A39), not a `Shell_Kind`.
+- ADR-0014 table: the no-argument `completion` now detects the shell.
+- Notes added under `text-reflow` (no `aclida_common` dependency),
+  `styled-output` (style compiles `libs/common/src`), `man-page-generation`
+  (`libs/man` became `libs/docgen`), `markdown-doc-generation`
+  (`libs/docgen/alire.toml` also lists `aclida_cli`), `typed-env-vars`
+  (`Option` derives from `Argument`).
+
+**Kept as text (not diagrams):** program and terminal output samples in
+`text` code blocks (the `  |` / `^^^` caret frames of diagnostics in the guide,
+ADR-0030, `diagnostic-messages.md`, `improvement-backlog.md`), generated
+Markdown samples (`markdown-doc-generation.md`, `libs/docgen/README.md`),
+`→` used inline in prose or in Ada comments, and
+`terminal-layout.md:100` (inline glyph mention).
+
+**Mermaid validity** was checked by reading: every label with spaces or
+special characters is quoted; no unquoted parentheses or `<>`; one diagram
+per block; no node id equal to a keyword (`LR` renamed `LexRes`); no `;` or
+`<TAB>` in sequence messages; classDiagram descriptions as `note for`.
+Nothing was installed to render.
+
+**Final grep** (strict gate: box-drawing / block / triangle glyphs, `+---`
+edges, `|--` connectors and `v`/`^`-only flow lines in non-mermaid fences;
+two or more box glyphs on a prose line outside inline code):
+
+```text
+$ { find docs -name '*.md' -not -path 'docs/requirements/*' -not -path 'docs/plans/*'; ls README.md; ls libs/*/README*; } | sort > /tmp/w5-scope.txt
+$ python3 -I /tmp/w5-ascii-gate.py "$PWD" /tmp/w5-scope.txt; echo "gate exit=$?"
+0 flagged line(s) in 121 files
+gate exit=0
+```
+
+The same gate reports 304 flagged lines on the `HEAD` versions of four of
+the original files (self-test).
+
+### B. Diátaxis audit
+
+| Page | Quadrant | Violations found | Change made |
+|------|----------|------------------|-------------|
+| `guide/README.md` | index | listed planned pages; quick links incomplete | lists exactly the 7 how-tos, 6 reference pages, 1 tutorial, 1 explanation |
+| `tutorials/README.md` | index | 5 planned tutorials | lists the one tutorial |
+| `tutorials/01-getting-started.md` | tutorial | option catalogue and alternatives in Step 2 (script internals, pins table, `SIBLINGS_DIR`), `No_Negation` aside, planned links | details moved to `how-to/use-aclida-in-a-crate.md`; Step 2 keeps one command + link; aside removed; "What's Next" links real pages |
+| `how-to/README.md` | index | 14 planned entries | lists exactly the 7 how-tos |
+| `how-to/use-aclida-in-a-crate.md` (new) | how-to | — | steps: siblings, pin, `-gnat2022`, build; troubleshooting |
+| `how-to/validate-input.md` | how-to | reference catalogue (helpers, conditions/effects, modifiers, chain) and evaluation semantics; declaration-check rules | moved to `reference/api-validation.md`; replaced by 6 numbered steps; the compiled example kept |
+| `how-to/customize-help.md` (new) | how-to | — | 7 steps + the categories program and the renderer fragment moved from the reference |
+| `how-to/declare-exit-codes.md` (new) | how-to | — | 6 steps + the exit-codes program moved from the reference |
+| `how-to/shell-completions.md` | how-to | API signature block; short behaviour notes (repeatable / inherited options) | signatures → steps + link to `api-command`; the two behaviour notes kept as needed to check the result |
+| `how-to/man-pages.md` | how-to | metadata-to-section table; reserved-codes rules | table → `reference/doc-generation.md`; rules → pointer to the exit-codes pages |
+| `how-to/markdown-docs.md` | how-to | metadata-to-section table | → `reference/doc-generation.md` |
+| `reference/README.md` | index | planned entries | lists exactly the 6 reference pages |
+| `reference/api-command.md` | reference | planned links; missing `Shell_Backend_Count` / `Shell_Backend_At` | links fixed; the two signatures added; one illustrative fragment kept |
+| `reference/api-help.md` | reference | a complete program and a renderer walkthrough (how-to content) | moved to `how-to/customize-help.md`, replaced by links |
+| `reference/api-exit-codes.md` | reference | a complete program | moved to `how-to/declare-exit-codes.md`, replaced by a link |
+| `reference/api-i18n.md` | reference | none (one short illustrative fragment) | none |
+| `reference/api-validation.md` (new) | reference | — | catalogue, evaluation rules, sensitive values, declaration checks |
+| `reference/doc-generation.md` (new) | reference | — | man and Markdown metadata tables |
+| `explanation/README.md` | index | planned entries | lists the one explanation page, points to ADRs and architecture |
+| `explanation/design-philosophy.md` | explanation | none (no steps; one illustrative fragment) | none |
+| `docs/guides/diagnostic-messages.md` | not in the user guide | a contributor rule set (how to write framework msgids), not user documentation | left outside `docs/guide/`; it belongs with the contributor documents (next to `CONTRIBUTING.md` / the coding style) — see Q10 |
+
+Programs: every complete program block is byte-identical after the moves
+(`/tmp/w5-ada-blocks.py` over `HEAD` vs the tree: only signature lists and
+short step fragments differ), so no rebuild was needed.
+
+### Gates (follow-up round)
+
+| Gate | Result | Exit |
+|------|--------|------|
+| ASCII-diagram gate over the scope | 0 flagged lines in 121 files | 0 |
+| Link check (all of `docs/guide/` + every changed `.md`, anchors) | 25 files (Mermaid commit) and 21 files (Diátaxis commit), 0 broken links | 0 |
+| `gmake validate-reqs` | unchanged: 0 errors, the one W-RS3 on `llr_1_cmd.17` | 0 |
+| Diff | markdown only (README, `docs/adr`, `docs/architecture`, `docs/guide`, `docs/tech-specs`) | — |
+
+### Questions (follow-up round)
+
+- **Q10 — `docs/guides/diagnostic-messages.md`.** A contributor rule set;
+  move it next to `CONTRIBUTING.md` (for example `docs/contributing/`)?
+- **Q11 — remaining drift outside diagrams.** `docs/architecture/03-building-blocks.md`
+  still shows code that does not exist ("Fluent API Pattern",
+  `Aclida.CLI.Typed_Options`, the old `Execution` hook types, `CLI_Error`
+  enumeration, `String`-based `Arguments` signatures). Not diagrams, so not
+  changed in this round; fix in a later pass?

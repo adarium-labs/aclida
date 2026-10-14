@@ -96,14 +96,17 @@ The design intentionally tracks the Lip-Gloss (Go) public surface — immutable 
 
 ### Dependency direction
 
+```mermaid
+flowchart TD
+    Cli["aclida_cli (consumer)"] --> Style["aclida_style"]
+    Style --> Termicap["termicap (Capabilities, Downsampling, Color, Hyperlinks)"]
+    Style --> Umwi["umwi (Count, Configuration)"]
+    Style --> Any["anystrings (String_Type)"]
+    Style --> Common["aclida_common (Results)"]
 ```
-aclida_cli (consumer)
-   └── aclida_style
-          ├── termicap        (Capabilities, Downsampling, Color, Hyperlinks)
-          ├── umwi            (Count, Configuration)
-          ├── anystrings      (String_Type)
-          └── aclida_common   (Results)
-```
+
+As built, `aclida_style` compiles `libs/common/src` as its own sources
+instead of depending on the `aclida_common` crate.
 
 `aclida_style` MUST NOT depend on `aclida_cli`, `aclida_layout`, or `aclida_reflow`.
 

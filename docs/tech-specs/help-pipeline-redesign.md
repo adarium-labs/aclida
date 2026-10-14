@@ -48,11 +48,11 @@ Aclida currently has **two disconnected help implementations**:
 
 This specification redesigns the help system into a **single authoritative pipeline**:
 
-```
-Command IR (existing)  →  Builder  →  Help IR  →  Renderer  →  Plain text
-                                          ↑
-                                          └── Section customization (order, hide, override)
-                                          └── Layout primitives (measure, wrap, pad, render def-list)
+```mermaid
+flowchart LR
+    CIR["Command IR (existing)"] --> Builder["Builder"] --> HIR["Help IR"] --> Renderer["Renderer"] --> Text["Plain text"]
+    Custom["Section customization (order, hide, override)"] --> HIR
+    Prims["Layout primitives (measure, wrap, pad, render def-list)"] --> HIR
 ```
 
 **Fixed architectural decisions** (from `existing/frameworks-analysis/prompt-part1-runtime-help.md` §"Architecture decisions"; not for re-litigation):

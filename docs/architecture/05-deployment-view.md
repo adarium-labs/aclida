@@ -4,76 +4,79 @@
 
 Aclida uses a mono-repo structure with separate Alire packages for each component:
 
+```mermaid
+flowchart TD
+    Root["aclida/"]
+    Root --> Meta["meta/aclida/alire.toml: meta-package (aclida)"]
+    Root --> Libs["libs/"]
+    Libs --> Cli["cli/: alire.toml (aclida_cli), aclida_cli.gpr, src/, tests/, examples/"]
+    Libs --> Common["common/: alire.toml (aclida_common), aclida_common.gpr, src/"]
+    Libs --> Style["style/: alire.toml (aclida_style)"]
+    Libs --> Reflow["reflow/: alire.toml (aclida_reflow)"]
+    Libs --> Terminal["aclida_terminal/: alire.toml (aclida_terminal)"]
+    Libs --> Layout["layout/: alire.toml (aclida_layout, skeleton)"]
+    Libs --> Docgen["docgen/: alire.toml (aclida_docgen, the aclida-doc tool)"]
+    Cli --> Examples["examples/: one alire.toml per example application"]
 ```
-aclida/
-├── alire.toml                    # Meta-package (combines all)
-├── libs/
-│   ├── cli/
-│   │   ├── alire.toml            # aclida_cli package
-│   │   ├── aclida_cli.gpr
-│   │   └── src/
-│   ├── prompts/
-│   │   ├── alire.toml            # aclida_prompts package (future)
-│   │   └── ...
-│   ├── style/
-│   │   ├── alire.toml            # aclida_style package (future)
-│   │   └── ...
-│   ├── reflow/
-│   │   ├── alire.toml            # aclida_reflow package (future)
-│   │   └── ...
-│   ├── layout/
-│   │   ├── alire.toml            # aclida_layout package (future)
-│   │   └── ...
-│   └── progress/
-│       ├── alire.toml            # aclida_progress package (future)
-│       └── ...
-├── common/
-│   ├── alire.toml                # aclida_common package
-│   ├── aclida_common.gpr
-│   └── src/
-└── examples/
-    ├── alire.toml
-    └── src/
-```
+
+Corrected (Track 2 W5): the meta-package lives in `meta/aclida/`, `common`
+is under `libs/`, the examples are under `libs/cli/examples/`, and there is
+no `prompts` or `progress` crate yet.
 
 ## Package Dependencies
 
+```mermaid
+flowchart TD
+    Meta["aclida (meta-package)"]
+    Cli["aclida_cli (MVP)"]
+    Style["aclida_style"]
+    Reflow["aclida_reflow"]
+    Terminal["aclida_terminal"]
+    Layout["aclida_layout (skeleton)"]
+    Docgen["aclida_docgen (aclida-doc)"]
+    Common["aclida_common"]
+    Prompts["aclida_prompts (future, no crate)"]
+    subgraph External["external dependencies"]
+        Termicap["termicap"]
+        Umwi["umwi"]
+        Anystrings["anystrings"]
+        Vaton["vaton"]
+        Radix["radix_literals"]
+        Functional["functional"]
+        Distance["distance"]
+    end
+    Meta --> Cli
+    Meta -.->|"future"| Prompts
+    Docgen --> Cli
+    Docgen --> Common
+    Cli --> Style
+    Cli --> Terminal
+    Cli --> Termicap
+    Cli --> Distance
+    Cli --> Functional
+    Terminal --> Style
+    Terminal --> Termicap
+    Terminal --> Umwi
+    Reflow --> Style
+    Reflow --> Umwi
+    Layout --> Style
+    Style --> Termicap
+    Style --> Umwi
+    Style --> Distance
+    Style --> Vaton
+    Style --> Radix
+    Style --> Functional
+    Common --> Functional
+    Common --> Vaton
+    Common --> Radix
+    Cli --> Anystrings
+    Common --> Anystrings
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                    Alire Package Graph                           │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│                    ┌─────────────────┐                          │
-│                    │     aclida      │  Meta-package            │
-│                    │    (future)     │                          │
-│                    └────────┬────────┘                          │
-│           ┌─────────────────┼─────────────────┐                 │
-│           ▼                 ▼                 ▼                 │
-│           ┌─────────────┐   ┌─────────────┐   ┌──────────────┐          │
-│           │ aclida_cli  │   │aclida_prompts│  │ aclida_style │          │
-│           │   (MVP)     │   │  (future)   │   │  (future)    │          │
-│           └──────┬──────┘   └──────┬──────┘   └──────┬───────┘          │
-│                  │                 │                 │                  │
-│                  └─────────────────┼─────────────────┘                  │
-│                                    ▼                                    │
-│                        external dependencies                            │
-│                  ┌──────────┐         ┌──────────┐                     │
-│                  │ termicap │         │   umwi   │                     │
-│                  └──────────┘         └──────────┘                     │
-│                                    │                                    │
-│                                    ▼                                    │
-│                  ┌─────────────────┐                                    │
-│                  │  aclida_common  │                                    │
-│                  └────────┬────────┘                                    │
-│           ┌───────────────┼───────────────┐                     │
-│           ▼               ▼               ▼                     │
-│     ┌──────────┐  ┌──────────────┐  ┌──────────────┐           │
-│     │  vaton   │  │ functional   │  │   distance   │           │
-│     │          │  │    lib       │  │     lib      │           │
-│     └──────────┘  └──────────────┘  └──────────────┘           │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-```
+
+Corrected (Track 2 W5) from the `alire.toml` files: the meta-package depends
+on `aclida_cli` only; `aclida_style` compiles `libs/common/src` itself;
+`distance` is used by `aclida_cli` and `aclida_style`, not by
+`aclida_common`. Every crate also depends on `gnatprove` and `sparklib`.
 
 The future terminal companion crates depend on external `termicap` and `umwi` packages; they are not part of the Aclida mono-repo itself.
 

@@ -2,27 +2,30 @@
 
 ## Level 1: Repository Structure
 
+```mermaid
+flowchart TD
+    Root["aclida/"]
+    Root --> Libs["libs/"]
+    Root --> Meta["meta/aclida/ (meta-package)"]
+    Root --> Docs["docs/"]
+    Libs --> Cli["cli/ (MVP focus: core CLI parsing; src/, tests/, examples/, alire.toml)"]
+    Libs --> Common["common/ (shared infrastructure)"]
+    Libs --> Style["style/ (terminal styling, implemented)"]
+    Libs --> Reflow["reflow/ (text reflow, implemented)"]
+    Libs --> Terminal["aclida_terminal/ (terminal output abstraction)"]
+    Libs --> Layout["layout/ (terminal layout, skeleton)"]
+    Libs --> Docgen["docgen/ (external schema-only doc tool, ADR-0024/ADR-0025)"]
+    Common --> CommonSrc["src/"]
+    Common --> CommonToml["alire.toml"]
+    CommonSrc --> Results["aclida-results.ads (Result types, ADR-0010)"]
+    CommonSrc --> Errors["aclida-errors.ads (error types)"]
+    CommonSrc --> Containers["aclida-containers*.ads (SPARK-compatible containers)"]
+    CommonSrc --> Conversion["aclida-conversion.ads (type conversion utilities)"]
 ```
-aclida/
-├── libs/
-│   ├── cli/              # MVP focus - Core CLI parsing
-│   │   ├── src/
-│   │   └── alire.toml
-│   ├── docgen/           # External schema-only doc tool (ADR-0024/ADR-0025)
-│   ├── prompts/          # Future - Interactive prompts
-│   ├── style/            # Future - Terminal styling (Lip Gloss-like feel)
-│   ├── reflow/           # Future - Text reflow
-│   ├── layout/           # Future - Terminal layout
-│   └── progress/         # Future - Progress indicators
-├── common/               # Shared infrastructure
-│   ├── src/
-│   │   ├── aclida-strings.ads       # Generic string abstraction (ADR-0006)
-│   │   ├── aclida-results.ads       # Result types (ADR-0010)
-│   │   ├── aclida-containers.ads    # SPARK-compatible containers
-│   │   └── aclida-conversion.ads    # Type conversion utilities
-│   └── alire.toml
-└── docs/
-```
+
+Strings come from the external `anystrings` crate (`String_Types`,
+ADR-0006); there is no `aclida-strings.ads`. Prompts and progress have no
+directory yet (roadmap tier 4).
 
 ### External Documentation Tool Crate (`libs/docgen`)
 
@@ -45,35 +48,26 @@ crate, binary, or manifest (ADR-0025). See `libs/docgen/README.md`.
 
 ## Level 2: Framework Overview
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                     Aclida Framework                             │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐ │
-│  │          │  │          │  │          │  │          │  │        │ │
-│  │    CLI   │  │ Prompts  │  │  Style   │  │  Layout  │  │Progress│ │
-│  │   (MVP)  │  │ (future) │  │  (done)  │  │ (future) │  │(future)│ │
-│  │          │  │          │  │          │  │          │  │        │ │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────┘  └────────┘ │
-│         │                │                │              │       │
-│         └────────────────┴────────────────┴──────────────┘       │
-│                                  │                               │
-│                                  ▼                               │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │                 Common Infrastructure                     │   │
-│  │  ┌──────────────┐ ┌──────────────┐ ┌──────────────────┐ │   │
-│  │  │ String_Types │ │Aclida.Results│ │Aclida.Containers │ │   │
-│  │  │ (anystrings, │ │  (ADR-0010)  │ │                  │ │   │
-│  │  │  ADR-0006)   │ │              │ │                  │ │   │
-│  │  └──────────────┘ └──────────────┘ └──────────────────┘ │   │
-│  │  ┌──────────────────────────────────────────────────┐   │   │
-│  │  │              Aclida.Conversion                    │   │   │
-│  │  │  (Vaton integration - ADR-0008, ADR-0009)        │   │   │
-│  │  └──────────────────────────────────────────────────┘   │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph Framework["Aclida Framework"]
+        Cli["CLI (MVP)"]
+        Prompts["Prompts (future)"]
+        Style["Style (done)"]
+        Layout["Layout (future)"]
+        Progress["Progress (future)"]
+        subgraph Common["Common Infrastructure"]
+            Strings["String_Types (anystrings, ADR-0006)"]
+            Results["Aclida.Results (ADR-0010)"]
+            Containers["Aclida.Containers"]
+            Conversion["Aclida.Conversion (Vaton integration, ADR-0008, ADR-0009)"]
+        end
+    end
+    Cli --> Common
+    Prompts --> Common
+    Style --> Common
+    Layout --> Common
+    Progress --> Common
 ```
 
 | Block | Responsibility | Status | ADR Reference |
@@ -96,91 +90,51 @@ crate, binary, or manifest (ADR-0025). See `libs/docgen/README.md`.
 
 ## Level 3: CLI Library Structure
 
+```mermaid
+flowchart TD
+    subgraph Entry["Entry Point (ADR-0013)"]
+        Root["Root_Command + Run(); built-in --help/-h, --version/-V; deferred flag conflict resolution"]
+    end
+    subgraph ArgTypes["Argument Types (ADR-0011, polymorphic)"]
+        Base["Abstract_Argument (base)"]
+        Argument["Argument (positional)"]
+        Option["Option (named)"]
+        Flag["Flag (boolean)"]
+        Base --> Argument
+        Argument --> Option
+        Base --> Flag
+    end
+    subgraph Parsing["Parsing (ADR-0007, ADR-0012)"]
+        Lexer["Lexer (POSIX)"] --> Tokens["Tokens (stream)"] --> Parser["Parser"] --> AST["AST"]
+    end
+    subgraph Exec["Execution and Context (FUNC-CMD-009)"]
+        Context["Context (command, run state, metadata)"]
+        Execution["Execution (hooks, handler)"]
+        Validation["Validation (pre-handler)"]
+    end
+    subgraph Help["Help Generation (FUNC-HELP-*)"]
+        Generator["Help builder and renderer"]
+        Categories["Categories (command/option)"]
+        Epilogue["Epilogue, long description"]
+    end
+    Entry --> ArgTypes --> Parsing --> Exec --> Help
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        CLI Library                               │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │              Entry Point (ADR-0013)                       │  │
-│  │  ┌─────────────────────────────────────────────────────┐ │  │
-│  │  │   Root_Command + Run()                              │ │  │
-│  │  │   Built-in --help/-h, --version/-V                  │ │  │
-│  │  │   Deferred flag conflict resolution                 │ │  │
-│  │  └─────────────────────────────────────────────────────┘ │  │
-│  └──────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │           Argument Types (ADR-0011 Polymorphic)           │  │
-│  │  ┌──────────────────────────────────────────────────┐   │  │
-│  │  │           Abstract_Argument (base)               │   │  │
-│  │  │    ┌────────────┐  ┌──────────┐  ┌──────────┐   │   │  │
-│  │  │    │  Argument  │→ │  Option  │  │   Flag   │   │   │  │
-│  │  │    │(positional)│  │ (named)  │  │(boolean) │   │   │  │
-│  │  │    └────────────┘  └──────────┘  └──────────┘   │   │  │
-│  │  └──────────────────────────────────────────────────┘   │  │
-│  └──────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │              Parsing (ADR-0007, ADR-0012)                 │  │
-│  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────────┐  │  │
-│  │  │  Lexer   │ │  Tokens  │ │  Parser  │ │    AST     │  │  │
-│  │  │  POSIX   │→│  Stream  │→│          │→│            │  │  │
-│  │  └──────────┘ └──────────┘ └──────────┘ └────────────┘  │  │
-│  └──────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │            Execution & Context (FUNC-CMD-009)             │  │
-│  │  ┌──────────────┐ ┌───────────────┐ ┌─────────────────┐ │  │
-│  │  │   Context    │ │   Execution   │ │   Validation    │ │  │
-│  │  │(typed values)│ │(hooks,handler)│ │ (pre-handler)   │ │  │
-│  │  └──────────────┘ └───────────────┘ └─────────────────┘ │  │
-│  └──────────────────────────────────────────────────────────┘  │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │              Help Generation (FUNC-HELP-*)                │  │
-│  │  ┌──────────────┐ ┌───────────────┐ ┌─────────────────┐ │  │
-│  │  │   Help       │ │  Categories   │ │   Epilogue      │ │  │
-│  │  │  Generator   │ │ (cmd/option)  │ │ Long_Desc       │ │  │
-│  │  └──────────────┘ └───────────────┘ └─────────────────┘ │  │
-│  └──────────────────────────────────────────────────────────┘  │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-```
+
+Argument values are not stored on the context: handlers read them through the
+captured handles (ADR-0015).
 
 ## Layer Architecture
 
 The CLI library follows a layered architecture for clean separation of concerns:
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│ Layer 5: UX                                                      │
-│   Help generation, error formatting, typo suggestions           │
-│   SPARK target: AoRTE (ADR-0003 ladder)                          │
-├─────────────────────────────────────────────────────────────────┤
-│ Layer 4: CLI Features                                            │
-│   Commands, subcommands, options, flags, arguments              │
-│   Requirements: requirements/hlr/hlr_1_cli_commands.yaml, …     │
-│   SPARK target: AoRTE (ADR-0003 ladder)                          │
-├─────────────────────────────────────────────────────────────────┤
-│ Layer 3: Type System                                             │
-│   Constrained types, validators, converters (ADR-0009)          │
-│   Requirements: requirements/hlr/hlr_3_cli_validation.yaml      │
-│   SPARK target: AoRTE (ADR-0003 ladder)                          │
-├─────────────────────────────────────────────────────────────────┤
-│ Layer 2: Parsing                                                 │
-│   Lexer + Parser separation (ADR-0007)                          │
-│   SPARK target: AoRTE; Gold for designated units, lexer first   │
-├─────────────────────────────────────────────────────────────────┤
-│ Layer 1: Foundation                                              │
-│   Strings (ADR-0006), Results (ADR-0010), Containers            │
-│   Vaton integration (ADR-0008, ADR-0021)                        │
-│   SPARK target: proved per crate (tools/prove.sh)               │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    L5["Layer 5: UX<br/>Help generation, error formatting, typo suggestions<br/>SPARK target: AoRTE (ADR-0003 ladder)"]
+    L4["Layer 4: CLI Features<br/>Commands, subcommands, options, flags, arguments<br/>Requirements: requirements/hlr/hlr_1_cli_commands.yaml, ...<br/>SPARK target: AoRTE (ADR-0003 ladder)"]
+    L3["Layer 3: Type System<br/>Constrained types, validators, converters (ADR-0009)<br/>Requirements: requirements/hlr/hlr_3_cli_validation.yaml<br/>SPARK target: AoRTE (ADR-0003 ladder)"]
+    L2["Layer 2: Parsing<br/>Lexer + Parser separation (ADR-0007)<br/>SPARK target: AoRTE; Gold for designated units, lexer first"]
+    L1["Layer 1: Foundation<br/>Strings (ADR-0006), Results (ADR-0010), Containers<br/>Vaton integration (ADR-0008, ADR-0021)<br/>SPARK target: proved per crate (tools/prove.sh)"]
+    L5 --> L4 --> L3 --> L2 --> L1
 ```
 
 The SPARK targets follow the verification ladder of
@@ -202,84 +156,63 @@ The SPARK targets follow the verification ladder of
 
 ### Package Hierarchy (Actual Implementation)
 
+```mermaid
+flowchart LR
+    Aclida["Aclida"]
+    Aclida --> Results["Aclida.Results: Result types (ADR-0010)"]
+    Aclida --> Errors["Aclida.Errors: error types for Result"]
+    Aclida --> Containers["Aclida.Containers: SPARK-compatible containers"]
+    Containers --> StrVec["Aclida.Containers.String_Vectors"]
+    Aclida --> CLI["Aclida.CLI: main CLI package"]
+    Ext["String_Types (external anystrings crate): string type and operations"]
+
+    CLI --> Arguments["Aclida.CLI.Arguments: polymorphic hierarchy (ADR-0011); Abstract_Argument, Argument, Option, Flag; Argument_Access"]
+    CLI --> Arity["Aclida.CLI.Arity: required, optional, variadic"]
+    CLI --> Command["Aclida.CLI.Command: command structure and registry"]
+    Command --> CmdOptions["Aclida.CLI.Command.Options: extended option storage"]
+    CLI --> Commands["Aclida.CLI.Commands"]
+    Commands --> RootCmd["Aclida.CLI.Commands.Root_Command: entry point (ADR-0013); New_Root_Command, Run, built-in help/version; config-v2 (ADR-0037): per-root Help_Layout, Help_Styles, Suggestion_Policy (only Defaults.Terminal_Width stays global)"]
+    CLI --> Context["Aclida.CLI.Context: execution context for handlers (command, run state, metadata)"]
+    CLI --> Completion["Aclida.CLI.Completion: shell completion (llr_20_shell; ADR-0014, ADR-0038)"]
+    Completion --> Shells["Completion.Shells: built-in catalog (Shell_Kind, Kind_*)"]
+    Completion --> Backend["Completion.Shells.Backend: abstract Shell_Backend (ADR-0038)"]
+    Completion --> Registry["Completion.Shells.Registry: per-root Shell_Backend_Registry + selector"]
+    Completion --> Builtins["Completion.Shells.Builtins: the four built-in backend instances"]
+    Completion --> ShellBackends["Completion.Shells.Bash_Backend / Zsh_Backend / Fish_Backend / Powershell_Backend"]
+    Completion --> Detect["Completion.Shells.Detect: registry-driven shell detection"]
+    Completion --> Install["Completion.Install: XDG install-path facade over the backends"]
+    CLI --> Execution["Aclida.CLI.Execution: handler dispatch, hooks, middleware; Command_Handler type"]
+    CLI --> Parsing["Aclida.CLI.Parsing: parsing subsystem (ADR-0007)"]
+    Parsing --> Tokens["Parsing.Tokens: token types"]
+    Parsing --> Lexer["Parsing.Lexer: tokenization (POSIX, ADR-0012)"]
+    Parsing --> ASTn["Parsing.AST: abstract syntax tree"]
+    Parsing --> ParserN["Parsing.Parser: token to AST"]
+    CLI --> Validation["Aclida.CLI.Validation: validation framework"]
+    Validation --> Relationships["Validation.Typed_Relationships: mutual exclusion, dependencies"]
+    CLI --> Suggestions["Aclida.CLI.Suggestions: typo correction (Levenshtein)"]
+    CLI --> HelpPkg["Aclida.CLI.Help: help pipeline; v2 pull facade over the owning handle (ADR-0036); Help_Layout + Help_Styles snapshot, Layout_Of / Styles_Of"]
+    HelpPkg --> Builder["Help.Builder: Command IR to help IR (owns the heap document)"]
+    HelpPkg --> Renderer["Help.Renderer: help IR to plain text; Render_Section"]
+    HelpPkg --> HLayout["Help.Layout: String_Type layout primitives"]
+    HelpPkg --> ListLayout["Help.List_Layout: PRIVATE child, definition-list measure/render"]
+    HelpPkg --> TestSeam["Help.Test_Seam and Help.Builder.Test_Seam: TEST PROJECT ONLY, not shipped"]
+    CLI --> CliErrors["Aclida.CLI.Errors: CLI error types; config-v2 Error_Styles palette"]
+    CLI --> Types["Aclida.CLI.Types: type system (ADR-0009)"]
+    Types --> Constrained["Types.Constrained"]
+    Constrained --> Integers["Constrained.Integers"]
+    Constrained --> Floats["Constrained.Floats"]
+    Constrained --> Fixed["Constrained.Fixed_Point"]
+    Constrained --> Modular["Constrained.Modular"]
+    Constrained --> Enums["Constrained.Enumerations"]
 ```
-Aclida
-├── Aclida.String_Types              # String type definitions
-├── Aclida.Standard_String_Operations # String operations (Unbounded_String wrapper)
-├── Aclida.Results                   # Result types (ADR-0010)
-├── Aclida.Errors                    # Error types for Result
-├── Aclida.Containers                # SPARK-compatible containers
-│   └── Aclida.Containers.String_Vectors
-│
-└── Aclida.CLI                       # Main CLI package
-    │
-    ├── Aclida.CLI.Arguments         # Polymorphic argument hierarchy (ADR-0011)
-    │   # Abstract_Argument (base) → Argument → Option
-    │   #                         → Flag
-    │   # Argument_Access for uniform storage
-    │
-    ├── Aclida.CLI.Arity             # Arity specifications (required, optional, variadic)
-    │
-    ├── Aclida.CLI.Command           # Command structure and registry
-    │   └── Aclida.CLI.Command.Options  # Extended option storage
-    │
-    ├── Aclida.CLI.Commands
-    │   └── Aclida.CLI.Commands.Root_Command  # Entry point (ADR-0013)
-    │       # New_Root_Command, Run(), built-in help/version
-    │       # config-v2 (ADR-0037): owns the per-root Help_Layout, Help_Styles and
-    │       # Suggestion_Policy; replaces the process-globals Aclida.Defaults.Config
-    │       # and Aclida.Defaults.Help_Styles (only Defaults.Terminal_Width stays global)
-    │
-    ├── Aclida.CLI.Context           # Execution context for handlers
-    │   # Parsed arguments, options, flags, metadata
-    │
-    ├── Aclida.CLI.Completion        # Shell completion (llr_20_shell); ADR-0014, ADR-0038
-    │   ├── Aclida.CLI.Completion.Shells           # Built-in catalog (Shell_Kind, Kind_*)
-    │   ├── Aclida.CLI.Completion.Shells.Backend   # ADR-0038: abstract Shell_Backend interface
-    │   ├── Aclida.CLI.Completion.Shells.Registry  # ADR-0038: per-root Shell_Backend_Registry + selector
-    │   ├── Aclida.CLI.Completion.Shells.Builtins  # ADR-0038: the four built-in backend instances
-    │   ├── Aclida.CLI.Completion.Shells.Bash_Backend / Zsh_Backend / Fish_Backend / Powershell_Backend
-    │   ├── Aclida.CLI.Completion.Shells.Detect    # Registry-driven shell detection
-    │   └── Aclida.CLI.Completion.Install          # XDG install-path façade over the backends
-    │
-    ├── Aclida.CLI.Execution         # Handler dispatch, hooks, middleware
-    │   # Command_Handler type, Pre/Post hooks
-    │
-    ├── Aclida.CLI.Parsing           # Parsing subsystem (ADR-0007)
-    │   ├── Aclida.CLI.Parsing.Tokens   # Token types
-    │   ├── Aclida.CLI.Parsing.Lexer    # Tokenization (POSIX compliance - ADR-0012)
-    │   ├── Aclida.CLI.Parsing.AST      # Abstract syntax tree
-    │   └── Aclida.CLI.Parsing.Parser   # Token to AST conversion
-    │
-    ├── Aclida.CLI.Validation        # Validation framework
-    │   └── Aclida.CLI.Validation.Relationships  # Mutual exclusion, dependencies
-    │
-    ├── Aclida.CLI.Suggestions       # Typo correction (Levenshtein)
-    │
-    ├── Aclida.CLI.Help              # Help pipeline (produces the help IR); v2 (ADR-0036): the
-    │   │                              # pull facade (Section_Index, Kind_Of, Title_Of, Group_Count, Entry_At, …)
-    │   │                              # over the owning handle; the IR records become private
-    │   │                              # config-v2: Help_Layout + Help_Styles records, snapshotted into the
-    │   │                              # document at build, read via Layout_Of / Styles_Of
-    │   ├── Aclida.CLI.Help.Builder    # Command IR -> help IR (owns the heap document)
-    │   ├── Aclida.CLI.Help.Renderer   # Help IR -> plain text; v2: Render_Section (default rendering of one section)
-    │   ├── Aclida.CLI.Help.Layout     # Layout primitives (measure, wrap, pad); v2: String_Type primitives only
-    │   ├── Aclida.CLI.Help.List_Layout  # v2: PRIVATE child — definition-list measure/render (not nameable by applications)
-    │   └── Aclida.CLI.Help.Test_Seam  # Internal view, TEST PROJECT ONLY (libs/cli/tests/src; not shipped); v2: live
-    │                                  # counters + layout fixture only (section reads go through the public facade)
-    │                                  # Help.Builder.Test_Seam: same, for the overflow-routing tests (v2: routing fixture)
-    │
-    ├── Aclida.CLI.Errors            # CLI-specific error types
-    │   # config-v2: Error_Styles palette, explicit parameter of Format_Error_Color
-    │
-    └── Aclida.CLI.Types             # Type system (ADR-0009)
-        └── Aclida.CLI.Types.Constrained
-            ├── Aclida.CLI.Types.Constrained.Integers
-            ├── Aclida.CLI.Types.Constrained.Floats
-            ├── Aclida.CLI.Types.Constrained.Fixed_Point
-            ├── Aclida.CLI.Types.Constrained.Modular
-            └── Aclida.CLI.Types.Constrained.Enumerations
-```
+
+Corrected against `libs/*/src` (Track 2 W5): `Aclida.String_Types` and
+`Aclida.Standard_String_Operations` do not exist (strings come from the
+external `anystrings` crate), and the relationships unit is
+`Aclida.CLI.Validation.Typed_Relationships`. Units not shown here include
+`Aclida.CLI.Hooks`, `Diagnostics`, `I18n`, `Environment`, `Occurrences`,
+`Prerequisites`, `Shortcuts`, `Value_Providers`, the other validation units
+and `Constrained.Strings` / `Booleans`.
 
 ## Package Structure (Actual API)
 

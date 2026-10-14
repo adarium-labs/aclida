@@ -60,33 +60,27 @@ dependencies. Both formats are deterministic and golden-pinnable (FUNC-MKDN-018,
 
 ### 1.1 Architecture and Data Flow
 
-```
-stdin / --input FILE                 aclida-doc process
-      |                                    |
-      v                                    |
-  [dump bytes] --(pure-ASCII UTF-8)--> Json_Reader.Read
-                                         |  strict, schema-aware, path-precise errors
-                                         |  JSON \uXXXX -> UTF-8 scalars (format-neutral!)
-                                         |  Result (Model | Error), no exceptions
-                                         v
-                                    Dump_Model (command tree; text = UTF-8 decoded)
-                                         |
-                                         v
-                                    Renderer.Render_Tree (Document, Tool_Options)
-                                         |  dispatch on Tool_Options.Format
-                                         |
-                       +-----------------+------------------+
-                       v                                    v
-              Man_Renderer.Render_Tree            Markdown_Renderer.Render_Tree
-              (UTF-8 -> \[uXXXX]/\\ + \-)         (UTF-8 -> CommonMark escaping)
-                       |                                    |
-                       +-----------------+------------------+
-                                         v
-                                    Page vector (filename, body bytes)
-                                         |
-                                         v
-                                    Writer.Write_Pages (output-dir, pages)
-                                            exit 0 | 1 usage | 2 dump | 3 I/O
+```mermaid
+flowchart TD
+    Input["stdin / --input FILE"]
+    subgraph Proc["aclida-doc process"]
+        Bytes["dump bytes"]
+        Reader["Json_Reader.Read: strict, schema-aware, path-precise errors; JSON \uXXXX to UTF-8 scalars (format-neutral); Result (Model or Error), no exceptions"]
+        Model["Dump_Model: command tree; text is UTF-8 decoded"]
+        Render["Renderer.Render_Tree (Document, Tool_Options): dispatch on Tool_Options.Format"]
+        Man["Man_Renderer.Render_Tree: UTF-8 to roff escapes"]
+        Md["Markdown_Renderer.Render_Tree: UTF-8 to CommonMark escaping"]
+        Pages["Page vector (filename, body bytes)"]
+        Writer["Writer.Write_Pages (output-dir, pages)"]
+    end
+    Exit(["exit 0, 1 usage, 2 dump, 3 I/O"])
+    Input --> Bytes
+    Bytes -->|"pure-ASCII UTF-8"| Reader --> Model --> Render
+    Render -->|"format man"| Man
+    Render -->|"format markdown"| Md
+    Man --> Pages
+    Md --> Pages
+    Pages --> Writer --> Exit
 ```
 
 Two-phase design (parse to model, then dispatch to a renderer) is retained from the man
@@ -973,21 +967,24 @@ replacing `libs/man` in place (same slot, new identity). `libs/` is the mono-rep
 precedent; the tool's whole point is crate-level independence from `libs/cli`, so a sibling
 slot under `libs/` best expresses "crate, not framework". `tools/` stays dev tooling.
 
+```mermaid
+flowchart TD
+    Root["libs/docgen/"]
+    Root --> Gpr["aclida_docgen.gpr: main aclida_docgen_main.adb; executable renamed aclida-doc"]
+    Root --> Adc["aclida_docgen.adc: crate configuration pragmas (renamed)"]
+    Root --> Toml["alire.toml: name aclida_docgen; aclida_common dependency (path pin ../common)"]
+    Root --> Readme["README.md: both recipes, format selector, exit codes, single-backend note"]
+    Root --> Src["src/: flat, dash-encoded (§4.1); SPARK_Mode Off; Ada 2022; 120-col"]
+    Root --> Tests["tests/"]
+    Tests --> TestsGpr["aclida_docgen_tests.gpr + alire.toml: AUnit harness"]
+    Tests --> TestsSrc["src/: per-module suites + both golden suites (§10.2)"]
+    Root --> Data["test-data/"]
+    Data --> Dumps["dumps/: pinned producer dumps (unchanged)"]
+    Data --> Goldens["goldens/ by format (man, markdown) and producer: per-format golden trees (ADR-0025 rule 4)"]
+    Root --> Scripts["scripts/: regen_fixtures.sh, groff_gate.sh, markdown_lint.sh, check_no_coupling.sh"]
 ```
-libs/docgen/
-├── aclida_docgen.gpr       # Main aclida_docgen_main.adb; Executable renamed "aclida-doc"
-├── aclida_docgen.adc       # crate configuration pragmas (renamed)
-├── alire.toml              # name aclida_docgen; aclida_common dependency (path pin ../common)
-├── README.md               # both recipes, format selector, exit codes, single-backend note
-├── src/                    # flat, dash-encoded (§4.1); SPARK_Mode Off; Ada 2022; 120-col
-├── tests/
-│   ├── aclida_docgen_tests.gpr + alire.toml   # AUnit harness
-│   └── src/                # per-module suites + both golden suites (§10.2)
-├── test-data/
-│   ├── dumps/              # pinned producer dumps (unchanged)
-│   └── goldens/{man,markdown}/<producer>/     # per-format golden trees (ADR-0025 rule 4)
-└── scripts/                # regen_fixtures.sh, groff_gate.sh, markdown_lint.sh, check_no_coupling.sh
-```
+
+As built, `libs/docgen/alire.toml` also lists `aclida_cli`.
 
 **String backend: plain `String`, single standard-backend build.** The tool never touches
 Aclida public APIs (no `String_Type` can leak in); its input is pure-ASCII UTF-8 bytes

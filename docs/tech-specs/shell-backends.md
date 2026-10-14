@@ -178,14 +178,22 @@ Rationale for splitting `Backend` / `Registry` / `Builtins`:
 
 Dependency direction:
 
-```
-String_Types ─▶ Shells.Backend ◀─ Shells.Builtins
-                     ▲                ▲
-                     │                │
-              Shells.Registry ────────┘
-                     ▲
-      ┌──────────────┼───────────────────┐
- Shells.Detect  Completion.Install  Commands.Root_Command
+```mermaid
+flowchart BT
+    ST["String_Types"]
+    Backend["Shells.Backend"]
+    Builtins["Shells.Builtins"]
+    Registry["Shells.Registry"]
+    Detect["Shells.Detect"]
+    Install["Completion.Install"]
+    Root["Commands.Root_Command"]
+    ST --> Backend
+    Builtins --> Backend
+    Registry --> Backend
+    Registry --> Builtins
+    Detect --> Registry
+    Install --> Registry
+    Root --> Registry
 ```
 
 No cycle: `Backend` never withs `Shells`, `Registry` never withs `Root_Command`.

@@ -207,20 +207,27 @@ $$\forall r \in \mathcal{R} : \nu \models r$$
 
 Nous proposons une classification hiérarchique des contraintes selon leur structure logique :
 
-```
-                            Contraintes
-                                 │
-              ┌──────────────────┼──────────────────┐
-              │                  │                  │
-         Atomiques          Composées          Hybrides
-              │                  │                  │
-    ┌─────────┼─────────┐       │          ┌───────┼───────┐
-    │         │         │       │          │       │       │
- Présence  Valeur  Cardinalité  │     Conditionnelles  Contextuelles
-    │         │         │       │          │               │
- ┌──┴──┐   ┌──┴──┐     │    ┌──┴──┐    ┌──┴──┐        ┌──┴──┐
- │     │   │     │     │    │     │    │     │        │     │
-Req  Forb  =    ∈   Min/Max AND   OR  If-Then  Chaînées  Multi-cond
+```mermaid
+flowchart TD
+    C["Contraintes"]
+    C --> At["Atomiques"]
+    C --> Co["Composées"]
+    C --> Hy["Hybrides"]
+    At --> Pr["Présence"]
+    At --> Va["Valeur"]
+    At --> Ca["Cardinalité"]
+    Pr --> Req["Req"]
+    Pr --> Forb["Forb"]
+    Va --> Eq["="]
+    Va --> In["∈"]
+    Ca --> MinMax["Min/Max"]
+    Co --> And["AND"]
+    Co --> Or["OR"]
+    Hy --> Cond["Conditionnelles"]
+    Hy --> Ctx["Contextuelles"]
+    Cond --> IfThen["If-Then"]
+    Cond --> Chain["Chaînées"]
+    Ctx --> Multi["Multi-cond"]
 ```
 
 ### 4.2 Contraintes Atomiques
@@ -296,33 +303,46 @@ où $\phi_i$ sont des prédicats sur les arguments sources $a_i$ et $\psi$ est u
 
 ### 4.5 Diagramme de Classe UML des Contraintes
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              «abstract»                                     │
-│                              Constraint                                     │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ + id: String                                                                │
-│ + message: Optional<String>                                                 │
-├─────────────────────────────────────────────────────────────────────────────┤
-│ + isSatisfied(valuation: Valuation): Boolean                                │
-│ + getViolationMessage(valuation: Valuation): String                         │
-└───────────────────────────────────┬─────────────────────────────────────────┘
-                                    │
-          ┌─────────────────────────┼─────────────────────────────┐
-          │                         │                             │
-          ▼                         ▼                             ▼
-┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────────┐
-│    GroupConstraint  │  │   BinaryConstraint  │  │  ConditionalConstraint  │
-├─────────────────────┤  ├─────────────────────┤  ├─────────────────────────┤
-│ + members: Set<Arg> │  │ + source: Arg       │  │ + condition: Condition  │
-│ + kind: GroupKind   │  │ + target: Arg       │  │ + effect: Effect        │
-├─────────────────────┤  │ + kind: BinaryKind  │  └─────────────────────────┘
-│ «enum» GroupKind    │  ├─────────────────────┤
-│  - MutuallyExcl     │  │ «enum» BinaryKind   │
-│  - AtLeastOne       │  │  - Requires         │
-│  - CoOccurring      │  │  - Conflicts        │
-│  - ExactlyOne       │  │  - Implies          │
-└─────────────────────┘  └─────────────────────┘
+```mermaid
+classDiagram
+    class Constraint {
+        <<abstract>>
+        +String id
+        +Optional~String~ message
+        +isSatisfied(Valuation valuation) Boolean
+        +getViolationMessage(Valuation valuation) String
+    }
+    class GroupConstraint {
+        +Set~Arg~ members
+        +GroupKind kind
+    }
+    class BinaryConstraint {
+        +Arg source
+        +Arg target
+        +BinaryKind kind
+    }
+    class ConditionalConstraint {
+        +Condition condition
+        +Effect effect
+    }
+    class GroupKind {
+        <<enumeration>>
+        MutuallyExcl
+        AtLeastOne
+        CoOccurring
+        ExactlyOne
+    }
+    class BinaryKind {
+        <<enumeration>>
+        Requires
+        Conflicts
+        Implies
+    }
+    Constraint <|-- GroupConstraint
+    Constraint <|-- BinaryConstraint
+    Constraint <|-- ConditionalConstraint
+    GroupConstraint --> GroupKind
+    BinaryConstraint --> BinaryKind
 ```
 
 ---
@@ -520,21 +540,16 @@ required(password) :- value(auth_method, basic).
 
 ### 8.4 Matrice de Compromis
 
-```
-                    Expressivité ◄───────────────────► Simplicité
-                          │                                │
-                          │    ┌─────────────────────┐     │
-                          │    │                     │     │
-                          │    │   Zone Optimale     │     │
-                          │    │                     │     │
-                          │    └─────────────────────┘     │
-                          │                                │
-    Type-safety ◄─────────┼────────────────────────────────┼─────► Flexibilité
-                          │                                │
-                          │                                │
-                          │                                │
-                          ▼                                ▼
-                    Performance                      Ergonomie
+```mermaid
+flowchart TD
+    Expr["Expressivité"] <--> Simp["Simplicité"]
+    TypeSafety["Type-safety"] <--> Flex["Flexibilité"]
+    Expr --- Zone["Zone Optimale"]
+    Simp --- Zone
+    Expr --> Perf["Performance"]
+    Simp --> Ergo["Ergonomie"]
+    TypeSafety --- Expr
+    Flex --- Simp
 ```
 
 ---

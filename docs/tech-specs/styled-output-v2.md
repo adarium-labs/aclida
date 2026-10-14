@@ -85,17 +85,13 @@ v1 settled on a single flat `Aclida.Style` package (see v1 §2, "Revision note (
 
 ### Dependency direction
 
-```
-aclida_cli (consumer)
-   └── aclida_style v2
-           ├── termicap        (Capabilities, Downsampling, Color, Hyperlinks,
-           │                    Color.Dark_Light.Theme_Kind (consumed at
-           │                    cache projection only — not re-exported),
-           │                    Color.Dark_Light.Detect.Detect_Theme,
-           │                    Color.Dark_Light.Detect.Theme_Result)
-          ├── umwi            (Count, Configuration) — unchanged
-          ├── anystrings      (String_Type)          — unchanged
-          └── aclida_common   (Results)              — unchanged
+```mermaid
+flowchart TD
+    Cli["aclida_cli (consumer)"] --> Style["aclida_style v2"]
+    Style --> Termicap["termicap (Capabilities, Downsampling, Color, Hyperlinks, Color.Dark_Light.Theme_Kind consumed at cache projection only and not re-exported, Color.Dark_Light.Detect.Detect_Theme, Color.Dark_Light.Detect.Theme_Result)"]
+    Style -->|"unchanged"| Umwi["umwi (Count, Configuration)"]
+    Style -->|"unchanged"| Any["anystrings (String_Type)"]
+    Style -->|"unchanged"| Common["aclida_common (Results)"]
 ```
 
 `aclida_style` v2 MUST NOT depend on `aclida_cli`, `aclida_layout`, or `aclida_reflow`.
@@ -691,11 +687,11 @@ type Theme_Kind is (Dark, Light);   --  binary; no Unknown literal
 
 **Theme_Result projection:** `Theme_Result (Success : Boolean := False)` carries either `Theme : Theme_Kind` (when `Success`) or `Error : Detect_Error` (when not). The cache (§4.4 step 6) projects the result into a `Background_Mode` literal directly:
 
-```
-Theme_Result (Success => True,  Theme => Dark)   →  Background_Mode'(Dark)
-Theme_Result (Success => True,  Theme => Light)  →  Background_Mode'(Light)
-Theme_Result (Success => False, Error => <any>)  →  Background_Mode'(Unknown)
-```
+| `Theme_Result` | `Background_Mode` |
+|----------------|-------------------|
+| `(Success => True,  Theme => Dark)` | `Background_Mode'(Dark)` |
+| `(Success => True,  Theme => Light)` | `Background_Mode'(Light)` |
+| `(Success => False, Error => <any>)` | `Background_Mode'(Unknown)` |
 
 **No upstream change is required for Phase 3 to begin.** The Round 1 plan to extend termicap with a ternary `Background_Mode` enum is withdrawn; the projection lives entirely inside `aclida_style`. The Round 2 `Theme_Outcome (Detected : Boolean)` wrapper is also dropped — the native `Unknown` literal supersedes it.
 

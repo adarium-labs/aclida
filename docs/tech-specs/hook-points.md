@@ -260,56 +260,43 @@ requests an exit stops the point (classified by the engine's `Has_Error` /
 
 ### 4.3 Hook Execution Pipeline
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         HOOK EXECUTION PIPELINE                              │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                              │
-│  [Run starts]                                                               │
-│       │                                                                      │
-│       ▼                                                                      │
-│  ┌─────────────┐    Error/Short-Circuit    ┌─────────────┐                  │
-│  │On_Initialize│ ─────────────────────────► │  On_Finalize │ ──► [Exit]      │
-│  └─────────────┘                           └─────────────┘                  │
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  ┌─────────────┐    Error/Short-Circuit    ┌─────────────┐                  │
-│  │ On_Pre_Parse│ ─────────────────────────► │  On_Finalize │ ──► [Exit]      │
-│  └─────────────┘                           └─────────────┘                  │
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  [Lexer → Parser → AST]                                                     │
-│       │                                                                      │
-│       ▼                                                                      │
-│  ┌─────────────┐    Error                  ┌─────────────┐    ┌───────────┐│
-│  │On_Post_Parse│ ─────────────────────────► │On_Parse_Error│──►│On_Finalize│─►[Exit]│
-│  └─────────────┘    (Event: all fire)       └─────────────┘    └───────────┘│
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  [Built-in Validation]                                                      │
-│       │                                                                      │
-│       ▼                                                                      │
-│  ┌─────────────────┐ Error                 ┌─────────────────┐ ┌───────────┐│
-│  │On_Validation_Success│ ────────────────► │On_Validation_Failure│─►│On_Finalize│─►[Exit]│
-│  └─────────────────┘    (Event: all fire)  └─────────────────┘ └───────────┘│
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  ┌─────────────┐    Error/Short-Circuit    ┌─────────────┐                  │
-│  │On_Pre_Handler│ ────────────────────────► │  On_Finalize │ ──► [Exit]      │
-│  └─────────────┘                           └─────────────┘                  │
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  [Middleware chain] ──► [Command Handler] ──► [On_Post_Handler]           │
-│       │                                                                      │
-│       ▼                                                                      │
-│  ┌─────────────┐                                                           │
-│  │ On_Finalize  │ ──────────────────────────────────────────────────────► [Exit]│
-│  └─────────────┘    (Guaranteed unless On_Initialize short-circuited)       │
-│                                                                              │
-│  Error paths:                                                                │
-│  [Command not found] ──► On_Command_Not_Found (Event: all fire) ──► On_Finalize│
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    Start(["Run starts"])
+    Init["On_Initialize"]
+    PreParse["On_Pre_Parse"]
+    Parse["Lexer, Parser, AST"]
+    PostParse["On_Post_Parse"]
+    ParseErr["On_Parse_Error (Event: all fire)"]
+    BuiltinVal["Built-in validation"]
+    ValOk["On_Validation_Success"]
+    ValFail["On_Validation_Failure (Event: all fire)"]
+    PreHandler["On_Pre_Handler"]
+    Chain["Middleware chain"]
+    Handler["Command handler"]
+    PostHandler["On_Post_Handler"]
+    NotFound["Command not found"]
+    CmdNotFound["On_Command_Not_Found (Event: all fire)"]
+    Fin1["On_Finalize"]
+    Fin2["On_Finalize"]
+    Fin3["On_Finalize"]
+    Fin4["On_Finalize"]
+    Fin5["On_Finalize"]
+    Fin6["On_Finalize (guaranteed unless On_Initialize short-circuited)"]
+    Fin7["On_Finalize"]
+    Exit(["Exit"])
+    Start --> Init
+    Init -->|"Error/Short-Circuit"| Fin1 --> Exit
+    Init -->|"Continue"| PreParse
+    PreParse -->|"Error/Short-Circuit"| Fin2 --> Exit
+    PreParse -->|"Continue"| Parse --> PostParse
+    PostParse -->|"Error"| ParseErr --> Fin3 --> Exit
+    PostParse -->|"Continue"| BuiltinVal --> ValOk
+    ValOk -->|"Error"| ValFail --> Fin4 --> Exit
+    ValOk -->|"Continue"| PreHandler
+    PreHandler -->|"Error/Short-Circuit"| Fin5 --> Exit
+    PreHandler -->|"Continue"| Chain --> Handler --> PostHandler --> Fin6 --> Exit
+    NotFound --> CmdNotFound --> Fin7
 ```
 
 Key pipeline rules:
@@ -363,22 +350,20 @@ with SPARK_Mode => Off;
 
 ### Package Dependency Changes
 
-```
-Aclida.CLI.Hooks
-   ├─► Aclida.CLI.Context
-   ├─► Aclida.CLI.Command
-   └─► Aclida.CLI.Execution (for Execution_Engine visibility)
-
-Aclida.CLI.Execution (modified)
-   ├─► Aclida.CLI.Hooks (new dependency)
-   ├─► Aclida.CLI.Context
-   └─► Aclida.CLI.Command
-
-Aclida.CLI.Context (modified)
-   └─► (no new dependencies; extends existing enumeration)
-
-Aclida.CLI.Commands.Root_Command (modified)
-   └─► Aclida.CLI.Hooks (via Execution_Engine)
+```mermaid
+flowchart LR
+    Hooks["Aclida.CLI.Hooks"]
+    Exec["Aclida.CLI.Execution (modified)"]
+    Ctx["Aclida.CLI.Context (modified): no new dependencies, extends the existing enumeration"]
+    Cmd["Aclida.CLI.Command"]
+    Root["Aclida.CLI.Commands.Root_Command (modified)"]
+    Hooks --> Ctx
+    Hooks --> Cmd
+    Hooks -->|"for Execution_Engine visibility"| Exec
+    Exec -->|"new dependency"| Hooks
+    Exec --> Ctx
+    Exec --> Cmd
+    Root -->|"via Execution_Engine"| Hooks
 ```
 
 ## 7. Error Handling

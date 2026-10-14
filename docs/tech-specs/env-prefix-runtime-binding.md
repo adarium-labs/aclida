@@ -96,28 +96,42 @@ entity bound by the env phase is skipped automatically (precedence slot 2 filled
 
 ### Data flow (per entity in `Root_Cmd.Custom_Args`)
 
-```
-Entity (Argument_Access, Value_Source = Unset after CLI)
-  │ Effective := Env.Resolve_Effective_Name (Get_Long_Name (Entity),
-  │                                          Root.Get_Env_Prefix (Root_Cmd),
-  │                                          Get_Env_Name (Entity),
-  │                                          Is_Env_Explicit (Entity))
-  ├─ Effective = Empty_String ──► skip (no mapping; derivation disabled) → providers → defaults
-  │ Reading := Env.Read (Effective)
-  ├─ Reading.Source = Unset ─────► skip, leave Unset                    FUNC-SHELL-002-F
-  ├─ Empty  and not Has_Allow_Empty_Env ──► skip, leave Unset           FUNC-SHELL-002-F
-  ├─ Empty  and Has_Allow_Empty_Env ──► bind Reading.Value ("" passes conversion if the
-  │                                       type accepts it)              FUNC-ENV-004 mirror
-  ├─ Present ──► bind Reading.Value
-  │     ├─ Is_Variadic: Values := Env.Decode_Multi_Value (Reading.Value, ':');
-  │     │               one Add_Value_From_String per element (order preserved)
-  │     ├─ Flag: Add_Value_From_String ignores the value — flag presence semantics
-  │     └─ else: single Add_Value_From_String
-  │     Add_Value_From_String raises Constraint_Error on conversion failure
-  │       → caught here → Val.Add_Error → aggregate (never raised outward)
-  │     on success → Value_Source := Environment
-  ▼
-Bind_Config_Providers (sees Environment, skips) → Apply_Defaults (sees Environment, skips)
+```mermaid
+flowchart TD
+    Entity["Entity (Argument_Access, Value_Source = Unset after CLI)"]
+    Resolve["Effective := Env.Resolve_Effective_Name (Get_Long_Name (Entity), Root.Get_Env_Prefix (Root_Cmd), Get_Env_Name (Entity), Is_Env_Explicit (Entity))"]
+    NoMap["skip: no mapping, derivation disabled; then providers, then defaults"]
+    Read["Reading := Env.Read (Effective)"]
+    Unset["skip, leave Unset (FUNC-SHELL-002-F)"]
+    EmptySkip["skip, leave Unset (FUNC-SHELL-002-F)"]
+    EmptyBind["bind Reading.Value: the empty string passes conversion if the type accepts it (FUNC-ENV-004 mirror)"]
+    Present["bind Reading.Value"]
+    Variadic["Is_Variadic: Values := Env.Decode_Multi_Value (Reading.Value, ':'); one Add_Value_From_String per element, order preserved"]
+    FlagCase["Flag: Add_Value_From_String ignores the value, flag presence semantics"]
+    Single["else: single Add_Value_From_String"]
+    Failure["Add_Value_From_String raises Constraint_Error on conversion failure: caught here, Val.Add_Error, aggregate (never raised outward)"]
+    Success["on success: Value_Source := Environment"]
+    Next["Bind_Config_Providers (sees Environment, skips), then Apply_Defaults (sees Environment, skips)"]
+    Entity --> Resolve
+    Resolve -->|"Effective = Empty_String"| NoMap
+    Resolve -->|"otherwise"| Read
+    Read -->|"Reading.Source = Unset"| Unset
+    Read -->|"Empty and not Has_Allow_Empty_Env"| EmptySkip
+    Read -->|"Empty and Has_Allow_Empty_Env"| EmptyBind
+    Read -->|"Present"| Present
+    Present --> Variadic
+    Present --> FlagCase
+    Present --> Single
+    Variadic --> Failure
+    FlagCase --> Failure
+    Single --> Failure
+    Variadic --> Success
+    FlagCase --> Success
+    Single --> Success
+    Success --> Next
+    Unset --> Next
+    EmptySkip --> Next
+    EmptyBind --> Next
 ```
 
 ## 4. Interface Design
