@@ -1,8 +1,10 @@
 # Command API Reference
 
 This page lists the public surface an application uses to declare and run a
-command tree. The signatures are copied from the specifications; when this
-page and a `.ads` disagree, the `.ads` is right.
+command tree. The parameter profiles are copied from the specifications;
+contract aspects (`Pre`, `Post`) are shown only where they matter to the
+caller, and are otherwise omitted. When this page and a `.ads` disagree, the
+`.ads` is right.
 
 | Package | File | Role |
 |---------|------|------|
@@ -141,7 +143,10 @@ constructor, then registered:
 function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
 function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
 function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
-function Make_Topic (...) return Command;   --  help-only topic, never has a handler
+--  A help-only topic: never has a handler; dispatch prints Long_Description.
+function Make_Topic
+  (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
+   return Command;
 ```
 
 ```ada

@@ -23,7 +23,9 @@ it borrows from [`positional_args_demo`](../../../libs/cli/examples/positional_a
 
 - GNAT with Ada 2022 support (the project uses GNAT 16)
 - Alire (`alr`)
-- A clone of the Aclida repository (see Step 2)
+- `bash`, `git` and HTTPS access to GitHub (Step 2 fetches six public
+  repositories)
+- A copy of the Aclida repository (Step 2)
 
 ## Step 1: Create a New Project
 
@@ -32,30 +34,78 @@ alr init --bin hello_cli
 cd hello_cli
 ```
 
-## Step 2: Add the Aclida Dependency
+## Step 2: Get Aclida and Its Sibling Checkouts
 
 The library crate is `aclida_cli` (`libs/cli/alire.toml`). It is **not
-published** in the Alire index yet (version `0.1.0-dev`), so you pin it to a
-local clone by path:
+published** in the Alire index yet (version `0.1.0-dev`), so you use it from
+a local copy of the repository.
 
-```bash
-alr with aclida_cli --use=/path/to/aclida/libs/cli
+The Aclida crates pin six pre-release dependencies by relative path
+(`../../../<name>` in `libs/*/alire.toml`). Alire resolves these pins as
+soon as you add `aclida_cli` to your crate, so the six checkouts must exist
+**before** Step 3; otherwise `alr with` fails with
+`Pin path is not a valid directory: <parent>/anystring`. They live next to
+the Aclida copy, in the same parent directory:
+
+```text
+<parent>/
+├── aclida/          # the Aclida repository
+├── anystring/
+├── functional/
+├── radix_literals/
+├── termicap/
+├── umwi/
+└── vss_text/
 ```
 
-Alire adds the dependency and the pin to your `alire.toml`:
+Put the repository at `<parent>/aclida`, then let its script fetch the six
+siblings at their published commits:
+
+```bash
+cd <parent>/aclida
+bash tools/ci/checkout-siblings.sh
+```
+
+The script reads [`tools/ci/siblings.txt`](../../../tools/ci/siblings.txt)
+(one `name|remote|commit` row per sibling), creates or fetches
+`<parent>/<name>` for each row, checks out the pinned commit, and checks that
+the commit belongs to a branch or tag of the remote. It prints
+`ok     <name> @ <commit>` per sibling and exits with 0, or with 1 when a
+commit cannot be fetched or verified. It is idempotent: run it again after
+pulling a new `siblings.txt`. The pins at the time of writing:
+
+| Sibling | Remote | Commit |
+|---------|--------|--------|
+| `anystring` | `https://github.com/adarium-labs/anystring.git` | `648d2cf` |
+| `umwi` | `https://github.com/mosteo/umwi.git` | `9b9bd64` |
+| `radix_literals` | `https://github.com/adarium-labs/radix_literals.git` | `026e1ba` |
+| `termicap` | `https://github.com/adarium-labs/termicap.git` | `2883ec6` |
+| `functional` | `https://github.com/abitofhelp/functional.git` | `9795914` |
+| `vss_text` | `https://github.com/AdaCore/vss-text.git` | `7dd4c48` |
+
+`SIBLINGS_DIR=<dir>` makes the script place the checkouts in `<dir>`
+instead; it then also creates symbolic links `<parent>/<name>` to them,
+replacing links of the same name.
+
+## Step 3: Add the Aclida Dependency
+
+Back in your crate, pin `aclida_cli` to the copy by path:
+
+```bash
+cd /path/to/hello_cli      # your crate from Step 1
+alr with aclida_cli --use=<parent>/aclida/libs/cli
+```
+
+Alire adds the dependency and the pin to your `alire.toml` (with the path
+written relative to your crate):
 
 ```toml
 [[depends-on]]
 aclida_cli = "~0.1.0-dev"
 
 [[pins]]
-aclida_cli = { path='/path/to/aclida/libs/cli' }
+aclida_cli = { path='<parent>/aclida/libs/cli' }
 ```
-
-The crates of the repository pin their own pre-release dependencies by
-relative path, so the clone needs the sibling checkouts next to it:
-`anystring`, `functional`, `radix_literals`, `termicap`, `umwi` and
-`vss_text`.
 
 The Aclida specifications use Ada 2022 syntax, and the switches that
 `alr init` generates do not select Ada 2022. Add `-gnat2022` to the compiler
@@ -67,7 +117,7 @@ switches in `hello_cli.gpr`:
    end Compiler;
 ```
 
-## Step 3: Declare the Arguments as Captured Handles
+## Step 4: Declare the Arguments as Captured Handles
 
 Aclida never looks an argument up by name or by index in a handler
 ([ADR-0015](../../adr/0015-ban-name-and-index-lookups-in-handlers.md)).
@@ -134,7 +184,7 @@ end Hello_CLI_Handles;
   negatable by default (`--no-shout`); pass `No_Negation => True` to turn
   that off.
 
-## Step 4: Write the Handler
+## Step 5: Write the Handler
 
 The handler has the profile of `Aclida.CLI.Execution.Handler_Procedure`:
 `procedure (Context : in out Execution_Context)`. It reads the values through
@@ -173,7 +223,7 @@ end Hello_CLI_Handles;
 default, so it always holds a value. `Args.Get_Flag` returns the value of the
 flag (`False` after `--no-shout`), not only whether it was given.
 
-## Step 5: Declare the Root Command and Run It
+## Step 6: Declare the Root Command and Run It
 
 Replace `src/hello_cli.adb`:
 
@@ -223,7 +273,7 @@ end Hello_CLI;
 - `Run` reads `Ada.Command_Line`, parses, validates, calls the handler and
   returns the exit status. It does not set the process status itself.
 
-## Step 6: Build and Run
+## Step 7: Build and Run
 
 ```bash
 alr build
@@ -263,7 +313,7 @@ HELLO, ALICE!
 hello_cli 0.1.0
 ```
 
-## Step 7: Read the Generated Help
+## Step 8: Read the Generated Help
 
 ```bash
 ./bin/hello_cli --help
@@ -294,7 +344,7 @@ The `Commands:` section lists the built-in sub-commands. Their names win over
 the positional argument: `./bin/hello_cli version` prints the version, it does
 not greet "version".
 
-## Step 8: Exit Status and Error Messages
+## Step 9: Exit Status and Error Messages
 
 `Run` returns `0` when the handler completes. A usage error returns `2`
 (`Root.Exit_Usage_Error`), and the framework writes the diagnostic on standard
@@ -327,13 +377,37 @@ error: unknown option '--tims'
 exit: 2
 ```
 
+An option is accepted once by default (the occurrence policy `Single`), so a
+repeated `--times` is a usage error, and so is an empty value (`--times=`):
+
+```text
+$ ./bin/hello_cli --times 2 --times 3; echo "exit: $?"
+error: option '--times' cannot be used more than once
+  |
+  | hello_cli --times 2 --times 3
+  |           -------   ^^^^^^^ second occurrence
+  |           |
+  |           first occurrence
+  = help: remove one of them
+exit: 2
+$ ./bin/hello_cli --times=; echo "exit: $?"
+error: value '' is not an integer in the range 1 .. 5
+  |
+  | hello_cli --times=
+  |           -------^
+exit: 2
+```
+
 A handler sets its own exit status with
 `Aclida.CLI.Context.Set_Exit_Code (Context, Code)`. The exit codes the
 application documents in its help are declared with `Root.Add_Exit_Code`;
 see [Exit codes](../reference/api-exit-codes.md).
 
 > Verified: this program was built against `libs/cli` with `alr build`
-> (exit 0), and every output above was checked with `bbt --exact_match`.
+> (exit 0), and every output above was checked with `bbt --exact_match`. The
+> setup of Steps 2 and 3 was also checked from a fresh copy whose siblings
+> were fetched by `tools/ci/checkout-siblings.sh` (exit 0, then `alr build`
+> exit 0).
 
 ## What's Next?
 

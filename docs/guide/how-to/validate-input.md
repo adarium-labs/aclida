@@ -22,9 +22,12 @@ Aclida validates in three layers, all after parsing and before the handler:
    `Root.Add_Constraint`, checks the presence and the values of several
    arguments together.
 
-Every failure is a usage error: the run prints the diagnostics on standard
-error and returns `2` (`Exit_Usage_Error`, or `64` under `Style_Sysexits`);
-the handler does not run.
+A failing type check, value validator, or rule of severity error or fatal is
+a usage error: the run prints the diagnostics on standard error and returns
+`2` (`Exit_Usage_Error`, or `64` under `Style_Sysexits`); the handler does
+not run. A rule marked `As_Warning` does not block: when only warnings fail,
+the run prints them as `warning:` diagnostics, then runs the handler, and the
+exit status is the handler's (llr_9_val.16).
 
 ### Value Validators
 
@@ -117,6 +120,28 @@ stops early only at a blocking failure: a rule marked `As_Fatal`, or a rule
 whose value-dependent condition read an argument whose value failed
 conversion. The failures collected before it are reported with it; the rules
 after it are not evaluated.
+
+A warning rule never stops the evaluation and never blocks the handler. With
+the complete example below plus this registration (fragment):
+
+```ada
+Root.Add_Constraint (App, Rules.As_Warning (Rel.Conflicts (Staging, Yaml)));
+```
+
+a run that breaks only that rule prints the warning, runs the handler and
+exits with 0 (checked with `bbt --exact_match`):
+
+```text
+$ ./bin/validate_input --staging --yaml; echo "exit: $?"
+warning: options '--staging', '--yaml' cannot be used together
+  |
+  | deploy --staging --yaml
+  |        --------- ^^^^^^
+  |        |
+  |        cannot be used with this
+deploying on port 8080
+exit: 0
+```
 
 ### Sensitive Values
 
