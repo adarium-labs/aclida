@@ -475,3 +475,6 @@ Read THIS section first; the earlier sections are history and may lag. `plan.md`
   (technical accuracy vs code) + Sol (tutorial edge cases) on the diff, then the orchestrator
   spot-compiles the guide examples, merges into integration with the gate, and writes the
   consolidated final report. STOP there: the merge to main is the human's.
+- W5 launched: agent 91d73815-1cb2-414c-a803-b4e7e995e93a (profile quotidien = claude Opus 5.5,
+  named explicitly by the human for W5; an exception to A42 for this wave only), workspace
+  `wks_bcf6e14ce3b3b973`, worktree `track2-w5-docs`, packet `a14ed1f`.
