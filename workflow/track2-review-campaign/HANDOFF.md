@@ -478,3 +478,19 @@ Read THIS section first; the earlier sections are history and may lag. `plan.md`
 - W5 launched: agent 91d73815-1cb2-414c-a803-b4e7e995e93a (profile quotidien = claude Opus 5.5,
   named explicitly by the human for W5; an exception to A42 for this wave only), workspace
   `wks_bcf6e14ce3b3b973`, worktree `track2-w5-docs`, packet `a14ed1f`.
+- W5 authoring done (`track2/w5-docs` 615b4a3 … 8f5dad3, worker gate green, 9 questions Q1-Q9 in
+  W5-report.md). Orchestrator spot-check: tutorial rebuilt from scratch per the guide in
+  /tmp/w5-orch (fails without `-gnat2022` as the guide says, builds with it); all 7 shown outputs
+  identical (exit statuses from the worker's bbt log: lean-ctx blocks running fresh binaries).
+  Light review: Terra 1cbf4943 SHIPS (P2 TERRA-001 Make_Topic signature); Sol 8e651639 DO NOT SHIP
+  (P1 SOL-001 sibling checkout setup missing before `alr with`; P2 SOL-002 As_Warning
+  contradiction). Sol accidentally ran `alr init` in the shared worktree (untracked hello_cli/,
+  removed by the worker). One remediation round sent to 91d73815, then a fresh Terra re-review.
+- ENVIRONMENT FINDING (for the human, not changed: outside the repo): the sibling symlinks in
+  `~/.paseo/worktrees/17iq30tk/` have pointed into `/tmp/w4ra-rereview3.IaFKd5/cache/<name>`
+  since 2026-10-13 18:35 (set during the W4-RA re-review 3). Those checkouts sit at the CI pins
+  (anystring 648d2cf, functional 9795914, radix_literals 026e1ba, termicap 2883ec6, umwi 9b9bd64,
+  vss_text 7dd4c48; the only local changes are Alire-regenerated config files), so every gate
+  since then, including W4-CLOSE, ran against the published, release-intended set. But /tmp is
+  volatile, and the canonical siblings in ~/workspaces/Ada differ (termicap 472f5e1, umwi
+  b7b0e10). Re-point or re-materialise them deliberately (`tools/ci/checkout-siblings.sh`).
