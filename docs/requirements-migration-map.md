@@ -348,7 +348,7 @@ violations: 0
 | FUNC-PARSE-010 | Draft | Should | 1:1 | `llr_8_parse.12` | implemented | W1 triage T6 / A1 (3): an exact long-name match beats the no- negation synthesis at the same visibility level, independently of declaration order |
 | FUNC-PARSE-011 | Draft | Should | 1:1 | `llr_8_parse.13` | implemented |  |
 | FUNC-PARSE-012 | Implemented | Should | 1:1 | `llr_8_parse.14` | implemented |  |
-| FUNC-PARSE-013 | Implemented | Should | 1:1 | `llr_8_parse.15` | implemented | A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands |
+| FUNC-PARSE-013 | Implemented | Should | 1:1 | `llr_8_parse.15` | implemented | A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands; W5-Q1 follow-up A (human decision 2026-10-14, release-prep follow-up): the built-in --help definition is installed per command on every Run, exactly once, so a sub-command declared after an earlier Run is covered |
 | FUNC-PARSE-014 | Draft | Could | 1:1 | `llr_8_parse.16` | implemented |  |
 | FUNC-PARSE-015 | Draft | Should | split | `llr_8_parse.17`, `llr_8_parse.18` | implemented | split: declaration, and splitting/counting are independent mechanisms |
 | FUNC-PARSE-005 | Implemented | Must | 1:1 | `llr_8_parse.6` | implemented |  |
