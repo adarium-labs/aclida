@@ -28,6 +28,13 @@ unexport OS
 ALR := alr -n
 UV  := uv
 
+# The per-crate toolchain policies (tools/toolchain.expected).
+# `gmake check-toolchain-libs` / `check-toolchain-tracer` (prerequisites of
+# `build` and the tracer targets) check what each crate RESOLVES against its
+# policy; `gmake doctor` also prints the machine-global selection as
+# information only. The file records the evidence.
+TOOLCHAIN_EXPECTED := $(CURDIR)/tools/toolchain.expected
+
 # --- Engines ----------------------------------------------------------------
 REQS_ENGINE   := $(CURDIR)/engine/requirements
 REPORT_ENGINE := $(CURDIR)/engine/report
@@ -82,7 +89,7 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 # result ("standard:wide_wide_string") is illegal for the typed variable.
 STRING_TYPE ?= standard
 
-.PHONY: help doctor build test e2e prove format clean check-workflow \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -104,6 +111,7 @@ help: ## List the public targets, by section
 
 doctor: ## Probe the toolchain; non-zero on any missing piece
 	@rc=0
+	if ! bash tools/check_toolchain.sh --expected-file "$(TOOLCHAIN_EXPECTED)" --global --all; then rc=1; fi
 	for t in alr uv gnatformat deno; do
 	  if command -v $$t >/dev/null 2>&1; then
 	    printf '  %-12s OK       %s\n' "$$t" "$$($$t --version 2>/dev/null | head -1)"
@@ -139,7 +147,16 @@ check-workflow: ## Check the feature-workflow surface (task specs, thin agents, 
 ##@ Build and test (Alire)
 # ----------------------------------------------------------------------------
 
-build: ## Build the CLI library (libs/cli) on STRING_TYPE
+check-toolchain-libs: ## Fail when a library crate's resolved compiler is outside its policy
+	bash tools/check_toolchain.sh --expected-file "$(TOOLCHAIN_EXPECTED)" --libs libs/cli
+
+check-toolchain-tracer: ## Fail when the tracer's resolved compiler is not the pinned one
+	bash tools/check_toolchain.sh --expected-file "$(TOOLCHAIN_EXPECTED)" --pinned engine/ada_tracer
+
+check-toolchain: ## Check every crate's resolved toolchain against its policy
+	bash tools/check_toolchain.sh --expected-file "$(TOOLCHAIN_EXPECTED)" --all
+
+build: check-toolchain-libs ## Build the CLI library (libs/cli) on STRING_TYPE
 	cd libs/cli && STRING_TYPE=$(STRING_TYPE) $(ALR) build
 
 # Each suite lands in bin/<STRING_TYPE>/<crate> (or bin/<crate> for a crate
@@ -221,7 +238,7 @@ check-python: ## Lint, type-check and format-check the engines
 # `check-tracer-solution` fails when a fresh solve drifts from those pins, so
 # `alr build` always resolves the validated versions. The first build compiles
 # Libadalang (about ten minutes).
-build-tracer: check-tracer-solution ## Build the Libadalang tracer against the pinned solution
+build-tracer: check-toolchain-tracer check-tracer-solution ## Build the Libadalang tracer against the pinned solution
 	cd "$(TRACER_DIR)" && $(ALR) build
 
 check-tracer-solution: ## Fail when the solved tracer solution drifts from the alire.toml pins

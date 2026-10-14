@@ -118,6 +118,27 @@ licenses = "Apache-2.0 WITH LLVM-exception"
 
 ## Build System Integration
 
+### Toolchain
+
+`tools/toolchain.expected` declares two per-crate policies, checked by
+`tools/check_toolchain.sh` against what each crate itself RESOLVES
+(`alr show --solve`), never against the machine-global `alr toolchain --select`
+selection. Library crates (`libs/*` and their tests/examples) support a range
+with a floor of GNAT 15 (llr_39_nfr.5; validated with 16.1.0 per KI-001 and the
+16.1.0 CI build, and with 15.1.2 per the 2026-10-14/15 gates). The tracer
+(`engine/ada_tracer`) and the i18n extractor (`tools/i18n_extract`) keep the
+exact `gnat_native 15.1.2` their manifest pins / solution fix; the tracer's
+pins are also drift-checked by `gmake check-tracer-solution`. `gmake doctor`
+prints the global selection as information only, then every crate with its
+resolved toolchain and policy; `gmake check-toolchain-libs` and
+`gmake check-toolchain-tracer` gate `build` and the tracer targets. A crate out
+of policy fails with its resolved version, expected policy and advice (KI-042).
+The library-family crates share build artifacts (`obj/`, `lib/`) and Alire
+solves one compiler per closure, so they must all resolve the same
+`gnat_native`; `gmake doctor` fails, listing every library-family crate and its
+resolved version, when they disagree. The build-path prerequisite stays
+per-crate only: closure consistency is a diagnostic, not a build gate.
+
 ### Standard Build
 
 ```bash

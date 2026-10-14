@@ -509,3 +509,21 @@ Read THIS section first; the earlier sections are history and may lag. `plan.md`
 - FINAL REPORT `TRACK2-FINAL-report.md` (integration `0f86d44`, copy here). Track 2 STOPS: the merge
   to main, the FG queue and the W5 questions Q1-Q10 belong to the human. Note: the integration
   branch holds an older plan.md / questions.md; bring this run-state branch in at the merge.
+
+## STATE 2026-10-15 — release-prep batch: toolchain policy (item 1)
+
+- ENVIRONMENT FINDING (for the operator, not changed by the repository): during follow-up D
+  (2026-10-14) the machine-global Alire toolchain had auto-updated to `gnat_native 16.1.0`,
+  which broke `gmake check-tracer-solution` / `gmake trace-check` — the tracer pins
+  `gnat = "=15.1.2"` / `gnat_native = "=15.1.2"` (`engine/ada_tracer/alire.toml`; libadalang
+  < 26 does not declare its incompatibility with gnat >= 16). A coder downgraded the global
+  selection to `gnat_native 15.1.2` as a **TEMPORARY** measure
+  (`~/.config/alire/settings.toml` `[toolchain.use]`).
+- OWNERSHIP: the machine-global selection is the HUMAN's decision — keep 15.1.2, revert to
+  16.1.0, or adopt another policy. The repository **no longer depends on it** (human decision
+  2026-10-15, per-crate scoped policy): `tools/toolchain.expected` declares per-crate policies
+  (library crates: floor GNAT 15; tracer and i18n extractor: exact 15.1.2) and
+  `tools/check_toolchain.sh` checks what each crate RESOLVES (`alr show --solve`), never the
+  global selection. `gmake doctor` prints the global selection as information only;
+  `gmake check-toolchain-libs` / `check-toolchain-tracer` gate `build` and the tracer targets.
+  See `docs/known-issues.md` KI-042.

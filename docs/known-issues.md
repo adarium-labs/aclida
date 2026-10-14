@@ -14,6 +14,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
+| KI-042 | Toolchain / Alire  | Toolchain policy is per-crate resolution, not the machine-global selection | guarded (`gmake doctor`, `check-toolchain-*`) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -518,3 +519,48 @@ the residual limitations are:
 - **Optional-value options** — a bare `--color[=WHEN]` has no dedicated test.
 - **Stage-2 clip assertion** — the A91 stage-2 test asserts non-empty output
   and no raise, not exact clipped caret geometry.
+
+---
+
+## KI-042 — Toolchain policy: per-crate resolution, not the machine-global selection
+
+**Found:** 2026-10-14, follow-up D. The machine-global Alire toolchain
+auto-updated to `gnat_native 16.1.0`, which broke `gmake check-tracer-solution`
+and `gmake trace-check`; an agent downgraded the global selection to 15.1.2 as a
+**temporary** measure (the operator owns that decision, not the repository).
+
+**Why a global check was wrong.** The library crates do not pin a compiler:
+their manifests constrain only the SPARK prover (`gnatprove ^15.1.0`,
+`sparklib ^15.1.0`), so they support a RANGE — floor GNAT 15 (llr_39_nfr.5),
+validated with both 16.1.0 (KI-001's `-fno-tree-loop-vectorize` workaround and
+the 16.1.0 CI build) and 15.1.2 (the 2026-10-14/15 gates). Pinning the
+libraries to the tracer's exact 15.1.2 blocked every operator and CI job on
+16.1.0.
+
+**Policy (human decision 2026-10-15).** `tools/toolchain.expected` declares two
+scoped policies: library crates (`libs/*` and their tests/examples) require
+`gnat_native` major >= 15; the tracer (`engine/ada_tracer`) and the i18n
+extractor (`tools/i18n_extract`) require the exact pinned 15.1.2 their manifest
+pins / solution fix. `tools/check_toolchain.sh` asks Alire what each crate
+RESOLVES (`alr show --solve`, reading `gnat=<v> (gnat_native)`) and compares it
+with that crate's policy — it never reads the global selection as a gate and
+never changes it. `gmake doctor` prints the global selection as information
+only, then every crate with its resolved toolchain and policy;
+`gmake check-toolchain-libs` and `gmake check-toolchain-tracer` gate `build` and
+the tracer targets. The tracer's exact version is also checked by
+`gmake check-tracer-solution` (its manifest pins, drift-checked on a fresh
+solve).
+
+**Closure rule (doctor).** The library-family crates share build artifacts
+(`obj/`, `lib/`, per anystrings backend) and Alire solves ONE compiler per
+closure, so they must all resolve the same `gnat_native`: a standalone build
+under one compiler followed by a closure solved under another can reuse
+objects and fail on incompatible `.ali` files. `gmake doctor` fails, listing
+every library-family crate and its resolved version, when they disagree; the
+build-path prerequisite (`gmake build`) stays per-crate policy only, because
+closure consistency is a diagnostic, not a build gate.
+
+**How to satisfy it.** A library crate out of policy: install or select a
+GNAT 15+ compiler (advice in the message). A pinned crate out of policy: restore
+its `gnat = "=15.1.2"` pin and re-solve. The machine-global selection itself is
+the operator's decision — the repository no longer depends on it.

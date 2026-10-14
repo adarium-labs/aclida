@@ -1,0 +1,49 @@
+# Toolchain policy for this repository.
+#
+# Two scoped policies, read by tools/check_toolchain.sh (gmake
+# check-toolchain-*). The repository does NOT depend on the operator's
+# machine-global Alire selection (`alr toolchain --select`): every check asks
+# Alire what the crate ITSELF resolves (`alr show --solve`) and compares that
+# with the crate's policy. `gmake doctor` prints the global selection as
+# information only. See docs/known-issues.md (KI-042).
+#
+# ---------------------------------------------------------------------------
+# Policy 1 — library crates (libs/* and their tests/examples): a supported
+# compiler RANGE, not an exact version.
+#
+#   Floor: GNAT 15 (`gnatprove ^15.1.0` / `sparklib ^15.1.0`; llr_39_nfr.5).
+#   Validated with:
+#     * GNAT 16.1.0 — KI-001 (the `libs/cli` `-fno-tree-loop-vectorize`
+#       workaround) and llr_39_nfr.5 ("the toolchain Alire resolves today is
+#       GNAT 16.1.0, which satisfies the GNAT 15 floor").
+#     * GNAT 15.1.2 — the 2026-10-14/15 gates (the local solution).
+#   CI does not select 15.1.2: the library jobs resolve GNAT 16.1.0
+#   (workflow/track2-review-campaign/W3-census/test_build.log:
+#   `+b gnat 16.1.0 (new,gnat_native,indirect,binary)`).
+libs_min_gnat_major=15
+#
+# ---------------------------------------------------------------------------
+# Policy 2 — pinned-solution crates: the exact `gnat_native` their solution
+# fixes. The check reuses the manifests and lockfiles they already carry.
+#
+#   * engine/ada_tracer: `engine/ada_tracer/alire.toml` pins
+#     `gnat = "=15.1.2"` and `gnat_native = "=15.1.2"` (libadalang < 26 does
+#     not declare its incompatibility with gnat >= 16, so an unpinned solve
+#     could swap the compiler under a green trace gate). `gmake
+#     check-tracer-solution` already checks the fresh solve against every pin.
+#   * tools/i18n_extract: depends on `libadalang ^26.0.0`, whose
+#     libgpr2 / langkit_support / xmlada solution forces gnat 15.1.2 (a solve
+#     constrained to gnat_native=15.2.1 cannot be met).
+pinned_gnat_native=15.1.2
+#
+# ---------------------------------------------------------------------------
+# Closure rule (checked by `gmake doctor` only): every crate of the library
+# family shares the same build artifacts (`obj/` and `lib/`, per anystrings
+# backend), and Alire solves ONE compiler per closure. The family must
+# therefore resolve a single gnat_native version: a standalone `alr build`
+# under one compiler followed by a closure solved under another can reuse
+# objects and fail on incompatible `.ali` files. `gmake doctor` fails, listing
+# each library-family crate and its resolved version, when they disagree; the
+# build-path prerequisite (`gmake build` -> `--libs libs/cli`) checks only that
+# crate's own policy, because closure consistency is a diagnostic, not a build
+# gate.
