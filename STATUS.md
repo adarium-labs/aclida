@@ -1,6 +1,28 @@
 # Project Status
 
-> Last updated: 2026-10-07
+> Last updated: 2026-10-14
+
+## Track 2 Complete — multi-agent review campaign merged (1e99eef/f6783c9)
+
+Tracks 0-2 are merged to main and pushed. Run state (decisions A1-A95, wave
+reports, reviewer JSONs, HANDOFF) ships in `workflow/track2-review-campaign/`.
+
+- **Campaign**: 5 waves + 4 design episodes (ADR-0036 help contract v2,
+  ADR-0037 config-v2, ADR-0038 shell backends, PROV-SENS), 95 traced human
+  decisions, every fix diff re-reviewed by fresh-context Terra
+- **Final gate (all green)**: 2,245 CLI tests × 5 string backends, 161 e2e × 2
+  TERMs, coverage 82.37 % stmt+mcdc ratcheted, validate-reqs / trace-check /
+  check-workflow / .pot / format clean, 4 sign-offs current, flow SPARK
+  unchanged (KI-039 → Track 3)
+- **Post-campaign queue (release-prep batch)**: FG-5 (`--help`-vs-validation
+  LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3 warning `llr_1_cmd.17`), W5 Q1-Q4
+  (positional `version` shadowing, sensitive-value message style, hook
+  wording, ADR-0038 text), FG-9 (checkout-siblings.sh /tmp links)
+- **Release checklist items**: `-gnat2022` required by client crates;
+  publishing blocked by the six local sibling pins (Alire index or vendoring)
+
+Next: Track 3 (SPARK prep — KI-039 flow, 44 unproved checks, proof-scope
+widening, X3 check-then-add), release checklist.
 
 ## What Aclida is
 
