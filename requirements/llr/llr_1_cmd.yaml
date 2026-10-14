@@ -318,19 +318,15 @@ description:
   17:
     text: |-
       The framework shall execute a command's middleware chain as per-invocation
-      state: a handler or middleware that runs another command (a nested ``Run``
-      or a nested ``Execute_Command``) shall not disturb the outer chain, and
-      calling ``Next`` more than once from the same middleware shall not run the
-      handler again — the second call is a no-op.
+      state, so that a handler or middleware that runs another command (a
+      nested ``Run`` or a nested ``Execute_Command``) leaves the outer chain
+      undisturbed.
 
       * Each middleware stage snapshots the chain state on entry and restores it
         on every exit, normal or exceptional, so a chain nested inside a
         middleware continues the outer chain with the outer stage's engine,
         command, cursor and handler.
-      * The continuation a middleware receives is consumed by its first call:
-        a middleware that calls ``Next`` twice runs the downstream chain once,
-        and the second call is a no-op even when a downstream middleware
-        short-circuits and the handler is never reached.
+      * Calling ``Next`` more than once from one middleware is llr_1_cmd.20.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -351,6 +347,9 @@ description:
         case where the first Next reached the handler, so consumption is now
         tracked per middleware invocation by a continuation flag, covering a
         short-circuiting downstream middleware too.
+        Release-prep batch (human, 2026-10-14), FG-7 / W-RS3: the statement held
+        three "shall"; the second-Next clause moved to llr_1_cmd.20 (split like
+        A56); .17 is reworded to one "shall", its meaning unchanged.
   18:
     text: |-
       The framework shall reject a nested ``Run``: a ``Run`` invoked from a
@@ -437,3 +436,26 @@ description:
         ``Has_Exit_Code`` is a function of ``Status``, so the type cannot
         represent a code-bearing status without a code or a non-code status
         with one.
+  20:
+    text: |-
+      When a middleware calls ``Next`` more than once, the framework shall run
+      the downstream chain only on the first call and treat every later call as
+      a no-op, including when a downstream middleware short-circuited and the
+      handler was never reached.
+
+      * The continuation a middleware receives is consumed by its first call,
+        tracked per middleware invocation, so the handler never runs twice.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        split from llr_1_cmd.17 — release-prep batch (human, 2026-10-14),
+        FG-7 / W-RS3: .17 held three "shall"; its second-Next clause (A12
+        option A, sharpened by A15 / RRD3-F3) becomes this statement, the
+        same split as A56 (llr_17_env.24).  Behaviour unchanged.

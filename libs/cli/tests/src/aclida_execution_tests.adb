@@ -886,7 +886,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Single_Middleware (T : in out Execution_Test) is
       --@covers none: ordinary middleware wrapping is review-verified llr_1_cmd.5; no nested chain or second Next
-      --  (llr_1_cmd.17)
+      --  (llr_1_cmd.17, .20)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -903,7 +903,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Middleware_Chain (T : in out Execution_Test) is
       --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next
-      --  (llr_1_cmd.17)
+      --  (llr_1_cmd.17, .20)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -943,7 +943,8 @@ package body Aclida_Execution_Tests is
    end Test_Middleware_Wrapping;
 
    procedure Test_Global_Middleware (T : in out Execution_Test) is
-      --@covers none: global middleware is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
+      --@covers none: global middleware is review-verified llr_1_cmd.5; no nested chain or second Next
+      --  (llr_1_cmd.17, .20)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -960,7 +961,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Middleware_Error (T : in out Execution_Test) is
       --@covers none: middleware failure stopping the chain is review-verified llr_1_cmd.5; no nested chain or second
-      --  Next (llr_1_cmd.17)
+      --  Next (llr_1_cmd.17, .20)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -977,7 +978,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Middleware_Priority (T : in out Execution_Test) is
       --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next
-      --  (llr_1_cmd.17)
+      --  (llr_1_cmd.17, .20)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1000,9 +1001,9 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    --  Calling Next twice from one middleware must not run the handler twice;
-   --  the second call is a no-op (N5, llr_1_cmd.17).
+   --  the second call is a no-op (N5, llr_1_cmd.20).
    procedure Test_Middleware_Next_Called_Twice (T : in out Execution_Test) is
-      --@covers llr_1_cmd.17
+      --@covers llr_1_cmd.20
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1055,9 +1056,9 @@ package body Aclida_Execution_Tests is
 
    --  The continuation a middleware received is consumed by its first call:
    --  when a downstream middleware short-circuits, a second Next from the
-   --  outer middleware must not run the handler (RRD3-F3, A15, llr_1_cmd.17).
+   --  outer middleware must not run the handler (RRD3-F3, A15, llr_1_cmd.20).
    procedure Test_Second_Next_After_Short_Circuit_Is_No_Op (T : in out Execution_Test) is
-      --@covers llr_1_cmd.17
+      --@covers llr_1_cmd.20
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
