@@ -494,3 +494,12 @@ Read THIS section first; the earlier sections are history and may lag. `plan.md`
   since then, including W4-CLOSE, ran against the published, release-intended set. But /tmp is
   volatile, and the canonical siblings in ~/workspaces/Ada differ (termicap 472f5e1, umwi
   b7b0e10). Re-point or re-materialise them deliberately (`tools/ci/checkout-siblings.sh`).
+- W5 fix round `39e8a47` `bf295c4` → fresh Terra re-review 00c6c405 SHIPS, no finding → merged into
+  integration `e9635a9`; full gate running (/tmp/w5-int-gate).
+- STANDING RULE (human, 2026-10-14): NO ASCII DIAGRAMS. Every diagram in the docs is Mermaid
+  (flowchart / classDiagram / sequenceDiagram / stateDiagram-v2). Real program output samples
+  stay in ```text blocks. Every doc packet and doc review prompt must state it. User docs
+  follow Diátaxis, and each guide page must be VERIFIED in its quadrant (not assumed).
+  W5 had neither check → follow-up round W5-D sent to 91d73815 (convert every ASCII diagram in
+  docs/ + README to Mermaid; Diátaxis audit table), then a fresh review, a re-merge and the
+  docs gate.
