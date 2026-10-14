@@ -31,14 +31,9 @@ Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));    --  ENVIRONMENT names
 Root.Add_Exit_Code (App, 69, To_String_Type ("Service unavailable (EX_UNAVAILABLE)")); --  EXIT STATUS
 ```
 
-**Reserved exit codes.** The framework reserves the codes it emits for its own
-reasons — `2` (`Exit_Usage_Error`), `3` (`Exit_Internal`), `4`
-(`Exit_Hook_Rejected`), `64` (`EX_USAGE`) and `78` (`EX_CONFIG`) — under every
-style. Declaring one is rejected: the `Add_Exit_Code` overload carrying an
-`Exit_Code_Declaration_Status` result reports `Rejected_Reserved`, and the
-plain form fails its precondition. Install a bundle with
-`Set_Exit_Code_Style` to document the conventional codes; `0`, `1` and `70`
-stay declarable. See [Exit codes](../reference/api-exit-codes.md).
+**Exit codes.** Declare application codes outside the reserved set (2, 3, 4,
+64, 78); see [Exit Codes](../reference/api-exit-codes.md) and
+[Declare Exit Codes](declare-exit-codes.md).
 
 **Documentation facts** (ADR-0035) go into the dump and the pages, not into
 `--help`. On the root: `Set_License`, `Set_Contact`, and the `.TH` defaults
@@ -106,21 +101,8 @@ never runs the application.
 
 ## Which metadata lands in which section
 
-| You declare | Dump facet | Man page surface |
-|---|---|---|
-| `Set_Version` | `info.version` | `.TH` source (`myapp 1.2.0`) |
-| `Set_Authors` / `Add_Author` | `info.x-aclida-authors` | `AUTHORS` section + `.TH` attribution |
-| description / `Set_Long_Description` | `description` / `longDescription` | `NAME` one-liner / `DESCRIPTION` body |
-| `Set_Env_Prefix` or explicit env name | `x-aclida-env` (effective names) | `ENVIRONMENT` — names rendered **verbatim**, never re-derived |
-| `Add_Exit_Code` | `exitCodes[]` | `EXIT STATUS` |
-| option categories (`Category =>`) | `x-aclida-category` | `.SS` subgroup inside `OPTIONS` |
-| inheritable parent options | ancestor options in the dump tree | `OPTIONS INHERITED FROM PARENT COMMANDS` |
-| `Hidden` command/option | `hidden` | excluded from generation |
-| prerequisites | `x-aclida-prerequisites[]` | carried in the dump (not rendered today) |
-
-Section presence **follows the document**: no declared env bindings produces no
-`ENVIRONMENT` section, no exit codes no `EXIT STATUS`, no authors no `AUTHORS`
-— empty sections are never emitted.
+The mapping from each declaration to its man page section is in the
+[Documentation Generation reference](../reference/doc-generation.md).
 
 ## Worked example: `doc_producer_demo`
 
@@ -196,4 +178,4 @@ silently fallback — reproducibility is a promise, not an accident.
 - [Engineer walkthrough: doc_producer_demo](../../../libs/cli/examples/doc_producer_demo/README.md) — facet checklist app
 - [Requirements: man pages](../../../requirements/llr/llr_22_man_pages.yaml) — `llr_22_man_pages` (legacy `docs/requirements/man-pages.sdoc` is lineage only)
 - [Requirements: Command IR dump](../../../requirements/llr/llr_21_command_ir_json_dump.yaml) — `llr_21_command_ir_json_dump` (legacy `.sdoc` is lineage only)
-- Customize Help Output (planned) - the in-framework help pipeline
+- [Customize Help Output](customize-help.md): the in-framework help pipeline

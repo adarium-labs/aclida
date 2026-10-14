@@ -133,18 +133,17 @@ the sub-commands.
 
 The shells are backends registered on the root command (ADR-0038). The four
 built-ins are registered by `New_Root_Command`, in the order Bash, Zsh, Fish,
-PowerShell; the application can register more before `Run`:
+PowerShell. To add one:
 
-```ada
---  Aclida.CLI.Commands.Root_Command
-function Register_Shell_Backend
-  (Root : Root_Command_Access; Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access)
-   return Aclida.CLI.Completion.Shells.Registry.Result_Type
-with Pre => Root /= null;
-function Shell_Backend_Count (Root : Root_Command_Access) return Natural;
-function Shell_Backend_At (Root : Root_Command_Access; Index : Positive)
-  return Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access;
-```
+1. derive a backend type from `Aclida.CLI.Completion.Shells.Backend.Shell_Backend`
+   and declare one library-level, `aliased` object of it (fragment below);
+2. register it with `Root.Register_Shell_Backend (App, Access)` before `Run`
+   and check the returned result;
+3. run `myapp completion <name>` to see its script.
+
+The signatures (`Register_Shell_Backend`, `Shell_Backend_Count`,
+`Shell_Backend_At`) are in the
+[Command API reference](../reference/api-command.md#hooks-value-providers-shortcuts-shell-backends).
 
 - Registration returns a result, never raises. It fails when the name or an
   alias collides (case-insensitively) with a registered shell, and after the
@@ -230,4 +229,4 @@ error: cannot find the current shell
   [shell-backends tech spec](../../tech-specs/shell-backends.md)
 - [Requirements: Shell Integration](../../../requirements/llr/llr_20_shell.yaml):
   `llr_20_shell` (legacy `shell.sdoc` is lineage only)
-- Customize Help Output (planned)
+- [Customize Help Output](customize-help.md)

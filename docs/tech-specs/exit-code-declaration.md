@@ -404,5 +404,5 @@ The help exit-status section is unchanged in shape: when a style is installed
 the bundle entries (including the reserved codes) are listed there as before.
 For `Style_None`, the table lists only the explicitly declared codes.
 
-The user-facing statement of the reserved set lives in the exit-code section
-of the man-page how-to (`docs/guide/how-to/man-pages.md`).
+The user-facing statement of the reserved set lives in the user guide
+(`docs/guide/reference/api-exit-codes.md`).

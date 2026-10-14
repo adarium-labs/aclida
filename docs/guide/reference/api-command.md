@@ -287,6 +287,9 @@ procedure Register_Shortcut_Provider
 function Register_Shell_Backend
   (Root : Root_Command_Access; Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access)
    return Aclida.CLI.Completion.Shells.Registry.Result_Type;
+function Shell_Backend_Count (Root : Root_Command_Access) return Natural;
+function Shell_Backend_At
+  (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access;
 procedure Disable_Completion (Root : Root_Command_Access);
 ```
 
@@ -371,5 +374,4 @@ by-name accessor without a strategy or a level (FUNC-ECN-010).
   example per area
 - [ADR-0013](../../adr/0013-root-command-entry-point.md),
   [ADR-0015](../../adr/0015-ban-name-and-index-lookups-in-handlers.md)
-- Argument API (planned)
-- Option API (planned)
+- [Validation API](api-validation.md): typed factories, validators and rules

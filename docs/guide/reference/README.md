@@ -1,8 +1,9 @@
 # Reference
 
-Reference documentation is **information-oriented** and provides technical descriptions of the API and specifications.
+Reference pages are **information-oriented**: signatures, types, tables and
+rules, without steps.
 
-## API Reference
+## API
 
 - **[Command API](api-command.md)**
   The root command, sub-commands, handlers and the execution context
@@ -13,38 +14,13 @@ Reference documentation is **information-oriented** and provides technical descr
 - **[Exit Codes](api-exit-codes.md)**
   Declared exit codes, reserved codes, styles, framework statuses
 
+- **[Validation API](api-validation.md)**
+  Validators, relationship rules, conditions and effects, evaluation rules, declaration checks
+
 - **[Internationalization](api-i18n.md)**
   The translation callback and the locale
 
-- **Argument API** (planned)
-  Positional argument definition
+## Tools
 
-- **Option API** (planned)
-  Flag and option definition
-
-## Types
-
-- **Built-in Types** (planned)
-  Integer, String, Boolean, Enum, etc.
-
-- **Validators** (planned)
-  Built-in and custom validation
-
-- **Arity Constraints** (planned)
-  Variadic argument specifications
-
-## Specifications
-
-- **POSIX Compliance** (planned)
-  Argument syntax standards
-
-Exit codes are in [Exit Codes](api-exit-codes.md) and the help structure in
-the [Help API](api-help.md).
-
-## Configuration
-
-- **Alire Configuration** (planned)
-  Package configuration
-
-- **SPARK Configuration** (planned)
-  Formal verification setup
+- **[Documentation Generation](doc-generation.md)**
+  Where each declaration appears in the man and Markdown pages of `aclida-doc`

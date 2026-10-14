@@ -40,53 +40,17 @@ The library crate is `aclida_cli` (`libs/cli/alire.toml`). It is **not
 published** in the Alire index yet (version `0.1.0-dev`), so you use it from
 a local copy of the repository.
 
-The Aclida crates pin six pre-release dependencies by relative path
-(`../../../<name>` in `libs/*/alire.toml`). Alire resolves these pins as
-soon as you add `aclida_cli` to your crate, so the six checkouts must exist
-**before** Step 3; otherwise `alr with` fails with
-`Pin path is not a valid directory: <parent>/anystring`. They live next to
-the Aclida copy, in the same parent directory:
-
-```mermaid
-flowchart TD
-    Parent["parent directory"]
-    Parent --> Aclida["aclida/: the Aclida repository"]
-    Parent --> Anystring["anystring/"]
-    Parent --> Functional["functional/"]
-    Parent --> Radix["radix_literals/"]
-    Parent --> Termicap["termicap/"]
-    Parent --> Umwi["umwi/"]
-    Parent --> Vss["vss_text/"]
-```
-
-Put the repository at `<parent>/aclida`, then let its script fetch the six
-siblings at their published commits:
+Put the repository at `<parent>/aclida`, then fetch the six dependencies it
+pins by relative path; they must exist next to it before Step 3:
 
 ```bash
 cd <parent>/aclida
 bash tools/ci/checkout-siblings.sh
 ```
 
-The script reads [`tools/ci/siblings.txt`](../../../tools/ci/siblings.txt)
-(one `name|remote|commit` row per sibling), creates or fetches
-`<parent>/<name>` for each row, checks out the pinned commit, and checks that
-the commit belongs to a branch or tag of the remote. It prints
-`ok     <name> @ <commit>` per sibling and exits with 0, or with 1 when a
-commit cannot be fetched or verified. It is idempotent: run it again after
-pulling a new `siblings.txt`. The pins at the time of writing:
-
-| Sibling | Remote | Commit |
-|---------|--------|--------|
-| `anystring` | `https://github.com/adarium-labs/anystring.git` | `648d2cf` |
-| `umwi` | `https://github.com/mosteo/umwi.git` | `9b9bd64` |
-| `radix_literals` | `https://github.com/adarium-labs/radix_literals.git` | `026e1ba` |
-| `termicap` | `https://github.com/adarium-labs/termicap.git` | `2883ec6` |
-| `functional` | `https://github.com/abitofhelp/functional.git` | `9795914` |
-| `vss_text` | `https://github.com/AdaCore/vss-text.git` | `7dd4c48` |
-
-`SIBLINGS_DIR=<dir>` makes the script place the checkouts in `<dir>`
-instead; it then also creates symbolic links `<parent>/<name>` to them,
-replacing links of the same name.
+The script prints one `ok     <name> @ <commit>` line per dependency and
+exits with 0. What it does, the pinned commits and what to do when it fails
+are in [Use Aclida in an Alire Crate](../how-to/use-aclida-in-a-crate.md).
 
 ## Step 3: Add the Aclida Dependency
 
@@ -182,8 +146,7 @@ end Hello_CLI_Handles;
   the typed value. The integer range of `Repeat_Count` is checked by the
   parser.
 - `Aclida.CLI.Arguments.New_Flag` returns a `Flag_Access`. A flag is
-  negatable by default (`--no-shout`); pass `No_Negation => True` to turn
-  that off.
+  negatable by default (`--no-shout`).
 
 ## Step 5: Write the Handler
 
@@ -418,5 +381,4 @@ see [Exit codes](../reference/api-exit-codes.md).
   validators
 - [`libs/cli/examples/`](../../../libs/cli/examples/README.md): 26 example
   programs, from `hello_world` to `showcase_app`
-- Adding Options (planned)
-- Sub-commands (planned)
+- [How-To Guides](../how-to/README.md): one recipe per task (validation, help, exit codes, completions, man pages)
