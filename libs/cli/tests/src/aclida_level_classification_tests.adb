@@ -207,6 +207,46 @@ package body Aclida_Level_Classification_Tests is
       end;
    end Test_Direct_Mode_Sub_Command_Word;
 
+   --  W5-Q1 (llr_12_help.30): in direct mode the built-in "version" command
+   --  is matched only as the first positional word; "--" passes it as a
+   --  value, and at a later position it is an operand
+   procedure Test_Direct_Mode_Builtin_Version_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.30
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_Plain_App;
+      Name     : constant Args.Argument_Access := New_Pos ("name");
+      Greeting : constant Args.Argument_Access := New_Pos ("greeting");
+   begin
+      Root.Set_Direct_Mode (App);
+      Root.Add_Argument (App, Name);
+      Root.Add_Argument (App, Greeting);
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app version runs the built-in");
+         Assert (Run.Stdout = "app 1.0" & Integ.LF, "version text, got [" & Run.Stdout & "]");
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-- version hi");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app -- version hi runs the root: " & Run.Stderr);
+         Assert (Values_Image (Name) = "version", "the word is a value, got " & Values_Image (Name));
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "world version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app world version runs the root: " & Run.Stderr);
+         Assert (Values_Image (Name) = "world", "world is bound, got " & Values_Image (Name));
+         Assert (Values_Image (Greeting) = "version", "a later word is an operand, got " & Values_Image (Greeting));
+         Assert (Run.Stdout = "", "no version text: " & Run.Stdout);
+      end;
+   end Test_Direct_Mode_Builtin_Version_Word;
+
    --  FUNC-DIAG-001: argv locations of the tokens
    procedure Test_Token_Locations (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: lexer Source_Loc fields have no test-verified LLR; the DIAG-001 span payload is verified in
@@ -343,6 +383,7 @@ package body Aclida_Level_Classification_Tests is
       Register_Routine (T, Test_Builtin_Version_At_Sub_Level'Access, "Built-in --version at a sub level (027 AC14)");
       Register_Routine (T, Test_Short_Spelling_Two_Shapes'Access, "One short spelling, two shapes (027 AC16)");
       Register_Routine (T, Test_Direct_Mode_Sub_Command_Word'Access, "Direct mode sub-command word (CMD-006 AC1)");
+      Register_Routine (T, Test_Direct_Mode_Builtin_Version_Word'Access, "Direct mode: built-in version word (W5-Q1)");
       Register_Routine (T, Test_Token_Locations'Access, "Token argv locations (DIAG-001)");
       Register_Routine (T, Test_Token_Levels'Access, "Token levels (027 amended)");
       Register_Routine

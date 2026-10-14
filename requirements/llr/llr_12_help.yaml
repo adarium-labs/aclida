@@ -874,3 +874,44 @@ description:
         50 MB on vss, static reading). In-place construction through the
         section vector's reference accessor removes the temporaries and the
         last internal by-value Help_Section passing at once.
+  30:
+    text: |-
+      When a root in direct mode receives, as its first positional word before
+      ``--``, the name of a built-in sub-command (``help``, ``version``, and the
+      completion commands when enabled), the framework shall run that built-in
+      command instead of binding the word to the root's first positional
+      argument.
+
+      * NOTE — this is deliberate and may surprise: with
+        ``Set_Direct_Mode``, ``app version`` prints the version and
+        ``app help`` prints the help; it does not pass ``version`` or ``help``
+        to the root's positional argument.  It follows the KI-026 amendment of
+        llr_1_cmd.6 (a direct-mode command may have sub-commands, built-ins
+        included, and its first positional word that names a visible
+        sub-command is a command word).
+      * To pass such a word as an operand, put it after ``--``
+        (``app -- version`` binds ``version``, llr_8_parse.8).
+      * Only the first positional word is matched: at any later position a
+        built-in name is an ordinary operand (``app world version`` binds
+        ``world`` and ``version``).
+      * A sub-command the application declares with the same spelling
+        shadows the built-in at its level (llr_8_parse.41).
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 release-prep batch (human, 2026-10-14), W5-Q1 —
+        the instruction was to restrict built-ins to declared sub-command /
+        flag positions UNLESS the current behaviour is requirement-backed,
+        in which case document it loudly in the help LLR and report.  It is
+        backed: llr_1_cmd.6 (KI-026 amendment, session S4, 2026-09-30) states
+        that the first positional word of a direct-mode command naming a
+        visible sub-command, built-ins included, is a command word, with
+        ``hello_world help`` / ``hello_world -- help`` as its example.  No
+        behaviour change; the semantics question goes back to the human.
