@@ -2134,15 +2134,19 @@ package body Aclida.CLI.Commands.Root_Command is
       Help_Short : constant Character_Type :=
         (if Root.Help_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root.Help_Flag)) else 'h');
    begin
-      --  Add help flag option definition to this command's options
-      --  This ensures the parser recognizes the help flag for this command
-      --  The actual help handling is done centrally in Run() after resolution
-      Cmd.Add_Option
-        (The_Command,
-         Par.Def_Flag (Help_Short, To_String_Type ("help"), To_String_Type ("Display this help message and exit")));
+      --  Add the help flag option definition once per command (llr_8_parse.15).
+      --  This ensures the parser, the IR and completion see the built-in help
+      --  flag for every command, including a sub-command declared after an
+      --  earlier Run.  A command already covered keeps its definition.
+      if not Root.Builtins.Help_Args_Done (Command_Id) then
+         Cmd.Add_Option
+           (The_Command,
+            Par.Def_Flag (Help_Short, To_String_Type ("help"), To_String_Type ("Display this help message and exit")));
 
-      --  Update the command in registry with the added option
-      Cmd.Update_Command (Root.Registry, Command_Id, The_Command);
+         --  Update the command in registry with the added option
+         Cmd.Update_Command (Root.Registry, Command_Id, The_Command);
+         Root.Builtins.Help_Args_Done (Command_Id) := True;
+      end if;
 
       --  Recursively process all subcommands
       for I in 1 .. Cmd.Subcommand_Count (The_Command) loop
@@ -6103,69 +6107,52 @@ package body Aclida.CLI.Commands.Root_Command is
       --  own" rule on every Run (W5-Q1), because Add_Subcommand stays legal
       --  after a Run.  A registered built-in is never registered again and
       --  never removed.
-      declare
-         Registered_Help    : Boolean := False;
-         Registered_Version : Boolean := False;
-      begin
-         --  Step 0: Setup built-in flags with conflict resolution
-         --  This must happen BEFORE early-exit checks so we know which
-         --  short names to check for (-h or -? for help, -V or none for version)
-         if not Root_Cmd.Builtins.Flags_Installed then
-            Setup_Builtin_Flags (Root_Cmd);
-            Root_Cmd.Builtins.Flags_Installed := True;
-         end if;
+      --  Step 0: Setup built-in flags with conflict resolution
+      --  This must happen BEFORE early-exit checks so we know which
+      --  short names to check for (-h or -? for help, -V or none for version)
+      if not Root_Cmd.Builtins.Flags_Installed then
+         Setup_Builtin_Flags (Root_Cmd);
+         Root_Cmd.Builtins.Flags_Installed := True;
+      end if;
 
-         --  Step 0.1: Add built-in subcommands (help and version).  Human
-         --  decision 2026-10-14, W5-Q1: the built-in help and version
-         --  sub-commands exist only on a root that declares at least one
-         --  sub-command of its own (clap and cobra register their help
-         --  command only when the application does); on a leafless root the
-         --  words remain available to the positionals.  The completion
-         --  sub-command below is the deliberate exception: cobra keeps it
-         --  reachable on a leafless root because it has no flag form.
-         if Has_Application_Subcommand (Root_Cmd) then
-            if not Root_Cmd.Builtins.Help_Installed then
-               Add_Builtin_Help_Subcommand (Root_Cmd);
-               Root_Cmd.Builtins.Help_Installed := True;
-               Registered_Help := True;
-            end if;
-            if not Root_Cmd.Builtins.Version_Installed then
-               Add_Builtin_Version_Subcommand (Root_Cmd);
-               Root_Cmd.Builtins.Version_Installed := True;
-               Registered_Version := True;
-            end if;
+      --  Step 0.1: Add built-in subcommands (help and version).  Human
+      --  decision 2026-10-14, W5-Q1: the built-in help and version
+      --  sub-commands exist only on a root that declares at least one
+      --  sub-command of its own (clap and cobra register their help
+      --  command only when the application does); on a leafless root the
+      --  words remain available to the positionals.  The completion
+      --  sub-command below is the deliberate exception: cobra keeps it
+      --  reachable on a leafless root because it has no flag form.
+      if Has_Application_Subcommand (Root_Cmd) then
+         if not Root_Cmd.Builtins.Help_Installed then
+            Add_Builtin_Help_Subcommand (Root_Cmd);
+            Root_Cmd.Builtins.Help_Installed := True;
          end if;
+         if not Root_Cmd.Builtins.Version_Installed then
+            Add_Builtin_Version_Subcommand (Root_Cmd);
+            Root_Cmd.Builtins.Version_Installed := True;
+         end if;
+      end if;
 
-         --  Step 0.1.1: Add built-in completion subcommands if enabled
-         if Root_Cmd.Completion_Enabled and then not Root_Cmd.Builtins.Completion_Installed then
-            Add_Builtin_Completion_Subcommand (Root_Cmd);
-            Root_Cmd.Builtins.Completion_Installed := True;
-         end if;
+      --  Step 0.1.1: Add built-in completion subcommands if enabled
+      if Root_Cmd.Completion_Enabled and then not Root_Cmd.Builtins.Completion_Installed then
+         Add_Builtin_Completion_Subcommand (Root_Cmd);
+         Root_Cmd.Builtins.Completion_Installed := True;
+      end if;
 
-         --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
-         --  unconditionally (dev doc surface, not gated by Completion_Enabled;
-         --  hidden registration keeps it out of help/completions).
-         --  @relation(REQ-IRJSON-008)
-         if not Root_Cmd.Builtins.Dump_Installed then
-            Add_Builtin_Dump_Subcommand (Root_Cmd);
-            Root_Cmd.Builtins.Dump_Installed := True;
-         end if;
+      --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
+      --  unconditionally (dev doc surface, not gated by Completion_Enabled;
+      --  hidden registration keeps it out of help/completions).
+      --  @relation(REQ-IRJSON-008)
+      if not Root_Cmd.Builtins.Dump_Installed then
+         Add_Builtin_Dump_Subcommand (Root_Cmd);
+         Root_Cmd.Builtins.Dump_Installed := True;
+      end if;
 
-         --  Step 0.2: Add help flag definitions to every command.  The first
-         --  Run covers the whole tree; a help/version sub-command registered
-         --  on a later Run gets its own help flag here.
-         if not Root_Cmd.Builtins.Help_Args_Installed then
-            Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
-            Root_Cmd.Builtins.Help_Args_Installed := True;
-         else
-            if Registered_Help then
-               Add_Builtin_Help_Arg_Recursive (Root_Cmd, Cmd.Command_Id (Root_Cmd.Builtins.Help_Id));
-            end if;
-            if Registered_Version then
-               Add_Builtin_Help_Arg_Recursive (Root_Cmd, Cmd.Command_Id (Root_Cmd.Builtins.Version_Id));
-            end if;
-         end if;
-      end;
+      --  Step 0.2: Add the built-in help flag to every command that does not
+      --  carry it yet.  The pass runs on every Run (W5-Q1 follow-up A) so a
+      --  sub-command declared after an earlier Run gets it, exactly once.
+      Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
 
       --  Step 0.3: Start from a clean per-run state (KI-009)
       Reset_Run_State (Root_Cmd);

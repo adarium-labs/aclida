@@ -344,6 +344,57 @@ package body Aclida_Run_Reset_Tests is
          & Before'Image);
    end Test_Builtins_Appear_After_Subcommand_Added;
 
+   --  Item A (llr_8_parse.15): a sub-command declared after the first Run
+   --  receives the built-in --help flag, exactly once.
+   procedure Test_Subcommand_Added_After_Run_Gets_Help_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Deploy : Cmd.Command_Id;
+   begin
+      Root.Clear_Translation_Function (App);
+
+      --  First Run: the tree has only the root.  Completion stays enabled:
+      --  its engine reads the per-command option definitions.
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+
+      --  The application declares a sub-command after that Run.
+      Deploy := Add_Sub (App, "deploy", Sub_Handler'Access);
+      pragma Unreferenced (Deploy);
+
+      --  Second Run: deploy's help works and does not run the handler.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "deploy --help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then not Sub_Ran, "run 2: deploy --help prints help: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stdout, "--help") > 0,
+            "run 2: deploy's help lists --help, got [" & Run.Stdout & "]");
+      end;
+
+      --  The per-command definition is what completion and the IR read.
+      Reset_Spies;
+      declare
+         Complete : constant Integ.Captured_Run := Integ.Run_Captured (App, "__complete -- deploy --he");
+      begin
+         Assert
+           (Ada.Strings.Fixed.Index (Complete.Stdout, Integ.LF & "--help") > 0,
+            "run 2: completion offers --help for deploy, got [" & Complete.Stdout & "]");
+      end;
+
+      --  Third Run: exactly one --help row.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "deploy --help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then not Sub_Ran, "run 3: deploy --help prints help");
+         Assert
+           (Ada.Strings.Fixed.Count (Run.Stdout, "--help") = 1,
+            "run 3: deploy's help lists --help once, got [" & Run.Stdout & "]");
+      end;
+   end Test_Subcommand_Added_After_Run_Gets_Help_Flag;
+
    --  The built-in surface installed by Run (help / version / completion /
    --  dump sub-commands and their captured arguments) is installed once.
    --  @relation(FUNC-CMD-011)
@@ -410,6 +461,10 @@ package body Aclida_Run_Reset_Tests is
         (T,
          (Test_Builtins_Appear_After_Subcommand_Added'Access,
           AUnit.Format ("A sub-command added after a run registers the built-ins")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Added_After_Run_Gets_Help_Flag'Access,
+          AUnit.Format ("A sub-command added after a run gets its help flag")));
       Add_Routine (T, (Test_Builtins_Installed_Once'Access, AUnit.Format ("Built-in surface installed once")));
    end Register_Tests;
 

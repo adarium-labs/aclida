@@ -290,6 +290,9 @@ description:
         default, llr_8_parse.39).
       * The built-in ``--help`` flag is global: it is accepted before or after
         nested sub-command words and is listed in the help of every command.
+      * The built-in ``--help`` definition is added to every command that does
+        not carry it yet on each ``Run``, so a sub-command declared after an
+        earlier ``Run`` is covered, exactly once.
       * The built-in ``--version`` flag is ROOT-ONLY: it is declared on the
         root command alone, is not inheritable (it is not listed in a
         sub-command's help, llr_21_command_ir_json_dump.18 and .20) and always
@@ -305,7 +308,7 @@ description:
       legacy: [FUNC-PARSE-013]
       priority: should
       status: implemented
-      decision: "A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands"
+      decision: "A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands; W5-Q1 follow-up A (human decision 2026-10-14, release-prep follow-up): the built-in --help definition is installed per command on every Run, exactly once, so a sub-command declared after an earlier Run is covered"
 
   # --- FUNC-PARSE-014 ---
   16:

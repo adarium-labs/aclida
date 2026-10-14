@@ -2251,6 +2251,10 @@ private
    --  Built-in Surface (each built-in installed once per root)
    ---------------------------------------------------------------------------
 
+   --  One flag per command: True once the built-in --help definition has
+   --  been added to it (llr_8_parse.15).
+   type Builtin_Help_Arg_Flags is array (Aclida.CLI.Command.Command_Id) of Boolean;
+
    --  Built-in sub-commands and the handles their handlers read.  Run
    --  installs each one at most once, so a second Run on the same root
    --  neither duplicates it nor sees another root's handles (KI-009).  The
@@ -2264,7 +2268,12 @@ private
       Version_Installed    : Boolean := False;
       Completion_Installed : Boolean := False;
       Dump_Installed       : Boolean := False;
-      Help_Args_Installed  : Boolean := False;
+
+      --  Commands that already carry the built-in --help definition
+      --  (llr_8_parse.15).  The help-flag pass runs on every Run and skips
+      --  these, so a sub-command added after an earlier Run is covered
+      --  exactly once (W5-Q1 follow-up A).
+      Help_Args_Done : Builtin_Help_Arg_Flags := [others => False];
 
       --  ID of the built-in version subcommand (No_Command until installed)
       Version_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
