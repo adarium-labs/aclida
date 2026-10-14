@@ -247,7 +247,7 @@ package body Aclida_Constraint_Introspection_Tests is
       Give (B);
       Assert (not Succeeds (R), "two present fails");
       Assert
-        (Has_Text (Failure_Text (R), "only one of the options '--mode-a', '--mode-b' may be given"),
+        (Has_Text (Failure_Text (R), "options '--mode-a', '--mode-b' cannot be used together"),
          "two present: only-one message, got: " & Failure_Text (R));
    end Test_Exactly_One_Two;
 
@@ -267,7 +267,7 @@ package body Aclida_Constraint_Introspection_Tests is
       Assert (Succeeds (R), "one of three succeeds");
       Give (C);
       Assert
-        (Has_Text (Failure_Text (R), "only one of the options '--mode-a', '--mode-b', '--mode-c' may be given"),
+        (Has_Text (Failure_Text (R), "options '--mode-a', '--mode-b', '--mode-c' cannot be used together"),
          "two of three: only-one message, got: " & Failure_Text (R));
       Give (A);
       Assert (not Succeeds (R), "three of three fails");

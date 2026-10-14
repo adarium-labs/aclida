@@ -610,13 +610,13 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          return
            Aclida.CLI.Validation.Validation_Failure
              (I18n_Calls.Tr_Template
-                (Msgid   => "only one of the options {0} may be given",
+                (Msgid   => "options {0} cannot be used together",
                  Ctxt    => "error",
                  Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
                  Default =>
-                   To_String_Type ("only one of the options ")
+                   To_String_Type ("options ")
                    & Format_Argument_List (Self.Arguments, Self.Count)
-                   & To_String_Type (" may be given")));
+                   & To_String_Type (" cannot be used together")));
       end if;
 
       return Aclida.CLI.Validation.Validation_Success;
