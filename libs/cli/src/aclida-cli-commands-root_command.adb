@@ -912,34 +912,59 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Conflict Detection Helpers
    ---------------------------------------------------------------------------
 
-   --  Check if a short name is already used by a custom argument
-   function Has_Short_Name_Conflict (Root : Root_Command_Access; Short_Name : Character_Type) return Boolean is
+   --  True when a declaration visible at Command_Id's level already uses
+   --  Short_Name: the command's own declaration, or an inheritable one on
+   --  one of its ancestors (llr_8_parse.39/.41).  A child's declaration
+   --  never changes an ancestor's or a sibling's spelling (follow-up D
+   --  review).
+   function Has_Visible_Short_Name
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Short_Name : Character_Type) return Boolean
+   is
+      --  True when Ancestor is on the parent chain of Descendant.
+      function Is_Ancestor (Ancestor : Cmd.Command_Id; Descendant : Cmd.Command_Id) return Boolean is
+         Id : Cmd.Command_Id_Extended := Cmd.Get_Parent_Command (Root.Registry, Descendant);
+      begin
+         while Id /= Cmd.No_Command loop
+            if Id = Cmd.Command_Id_Extended (Ancestor) then
+               return True;
+            end if;
+            Id := Cmd.Get_Parent_Command (Root.Registry, Id);
+         end loop;
+         return False;
+      end Is_Ancestor;
    begin
       for I in 1 .. Root.Custom_Args.Count loop
          if Args.Get_Short_Name (Root.Custom_Args.Args (I).Arg) = Short_Name then
-            return True;
+            declare
+               Owner : constant Cmd.Command_Id_Extended := Root.Custom_Args.Args (I).Command_Id;
+            begin
+               if Owner = Cmd.Command_Id_Extended (Command_Id) then
+                  return True;
+               elsif Owner /= Cmd.No_Command
+                 and then Args.Is_Inheritable (Root.Custom_Args.Args (I).Arg)
+                 and then Is_Ancestor (Cmd.Command_Id (Owner), Command_Id)
+               then
+                  return True;
+               end if;
+            end;
          end if;
       end loop;
       return False;
-   end Has_Short_Name_Conflict;
+   end Has_Visible_Short_Name;
 
-   --  Setup built-in flags with conflict resolution
-   --  Called at Run() time after user has registered their flags
+   --  Create the built-in flag objects once, on the first Run.  Their
+   --  identity is stable for the whole lifetime of the root: Get_Help_Flag /
+   --  Get_Version_Flag always return the same access value, and the objects
+   --  are never freed or replaced.  The effective short spelling is resolved
+   --  per command level on demand (Builtin_Help_Short_Name /
+   --  Builtin_Version_Short_Name); the objects keep their framework default
+   --  short names ('h' / 'V').
    procedure Setup_Builtin_Flags (Root : Root_Command_Access) is
    begin
-      --  Check for -h conflict and create appropriate help flag
-      if Has_Short_Name_Conflict (Root, 'h') then
-         --  Use -? as fallback for help
-         Root.Help_Flag := Create_Help_Flag_Fallback;
-      else
+      if Root.Help_Flag = null then
          Root.Help_Flag := Create_Help_Flag;
       end if;
-
-      --  Check for -V conflict and create appropriate version flag
-      if Has_Short_Name_Conflict (Root, 'V') then
-         --  Use long-only version flag (no short form)
-         Root.Version_Flag := Create_Version_Flag_Long_Only;
-      else
+      if Root.Version_Flag = null then
          Root.Version_Flag := Create_Version_Flag;
       end if;
    end Setup_Builtin_Flags;
@@ -1126,11 +1151,11 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Version_Flag;
    end Get_Version_Flag;
 
-   function Builtin_Help_Short_Name (Root : Root_Command_Access) return Character_Type
-   is (if Has_Short_Name_Conflict (Root, 'h') then '?' else 'h');
+   function Builtin_Help_Short_Name (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Character_Type
+   is (if Has_Visible_Short_Name (Root, Command_Id, 'h') then '?' else 'h');
 
    function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
-   is (if Has_Short_Name_Conflict (Root, 'V') then Character_Type'Val (0) else 'V');
+   is (if Has_Visible_Short_Name (Root, Root.Root_Id, 'V') then Character_Type'Val (0) else 'V');
 
    function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
    is (if Get_Help_Flag (Root) /= null
@@ -2130,22 +2155,35 @@ package body Aclida.CLI.Commands.Root_Command is
 
       The_Command : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
 
-      --  Get the conflict-resolved help short name
-      Help_Short : constant Character_Type :=
-        (if Root.Help_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root.Help_Flag)) else 'h');
-   begin
-      --  Add the help flag option definition once per command (llr_8_parse.15).
-      --  This ensures the parser, the IR and completion see the built-in help
-      --  flag for every command, including a sub-command declared after an
-      --  earlier Run.  A command already covered keeps its definition.
-      if not Root.Builtins.Help_Args_Done (Command_Id) then
-         Cmd.Add_Option
-           (The_Command,
-            Par.Def_Flag (Help_Short, To_String_Type ("help"), To_String_Type ("Display this help message and exit")));
+      --  The short spelling resolved for THIS command's level (follow-up D
+      --  review): a child's -h never moves an ancestor's built-in help.
+      Help_Short : constant Character_Type := Builtin_Help_Short_Name (Root, Command_Id);
 
-         --  Update the command in registry with the added option
+      --  Position of this pass's own built-in help definition in Options (0 =
+      --  absent), remembered in the private Builtin_Surface index array so no
+      --  public Option_Def field can be forged by an application.
+      Help_Index : constant Natural := Root.Builtins.Help_Def_Index (Command_Id);
+   begin
+      if Help_Index = 0 or else Help_Index > Par.Option_Length (The_Command.Options) then
+         declare
+            D : constant Par.Option_Def :=
+              Par.Def_Flag (Help_Short, To_String_Type ("help"), To_String_Type ("Display this help message and exit"));
+         begin
+            Cmd.Add_Option (The_Command, D);
+         end;
+         Root.Builtins.Help_Def_Index (Command_Id) := Par.Option_Length (The_Command.Options);
          Cmd.Update_Command (Root.Registry, Command_Id, The_Command);
-         Root.Builtins.Help_Args_Done (Command_Id) := True;
+      elsif Par.Option_Vectors.Element (The_Command.Options, Help_Index).Short_Name /= Help_Short then
+         --  The spelling changed since the definition was written: update it
+         --  in place so the help row, the IR dump and completion stay in step
+         --  with the parser, without registering a second definition.
+         declare
+            D : Par.Option_Def := Par.Option_Vectors.Element (The_Command.Options, Help_Index);
+         begin
+            D.Short_Name := Help_Short;
+            Par.Option_Vectors.Replace_Element (The_Command.Options, Help_Index, D);
+         end;
+         Cmd.Update_Command (Root.Registry, Command_Id, The_Command);
       end if;
 
       --  Recursively process all subcommands
@@ -3140,8 +3178,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Build the lexer and parser option tables for the command path Path
    --  (classification by level, FUNC-PARSE-027 amended): every option and
    --  flag of a command on the path carries the depth of that command and
-   --  its Inheritable property; the built-in help and version flags are at
-   --  the root level and inherited.  Declarations of commands off the path
+   --  its Inheritable property; the built-in help flag carries the spelling
+   --  resolved for each path level and the built-in version flag is at the
+   --  root level.  Declarations of commands off the path
    --  are never visible (level NOT_ON_PATH) and only give the token shape
    --  of an out-of-scope occurrence.  Two declarations of one spelling with
    --  different shapes on the same command are a configuration error,
@@ -3192,9 +3231,25 @@ package body Aclida.CLI.Commands.Root_Command is
          end loop;
       end loop;
 
-      --  Built-in help and version flags: root level, inherited
+      --  Built-in help: one definition per command on the path, with the
+      --  spelling resolved for that level (follow-up D review).  The nearest
+      --  visible definition wins, so a sub-command's -h shadows only its own
+      --  level; an ancestor keeps the built-in -h.
       Add_Lexer_Def (Help_Short, False, 0, True);
       Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Help_Short, To_String_Type ("help"), Empty_String));
+      for I in 2 .. Cmd.Path_Length (Path) loop
+         declare
+            Path_Cmd : constant Cmd.Command_Id := Cmd.Path_Element (Path, I);
+            Help_S   : constant Character_Type := Builtin_Help_Short_Name (Root_Cmd, Path_Cmd);
+         begin
+            Add_Lexer_Def (Help_S, False, I - 1, True);
+            Par.Option_Vectors.Append
+              (Parser_Defs, Par.With_Level (Par.Def_Flag (Help_S, To_String_Type ("help"), Empty_String), I - 1, True));
+         end;
+      end loop;
+
+      --  Built-in version flag: root-only (its spelling is resolved from the
+      --  root's own visible declarations).
       Add_Lexer_Def (Version_Short, False, 0, True);
       Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
 
@@ -3274,7 +3329,7 @@ package body Aclida.CLI.Commands.Root_Command is
          end loop;
 
          declare
-            Lexer_Defs  : Lex.Leveled_Option_Def_Array (1 .. Root_Cmd.Custom_Args.Count + 2);
+            Lexer_Defs  : Lex.Leveled_Option_Def_Array (1 .. Root_Cmd.Custom_Args.Count + Cmd.Max_Path_Depth + 1);
             Def_Count   : Natural := 0;
             Parser_Defs : Par.Option_Vector (Par.Max_Options);
          begin
@@ -6100,20 +6155,19 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-002)
       Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
 
-      --  Steps 0 to 0.2 install the built-in surface.  Each built-in has its
-      --  own "installed once" flag (KI-009): the flags, the completion and
-      --  the hidden dump install on the first Run, while the help and version
+      --  Steps 0 to 0.2 install the built-in surface.  The completion and the
+      --  hidden dump install once per root (KI-009); the help/version
       --  sub-commands re-evaluate the "root declares a sub-command of its
       --  own" rule on every Run (W5-Q1), because Add_Subcommand stays legal
-      --  after a Run.  A registered built-in is never registered again and
-      --  never removed.
-      --  Step 0: Setup built-in flags with conflict resolution
-      --  This must happen BEFORE early-exit checks so we know which
-      --  short names to check for (-h or -? for help, -V or none for version)
-      if not Root_Cmd.Builtins.Flags_Installed then
-         Setup_Builtin_Flags (Root_Cmd);
-         Root_Cmd.Builtins.Flags_Installed := True;
-      end if;
+      --  after a Run; and the built-in flag spellings are re-resolved on every
+      --  Run (follow-up D).  A registered built-in is never registered again
+      --  and never removed.
+
+      --  Step 0: Setup the built-in flags and re-resolve their conflict with
+      --  user declarations on every Run (follow-up D).  This must happen
+      --  BEFORE early-exit checks so we know which short names to check for
+      --  (-h or -? for help, -V or none for version).
+      Setup_Builtin_Flags (Root_Cmd);
 
       --  Step 0.1: Add built-in subcommands (help and version).  Human
       --  decision 2026-10-14, W5-Q1: the built-in help and version
@@ -6149,21 +6203,20 @@ package body Aclida.CLI.Commands.Root_Command is
          Root_Cmd.Builtins.Dump_Installed := True;
       end if;
 
-      --  Step 0.2: Add the built-in help flag to every command that does not
-      --  carry it yet.  The pass runs on every Run (W5-Q1 follow-up A) so a
-      --  sub-command declared after an earlier Run gets it, exactly once.
+      --  Step 0.2: Make sure every command carries the built-in help flag with
+      --  the current spelling.  The pass runs on every Run (W5-Q1 follow-up A)
+      --  and re-spells the definition in place when the conflict resolution
+      --  changed (follow-up D).
       Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
 
       --  Step 0.3: Start from a clean per-run state (KI-009)
       Reset_Run_State (Root_Cmd);
 
-      --  Get the actual short names from the created flags
-      Help_Short :=
-        (if Root_Cmd.Help_Flag /= null then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Help_Flag)) else 'h');
-      Version_Short :=
-        (if Root_Cmd.Version_Flag /= null
-         then Args.Get_Short_Name (Args.Argument_Access (Root_Cmd.Version_Flag))
-         else 'V');
+      --  The effective short spellings, resolved per command level on every
+      --  Run (follow-up D review).  The flag objects keep their stable
+      --  default short names; the parser and the early exit use these.
+      Help_Short := Builtin_Help_Short_Name (Root_Cmd, Root_Cmd.Root_Id);
+      Version_Short := Builtin_Version_Short_Name (Root_Cmd);
 
       --  Step 0.3: On_Initialize hooks (FUNC-HOOK-006)
       --  Create a preliminary context with root info for lifecycle hooks
@@ -6765,19 +6818,25 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  invocation, help wins regardless of position (GNU
                      --  coreutils convention).
                      declare
-                        Help_Long_Str     : constant String_Type := To_String_Type ("help");
-                        Version_Long_Str  : constant String_Type := To_String_Type ("version");
-                        Help_Short_Str    : constant String_Type :=
-                          (if Help_Short /= Character_Type'Val (0) then From_Character (Help_Short) else Empty_String);
-                        Version_Short_Str : constant String_Type :=
+                        Help_Long_Str           : constant String_Type := To_String_Type ("help");
+                        Version_Long_Str        : constant String_Type := To_String_Type ("version");
+                        --  The short spelling resolved for the RESOLVED command's
+                        --  level (follow-up D review): an application -h must
+                        --  not be mistaken for the built-in help of a command
+                        --  whose own fallback is -?.
+                        Resolved_Help_Short_Str : constant String_Type :=
+                          (if Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id) /= Character_Type'Val (0)
+                           then From_Character (Builtin_Help_Short_Name (Root_Cmd, Resolved_Cmd_Id))
+                           else Empty_String);
+                        Version_Short_Str       : constant String_Type :=
                           (if Version_Short /= Character_Type'Val (0)
                            then From_Character (Version_Short)
                            else Empty_String);
 
                         Help_Wanted : constant Boolean :=
                           AST.Has_Flag (Parse_Result.Tree, Help_Long_Str)
-                          or else (String_Types.Length (Help_Short_Str) > 0
-                                   and then AST.Has_Flag (Parse_Result.Tree, Help_Short_Str));
+                          or else (String_Types.Length (Resolved_Help_Short_Str) > 0
+                                   and then AST.Has_Flag (Parse_Result.Tree, Resolved_Help_Short_Str));
 
                         Version_Wanted : constant Boolean :=
                           AST.Has_Flag (Parse_Result.Tree, Version_Long_Str)
@@ -8288,6 +8347,9 @@ package body Aclida.CLI.Commands.Root_Command is
       if Current_Root.Help_Flag /= null then
          Input.Help_Long_Name := Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag));
       end if;
+      --  The version flag object keeps its stable default spelling; the IR
+      --  carries the root-level resolved spelling (follow-up D review).
+      Input.Version_Short_Name := Builtin_Version_Short_Name (Current_Root);
       declare
          procedure Mark (Id : Cmd.Command_Id_Extended; Role : Ser.Builtin_Role := Ser.No_Role) is
          begin

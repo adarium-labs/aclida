@@ -729,31 +729,31 @@ package body Aclida_Help_Layout_Tests is
       end;
    end Test_Counter_Shows_No_Default;
 
-   procedure Test_Builtin_Rows_Follow_Conflicts (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.16
+   procedure Test_Builtin_Rows_Per_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_1_cmd.15
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Sub : Cmd.Command := Cmd.Make_Command (+"run", +"Run it");
       Id  : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (App, Sub, Id);
-      --  -V and -h are taken by a sub-command only: the run-time check
-      --  covers the whole tree, so the root rows change too.
-      Root.Add_Flag (App, Id, Plain_Flag ("verbose", 'V', "Verbose"));
+      --  -h is taken at the sub-command level only (follow-up D review): the
+      --  root rows keep -h and -V, and the sub-command's own help falls back
+      --  to -?.
       Root.Add_Flag (App, Id, Plain_Flag ("human", 'h', "Human sizes"));
       Assert_Text
         (Section (Help_Of (App, 80), "Options:"),
-         "  -?, --help  Display this help message and exit"
+         "  -h, --help     Display this help message and exit"
          & LF
-         & "  --version   Display version information and exit"
+         & "  -V, --version  Display version information and exit"
          & LF,
          "root rows");
       declare
-         R : constant Captured_Run := Run_Captured (App, "--help");
+         R : constant Captured_Run := Run_Captured (App, "run --help");
       begin
-         Assert (Has (R.Stdout, LF & "  --version   Display version information and exit" & LF), "run: " & R.Stdout);
+         Assert (Has (R.Stdout, "-?, --help"), "run rows fall back to -?: " & R.Stdout);
       end;
-   end Test_Builtin_Rows_Follow_Conflicts;
+   end Test_Builtin_Rows_Per_Level;
 
    ---------------------------------------------------------------------------
    --  REQ-IRJSON-015: flag facets
@@ -1416,7 +1416,7 @@ package body Aclida_Help_Layout_Tests is
          "R2: short-only optional-value option keeps its <VALUE> placeholder");
       Add (Test_Constrained_String_Allowed_Text'Access, "FUNC-HELP-017: constrained-string allowed text");
       Add (Test_Counter_Shows_No_Default'Access, "FUNC-HELP-017: counter shows no default");
-      Add (Test_Builtin_Rows_Follow_Conflicts'Access, "FUNC-HELP-017: built-in rows follow the tree-wide conflicts");
+      Add (Test_Builtin_Rows_Per_Level'Access, "FUNC-HELP-017: built-in rows follow the per-level conflicts");
       Add (Test_IR_Builtin_Help_Has_No_Negation'Access, "REQ-IRJSON-015: registry-only flag has no negation");
       Add (Test_IR_Counter_Has_No_Default'Access, "REQ-IRJSON-015: counter has no default");
       Add (Test_Measure_Definition_Width_At_Positive_Last'Access, "C5: Measure_Definition_Width at Positive'Last");

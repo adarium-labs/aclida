@@ -107,7 +107,7 @@ violations: 0
 | FUNC-CMD-012 | Implemented | Must | 1:1 | `llr_1_cmd.12` | implemented |  |
 | FUNC-CMD-013 | Implemented | Should | 1:1 | `llr_1_cmd.13` | implemented | amended (human decision 2026-10-14, W5-Q1): the built-in help sub-command exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). |
 | FUNC-CMD-014 | Implemented | Should | 1:1 | `llr_1_cmd.14` | implemented | amended (human decision 2026-10-14, W5-Q1): the built-in version sub-command exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). |
-| FUNC-CMD-015 | Implemented | Should | 1:1 | `llr_1_cmd.15` | implemented |  |
+| FUNC-CMD-015 | Implemented | Should | 1:1 | `llr_1_cmd.15` | implemented | amended (human decision 2026-10-14, follow-up D): the conflict detection was one-time (command tree initialization); it is now re-evaluated on every Run and resolved per command level, so a user -h/-V declared after an earlier Run takes precedence exactly as if it had been declared before the first Run, and a child's declaration never moves an ancestor's built-in help. |
 | FUNC-CMD-022 | Approved | Should | 1:1 | `llr_1_cmd.16` | implemented |  |
 
 ## `02-functional/cli/command-ir-json-dump.sdoc`

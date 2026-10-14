@@ -295,20 +295,37 @@ description:
       The framework shall use deferred flag registration to resolve conflicts
       between built-in flags and user-defined flags: a user-defined ``-h`` makes
       built-in help use ``-?`` as fallback, a user-defined ``-V`` leaves built-in
-      version long-form only, conflict detection occurs during command tree
-      initialization, and user-defined flags take precedence over built-in short
-      forms.
+      version long-form only, the conflict detection is re-evaluated on every
+      ``Run``, and user-defined flags take precedence over built-in short forms.
+
+      * The built-in help short spelling is resolved per command level: a
+        command's built-in help keeps ``-h`` unless a declaration visible at
+        that level (the command's own, or an inheritable one on an ancestor)
+        already uses ``-h``, in which case it falls back to ``-?``; a child's
+        declaration never moves an ancestor's or a sibling's built-in.  The
+        root-only ``-V`` follows the root's own visible declarations
+        (llr_8_parse.39, llr_8_parse.41).
+      * After any sequence of declarations and ``Run``s, a ``Run`` behaves
+        exactly as if every declaration made so far had been made before the
+        first ``Run`` (the built-in help/version spellings, which command a
+        ``-h``/``--help`` token reaches, the help rows, the usage line and the
+        Command IR dump).
     parent_req:
       - hlr_1_cli_commands.2
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
       legacy: [FUNC-CMD-015]
       priority: should
       status: implemented
+      decision: >-
+        amended (human decision 2026-10-14, follow-up D): the conflict
+        detection was one-time (command tree initialization); it is now
+        re-evaluated on every Run and resolved per command level, so a user
+        -h/-V declared after an earlier Run takes precedence exactly as if it
+        had been declared before the first Run, and a child's declaration
+        never moves an ancestor's built-in help.
   16:
     text: |-
       The framework shall provide a ``Run`` overload that takes, besides the root

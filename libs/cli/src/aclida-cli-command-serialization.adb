@@ -995,7 +995,11 @@ is
    procedure Emit_Feed_Option (O_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean; Builtin : Boolean)
    is
       Long            : constant String_Type := Args.Get_Long_Name (Handle);
-      Short           : constant Character_Type := Args.Get_Short_Name (Handle);
+      --  The only Builtin feed entry is the root version flag: its object
+      --  keeps the stable default 'V', so emit the run-time resolved spelling
+      --  (follow-up D review).
+      Short           : constant Character_Type :=
+        (if Builtin then Walk_Input.Version_Short_Name else Args.Get_Short_Name (Handle));
       Ar              : constant Arit.Arity := Args.Get_Arity (Handle);
       Min             : constant Natural := Arit.Minimum_Required (Ar);
       --  The real per-occurrence bounds (REQ-IRJSON-018); Natural'Last =

@@ -199,12 +199,12 @@ msgctxt "error"
 msgid "a hook stopped the run at {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2362
+#: src/aclida-cli-commands-root_command.adb:2400
 msgctxt "error"
 msgid "a token and an expansion are required"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2421
+#: src/aclida-cli-commands-root_command.adb:2459
 msgctxt "error"
 msgid "a token is required"
 msgstr ""
@@ -254,22 +254,22 @@ msgctxt "error"
 msgid "automatic installation is not available for PowerShell: append the script with '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2386
+#: src/aclida-cli-commands-root_command.adb:2424
 msgctxt "error"
 msgid "cannot add the shortcut '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7967
+#: src/aclida-cli-commands-root_command.adb:8026
 msgctxt "error"
 msgid "cannot find the current shell"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8091
+#: src/aclida-cli-commands-root_command.adb:8150
 msgctxt "error"
 msgid "cannot find the installation path for {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2439
+#: src/aclida-cli-commands-root_command.adb:2477
 msgctxt "error"
 msgid "cannot remove the shortcut '{0}'"
 msgstr ""
@@ -344,12 +344,12 @@ msgctxt "error"
 msgid "no requirements"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2192
+#: src/aclida-cli-commands-root_command.adb:2230
 msgctxt "error"
 msgid "no root command is set"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2201
+#: src/aclida-cli-commands-root_command.adb:2239
 msgctxt "error"
 msgid "no shortcut provider is registered"
 msgstr ""
@@ -364,7 +364,7 @@ msgctxt "error"
 msgid "not ({0})"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4160
+#: src/aclida-cli-commands-root_command.adb:4215
 msgctxt "error"
 msgid "one of {0} is required"
 msgstr ""
@@ -379,17 +379,17 @@ msgctxt "error"
 msgid "option '{0}' does not take a value"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5825
+#: src/aclida-cli-commands-root_command.adb:5880
 msgctxt "error"
 msgid "option {0} cannot be used more than once"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6319
+#: src/aclida-cli-commands-root_command.adb:6372
 msgctxt "error"
 msgid "option {0} requires a value"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4180 src/aclida-cli-validation-concrete_effects.adb:612
+#: src/aclida-cli-commands-root_command.adb:4235 src/aclida-cli-validation-concrete_effects.adb:612
 msgctxt "error"
 msgid "options {0} cannot be used together"
 msgstr ""
@@ -404,7 +404,7 @@ msgctxt "error"
 msgid "options {0} must not be present"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7034 src/aclida-cli-errors.adb:377 src/aclida-cli-errors.adb:689
+#: src/aclida-cli-commands-root_command.adb:7093 src/aclida-cli-errors.adb:377 src/aclida-cli-errors.adb:689
 msgctxt "error"
 msgid "the argument '{0}' is required"
 msgstr ""
@@ -419,7 +419,7 @@ msgctxt "error"
 msgid "the character {0} is one of the forbidden characters: {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4190
+#: src/aclida-cli-commands-root_command.adb:4245
 msgctxt "error"
 msgid "the combination of {0} is not allowed"
 msgstr ""
@@ -429,7 +429,7 @@ msgctxt "error"
 msgid "the command '{0}' failed the prerequisite '{1}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7407
+#: src/aclida-cli-commands-root_command.adb:7466
 msgctxt "error"
 msgid "the command '{0}' has no handler"
 msgstr ""
@@ -469,12 +469,12 @@ msgctxt "error"
 msgid "the command line does not satisfy a constraint"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5405
+#: src/aclida-cli-commands-root_command.adb:5460
 msgctxt "error"
 msgid "the configuration provider '{0}' failed for '{1}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7988 src/aclida-cli-commands-root_command.adb:8059
+#: src/aclida-cli-commands-root_command.adb:8047 src/aclida-cli-commands-root_command.adb:8118
 msgctxt "error"
 msgid "the current shell '{0}' is not supported"
 msgstr ""
@@ -534,12 +534,12 @@ msgctxt "error"
 msgid "the option '{0}' is not defined"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7123 src/aclida-cli-errors.adb:371
+#: src/aclida-cli-commands-root_command.adb:7182 src/aclida-cli-errors.adb:371
 msgctxt "error"
 msgid "the option '{0}' is required"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7934
+#: src/aclida-cli-commands-root_command.adb:7993
 msgctxt "error"
 msgid "the option '{0}' requires a shell"
 msgstr ""
@@ -633,7 +633,7 @@ msgctxt "error"
 msgid "the value of '{0}' contains '{1}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:3813 src/aclida-cli-commands-root_command.adb:7185
+#: src/aclida-cli-commands-root_command.adb:3868 src/aclida-cli-commands-root_command.adb:7244
 msgctxt "error"
 msgid "the value of '{0}' does not pass validation"
 msgstr ""
@@ -648,7 +648,7 @@ msgctxt "error"
 msgid "the value of '{0}' is not one of the allowed values"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4607 src/aclida-cli-commands-root_command.adb:4657 src/aclida-cli-commands-root_command.adb:4763 src/aclida-cli-commands-root_command.adb:4800 src/aclida-cli-commands-root_command.adb:5265 src/aclida-cli-commands-root_command.adb:5579
+#: src/aclida-cli-commands-root_command.adb:4662 src/aclida-cli-commands-root_command.adb:4712 src/aclida-cli-commands-root_command.adb:4818 src/aclida-cli-commands-root_command.adb:4855 src/aclida-cli-commands-root_command.adb:5320 src/aclida-cli-commands-root_command.adb:5634
 msgctxt "error"
 msgid "the value of '{0}' is not valid"
 msgstr ""
@@ -663,7 +663,7 @@ msgctxt "error"
 msgid "the value of '{0}' starts with '{1}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:3773
+#: src/aclida-cli-commands-root_command.adb:3828
 msgctxt "error"
 msgid "the value of the environment variable '{0}' is not valid"
 msgstr ""
@@ -673,17 +673,17 @@ msgctxt "error"
 msgid "this combination is not allowed: {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5694
+#: src/aclida-cli-commands-root_command.adb:5749
 msgctxt "error"
 msgid "unexpected argument '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2278 src/aclida-cli-commands-root_command.adb:6506 src/aclida-cli-errors.adb:322
+#: src/aclida-cli-commands-root_command.adb:2316 src/aclida-cli-commands-root_command.adb:6559 src/aclida-cli-errors.adb:322
 msgctxt "error"
 msgid "unknown command '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6000 src/aclida-cli-errors.adb:345
+#: src/aclida-cli-commands-root_command.adb:6055 src/aclida-cli-errors.adb:345
 msgctxt "error"
 msgid "unknown option '{0}'"
 msgstr ""
@@ -723,29 +723,29 @@ msgctxt "error"
 msgid "value '{0}' is one of the forbidden values: {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8012
+#: src/aclida-cli-commands-root_command.adb:8071
 msgctxt "error"
 msgid "version {1} of {0} is not supported"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4087
+#: src/aclida-cli-commands-root_command.adb:4142
 msgctxt "error"
 msgid "when {0}, one of {1} is required"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4073
+#: src/aclida-cli-commands-root_command.adb:4128
 msgctxt "error"
 msgid "when {0}, {1} cannot be used"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4101
+#: src/aclida-cli-commands-root_command.adb:4156
 msgctxt "error"
 msgid "when {0}, {1} is required"
 msgid_plural "when {0}, {1} are required"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/aclida-cli-commands-root_command.adb:3920
+#: src/aclida-cli-commands-root_command.adb:3975
 msgctxt "error"
 msgid "wrong number of values for {0}"
 msgstr ""
@@ -755,29 +755,29 @@ msgctxt "error"
 msgid "{0} (at position {1})"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4129
+#: src/aclida-cli-commands-root_command.adb:4184
 msgctxt "error"
 msgid "{0} cannot be used here"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4119
+#: src/aclida-cli-commands-root_command.adb:4174
 msgctxt "error"
 msgid "{0} cannot be used with {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4167
+#: src/aclida-cli-commands-root_command.adb:4222
 msgctxt "error"
 msgid "{0} is required"
 msgid_plural "{0} are required"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/aclida-cli-commands-root_command.adb:4141
+#: src/aclida-cli-commands-root_command.adb:4196
 msgctxt "error"
 msgid "{0} requires one of {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4148
+#: src/aclida-cli-commands-root_command.adb:4203
 msgctxt "error"
 msgid "{0} requires {1}"
 msgstr ""
@@ -822,42 +822,42 @@ msgctxt "help"
 msgid "a similar value exists: '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4274
+#: src/aclida-cli-commands-root_command.adb:4329
 msgctxt "help"
 msgid "add one of {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4280
+#: src/aclida-cli-commands-root_command.adb:4335
 msgctxt "help"
 msgid "add {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7418
+#: src/aclida-cli-commands-root_command.adb:7477
 msgctxt "help"
 msgid "attach a handler with Set_Handler, or declare a help topic with Make_Topic"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5869
+#: src/aclida-cli-commands-root_command.adb:5924
 msgctxt "help"
 msgid "remove one of them"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4230
+#: src/aclida-cli-commands-root_command.adb:4285
 msgctxt "help"
 msgid "remove {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5764
+#: src/aclida-cli-commands-root_command.adb:5819
 msgctxt "help"
 msgid "repeat the option or use a list: '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5776
+#: src/aclida-cli-commands-root_command.adb:5831
 msgctxt "help"
 msgid "repeat the option: '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8099
+#: src/aclida-cli-commands-root_command.adb:8158
 msgctxt "help"
 msgid "set the environment variable 'HOME'"
 msgstr ""
@@ -877,32 +877,32 @@ msgctxt "help"
 msgid "similar values exist: {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7146
+#: src/aclida-cli-commands-root_command.adb:7205
 msgctxt "help"
 msgid "to give the value from the environment, set '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6526
+#: src/aclida-cli-commands-root_command.adb:6579
 msgctxt "help"
 msgid "to list the commands, run '{0} --help'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2213
+#: src/aclida-cli-commands-root_command.adb:2251
 msgctxt "help"
 msgid "use the form '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6034
+#: src/aclida-cli-commands-root_command.adb:6089
 msgctxt "help"
 msgid "write '{0}' after the command '{1}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6332
+#: src/aclida-cli-commands-root_command.adb:6385
 msgctxt "help"
 msgid "write a value after '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7942 src/aclida-cli-commands-root_command.adb:7975
+#: src/aclida-cli-commands-root_command.adb:8001 src/aclida-cli-commands-root_command.adb:8034
 msgctxt "help"
 msgid "write the name of the shell: '{0}'"
 msgstr ""
@@ -912,7 +912,7 @@ msgctxt "help"
 msgid "{0} more"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2529
+#: src/aclida-cli-commands-root_command.adb:2567
 msgctxt "info"
 msgid "(from {0})"
 msgstr ""
@@ -927,12 +927,12 @@ msgctxt "info"
 msgid "Restart your shell or run: source ~/.bashrc"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2396
+#: src/aclida-cli-commands-root_command.adb:2434
 msgctxt "info"
 msgid "Shortcut '{0}' registered."
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2449
+#: src/aclida-cli-commands-root_command.adb:2487
 msgctxt "info"
 msgid "Shortcut '{0}' removed."
 msgstr ""
@@ -942,39 +942,39 @@ msgctxt "info"
 msgid "Start a new shell (or run: exec fish)"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2334 src/aclida-cli-commands-root_command.adb:3419 src/aclida-cli-commands-root_command.adb:6804
+#: src/aclida-cli-commands-root_command.adb:2372 src/aclida-cli-commands-root_command.adb:3474 src/aclida-cli-commands-root_command.adb:6863
 msgctxt "info"
 msgid "{0} (no version set)"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7137
+#: src/aclida-cli-commands-root_command.adb:7196
 msgctxt "label"
 msgid "add '{0}' here"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4263
+#: src/aclida-cli-commands-root_command.adb:4318
 msgctxt "label"
 msgid "add it here"
 msgid_plural "add them here"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/aclida-cli-commands-root_command.adb:4257
+#: src/aclida-cli-commands-root_command.adb:4312
 msgctxt "label"
 msgid "add one of them here"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4320
+#: src/aclida-cli-commands-root_command.adb:4375
 msgctxt "label"
 msgid "cannot be used with this"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5839
+#: src/aclida-cli-commands-root_command.adb:5894
 msgctxt "label"
 msgid "first occurrence"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4624 src/aclida-cli-commands-root_command.adb:4675
+#: src/aclida-cli-commands-root_command.adb:4679 src/aclida-cli-commands-root_command.adb:4730
 msgctxt "label"
 msgid "for the argument '{0}'"
 msgstr ""
@@ -984,71 +984,71 @@ msgctxt "label"
 msgid "related token"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5849
+#: src/aclida-cli-commands-root_command.adb:5904
 msgctxt "label"
 msgid "second occurrence"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5857
+#: src/aclida-cli-commands-root_command.adb:5912
 msgctxt "note"
 msgid "'{0}' and '{1}' set the same option"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:4207
+#: src/aclida-cli-commands-root_command.adb:4262
 msgctxt "note"
 msgid "condition of the rule: {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6046
+#: src/aclida-cli-commands-root_command.adb:6101
 msgctxt "note"
 msgid "option {0} belongs to the command '{1}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5786
+#: src/aclida-cli-commands-root_command.adb:5841
 msgctxt "note"
 msgid "option {0} takes one value per occurrence"
 msgid_plural "option {0} takes {1} values per occurrence"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/aclida-cli-commands-root_command.adb:7999
+#: src/aclida-cli-commands-root_command.adb:8058
 msgctxt "note"
 msgid "supported shells: {0}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6873
+#: src/aclida-cli-commands-root_command.adb:6932
 msgctxt "note"
 msgid "the command collects it as an unknown parameter"
 msgid_plural "the command collects them as unknown parameters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/aclida-cli-commands-root_command.adb:5973
+#: src/aclida-cli-commands-root_command.adb:6028
 msgctxt "note"
 msgid "the command line comes from the shortcut '{0}' provided by {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8025
+#: src/aclida-cli-commands-root_command.adb:8084
 msgctxt "note"
 msgid "the minimum version is {0} {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:3684 src/aclida-cli-commands-root_command.adb:3789 src/aclida-cli-commands-root_command.adb:3834 src/aclida-cli-commands-root_command.adb:5463
+#: src/aclida-cli-commands-root_command.adb:3739 src/aclida-cli-commands-root_command.adb:3844 src/aclida-cli-commands-root_command.adb:3889 src/aclida-cli-commands-root_command.adb:5518
 msgctxt "note"
 msgid "the value comes from the environment variable '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:3719 src/aclida-cli-commands-root_command.adb:3826 src/aclida-cli-commands-root_command.adb:5592
+#: src/aclida-cli-commands-root_command.adb:3774 src/aclida-cli-commands-root_command.adb:3881 src/aclida-cli-commands-root_command.adb:5647
 msgctxt "note"
 msgid "the value is the default of '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:3707
+#: src/aclida-cli-commands-root_command.adb:3762
 msgctxt "note"
 msgid "the value of '{0}' comes from a configuration provider"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:3695 src/aclida-cli-commands-root_command.adb:5364
+#: src/aclida-cli-commands-root_command.adb:3750 src/aclida-cli-commands-root_command.adb:5419
 msgctxt "note"
 msgid "the value of '{0}' comes from the configuration provider '{1}'"
 msgstr ""
@@ -1148,17 +1148,17 @@ msgctxt "warning"
 msgid "a hook at {0} reported an error: {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6939
+#: src/aclida-cli-commands-root_command.adb:6998
 msgctxt "warning"
 msgid "command '{0}' is deprecated"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6971
+#: src/aclida-cli-commands-root_command.adb:7030
 msgctxt "warning"
 msgid "option {0} is deprecated"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6858
+#: src/aclida-cli-commands-root_command.adb:6917
 msgctxt "warning"
 msgid "unexpected argument {0}"
 msgid_plural "unexpected arguments {0}"

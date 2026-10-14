@@ -527,26 +527,49 @@ package Aclida.CLI.Commands.Root_Command is
       Provider_Name     : out String_Type) return Aclida.Containers.String_Vectors.Vector
    with Pre => Root_Cmd /= null;
 
+   --  True when Command_Id names a command of Root's registry (the root or
+   --  an Id returned by Add_Subcommand).  Declared here because the
+   --  built-in flag-spelling queries below use it in their preconditions.
+   --  @relation(FUNC-ENV-014)
+   function Is_Registered_Command
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
+
    ---------------------------------------------------------------------------
    --  Built-in Flag Accessors
    ---------------------------------------------------------------------------
 
-   --  Get the built-in help flag
+   --  Get the built-in help flag.
+   --
+   --  The returned handle is created on the first Run and stays valid for the
+   --  whole lifetime of the root: Get_Help_Flag returns the same access value
+   --  before and after any spelling change, and the object is never freed or
+   --  replaced.  Its own short name is the framework default 'h'; the
+   --  effective per-command short spelling (which may fall back to '?') is
+   --  obtained from Builtin_Help_Short_Name and is what the parser, the help
+   --  rows, the usage line and the IR use.
    function Get_Help_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
-   --  Get the built-in version flag
+   --  Get the built-in version flag.  Same lifetime contract as
+   --  Get_Help_Flag: the handle is stable and never freed or replaced, and
+   --  its own short name stays the framework default 'V'; the effective
+   --  root-only spelling (which may be long-only) is obtained from
+   --  Builtin_Version_Short_Name.
    function Get_Version_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
-   --  Short name of the built-in help flag after conflict resolution: 'h',
-   --  or '?' when a user option anywhere in the tree takes -h.  Same rule as
-   --  the run-time setup, usable before Run (help generation).
+   --  Short name of the built-in help flag for the command Command_Id after
+   --  conflict resolution: 'h', or '?' when a declaration visible at that
+   --  command's level already takes -h (the command's own declaration, or an
+   --  inheritable one on an ancestor; llr_8_parse.39/.41).  A child's
+   --  declaration never changes an ancestor's spelling.  Same rule as the
+   --  run-time setup, usable before Run (help generation).
    --  @relation(FUNC-HELP-017) @relation(FUNC-PARSE-027)
-   function Builtin_Help_Short_Name (Root : Root_Command_Access) return Character_Type
-   with Pre => Root /= null;
+   function Builtin_Help_Short_Name
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Character_Type
+   with Pre => Root /= null and then Is_Registered_Command (Root, Command_Id);
 
-   --  Short name of the built-in version flag after conflict resolution:
-   --  'V', or Character_Type'Val (0) (long-only) when a user option anywhere
-   --  in the tree takes -V.
+   --  Short name of the root-only built-in version flag after conflict
+   --  resolution: 'V', or Character_Type'Val (0) (long-only) when a
+   --  declaration visible at the root level takes -V.
    --  @relation(FUNC-HELP-017) @relation(FUNC-PARSE-027)
    function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
    with Pre => Root /= null;
@@ -743,12 +766,6 @@ package Aclida.CLI.Commands.Root_Command is
    --  entity declared on the root with Inheritable => True is global.  Out
    --  of its scope an entity is not read, not defaulted, not reported and
    --  not listed in the help.
-
-   --  True when Command_Id names a command of Root's registry (the root or
-   --  an Id returned by Add_Subcommand).
-   --  @relation(FUNC-ENV-014)
-   function Is_Registered_Command
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
 
    --  True when a standalone entity already registered reads the same
    --  variable name as Var (Get_Env_Name, exact match) and its scope
@@ -2251,29 +2268,28 @@ private
    --  Built-in Surface (each built-in installed once per root)
    ---------------------------------------------------------------------------
 
-   --  One flag per command: True once the built-in --help definition has
-   --  been added to it (llr_8_parse.15).
-   type Builtin_Help_Arg_Flags is array (Aclida.CLI.Command.Command_Id) of Boolean;
+   --  Position (1-based) of the framework's built-in help definition in a
+   --  command's Option_Vector; 0 = not installed.  A private index, not a
+   --  public Option_Def tag, so an application definition can never be
+   --  mistaken for the framework's own (follow-up D review).
+   type Builtin_Help_Indices is array (Aclida.CLI.Command.Command_Id) of Natural;
 
    --  Built-in sub-commands and the handles their handlers read.  Run
    --  installs each one at most once, so a second Run on the same root
    --  neither duplicates it nor sees another root's handles (KI-009).  The
-   --  help/version sub-commands re-evaluate their registration condition on
-   --  every Run (W5-Q1).
+   --  help/version sub-commands and the built-in flag spellings re-evaluate
+   --  their condition on every Run (W5-Q1, follow-up D).
    type Builtin_Surface is record
       --  Per-built-in "installed once" flags (KI-009).  A registered
       --  built-in is never registered again and never removed.
-      Flags_Installed      : Boolean := False;
       Help_Installed       : Boolean := False;
       Version_Installed    : Boolean := False;
       Completion_Installed : Boolean := False;
       Dump_Installed       : Boolean := False;
 
-      --  Commands that already carry the built-in --help definition
-      --  (llr_8_parse.15).  The help-flag pass runs on every Run and skips
-      --  these, so a sub-command added after an earlier Run is covered
-      --  exactly once (W5-Q1 follow-up A).
-      Help_Args_Done : Builtin_Help_Arg_Flags := [others => False];
+      --  Index of the built-in help definition in each command's Options
+      --  (0 = not installed yet).
+      Help_Def_Index : Builtin_Help_Indices := [others => 0];
 
       --  ID of the built-in version subcommand (No_Command until installed)
       Version_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;

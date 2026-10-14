@@ -223,6 +223,36 @@ package body Aclida_Doc_Facts_Tests is
          "the role follows the built-in marker");
    end Test_Builtin_Roles;
 
+   --  Follow-up D review (llr_1_cmd.15): a sub-command -h declared after the
+   --  first Run does not move the root's built-in help spelling in the
+   --  Command IR.
+   procedure Test_Builtin_Help_Spelling_Per_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Deploy  : constant Cmd.Command_Id := Add_Sub (App, "deploy", Sub_Handler'Access);
+      Host    : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+      Verbose : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"Verbose");
+   begin
+      Root.Clear_Translation_Function (App);
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+      Root.Add_Flag (App, Deploy, Host);
+      Root.Add_Flag (App, Verbose);
+      declare
+         Text           : constant String := Dump_Of (App);
+         Help_Object    : constant String := Slice (Text, """name"": ""--help""", "}");
+         Version_Object : constant String := Slice (Text, """name"": ""--version""", "}");
+      begin
+         Assert (Has (Help_Object, """-h"""), "the root built-in help keeps -h, got [" & Help_Object & "]");
+         Assert (not Has (Help_Object, """-?"""), "the root built-in help is not the fallback");
+         --  The root declared -V: the built-in version is long-only in the IR.
+         Assert
+           (not Has (Version_Object, """-V"""), "the root built-in version is long-only, got [" & Version_Object & "]");
+      end;
+   end Test_Builtin_Help_Spelling_Per_Level;
+
    ---------------------------------------------------------------------------
    --  Preconditions and help
    ---------------------------------------------------------------------------
@@ -310,6 +340,9 @@ package body Aclida_Doc_Facts_Tests is
          (Test_Command_Facts'Access,
           AUnit.Format ("command: see-also, files, standards, bugs, history, custom sections")));
       Add_Routine (T, (Test_Builtin_Roles'Access, AUnit.Format ("built-in commands carry their role")));
+      Add_Routine
+        (T,
+         (Test_Builtin_Help_Spelling_Per_Level'Access, AUnit.Format ("the root built-in help spelling is per level")));
       Add_Routine (T, (Test_Preconditions'Access, AUnit.Format ("declaration preconditions and messages")));
       Add_Routine (T, (Test_Help_Unchanged'Access, AUnit.Format ("help unchanged by the documentation facts")));
    end Register_Tests;

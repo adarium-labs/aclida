@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-CMD-011) @relation(FUNC-PARSE-026) @relation(FUNC-SHELL-002-C)
 
+with Ada.Assertions;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
@@ -17,6 +18,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
+with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Value_Source;
 
 with Aclida_Integration_Support;
@@ -26,8 +28,10 @@ package body Aclida_Run_Reset_Tests is
 
    package Integ renames Aclida_Integration_Support;
    package Occ renames Aclida.CLI.Occurrences;
+   package Par renames Aclida.CLI.Parsing.Parser;
    package VS renames Aclida.CLI.Value_Source;
 
+   use type Args.Flag_Access;
    use type Root.Exit_Code;
    use type VS.Value_Source;
 
@@ -395,6 +399,379 @@ package body Aclida_Run_Reset_Tests is
       end;
    end Test_Subcommand_Added_After_Run_Gets_Help_Flag;
 
+   --  Follow-up D (llr_1_cmd.15): declared before the first Run, the app -h
+   --  wins, the built-in falls back to -? and --help still prints help.
+   procedure Test_Help_Spelling_Declared_Before_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Host : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+   begin
+      Root.Clear_Translation_Function (App);
+      Root.Add_Flag (App, Host);
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-h");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app -h runs the handler: " & Run.Stderr);
+         Assert (Args.Is_Set (Host), "app -h sets the app flag");
+         Assert (Ada.Strings.Fixed.Index (Run.Stdout, "Usage:") = 0, "app -h prints no help");
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then not Root_Ran, "app --help prints help");
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stdout, "-?, --help") > 0,
+            "fallback row -?, --help, got [" & Run.Stdout & "]");
+      end;
+   end Test_Help_Spelling_Declared_Before_Run;
+
+   --  Follow-up D (llr_1_cmd.15): declared after a first Run, the app -h must
+   --  win exactly as in the before-Run case; no stale built-in -h, one row.
+   procedure Test_Help_Spelling_Declared_After_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Host : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+   begin
+      Root.Clear_Translation_Function (App);
+
+      --  Run 1: no app -h, -h prints help.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-h");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then not Root_Ran, "run 1: -h prints help");
+         Assert (Ada.Strings.Fixed.Index (Run.Stdout, "Usage:") > 0, "run 1: help text");
+      end;
+
+      Root.Add_Flag (App, Host);
+
+      for Run_Number in 2 .. 3 loop
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-h");
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success and then Root_Ran,
+               "run" & Run_Number'Image & ": app -h runs the handler: " & Run.Stderr);
+            Assert (Args.Is_Set (Host), "run" & Run_Number'Image & ": the app flag is set");
+            Assert (Ada.Strings.Fixed.Index (Run.Stdout, "Usage:") = 0, "run" & Run_Number'Image & ": no help");
+         end;
+
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success and then not Root_Ran, "run" & Run_Number'Image & ": --help prints help");
+            Assert
+              (Ada.Strings.Fixed.Count (Run.Stdout, "-?, --help") = 1,
+               "run" & Run_Number'Image & ": one fallback help row, got [" & Run.Stdout & "]");
+            Assert
+              (Ada.Strings.Fixed.Index (Run.Stdout, "-h, --help") = 0,
+               "run" & Run_Number'Image & ": no stale -h help row");
+         end;
+      end loop;
+   end Test_Help_Spelling_Declared_After_Run;
+
+   --  Follow-up D (llr_1_cmd.15): no app declaration, three Runs: -h and
+   --  --help print help with one help row on each Run.
+   procedure Test_Help_Spelling_Builtin_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Clear_Translation_Function (App);
+      for Run_Number in 1 .. 3 loop
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-h");
+         begin
+            Assert (Run.Code = Root.Exit_Success and then not Root_Ran, "run" & Run_Number'Image & ": -h prints help");
+            Assert
+              (Ada.Strings.Fixed.Count (Run.Stdout, "-h, --help") = 1,
+               "run" & Run_Number'Image & ": one -h help row, got [" & Run.Stdout & "]");
+         end;
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success and then not Root_Ran, "run" & Run_Number'Image & ": --help prints help");
+         end;
+      end loop;
+   end Test_Help_Spelling_Builtin_Only;
+
+   --  Follow-up D (llr_1_cmd.15): the same re-resolution for the root-only
+   --  --version/-V spelling.
+   procedure Test_Version_Spelling_Declared_After_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Verbose : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"Verbose");
+   begin
+      Root.Clear_Translation_Function (App);
+      Root.Set_Version (App, +"1.0");
+
+      --  Run 1: no app -V, -V prints the version.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-V");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then not Root_Ran, "run 1: -V prints the version");
+         Assert (Run.Stdout = "app 1.0" & Integ.LF, "run 1: version text, got [" & Run.Stdout & "]");
+      end;
+
+      Root.Add_Flag (App, Verbose);
+
+      for Run_Number in 2 .. 3 loop
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-V");
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success and then Root_Ran,
+               "run" & Run_Number'Image & ": app -V runs the handler: " & Run.Stderr);
+            Assert (Args.Is_Set (Verbose), "run" & Run_Number'Image & ": the app flag is set");
+         end;
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--version");
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success and then not Root_Ran,
+               "run" & Run_Number'Image & ": --version prints the version");
+            Assert
+              (Run.Stdout = "app 1.0" & Integ.LF,
+               "run" & Run_Number'Image & ": version text, got [" & Run.Stdout & "]");
+         end;
+      end loop;
+   end Test_Version_Spelling_Declared_After_Run;
+
+   --  Follow-up D review: the built-in help/version handles keep one identity
+   --  for the lifetime of the root; a spelling change never frees or replaces
+   --  them.
+   procedure Check_Handle_Stable
+     (App : Root.Root_Command_Access; H : Args.Flag_Access; V : Args.Flag_Access; Label : String) is
+   begin
+      Assert (H /= null and then V /= null, Label & ": handles exist");
+      Assert (H = Root.Get_Help_Flag (App), Label & ": same help access value");
+      Assert (V = Root.Get_Version_Flag (App), Label & ": same version access value");
+      Assert (Args.Get_Short_Name (H) = 'h', Label & ": help handle own short is the default 'h'");
+      Assert (Args.Get_Long_Name (H) = +"help", Label & ": help handle long name");
+      Assert (Args.Get_Short_Name (V) = 'V', Label & ": version handle own short is the default 'V'");
+      Assert (Args.Get_Long_Name (V) = +"version", Label & ": version handle long name");
+      --  Public API reads the object: a use-after-free would crash or lie.
+      Assert (not Args.Is_Set (H), Label & ": the help flag is not set by the built-in dispatch");
+      Assert (Args.Get_Flag_Count (V) = 0, Label & ": the version flag has no occurrence");
+   end Check_Handle_Stable;
+
+   --  Follow-up D review (llr_1_cmd.15): declared after the first Run, an app
+   --  -h/-V does not free the stable built-in handles.
+   procedure Test_Builtin_Handles_Stable_Declared_After_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Host    : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+      Verbose : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"Verbose");
+      H       : Args.Flag_Access;
+      V       : Args.Flag_Access;
+   begin
+      Root.Clear_Translation_Function (App);
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+      H := Root.Get_Help_Flag (App);
+      V := Root.Get_Version_Flag (App);
+      Check_Handle_Stable (App, H, V, "after run 1");
+
+      Root.Add_Flag (App, Host);
+      Root.Add_Flag (App, Verbose);
+
+      for Run_Number in 2 .. 3 loop
+         Assert (Root.Run (App, Argv ("--help")) = Root.Exit_Success, "run" & Run_Number'Image & " --help");
+         Check_Handle_Stable (App, H, V, "run" & Run_Number'Image);
+         Assert (Root.Run (App, Argv ("--version")) = Root.Exit_Success, "run" & Run_Number'Image & " --version");
+         Check_Handle_Stable (App, H, V, "run" & Run_Number'Image);
+      end loop;
+
+      --  The late declarations win at the root level.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-h");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "root -h runs the app flag");
+         Assert (Args.Is_Set (Host), "the app -h flag is set");
+      end;
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-V");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "root -V runs the app flag");
+         Assert (Args.Is_Set (Verbose), "the app -V flag is set");
+      end;
+   end Test_Builtin_Handles_Stable_Declared_After_Run;
+
+   --  Follow-up D review: declared before the first Run, the same handles are
+   --  stable and usable.
+   procedure Test_Builtin_Handles_Stable_Declared_Before_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Host    : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+      Verbose : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"Verbose");
+      H       : Args.Flag_Access;
+      V       : Args.Flag_Access;
+   begin
+      Root.Clear_Translation_Function (App);
+      Root.Add_Flag (App, Host);
+      Root.Add_Flag (App, Verbose);
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+      H := Root.Get_Help_Flag (App);
+      V := Root.Get_Version_Flag (App);
+      Check_Handle_Stable (App, H, V, "before Run");
+      Assert (Root.Run (App, Argv ("--help")) = Root.Exit_Success, "run 2 --help");
+      Check_Handle_Stable (App, H, V, "run 2");
+   end Test_Builtin_Handles_Stable_Declared_Before_Run;
+
+   --  Follow-up D review: Builtin_Help_Short_Name's precondition rejects a
+   --  Command_Id that is not registered on the given root.
+   procedure Test_Help_Short_Name_Rejects_Foreign_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App_A    : constant Root.Root_Command_Access := New_App;
+      App_B    : constant Root.Root_Command_Access := New_App;
+      Sub_B    : constant Cmd.Command_Id := Add_Sub (App_B, "sub", Sub_Handler'Access);
+      Rejected : Boolean := False;
+   begin
+      begin
+         declare
+            Ignored : constant Character_Type := Root.Builtin_Help_Short_Name (App_A, Sub_B);
+         begin
+            pragma Unreferenced (Ignored);
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Rejected := True;
+      end;
+      Assert (Rejected, "a sub-command Id from another root must be rejected");
+   end Test_Help_Short_Name_Rejects_Foreign_Id;
+
+   --  Follow-up D review (llr_1_cmd.15): a sub-command's -h affects only its
+   --  own level.  Root -h keeps printing the root help; deploy -h sets
+   --  deploy's flag; deploy --help prints deploy's help with the fallback.
+   procedure Check_Subcommand_H_At_Deploy (App : Root.Root_Command_Access; Host : Args.Flag_Access; Label : String) is
+   begin
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-h");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then not Root_Ran, Label & ": root -h prints help");
+         Assert
+           (Ada.Strings.Fixed.Count (Run.Stdout, "-h, --help") = 1,
+            Label & ": root help row -h, --help, got [" & Run.Stdout & "]");
+         Assert (Ada.Strings.Fixed.Index (Run.Stdout, "-?, --help") = 0, Label & ": root help row is not the fallback");
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "deploy -h");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Success and then Sub_Ran and then not Root_Ran,
+            Label & ": deploy -h runs deploy: " & Run.Stderr);
+         Assert (Args.Is_Set (Host), Label & ": deploy -h sets the app flag");
+         Assert (Ada.Strings.Fixed.Index (Run.Stdout, "Usage:") = 0, Label & ": deploy -h prints no help");
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "deploy --help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then not Sub_Ran, Label & ": deploy --help prints help");
+         Assert
+           (Ada.Strings.Fixed.Count (Run.Stdout, "-?, --help") = 1,
+            Label & ": deploy fallback row, got [" & Run.Stdout & "]");
+      end;
+   end Check_Subcommand_H_At_Deploy;
+
+   procedure Test_Subcommand_H_Declared_After_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Deploy : constant Cmd.Command_Id := Add_Sub (App, "deploy", Sub_Handler'Access);
+      Host   : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+   begin
+      Root.Clear_Translation_Function (App);
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+      Root.Add_Flag (App, Deploy, Host);
+      Check_Subcommand_H_At_Deploy (App, Host, "after Run");
+   end Test_Subcommand_H_Declared_After_Run;
+
+   procedure Test_Subcommand_H_Declared_Before_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Deploy : constant Cmd.Command_Id := Add_Sub (App, "deploy", Sub_Handler'Access);
+      Host   : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"host", Short_Name => 'h', Description => +"Host");
+   begin
+      Root.Clear_Translation_Function (App);
+      Root.Add_Flag (App, Deploy, Host);
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+      Check_Subcommand_H_At_Deploy (App, Host, "before Run");
+   end Test_Subcommand_H_Declared_Before_Run;
+
+   --  Follow-up D review: an application Option_Def carrying the old public
+   --  sentinel Tag value is not the framework's built-in help definition and
+   --  must be left untouched by the per-Run pass.
+   procedure Test_Forged_Tag_Option_Untouched (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Sub    : Cmd.Command := Cmd.Make_Command (+"deploy", +"Deploy");
+      D      : Par.Option_Def := Par.Def_Flag ('z', +"forged", +"Forged");
+      Sub_Id : Cmd.Command_Id;
+   begin
+      Root.Clear_Translation_Function (App);
+      D.Tag := Natural'Last;
+      Cmd.Add_Option (Sub, D);
+      Root.Add_Subcommand (App, Sub, Sub_Id, Sub_Handler'Access);
+
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1");
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 2");
+
+      declare
+         Regist  : constant Cmd.Command_Registry := Root.Get_Registry (App);
+         Reg_Sub : constant Cmd.Command := Cmd.Get_Command (Regist, Sub_Id);
+         Found   : Boolean := False;
+      begin
+         for I in 1 .. Par.Option_Length (Reg_Sub.Options) loop
+            declare
+               E : constant Par.Option_Def := Par.Option_Vectors.Element (Reg_Sub.Options, I);
+            begin
+               if E.Long_Name = +"forged" then
+                  Found := True;
+                  Assert (E.Short_Name = 'z', "the forged def keeps its short name");
+                  Assert (E.Tag = Natural'Last, "the forged def keeps its tag");
+               end if;
+            end;
+         end loop;
+         Assert (Found, "the forged def is still present");
+      end;
+   end Test_Forged_Tag_Option_Untouched;
+
    --  The built-in surface installed by Run (help / version / completion /
    --  dump sub-commands and their captured arguments) is installed once.
    --  @relation(FUNC-CMD-011)
@@ -465,6 +842,33 @@ package body Aclida_Run_Reset_Tests is
         (T,
          (Test_Subcommand_Added_After_Run_Gets_Help_Flag'Access,
           AUnit.Format ("A sub-command added after a run gets its help flag")));
+      Add_Routine
+        (T, (Test_Help_Spelling_Declared_Before_Run'Access, AUnit.Format ("-h declared before the first run wins")));
+      Add_Routine
+        (T, (Test_Help_Spelling_Declared_After_Run'Access, AUnit.Format ("-h declared after a run is re-resolved")));
+      Add_Routine (T, (Test_Help_Spelling_Builtin_Only'Access, AUnit.Format ("-h/-help built-in only across runs")));
+      Add_Routine
+        (T, (Test_Version_Spelling_Declared_After_Run'Access, AUnit.Format ("-V declared after a run is re-resolved")));
+      Add_Routine
+        (T,
+         (Test_Builtin_Handles_Stable_Declared_After_Run'Access,
+          AUnit.Format ("built-in handles stay stable (declared after a run)")));
+      Add_Routine
+        (T,
+         (Test_Builtin_Handles_Stable_Declared_Before_Run'Access,
+          AUnit.Format ("built-in handles stay stable (declared before the run)")));
+      Add_Routine
+        (T,
+         (Test_Help_Short_Name_Rejects_Foreign_Id'Access,
+          AUnit.Format ("Builtin_Help_Short_Name rejects a foreign command Id")));
+      Add_Routine
+        (T, (Test_Subcommand_H_Declared_After_Run'Access, AUnit.Format ("a sub-command -h declared after a run")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_H_Declared_Before_Run'Access,
+          AUnit.Format ("a sub-command -h declared before the first run")));
+      Add_Routine
+        (T, (Test_Forged_Tag_Option_Untouched'Access, AUnit.Format ("a forged Tag option is not the built-in help")));
       Add_Routine (T, (Test_Builtins_Installed_Once'Access, AUnit.Format ("Built-in surface installed once")));
    end Register_Tests;
 

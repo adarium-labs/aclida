@@ -676,7 +676,7 @@ is
 
       --  Conflict-resolved short names, as the parser accepts them
       --  (FUNC-HELP-017, FUNC-PARSE-027).
-      Help_Short    : constant Character_Type := Root.Builtin_Help_Short_Name (Root_Cmd);
+      Help_Short    : constant Character_Type := Root.Builtin_Help_Short_Name (Root_Cmd, Target);
       Version_Short : constant Character_Type := Root.Builtin_Version_Short_Name (Root_Cmd);
       No_Short      : constant Character_Type := Character_Type'Val (0);
 

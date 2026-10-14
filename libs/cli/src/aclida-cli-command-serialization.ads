@@ -488,6 +488,12 @@ package Aclida.CLI.Command.Serialization is
       Builtin_Commands : Command_Id_Feed_Vectors.Vector;
       Help_Long_Name   : String_Type := Empty_String;
 
+      --  Effective root-only short spelling of the built-in version flag
+      --  (follow-up D review).  The version flag object keeps its stable
+      --  default 'V', so the IR emits this resolved spelling instead;
+      --  Character_Type'Val (0) means long-only.
+      Version_Short_Name : Character_Type := 'V';
+
       --  ADR-0035: the roles of the framework-generated commands.
       Builtin_Roles : Builtin_Role_Feed_Vectors.Vector;
 
