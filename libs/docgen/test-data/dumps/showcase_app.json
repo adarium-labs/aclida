@@ -486,8 +486,20 @@
             "description": "Success"
           },
           {
+            "code": 1,
+            "description": "General failure"
+          },
+          {
             "code": 2,
             "description": "Usage error"
+          },
+          {
+            "code": 3,
+            "description": "Internal error"
+          },
+          {
+            "code": 4,
+            "description": "Rejected by a hook"
           },
           {
             "code": 69,
@@ -658,8 +670,20 @@
             "description": "Success"
           },
           {
+            "code": 1,
+            "description": "General failure"
+          },
+          {
             "code": 2,
             "description": "Usage error"
+          },
+          {
+            "code": 3,
+            "description": "Internal error"
+          },
+          {
+            "code": 4,
+            "description": "Rejected by a hook"
           },
           {
             "code": 66,
@@ -717,8 +741,20 @@
                 "description": "Success"
               },
               {
+                "code": 1,
+                "description": "General failure"
+              },
+              {
                 "code": 2,
                 "description": "Usage error"
+              },
+              {
+                "code": 3,
+                "description": "Internal error"
+              },
+              {
+                "code": 4,
+                "description": "Rejected by a hook"
               },
               {
                 "code": 67,
@@ -1211,8 +1247,20 @@
         "description": "Success"
       },
       {
+        "code": 1,
+        "description": "General failure"
+      },
+      {
         "code": 2,
         "description": "Usage error"
+      },
+      {
+        "code": 3,
+        "description": "Internal error"
+      },
+      {
+        "code": 4,
+        "description": "Rejected by a hook"
       }
     ],
     "metadata": [

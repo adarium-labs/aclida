@@ -229,8 +229,20 @@
                 "description": "Success"
               },
               {
+                "code": 1,
+                "description": "General failure"
+              },
+              {
                 "code": 2,
                 "description": "Usage error"
+              },
+              {
+                "code": 3,
+                "description": "Internal error"
+              },
+              {
+                "code": 4,
+                "description": "Rejected by a hook"
               },
               {
                 "code": 67,
@@ -390,6 +402,22 @@
           {
             "code": 0,
             "description": "Success"
+          },
+          {
+            "code": 1,
+            "description": "General failure"
+          },
+          {
+            "code": 2,
+            "description": "Usage error"
+          },
+          {
+            "code": 3,
+            "description": "Internal error"
+          },
+          {
+            "code": 4,
+            "description": "Rejected by a hook"
           },
           {
             "code": 69,
@@ -708,8 +736,20 @@
         "description": "Success"
       },
       {
+        "code": 1,
+        "description": "General failure"
+      },
+      {
         "code": 2,
         "description": "Usage error"
+      },
+      {
+        "code": 3,
+        "description": "Internal error"
+      },
+      {
+        "code": 4,
+        "description": "Rejected by a hook"
       }
     ],
     "x-aclida-constraints": [

@@ -70,6 +70,10 @@ Settings that control how documentation is produced.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
+| 1 | General failure |
+| 2 | Usage error |
+| 3 | Internal error |
+| 4 | Rejected by a hook |
 | 69 | Document store unavailable (EX\_UNAVAILABLE) |
 | 74 | I/O error while writing documents (EX\_IOERR) |
 

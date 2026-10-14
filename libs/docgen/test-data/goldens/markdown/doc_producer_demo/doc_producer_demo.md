@@ -85,7 +85,10 @@ Collect and synchronise document sources.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
+| 1 | General failure |
 | 2 | Usage error |
+| 3 | Internal error |
+| 4 | Rejected by a hook |
 
 ## Notes
 

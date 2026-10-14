@@ -58,7 +58,10 @@ Print a configuration value
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
+| 1 | General failure |
 | 2 | Usage error |
+| 3 | Internal error |
+| 4 | Rejected by a hook |
 | 67 | Key not found (EX\_NOTFOUND) |
 
 ## See also

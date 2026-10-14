@@ -62,7 +62,10 @@ Remove one or more installed packages
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
+| 1 | General failure |
 | 2 | Usage error |
+| 3 | Internal error |
+| 4 | Rejected by a hook |
 | 66 | Package not found (EX\_NOINPUT) |
 
 ## See also

@@ -91,7 +91,10 @@ Allowed values for `--format`:
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
+| 1 | General failure |
 | 2 | Usage error |
+| 3 | Internal error |
+| 4 | Rejected by a hook |
 | 69 | Registry unavailable (EX\_UNAVAILABLE) |
 
 ## History
