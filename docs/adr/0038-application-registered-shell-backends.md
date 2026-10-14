@@ -73,9 +73,10 @@ The design (full detail in `docs/tech-specs/shell-backends.md` §3–§4):
   the **registry-aware selector argument** used for `completion <shell>`.
 * New `Aclida.CLI.Completion.Shells.Builtins`: the four built-in instances, delegating to the
   unchanged catalog and the four `…Shells.*_Backend` children, so output is byte-identical.
-* `Root_Command` gains `Register_Shell_Backend`, `Shell_Backend_Count`, `Shell_Backend_At`,
-  `Remove_Shell_Backend`, and a private per-root registry field. `Run` pre-registers the four
-  built-ins in the fixed order Bash, Zsh, Fish, Powershell.
+* `Root_Command` gains `Register_Shell_Backend`, `Shell_Backend_Count`, `Shell_Backend_At`
+  and a private per-root registry field; there is no removal or replacement operation
+  (`llr_20_shell.40`, A63). Root creation pre-registers the four built-ins in the fixed order
+  Bash, Zsh, Fish, Powershell, before any application backend (`llr_20_shell.39`).
 * `Shells` keeps `Shell_Kind` and the `Kind_*` catalog as built-in facts (no longer the extension
   mechanism). `Shells.Detect` and `Completion.Install` become registry/backend driven.
 
@@ -96,7 +97,8 @@ The design (full detail in `docs/tech-specs/shell-backends.md` §3–§4):
 
 * `completion <shell>` can no longer be a fixed `Constrained.Enumerations (Shell_Kind)` argument;
   the selector becomes a registry-aware argument entity (more code than an enum instance).
-* Adds public API to `Root_Command` (four subprograms) and two new units (`Backend`, `Registry`);
+* Adds public API to `Root_Command` (three subprograms, `Register_Shell_Backend` in a procedure
+  and a function form) and two new units (`Backend`, `Registry`);
   `Shells.Arguments`' `Shell_Enums` instantiation leaves the selection path.
 * Name/alias collision policy, custom-backend detection priority and custom `--install` paths
   become policy questions the human gate must settle (`docs/tech-specs/shell-backends.md` §12).
@@ -157,6 +159,14 @@ the durable decision record (feature review F3/F4).
   the tagged registry type, and SPARK forbids a non-class-wide `Pre` aspect on a
   dispatching primitive; the class-wide form is required. The observable
   contract is unchanged, and callers still satisfy the same predicate.
+
+* **Amendment (release-prep batch, 2026-10-14, W5-Q4).** The Decision Outcome
+  first listed a `Remove_Shell_Backend` operation and said `Run` pre-registers
+  the built-ins. Neither matches the decision taken at the LLR gate: A63 (design
+  Q1) settled on no removal or replacement operation (`llr_20_shell.40`), and
+  the built-ins are registered when the root is created, so the listing and the
+  detection order start with them (`llr_20_shell.39`). The outcome text above is
+  corrected; the API is unchanged.
 
 ## Known proof limitations
 
