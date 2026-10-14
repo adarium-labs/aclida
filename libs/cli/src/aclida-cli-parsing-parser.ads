@@ -48,13 +48,12 @@
 --
 --  Architecture:
 --    - ADR-0007: Lexer-Parser Architecture
---    - ADR-0002: Applicative Pattern for parser composition
+--    - ADR-0002 (applicative parser composition) is superseded and was
+--      never built (ADR-0007, ADR-0013)
 --
---  SPARK Verification Status (Task 3.4):
---    - 183 proof obligations verified
---    - Deferred proofs documented inline with "SPARK Proof Deferred:" comments
---    - Key limitations: Non-scalar objects in loops, overflow checks
---    - Full verification targeted for Phase 8
+--  SPARK Status: SPARK_Mode => On.  Deferred proofs are documented inline
+--  with "SPARK Proof Deferred:" comments.  libs/cli does not pass GNATprove
+--  yet (KI-039); the target is the ADR-0003 ladder (AoRTE on libs/cli).
 --
 --  Example:
 --    Tokens: [Long_Option("verbose"), Short_Option("o"),
@@ -300,8 +299,10 @@ is
    --  Maximum number of option definitions
    Max_Options : constant := Aclida_Cli_Config.Max_Options;
 
-   --  Equality for option definitions (all fields, including Max_Values,
-   --  Optional_Value and Delimiters)
+   --  Equality for option definitions, used by Option_Vectors: compares
+   --  Short_Name, Long_Name, Requires_Value, Is_Variadic, Max_Values,
+   --  Optional_Value and Delimiters.  Description, Level, Inherited and Tag
+   --  are NOT compared, so it differs from the predefined "=".
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Options_Equal (Left, Right : Option_Def) return Boolean;
 

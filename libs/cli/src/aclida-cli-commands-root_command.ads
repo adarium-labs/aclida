@@ -634,7 +634,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-PARSE-028)
 
    --  Add a custom flag to the root command.
-   --  The flag will appear in help output and be accessible via Get_Flag.
+   --  The flag will appear in help output; the handler reads it through the
+   --  captured handle (Arguments.Get_Flag (Flag), ADR-0015).
    --
    --  @param Root The root command
    --  @param Flag The flag to add (from Arguments.New_Flag)
@@ -647,7 +648,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-PARSE-028)
 
    --  Add a custom option to the root command.
-   --  The option will appear in help output and be accessible via Get_Option.
+   --  The option will appear in help output; the handler reads it through
+   --  the captured handle (the typed package's Get_Value, ADR-0015).
    --
    --  @param Root The root command
    --  The declared value surface must be consistent
@@ -872,7 +874,9 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Set the conflict resolution strategy for option name collisions.
-   --  Applies to all Get_Option calls on the execution context.
+   --  Run copies it into the execution context (Conflict_Strategy) and the
+   --  Command IR dump records it; Context.Get_Option takes its strategy as
+   --  a parameter.
    --  Default: Local_Priority (subcommand overrides parent).
    --  @relation(FUNC-PARSE-005)
    --
@@ -1923,7 +1927,7 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer;
 
    ---------------------------------------------------------------------------
-   --  Options Formatter Configuration (Pass B â Â§4.7) @relation(FUNC-HELP-004)
+   --  Options Formatter Configuration (Pass B — §4.7) @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
    --  Field-identity enum for per-option field selection.
@@ -1975,7 +1979,7 @@ package Aclida.CLI.Commands.Root_Command is
    function "=" (Left, Right : Options_Format_Config) return Boolean;
    pragma Warnings (Off, """=""");
 
-   --  Validate a configuration record (Â§4.7.4 rules).
+   --  Validate a configuration record (§4.7.4 rules).
    --  @relation(FUNC-HELP-004)
    function Is_Valid_Options_Format_Config (Config : Options_Format_Config) return Boolean;
 
@@ -2067,7 +2071,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  follow it are operands, not early-exit requests.
    --  @relation(FUNC-PARSE-006)
    --
-   --  This is extracted from Run for unit testability â Ada.Command_Line
+   --  This is extracted from Run for unit testability — Ada.Command_Line
    --  cannot be mocked in AUnit tests.
    --
    --  @param Arguments The argument array to scan (without program name)
@@ -2389,7 +2393,7 @@ private
       Hidden_Sections   : Section_Kind_Set := [others => False];
       Section_Renderers : Section_Renderer_Map := [others => null];
 
-      --  Options formatter configuration (Â§4.7) @relation(FUNC-HELP-004)
+      --  Options formatter configuration (§4.7) @relation(FUNC-HELP-004)
       --  Length = 0 means "use default".
       Opt_Format_Config : Options_Format_Config;
 

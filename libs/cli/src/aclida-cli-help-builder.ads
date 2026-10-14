@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Aclida.CLI.Help.Builder - Command IR â Help IR Transformation
+--  Aclida.CLI.Help.Builder - Command IR → Help IR Transformation
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -50,7 +50,7 @@
 --  External Effects: Allocates and owns the help IR on the heap; the
 --    external effect is the allocation, released through the handle.
 --  Thread Safety: Not applicable (single-owner handle)
---  SPARK Status: SPARK_Mode => On; Bronze/Silver target per tech-spec Â§5.
+--  SPARK Status: SPARK_Mode => On; Bronze/Silver target per tech-spec §5.
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)

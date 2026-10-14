@@ -15,12 +15,14 @@
 --    1. Lexer (Aclida.CLI.Parsing.Lexer): Converts raw input strings into
 --       a sequence of tokens representing options, flags, and arguments.
 --
---    2. Parser (Aclida.CLI.Parsing.Parser - future): Interprets the token
---       sequence according to the command definition and produces structured
---       parse results.
+--    2. Parser (Aclida.CLI.Parsing.Parser): Interprets the token sequence
+--       according to the option definitions and produces the parse tree of
+--       Aclida.CLI.Parsing.AST.
 --
 --  This separation of concerns allows for cleaner error handling, better
---  testability, and SPARK formal verification at each stage.
+--  testability, and SPARK verification of each stage on its own (the
+--  verification ladder of ADR-0003; libs/cli does not pass GNATprove yet,
+--  KI-039).
 --
 --  See ADR-0007 for architectural rationale on lexer/parser separation.
 
