@@ -4,8 +4,9 @@ End-to-end scenarios for `ls_like` (run by `tools/run_e2e.sh` in the
 example directory). bbt 0.3.0 merges standard error into the output.
 `| cat -e` marks each line end with `$`, which makes trailing spaces visible.
 
-Not covered on purpose: `ls_like help` runs the built-in help command, so
-a directory named `help` cannot be listed by that name alone (KI-026).
+`ls_like` declares no sub-command of its own, so `help` and `version` are
+ordinary directory operands, not built-in commands (W5-Q1); the scenario
+below covers that.
 
 ## Background:
 
@@ -16,6 +17,16 @@ a directory named `help` cannot be listed by that name alone (KI-026).
 - And the file `scratch/.hidden` containing `h`
 - And the new directory `scratch2`
 - And the file `scratch2/x.txt` containing `x`
+
+## Scenario: help and version are ordinary operands (W5-Q1)
+
+- When I run `sh -c "./bin/ls_like help; echo exit: $?"`
+- Then the output contains `ls_like: cannot access 'help': not a readable directory`
+- And the output contains `exit: 2`
+- And the output does not contain `Usage:`
+- When I run `sh -c "./bin/ls_like version; echo exit: $?"`
+- Then the output contains `ls_like: cannot access 'version': not a readable directory`
+- And the output contains `exit: 2`
 
 ## Scenario: a directory is listed on one line, sorted, without trailing space
 

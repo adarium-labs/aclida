@@ -248,7 +248,11 @@ package body Aclida_Run_Reset_Tests is
       --@covers none: repeat-run built-in installation idempotence is not governed by a test-verified LLR (llr_1_cmd.11
       --  covers the root entry point, not reset)
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := New_App;
+      App    : constant Root.Root_Command_Access := New_App;
+      --  A root with an application sub-command registers the built-in help
+      --  sub-command (W5-Q1, llr_1_cmd.13).
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
    begin
       Root.Add_Option (App, New_Name);
 

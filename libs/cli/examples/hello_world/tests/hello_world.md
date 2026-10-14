@@ -59,16 +59,18 @@ error: unknown option '--bogus'
 exit: 2
 ```
 
-## Scenario: the built-in help command prints the root help (KI-026)
+## Scenario: help and version are ordinary words on a leafless root (W5-Q1)
 
-In direct mode (no user sub-command), `help` is the built-in sub-command, not
-the value of the optional `[name]` argument. After the argument, `help` is a
-surplus word.
+`hello_world` declares no sub-command of its own, so the framework does not
+register the built-in `help` and `version` sub-commands: the words bind to the
+optional `[name]` argument. After the argument, a second word is surplus.
 
 - When I run `sh -c "./bin/hello_world help; echo exit: $?"`
-- Then the output contains `Usage: hello_world [OPTIONS] [COMMAND] [name]`
-- And the output contains `help        Display help for a command`
-- And the output does not contain `Hello, help`
+- Then the output contains `Hello, help.`
+- And the output does not contain `Usage:`
+- And the output contains `exit: 0`
+- When I run `sh -c "./bin/hello_world version; echo exit: $?"`
+- Then the output contains `Hello, version.`
 - And the output contains `exit: 0`
 - When I run `sh -c "./bin/hello_world Alice help; echo exit: $?"`
 - Then the output is

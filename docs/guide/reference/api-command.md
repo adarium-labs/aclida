@@ -80,8 +80,11 @@ procedure Set_Hybrid_Mode (Root : Root_Command_Access);
 In direct mode every positional token is an argument value. In hybrid mode
 a token is a sub-command when one matches, else an argument value. A root
 command that takes positional arguments needs one of the two. The names of
-the built-in sub-commands (`help`, `version`, `completion`) still match in
-direct mode.
+the visible sub-commands still match in direct mode. The built-in `help` and
+`version` sub-commands are registered only on a root that declares at least
+one sub-command of its own (W5-Q1); a leafless root keeps those words for its
+positionals. The built-in `completion` sub-command stays reachable whenever
+completion is enabled.
 
 ### Arguments, Options and Flags
 

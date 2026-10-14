@@ -98,21 +98,38 @@ description:
 
       * a direct-mode command may have sub-commands;
       * before its positional arguments are bound, its first positional word
-        before ``--`` that names a visible sub-command (built-ins included) is
-        a command word (llr_8_parse.39, amended);
+        before ``--`` that names a visible sub-command is a command word
+        (llr_8_parse.39, amended);
       * ``--`` passes the word as a value.
+
+      Amendment (human decision 2026-10-14, W5-Q1):
+
+      * the built-in ``help`` and ``version`` sub-commands exist only on a
+        root that declares at least one sub-command of its own.  An
+        application-declared sub-command excludes the framework's built-ins:
+        ``help``, ``version``, the completion commands, the hidden
+        ``__dump-registry`` and the hidden ``__complete`` shell-completion
+        protocol word;
+      * on a root without application sub-commands, ``help`` and ``version``
+        are ordinary words: they bind to the positional in direct mode, or
+        follow the surplus/unknown-word rules otherwise.  A root that enabled
+        completion still gets the ``completion`` command (cobra keeps it
+        reachable: it has no flag form);
+      * on a root with application sub-commands the KI-026 rule above is
+        unchanged;
+      * ``--help``/``-h`` and ``--version``/``-V`` are unchanged everywhere.
 
       Examples:
 
-      1. ``hello_world help`` runs the built-in ``help`` command;
-         ``hello_world -- help`` greets ``help``.
+      1. ``hello_world -- help`` greets ``help``; ``hello_world help`` does
+         too (the lean root has no application sub-command), while
+         ``hook_points_example help`` runs the built-in ``help`` (it declares
+         ``rollback`` and ``status``).
       2. ``hook_points_example rollback production`` runs ``rollback`` with
          ``production``.
     parent_req:
       - hlr_1_cli_commands.1
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Command
       - Aclida.CLI.Commands.Root_Command
@@ -120,6 +137,13 @@ description:
       legacy: [FUNC-CMD-006]
       priority: must
       status: implemented
+      decision: >-
+        amended (human decision 2026-10-14, W5-Q1): the KI-026 rule is
+        restricted to roots that declare at least one sub-command of their
+        own, following clap/cobra; the built-in help and version sub-commands
+        are not registered on a leafless root, while the completion command
+        stays reachable.  Supersedes the "built-ins included" wording of the
+        2026-09-30 amendment.
   7:
     text: |-
       The framework shall support combining direct mode with sub-commands
@@ -225,34 +249,42 @@ description:
       The framework shall support a built-in ``help`` subcommand that displays
       contextual help for commands in the hierarchy: ``app help`` for root help,
       ``app help command`` for a named command, and ``app help command
-      subcommand`` for nested subcommands.
+      subcommand`` for nested subcommands.  The subcommand is registered only
+      on a root that declares at least one sub-command of its own; a leafless
+      root keeps ``help`` for its positionals (llr_1_cmd.6 amended).
     parent_req:
       - hlr_1_cli_commands.2
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
       legacy: [FUNC-CMD-013]
       priority: should
       status: implemented
+      decision: >-
+        amended (human decision 2026-10-14, W5-Q1): the built-in help
+        sub-command exists only on a root that declares at least one
+        sub-command of its own (llr_1_cmd.6).
   14:
     text: |-
       The framework shall support a built-in ``version`` subcommand that
       displays the application version information as an alternative to the
-      ``--version`` flag.
+      ``--version`` flag.  The subcommand is registered only on a root that
+      declares at least one sub-command of its own; a leafless root keeps
+      ``version`` for its positionals (llr_1_cmd.6 amended).
     parent_req:
       - hlr_1_cli_commands.2
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
       legacy: [FUNC-CMD-014]
       priority: should
       status: implemented
+      decision: >-
+        amended (human decision 2026-10-14, W5-Q1): the built-in version
+        sub-command exists only on a root that declares at least one
+        sub-command of its own (llr_1_cmd.6).
   15:
     text: |-
       The framework shall use deferred flag registration to resolve conflicts

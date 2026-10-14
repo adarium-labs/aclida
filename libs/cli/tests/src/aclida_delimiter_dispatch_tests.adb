@@ -681,11 +681,12 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC8: without "--", app help still prints help.
    --  @relation(FUNC-PARSE-006)
    procedure Test_Help_Without_Delimiter_Still_Prints_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: built-in help subcommand early exit without a delimiter; not llr_8_parse.8, which requires a
-      --  delimiter
+      --@covers llr_1_cmd.6 llr_12_help.30
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := New_App;
-      Code : Root.Exit_Code;
+      App    : constant Root.Root_Command_Access := New_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Code   : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
    begin
       Code := Root.Run (App, Argv ("help"));
       Assert (Code = Root.Exit_Success, "app help must succeed");

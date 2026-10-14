@@ -6078,10 +6078,19 @@ package body Aclida.CLI.Commands.Root_Command is
          --  short names to check for (-h or -? for help, -V or none for version)
          Setup_Builtin_Flags (Root_Cmd);
 
-         --  Step 0.1: Add built-in subcommands (help and version)
-         --  These are added at Run() time so they don't interfere with user setup
-         Add_Builtin_Help_Subcommand (Root_Cmd);
-         Add_Builtin_Version_Subcommand (Root_Cmd);
+         --  Step 0.1: Add built-in subcommands (help and version).
+         --  These are added at Run() time so they don't interfere with user
+         --  setup.  Human decision 2026-10-14, W5-Q1: the built-in help and
+         --  version sub-commands exist only on a root that declares at least
+         --  one sub-command of its own (clap and cobra register their help
+         --  command only when the application does); on a leafless root the
+         --  words remain available to the positionals.  The completion
+         --  sub-command below is the deliberate exception: cobra keeps it
+         --  reachable on a leafless root because it has no flag form.
+         if Cmd.Has_Subcommands (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)) then
+            Add_Builtin_Help_Subcommand (Root_Cmd);
+            Add_Builtin_Version_Subcommand (Root_Cmd);
+         end if;
 
          --  Step 0.1.1: Add built-in completion subcommands if enabled
          if Root_Cmd.Completion_Enabled then

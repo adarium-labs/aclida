@@ -589,7 +589,7 @@ description:
       the result to stdout), accepting a mutable `Shortcut_Provider` access
       parameter that selects which concrete provider `add` and `remove`
       target. The subcommand is not auto-registered; it is opt-in, analogous
-      to the built-in `completion` and `help` subcommands.
+      to the built-in `completion` subcommand.
     parent_req:
       - hlr_7_cli_shell.2
     verification: test
@@ -601,6 +601,10 @@ description:
       legacy_parent: [llr_20_shell.16]
       priority: should
       status: implemented
+      decision: >-
+        amended (human decision 2026-10-14, W5-Q1): the analogy drops the
+        built-in help subcommand, which exists only on a root that declares at
+        least one sub-command of its own (llr_1_cmd.6).
 
   23:
     text: |-

@@ -114,9 +114,10 @@ $ aclida-doc --output-dir out -- help
 <prints the help>                        # expected: 'help' is an operand
 ```
 
-Since every root receives the built-in `help` / `version` / `completion`
-subcommands at `Run` time, any root with positional arguments is affected
-unless it is switched to direct mode (`Set_Direct_Mode`).
+Since every root receives the `completion` sub-command at `Run` time (and a
+root with its own sub-commands also receives `help` / `version`, W5-Q1), any
+root with positional arguments is affected unless it is switched to direct
+mode (`Set_Direct_Mode`).
 
 **Root cause (analysis).** The parser does route post-delimiter tokens to
 positional arguments (`Aclida.CLI.Parsing.Parser`, "After delimiter,

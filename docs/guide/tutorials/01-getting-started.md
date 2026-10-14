@@ -228,8 +228,10 @@ end Hello_CLI;
 ```
 
 - `New_Root_Command` creates the root command. The first `Run` installs the
-  built-in `--help` / `-h` and `--version` / `-V` flags and the built-in
-  `help`, `version` and `completion` sub-commands.
+  built-in `--help` / `-h` and `--version` / `-V` flags. The built-in `help`
+  and `version` sub-commands are installed only on a root that declares at
+  least one sub-command of its own; the built-in `completion` sub-command is
+  installed whenever completion is enabled.
 - `Set_Direct_Mode` makes a positional token an argument value. Without it,
   the root command reads the first positional token as a sub-command name.
 - `Add_Argument`, `Add_Option` and `Add_Flag` register the handles. Their
@@ -299,14 +301,13 @@ Options:
   -V, --version        Display version information and exit
 
 Commands:
-  help        Display help for a command
-  version     Display version information
   completion  Generate shell completion scripts
 ```
 
-The `Commands:` section lists the built-in sub-commands. Their names win over
-the positional argument: `./bin/hello_cli version` prints the version, it does
-not greet "version".
+The `Commands:` section lists the `completion` built-in. This root declares no
+sub-command of its own, so the built-in `help` and `version` sub-commands are
+not registered (W5-Q1): their words are positionals, and
+`./bin/hello_cli version` greets "version". Use `--version` for the version.
 
 ## Step 9: Exit Status and Error Messages
 

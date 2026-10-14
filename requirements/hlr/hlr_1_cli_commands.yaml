@@ -26,9 +26,10 @@ description:
     text: |-
       The framework shall give every application a root command that carries
       built-in ``--help``/``-h`` and ``--version``/``-V`` flags plus ``help``
-      and ``version`` subcommands, resolves conflicts with user-defined flags
-      by deferred registration, and exposes version, author, metadata and
-      epilogue facts.
+      and ``version`` subcommands on a root that declares at least one
+      sub-command of its own (human decision 2026-10-14, W5-Q1), resolves
+      conflicts with user-defined flags by deferred registration, and exposes
+      version, author, metadata and epilogue facts.
     source:
       - CONOPS §2.2
       - CONOPS §2.4
@@ -36,7 +37,9 @@ description:
       origin: synthesized
       decision: >-
         umbrella: groups FUNC-CMD-010, FUNC-CMD-011, FUNC-CMD-012,
-        FUNC-CMD-013, FUNC-CMD-014, FUNC-CMD-015
+        FUNC-CMD-013, FUNC-CMD-014, FUNC-CMD-015; amended (human decision
+        2026-10-14, W5-Q1): the help and version subcommands exist only on a
+        root that declares at least one sub-command of its own (llr_1_cmd.6)
       priority: must
       status: implemented
   3:

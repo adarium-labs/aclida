@@ -94,47 +94,6 @@
     ],
     "commands": [
       {
-        "name": "help",
-        "description": "Display help for a command",
-        "x-aclida-long-description": "Display help information for any command.",
-        "x-aclida-parsing-mode": "direct",
-        "x-aclida-builtin": true,
-        "x-aclida-builtin-role": "help",
-        "arguments": [
-          {
-            "name": "command",
-            "description": "Command path to show help for",
-            "arity": {
-              "minimum": 0
-            },
-            "x-aclida-type": {
-              "kind": "string"
-            }
-          }
-        ],
-        "x-aclida-examples": [
-          {
-            "command": "hello_world help",
-            "description": "Show the help of the program"
-          },
-          {
-            "command": "hello_world help COMMAND",
-            "description": "Show the help of a command"
-          },
-          {
-            "command": "hello_world help COMMAND SUBCOMMAND",
-            "description": "Show the help of a nested command"
-          }
-        ]
-      },
-      {
-        "name": "version",
-        "description": "Display version information",
-        "x-aclida-parsing-mode": "direct",
-        "x-aclida-builtin": true,
-        "x-aclida-builtin-role": "version"
-      },
-      {
         "name": "completion",
         "description": "Generate shell completion scripts",
         "x-aclida-long-description": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",

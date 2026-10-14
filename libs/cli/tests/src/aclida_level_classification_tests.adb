@@ -172,70 +172,122 @@ package body Aclida_Level_Classification_Tests is
       end;
    end Test_Short_Spelling_Two_Shapes;
 
-   --  FUNC-CMD-006 AC1 (KI-026): a direct-mode root resolves its
-   --  sub-command words first; "--" passes the word as a value
+   --  FUNC-CMD-006 AC1 (KI-026, W5-Q1): a direct-mode root that declares an
+   --  application sub-command resolves it first, and it also registers the
+   --  built-in help/version sub-commands; "--" passes the word as a value.
    procedure Test_Direct_Mode_Sub_Command_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7 llr_8_parse.8
+      --@covers llr_1_cmd.6 llr_12_help.30 llr_8_parse.7 llr_8_parse.8
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := New_Plain_App;
-      Name : constant Args.Argument_Access := New_Pos ("name");
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "rollback", Sub_Handler'Access);
+      Name   : constant Args.Argument_Access := New_Pos ("name");
+      pragma Unreferenced (Sub_Id);
    begin
       Root.Set_Direct_Mode (App);
       Root.Add_Argument (App, Name);
 
+      --  (b) an application sub-command word resolves before the positional.
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "rollback");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Success and then Sub_Ran and then not Root_Ran,
+            "app rollback runs sub: " & Run.Stderr);
+      end;
+
+      --  (b) with one application sub-command the built-in help runs.
+      Reset_Spies;
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "help");
       begin
-         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app help runs the help command");
-         Assert (Run.Stdout'Length > 0, "the help command prints the help");
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app help runs the built-in help");
+         Assert (Run.Stdout'Length > 0, "the built-in help prints the help");
+      end;
+
+      --  (b) with one application sub-command the built-in version runs.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app version runs the built-in version");
+         Assert (Run.Stdout = "app 1.0" & Integ.LF, "version text, got [" & Run.Stdout & "]");
+      end;
+
+      --  (b) "--" passes the word as a value.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-- rollback");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Success and then Root_Ran and then not Sub_Ran,
+            "app -- rollback runs the root: " & Run.Stderr);
+         Assert (Values_Image (Name) = "rollback", "the word is a value, got " & Values_Image (Name));
+      end;
+
+      --  (c) --help / --version are unchanged.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app --version is the built-in");
+         Assert (Run.Stdout = "app 1.0" & Integ.LF, "version text, got [" & Run.Stdout & "]");
       end;
 
       Reset_Spies;
       declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-- help");
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
       begin
-         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app -- help runs the root: " & Run.Stderr);
-         Assert (Values_Image (Name) = "help", "the word is a value, got " & Values_Image (Name));
-      end;
-
-      Reset_Spies;
-      declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "world");
-      begin
-         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app world runs the root: " & Run.Stderr);
-         Assert (Values_Image (Name) = "world", "world is bound, got " & Values_Image (Name));
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app --help is the built-in");
+         Assert (Ada.Strings.Fixed.Index (Run.Stdout, "Usage:") > 0, "help text, got [" & Run.Stdout & "]");
       end;
    end Test_Direct_Mode_Sub_Command_Word;
 
-   --  W5-Q1 (llr_12_help.30): in direct mode the built-in "version" command
-   --  is matched only as the first positional word; "--" passes it as a
-   --  value, and at a later position it is an operand
+   --  W5-Q1 (llr_1_cmd.6, llr_1_cmd.13, llr_1_cmd.14, llr_12_help.30): a root
+   --  WITHOUT application sub-commands does not register the built-in help and
+   --  version sub-commands, so those words bind to the positionals; --help and
+   --  --version are unchanged.
    procedure Test_Direct_Mode_Builtin_Version_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.30
+      --@covers llr_1_cmd.6 llr_1_cmd.13 llr_1_cmd.14 llr_12_help.30
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_Plain_App;
       Name     : constant Args.Argument_Access := New_Pos ("name");
-      Greeting : constant Args.Argument_Access := New_Pos ("greeting");
+      Greeting : constant Args.Argument_Access := New_Variadic_Pos ("greeting");
    begin
+      Root.Disable_Completion (App);
       Root.Set_Direct_Mode (App);
       Root.Add_Argument (App, Name);
       Root.Add_Argument (App, Greeting);
 
+      --  (a) app version binds the positional; no version text.
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "version");
       begin
-         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app version runs the built-in");
-         Assert (Run.Stdout = "app 1.0" & Integ.LF, "version text, got [" & Run.Stdout & "]");
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app version runs the root: " & Run.Stderr);
+         Assert (Values_Image (Name) = "version", "version is a value, got " & Values_Image (Name));
+         Assert (Run.Stdout = "", "no version text: " & Run.Stdout);
       end;
 
+      --  (a) app help binds the positional; no help text.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app help runs the root: " & Run.Stderr);
+         Assert (Values_Image (Name) = "help", "help is a value, got " & Values_Image (Name));
+         Assert (Run.Stdout = "", "no help text: " & Run.Stdout);
+      end;
+
+      --  (a) "--" passes a word as a value.
       Reset_Spies;
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-- version hi");
       begin
          Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app -- version hi runs the root: " & Run.Stderr);
          Assert (Values_Image (Name) = "version", "the word is a value, got " & Values_Image (Name));
+         Assert (Values_Image (Greeting) = "hi", "the next word is a value, got " & Values_Image (Greeting));
       end;
 
+      --  (a) a later word is an operand.
       Reset_Spies;
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "world version");
@@ -245,7 +297,47 @@ package body Aclida_Level_Classification_Tests is
          Assert (Values_Image (Greeting) = "version", "a later word is an operand, got " & Values_Image (Greeting));
          Assert (Run.Stdout = "", "no version text: " & Run.Stdout);
       end;
+
+      --  (c) --version and --help are unchanged on a leafless root.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app --version is the built-in");
+         Assert (Run.Stdout = "app 1.0" & Integ.LF, "version text, got [" & Run.Stdout & "]");
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app --help is the built-in");
+         Assert (Ada.Strings.Fixed.Index (Run.Stdout, "Usage:") > 0, "help text, got [" & Run.Stdout & "]");
+      end;
    end Test_Direct_Mode_Builtin_Version_Word;
+
+   --  W5-Q1 (llr_12_help.30): with no application sub-command, the completion
+   --  command stays reachable on a completion-enabled root: app completion bash
+   --  is still the completion command, not a positional.
+   procedure Test_Direct_Mode_Completion_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.6 llr_12_help.30
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Name : constant Args.Argument_Access := New_Pos ("name");
+   begin
+      Root.Set_Direct_Mode (App);
+      Root.Add_Argument (App, Name);
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "completion bash");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Success and then not Root_Ran, "app completion bash runs completion: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stdout, "Bash completion for app") > 0,
+            "the bash script is printed, got [" & Run.Stdout & "]");
+      end;
+   end Test_Direct_Mode_Completion_Word;
 
    --  FUNC-DIAG-001: argv locations of the tokens
    procedure Test_Token_Locations (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -384,6 +476,7 @@ package body Aclida_Level_Classification_Tests is
       Register_Routine (T, Test_Short_Spelling_Two_Shapes'Access, "One short spelling, two shapes (027 AC16)");
       Register_Routine (T, Test_Direct_Mode_Sub_Command_Word'Access, "Direct mode sub-command word (CMD-006 AC1)");
       Register_Routine (T, Test_Direct_Mode_Builtin_Version_Word'Access, "Direct mode: built-in version word (W5-Q1)");
+      Register_Routine (T, Test_Direct_Mode_Completion_Word'Access, "Direct mode: completion word (W5-Q1)");
       Register_Routine (T, Test_Token_Locations'Access, "Token argv locations (DIAG-001)");
       Register_Routine (T, Test_Token_Levels'Access, "Token levels (027 amended)");
       Register_Routine

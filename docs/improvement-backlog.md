@@ -1140,6 +1140,15 @@ resolve sub-command words before binding positionals.
   `hello_world Alice help` reports `unexpected argument 'help'`.
 * bbt: `hello_world`, `hook_points`, `ls_like`.
 
+**Amended (2026-10-14, W5-Q1).** The built-in `help` and `version`
+sub-commands now exist only on a root that declares at least one sub-command
+of its own, following the clap/cobra consensus: on a leafless root
+`hello_world help` greets `help` and `ls_like help` reports
+`cannot access 'help'`. A root that declares sub-commands
+(`hook_points_example rollback production`) keeps the resolution above; a
+completion-enabled root keeps the `completion` command reachable, and
+`--help`/`--version` are unchanged. See llr_1_cmd.6 and llr_12_help.30.
+
 ## KI-027 — Completion defects
 
 * `completion_demo __complete -- project --project-dir /x build ''` offers

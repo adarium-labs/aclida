@@ -36,6 +36,4 @@ Captured-handle pattern reference — greet a name
 
 | Command | Description |
 | --- | --- |
-| [`hello_world help`](hello_world-help.md) | Display help for a command |
-| [`hello_world version`](hello_world-version.md) | Display version information |
 | [`hello_world completion`](hello_world-completion.md) | Generate shell completion scripts |

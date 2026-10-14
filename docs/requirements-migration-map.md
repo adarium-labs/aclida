@@ -99,14 +99,14 @@ violations: 0
 | FUNC-CMD-003 | Implemented | Should | 1:1 | `llr_1_cmd.3` | implemented |  |
 | FUNC-CMD-004 | Implemented | Must | 1:1 | `llr_1_cmd.4` | implemented |  |
 | FUNC-CMD-005 | Implemented | Should | 1:1 | `llr_1_cmd.5` | implemented |  |
-| FUNC-CMD-006 | Draft | Must | 1:1 | `llr_1_cmd.6` | implemented |  |
+| FUNC-CMD-006 | Draft | Must | 1:1 | `llr_1_cmd.6` | implemented | amended (human decision 2026-10-14, W5-Q1): the KI-026 rule is restricted to roots that declare at least one sub-command of their own, following clap/cobra; the built-in help and version sub-commands are not registered on a leafless root, while the completion command stays reachable.  Supersedes the "built-ins included" wording of the 2026-09-30 amendment. |
 | FUNC-CMD-007 | Implemented | Should | 1:1 | `llr_1_cmd.7` | implemented |  |
 | FUNC-CMD-009 | Implemented | Must | 1:1 | `llr_1_cmd.9` | implemented |  |
 | FUNC-CMD-010 | Implemented | Must | 1:1 | `llr_1_cmd.10` | implemented |  |
 | FUNC-CMD-011 | Implemented | Must | 1:1 | `llr_1_cmd.11` | implemented |  |
 | FUNC-CMD-012 | Implemented | Must | 1:1 | `llr_1_cmd.12` | implemented |  |
-| FUNC-CMD-013 | Implemented | Should | 1:1 | `llr_1_cmd.13` | implemented |  |
-| FUNC-CMD-014 | Implemented | Should | 1:1 | `llr_1_cmd.14` | implemented |  |
+| FUNC-CMD-013 | Implemented | Should | 1:1 | `llr_1_cmd.13` | implemented | amended (human decision 2026-10-14, W5-Q1): the built-in help sub-command exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). |
+| FUNC-CMD-014 | Implemented | Should | 1:1 | `llr_1_cmd.14` | implemented | amended (human decision 2026-10-14, W5-Q1): the built-in version sub-command exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). |
 | FUNC-CMD-015 | Implemented | Should | 1:1 | `llr_1_cmd.15` | implemented |  |
 | FUNC-CMD-022 | Approved | Should | 1:1 | `llr_1_cmd.16` | implemented |  |
 
@@ -133,7 +133,7 @@ violations: 0
 | REQ-IRJSON-017 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.20` | implemented |  |
 | REQ-IRJSON-018 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.21` | implemented |  |
 | REQ-IRJSON-019 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.22` | implemented |  |
-| REQ-IRJSON-020 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.23` | implemented |  |
+| REQ-IRJSON-020 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.23` | implemented | amended (human decision 2026-10-14, W5-Q1): the help and version commands are marked only when registered, i.e. on a root that declares at least one sub-command of its own. |
 | REQ-IRJSON-021 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.24` | implemented | amended: Track 2 A14 (Q14 / RRJ-F3) — the severity member lists all three framework levels (``error`` / ``warning`` / ``fatal``), matching the serializer's three-level emission since the Track 2 A8 Fatal severity. |
 | REQ-IRJSON-022 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.25` | implemented | absorbed: the x-aclida-builtin-role values, their glosses and the shortcut-children rule from llr_14_doc_facts.4 (FUNC-DOCF-004); the info and command IR shapes are stated here only (trimmed from llr_14_doc_facts.1-.4, which keep the declaration API) |
 
@@ -405,7 +405,7 @@ violations: 0
 | FUNC-SHELL-011-C | Approved | Should | 1:1 | `llr_20_shell.19` | implemented |  |
 | FUNC-SHELL-011-D | Approved | Should | 1:1 | `llr_20_shell.20` | implemented |  |
 | FUNC-SHELL-011-E | Approved | Should | 1:1 | `llr_20_shell.21` | implemented |  |
-| FUNC-SHELL-011-F | Approved | Should | 1:1 | `llr_20_shell.22` | implemented |  |
+| FUNC-SHELL-011-F | Approved | Should | 1:1 | `llr_20_shell.22` | implemented | amended (human decision 2026-10-14, W5-Q1): the analogy drops the built-in help subcommand, which exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). |
 | FUNC-SHELL-011-G | Approved | Should | 1:1 | `llr_20_shell.23` | implemented |  |
 | FUNC-SHELL-012 | Approved | Should | merge | `llr_20_shell.33` | implemented | merged: FUNC-SHELL-013 (Fish candidate format and its golden test) is one acceptance case of the per-backend golden-output rule; priority raised to must to keep FUNC-SHELL-013's |
 | FUNC-SHELL-013 | Approved | Must | merge | `llr_20_shell.33` | implemented | merged: FUNC-SHELL-013 (Fish candidate format and its golden test) is one acceptance case of the per-backend golden-output rule; priority raised to must to keep FUNC-SHELL-013's |
@@ -786,7 +786,7 @@ violations: 0
 | `hlr_13_nfr.3` | implemented | umbrella: groups NFR-ARCH-001, NFR-ARCH-002 |
 | `hlr_13_nfr.4` | implemented | umbrella: groups NFR-ARCH-004 (NFR-ARCH-003 retired in pass-3: the functional/simple interface was the ADR-0002 applicative idea, see legacy_dispositions.yaml) |
 | `hlr_1_cli_commands.1` | implemented | umbrella: groups FUNC-CMD-001, FUNC-CMD-002, FUNC-CMD-003, FUNC-CMD-006, FUNC-CMD-007, FUNC-CMD-008 |
-| `hlr_1_cli_commands.2` | implemented | umbrella: groups FUNC-CMD-010, FUNC-CMD-011, FUNC-CMD-012, FUNC-CMD-013, FUNC-CMD-014, FUNC-CMD-015 |
+| `hlr_1_cli_commands.2` | implemented | umbrella: groups FUNC-CMD-010, FUNC-CMD-011, FUNC-CMD-012, FUNC-CMD-013, FUNC-CMD-014, FUNC-CMD-015; amended (human decision 2026-10-14, W5-Q1): the help and version subcommands exist only on a root that declares at least one sub-command of its own (llr_1_cmd.6) |
 | `hlr_1_cli_commands.3` | implemented | umbrella: groups FUNC-CMD-009, FUNC-CMD-022 |
 | `hlr_1_cli_commands.4` | implemented | umbrella: groups FUNC-CMD-004, FUNC-CMD-005, FUNC-HOOK-001, FUNC-HOOK-002, FUNC-HOOK-003, FUNC-HOOK-004, FUNC-HOOK-005, FUNC-HOOK-006, FUNC-HOOK-007 |
 | `hlr_1_cli_commands.5` | implemented | umbrella: groups FUNC-CMD-016, FUNC-CMD-017, FUNC-CMD-018, FUNC-CMD-019, FUNC-CMD-020, FUNC-CMD-021 |
@@ -869,7 +869,7 @@ violations: 0
 | `llr_12_help.27` | approved | synthesized: Track 2 decision A23, ADR-0036, design-gate answer A4 — records the 8 KiB threshold as a requirement and gives the positive compile probe of check_help_surface.sh (run per backend by run-all-backends.sh) a --@covers target. By-reference passing of a large by-copy record is a GNAT choice, not a language guarantee (RM 6.2); bounding every crossing object removes the dependency on it (AoRTE by design). Amended: help-extension-contract-v2 A8 (human, 2026-10-10) — Example_Vector measured 10,248 B on vss at Max_Examples = 64; it leaves the public surface and examples are read through Root_Command.Example_Count / Example_At (option c of Q8). |
 | `llr_12_help.28` | approved | synthesized: Track 2 decision A23, ADR-0036, design-gate answer A2 (a) — split Help.Layout: the string primitives stay public (aclida_reflow is not a dependency of aclida_cli), the two primitives that take a 47 KB to 121 KB Definition_List move to a private child, so an application can no longer declare a list-sized or section-sized help object. Pinned by the negative compile probes of check_help_surface.sh. |
 | `llr_12_help.29` | approved | synthesized: Track 2 decision A23, ADR-0036 (tech spec §5.10), design-gate answer A3 (a) — the builder allocated every section, group list, definition list, registry copy and command copy through local access types and never freed them (about 20 MB per --help on standard, 50 MB on vss, static reading). In-place construction through the section vector's reference accessor removes the temporaries and the last internal by-value Help_Section passing at once. |
-| `llr_12_help.30` | implemented | synthesized: Track 2 release-prep batch (human, 2026-10-14), W5-Q1 — the instruction was to restrict built-ins to declared sub-command / flag positions UNLESS the current behaviour is requirement-backed, in which case document it loudly in the help LLR and report.  It is backed: llr_1_cmd.6 (KI-026 amendment, session S4, 2026-09-30) states that the first positional word of a direct-mode command naming a visible sub-command, built-ins included, is a command word, with ``hello_world help`` / ``hello_world -- help`` as its example.  No behaviour change; the semantics question goes back to the human. |
+| `llr_12_help.30` | implemented | amended (human decision 2026-10-14, W5-Q1): the built-in help and version sub-commands are matched only on a root that declares at least one sub-command of its own; on a leafless root their words are ordinary positionals, while the completion command stays reachable. The prior synthesized statement documented the KI-026 behaviour as it stood on 2026-10-14. |
 | `llr_16_i18n.7` | approved | synthesized (Track 2 A29, ADR-0037, config-v2 design-gate answer A3): installing any callback switches templated messages to the D4 path where the framework substitutes nothing; with the Config text fields removed, the helper keeps an override-only callback to a few lines. Pure and SPARK_Mode On (proof: absence of run-time errors, total without Pre); scanned through To_Wide_Wide_String so it is backend-portable. A50 (human, 2026-10-12): the representational-limit fallback of the proved total implementation is stated (config-v2 re-review P1). |
 | `llr_19_config.5` | approved | retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A3): FUNC-CONF-011 (String_Default_Func fields for titles, tags and the usage prefix) is retired in legacy_dispositions.yaml; this slot states the replacement contract, one text-override path through the i18n seam, so no statement is renumbered. |
 | `llr_19_config.6` | approved | retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A3): FUNC-CONF-012 (Config fields for annotation prefixes and suffixes) is retired in legacy_dispositions.yaml; the annotation templates were derived from the active Config fragments (i18n.md §4.4 D4), which made the msgid set run-time dependent; they become fixed literals (llr_16_i18n.6). |

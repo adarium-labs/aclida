@@ -877,22 +877,29 @@ description:
   30:
     text: |-
       When a root in direct mode receives, as its first positional word before
-      ``--``, the name of a built-in sub-command (``help``, ``version``, and the
-      completion commands when enabled), the framework shall run that built-in
-      command instead of binding the word to the root's first positional
-      argument.
+      ``--``, the name of a visible sub-command — an application-declared one,
+      the built-in ``help``/``version`` on a root that declares at least one
+      sub-command of its own, or the ``completion`` command when the
+      application enabled completion — the framework shall run that command
+      instead of binding the word to the root's first positional argument.
 
-      * NOTE — this is deliberate and may surprise: with
-        ``Set_Direct_Mode``, ``app version`` prints the version and
-        ``app help`` prints the help; it does not pass ``version`` or ``help``
-        to the root's positional argument.  It follows the KI-026 amendment of
-        llr_1_cmd.6 (a direct-mode command may have sub-commands, built-ins
-        included, and its first positional word that names a visible
-        sub-command is a command word).
+      * The built-in ``help`` and ``version`` sub-commands exist only on a
+        root that declares at least one sub-command of its own (llr_1_cmd.6,
+        llr_1_cmd.13, llr_1_cmd.14).  An application-declared sub-command
+        excludes the framework's built-ins: ``help``, ``version``, the
+        completion commands, the hidden ``__dump-registry`` and the hidden
+        ``__complete`` shell-completion protocol word.
+      * On a root without application sub-commands, ``app help`` and
+        ``app version`` are ordinary words: they bind to the root's positionals
+        in direct mode (or follow the surplus/unknown-word rules otherwise).
+        The completion command stays reachable when the application enabled
+        completion (cobra keeps it: it has no flag form): ``app completion
+        bash`` is still the completion command.
+      * ``--help``/``-h`` and ``--version``/``-V`` are unchanged everywhere.
       * To pass such a word as an operand, put it after ``--``
         (``app -- version`` binds ``version``, llr_8_parse.8).
       * Only the first positional word is matched: at any later position a
-        built-in name is an ordinary operand (``app world version`` binds
+        sub-command name is an ordinary operand (``app world version`` binds
         ``world`` and ``version``).
       * A sub-command the application declares with the same spelling
         shadows the built-in at its level (llr_8_parse.41).
@@ -906,12 +913,9 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        synthesized: Track 2 release-prep batch (human, 2026-10-14), W5-Q1 —
-        the instruction was to restrict built-ins to declared sub-command /
-        flag positions UNLESS the current behaviour is requirement-backed,
-        in which case document it loudly in the help LLR and report.  It is
-        backed: llr_1_cmd.6 (KI-026 amendment, session S4, 2026-09-30) states
-        that the first positional word of a direct-mode command naming a
-        visible sub-command, built-ins included, is a command word, with
-        ``hello_world help`` / ``hello_world -- help`` as its example.  No
-        behaviour change; the semantics question goes back to the human.
+        amended (human decision 2026-10-14, W5-Q1): the built-in help and
+        version sub-commands are matched only on a root that declares at least
+        one sub-command of its own; on a leafless root their words are
+        ordinary positionals, while the completion command stays reachable.
+        The prior synthesized statement documented the KI-026 behaviour as it
+        stood on 2026-10-14.

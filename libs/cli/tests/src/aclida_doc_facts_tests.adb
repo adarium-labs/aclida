@@ -205,8 +205,12 @@ package body Aclida_Doc_Facts_Tests is
    procedure Test_Builtin_Roles (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_14_doc_facts.4
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := New_App;
-      Text : constant String := Dump_Of (App);
+      App    : constant Root.Root_Command_Access := New_App;
+      --  The built-in help/version commands exist on a root that declares an
+      --  application sub-command (W5-Q1, llr_1_cmd.13/.14).
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
+      Text   : constant String := Dump_Of (App);
    begin
       Assert
         (Has (Text, """x-aclida-builtin-role"": ""help""")

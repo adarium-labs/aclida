@@ -112,8 +112,6 @@ that a wrapped description or annotation still matches.
 - When I run `sh -c "cat test-data/dumps/hello_world.json | ./bin/aclida-doc --output-dir e2e-out --date 2026-09-24"`
 - Then I get no error
 - And file `e2e-out/hello_world.1` is equal to file `test-data/goldens/man/hello_world/hello_world.1`
-- And file `e2e-out/hello_world-help.1` is equal to file `test-data/goldens/man/hello_world/hello_world-help.1`
-- And file `e2e-out/hello_world-version.1` is equal to file `test-data/goldens/man/hello_world/hello_world-version.1`
 - And file `e2e-out/hello_world-completion.1` is equal to file `test-data/goldens/man/hello_world/hello_world-completion.1`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
@@ -124,7 +122,7 @@ that a wrapped description or annotation still matches.
 - When I run `sh -c "./bin/aclida-doc --format markdown --output-dir e2e-out < test-data/dumps/hello_world.json"`
 - Then I get no error
 - And file `e2e-out/hello_world.md` is equal to file `test-data/goldens/markdown/hello_world/hello_world.md`
-- And file `e2e-out/hello_world-help.md` is equal to file `test-data/goldens/markdown/hello_world/hello_world-help.md`
+- And file `e2e-out/hello_world-completion.md` is equal to file `test-data/goldens/markdown/hello_world/hello_world-completion.md`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
 
@@ -150,7 +148,7 @@ that a wrapped description or annotation still matches.
 - Given the new directory `e2e-out`
 - When I run `./bin/aclida-doc --section 7 --input test-data/dumps/hello_world.json --output-dir e2e-out --date 2026-09-24`
 - Then I get no error
-- And there is a file `e2e-out/hello_world-help.7`
+- And there is a file `e2e-out/hello_world-completion.7`
 - And there is no file `e2e-out/hello_world.1`
 - And file `e2e-out/hello_world.7` contains `.TH HELLO_WORLD 7 "2026-09-24" "hello_world 2.0.0" "hello_world"`
 - When I run `rm -rf e2e-out`
@@ -161,9 +159,8 @@ that a wrapped description or annotation still matches.
 - Given the new directory `e2e-out`
 - When I run `./bin/aclida-doc --format markdown --separator _ --input test-data/dumps/hello_world.json --output-dir e2e-out`
 - Then I get no error
-- And there is a file `e2e-out/hello_world_help.md`
-- And there is a file `e2e-out/hello_world_version.md`
-- And there is no file `e2e-out/hello_world-help.md`
+- And there is a file `e2e-out/hello_world_completion.md`
+- And there is no file `e2e-out/hello_world-completion.md`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
 
@@ -226,22 +223,22 @@ error: unexpected argument 'AUTHORS'
 
 REQ-MAN-011 AC2, FUNC-PARSE-015: the framework splits `EXAMPLES,AUTHORS`
 into two values. `hello_world.1` has an AUTHORS section and
-`hello_world-help.1` an EXAMPLES section in the goldens.
+`hello_world-completion.1` an EXAMPLES section in the goldens.
 
 - Given the new directory `e2e-out`
 - When I run `./bin/aclida-doc --no-section EXAMPLES,AUTHORS --input test-data/dumps/hello_world.json --output-dir e2e-out --date 2026-09-24`
 - Then I get no error
 - And there is a file `e2e-out/hello_world.1`
 - And file `e2e-out/hello_world.1` does not contain `.SH AUTHORS`
-- And file `e2e-out/hello_world-help.1` does not contain `.SH EXAMPLES`
-- And file `e2e-out/hello_world-help.1` contains `.SH OPTIONS`
+- And file `e2e-out/hello_world-completion.1` does not contain `.SH EXAMPLES`
+- And file `e2e-out/hello_world-completion.1` contains `.SH OPTIONS`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
 - Given the new directory `e2e-out`
 - When I run `./bin/aclida-doc --no-section EXAMPLES --no-section AUTHORS --input test-data/dumps/hello_world.json --output-dir e2e-out --date 2026-09-24`
 - Then I get no error
 - And file `e2e-out/hello_world.1` does not contain `.SH AUTHORS`
-- And file `e2e-out/hello_world-help.1` does not contain `.SH EXAMPLES`
+- And file `e2e-out/hello_world-completion.1` does not contain `.SH EXAMPLES`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
 

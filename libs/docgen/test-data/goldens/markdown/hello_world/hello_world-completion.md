@@ -51,5 +51,3 @@ Allowed values for `shell`:
 ## See also
 
 - [`hello_world`](hello_world.md)
-- [`hello_world help`](hello_world-help.md)
-- [`hello_world version`](hello_world-version.md)

@@ -1010,13 +1010,15 @@ description:
           entries, in the key order of the root's metadata map, omitted when
           empty; no other command carries it.
         * BUILT-IN MARKERS: ``"x-aclida-builtin": true`` marks the
-          framework-generated commands (``help``, ``version``, ``completion``,
-          ``__complete``, ``shortcut`` and its ``add`` / ``remove`` / ``list``
-          children) and the built-in options (``--help``, ``--version``);
-          the role a built-in command also carries is
-          llr_21_command_ir_json_dump.25; renderers keep their own treatment
-          of them. ``__dump-registry`` is
-          never emitted (llr_21_command_ir_json_dump.11).
+          framework-generated commands that are registered (``help``,
+          ``version``, ``completion``, ``__complete``, ``shortcut`` and its
+          ``add`` / ``remove`` / ``list`` children; ``help`` and ``version``
+          only on a root that declares at least one sub-command of its own,
+          human decision 2026-10-14, W5-Q1) and the built-in options
+          (``--help``, ``--version``); the role a built-in command also
+          carries is llr_21_command_ir_json_dump.25; renderers keep their own
+          treatment of them. ``__dump-registry`` is never emitted
+          (llr_21_command_ir_json_dump.11).
         * DETERMINISM: part of the byte-stable golden contract
           (llr_21_command_ir_json_dump.13).
     parent_req:
@@ -1032,6 +1034,10 @@ description:
       legacy_parent: [REQ-IRJSON-002, REQ-IRJSON-003, REQ-IRJSON-007]
       priority: must
       status: implemented
+      decision: >-
+        amended (human decision 2026-10-14, W5-Q1): the help and version
+        commands are marked only when registered, i.e. on a root that
+        declares at least one sub-command of its own.
 
   # --- REQ-IRJSON-021 ---
   24:
