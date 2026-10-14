@@ -226,7 +226,10 @@ stance as `Add_Alias` (`Pre => Length < Max_Aliases`). This maps to REQ-EXIT-002
 
 ## 7. Renderer (`libs/cli/src/aclida-cli-help-renderer.adb`)
 
-* Heading: comes from the `Help_Section.Title` set by the builder —
+* Heading: comes from the section title set by the builder.  *Current state
+  (Track 2 W5):* config-v2 (ADR-0037) retired `Aclida.Defaults.Config`; the
+  builder now translates the literal `"Exit status:"` (msgctxt
+  `section-title`) through the i18n seam.  *Original design:*
   `Aclida.Defaults.Config.Title_Exit_Status.all` (backed by
   `Title_Exit_Status_Default` = `"Exit status:"`).  Phase-6 reconciliation:
   NO renderer dispatch branch was needed — the generic

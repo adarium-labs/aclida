@@ -4,6 +4,19 @@
 **Priority:** Could
 **Date:** 2026-03-20
 
+> **Current state (Track 2 W5, 2026-10-14).** The API below is the original
+> proposal and was not implemented as written. A category is a long-lived
+> aliased `Aclida.CLI.Arguments.Category_Description` constant (`Name`,
+> `Description`) referenced by a `Category_Access`: pass it as `Category =>`
+> to an argument factory, or to `Root.Set_Category (Root, Command_Id,
+> Category)` for a command. `Set_Command_Category_Description`,
+> `Set_Option_Category_Description`, the description maps and the
+> `String_Type` `Set_Category` overload do not exist. `Generate_Help_Internal`
+> was replaced by `Aclida.CLI.Help.Builder` / `Renderer`
+> (`help-pipeline-redesign.md`). The display-priority setters and the
+> reserved option-bound environment category are documented in
+> [`docs/guide/reference/api-help.md`](../guide/reference/api-help.md).
+
 ## Summary
 
 This specification adds optional description strings to command categories and option categories in help output. Currently, categories are bare headers (e.g., `Package Commands:`). With this feature, each category can carry a short or long description that is rendered after the header. Short descriptions appear on the same line; long or multi-line descriptions appear on the next line, indented by the framework. Existing code that does not supply a description continues to work unchanged.

@@ -3,117 +3,106 @@
 > **A**da **CLI** Framework - Modern, Safe, Ergonomic
 
 [![License](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue.svg)](LICENSE)
-[![Ada](https://img.shields.io/badge/Ada-2012+-blue.svg)](https://ada-lang.io/)
-[![SPARK](https://img.shields.io/badge/SPARK-Gold-yellow.svg)](https://www.adacore.com/about-spark)
+[![Ada](https://img.shields.io/badge/Ada-2022-blue.svg)](https://ada-lang.io/)
 
-Aclida is a modern CLI framework for Ada, combining:
-- The **safety** and performance of Clap-rs (Rust)
-- The **hierarchical architecture** of Cobra (Go)
-- The **ergonomics** of Commander.js (Node.js)
-- The **formal verification** capabilities of Ada/SPARK
+Aclida is a CLI framework for Ada 2022, inspired by Clap (Rust), Cobra (Go),
+Click (Python), picocli (Java) and optparse-applicative (Haskell), and
+designed for SPARK verification.
+
+> **Status:** pre-release, in active development. No version is published
+> yet; see [STATUS.md](STATUS.md).
 
 ## Features
 
-- **Fluent API** - Readable, chainable command definition
-- **Strong Typing** - Leverage Ada's type system for validation
-- **SPARK Compatible** - Core logic formally verifiable
-- **Auto-generated Help** - Professional help text out of the box
-- **Shell Completion** - Bash, Zsh, Fish, PowerShell
-- **Modular Design** - Use only what you need
+- **Captured handles** - declare an argument once, read its typed value
+  through the same handle in the handler (no lookup by name, ADR-0015)
+- **Strong typing** - constrained integers, floats, enumerations, modular,
+  fixed-point and string values checked by the parser
+- **Command trees** - sub-commands, inheritable options, help topics, hooks
+- **Validation** - relationship rules and value validators, every failure
+  reported together with spans on the command line
+- **Auto-generated help** - customizable sections, categories, styles
+- **Shell completion** - Bash, Zsh, Fish, PowerShell, plus shells the
+  application registers
+- **Documentation** - man pages and Markdown from the Command IR dump
+  (`aclida-doc`)
+- **Internationalization** - one translation callback for every message
+- **SPARK** - verification ladder of ADR-0003 (AoRTE target on `libs/cli`;
+  not passing GNATprove yet, KI-039)
 
 ## Quick Start
 
-### Installation
+The crate `aclida_cli` is not in the Alire index yet: pin it to a clone of
+this repository.
 
 ```bash
-alr with aclida_cli
+alr init --bin hello_cli && cd hello_cli
+alr with aclida_cli --use=/path/to/aclida/libs/cli
 ```
 
-### Hello World
+A root command with one captured positional argument (fragment; the complete,
+compiled program and its setup are in the
+[Getting Started tutorial](docs/guide/tutorials/01-getting-started.md)):
 
 ```ada
-with Ada.Text_IO; use Ada.Text_IO;
-with Aclida.CLI;  use Aclida.CLI;
+--  Library level: the handle and the handler
+Name_Arg : constant Args.Argument_Access :=
+  Strings.Create_Argument
+    (Name        => To_String_Type ("name"),
+     Description => To_String_Type ("Name to greet"),
+     Arity_In    => Args.Optional_Single_Arity);
 
-procedure Hello is
-   procedure Greet (Ctx : Context) is
-   begin
-      Put_Line ("Hello, " & Ctx.Get_Argument ("name") & "!");
-   end Greet;
-
-   App : constant Command := Create ("hello")
-      .Description ("A friendly greeting")
-      .Add_Argument (Named ("name").Default_Value ("World"))
-      .Handler (Greet'Access);
+procedure Greet (Context : in out Aclida.CLI.Context.Execution_Context) is
 begin
-   App.Execute;
-end Hello;
+   Put_Line ("Hello, "
+             & (if Strings.Has_Value (Name_Arg) then To_Latin_1 (Strings.Get_Value (Name_Arg)) else "World")
+             & "!");
+end Greet;
+
+--  Main program
+App : constant Root.Root_Command_Access :=
+  Root.New_Root_Command
+    (Name => To_String_Type ("hello_cli"), Description => To_String_Type ("A friendly greeting application"),
+     Handler => Greet'Access);
+...
+Root.Set_Direct_Mode (App);
+Root.Add_Argument (App, Name_Arg);
+Status := Root.Run (App);
+Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Status));
 ```
 
-```bash
-$ ./hello
+```text
+$ ./bin/hello_cli
 Hello, World!
-
-$ ./hello Ada
-Hello, Ada!
-
-$ ./hello --help
-hello - A friendly greeting
-
-Usage:
-  hello [name]
-
-Arguments:
-  name    (default: World)
+$ ./bin/hello_cli --help
+hello_cli: A friendly greeting application
+...
 ```
 
-### Complex Example
-
-```ada
-with Aclida.CLI; use Aclida.CLI;
-
-procedure Git_Like is
-   App : constant Command := Create ("myapp")
-      .Description ("A Git-like application")
-      .Add_Option (Long ("verbose").Short ('v').Flag.Global)
-      .Add_Command (
-         Create ("clone")
-            .Description ("Clone a repository")
-            .Add_Argument (Named ("url").Required)
-            .Add_Option (Long ("branch").Short ('b').Default_Value ("main"))
-            .Handler (Clone_Handler'Access))
-      .Add_Command (
-         Create ("commit")
-            .Description ("Record changes")
-            .Add_Option (Long ("message").Short ('m').Required)
-            .Handler (Commit_Handler'Access));
-begin
-   App.Execute;
-end Git_Like;
-```
+The 26 programs under [`libs/cli/examples/`](libs/cli/examples/README.md)
+cover one area each, from `hello_world` to `showcase_app`.
 
 ## Project Structure
 
 ```
 aclida/
 ├── libs/
-│   ├── cli/          # Core CLI parsing (aclida_cli)
-│   ├── style/        # Terminal styling (Lip Gloss-like feel)
-│   ├── reflow/       # Text reflow and wrapping
-│   ├── layout/       # Terminal layout and boxes
-│   ├── prompts/      # Interactive prompts
-│   └── progress/     # Progress bars
-├── common/           # Shared utilities (Results, Strings)
-├── meta/
-│   └── aclida/       # Meta-package combining all
+│   ├── cli/              # aclida_cli: the CLI framework (src, tests, examples)
+│   ├── common/           # aclida_common: Results, Errors, containers, conversion
+│   ├── style/            # aclida_style: terminal styling
+│   ├── reflow/           # aclida_reflow: text wrapping and truncation
+│   ├── aclida_terminal/  # aclida_terminal: terminal output abstraction
+│   ├── layout/           # aclida_layout: skeleton (TERMINAL-LAYOUT pending)
+│   └── docgen/           # aclida_docgen: the aclida-doc man/Markdown renderer
+├── meta/aclida/          # meta-package
+├── requirements/         # EARS requirements (CONOPS -> HLR -> LLR)
 ├── docs/
-│   ├── requirements/ # Formal requirements (StrictDoc)
-│   ├── adr/          # Architecture Decision Records (MADR)
-│   ├── architecture/ # Technical architecture (arc42)
-│   └── guide/        # User documentation (Diátaxis)
-├── examples/         # Example applications
-├── STATUS.md         # Current project status
-└── ROADMAP.md        # Development roadmap
+│   ├── adr/              # Architecture Decision Records (MADR)
+│   ├── architecture/     # arc42 architecture
+│   ├── tech-specs/       # per-feature technical specifications
+│   └── guide/            # user documentation (Diátaxis)
+├── tools/                # build, format, trace and roadmap tools
+└── STATUS.md             # current project status
 ```
 
 ## Documentation
@@ -121,56 +110,36 @@ aclida/
 | Section | Description |
 |---------|-------------|
 | [User Guide](docs/guide/) | Tutorials, how-tos, reference |
-| [Requirements](docs/requirements/) | Formal specifications |
+| [Requirements](requirements/) | EARS requirements |
 | [Architecture](docs/architecture/) | Technical design |
 | [ADRs](docs/adr/) | Design decisions |
 
 ## Packages
 
-| Package | Responsibility | Status |
-|---------|----------------|--------|
-| `aclida_cli` | Core CLI parsing | Phase 1 |
-| `aclida_style` | Styling (Lip Gloss-like API) | Future |
-| `aclida_reflow` | Text wrapping | Future |
-| `aclida_layout` | Boxes and tables | Future |
-| `aclida_prompts` | Interactive prompts | Future |
-| `aclida_progress` | Progress indicators | Future |
-| `aclida` | Meta-package (all above) | Future |
+| Crate | Responsibility | Status |
+|-------|----------------|--------|
+| `aclida_cli` | CLI parsing, help, validation, completion | in development |
+| `aclida_common` | Results, errors, containers | in development |
+| `aclida_style` | Terminal styling | in development |
+| `aclida_reflow` | Text wrapping | in development |
+| `aclida_terminal` | Terminal output abstraction | in development |
+| `aclida_docgen` | `aclida-doc`: man pages and Markdown | in development |
+| `aclida_layout` | Boxes and tables | skeleton, not implemented |
+| `aclida` | Meta-package | depends on `aclida_cli` only for now |
 
-The terminal companion crates are expected to depend on external libraries `termicap` (capabilities and downsampling) and `umwi` (Unicode width and grapheme support).
+Every crate is at version `0.1.0-dev`. The external dependencies include
+`anystrings`, `functional`, `termicap`, `umwi`, `distance`, `vaton` and
+`radix_literals` (see the `alire.toml` of each crate).
 
 ## Requirements
 
-- Ada 2012 or later
-- GNAT, or any Ada compiler
-- Alire (recommended)
-
-## Design Principles
-
-1. **Safety First** - Leverage Ada's type system
-2. **Developer Experience** - Pleasant API, clear errors
-3. **Progressive Complexity** - Simple things simple, complex things possible
-4. **Minimal Dependencies** - Standard library only for core
-5. **SPARK Compatible** - Enable formal verification
-
-## Comparison
-
-| Feature | Aclida | Clap (Rust) | Cobra (Go) | Commander.js |
-|---------|--------|-------------|------------|--------------|
-| Type safety | Ada types | Rust types | Interface{} | Runtime |
-| Formal verification | SPARK | No | No | No |
-| Hierarchical commands | Yes | Yes | Yes | Yes |
-| Auto-completion | Yes | Yes | Yes | Limited |
-| Zero dependencies | Yes | No | No | No |
+- GNAT with Ada 2022 support (the project uses GNAT 16)
+- Alire
+- GNU make 4+ (`gmake`) for the verification targets of the root `Makefile`
 
 ## Contributing
 
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-Current priorities:
-- Review requirements and ADRs
-- API design feedback
-- Documentation improvements
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
@@ -183,10 +152,6 @@ The LLVM exception relaxes the Section 4 redistribution requirements for object 
 Inspired by:
 - [Clap](https://github.com/clap-rs/clap) (Rust)
 - [Cobra](https://github.com/spf13/cobra) (Go)
-- [Commander.js](https://github.com/tj/commander.js) (Node.js)
-- [optparse-applicative](https://hackage.haskell.org/package/optparse-applicative) (Haskell)
 - [Click](https://click.palletsprojects.com/) (Python)
-
----
-
-*Aclida: Making CLI development in Ada a pleasure.*
+- [picocli](https://picocli.info/) (Java)
+- [optparse-applicative](https://hackage.haskell.org/package/optparse-applicative) (Haskell)

@@ -504,6 +504,9 @@ Layout decisions (all "implementation-defined" per the requirement, fixed here):
 - **Per-value indent = `Opt_Width + 2`** — two columns deeper than the
   `Allowed:` header, using the same `Spaces` helper already in help.adb
   (`:44`). No new width constant; reuses `Aclida.Defaults.Config.Option_Width`.
+  *Current state (Track 2 W5):* `Option_Width` was removed by config-v2
+  (ADR-0037); the left column is sized from its content and capped by
+  `Help_Layout.Left_Column_Cap_Percent`.
 - **Label column width = longest label** among the entries (clap's rule,
   §3 finding 2), computed with `String_Types.Length` — backend-agnostic.
 - **Gutter = 3 spaces** between the label column and the description, so a

@@ -3,7 +3,16 @@
 **Requirements:** llr_20_shell.32 (FUNC-SHELL-009), llr_20_shell.34 (FUNC-SHELL-016), the
 llr_20_shell.2x completion-engine statements, llr_21_command_ir_json_dump (shell facts in the IR)
 **Date:** 2026-10-12
-**Status:** Proposed — awaiting the human design gate (Track 2 A39)
+**Status:** Implemented (Track 2 A39; design gate passed 2026-10-12, A59, ADR-0038 accepted)
+
+> **Current state (Track 2 W5, 2026-10-14).** Where this design and the code
+> differ, the code is right: `New_Root_Command` registers the four built-in
+> backends (Bash, Zsh, Fish, PowerShell, in that order); there is no removal
+> or replacement operation (`llr_20_shell.40`), so `Remove_Shell_Backend` does
+> not exist; the public operations are `Register_Shell_Backend` (procedure
+> with a `Result` out parameter, and a function form on
+> `Root_Command_Access`), `Shell_Backend_Count` and `Shell_Backend_At`. User
+> documentation: [`docs/guide/how-to/shell-completions.md`](../guide/how-to/shell-completions.md).
 **Driver:** ADR-0014 (Shell Completion Architecture), ADR-0037 (per-root configuration, no global
 registry), ADR-0015 (captured handles), ADR-0006 (`String_Type`), ADR-0020 (provider conventions)
 
