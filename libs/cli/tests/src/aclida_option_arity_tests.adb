@@ -1075,7 +1075,7 @@ package body Aclida_Option_Arity_Tests is
    --  AC7: --help wins.
    --  @relation(FUNC-PARSE-026)
    procedure Test_Req_AC7_Help_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: --help short-circuiting required-option validation is not stated by a test-verified LLR
+      --@covers llr_8_parse.52
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;

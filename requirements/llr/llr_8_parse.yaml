@@ -1022,3 +1022,23 @@ description:
       status: implemented
       origin: synthesized
       decision: "W1 triage B8 / ruling R-2 / A1 (4): a flag given an attached value is a usage error, not boolean syntax; --name=value stays valid for options declared with a value"
+
+  # --- Help precedence over occurrence and required validation (FG-5) ---
+  52:
+    text: |-
+      When the built-in help flag (``--help`` or its short spelling) appears on
+      the command line, the framework shall print the help of the resolved
+      command to the standard output sink and end the run with
+      ``Exit_Success`` before the repeated-occurrence check and the
+      required-option check, so that neither error is reported and no handler
+      runs.
+    parent_req:
+      - hlr_2_cli_parsing.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "Track 2 release-prep batch (human, 2026-10-14), FG-5 / R2c-F F-004: the in-run help dispatch (root_command Step 7.5) already precedes the surplus-positional, repeated-occurrence and argument-validation steps; this statement makes that user-visible precedence test-verified (Test_AC11_Help_Wins_Over_Repeat, Test_Req_AC7_Help_Wins)"

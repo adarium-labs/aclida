@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 724 (hlr 117, llr 607)
-status: approved=43, draft=4, implemented=677
+statements: 725 (hlr 117, llr 608)
+status: approved=43, draft=4, implemented=678
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -888,6 +888,7 @@ violations: 0
 | `llr_7_exit_codes.17` | implemented | synthesized: Track 2 review remediation, human answer A1 (3) — the previous ``when others`` turned every exception into a silent generic ``Exit_Internal``. Narrow the expected (X3 value-conversion) ``Constraint_Error`` to the controlled exit and let any other exception be printed with its identity and propagate (Track 3 removes the exception path later). |
 | `llr_8_parse.50` | implemented | W1 triage B1-B3 / ruling R-1: a capacity overflow is a defined, checked usage error (lexer Status_Error, parser Error_Too_Many_Arguments), never a run-time error |
 | `llr_8_parse.51` | implemented | W1 triage B8 / ruling R-2 / A1 (4): a flag given an attached value is a usage error, not boolean syntax; --name=value stays valid for options declared with a value |
+| `llr_8_parse.52` | implemented | Track 2 release-prep batch (human, 2026-10-14), FG-5 / R2c-F F-004: the in-run help dispatch (root_command Step 7.5) already precedes the surplus-positional, repeated-occurrence and argument-validation steps; this statement makes that user-visible precedence test-verified (Test_AC11_Help_Wins_Over_Repeat, Test_Req_AC7_Help_Wins) |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |

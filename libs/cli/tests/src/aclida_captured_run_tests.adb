@@ -476,6 +476,30 @@ package body Aclida_Captured_Run_Tests is
       Assert_Text (R.Stderr, "", "stderr");
    end Test_Help_Goes_To_Stdout;
 
+   --  --help wins over the required-option and the repeated-occurrence
+   --  checks: each line fails without --help, and prints the root help with
+   --  it, nothing on stderr and no handler (FG-5).
+   procedure Test_Help_Wins_Over_Required_And_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.52
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+
+      procedure Check (Line : String; Label : String) is
+         Plain  : constant Captured_Run := Run_Captured (App, Line);
+         Helped : constant Captured_Run := Run_Captured (App, Line & " --help");
+      begin
+         Assert (Plain.Code = Root.Exit_Usage_Error, Label & ": fails without --help");
+         Assert (Helped.Code = Root.Exit_Success, Label & ": --help must succeed; stderr: " & Helped.Stderr);
+         Assert_Text (Helped.Stdout, To_UTF_8 (Root.Generate_Help (App)), Label & ": stdout is the root help");
+         Assert_Text (Helped.Stderr, "", Label & ": no required / repeat diagnostic");
+         Assert (Occ.No_Handler_Ran, Label & ": no handler may run");
+      end Check;
+   begin
+      Root.Add_Option (App, New_Output (With_Default => False));
+      Check ("", "required --output missing");
+      Check ("--output a --output b", "Single --output repeated");
+   end Test_Help_Wins_Over_Required_And_Repeat;
+
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-027)
    procedure Test_Unknown_Option_Goes_To_Stderr (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.16 llr_8_parse.40
@@ -1305,6 +1329,10 @@ package body Aclida_Captured_Run_Tests is
          (Test_Required_On_Parent_Of_Sub'Access,
           AUnit.Format ("Required on app, app sub: exact stderr; app sub --output x runs")));
       Add_Routine (T, (Test_Help_Goes_To_Stdout'Access, AUnit.Format ("AC2: --help on stdout sink only")));
+      Add_Routine
+        (T,
+         (Test_Help_Wins_Over_Required_And_Repeat'Access,
+          AUnit.Format ("FG-5: --help wins over the required and repeated-occurrence checks")));
       Add_Routine
         (T, (Test_Unknown_Option_Goes_To_Stderr'Access, AUnit.Format ("AC3: --bogus on stderr sink, exact text")));
       Add_Routine

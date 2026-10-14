@@ -604,7 +604,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC11: the help flag wins over the repeat error.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC11_Help_Wins_Over_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: --help short-circuiting the repeated-occurrence check is not stated by a test-verified LLR
+      --@covers llr_8_parse.52
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;
