@@ -66,7 +66,7 @@ the Track 1 gate decisions (questions.md). Status per line:
   i18n goldens not varying the seam, duplicate topics-title tests, Test_Set_Per_Command_Mode,
   P3 flag help status wording A57) → a later test-quality batch; requirement gap: `--help`
   wins over required/repeat validation (no test-verified LLR); RRA3-F1, RRG-F1, W-RS3 on
-  llr_1_cmd.17 (carried P2).
+  llr_1_cmd.17 (carried P2). → all allocated in § Queues (2026-10-14); RRG-F1 closed (W2-RJ).
 - [x] A39 — feature: application-registered shell backends — DONE 2026-10-13 (full chain, gates
   A59-A88; ADR-0038; llr_20_shell.32/.34/.39-.49; merged `ced97e7`, coverage task `326e361`).
 - [x] W4 — build system, scripts, examples, CI, style-root — DONE 2026-10-14. Review wave Terra +
@@ -78,9 +78,47 @@ the Track 1 gate decisions (questions.md). Status per line:
   green — cli 2245 ×5 backends, e2e 161 ×2 TERM, report 82.37 % (baseline ratcheted), flow 300,
   no uncovered statement. Carried: CI never run on a GitHub runner; Linux tracer solve untested;
   Serena / Alire-race tooling notes; weak-test backlog (W3 list) → post-campaign.
-- [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) + N7 stale package
-  headers — next
+- [ ] W5 — docs (authoring wave, not a review fan-out): guide rewrite from code reality
+  (getting-started, reference, validation how-to), W1 N7 stale package headers, merge the two
+  terminal-layout tech-specs, remaining doc drift (W2-RL-006 class), plus the W5-carry queue
+  below. ONE authoring worker + light review (Terra accuracy, Sol tutorial edge cases) — in progress
 - [ ] final — consolidated report + STATUS/CHANGELOG refresh, human merge gate — blocked on W5
+
+## Queues (every carried item has an owner; housekeeping 2026-10-14)
+
+W5-carry (done in W5, by the authoring worker):
+- W1 N3: container equality comments say "all fields" while the `=` ignores fields. Correct the
+  comments to match the code; changing the code is not in scope.
+- W1 N7: stale package headers ("future" parser, `Aclida.Strings`, old SPARK status).
+- W2-RL-006 class: present-tense instructions on deleted APIs (`Format_Argument`,
+  `Format_Option_Or_Flag`, legacy help surface) in `docs/tech-specs/*` and the guides.
+
+Final-gate queue (the human decides at the merge gate: fix before release, or Track 3 /
+post-release; each line gives the orchestrator's recommendation):
+- FG-1 W1 N1: `Get_Option_Value` conflates absent / empty / bare optional value and returns the
+  first occurrence. A28 fixed `Last_Wins` validation, but the accessor semantics were never
+  re-examined. Rec.: Track 3 API item (X3 error-shape design).
+- FG-2 W1 N5: unused `Integer_Vectors`, duplicate `String_Vectors` wrappers, two constructors
+  with different default capacities. Rec.: post-release cleanup.
+- FG-3 W1 N6: `Tokenize_Args_Leveled` treats argv beyond `Levels'Range` as level 0 instead of
+  stating a Pre. Rec.: Track 3 proof-quality queue, next to N2.
+- FG-4 W3 weak-test batch: duplicate `or else` disjunct (help_pipeline), near-unfalsifiable
+  non-empty asserts, 8 env-factory `/= null` tests, i18n goldens that never vary the seam,
+  duplicate topics-title tests, `Test_Set_Per_Command_Mode` never reads back, root_command
+  `Test_Empty_Epilogue_No_Output` / `Test_Fallback_Help_Flag_Character`, A95 leftovers,
+  P3 flag-help status wording (A57). Rec.: one post-campaign test-quality batch (W3 rule:
+  strengthen, a failing strengthened test = code defect).
+- FG-5 Requirement gap: `--help` wins over required / repeat validation, with no test-verified
+  LLR. Rec.: llr task (new statement + test), before release, because this is user-visible
+  behaviour.
+- FG-6 RRA3-F1 (P2): the total-capacity test does not evidence the strengthened public hook
+  registration contracts (no implementation trace). Rec.: one LLR statement on the public
+  preconditions + a contract-inventory check, alongside FG-5.
+- FG-7 W-RS3 on `llr_1_cmd.17` (3 "shall"). Rec.: split it like A56 (new contiguous statement +
+  retag), alongside FG-5; the alternative is `rs3:skip` with a meta.decision.
+- FG-8 W4 carried: CI never run on a GitHub runner; Linux tracer solve untested. Rec.: the first
+  push of the release branch is the test; this belongs to the human.
+- Closed: RRG-F1 (W2-RJ `198e7ef`); llr_20_shell.32 (A39, covered, no waiver).
 
 Pre-loaded remediation batch (parallel with W1, does not wait for findings):
 

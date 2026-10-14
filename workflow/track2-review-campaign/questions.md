@@ -272,7 +272,7 @@ triage suggestion.":
   + T5 after W2-RA; T6 + T8 + T9 + N3 after W2-RB; T1 + T2 + N4 + T7 after
   W2-RC; N1 + N5 + N6 after W2-RA and T11.
 
-## W2-Q7 re-review (orchestrator, 2026-10-08) — OPEN
+## W2-Q7 re-review (orchestrator, 2026-10-08) — ANSWERED (A8)
 
 Q8 — The orchestrator's inline Q7 amendment (`7fc607f` on
 `track2/w2-q7-llr`) got DO NOT SHIP from Terra, both CONFIRMED:
@@ -291,7 +291,7 @@ order, every failure collected and reported together (ADR-0030)" through the
 hlr task spec with a `meta.decision` citing A7 — and assert the exact
 two-diagnostic stderr in the test; then Terra re-review.
 
-## W2-RD re-review (orchestrator, 2026-10-08) — OPEN
+## W2-RD re-review (orchestrator, 2026-10-08) — ANSWERED (A8)
 
 Q9 — W2-RD (`456e415` on `track2/w2-rd-run-core`, gates green: CLI
 1982/1982, 2 backends, e2e 28/28, validate-reqs, trace-check; new
@@ -321,7 +321,7 @@ once), subcommand-scoped On_Finalize on the success, error and re-raise
 paths. Note: W2-RA changes `Execute_Hooks_At_Point`'s outcome parameter —
 the wave merge reconciles the call sites.
 
-## W2-RC re-review (orchestrator, 2026-10-08) — OPEN
+## W2-RC re-review (orchestrator, 2026-10-08) — ANSWERED (A8)
 
 Q10 — W2-RC (`dd83044` on `track2/w2-rc-help`; C5 overflow fixed with one
 `Percent_Of` helper, C12 capacity checks + "… N more" marker, defaults
@@ -343,7 +343,7 @@ context "help"); regenerate the `.pot`; tests: more categories than
 group, marker translated through a test translation function. The C5 part
 (already correct) stays.
 
-## W2-RA re-review (orchestrator, 2026-10-08) — OPEN
+## W2-RA re-review (orchestrator, 2026-10-08) — ANSWERED (A8)
 
 Q11 — W2-RA (`509490b` on `track2/w2-ra-hooks`; C1, C4, C8, C9, C11 fixed,
 CLI 1987/1987, 2 backends, e2e, validate-reqs, trace-check green) got DO NOT
@@ -451,7 +451,7 @@ nested-run tests; and move N5 (middleware re-entrancy) into it, same theme.
 (B) Fix only F2 now; record nested runs as unsupported (document it, P2)
 and leave N5 in W2-RI.
 
-## W2-RC2 re-review (orchestrator, 2026-10-08) — OPEN
+## W2-RC2 re-review (orchestrator, 2026-10-08) — ANSWERED (A13)
 
 Q13 — W2-RC2 (`557807e` on `track2/w2-rc-help`; explicit translated overflow
 group "Other options", translated "{0} more" marker, `.pot` regenerated;
@@ -467,7 +467,7 @@ Options: (A) W2-RC3 — give the overflow group a non-display identity (an
 a collision regression test; (B) accept, document that an application must
 not name a category "Other options" (P2 note).
 
-## W2-RJ re-review (orchestrator, 2026-10-08) — OPEN
+## W2-RJ re-review (orchestrator, 2026-10-08) — ANSWERED (A14)
 
 Q14 — W2-RJ (`198e7ef` on `track2/w2-rj-validation-fatal`; `Fatal` severity +
 `As_Fatal`, collect-by-default loop that stops at the first blocking
@@ -499,7 +499,7 @@ case: only rules declared `Fatal` stop validation (simpler and exact; a
 conversion failure already produces its own diagnostic), and amend the
 HLR / LLR text accordingly.
 
-## W2-RD3 re-review (orchestrator, 2026-10-08) — OPEN
+## W2-RD3 re-review (orchestrator, 2026-10-08) — ANSWERED (A15)
 
 Q15 — W2-RD3 (`304aa01`; `Run_State` snapshot / restore in
 `Run_With_Argv`, double-guarded failure report, middleware chain saved /
@@ -578,7 +578,7 @@ W2-RC line):
   instead of becoming a normal category (`help-builder.adb` ~235-239, ~253-264);
   the tests cover only the collision category arriving first, at default
   capacity.
-Orchestrator assessment: this is the overflow policy A10 accepted — when no
+Orchestrator assessment: this is the overflow policy A8 (answer to Q10) accepted — when no
 group slot is left, EVERY new category overflows into the overflow group,
 whatever its name; the late "Other options" category is not shown under
 another category's title (its entries sit under a title equal to its own
@@ -1212,3 +1212,21 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   assertions, one inexact tag, missing default-source note) — LAST targeted pass, then MERGE
   whatever remains (leftovers → the later weak-test batch). State before it: integration sync
   SHIPS, KI-041 added, coverage 82.37 % (4 reachable exemptions replaced by public-API tests).
+
+## Housekeeping (orchestrator, 2026-10-14) — no new decision
+
+Run-state corrections, no decision changed:
+- The seven `— OPEN` headers left from 2026-10-08 now name the answer that closed them: Q8,
+  Q9, Q10, Q11 → A8; Q13 → A13; Q14 → A14; Q15 → A15. The question text itself is unchanged.
+- The Q16 assessment cited "A10". Track 2 has no A9, A10 or A11; Q10 was answered by A8. The
+  reference now reads "A8 (answer to Q10)". (The "A10" in the HANDOFF config-v2 lines is
+  config-v2's own `workflow/config-v2/questions.md` A10, a different namespace: see the
+  numbering rule in HANDOFF.)
+- Carried items allocated to named queues (`plan.md` § Queues): W1 N1/N3/N5/N6, the W3 weak-test
+  batch, the `--help`-over-validation LLR gap, RRA3-F1, W-RS3 (`llr_1_cmd.17`). RRG-F1 is CLOSED:
+  it was fixed by W2-RJ `198e7ef` (comment corrected, non-overriding conditions default to
+  `To_String`), checked on integration `28b7624`.
+- llr_20_shell.32: covered by A39 with no de-facto waiver. Five `--@covers` routines in
+  `aclida_shell_backend_tests.adb`; `requirements/trace_waivers.yaml` waives only CONOPS leaves
+  7.3, 7.4 and 8.1. `gmake trace-check` re-run by the orchestrator on `28b7624`: 0 errors,
+  0 warnings. `gmake validate-reqs`: 0 errors, 1 warning (W-RS3 `llr_1_cmd.17`).

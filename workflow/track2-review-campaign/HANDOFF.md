@@ -428,3 +428,50 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   STATUS/CHANGELOG, human merge gate onto main).
 - Sub-agents: Paseo Pi DeepSeek V4.1 Flash workers; Terra reviewers; Opus allowed only as a
   reviewer when the human says so (A58). Integration gate script: /tmp/track2_int_gate.sh <wt> <logdir>.
+
+## STATE 2026-10-14 (later) — housekeeping done, W5 running
+Read THIS section first; the earlier sections are history and may lag. `plan.md` and
+`questions.md` are authoritative.
+- Housekeeping (`questions.md` § Housekeeping 2026-10-14): 7 stale `— OPEN` headers closed,
+  dangling "A10" fixed to "A8 (answer to Q10)", every carried item allocated in `plan.md`
+  § Queues (W5-carry: N3, N7, W2-RL-006 class; final-gate queue FG-1 … FG-8), RRG-F1 closed,
+  llr_20_shell.32 verified covered by A39 (no waiver; trace-check 0 / 0 on `28b7624`).
+
+### Decision-numbering discipline (rule from 2026-10-14)
+- `A<n>` / `Q<n>` with no prefix = Track 2 campaign decisions, only in this directory's
+  `questions.md`. One sequence, append-only. Never reuse a number, never skip one.
+- A design episode or feature run (its own `workflow/<feature>/questions.md`) uses its own
+  namespace. Write the prefix on every citation OUTSIDE that feature's own files: `CV2-A10`
+  (config-v2), `HCV2-A7` (help-extension-contract-v2), `SB-A3` (shell-backends), and for later
+  episodes `<FEATURE-TAG>-A<n>`. When the human answers a feature question that also changes the
+  campaign, the campaign record cites both numbers (e.g. "A59 = SB design gate").
+- Earlier HANDOFF lines that cite feature decisions without a prefix ("example `36156c1` approved
+  (A10)", "follow-up A7/A8", "A9: gmake report red") are config-v2 / help-contract-v2 numbers.
+  Read them as CV2-A10, HCV2-A7/A8, HCV2-A9. They were not rewritten (history).
+
+### CONOPS re-signoff procedure (A8 lifted "CONOPS untouched"; the signature mechanism stays)
+- `requirements/signoffs.yaml` holds a human sign-off per review item (`conops`, `waiver:<leaf>`,
+  any derived requirement), keyed to a sha256 digest of the reviewed text
+  (`engine/report/src/vreport/signoff.py`). Current state on `28b7624`: all 4 items signed
+  (Quentin DAUPRAT, 2026-10-05). `conops.md` has been unchanged since the sign-off.
+- Editing `requirements/conops.md` (allowed by A8, through the hlr task spec with a dated
+  `meta.decision` / note citing the human answer) makes the stored digest stale. `gmake signoff`
+  then lists `conops LAPSED`, and `gmake report` renders "CONOPS validity: sign-off lapsed". This
+  is not an exit-status gate, so a lapse is SILENT on every automated check. The same applies to
+  `trace_waivers.yaml` entries (`waiver:<leaf>`).
+- Procedure for any edit of conops.md or a waiver:
+  1. The orchestrator / worker NEVER recomputes or edits a digest (signoffs.yaml header: "Agents
+     MAY NOT recompute the digest automatically").
+  2. After the edit, run `gmake signoff` and record the LAPSED item in the batch report and in
+     `questions.md` as a question for the human (the text that changed + the diff).
+  3. The human re-reads and re-signs: `gmake signoff ITEM=conops BY="<name>" DATE=<yyyy-mm-dd>
+     NOTE="<decision id>"`. A re-stamp keeps the `note:`.
+  4. Gate: the final merge gate requires `gmake signoff` → "all N items carry a current
+     sign-off". The final report checks this explicitly.
+
+### W5 (in progress)
+- Authoring worker (profile quotidien), worktree `track2-w5-docs`, branch `track2/w5-docs` off
+  integration `28b7624`; packet `W5-packet.md` (this directory). Then a light review: Terra
+  (technical accuracy vs code) + Sol (tutorial edge cases) on the diff, then the orchestrator
+  spot-compiles the guide examples, merges into integration with the gate, and writes the
+  consolidated final report. STOP there: the merge to main is the human's.
