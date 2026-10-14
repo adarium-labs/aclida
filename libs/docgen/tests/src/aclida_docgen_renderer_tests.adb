@@ -448,28 +448,30 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
-      Assert
-        (Section_Order (H_Name) = 1 and then Section_Order (H_See_Also) = 22,
-         "the table pins NAME=1 .. SEE ALSO=22 in the documented assembly order");
-      Assert
-        (Section_Order (H_Options_Inherited) = 5
-         and then Section_Order (H_Arguments) = 6
-         and then Section_Order (H_Constraints) = 7
-         and then Section_Order (H_Subcommands) = 8
-         and then Section_Order (H_Shortcuts) = 9
-         and then Section_Order (H_Environment) = 10
-         and then Section_Order (H_Files) = 11
-         and then Section_Order (H_Examples) = 12
-         and then Section_Order (H_Exit_Status) = 13
-         and then Section_Order (H_Standards) = 14
-         and then Section_Order (H_History) = 15
-         and then Section_Order (H_Notes) = 16
-         and then Section_Order (H_Bugs) = 17
-         and then Section_Order (H_Custom_Sections) = 18
-         and then Section_Order (H_Metadata) = 19
-         and then Section_Order (H_Authors) = 20
-         and then Section_Order (H_Copyright) = 21,
-         "the optional band keeps the man-pages(7) canonical listing (REQ-MAN-015, REQ-MAN-017 order)");
+      pragma
+        Compile_Time_Error
+          (not (Section_Order (H_Name) = 1 and then Section_Order (H_See_Also) = 22),
+           "the table pins NAME=1 .. SEE ALSO=22 in the documented assembly order");
+      pragma
+        Compile_Time_Error
+          (not (Section_Order (H_Options_Inherited) = 5
+                and then Section_Order (H_Arguments) = 6
+                and then Section_Order (H_Constraints) = 7
+                and then Section_Order (H_Subcommands) = 8
+                and then Section_Order (H_Shortcuts) = 9
+                and then Section_Order (H_Environment) = 10
+                and then Section_Order (H_Files) = 11
+                and then Section_Order (H_Examples) = 12
+                and then Section_Order (H_Exit_Status) = 13
+                and then Section_Order (H_Standards) = 14
+                and then Section_Order (H_History) = 15
+                and then Section_Order (H_Notes) = 16
+                and then Section_Order (H_Bugs) = 17
+                and then Section_Order (H_Custom_Sections) = 18
+                and then Section_Order (H_Metadata) = 19
+                and then Section_Order (H_Authors) = 20
+                and then Section_Order (H_Copyright) = 21),
+           "the optional band keeps the man-pages(7) canonical listing (REQ-MAN-015, REQ-MAN-017 order)");
       for Kind in Heading_Kind loop
          if Kind /= Heading_Kind'First then
             Assert
@@ -640,7 +642,7 @@ package body Aclida_Docgen_Renderer_Tests is
    begin
       declare
          Root_Flagged : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-         D            : Model.Document := Doc_Of (Root_Flagged, Title => "app");
+         D            : constant Model.Document := Doc_Of (Root_Flagged, Title => "app");
       begin
          Add_Opt (Root_Flagged, Opt ("--all", "", "Do everything"));
          declare
@@ -653,7 +655,7 @@ package body Aclida_Docgen_Renderer_Tests is
       end;
       declare
          Root_Tree : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-         D         : Model.Document := Doc_Of (Root_Tree, Title => "app");
+         D         : constant Model.Document := Doc_Of (Root_Tree, Title => "app");
       begin
          Add_Sub (Root_Tree, New_Cmd ("serve", "Serve"));
          declare
@@ -694,7 +696,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
    begin
       Root.all.Mode_Is_Direct := True;
       Add_Opt (Root, Opt ("--flag", "", "Flag"));
@@ -708,7 +710,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root     : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D        : Model.Document := Doc_Of (Root, Title => "app");
+      D        : constant Model.Document := Doc_Of (Root, Title => "app");
       Single   : Model.Option_Node := Opt ("--take", "-t", "Take a value");
       Variadic : Model.Option_Node := Opt ("--files", "-F", "Take many values");
    begin
@@ -845,7 +847,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
       O    : Model.Option_Node := Opt ("--token", "-t", "Use the token");
    begin
       O.Required := True;
@@ -871,7 +873,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
       O    : Model.Option_Node := Opt ("--old", "", "The old way");
    begin
       O.Deprecated := True;
@@ -890,7 +892,7 @@ package body Aclida_Docgen_Renderer_Tests is
       declare
          Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
          Old_Cmd : constant Model.Command_Ptr := New_Cmd ("old", "The old way");
-         D       : Model.Document := Doc_Of (Root, Title => "app");
+         D       : constant Model.Document := Doc_Of (Root, Title => "app");
       begin
          Old_Cmd.all.Deprecated := True;
          Old_Cmd.all.Deprecation_Message := To_Unbounded_String ("Use new instead");
@@ -902,7 +904,7 @@ package body Aclida_Docgen_Renderer_Tests is
       declare
          Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
          Old_Cmd : constant Model.Command_Ptr := New_Cmd ("old", "The old way");
-         D       : Model.Document := Doc_Of (Root, Title => "app");
+         D       : constant Model.Document := Doc_Of (Root, Title => "app");
       begin
          Old_Cmd.all.Deprecated := True;
          Add_Sub (Root, Old_Cmd);
@@ -917,7 +919,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
       O    : Model.Option_Node := Opt ("--level", "", "Verbosity");
    begin
       O.Default_Value := To_Unbounded_String ("info");
@@ -932,7 +934,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root        : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D           : Model.Document := Doc_Of (Root, Title => "app");
+      D           : constant Model.Document := Doc_Of (Root, Title => "app");
       Categorized : Model.Option_Node := Opt ("--special", "", "Special option");
       Second_Cat  : Model.Option_Node := Opt ("--special2", "", "Another special");
    begin
@@ -962,7 +964,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root       : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D          : Model.Document := Doc_Of (Root, Title => "app");
+      D          : constant Model.Document := Doc_Of (Root, Title => "app");
       Hidden_Opt : Model.Option_Node := Opt ("--secret", "", "Internal");
    begin
       Hidden_Opt.Hidden := True;
@@ -1101,7 +1103,7 @@ package body Aclida_Docgen_Renderer_Tests is
       Root      : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D         : constant Model.Document := Doc_Of (Root, Title => "app");
       Last_Wins : Model.Option_Node := Value_Opt ("--mode", "", "Pick a mode");
-      Variadic  : Model.Option_Node := Value_Opt ("--files", "", "Many files", Maximum => 3);
+      Variadic  : constant Model.Option_Node := Value_Opt ("--files", "", "Many files", Maximum => 3);
       Both      : Model.Option_Node := Value_Opt ("--pairs", "", "Many pairs", Maximum => 2);
    begin
       Last_Wins.Occurrences := Model.Policy_Last_Wins;
@@ -1536,7 +1538,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
       O    : Model.Option_Node := Opt ("--token", "-t", "Use the token");
    begin
       O.Has_Value := True;
@@ -1566,7 +1568,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
       O    : Model.Option_Node := Opt ("--mode", "", "Run mode");
    begin
       O.Has_Env := True;
@@ -1667,7 +1669,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
    begin
       Add_Exit (Root, 65, "Target not found");
       Add_Exit (Root, 0, "Install completed");
@@ -1750,7 +1752,7 @@ package body Aclida_Docgen_Renderer_Tests is
       pragma Unreferenced (T);
       Root      : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       Topic_Cmd : constant Model.Command_Ptr := New_Cmd ("basics", "Basics topic");
-      D         : Model.Document := Doc_Of (Root, Title => "app");
+      D         : constant Model.Document := Doc_Of (Root, Title => "app");
    begin
       Topic_Cmd.all.Mode_Is_Topic := True;
       Topic_Cmd.all.Long_Description := To_Unbounded_String ("Topic body." & NL & NL & "Second paragraph.");
@@ -1854,7 +1856,7 @@ package body Aclida_Docgen_Renderer_Tests is
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       Secret : constant Model.Command_Ptr := New_Cmd ("secret", "Hidden command");
-      D      : Model.Document := Doc_Of (Root, Title => "app");
+      D      : constant Model.Document := Doc_Of (Root, Title => "app");
    begin
       Secret.all.Hidden := True;
       Add_Sub (Root, Secret);
@@ -1873,7 +1875,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
       A    : constant Model.Command_Ptr := New_Cmd ("a", "A");
       B    : constant Model.Command_Ptr := New_Cmd ("b", "B");
       AB   : constant Model.Command_Ptr := New_Cmd ("a-b", "Direct hyphenated child");
@@ -1914,7 +1916,7 @@ package body Aclida_Docgen_Renderer_Tests is
       Grinning : constant String :=
         Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
       Root     : constant Model.Command_Ptr := New_Cmd ("myapp", "caf" & E_Acute & "ping " & Grinning);
-      D        : Model.Document := Doc_Of (Root, Title => "app");
+      D        : constant Model.Document := Doc_Of (Root, Title => "app");
       Pages    : constant Renderer.Page_Vectors.Vector := Render_Ok (D);
    begin
       Assert
@@ -1961,7 +1963,7 @@ package body Aclida_Docgen_Renderer_Tests is
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D     : Model.Document := Doc_Of (Root, Title => "app");
+      D     : constant Model.Document := Doc_Of (Root, Title => "app");
       Opts  : Tool_Options := Base_Options;
       Extra : Page_Reference;
    begin
@@ -2108,18 +2110,18 @@ package body Aclida_Docgen_Renderer_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Minimal_Test_Case);
-      Result.Add_Test (new Order_Test_Case);
-      Result.Add_Test (new Refs_Test_Case);
-      Result.Add_Test (new Synopsis_Test_Case);
-      Result.Add_Test (new Options_Render_Test_Case);
-      Result.Add_Test (new Inherited_Test_Case);
-      Result.Add_Test (new Environment_Test_Case);
-      Result.Add_Test (new Facts_Test_Case);
-      Result.Add_Test (new Topic_Test_Case);
-      Result.Add_Test (new Behaviour_Test_Case);
-      Result.Add_Test (new Extras_Test_Case);
-      Result.Add_Test (new Helpers_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Minimal_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Order_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Refs_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Synopsis_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Options_Render_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Inherited_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Environment_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Facts_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Topic_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Behaviour_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Extras_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Helpers_Test_Case));
       return Result;
    end Suite;
 

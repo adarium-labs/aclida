@@ -1,0 +1,97 @@
+{
+  "verdict": "DO NOT SHIP",
+  "routines": [
+    {
+      "statement": "llr_17_env.1",
+      "routine": "Test_Standalone_Entity_Dedicated_And_Bound (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1513)",
+      "honest": false,
+      "mutation_caught": "Changing the factory result away from Environment_Variable, registering it outside the environment-entity path, skipping default/environment binding, or dropping the enabled environment-help section fails an assertion.",
+      "note": "Uses public factory, Add_Environment_Variable, help facade and Run_Captured. The tag is precise and Tear_Down restores the environment at lines 1503-1507. However it never supplies a CLI token and never invokes a handler. Thus it does not establish the statement's no-command-line-token guarantee or handler-time captured-handle reachability. The name check is not vacuous in this fixture: no option has ENV_ONE, although it does not itself delimit the entry/section."
+    },
+    {
+      "statement": "llr_17_env.5",
+      "routine": "Test_Empty_Env_Unset_Or_Allow_Empty (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1564)",
+      "honest": false,
+      "mutation_caught": "Treating Empty as present by default, failing to apply the default on Empty, or discarding/retagging the opted-in empty string is caught.",
+      "note": "Uses the public factory, registration and binding Run API; its exact empty string and unique variable checks are non-vacuous, the tag is precise, and Tear_Down restores the environment. It does not use the cited Set_Allow_Empty_Env API: it uses the factory's Allow_Empty_Env parameter. The stated opt-in API therefore is not directly tested."
+    },
+    {
+      "statement": "llr_17_env.6",
+      "routine": "Test_Boolean_Absence_Never_Environment_False (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1608)",
+      "honest": true,
+      "mutation_caught": "Synthesising Environment/False for either unset or empty-without-opt-in, or applying the wrong source/default, fails.",
+      "note": "Uses public typed factories, registration and Run_Captured. It covers both Unset and Empty, with and without a False default, and checks source and no value where no default exists. Assertions are not vacuous; the source checks make the final never-Environment check redundant but still fail-capable. Tag is precise; Tear_Down restores all environment state."
+    },
+    {
+      "statement": "llr_17_env.9",
+      "routine": "Test_Mandatory_If_Rule_Over_Env_Entities (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1660)",
+      "honest": true,
+      "mutation_caught": "Ignoring the Requires Typed_Rules constraint, reversing it, or evaluating it outside normal validation fails one of source-only, both-set, neither-set, and target-only cases.",
+      "note": "Uses public Create_Environment_Variable, Add_Environment_Variable, Typed_Rules.Requires, Add_Constraint and Run_Captured APIs. It proves the declared compound rule's behaviour without asserting an extra output. Tag is precise and Tear_Down restores the environment; no substring assertion is involved."
+    },
+    {
+      "statement": "llr_17_env.14",
+      "routine": "Test_Non_Sensitive_Env_Error_Details (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1710)",
+      "honest": true,
+      "mutation_caught": "Removing the declared variable name, raw value, type-mismatch reason, or usage-error result from a non-sensitive conversion diagnostic fails.",
+      "note": "Uses public factory/registration and a real captured binding run. ENV_DIAG and RAW_BAD are fixture-unique, so neither can be satisfied by a neighbouring field; 'not an integer' is the actual integer conversion rejection reason. Tag is precise and Tear_Down restores the environment."
+    },
+    {
+      "statement": "llr_17_env.23",
+      "routine": "Test_Sensitive_Env_Error_Masks_Value (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1737)",
+      "honest": false,
+      "mutation_caught": "Leaking RAW_BAD in this binding-phase conversion diagnostic, or losing the variable name/rejection reason, fails.",
+      "note": "Uses the public sensitive factory, registration and real binding run. The unique raw value makes the negative substring check meaningful; tag is precise and Tear_Down restores the environment. But the statement says 'every error message, diagnostic and log entry'; this routine exercises only one stderr binding diagnostic and no log or other error/diagnostic surface, so it cannot honestly cover the universal claim."
+    }
+  ],
+  "defects": [
+    {
+      "statement": "llr_17_env.21",
+      "classification": "CODE DEFECT",
+      "clause_quoted": "The framework shall render each section Definition_Entry with the environment variable name followed by its type/value placeholder in the left column (`<NAME>` for a required entity, `[TYPE]` for an optional one), the description in the right column, and the `Annot_Default_Value`, `Annot_Arity` and `Annot_Allowed_Values` annotations.",
+      "code_evidence": "In libs/cli/src/aclida-cli-help-builder.adb:1308, the standalone-env pass assigns `E.Left_Column := Args.Get_Env_Name (A);`; it does not append either required or optional placeholder. The reported help output consequently has only the bare variable name in column one, while required/optional is an annotation in column two.",
+      "fix_scope": "Small and local: change the Section_Environment_Variables standalone-entry construction in aclida-cli-help-builder.adb (and add the kept-out regression test). A helper for env placeholders may be appropriate, but no Root_Command API change is needed.",
+      "help_golden_impact": "Yes for rendered standalone environment entries: their left columns change. Ordinary option, flag, positional and other non-env entries need not change; update env-help golden/e2e expectations only."
+    },
+    {
+      "statement": "llr_17_env.22",
+      "classification": "CODE DEFECT",
+      "clause_quoted": "The framework shall, by default, list only `Environment_Variable` entities in the `Section_Environment_Variables` section while option-bound environment variables keep their inline `[env: NAME]` annotation, and permit a developer to opt in to additionally render option-bound variables in a reserved category that renders first by default and can be repositioned or hidden.",
+      "code_evidence": "The default-selection and inline annotation portions pass, but libs/cli/src/aclida-cli-help-builder.adb:1240-1252 creates the opt-in group as title `Options` with hardcoded priority 0. Sort_Groups_In_Place at lines 279-314 pins the untitled standalone group first and then sorts titled groups, so the reserved category is not first. The current Root_Command public surface has only Set_Show_Option_Env_In_Env_Section; the builder neither reads Set_Option_Category_Display_Priority for this synthetic group nor exposes a group-hide control.",
+      "fix_scope": "Medium: aclida-cli-help-builder.adb must model/pin the reserved group and honour its configuration; aclida-cli-commands-root_command.ads/.adb need a public way to configure the reserved category's priority/visibility (unless an existing category API is explicitly extended to govern it), plus focused tests and API documentation.",
+      "help_golden_impact": "Yes only when the opt-in option-bound environment listing is enabled: group order and possibly visibility change. The normal Options section and non-env entries do not need to change, but env-help golden/e2e fixtures using the opt-in require updates."
+    },
+    {
+      "statement": "llr_17_env.24",
+      "classification": "CODE DEFECT",
+      "clause_quoted": "While an environment-variable entity is marked sensitive, the framework shall display only the variable name, description, type placeholder and required/optional status in the help section, never the current environment value, a clear-text default value or an annotation that reveals the secret, though a `[sensitive]` marker may be added; an entity with `Is_Hidden` True is omitted from the section altogether.",
+      "code_evidence": "Build_Annotations in libs/cli/src/aclida-cli-help-builder.adb:520-530 appends Annot_Default_Value from Args.Get_Default_Display without checking Args.Is_Sensitive. The standalone-env path calls it at line 1314. The reported sensitive entry therefore contains `[default: 42424]`; hidden omission itself passes.",
+      "fix_scope": "Small if scoped to environment entries: add a default-annotation suppression parameter/policy to Build_Annotations and use it for sensitive standalone env entities in aclida-cli-help-builder.adb, with the retained regression test. No command API change is required.",
+      "help_golden_impact": "Yes for sensitive standalone environment entries with displayable defaults: the default annotation disappears. A scoped fix leaves non-env entries unchanged; if implemented as a global sensitive-default policy, sensitive option/argument help goldens and e2e output would also change."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "MAJOR",
+      "file": "libs/cli/tests/src/aclida_typed_env_vars_tests.adb",
+      "line": 1513,
+      "summary": "llr_17_env.1 is tagged covered without testing no-CLI-token input or captured-handle availability from a handler.",
+      "evidence": "The routine only checks class predicates, generated help, and direct handle access after Run_Captured at lines 1523-1558. The statement additionally requires that it is never supplied as a flag/option/positional and is reachable from command handlers through captured handles."
+    },
+    {
+      "severity": "MAJOR",
+      "file": "libs/cli/tests/src/aclida_typed_env_vars_tests.adb",
+      "line": 1571,
+      "summary": "llr_17_env.5 does not exercise the specified Set_Allow_Empty_Env opt-in API.",
+      "evidence": "The fixture is declared with `Allow_Empty_Env => True` at lines 1571-1572. The statement expressly names an entity that opted in via Set_Allow_Empty_Env; no setter call is made."
+    },
+    {
+      "severity": "MAJOR",
+      "file": "libs/cli/tests/src/aclida_typed_env_vars_tests.adb",
+      "line": 1737,
+      "summary": "llr_17_env.23's universal masking claim is over-tagged.",
+      "evidence": "Only one captured stderr conversion diagnostic is observed at lines 1745-1758. The requirement covers every error message, diagnostic and log entry, so no log or other diagnostic/error surface is verified."
+    }
+  ],
+  "summary": "PART 1 does not ship: all six routines use public APIs, have precise --@covers tags, and are protected by Statement_Coverage_Test.Tear_Down restoring the environment, but llr_17_env.1, .5 and .23 overstate their coverage of explicit statement clauses. The six passing routines otherwise contain meaningful mutation checks; no assertion is inherently un-failable. PART 2 confirms three code defects: required/optional environment placeholders are absent from the left column, the opted-in option-bound reserved category neither renders first nor has the required reconfiguration surface, and sensitive standalone-env help leaks a typed default."
+}

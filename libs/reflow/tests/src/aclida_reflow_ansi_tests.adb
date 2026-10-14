@@ -542,9 +542,7 @@ package body Aclida_Reflow_Ansi_Tests is
       Input : constant String_Type := Make_String ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
       Width : constant Natural := Measured_Width (Input);
    begin
-      Assert
-        (Width = 12,
-         "Ansi-osc-st: ST-terminated OSC 8 hyperlink must measure as ""see link now"" = 12 columns");
+      Assert (Width = 12, "Ansi-osc-st: ST-terminated OSC 8 hyperlink must measure as ""see link now"" = 12 columns");
    end Test_Ansi_Osc_St_Zero_Width;
 
    procedure Test_Ansi_Osc_Bel_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -553,9 +551,7 @@ package body Aclida_Reflow_Ansi_Tests is
       Input : constant String_Type := Make_String ("see " & Osc_Open_Bel & "link" & Osc_Close_Bel & " now");
       Width : constant Natural := Measured_Width (Input);
    begin
-      Assert
-        (Width = 12,
-         "Ansi-osc-bel: BEL-terminated OSC 8 hyperlink must measure as ""see link now"" = 12 columns");
+      Assert (Width = 12, "Ansi-osc-bel: BEL-terminated OSC 8 hyperlink must measure as ""see link now"" = 12 columns");
    end Test_Ansi_Osc_Bel_Zero_Width;
 
    procedure Test_Ansi_Osc_Wrap_Not_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -580,8 +576,7 @@ package body Aclida_Reflow_Ansi_Tests is
       end loop;
       Assert (Has_Lf, "Ansi-osc-wrap: Width=6 must force a break so the no-split property is exercised");
       if Line_Start <= Raw'Last then
-         Assert_Osc_Terminated
-           (Raw (Line_Start .. Raw'Last), "Ansi-osc-wrap: no line may hold a partial OSC sequence");
+         Assert_Osc_Terminated (Raw (Line_Start .. Raw'Last), "Ansi-osc-wrap: no line may hold a partial OSC sequence");
       end if;
    end Test_Ansi_Osc_Wrap_Not_Split;
 
@@ -591,8 +586,7 @@ package body Aclida_Reflow_Ansi_Tests is
       Input : constant String_Type := Make_String ("ab" & Dcs_Seq & "cd");
       Width : constant Natural := Measured_Width (Input);
    begin
-      Assert
-        (Width = 4, "Ansi-dcs: DCS sequence ESC P q ESC backslash must be zero-width, visible ""abcd"" = 4");
+      Assert (Width = 4, "Ansi-dcs: DCS sequence ESC P q ESC backslash must be zero-width, visible ""abcd"" = 4");
    end Test_Ansi_Dcs_Zero_Width;
 
    procedure Test_Ansi_Osc_Unterminated_Drops_Esc (T : in out AUnit.Test_Cases.Test_Case'Class) is

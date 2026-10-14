@@ -45,6 +45,16 @@ Successfully installed aunit
 - When I run `./bin/package_manager_app install gnatcoll`
 - Then the output does not contain `dev dependency`
 
+## Scenario: install --no-dev reads the flag value
+
+`--no-dev` sets the dev flag to false; the handler must read the value, so the
+"dev dependency" suffix is absent.
+
+- When I run `./bin/package_manager_app install gnatcoll --no-dev`
+- Then I get no error
+- And the output contains `Successfully installed gnatcoll`
+- And the output does not contain `as a dev dependency`
+
 ## Scenario: remove a package
 
 - When I run `./bin/package_manager_app remove aunit`
@@ -208,11 +218,20 @@ Installed packages:
 - When I run `./bin/package_manager_app --json info aunit`
 - Then the output contains `  "version": "26.0.0",`
 
-## Scenario: information on an unknown package fails with exit 1
+## Scenario: information on an unknown package is reported through Report_Error
+
+ADR-0030: the diagnostic points at the package argument on standard error and
+the run exits with the root usage code.
 
 - When I run `sh -c "./bin/package_manager_app info nope; echo exit: $?"`
-- Then the output contains `error: package 'nope' not found`
-- And the output contains `exit: 1`
+- Then the output contains
+```
+error: package 'nope' not found
+  |
+  | pkg info nope
+  |          ^^^^
+```
+- And the output contains `exit: 2`
 
 ## Scenario: update the package index
 

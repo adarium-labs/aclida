@@ -143,6 +143,17 @@ it.
 - And the output contains `[hook on_post_handler/install] audit log entry written`
 - And the output contains `[hook on_finalize] audit log flushed`
 
+## Scenario: --no-verbose reads the flag value
+
+`--no-verbose` sets the verbose flag to false; the handler and its hooks must
+read the value, so no verbose trace appears.
+
+- When I run `./bin/showcase_app --no-verbose install ada`
+- Then I get no error
+- And the output contains `install: package         = ada`
+- And the output does not contain `install: verbose mode enabled`
+- And the output does not contain `[hook on_pre_handler]`
+
 ## Scenario: verbose and quiet are mutually exclusive
 
 - When I run `sh -c "./bin/showcase_app --verbose --quiet install ada; echo exit: $?"`

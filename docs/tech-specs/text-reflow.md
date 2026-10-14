@@ -88,14 +88,18 @@ Per `libs/reflow/src/AGENTS.md` ("Do NOT create subdirectories — flat src/ onl
 
 ### Dependency direction
 
+```mermaid
+flowchart TD
+    Cli["aclida_cli (future help-renderer consumer)"] --> Reflow["aclida_reflow"]
+    Reflow --> Umwi["umwi (Count, Configuration, UTF8_String)"]
+    Reflow --> Any["anystrings (String_Type, Concat, Get_Slice, ...)"]
+    Reflow --> Style["aclida_style (consumed for SHARED ANSI classification only, see §6)"]
+    Reflow --> Common["aclida_common (currently empty for this crate; reserved for Results if a Try_* form is added later)"]
 ```
-aclida_cli  (future help-renderer consumer)
-   └── aclida_reflow
-          ├── umwi              (Count, Configuration, UTF8_String)
-          ├── anystrings        (String_Type, Concat, Get_Slice, …)
-          ├── aclida_style      (consumed for SHARED ANSI classification only — see §6)
-          └── aclida_common     (currently empty for this crate; reserved for Results if a Try_* form is added later)
-```
+
+As built, `libs/reflow/alire.toml` depends on `anystrings`, `umwi` and
+`aclida_style` (plus `gnatprove`, `sparklib`); there is no `aclida_common`
+dependency.
 
 `aclida_reflow` MUST NOT depend on `aclida_cli`, `aclida_layout`, `aclida_prompts`, `aclida_progress`. Per canonical spec §6 (`existing/frameworks-analysis/aclida_terminal_libs_spec.md` line 174), the hard dependency on `aclida_style` is accepted as the recommended choice ("ANSI preservation is part of the value proposition").
 

@@ -73,3 +73,6 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0033](0033-ir-dialect-alignment-aclida-2.md) | Command IR Dialect Alignment on OpenCLI 0.1: the `aclida-2` Schema | accepted |
 | [0034](0034-command-scoped-constraints.md) | Command-Scoped Constraints | accepted |
 | [0035](0035-documentation-facts-in-the-ir.md) | Documentation Facts in the Command IR | accepted |
+| [0036](0036-help-extension-pull-facade.md) | Help Extension Contract as a Pull Facade over the Owning Document Handle | accepted |
+| [0037](0037-retire-global-defaults-config.md) | Retire the Global `Aclida.Defaults.Config` and `Help_Styles`: Texts through the i18n Seam, Tunables and Palettes per Root | accepted |
+| [0038](0038-application-registered-shell-backends.md) | Application-Registered Completion Shell Backends behind an Abstract Interface and a Per-Root Registry | proposed |

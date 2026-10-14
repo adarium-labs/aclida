@@ -88,6 +88,8 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Completion.Shells.Backend;
+with Aclida.CLI.Completion.Shells.Registry;
 with Aclida.CLI.Context;
 with Aclida.CLI.Help;
 with Aclida.CLI.Parsing.Parser;
@@ -97,6 +99,7 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Suggestions;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
@@ -107,6 +110,7 @@ private with Aclida.CLI.Command.Serialization;
 package Aclida.CLI.Commands.Root_Command is
 
    use type Aclida.CLI.Hooks.Hook_Procedure;
+   use type Aclida.CLI.Hooks.Hook_Outcome;
    use type Aclida.CLI.Value_Providers.Value_Provider_Access;
    use type Aclida.CLI.Execution.Handler_Procedure;
 
@@ -125,10 +129,11 @@ package Aclida.CLI.Commands.Root_Command is
    subtype Exit_Code is String_Types.Command_Line.Exit_Status;
 
    --  Standard exit codes
-   Exit_Success     : constant Exit_Code := Aclida.Defaults.Exit_Success;
-   Exit_Failure     : constant Exit_Code := Aclida.Defaults.Exit_Failure;
-   Exit_Usage_Error : constant Exit_Code := Aclida.Defaults.Exit_Usage_Error;
-   Exit_Internal    : constant Exit_Code := Aclida.Defaults.Exit_Internal;
+   Exit_Success       : constant Exit_Code := Aclida.Defaults.Exit_Success;
+   Exit_Failure       : constant Exit_Code := Aclida.Defaults.Exit_Failure;
+   Exit_Usage_Error   : constant Exit_Code := Aclida.Defaults.Exit_Usage_Error;
+   Exit_Internal      : constant Exit_Code := Aclida.Defaults.Exit_Internal;
+   Exit_Hook_Rejected : constant Exit_Code := Aclida.Defaults.Exit_Hook_Rejected;
 
    ---------------------------------------------------------------------------
    --  Root Command Creation
@@ -139,8 +144,15 @@ package Aclida.CLI.Commands.Root_Command is
    --  Automatically adds:
    --    - --help / -h flag: Display help and exit
    --    - --version / -V flag: Display version and exit
+   --    - The four built-in shell backends (Bash, Zsh, Fish, PowerShell), in
+   --      that fixed order, on the root's shell backend registry
+   --      (llr_20_shell.39)
    --
    --  Both flags use No_Negation => True and Hide_Default_Value => True.
+   --
+   --  The new root's help layout is Aclida.CLI.Help.Default_Help_Layout, its
+   --  help palette Aclida.CLI.Help.Default_Help_Styles and its suggestion
+   --  policy Aclida.CLI.Suggestions.Default_Suggestion_Policy.
    --
    --  @param Name Primary command name (application name)
    --  @param Description Brief description for help text
@@ -271,7 +283,11 @@ package Aclida.CLI.Commands.Root_Command is
       Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name;
       Hook       : Aclida.CLI.Hooks.Hook_Procedure;
       Priority   : Natural := 100)
-   with Pre => Hook /= null;
+   with
+     Pre =>
+       Hook /= null
+       and then Get_Hook_Count (Root, Hook_Point) < Aclida.CLI.Hooks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Root) < Aclida.CLI.Hooks.Max_Total_Hooks;
 
    --  Register a per-command hook on the root command's engine.
    --  The hook fires only when the specified command is resolved.
@@ -288,12 +304,21 @@ package Aclida.CLI.Commands.Root_Command is
       Hook       : Aclida.CLI.Hooks.Hook_Procedure;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Priority   : Natural := 100)
-   with Pre => Hook /= null;
+   with
+     Pre =>
+       Hook /= null
+       and then Get_Hook_Count (Root, Hook_Point) < Aclida.CLI.Hooks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Root) < Aclida.CLI.Hooks.Max_Total_Hooks;
 
    --  Return the number of hooks registered at the given named point
    --  on the root command's engine (both global and per-command).
    --  @relation(FUNC-HOOK-007)
    function Get_Hook_Count (Root : Root_Command_Access; Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name) return Natural;
+
+   --  Return the total number of hooks registered on the root command's
+   --  engine across every named point (both global and per-command).
+   --  @relation(FUNC-HOOK-007)
+   function Total_Hook_Count (Root : Root_Command_Access) return Natural;
 
    ---------------------------------------------------------------------------
    --  Value Provider Registration  @relation(FUNC-SHELL-003-B)
@@ -348,6 +373,70 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Register_Value_Provider
      (Root : Root_Command_Access; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access)
    with Pre => Root /= null;
+
+   ---------------------------------------------------------------------------
+   --  Shell Backend Registration (llr_20_shell.39 - .48)
+   ---------------------------------------------------------------------------
+
+   --  Register a caller-owned shell backend on the root command.
+   --
+   --  The backend is appended to the root's registry, preserving registration
+   --  order; the framework holds only a non-owning access value and the
+   --  caller retains ownership (ADR-0015, ADR-0037).  Registration is
+   --  restricted to application setup time: a call after the first Run
+   --  returns a failure.  A canonical name or alias that collides,
+   --  case-insensitively, with a registered backend also returns a failure
+   --  naming the colliding value and leaves the registry unchanged.
+   --
+   --  There is no removal or replacement operation (llr_20_shell.40).
+   --
+   --  @param Root    The root command receiving the backend.
+   --  @param Backend The caller-owned backend to register.
+   --  @param Result  Output: success, or failure naming the collision/sealing.
+   --  @relation(FUNC-SHELL-009)
+   procedure Register_Shell_Backend
+     (Root    : in out Root_Command;
+      Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access;
+      Result  : out Aclida.CLI.Completion.Shells.Registry.Result_Type);
+
+   --  Access-based overload, consistent with the rest of the Root_Command API.
+   --  Behaves identically to the in-out form.
+   --
+   --  **Preconditions:**
+   --    - Root /= null
+   --
+   --  @param Root    Access to the root command receiving the backend.
+   --  @param Backend The caller-owned backend to register.
+   --  @return Success, or failure naming the collision/sealing.
+   --  @relation(FUNC-SHELL-009)
+   function Register_Shell_Backend
+     (Root : Root_Command_Access; Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access)
+      return Aclida.CLI.Completion.Shells.Registry.Result_Type
+   with Pre => Root /= null;
+
+   --  Return the number of shell backends registered on the root command
+   --  (the four built-ins plus any application registrations).
+   --
+   --  @param Root Access to the root command.
+   --  @return The registry length.
+   --  @relation(FUNC-SHELL-009)
+   function Shell_Backend_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null;
+
+   --  Return the Index-th registered shell backend, in registration order
+   --  (1-based; the built-ins come first in their fixed order).
+   --
+   --  **Preconditions:**
+   --    - Root /= null
+   --    - Index <= Shell_Backend_Count (Root)
+   --
+   --  @param Root  Access to the root command.
+   --  @param Index The 1-based registration position.
+   --  @return The backend at Index.
+   --  @relation(FUNC-SHELL-009)
+   function Shell_Backend_At
+     (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access
+   with Pre => Root /= null and then Index <= Shell_Backend_Count (Root);
 
    --  Shortcut Provider Registration  @relation(FUNC-SHELL-011)
 
@@ -462,6 +551,24 @@ package Aclida.CLI.Commands.Root_Command is
    function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
    with Pre => Root /= null;
 
+   --  Long name of the built-in help flag: the long name of the flag object
+   --  once the built-in flags exist (after Run starts); before that, the
+   --  long name Setup_Builtin_Flags will create it with.  The help builder
+   --  displays only this name (llr_19_config.11).
+   --
+   --  @param Root The root command
+   --  @return The built-in help flag's long name
+   function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
+   with Pre => Root /= null;
+
+   --  Long name of the built-in version flag: same contract as
+   --  Builtin_Help_Long_Name (llr_19_config.11).
+   --
+   --  @param Root The root command
+   --  @return The built-in version flag's long name
+   function Builtin_Version_Long_Name (Root : Root_Command_Access) return String_Type
+   with Pre => Root /= null;
+
    ---------------------------------------------------------------------------
    --  Declaration Checks (FUNC-PARSE-028)
    ---------------------------------------------------------------------------
@@ -527,7 +634,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-PARSE-028)
 
    --  Add a custom flag to the root command.
-   --  The flag will appear in help output and be accessible via Get_Flag.
+   --  The flag will appear in help output; the handler reads it through the
+   --  captured handle (Arguments.Get_Flag (Flag), ADR-0015).
    --
    --  @param Root The root command
    --  @param Flag The flag to add (from Arguments.New_Flag)
@@ -540,7 +648,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-PARSE-028)
 
    --  Add a custom option to the root command.
-   --  The option will appear in help output and be accessible via Get_Option.
+   --  The option will appear in help output; the handler reads it through
+   --  the captured handle (the typed package's Get_Value, ADR-0015).
    --
    --  @param Root The root command
    --  The declared value surface must be consistent
@@ -765,7 +874,9 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Set the conflict resolution strategy for option name collisions.
-   --  Applies to all Get_Option calls on the execution context.
+   --  Run copies it into the execution context (Conflict_Strategy) and the
+   --  Command IR dump records it; Context.Get_Option takes its strategy as
+   --  a parameter.
    --  Default: Local_Priority (subcommand overrides parent).
    --  @relation(FUNC-PARSE-005)
    --
@@ -1193,6 +1304,47 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    function Get_Show_Option_Env_In_Env_Section (Root : Root_Command_Access) return Boolean;
 
+   --  Set the display priority of the reserved option-bound category in the
+   --  Environment variables section (llr_17_env.22).  The category is pinned
+   --  first by default; a caller repositions it by setting a priority and
+   --  clearing the pin (Set_Option_Env_Category_Pinned_First (False)), after
+   --  which the normal (Display_Priority, Title) ordering applies, sharing
+   --  the option-category priority map.
+   --
+   --  @param Root     The root command
+   --  @param Priority Lower sorts earlier
+   procedure Set_Option_Env_Category_Display_Priority (Root : Root_Command_Access; Priority : Integer);
+
+   --  Return the reserved category's display priority (0 by default, while it
+   --  is pinned first).
+   --  @param Root The root command
+   function Get_Option_Env_Category_Display_Priority (Root : Root_Command_Access) return Integer;
+
+   --  Set whether the reserved option-bound category is pinned before the
+   --  uncategorised group.  True by default (llr_17_env.22's "renders first
+   --  by default"); setting False hands ordering back to
+   --  Set_Option_Env_Category_Display_Priority.
+   --
+   --  @param Root   The root command
+   --  @param Pinned True to pin the reserved category first
+   procedure Set_Option_Env_Category_Pinned_First (Root : Root_Command_Access; Pinned : Boolean := True);
+
+   --  Return whether the reserved category is pinned first.  True by default.
+   --  @param Root The root command
+   function Is_Option_Env_Category_Pinned_First (Root : Root_Command_Access) return Boolean;
+
+   --  Hide the reserved option-bound category and its entries while leaving
+   --  Set_Show_Option_Env_In_Env_Section on (the inline [env: NAME]
+   --  annotation is unaffected).  Disabled by default.
+   --
+   --  @param Root   The root command
+   --  @param Hidden True to omit the reserved category from the section
+   procedure Set_Option_Env_Category_Hidden (Root : Root_Command_Access; Hidden : Boolean := True);
+
+   --  Return whether the reserved category is hidden.  False by default.
+   --  @param Root The root command
+   function Is_Option_Env_Category_Hidden (Root : Root_Command_Access) return Boolean;
+
    ---------------------------------------------------------------------------
    --  Localization (FUNC-I18N-001..003) @relation(FUNC-I18N-001)
    --
@@ -1337,27 +1489,48 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Declare an exit code with a description on the ROOT command itself.
-   --  Redeclaring an existing Code replaces its description
-   --  (last-write-wins).  @relation(REQ-EXIT-002)
+   --  Redeclaring an existing non-reserved Code replaces its description
+   --  (last-write-wins).  The reserved framework-class set (2, 3, 4, 64,
+   --  78) is rejected by the caller-proved precondition; use the
+   --  Status-carrying overload for an application-chosen code
+   --  (llr_7_exit_codes.16).  @relation(REQ-EXIT-002)
    --
    --  @param Root The root command
    --  @param Code The exit status value
    --  @param Description One-line documentation of the code's meaning
+   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type)
+   with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
+
+   --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
+   --  framework-class code changes nothing and reports Rejected_Reserved; a
+   --  new code on a full table changes nothing and reports Rejected_Capacity;
+   --  every other code is declared and reports Declared.
    procedure Add_Exit_Code
-     (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type);  --  @relation(REQ-EXIT-002)
+     (Root        : Root_Command_Access;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);  --  @relation(REQ-EXIT-002)
 
    --  Declare an exit code with a description on a SUBCOMMAND (identified by
    --  its registry Command_Id, e.g. the Id returned by Add_Subcommand).
    --  Codes are per command: no inheritance from ancestors is applied
    --  anywhere in the help pipeline.  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
    procedure Add_Exit_Code
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Code : Exit_Code; Description : String_Type)
+   with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
+
+   --  Never-failing declaration form on a SUBCOMMAND (llr_7_exit_codes.16):
+   --  same reports as the root overload (Declared, Rejected_Reserved,
+   --  Rejected_Capacity).
+   procedure Add_Exit_Code
      (Root        : Root_Command_Access;
       Id          : Aclida.CLI.Command.Command_Id;
       Code        : Exit_Code;
-      Description : String_Type);  --  @relation(REQ-EXIT-002)
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);  --  @relation(REQ-EXIT-002)
 
    --  Install a conventional exit-code bundle on the ROOT command
-   --  (Style_Plain: conventional 0/1/2/3; Style_Sysexits: BSD sysexits
+   --  (Style_Plain: conventional 0/1/2/3/4; Style_Sysexits: BSD sysexits
    --  64..78; Style_None: clear bundle entries).  @relation(REQ-EXIT-004)
    procedure Set_Exit_Code_Style
      (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
@@ -1368,6 +1541,14 @@ package Aclida.CLI.Commands.Root_Command is
      (Root  : Root_Command_Access;
       Id    : Aclida.CLI.Command.Command_Id;
       Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
+
+   --  Get the conventional bundle flavour installed on the ROOT command
+   --  (llr_7_exit_codes.16); Style_None until Set_Exit_Code_Style runs.
+   function Get_Exit_Code_Style (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Style;
+
+   --  Get the conventional bundle flavour installed on a SUBCOMMAND.
+   function Get_Exit_Code_Style
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Style;
 
    --  Get the declared exit codes of the ROOT command, ascending by Code.
    --  @relation(REQ-EXIT-002)
@@ -1382,29 +1563,36 @@ package Aclida.CLI.Commands.Root_Command is
    --  Usage Examples  @relation(FUNC-HELP-003) @relation(FUNC-HELP-019)
    ---------------------------------------------------------------------------
 
-   --  Get the usage examples declared on command Id, in declaration order.
+   --  Number of usage examples declared on command Id.
+   --  @param Root The root command
+   --  @param Id   The command whose examples are counted
+   --  @return The number of examples declared on Id, at most Max_Examples
    --  @relation(FUNC-HELP-019)
-   function Get_Examples
-     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Help.Example_Vector
-   with Pre => Root /= null;
+   function Example_Count (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Natural
+   with Pre => Root /= null, Post => Example_Count'Result <= Aclida.CLI.Help.Max_Examples;
+
+   --  Get the usage example at Position on command Id, in declaration order.
+   --  @param Root     The root command
+   --  @param Id       The command whose examples are read
+   --  @param Position A position, 1 .. Example_Count (Root, Id)
+   --  @return The stored example entry
+   --  @relation(FUNC-HELP-019)
+   function Example_At
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Position : Positive)
+      return Aclida.CLI.Help.Example_Entry
+   with Pre => Root /= null and then Position <= Example_Count (Root, Id);
 
    --  Declare a usage example on the ROOT command, e.g.
    --  Add_Example (App, Help.Make_Example ("Start the server", "myapp serve")).
    --  The command line is shown verbatim; the description is translatable
    --  application text.  @relation(FUNC-HELP-019)
    procedure Add_Example (Root : Root_Command_Access; Example : Aclida.CLI.Help.Example_Entry)
-   with
-     Pre =>
-       Root /= null
-       and then Aclida.CLI.Help.Example_Count (Get_Examples (Root, Get_Command_Id (Root)))
-                < Aclida.CLI.Help.Max_Examples;
+   with Pre => Root /= null and then Example_Count (Root, Get_Command_Id (Root)) < Aclida.CLI.Help.Max_Examples;
 
    --  Declare a usage example on command Id.  @relation(FUNC-HELP-019)
    procedure Add_Example
      (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Example : Aclida.CLI.Help.Example_Entry)
-   with
-     Pre =>
-       Root /= null and then Aclida.CLI.Help.Example_Count (Get_Examples (Root, Id)) < Aclida.CLI.Help.Max_Examples;
+   with Pre => Root /= null and then Example_Count (Root, Id) < Aclida.CLI.Help.Max_Examples;
 
    ---------------------------------------------------------------------------
    --  Documentation Facts (FUNC-DOCF-001..004, ADR-0035)
@@ -1547,6 +1735,9 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Run the CLI application with command-line arguments.
    --
+   --  Seals the shell backend registry on entry, so a later
+   --  Register_Shell_Backend call fails (llr_20_shell.44).
+   --
    --  This is the main entry point that handles everything:
    --    1. Reads arguments from Ada.Command_Line
    --    2. Checks for --version early exit before full parsing
@@ -1633,7 +1824,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  Generate help text for the root command.
    --  Thin wrapper: calls Help.Builder.Build_Help_Document + Help.Renderer.Render.
    --  Width defaults to Aclida.Defaults.Resolved_Terminal_Width, which honours
-   --  the Auto/Forced configuration in Aclida.Defaults.Config.Terminal_Width.
+   --  the Auto/Forced configuration in Aclida.Defaults.Terminal_Width.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
      (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
@@ -1680,6 +1871,11 @@ package Aclida.CLI.Commands.Root_Command is
    --  The override is called by Help.Renderer instead of the default layout
    --  when rendering Kind.  Pass null to clear (equivalent to
    --  Clear_Section_Renderer).
+   --  The override pulls its section through the Aclida.CLI.Help query
+   --  functions (handle + position), may reuse Help.Renderer.Render_Section,
+   --  and returns an Aclida.Terminal.Terminal_Buffer (never ANSI in a
+   --  String_Type).  The handle is valid for the duration of the call only
+   --  (ADR-0036).
    --  @relation(FUNC-HELP-004)
    procedure Set_Section_Renderer
      (Root : Root_Command_Access; Kind : Aclida.CLI.Help.Section_Kind; Renderer : Aclida.CLI.Help.Renderer_Func);
@@ -1712,7 +1908,7 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Set the display-priority hint for a command category group.
-   --  Lower values sort earlier; the uncategorised group is always last.
+   --  Lower values sort earlier; the uncategorised group is always first.
    --  @relation(FUNC-HELP-009)
    procedure Set_Command_Category_Display_Priority
      (Root : Root_Command_Access; Category : String_Type; Priority : Integer);
@@ -1731,7 +1927,7 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Option_Category_Display_Priority (Root : Root_Command_Access; Category : String_Type) return Integer;
 
    ---------------------------------------------------------------------------
-   --  Options Formatter Configuration (Pass B â Â§4.7) @relation(FUNC-HELP-004)
+   --  Options Formatter Configuration (Pass B — §4.7) @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
    --  Field-identity enum for per-option field selection.
@@ -1783,7 +1979,7 @@ package Aclida.CLI.Commands.Root_Command is
    function "=" (Left, Right : Options_Format_Config) return Boolean;
    pragma Warnings (Off, """=""");
 
-   --  Validate a configuration record (Â§4.7.4 rules).
+   --  Validate a configuration record (§4.7.4 rules).
    --  @relation(FUNC-HELP-004)
    function Is_Valid_Options_Format_Config (Config : Options_Format_Config) return Boolean;
 
@@ -1796,6 +1992,52 @@ package Aclida.CLI.Commands.Root_Command is
    --  Return the active config; if none set, returns Default_Options_Format_Config.
    --  @relation(FUNC-HELP-004)
    function Get_Options_Format_Config (Root : Root_Command_Access) return Options_Format_Config;
+
+   ---------------------------------------------------------------------------
+   --  Help Layout, Help Palette and Suggestion Policy
+   --  (llr_19_config.3 / .8 / .13)
+   ---------------------------------------------------------------------------
+
+   --  Store the per-root help layout.  The layout is copied into a help
+   --  document when the document is built, so a document already built keeps
+   --  its snapshot.
+   --  @param Root   The root command
+   --  @param Layout The layout to apply
+   procedure Set_Help_Layout (Root : Root_Command_Access; Layout : Aclida.CLI.Help.Help_Layout)
+   with Pre => Root /= null;
+
+   --  Return the per-root help layout (Default_Help_Layout when unset).
+   --  @param Root The root command
+   --  @return The current help layout
+   function Get_Help_Layout (Root : Root_Command_Access) return Aclida.CLI.Help.Help_Layout
+   with Pre => Root /= null;
+
+   --  Store the per-root help palette.  The palette is copied into a help
+   --  document when the document is built, so a document already built keeps
+   --  its snapshot.
+   --  @param Root   The root command
+   --  @param Styles The palette to apply
+   procedure Set_Help_Styles (Root : Root_Command_Access; Styles : Aclida.CLI.Help.Help_Styles)
+   with Pre => Root /= null;
+
+   --  Return the per-root help palette (assigned by New_Root_Command).
+   --  @param Root The root command
+   --  @return The current help palette
+   function Get_Help_Styles (Root : Root_Command_Access) return Aclida.CLI.Help.Help_Styles
+   with Pre => Root /= null;
+
+   --  Store the per-root suggestion policy.  The root reads the policy each
+   --  time it computes the suggestions of an unknown command or option.
+   --  @param Root   The root command
+   --  @param Policy The policy to apply
+   procedure Set_Suggestion_Policy (Root : Root_Command_Access; Policy : Aclida.CLI.Suggestions.Suggestion_Policy)
+   with Pre => Root /= null;
+
+   --  Return the per-root suggestion policy (Default_Suggestion_Policy when unset).
+   --  @param Root The root command
+   --  @return The current suggestion policy
+   function Get_Suggestion_Policy (Root : Root_Command_Access) return Aclida.CLI.Suggestions.Suggestion_Policy
+   with Pre => Root /= null;
 
    ---------------------------------------------------------------------------
    --  Shell Completion (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
@@ -1829,7 +2071,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  follow it are operands, not early-exit requests.
    --  @relation(FUNC-PARSE-006)
    --
-   --  This is extracted from Run for unit testability â Ada.Command_Line
+   --  This is extracted from Run for unit testability — Ada.Command_Line
    --  cannot be mocked in AUnit tests.
    --
    --  @param Arguments The argument array to scan (without program name)
@@ -1931,6 +2173,11 @@ private
    end record;
 
    type Custom_Arg_Array is array (Positive range <>) of Custom_Arg_Entry;
+
+   --  Run-scoped provider sensitivity, indexed like Custom_Args.Args (1-based).
+   --  True when THIS run marked the argument sensitive from a provider's Found
+   --  result (llr_20_shell.14).  @relation(FUNC-SHELL-003-E)
+   type Provider_Sensitive_Array is array (1 .. Max_Custom_Args) of Boolean;
 
    type Custom_Args_Record is record
       Args  : Custom_Arg_Array (1 .. Max_Custom_Args);
@@ -2059,12 +2306,30 @@ private
       --  Custom flags and options
       Custom_Args : Custom_Args_Record;
 
+      --  Run-scoped provider sensitivity, parallel to Custom_Args.Args (1-based).
+      --  True when THIS run marked the argument sensitive from a provider's
+      --  Found result (llr_20_shell.14): the effective sensitivity during a run
+      --  is the declared flag OR this run-scoped half.  Reset_Run_State clears
+      --  it so a later Run on the same root is not over-masked; an argument the
+      --  application declared sensitive is never entered here.
+      Provider_Sensitive : Provider_Sensitive_Array := [others => False];
+
       --  Standalone environment variable entities (declaration order preserved)
       --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
       Env_Entities : Env_Entity_Vectors.Vector;
 
       --  Registered value providers (registration order preserved) @relation(FUNC-SHELL-003-B)
       Value_Providers : Value_Provider_Vectors.Vector;
+
+      --  Registered shell backends (registration order preserved; the four
+      --  built-ins are pre-registered by New_Root_Command).  Aliased so the
+      --  registry-aware selector and the detector can hold a non-owning
+      --  handle to it (`Shell_Backends'Access`, ADR-0015). @relation(FUNC-SHELL-009)
+      Shell_Backends : aliased Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry;
+
+      --  True once the first Run sealed the shell backend registry
+      --  (llr_20_shell.44). @relation(FUNC-SHELL-009)
+      Shell_Backends_Sealed : Boolean := False;
 
       --  Typed constraint rules with their scope, registration order (FUNC-VAL-017)
       Typed_Rules : Typed_Rule_Vectors.Vector;
@@ -2092,6 +2357,12 @@ private
 
       --  Include option-linked env vars in the env-var help section
       Show_Option_Env_In_Env_Section : Boolean := False;
+
+      --  Reserved option-bound env category presentation (llr_17_env.22,
+      --  per root, ADR-0037): display priority, pin-first and hidden.
+      Option_Env_Category_Priority : Integer := 0;
+      Option_Env_Category_Pinned   : Boolean := True;
+      Option_Env_Category_Hidden   : Boolean := False;
 
       --  Unknown parameter handling mode (root-level default) @relation(FUNC-PARSE-007)
       Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode := Aclida.CLI.Parsing.Parser.Mode_Strict;
@@ -2122,9 +2393,19 @@ private
       Hidden_Sections   : Section_Kind_Set := [others => False];
       Section_Renderers : Section_Renderer_Map := [others => null];
 
-      --  Options formatter configuration (Â§4.7) @relation(FUNC-HELP-004)
+      --  Options formatter configuration (§4.7) @relation(FUNC-HELP-004)
       --  Length = 0 means "use default".
       Opt_Format_Config : Options_Format_Config;
+
+      --  Per-root help layout, help palette and suggestion policy
+      --  (llr_19_config.3 / .8 / .13).
+      --  Help_Style_Palette is assigned by New_Root_Command to
+      --  Default_Help_Styles, not a component default (llr_19_config.13
+      --  wording, plan P12).
+      Help_Layout_Setting : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout;
+      Help_Style_Palette  : Aclida.CLI.Help.Help_Styles;
+      Suggestion_Settings : Aclida.CLI.Suggestions.Suggestion_Policy :=
+        Aclida.CLI.Suggestions.Default_Suggestion_Policy;
 
       --  Shell completion enabled (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
       Completion_Enabled : Boolean := True;

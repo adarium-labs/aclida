@@ -28,8 +28,19 @@ Root.Set_Version (App, To_String_Type ("1.2.0"));      --  .TH source field
 Root.Set_Authors (App, [To_String_Type ("Your Name")]); --  AUTHORS section
 Root.Set_Long_Description (App, ...);                   --  DESCRIPTION body
 Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));    --  ENVIRONMENT names
-Root.Add_Exit_Code (App, 64, To_String_Type ("Usage error")); --  EXIT STATUS
+Root.Add_Exit_Code (App, 69, To_String_Type ("Service unavailable (EX_UNAVAILABLE)")); --  EXIT STATUS
 ```
+
+**Exit codes.** Declare application codes outside the reserved set (2, 3, 4,
+64, 78); see [Exit Codes](../reference/api-exit-codes.md) and
+[Declare Exit Codes](declare-exit-codes.md).
+
+**Documentation facts** (ADR-0035) go into the dump and the pages, not into
+`--help`. On the root: `Set_License`, `Set_Contact`, and the `.TH` defaults
+`Set_Man_Section`, `Set_Man_Title`, `Set_Man_Source`, `Set_Man_Manual` (an
+`aclida-doc` option overrides each one). Per command (`Command_Id`):
+`Add_See_Also` (SEE ALSO), `Add_File` (FILES), `Add_Standard` (STANDARDS),
+`Set_Bugs` (BUGS), `Set_History` (HISTORY) and `Add_Custom_Section`.
 
 Every option description becomes the text under `OPTIONS`; categories
 (`Category =>` on a factory or `Set_Category` on a command) become `.SS`
@@ -90,21 +101,8 @@ never runs the application.
 
 ## Which metadata lands in which section
 
-| You declare | Dump facet | Man page surface |
-|---|---|---|
-| `Set_Version` | `info.version` | `.TH` source (`myapp 1.2.0`) |
-| `Set_Authors` / `Add_Author` | `info.x-aclida-authors` | `AUTHORS` section + `.TH` attribution |
-| description / `Set_Long_Description` | `description` / `longDescription` | `NAME` one-liner / `DESCRIPTION` body |
-| `Set_Env_Prefix` or explicit env name | `x-aclida-env` (effective names) | `ENVIRONMENT` — names rendered **verbatim**, never re-derived |
-| `Add_Exit_Code` | `exitCodes[]` | `EXIT STATUS` |
-| option categories (`Category =>`) | `x-aclida-category` | `.SS` subgroup inside `OPTIONS` |
-| inheritable parent options | ancestor options in the dump tree | `OPTIONS INHERITED FROM PARENT COMMANDS` |
-| `Hidden` command/option | `hidden` | excluded from generation |
-| prerequisites | `x-aclida-prerequisites[]` | carried in the dump (not rendered today) |
-
-Section presence **follows the document**: no declared env bindings produces no
-`ENVIRONMENT` section, no exit codes no `EXIT STATUS`, no authors no `AUTHORS`
-— empty sections are never emitted.
+The mapping from each declaration to its man page section is in the
+[Documentation Generation reference](../reference/doc-generation.md).
 
 ## Worked example: `doc_producer_demo`
 
@@ -180,4 +178,4 @@ silently fallback — reproducibility is a promise, not an accident.
 - [Engineer walkthrough: doc_producer_demo](../../../libs/cli/examples/doc_producer_demo/README.md) — facet checklist app
 - [Requirements: man pages](../../../requirements/llr/llr_22_man_pages.yaml) — `llr_22_man_pages` (legacy `docs/requirements/man-pages.sdoc` is lineage only)
 - [Requirements: Command IR dump](../../../requirements/llr/llr_21_command_ir_json_dump.yaml) — `llr_21_command_ir_json_dump` (legacy `.sdoc` is lineage only)
-- Customize Help Output (planned) - the in-framework help pipeline
+- [Customize Help Output](customize-help.md): the in-framework help pipeline

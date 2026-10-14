@@ -399,8 +399,12 @@ is
       Seg_Start : Positive := 1;
       Pos       : Positive;
    begin
+      --  An empty raw value is one empty value (FUNC-PARSE-030 /
+      --  llr_8_parse.49): whether it is acceptable is for the argument's
+      --  conversion and validators to decide, not the splitter.
       if Input_Len = 0 then
-         return Empty_Value_List;
+         Append (Result, Empty_String);
+         return Result;
       end if;
 
       Pos := 1;
@@ -430,9 +434,9 @@ is
       Result : Value_List;
    begin
       if Spec.Kind = No_Delimiter then
-         if Length (Input) > 0 then
-            Append (Result, Input);
-         end if;
+         --  No delimiter: the whole value -- an empty one included -- is one
+         --  value (FUNC-PARSE-030 / llr_8_parse.49).
+         Append (Result, Input);
          return Result;
       end if;
 

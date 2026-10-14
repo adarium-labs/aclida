@@ -176,6 +176,22 @@ package Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Get_Argument_Query (T : in out Parser_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Capacity (W1-RA, llr_8_parse.50)
+   ---------------------------------------------------------------------------
+
+   --  600 positional tokens parse: the hard-coded 500-node AST cap is gone.
+   --  @relation(FUNC-PARSE-002)
+   procedure Test_Six_Hundred_Positionals_Succeed (T : in out Parser_Test);
+
+   --  A token stream past the derived node capacity is a checked parse error
+   --  naming the limit, never a precondition failure.
+   procedure Test_Parser_Capacity_Overflow_Is_Error (T : in out Parser_Test);
+
+   --  Collector mode stops at MAX_UNKNOWN_PARAMETERS with a parse error.
+   --  @relation(FUNC-PARSE-007)
+   procedure Test_Collector_Capacity_Overflow_Is_Error (T : in out Parser_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 

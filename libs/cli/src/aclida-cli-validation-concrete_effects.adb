@@ -668,7 +668,6 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
    --  A composite's operand (an Op_Unknown node for a null one).
    procedure Describe_Child (Child : Effect_Interface_Ref; Into : in out Cond_If.Rule_Node_List; Root : out Positive) is
-      use type Effect_Interface_Ref;
    begin
       if Child = null then
          Cond_If.Append_Leaf (Into, Cond_If.Op_Unknown);

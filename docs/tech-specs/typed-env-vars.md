@@ -23,13 +23,25 @@ token. Today Aclida supports the *option-bound* env fallback (FUNC-SHELL-002): a
 `[env: NAME]` annotation. This feature adds the orthogonal *standalone* case as a
 first-class member of the polymorphic argument hierarchy (ADR-0011):
 
+```mermaid
+classDiagram
+    class Abstract_Argument {
+        <<abstract>>
+    }
+    class Argument
+    class Option
+    class Flag
+    class Environment_Variable
+    note for Abstract_Argument "Aclida.CLI.Arguments, existing root"
+    note for Environment_Variable "NEW: sibling, no CLI token"
+    Abstract_Argument <|-- Argument
+    Abstract_Argument <|-- Option
+    Abstract_Argument <|-- Flag
+    Abstract_Argument <|-- Environment_Variable
 ```
-Abstract_Argument            (Aclida.CLI.Arguments, existing root)
-├── Argument                 (existing)
-├── Option                   (existing)
-├── Flag                     (existing)
-└── Environment_Variable     (NEW — sibling, no CLI token)
-```
+
+As implemented, `Option` derives from `Argument` (`type Option is new
+Argument`), as in ADR-0011.
 
 Design pillars, all reusing existing infrastructure rather than adding parallel
 paths:
@@ -335,8 +347,11 @@ value), `Section_Group` (`Title`/`Description`/`Display_Priority`/`Entries`),
   this section into "standalone entities" (behavioural note, Risk R-10).
 * Build the section as a `Content_Group_List`: one `Section_Group` per
   `Get_Category`, ordered by `Set_Option_Category_Display_Priority` with the
-  uncategorised group last (existing group-ordering policy); category text via
-  `Set_Option_Category_Description`. The section's free-form `Description` field
+  uncategorised group first (existing group-ordering policy); category text via
+  `Set_Option_Category_Description` (*current state, Track 2 W5:* that setter
+  does not exist; the text is the `Description` of the
+  `Category_Description` the entity references). The section's free-form
+  `Description` field
   carries the optional "additional info" line.
 * Per entry (`Definition_Entry`): left column `NAME <PLACEHOLDER>` —
   `<NAME>` for `Required_Single_Arity`, `[TYPE]` otherwise; right column =

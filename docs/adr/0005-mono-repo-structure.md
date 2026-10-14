@@ -52,26 +52,27 @@ Chosen option: "Mono-repo with separate libraries", because:
 
 ## Repository Structure
 
-```
-aclida/
-├── libs/
-│   ├── cli/              # aclida_cli — core CLI parsing
-│   │   ├── alire.toml
-│   │   ├── src/
-│   │   ├── tests/
-│   │   └── examples/     # example apps, each with its own alire.toml
-│   ├── common/           # aclida_common — shared utilities (Results, Conversion, containers)
-│   ├── style/            # aclida_style — terminal styling
-│   ├── reflow/           # aclida_reflow — text reflow
-│   ├── layout/           # aclida_layout — terminal layout
-│   ├── aclida_terminal/  # aclida_terminal — styled-buffer terminal output
-│   └── docgen/           # aclida_docgen — schema-only doc renderer over the Command IR dump
-├── meta/
-│   └── aclida/           # Meta-package
-│       └── alire.toml
-├── docs/                 # Shared documentation
-├── requirements/         # Requirements corpus
-└── tools/                # Development tools
+```mermaid
+flowchart TD
+    Root["aclida/"]
+    Root --> Libs["libs/"]
+    Root --> MetaDir["meta/"]
+    Root --> Docs["docs/: shared documentation"]
+    Root --> Reqs["requirements/: requirements corpus"]
+    Root --> Tools["tools/: development tools"]
+    Libs --> Cli["cli/: aclida_cli, core CLI parsing"]
+    Cli --> CliToml["alire.toml"]
+    Cli --> CliSrc["src/"]
+    Cli --> CliTests["tests/"]
+    Cli --> CliEx["examples/: example apps, each with its own alire.toml"]
+    Libs --> Common["common/: aclida_common, shared utilities (Results, Conversion, containers)"]
+    Libs --> Style["style/: aclida_style, terminal styling"]
+    Libs --> Reflow["reflow/: aclida_reflow, text reflow"]
+    Libs --> Layout["layout/: aclida_layout, terminal layout"]
+    Libs --> Term["aclida_terminal/: aclida_terminal, styled-buffer terminal output"]
+    Libs --> Docgen["docgen/: aclida_docgen, schema-only doc renderer over the Command IR dump"]
+    MetaDir --> Meta["aclida/: meta-package"]
+    Meta --> MetaToml["alire.toml"]
 ```
 
 Interactive prompts and progress indicators have no crate yet. There is no

@@ -81,10 +81,15 @@ is
    --  Holds multiple validation errors for comprehensive error reporting
    type Error_Array is array (Positive range <>) of Aclida.Errors.String_Error;
 
-   type Aggregate_Result (Max_Errors : Positive) is private;
+   --  The capacity is tied to the fixed storage, so a capacity above
+   --  Max_Collected_Errors is refused by the subtype instead of overflowing
+   --  the array (llr_9_val.7).
+   subtype Error_Capacity is Positive range 1 .. Max_Collected_Errors;
+
+   type Aggregate_Result (Max_Errors : Error_Capacity) is private;
 
    --  Creates an empty aggregate result (no errors)
-   function Create_Aggregate (Max_Errors : Positive := Max_Collected_Errors) return Aggregate_Result;
+   function Create_Aggregate (Max_Errors : Error_Capacity := Max_Collected_Errors) return Aggregate_Result;
 
    --  Adds an error to the aggregate result
    procedure Add_Error (Result : in out Aggregate_Result; Error : Aclida.Errors.String_Error);
@@ -114,6 +119,11 @@ is
    --  Converts aggregate to single result (first error if any)
    function To_Single_Result (Result : Aggregate_Result) return Validation_Result;
 
+   --  True when an Add_Error call was refused because the aggregate was at
+   --  capacity: the dropped error is observable to the caller
+   --  (llr_9_val.7).
+   function Is_Truncated (Result : Aggregate_Result) return Boolean;
+
    ---------------------------------------------------------------------------
    --  String Validator Type
    ---------------------------------------------------------------------------
@@ -121,11 +131,27 @@ is
    --  Function type for string validators
    type String_Validator_Function is access function (Value : String_Type) return Validation_Result;
 
+   --  A parameterized validator returned by a factory: it carries its own
+   --  parameter, so any number of validators stay independent
+   --  (llr_9_val.2).
+   type Parameterized_Validator is private;
+
    ---------------------------------------------------------------------------
    --  Validator Chain
    ---------------------------------------------------------------------------
 
-   --  A chain of validators to be applied in sequence
+   --  A chain of validators to be applied in sequence.
+   --
+   --  Relation to Add_Validator: a chain is the explicit, reusable form of
+   --  custom value validation.  Add_Validator (on an argument) attaches one
+   --  validator to one argument; Validator_Chain bundles several string
+   --  validators that can be run together with Validate_All (collect every
+   --  error) or Validate_First_Failure, decoupled from any argument.  Use
+   --  Add_Validator for a single per-argument rule; use a chain when the same
+   --  set of value checks is applied in several places or unit-tested on its
+   --  own.  A chain is not attached to an argument directly: the framework's
+   --  arguments take validators through Add_Validator, so build the chain and
+   --  either call Validate_All yourself or add its validators individually.
    type Validator_Chain is private;
 
    --  Creates an empty validator chain
@@ -136,6 +162,10 @@ is
 
    --  Returns the number of validators in the chain
    function Validator_Count (Chain : Validator_Chain) return Natural;
+
+   --  True when an Add_String_Validator call was refused because the chain
+   --  was at capacity (llr_9_val.2).
+   function Is_Truncated (Chain : Validator_Chain) return Boolean;
 
    --  Validates a string value against all validators in the chain
    --  Collects all errors (does not stop at first failure)
@@ -179,29 +209,66 @@ is
    --  Validator Factory Functions (for parameterized validators)
    ---------------------------------------------------------------------------
 
-   --  Creates a Max_Length validator with specified maximum
-   function Make_Max_Length_Validator (Max : Positive) return String_Validator_Function;
+   --  A parameterized validator carries its own parameter, so any number of
+   --  them stay independent: there is no shared slot to overwrite
+   --  (llr_9_val.2).  Apply it directly, or hand it to a chain with
+   --  Add_String_Validator.
+   --
+   --  @param Validator The validator built by a factory
+   --  @param Value The value to validate
+   --  @return The single validation result
+   function Apply (Validator : Parameterized_Validator; Value : String_Type) return Validation_Result;
 
-   --  Creates a Min_Length validator with specified minimum
-   function Make_Min_Length_Validator (Min : Positive) return String_Validator_Function;
+   --  Adds a parameterized validator to the chain
+   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : Parameterized_Validator);
 
-   --  Creates a pattern validator with specified pattern
-   function Make_Pattern_Validator (Pattern : String_Type) return String_Validator_Function;
+   --  Creates a Max_Length validator with specified maximum.
+   --
+   --  Migration (RRB-F1): these factories used to return a
+   --  String_Validator_Function (``V := Make_Max_Length_Validator (10);
+   --  V.all (S)``); they now return a self-contained
+   --  Parameterized_Validator.  Apply it with ``Apply (V, S)`` or add it to a
+   --  chain with ``Add_String_Validator (Chain, V)``.  This removes the
+   --  shared-slot aliasing of the old form.
+   function Make_Max_Length_Validator (Max : Positive) return Parameterized_Validator;
+
+   --  Creates a Min_Length validator with specified minimum (same migration
+   --  as Make_Max_Length_Validator: use Apply or Add_String_Validator).
+   function Make_Min_Length_Validator (Min : Positive) return Parameterized_Validator;
+
+   --  Creates a pattern validator with specified pattern (same migration as
+   --  Make_Max_Length_Validator: use Apply or Add_String_Validator).
+   function Make_Pattern_Validator (Pattern : String_Type) return Parameterized_Validator;
 
 private
 
-   type String_Validator_Array is array (1 .. Max_Chain_Validators) of String_Validator_Function;
+   --  What a chain entry holds: a plain access-to-function validator or one
+   --  of the parameterized built-ins, whose parameter lives in the entry
+   --  itself.
+   type Validator_Kind is (Function_Kind, Max_Length_Kind, Min_Length_Kind, Pattern_Kind);
+
+   type Parameterized_Validator is record
+      Kind           : Validator_Kind := Function_Kind;
+      Function_Value : String_Validator_Function := null;
+      Max            : Positive := 1;
+      Min            : Positive := 1;
+      Pattern        : String_Type := Empty_String;
+   end record;
+
+   type Validator_Array is array (1 .. Max_Chain_Validators) of Parameterized_Validator;
 
    type Validator_Chain is record
-      String_Validators : String_Validator_Array := [others => null];
-      String_Count      : Natural := 0;
+      Validators : Validator_Array;
+      Count      : Natural := 0;
+      Truncated  : Boolean := False;
    end record;
 
    type Error_Storage is array (1 .. Max_Collected_Errors) of Aclida.Errors.String_Error;
 
-   type Aggregate_Result (Max_Errors : Positive) is record
+   type Aggregate_Result (Max_Errors : Error_Capacity) is record
       Errors      : Error_Storage;
       Error_Count : Natural := 0;
+      Truncated   : Boolean := False;
    end record;
 
 end Aclida.CLI.Validation;

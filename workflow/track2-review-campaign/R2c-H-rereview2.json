@@ -1,0 +1,66 @@
+{
+  "verdict": "DO NOT SHIP",
+  "routines": [
+    {
+      "routine": "Test_Suggest_Max_Count_Default_Policy",
+      "line": 189,
+      "clause": "keeping at most the policy's maximum count of candidates (3 by default)",
+      "expected_values_correct": true,
+      "strict": true,
+      "mutation_caught": true,
+      "ok": true,
+      "note": "For input test (four code points), the limit is max(1, floor(4/3)) = 1. Each of tests, text, best, and rest is distance 1. Exactly three returned candidates therefore strictly proves the default cap of 3; removing the cap yields four (or its reported postcondition failure). The formatter-prefix assertion is extra but non-vacuous."
+    },
+    {
+      "routine": "Test_Suggest_Order_Distance_Then_Name",
+      "line": 205,
+      "clause": "ordered by distance and then by name",
+      "expected_values_correct": true,
+      "strict": false,
+      "mutation_caught": true,
+      "ok": false,
+      "note": "For abcdef (six code points), the limit is 2. The asserted candidates abcdef, abcde, and abcd have distances 0, 1, and 2 respectively, so the exact-list and exact-distance assertions catch the reported reversed-distance mutation. However, no two candidates share a distance, so this routine never exercises the required then-by-name tie break. It cannot detect a sort that is correct by distance but leaves equal-distance candidates in input order (or reverses their names)."
+    },
+    {
+      "routine": "Test_Suggest_Distance_Limit_From_Input_Length",
+      "line": 225,
+      "clause": "keeping only candidates whose distance does not exceed a limit derived from the input length: one third in code points, at least 1, at most the policy maximum",
+      "expected_values_correct": true,
+      "strict": true,
+      "mutation_caught": true,
+      "ok": true,
+      "note": "ab has length 2 and limit 1: abc is distance 1 and abcd is distance 2. abcdef has length 6 and limit 2: abcd is distance 2 and abc is distance 3. Each subcase asserts the exact count and identity, so both admitted and excluded boundary candidates are checked. It catches the reported replacement of the length-derived limit with the default maximum 3; the short case also catches loss of the at-least-1 floor."
+    },
+    {
+      "routine": "Test_Suggest_Case_Insensitive_Match",
+      "line": 248,
+      "clause": "matching case-insensitively",
+      "expected_values_correct": true,
+      "strict": true,
+      "mutation_caught": true,
+      "ok": true,
+      "note": "COMMIT and commit have case-insensitive Levenshtein distance 0. The exact count and exact declared candidate identity are asserted; a case-sensitive distance is 6, above COMMIT's length-derived limit of 2, and produces no suggestion."
+    },
+    {
+      "routine": "Test_Suggest_Deduplicates_Candidates",
+      "line": 258,
+      "clause": "candidates deduplicated",
+      "expected_values_correct": true,
+      "strict": true,
+      "mutation_caught": true,
+      "ok": true,
+      "note": "stats has length 5 and limit 1; status is distance 1 (insert u). With the identical candidate twice, exact count 1 and exact identity strictly require deduplication. Disabling deduplication returns two entries."
+    }
+  ],
+  "scope_ok": true,
+  "findings": [
+    {
+      "severity": "high",
+      "file": "libs/cli/tests/src/aclida_error_tests.adb",
+      "line": 205,
+      "summary": "The order test does not test the required name tie break.",
+      "evidence": "All three candidates have distinct distances (0, 1, and 2). Its exact-list assertions prove distance ordering only. llr_9_val.5 requires ordering by distance and then by name, but the routine has no equal-distance candidates and would pass if equal-distance results remained in input order or were name-descending."
+    }
+  ],
+  "summary": "DO NOT SHIP. The count, length-derived-limit, case-insensitive, and deduplication routines use correct distances and strict public-API assertions, are registered through Suggestion_Test_Case (which Suite adds), and catch their claimed mutations. The old multiple-option routine is removed cleanly: its count/plural-path coverage is transferred to the count routine and the existing unknown-option routine still exercises the public option factory. The diff is limited to the test file, R2c-H-report.md, and the prior re-review JSON. However, Test_Suggest_Order_Distance_Then_Name does not cover equal-distance ordering by name, so it is not evidence for the full clause it names."
+}

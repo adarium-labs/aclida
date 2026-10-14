@@ -1,0 +1,67 @@
+{
+  "reviewer": "codex/gpt-6.1-sol",
+  "target": "W3 slice 2 @ f0f3743",
+  "verdict": "do_not_ship",
+  "findings": [
+    {
+      "id": "F1",
+      "priority": "P1",
+      "confidence": "high",
+      "category": "coverage",
+      "file": "libs/cli/tests/src/aclida_conflict_resolution_tests.adb:444",
+      "statement": "The strict-error conflict branch required by llr_8_parse.6 has no negative test.",
+      "evidence": "Lines 463–468 insert only one origin: `Ctx.Add_Option (Context, Make_Ext_Option (\"output\", \"leaf-value\", Cmd.Command_Id_Extended (Leaf_Id)));`, call `Ctx.Get_Option (..., Opt.Strict_Error)`, and assert `Ctx.Has_Value (Result)`. The other Strict_Error test at lines 132–140 checks only the strategy setter/getter. Searching the complete test source finds no other Strict_Error invocation. Thus removing conflict rejection from aclida-cli-context.adb:177–185 would leave both tests passing, despite llr_8_parse.6 requiring a selectable strict error mode.",
+      "suggested_fix": "Add a two-origin conflict test asserting that Strict_Error returns no value, alongside the existing single-origin success control."
+    },
+    {
+      "id": "F2",
+      "priority": "P1",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_cli_hooks_tests.adb:764",
+      "statement": "The test claiming global-before-command ordering never executes hooks, leaving the equal-priority scope precedence of llr_3_hooks.11 unchecked.",
+      "evidence": "Test_Global_Before_Per_Command_Same_Priority at lines 764–771 contains only `Assert (Hks.Hook_Point_Descriptors (Hks.On_Pre_Handler).Category = Hks.Lifecycle, ...)`, although line 765 cites llr_3_hooks.11. The actual mixed tie test registers the global hook first at line 1508 and the command hook second at line 1509, then expects `Get_Order_Log = \"p10,legacy0,p100,handler\"` at line 1516; registration order alone satisfies that expectation. Test_Mixed_Hook_Order in aclida_execution_tests.adb:900–904 instead uses different priorities, 50 and 100. None exercises a global hook registered after a command hook at equal priority, so deleting the scope tie-break in aclida-cli-hooks.adb:48–53 would evade these assertions.",
+      "suggested_fix": "Execute distinguishable equal-priority global and command hooks in both registration orders and assert that the global hook always runs first."
+    },
+    {
+      "id": "F3",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_conflict_resolution_tests.adb:500",
+      "statement": "The context-chain and merge tests check only lower-bound lengths, allowing wrong, duplicated, or reversed values to pass.",
+      "evidence": "aclida_conflict_resolution_tests.adb:364–371 inserts `root-value` and `leaf-value` but asserts only `Natural (Opt.Value_Vectors.Length (Chain)) >= 2`; lines 496–504 repeat the same shape for Test_Merge_Values_Combines. aclida_execution_context_narrow_tests.adb:275–283 inserts `json` but asserts only length `>= 1`. None reads a returned element. A chain containing two copies of the leaf value, unrelated values, extra entries, or reversed values passes these assertions. The merge behavior is cited as llr_8_parse.6, and aclida-cli-context.ads:384–388 explicitly specifies all values ordered from root to leaf.",
+      "suggested_fix": "Assert exact lengths and every returned value in root-to-leaf order, including a fixture inserted in reverse level order."
+    },
+    {
+      "id": "F4",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "coverage",
+      "file": "libs/cli/tests/src/aclida_option_arity_tests.adb:776",
+      "statement": "Last_Wins tests cover conversion failure of replaced values but never rejection by a validator after successful conversion.",
+      "evidence": "Lines 776–787 create an integer option with `Occurrences => Occ.Last_Wins` and reject `--count x --count 3`; `x` fails conversion, and no validator is registered. The preceding cases at lines 752–772 check only surviving-occurrence arity. The other Last_Wins behavioral cases in aclida_occurrence_policy_tests.adb:519–530 and aclida_optional_value_tests.adb:912–944 use valid values without validators. Consequently, skipping validators for discarded, successfully converted values would not fail these tests, although llr_8_parse.yaml:609–615 and 651–655 require replaced values to remain converted and validated.",
+      "suggested_fix": "Add a Last_Wins case whose first value converts successfully but fails a registered validator, then assert the usage error and absence of handler execution."
+    },
+    {
+      "id": "F5",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "coverage",
+      "file": "libs/cli/tests/src/aclida_cli_hooks_tests.adb:1427",
+      "statement": "Hook_Context tests verify sharing within a point but never verify its required disposal between points or invocations.",
+      "evidence": "Lines 1436–1439 register both Shared_Context_Writer_Hook and Shared_Context_Reader_Hook at On_Pre_Handler, execute once at line 1441, and assert only `Hook_Context_Seen = To_String_Type (\"payload\")` at line 1445. The reader at lines 214–220 merely searches the supplied context for `shared`. No test places that reader at a later point or invokes the same point again without a writer. Persisting Hook_Context beyond the point would therefore preserve all current expectations, contrary to llr_3_hooks.5 requiring it to be discarded after that named point completes.",
+      "suggested_fix": "Add later-point and repeated-invocation readers that assert the previous point's payload is absent while explicitly stored execution metadata remains available."
+    },
+    {
+      "id": "F6",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_utf8_argv_tests.adb:121",
+      "statement": "All three UTF-8 Run tests discard the exit status and cannot detect failure after successful value binding.",
+      "evidence": "The complete same-shape list is aclida_utf8_argv_tests.adb:121–122, 141–142, and 158–159: each assigns `Code := Root.Run (...)` immediately followed by `pragma Unreferenced (Code)`. Their assertions at lines 124–127, 144–147, and 161–164 inspect only the bound handle. The fixture handler at lines 41–45 is a no-op with no invocation spy. Thus a backend-specific regression that binds café correctly but subsequently returns an error or skips the handler passes all three pipeline tests.",
+      "suggested_fix": "Assert Exit_Success and exactly one handler invocation for each UTF-8 input form on every String_Type backend."
+    }
+  ]
+}

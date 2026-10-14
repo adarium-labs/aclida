@@ -1,0 +1,273 @@
+# Track 2 — questions to the human (append-only)
+
+Format: `Q<n>` (asker, date) — question; `A<n>` — the human's answer, written
+back by the orchestrator. An unanswered question blocks the task that raised
+it. Track 1 decisions live in `workflow/track1-docs-cleanup/questions.md` and
+are not re-asked.
+
+## W1 gate (orchestrator, 2026-10-08) — ANSWERED
+
+Q1 — W1 escalations and triage (`W1-triage.md`):
+- (1) RRA-F1/F2: W1-RA's single attempt failed re-review (Collector mode still
+  drops unknown parameters past 64 in root_command; `Process_Token` rejects an
+  exactly full tree at the sentinel). Run the proposed follow-up batch?
+- (2) RR0-F1 + UC-F1: R0's single attempt failed re-review (78 lost when the
+  application declares its own 78 under `Style_Sysexits`; `Usage_Code` has the
+  same pre-existing defect for 64). Run the combined fix?
+- (3) Which P2/P3 findings to take (T1-T6, N1-N7, RC-T1, RC-N1, the
+  `TERM`-dependent e2e defect, the `Run_Core` `when others` handler)?
+- (4) Ratify rulings R-0 (hook code 78 under sysexits / 4 plain), R-1
+  (capacity overflow = checked usage error + new LLR), R-2 (`--flag=value` on a
+  flag = parse error)?
+
+A1 (human, 2026-10-08):
+- (1) GO for the follow-up batch on `track2/w1-ra-capacity`: both root_command
+  silent exits become the `Error_Too_Many_Arguments` usage failure BEFORE
+  anything is dropped; `Process_Token` guards only the node-producing
+  branches; the three regression tests as scoped (65 surplus positionals after
+  `--`, 65 out-of-scope occurrences, exactly `Max_Nodes` + sentinel through
+  both parser entry points). Then Terra re-review of the fix diff, then W1-RB
+  starts.
+- (2) GO for the combined exit-code fix on `track2/r0-r1-hooks`, WITH a
+  reservation policy for framework exit-class codes: framework-class codes (78
+  and any other the class uses) are RESERVED; `Add_Exit_Code` on a reserved
+  code fails cleanly with a documented Result (no silent shadowing, no
+  `From_Style` clearing); the hook-rejection and `Usage_Code` helpers then
+  guarantee their codes. Document the reserved set in the exit-code docs and
+  help. The 78/4 ruling stands (78 = EX_CONFIG rejection class, 4 plain)
+  unless the reservation work shows a better mapping — report any change.
+- (3) TAKE: T1+T2 as ONE diagnostics-channel unification batch (wire or delete
+  the unreachable channels, one error-shape story, feeds the Track 3 X3
+  design); T4 (quoted fragments, align the string tokenizer with argv
+  semantics); T5 (`To_Integer` trim consistency + stale comment); T6 (explicit
+  declaration beats the auto-negation synthesis for `--no-color` ties,
+  deterministic); RC-T1 (boundary tests: lower-bound−1, Big_Integer hex/Ada
+  literals, non-binary Small); RC-N1 (one-line documentation of the
+  `To_Fixed` behavior); the `TERM=xterm-256color` OSC 8 defect (tighten
+  capability detection — CONOPS §5.1: emit only on detected capability); the
+  `Run_Core` `when others` handler (narrow to expected exceptions, print and
+  fail loudly otherwise; Track 3 removes the exception path later).
+  T3 PARTIAL — do NOT delete the string pipeline (public API, just fixed by
+  RRA-F2, B7 rides on it): take the consistency part (unify the `-n5` cluster
+  rules across both pipelines, delete only provably dead helpers, encapsulate
+  the public internal state types); merging the two pipelines is a
+  post-release design decision — recorded.
+  N1-N7 — notes, no action now; N2 (tautological Post, incomplete constructor
+  Posts) → Track 3 queue (proof quality); N7 (stale package headers) → W5.
+- (4) R-1 RATIFIED as ruled. R-2 RATIFIED with a clarification: CONOPS §2.2
+  stays intact — `--name=value` remains valid for options declared with a
+  value; only a flag declared WITHOUT a value rejects an attached value (GNU
+  convention). B7's fix stays in W1-RB regardless of the T3 partial take.
+- Continue W1: the two follow-up batches, re-reviews, then W1-RB, merge the
+  wave per the loop, then W2. Nothing merges to main.
+
+### Orchestrator rulings under A1 (2) — reportable, the human may override
+
+- Reserved set = every code the framework itself returns for its own
+  reasons, under both styles: plain `Exit_Usage_Error` (2), `Exit_Internal`
+  (3), `Exit_Hook_Rejected` (4); sysexits 64 (EX_USAGE), 78 (EX_CONFIG), plus
+  70 (EX_SOFTWARE) only if the run maps internal errors to 70 under sysexits
+  (the worker verifies and reports). Reserved regardless of the installed
+  style, since the run can emit them under any style. 0 and 1 stay
+  declarable (handlers return them).
+  Resolved before dispatch: the run returns `Exit_Internal` (3) under every
+  style (`root_command.adb` ~5363, ~6364), never 70, so 70 is NOT reserved.
+  Observation for W2 (not changed by R0-2): under `Style_Sysexits` an internal
+  error exits 3, a code the sysexits table does not declare.
+- API: the existing three-argument `Add_Exit_Code` procedures gain
+  `Pre => not Is_Reserved_Exit_Code (Code)` (a contract callers prove — AoRTE
+  style, no run-time branch to hide), and an overload with an
+  `out Exit_Code_Declaration_Status` parameter (`Declared`,
+  `Rejected_Reserved`) is the never-failing form that reports the rejection.
+  Bundle installation (`Set_Exit_Code_Style`) is the only writer of reserved
+  entries.
+- "Help" documentation = the help exit-status section already lists the
+  reserved codes whenever a style is installed (bundle entries); the docs
+  (exit-code guide + `docs/tech-specs/exit-code-declaration.md`) and the
+  `Add_Exit_Code` spec comments state the reserved set. The help table for
+  `Style_None` is unchanged (lists declared codes only).
+
+## W1-RC2 re-review (orchestrator, 2026-10-08) — ANSWERED
+
+Q2 — W1-RC2's single attempt failed re-review (`W1-triage.md`): RRC2-F1
+(boundary tests hard-code 64-bit bounds, filed P1; recommended P2 — derive
+every bound image from the type attributes) and RRC2-F2 (P2, stale
+"Converts via Long_Float" package comment). Run a follow-up W1-RC3 for both?
+Take RC2-N1 (float/fixed entry points do not trim) now or keep it a note?
+
+A2 (human, 2026-10-08) — "yes": GO for W1-RC3 with RRC2-F1 at P2 and
+RRC2-F2. RC2-N1 not addressed by the answer → kept as a note (default), to be
+re-offered at the next triage gate.
+
+## R0-2 re-review (orchestrator, 2026-10-08) — ANSWERED (A3)
+
+Q3 — R0-2 (`0a2b2c7`, all gates green) failed re-review, 3 P1 + 1 P2, all
+CONFIRMED by the orchestrator's read (second failed attempt on the R0 line →
+escalated, no retry):
+- RR02-F1 (P1): `Usage_Code` / `Hook_Rejection_Code` read the ROOT's installed
+  style only (`root_command.adb` ~224), while `Set_Exit_Code_Style (Root, Id,
+  Style)` records a style per command → a subcommand with `Style_Sysexits`
+  under a plain root exits 2/4, contradicting its own help table.
+  Recommendation: after command resolution use the resolved command's style;
+  before resolution (On_Initialize, On_Pre_Parse, errors before the path is
+  known) the root's. Tests root-vs-subcommand.
+- RR02-F2 (P1 as filed): `Command` is a public record and `Exit_Codes`
+  (`aclida-cli-command.ads:226`) a public formal vector → a client can
+  `Exit_Code_Vectors.Append` a reserved code and bypass the policy.
+  Recommendation: downgrade to P2 — every supported API path enforces the
+  reservation; the bypass is direct container mutation of a public record,
+  the same class as N4 (`Parse_Tree` public mutable record). Route to one
+  post-release encapsulation design item (private `Command` / private
+  `Parse_Tree`), recorded, not fixed now.
+- RR02-F3 (P1): the "never-failing" status overload calls `Add_Exit_Code`,
+  whose Pre also requires `Length < Max_Exit_Codes or else Has_Exit_Code` →
+  on a full table it violates a contract. Recommendation: add
+  `Rejected_Capacity` to `Exit_Code_Declaration_Status`, test it.
+- RR02-F4 (P2): `llr_7_exit_codes.7` still says a later bundle overwrites an
+  explicit declaration ("last-write-wins"); the code keeps the explicit entry
+  and a test asserts it. Recommendation: reword `.7` to the implemented rule.
+Proposed: one batch **R0-3** = F1 + F3 + F4 (F2 recorded as P2 design item).
+
+A3 (human, 2026-10-08) — answers to Q3, RE-Q1 (`W1-triage.md`) and RC2-N1:
+- Q3: "ok pour ta proposition" → GO **R0-3** = RR02-F1 (resolved command's
+  style after resolution, root's before) + RR02-F3 (`Rejected_Capacity`) +
+  RR02-F4 (reword `llr_7_exit_codes.7`); RR02-F2 downgraded to P2 and
+  recorded with N4 as one post-release encapsulation item (private `Command`,
+  private `Parse_Tree`).
+- RE-Q1: "do B" → wire active hyperlink detection into the CLI now
+  (**W1-RE2**), plus RRE-N2 (stale `hyperlink_fallback/alire.toml` comment).
+  Orchestrator ruling on the mechanism (reportable): NOT `Get_Full` (it runs
+  every Tier 4 probe, worst case ~6 s per run); instead the targeted path
+  Termicap already exposes — when the destination is a TTY and the passive
+  result is `Likely_Supported`, call `Termicap.XTVERSION.IO.Query_And_Identify
+  (Timeout_Ms => 100)` once per run and `Termicap.Hyperlinks.Refine_With_XTVERSION`
+  (FUNC-HYP-009/010: promotes to `Supported` or demotes) — ~100 ms worst case,
+  only when it can change the outcome.
+- RC2-N1: "treat it" → TAKE: the float / fixed entry points trim like the
+  integer ones (**W1-RC4**).
+
+A4 (human, 2026-10-08) — answers to Q4 and Q5:
+- Q4: "do A. if it's necessary, update the radix_literals lib (and add tests,
+  and every features needed)" → the orchestrator fixes RRC3-F2 (re-derive the
+  LLI-bound radix cases through every entry point) and RRC3-F1 (negative radix
+  bounds) inline; if the sibling `radix_literals` library rejects a sign
+  before `0x` / `16#`, extend it (feature + its own tests), authorized.
+- Q5: "yes" → GO **W1-RE3** as recommended (atomic Reserve / Wait / Publish
+  cache protocol; public API = `Hyperlink_Capabilities (Stream)` +
+  side-effect-free `Refine_For_Destination`; hooks and cache reset out of the
+  public spec).
+
+## W1-RE2 re-review (orchestrator, 2026-10-08) — ANSWERED (A4)
+
+Q5 — W1-RE2 (`8f65f7a`, gates green: style 182/182, CLI 1938/1938, e2e
+28/28 under both `TERM`; worst case +100 ms per run) failed re-review, 2 P1,
+both CONFIRMED (single attempt → escalated):
+- RRE2-F1 (P1): the once-per-stream cache is not atomic —
+  `Hyperlink_Cache.Get_Cached` (`aclida-style.adb` ~1063) and `Set_Cached`
+  (~1068) are separate protected calls with the XTVERSION query between
+  them, so two concurrent first callers both query.
+- RRE2-F2 (P1): the public spec exposes the test seam —
+  `type XTVERSION_Query is access function ...` (`aclida-style.ads` ~680),
+  `Capabilities_Provider` (~683), the injectable `Hyperlink_Capabilities`
+  parameters, and `procedure Refresh_Hyperlink_Cache` (~711) — so production
+  code can fabricate capabilities or force re-probing.
+Orchestrator check (no finding): `aclida-cli-errors.adb` keeps the passive
+snapshot, but it only feeds the style config — diagnostics never call
+`Hyperlink`, so no hyperlink path was left unconfirmed.
+Recommendation — one batch **W1-RE3**: (F1) protected protocol: a
+`Reserve (Stream, Owner : out Boolean, ...)` procedure that atomically
+claims the slot or returns the cached value, an entry family `Wait (Stream)`
+whose barrier is "slot ready" for non-owners, and `Publish (Stream, Caps)`;
+the owner runs the query OUTSIDE the protected object (no potentially
+blocking operation inside a protected action). (F2) public API reduced to
+`Hyperlink_Capabilities (Stream)` plus a side-effect-free
+`Refine_For_Destination (Passive, Is_TTY, XTV) return Terminal_Capabilities`
+(the decision, testable without a terminal); query hook, provider and cache
+reset move into the body; once-per-run rests on the protocol and review.
+
+## W1-RE3 re-review (orchestrator, 2026-10-08) — ANSWERED (A6)
+
+Q6 — W1-RE3 (`9eb521d`: atomic Reserve / Wait / Publish cache, public seam
+removed; gates green — style 182/182, CLI 1938/1938, 2 backends, e2e 28/28
+under both `TERM`, validate-reqs, trace-check) got DO NOT SHIP, 1 P1:
+- RRE3-F1 (P1, tests): no test executes `Hyperlink_Capabilities` any more;
+  the W1-RE2 `Test_Active_Query_Once_Per_Stream` (`Query_Calls = 1` through
+  the injected hook) was retired with the hook; the rewrites exercise only
+  the pure `Refine_For_Destination` / `Needs_Confirmation`. Suggested fix:
+  black-box coverage through a controlled PTY / XTVERSION responder,
+  including concurrent first callers, without a public seam.
+The reviewer was asked to check the protocol for races, deadlocks and
+blocking calls inside the protected object and filed nothing on it.
+Orchestrator position: the finding is the trade-off A4 approved ("once-per-run
+rests on the protocol and review") — accurate, but not a defect of the
+remediation against its spec. Options: (a) accept W1-RE3, RRE3-F1 kept as a
+P2 test-infrastructure item for W4 (a PTY XTVERSION responder harness — also
+useful for the e2e `TERM` work); (b) one more batch now that builds the PTY
+responder and the black-box tests (larger: harness + concurrency test).
+Recommendation: (a).
+
+A6 (human, 2026-10-08) — (a): ACCEPT W1-RE3. RRE3-F1 becomes a P2
+test-infrastructure item owned by W4, sharpened: W4's scripted
+pseudo-terminal harness (answers XTVERSION) has as its FIRST customer the
+black-box concurrency test with two simultaneous callers of
+`Hyperlink_Capabilities` — the once-per-run guarantee then goes from
+"protocol and review" to "exercised by test", closing the P1. Until then the
+guarantee stays review-exercised per A4/Q5 (noted in the W4 item). Proceed:
+finish the W1 checks (CLI suite on all five backends, e2e under
+`TERM=xterm-256color` and `TERM=dumb` across backends), turn the dry run into
+the W1 integration branch (not main), close W1 in `plan.md`, start W2 with its
+three reviewers. Nothing merges to main; next stop: the W2 P2/P3 triage gate.
+
+## W1-RC3 re-review (orchestrator, 2026-10-08) — ANSWERED (A4)
+
+Q4 — W1-RC3 (`8d53c78` + `e62d8e6`, gates green, 88/88) failed re-review,
+2 P1 (tests), both CONFIRMED; third attempt on the RC test line → escalated:
+- RRC3-F2 (P1, regression introduced by RC3): the `RADIX_ALL_REJECTED` /
+  `RADIX_BOUND_AND_ABOVE` loops of RC2 (Long_Long_Integer-sized `0x…` /
+  `16#…#` literals through the `Integer` / `Long_Integer` entry points) were
+  dropped, not re-derived; the worker's "none lost" claim was wrong.
+- RRC3-F1 (P1 as filed; new scope — RC-T1 never asked for it): no negative
+  radix boundary (`'First`, `'First − 1` as `-0x…` / `-16#…#`) is tested.
+Library code is untouched and its fix (B4/B5) SHIPPED; only test coverage
+is at stake. The remaining work is one test file, ~100 lines (below the
+delegation floor). Options: (a) orchestrator fixes both inline (re-derive the
+LLI-bound radix cases through every entry point with Big_Integer range
+expectations; add negative radix bounds if the library grammar accepts a
+sign before `0x` / `16#` — else record that) → Terra re-review; (b) restore
+F2 only, F1 as a P2 note; (c) accept as is, both as P2 notes.
+
+## W2 gate (orchestrator, 2026-10-08) — ANSWERED
+
+Q7 — C3 (`W2-triage.md`): `llr_9_val.17` ("short-circuit on the first
+error") vs ADR-0030 + code ("validation collects every error"). Amend the
+requirement (recommended) or change the code? And which W2 P2/P3 to take
+(T1-T11, N1-N6)?
+
+A7 (human, 2026-10-08) — "Q7. I valid, amend. For the rest, follow your
+triage suggestion.":
+- Q7: amend `llr_9_val.17` to ADR-0030 (validation collects every error,
+  sorted and rendered together); no code change.
+- P2/P3: the suggested grouping of `W2-triage.md` is taken:
+  T6 + C6 follow-up (chain API), T7 (legacy help surface), T3 + T4 + T5 (hook
+  API completeness), T8 + T9 + N3 (validation interface hygiene), T10 → X3 /
+  Track 3 (routed, no Track 2 action), T1 + T2 + N4 (help rendering), T11
+  (prerequisite i18n), N1 (error-shape story for prerequisite / execution
+  outcomes, like W1-RD), N5 (re-entrant middleware chain), N6 (container
+  equality). N2 (undeclared Pre comment) is outside the grouping → note,
+  folded into the T1 + T2 + N4 batch only if it touches the same file.
+
+### Orchestrator rulings under A7 (the human may override)
+
+- T6 "delete or encapsulate": ENCAPSULATE — `Validator_Chain` is advertised as
+  user API (`docs/features.md:89`, FUNC-VAL-002 "Custom validators"); keep
+  the public operations, make the representation private, state its relation
+  to the per-type `Add_Validator` in the spec; no deletion.
+- T7 "delete or make real": MAKE REAL (correct the false contract) — the
+  legacy help surface is exercised by 23 test packages and named as the
+  existing path in `docs/tech-specs/help-topics.md`; fix the header that
+  claims stub bodies raising `Program_Error`, document it as the legacy
+  registry renderer; deleting it is a post-release design decision
+  (recorded, like the W1 string-pipeline merge).
+- Sequencing (same files as the running P1 batches): T11 starts now; T3 + T4
+  + T5 after W2-RA; T6 + T8 + T9 + N3 after W2-RB; T1 + T2 + N4 + T7 after
+  W2-RC; N1 + N5 + N6 after W2-RA and T11.

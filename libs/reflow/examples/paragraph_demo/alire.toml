@@ -29,5 +29,9 @@ aclida_reflow = "*"
 [[pins]]
 aclida_reflow = { path = "../.." }
 
+# The golden asserts Truncate's default U+2026 ellipsis. Aclida.Reflow's
+# Default_Ellipsis decodes the UTF-8 bytes of U+2026 and falls back to "..."
+# when the backend cannot represent them, so the demo is pinned to wide_string
+# to exercise the single-column ellipsis path.
 [environment.'case(os)'.'...']
 STRING_TYPE.append="wide_string"

@@ -44,8 +44,12 @@ Root.Set_Version (App, To_String_Type ("1.2.0"));        --  "Version 1.2.0" hea
 Root.Set_Authors (App, [To_String_Type ("Your Name")]);  --  "Authors: ..." header line
 Root.Set_Long_Description (App, ...);                    --  Description body
 Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));     --  Environment table names
-Root.Add_Exit_Code (App, 64, To_String_Type ("Usage error")); --  Exit status table
+Root.Add_Exit_Code (App, 69, To_String_Type ("Service unavailable")); --  Exit status table
 ```
+
+The codes the framework emits itself (`2`, `3`, `4`, `64`, `78`) are reserved:
+`Add_Exit_Code` rejects them, and `Set_Exit_Code_Style` lists them. See
+[Exit codes](../reference/api-exit-codes.md).
 
 Every option description becomes a row of the `Options` table; categories
 (`Category =>` on a factory or `Set_Category` on a command) become bold group
@@ -89,7 +93,7 @@ docs/myapp-config-get.md
 
 The **root command's page is the index** — `myapp.md` links every subcommand,
 so no separate `index.md` is emitted. Cross-links between pages are **relative
-file paths** (`myapp config get (planned)`), and a link can
+file paths** (``[`myapp config get`](myapp-config-get.md)``), and a link can
 never drift from its target because one shared name builder derives both.
 
 The shared flags (`--output-dir`, `--input`, `--separator`, `--date`,
@@ -114,26 +118,8 @@ the root page in its own configuration.
 
 ## Which metadata lands in which section
 
-| You declare | Dump facet | Markdown surface |
-|---|---|---|
-| `Set_Version` | `info.version` | `Version 1.2.0` header line |
-| `Set_Authors` / `Add_Author` | `info.x-aclida-authors` | `Authors: ...` header line |
-| description / `Set_Long_Description` | `description` / `longDescription` | H1 summary fallback / `Description` body |
-| `Set_Env_Prefix` or explicit env name | `x-aclida-env` (effective names) | `Environment` table — names rendered **verbatim**, never re-derived |
-| `Add_Exit_Code` | `exitCodes[]` | `Exit status` table, declaration order |
-| option categories (`Category =>`) | `x-aclida-category` | bold group label inside `Options` |
-| command categories | `x-aclida-categories[]` | bold group label inside `Commands` |
-| inheritable parent options | ancestor options in the dump tree | `Options inherited from parent commands` |
-| command aliases | `aliases[]` | `(aliases: a, b)` in the `Commands` table |
-| `Make_Topic` help topic | `parsingMode: "topic"` | first-class page + `(topic)` marker |
-| positional arguments | `arguments[]` | `Arguments` table + usage placeholders |
-| `examples` facet (when present) | `examples[]` | `Examples` fenced blocks + descriptions |
-| `Hidden` command/option | `hidden` | excluded from generation |
-| prerequisites | `x-aclida-prerequisites[]` | carried in the dump (not rendered today) |
-
-Section presence **follows the document**: no declared env bindings produces no
-`Environment` section, no exit codes no `Exit status`, no authors no header
-line — empty sections are never emitted (llr_23_markdown_docs.36).
+The mapping from each declaration to its Markdown section is in the
+[Documentation Generation reference](../reference/doc-generation.md).
 
 ## Worked example: `doc_producer_demo`
 
@@ -227,4 +213,4 @@ the dump's `\uXXXX` escapes and emitted as UTF-8 (llr_23_markdown_docs.32-33).
 - [Engineer walkthrough: doc_producer_demo](../../../libs/cli/examples/doc_producer_demo/README.md) — facet checklist app
 - [Requirements: Markdown docs](../../../requirements/llr/llr_23_markdown_docs.yaml) — `llr_23_markdown_docs` (legacy `docs/requirements/markdown-docs.sdoc` is lineage only)
 - [Requirements: Command IR dump](../../../requirements/llr/llr_21_command_ir_json_dump.yaml) — `llr_21_command_ir_json_dump` (legacy `.sdoc` is lineage only)
-- Customize Help Output (planned) — the in-framework help pipeline
+- [Customize Help Output](customize-help.md): the in-framework help pipeline

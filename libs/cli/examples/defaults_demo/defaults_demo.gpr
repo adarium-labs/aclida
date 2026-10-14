@@ -1,6 +1,7 @@
 --  Defaults Demo Example Project
 --
---  Demonstrates project-wide configuration constants from Aclida.Defaults.
+--  Demonstrates the framework default constants, the per-root help layout
+--  and suggestion policy, and the i18n text-override seam.
 
 with "../../aclida_cli.gpr";
 
@@ -14,6 +15,7 @@ project Defaults_Demo is
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnat2022",        --  Ada 2022 standard
+         "-gnatwe",
          "-gnatwa",          --  All warnings enabled
          "-gnatyM120",       --  Line length 120
          "-gnato",           --  Overflow checks

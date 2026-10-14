@@ -8,13 +8,14 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
-with Aclida.CLI.Arguments;
+with Aclida.CLI.Types;
 with Aclida.CLI.Value_Source;
 
 package body Env_Vars_Handler is
 
    package Args renames Aclida.CLI.Arguments;
    package VS renames Aclida.CLI.Value_Source;
+   package Types renames Aclida.CLI.Types;
 
    function Trim (S : String) return String
    is (Ada.Strings.Fixed.Trim (S, Ada.Strings.Both));
@@ -36,6 +37,17 @@ package body Env_Vars_Handler is
       end if;
       Ada.Text_IO.New_Line;
    end Print_Env_Line;
+
+   --  Custom validator whose failure message quotes the rejected value: the
+   --  framework must replace it with the generic sensitive rejection naming
+   --  API_TOKEN and never echo the value (FUNC-SHELL-002-G).
+   function Validate_Token (Value : String_Type) return Types.Validation_Result is
+   begin
+      if Length (Value) < 4 then
+         return Types.Validation_Failure (To_String_Type ("token '") & Value & To_String_Type ("' is too short"));
+      end if;
+      return Types.Validation_Success;
+   end Validate_Token;
 
    ---------------------------------------------------------------------------
    --  Handle_Report (FUNC-ENV-013 captured-handle handler).
@@ -73,5 +85,9 @@ begin
    --  FUNC-CE-001: register an enum alias at package elaboration. "verbose"
    --  resolves to Debug at parse time, alongside canonical "debug".
    Level_Enums.Add_Alias_For (Entity => LOG_LEVEL_Var, Value => Debug, Alias => To_String_Type ("verbose"));
+
+   --  Reject a token shorter than 4 characters: the framework's sensitive
+   --  path must not echo it.  @relation(FUNC-SHELL-002-G)
+   Strs.Add_Validator (API_TOKEN_Var, Validate_Token'Access);
 
 end Env_Vars_Handler;

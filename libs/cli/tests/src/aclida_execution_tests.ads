@@ -121,6 +121,12 @@ package Aclida_Execution_Tests is
    --  Test execution without handler
    procedure Test_Execution_No_Handler (T : in out Execution_Test);
 
+   --  Test the discriminated-result accessors and their guards
+   procedure Test_Result_Accessors_Guard_By_Status (T : in out Execution_Test);
+
+   --  Test that the exit-code presence is a function of Status alone
+   procedure Test_Has_Exit_Code_Follows_Status (T : in out Execution_Test);
+
    --  Test handler sets error
    procedure Test_Handler_Error (T : in out Execution_Test);
 

@@ -233,8 +233,8 @@ package body I18n_Extract.Pot is
 
       if not Sites.Is_Empty then
          Put ("#  Application-catalogue call sites (no msgid emitted: IR-carried");
-         Put ("#  pass-through strings and Aclida.Defaults.Config-derived templates;");
-         Put ("#  see docs/tech-specs/i18n.md section 4 addendum, FUNC-I18N-006):");
+         Put ("#  pass-through strings; see docs/tech-specs/i18n.md section 4");
+         Put ("#  addendum, FUNC-I18N-006):");
          for Site of Sites loop
             Put ("#  #: " & Image (Site));
          end loop;

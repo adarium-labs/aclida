@@ -99,6 +99,31 @@
 | **Type-safe handler value access** — `Has_Value` / `Get_Value` on typed constrained packages. | Implemented | `FUNC-VAL-008`, constrained-type packages |
 | **Typo correction / suggestions** — Levenshtein-distance based suggestions for misspelled commands/options. | Implemented | `FUNC-VAL-004`, `Aclida.CLI.Suggestions` |
 
+> **Validation-result migration (Track 2 A34).** The dispatching `Validate`
+> operation of `Aclida.CLI.Arguments` — and every typed constrained
+> argument / option / environment-variable override in
+> `Aclida.CLI.Types.Constrained.{Integers,Floats,Fixed_Point,Modular,Enumerations,Strings}`
+> — now returns `Aclida.CLI.Types.Validation_Result` instead of raising
+> `Constraint_Error` on a validation failure. Replace a `begin … Validate …
+> exception when Constraint_Error` with a result check:
+> `Result : constant Validation_Result := …Validate (Arg);` then
+> `Validation_Results.Is_Failure (Result)`, and read the message with
+> `Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))`.
+> This aligns the API with the "failures are result values, never exceptions"
+> rule (CONOPS §7.1). The conversion channel is unchanged: a bad value still
+> makes `Add_Value_From_String` raise `Constraint_Error`.
+
+> **Validator migration (RRB-F1).** `Make_Max_Length_Validator`,
+> `Make_Min_Length_Validator` and `Make_Pattern_Validator` now return a
+> self-contained `Parameterized_Validator`, not a `String_Validator_Function`.
+> The old form `V : String_Validator_Function := Make_Max_Length_Validator (10);
+> V.all (S)` becomes `V : constant Parameterized_Validator := ...;
+> Apply (V, S)` (or `Add_String_Validator (Chain, V)`).  `Validator_Chain`
+> bundles several string validators; `Add_Validator` attaches one validator
+> to one argument.  A chain is not attached to an argument directly — run it
+> with `Validate_All` / `Validate_First_Failure`, or add its validators with
+> `Add_Validator`.
+
 ---
 
 ## 5. Help Generation & Formatting
@@ -109,18 +134,51 @@
 | **13-section help pipeline IR** — `Section_Header`, `Section_Usage`, `Section_Description`, `Section_Positional_Arguments`, `Section_Options`, `Section_Inherited_Options`, `Section_Subcommands`, `Section_Environment_Variables`, `Section_Exit_Codes`, `Section_Examples`, `Section_See_Also`, `Section_Epilogue`, `Section_Custom`. | Implemented | `FUNC-HELP-001`, `REQ-EXIT-006`, `Aclida.CLI.Help` |
 | **Section ordering** — override default order via `Set_Section_Order`. | Implemented | `FUNC-HELP-004` |
 | **Hide/show sections** — `Hide_Section`, `Show_Section`. | Implemented | `FUNC-HELP-004` |
-| **Per-section renderer overrides** — replace rendering of any single section. | Implemented | `FUNC-HELP-004`, `Set_Section_Renderer` |
+| **Per-section renderer overrides** — a renderer pulls its section through the `Aclida.CLI.Help` query facade and returns an `Aclida.Terminal.Terminal_Buffer` (ADR-0036). | Implemented | `FUNC-HELP-004`, `Set_Section_Renderer`, `Help.Renderer.Render_Section` |
 | **Options format config** — declarative per-option field order/placement (`Option_Field`, `Field_Placement`, `Options_Format_Config`). | Implemented | `FUNC-HELP-004`, `Set_Options_Format_Config` |
 | **Arity display** — `(required)`, `(optional)`, `(1 or more values)`, etc. | Implemented | `FUNC-HELP-005`, `FUNC-HELP-013`, `FUNC-HELP-014` |
 | **Allowed-values display** — enumerations `[json\|xml\|text]`, ranges `[1..100]`, placeholders `<integer>`. | Implemented | `FUNC-HELP-006` |
 | **Default-value display** — `(default: value)`, suppressible. | Implemented | `FUNC-HELP-007`, `Hide_Default_Value` |
 | **Deprecation markers** — `(DEPRECATED)` in help and diagnostics. | Implemented | `FUNC-HELP-008` |
 | **Environment-variable annotations** — `[env: VAR, sensitive, empty value accepted]`. | Implemented | `FUNC-SHELL-002-E`, `FUNC-ENV-011`, `Annot_Env` |
-| **Environment-variables section** — optional standalone section for env-backed options / standalone env entities. | Implemented | `FUNC-ENV-010`, `FUNC-HELP-010`, `Set_Env_Section_In_Help` |
-| **Usage examples** — `Add_Example`, rendered in `Section_Examples`. | Implemented | `FUNC-HELP-003`, `Command_Help_Data` |
-| **See-also cross-references** — `Add_See_Also`. | Implemented | `Command_Help_Data` |
+| **Environment-variables section** — optional standalone section for env-backed options / standalone env entities; the opt-in option-bound reserved category renders first and is repositionable/hideable per root (`Set_Option_Env_Category_Display_Priority`, `Set_Option_Env_Category_Pinned_First`, `Set_Option_Env_Category_Hidden`). | Implemented | `FUNC-ENV-010`, `FUNC-HELP-010`, `Set_Env_Section_In_Help`, `llr_17_env.22` |
+| **Usage examples** — `Add_Example`, rendered in `Section_Examples`. | Implemented | `FUNC-HELP-003`, `Aclida.CLI.Help.Example_Entry` |
+| **See-also cross-references** — `Add_See_Also`. | Implemented | `Aclida.CLI.Help` (`Section_See_Also`) |
 | **Terminal-width aware rendering** — auto-detect or forced width, wrapping and indentation. | Implemented | `FUNC-HELP-001`, `ADR-0016`, `Aclida.Defaults.Resolved_Terminal_Width` |
 | **Multi-format export** — terminal and terminal-color in the library; man page and Markdown through the external `aclida-doc` tool (`libs/docgen`) reading the Command IR dump. | Implemented | `FUNC-HELP-002`, `ADR-0023`, `ADR-0024`, `ADR-0025` |
+
+> **Legacy help exporter migration (Track 2 A20; opaque handle A22).** The
+> pre-pipeline help surface was deleted: `Aclida.CLI.Help.Formatters`, the
+> `Help_Format` / `Help_Template` / `Help_Config` / `Help_Text` types, the
+> registry-based `Generate_Help` overloads, `Command_Help_Data` and the
+> `Format_Argument` / `Format_Option_Or_Flag` / `Format_Flag` helpers. Their
+> by-value 12-31 MB IR temporaries overflowed an 8 MiB caller stack. Use
+> `Root_Command.Generate_Help`, or `Aclida.CLI.Help.Builder` +
+> `Aclida.CLI.Help.Renderer` over the opaque owning handle
+> `Aclida.CLI.Help.Help_Document`: it is `limited` and small, the builder
+> allocates its heap IR, and `Aclida.CLI.Help.Free` releases it exactly once.
+> An application cannot declare the 12-31 MB IR on its stack; a custom
+> section renderer receives the handle and a position, never a section record
+> by value. Man/markdown rendering lives in `aclida-doc` (ADR-0024/0025).
+
+> **Help custom renderers v2 (KI-040 closed).** A section renderer no longer
+> receives a `Help_Section` by value. Old: `function (Section :
+> Help.Help_Section; Width : Positive) return String_Type`. New: `function
+> (Document : Help.Help_Document; Section : Help.Section_Index) return
+> Aclida.Terminal.Terminal_Buffer`. Read the section through `Help.Kind_Of`,
+> `Help.Title_Of`, `Help.Text_Of`, `Help.Group_Count`, `Help.Entry_Count`,
+> `Help.Entry_At`, …; the width is `Help.Document_Width`; the framework's own
+> rendering of a section is `Help.Renderer.Render_Section`. Return
+> `Aclida.Terminal.Plain (Text)` for plain text, `Styled` / `&` /
+> `Append_Newline` for styled text — never splice ANSI into a `String_Type`.
+> `Help_Section`, `Section_Group`, `Group_List` and `Definition_List` are no
+> longer public; `Help.Layout` keeps the `String_Type` primitives
+> (`Word_Wrap`, `Hanging_Wrap`, `Wrap_Lines`, `Pad_Right`, `Percent_Of`) and
+> the list primitives live in the private child `Help.List_Layout`. The handle
+> is valid for the duration of the callback only. Usage examples are read
+> back one at a time through `Root_Command.Example_Count` / `Example_At`;
+> `Root_Command.Get_Examples` and the public `Example_Vector` are gone (A8,
+> `llr_12_help.18` / `.27`).
 
 ---
 
@@ -137,7 +195,30 @@
 | **Deterministic hook ordering** — priority + registration order; global before per-command at same priority. | Implemented | `FUNC-HOOK-007` |
 | **Hook point descriptors** — lifecycle/event/guaranteed categories with defined short-circuit semantics. | Implemented | `FUNC-HOOK-007`, `Hook_Point_Descriptor` |
 | **Execution phase tracking** — `Phase_Initialize` → `Phase_Pre_Parse` → `Phase_Post_Parse` → `Phase_Validation_Success/Failure` → `Phase_Prerequisites` → `Phase_Pre_Hooks` → `Phase_Middleware` → `Phase_Handler` → `Phase_Post_Hooks` → `Phase_Finalize`. | Implemented | `Aclida.CLI.Context.Execution_Phase` |
+| **Declared hook-rejection exit status** — a hook rejection ends the run with 4 (`Exit_Hook_Rejected`) under the plain styles and 78 (`EX_CONFIG`) under `Style_Sysexits`; the `Error` message is printed at the parse/validation points. | Implemented | `llr_3_hooks.14` |
 | **Exit-code constants** — `Exit_Success`, `Exit_Failure`, `Exit_Usage_Error`, `Exit_Internal`. | Implemented | `Aclida.Defaults`, `Aclida.CLI.OS.Arguments` |
+
+> **Discriminated outcome migration (W2-RI/W2-RI2, Track 2 A7 N1/N6 + A21).**
+> `Aclida.CLI.Prerequisites.Evaluation_Result` is now discriminated on
+> `Satisfied`: a satisfied result has no failure index and no failure
+> message.  Read the failure fields through `Failed_Index_Of (Result)` and
+> `Error_Message_Of (Result)`, whose precondition is `not Is_Satisfied
+> (Result)`; use `Is_Satisfied` instead of the removed `Result.Satisfied`
+> component.  `Aclida.CLI.Execution.Execution_Result` is discriminated on
+> `Status`: `Error_Msg` exists only on failure statuses and the exit code
+> is a component of the variant part, present exactly for the code-bearing
+> statuses (success and the prerequisite / middleware / handler / pre- and
+> post-hook errors).  Whether a result carries an exit code is a function
+> of `Status` alone (`Has_Exit_Code`), so the type cannot represent a
+> code-bearing status without a code or a non-code status with one.
+> Replace `Result.Error_Msg` with `Error_Message_Of (Result)` and read the
+> code with `Exit_Code_Of (Result)` (check `Has_Exit_Code` first); the
+> no-handler and hook-rejection statuses carry no code, because
+> `Root_Command` decides their process exit code.  Every observable exit
+> code is unchanged.  `Prerequisites_Equal`
+> and `Hooks_Equal` now compare the full payload, so `Contains` / `Find` on
+> `Prerequisite_Vector` and `Hook_Vector` distinguish entries that previously
+> compared equal (two file paths; two hook procedures).
 
 ---
 
@@ -170,9 +251,38 @@
 | **Allow empty env values** — opt-in to treat empty env var as a valid value. | Implemented | `FUNC-SHELL-002-F`, `Set_Allow_Empty_Env` |
 | **Standalone environment variables** — typed env entities independent of CLI options (`Environment_Variable` root type). | Implemented | `FUNC-ENV-002`, `Add_Environment_Variable`, `Get_Env_Entity_Count` |
 | **Command-scoped standalone environment variables** — declare an entity on a sub-command; read, defaulted, validated and documented on that command and its descendants (`Inheritable => False`: the command only). | Implemented | `FUNC-ENV-014`, ADR-0032, `Add_Environment_Variable (Root, Command_Id, Var, Inheritable)` |
-| **Project-wide defaults & constants** — terminal width, indent, option width, error templates, suggestion thresholds, exit codes. | Implemented | `FUNC-CONF-001..052`, `Aclida.Defaults` |
-| **Runtime default override** — function pointers in `Aclida.Defaults.Config` allow overriding string defaults at runtime. | Implemented | `FUNC-CONF-*`, `Aclida.Defaults.Config` |
+| **Project-wide defaults & constants** — terminal width, exit codes, and the framework default constants that seed the per-root records. | Implemented | `FUNC-CONF-001..052`, `Aclida.Defaults` |
+| **Per-root help layout, help styles and suggestion policy** — `Set_Help_Layout` / `Set_Help_Styles` / `Set_Suggestion_Policy` on `Root_Command`, snapshotted into the Help IR; framework wording replaced through the translation seam and `Compose_Identity`. | Implemented | `FUNC-CONF-*`, ADR-0037, `Aclida.CLI.Help`, `Aclida.CLI.Suggestions`, `Aclida.CLI.I18n` |
 | **Alire-generated compile-time bounds** — `Aclida_Cli_Config` capacity limits. | Implemented | `FUNC-CONF-*`, `Aclida_Cli_Config` |
+
+### Migration notes (config-v2)
+
+> **config-v2 (pre-release, breaking).** `Aclida.Defaults.Config`,
+> `Defaults_Configuration`, `String_Default_Func`, `Defaults_Category` and the
+> `*_Default` string functions are removed.
+> * *Help titles, usage prefix/tags, annotation labels, built-in flag
+>   descriptions, error texts* → install a translation function
+>   (`Root.Set_Translation_Function`) that maps the published msgid (see the
+>   i18n message inventory) to your text and delegates everything else to
+>   `Aclida.CLI.I18n.Compose_Identity`.
+> * *`Config.Indent` / `Definition_List_Gap` / `Width_Cap_Percent`* →
+>   `Root.Set_Help_Layout (App, (Indent => …, Column_Gap => …, Left_Column_Cap_Percent => …))`.
+> * *`Config.Max_Levenshtein_Distance` / `Max_Suggestions`* →
+>   `Root.Set_Suggestion_Policy (App, (Max_Distance => …, Max_Count => …))`.
+> * *`Config.Terminal_Width`* → `Aclida.Defaults.Terminal_Width`.
+> * *`Config.Max_String_Length`* → Alire configuration variable
+>   `aclida_cli.Max_Suggestion_Input_Length`.
+> * *`Aclida.Defaults.Help_Styles` / `Help_Styles_Configuration` /
+>   `Default_Help_Styles`* → `Aclida.CLI.Help.Help_Styles` /
+>   `Aclida.CLI.Help.Default_Help_Styles`, set per application with
+>   `Root.Set_Help_Styles (App, Styles)`. The error fields (`Error_Message`,
+>   `Argument_Name`, `Suggestion_Valid`) → `Aclida.CLI.Errors.Error_Styles`,
+>   passed to `Format_Error_Color (Error, Styles)`. `Error_Hint`,
+>   `Suggestion_Invalid`, `Example_Code`, `Hyperlink` → no replacement; they
+>   were never read (styled examples: a section renderer, ADR-0036).
+> * *`Option_Width`, `Max_Error_Length`, `Max_Substitutions`,
+>   `Max_Completion_Items`, `Builtin_Help_Long`, `Builtin_Version_Long`* → no
+>   replacement; they never had an effect.
 
 ---
 
@@ -186,6 +296,12 @@
 | **Unknown parameter collection** — `Mode_Collector` stores unregistered tokens for custom handling. | Implemented | `FUNC-PARSE-007`, `Unknown_Parameter_Vector` |
 | **Parse error reporting** — token index and message in `Parse_Result`. | Implemented | `Aclida.CLI.Parsing.Parser` |
 | **Early-exit detection** — testable helper `Should_Early_Exit` for `--help`/`--version`. | Implemented | `Root_Command.Should_Early_Exit` |
+
+> **Help-hint removal (Track 2 A30).** `Errors.With_Help_Hint` and the
+> `CLI_Error.Show_Help_Hint` field are removed: the error formatter never
+> wrote a “Use --help” hint, so the toggle was a no-op. Replace calls to
+> `With_Help_Hint (E, B)` with `E`; drop record components naming
+> `Show_Help_Hint`.
 
 ---
 
@@ -226,7 +342,6 @@ These are tracked in requirements but are not yet fully implemented or wired int
 | Feature | Status | Requirements / Source |
 |---------|--------|----------------------|
 | **SPARK-compatible hook state redesign** — functional state threading, provable `Next` callback replacement. | Draft | `FUNC-HOOK-005` |
-| **Declared hook-rejection exit status** — a distinct `sysexits` status for a hook rejection instead of the usage-error code. | Approved | `llr_3_hooks_backlog.2` |
 | **Terminal layout, prompts, progress** — `aclida_layout`, prompts, progress bars and spinners (roadmap tier 4, pending). | Future | `existing/frameworks-analysis/roadmap.json` (local) |
 
 ---
@@ -249,7 +364,7 @@ The `libs/cli/examples/` directory demonstrates most of the above features:
 | `git_like_app` | Deep command hierarchies, positional args, global flags. |
 | `package_manager_app` | Global + subcommand options, JSON output. |
 | `completion_demo` | `Value_Hint`, `Completion_Provider`, shell completion. |
-| `defaults_demo` | `Aclida.Defaults`, runtime config, compile-time bounds. |
+| `defaults_demo` | `Aclida.Defaults`, per-root layout and suggestion policy, translation callback, compile-time bounds. |
 | `env_vars`, `env_mapping` | Environment variable binding. |
 | `value-provider-dotenv` | Pluggable value providers, `.env` backend, redaction. |
 | `prerequisites` | Declarative command prerequisites. |

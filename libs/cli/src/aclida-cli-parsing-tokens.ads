@@ -37,7 +37,6 @@
 
 with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Tokens
   with SPARK_Mode
@@ -87,7 +86,9 @@ is
       Level : Natural := 0;
    end record;
 
-   --  Equality comparison for tokens (declared before vector instantiation)
+   --  Equality comparison for tokens (declared before vector instantiation):
+   --  compares Kind and Value only.  Loc and Level are NOT compared, so it
+   --  differs from the predefined "=".
    function Tokens_Equal (Left, Right : Token) return Boolean
    is (Left.Kind = Right.Kind and then Left.Value = Right.Value);
 

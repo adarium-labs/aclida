@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Enumerations_Tests is
@@ -35,7 +36,6 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    package Format_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Output_Format);
    package Comp_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Compression);
 
-   use type Completion_Provider_Access;
    use type Aclida.CLI.Arguments.Category_Access;
 
    --  Test category constant (Category_Access references long-lived storage).
@@ -88,12 +88,14 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Default_Collection_Preserves_Representations (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Log_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Log Level Enumeration Type Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Log_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -119,9 +121,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a
+      --  test-verified LLR
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Argument_Access :=
+      Log_Opt : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option
           (Long_Name   => To_String_Type ("log-level"),
            Short_Name  => 'l',
@@ -134,9 +137,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Argument_Access :=
+      Log_Opt : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option
           (Long_Name   => To_String_Type ("log-level"),
            Short_Name  => 'l',
@@ -149,9 +153,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("Warning"));
       Assert (Log_Args.Has_Value (Log_Opt), "Should have a value after successful parse");
@@ -159,9 +163,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Parse_Valid_Enum;
 
    procedure Test_Parse_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
       --  Test lowercase
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("debug"));
@@ -177,9 +181,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Parse_Case_Insensitive;
 
    procedure Test_Parse_Invalid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Log_Opt      : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt      : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
       Parse_Failed : Boolean := False;
    begin
       begin
@@ -192,9 +197,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Parse_Invalid_Enum;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: multi-value storage on the constrained enumeration package is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("debug"));
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("info"));
@@ -207,9 +212,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Multiple_Values;
 
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the option metadata-parity surface is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Argument_Access :=
+      Log_Opt : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option
           (Long_Name           => To_String_Type ("log-level"),
            Short_Name          => 'l',
@@ -249,10 +254,11 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Defaults : constant Log_Args.Value_Vector := Make_Log_Vector (Debug, Info);
-      Log_Arg  : Log_Args.Argument_Access :=
+      Log_Arg  : constant Log_Args.Argument_Access :=
         Log_Args.Create_Argument (Name => To_String_Type ("levels"), Defaults => Defaults);
    begin
       Assert (Log_Args.Has_Value (Log_Arg), "Argument with defaults should have value");
@@ -262,10 +268,11 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Defaults : constant Log_Args.Value_Vector := Make_Log_Vector (Debug, Info);
-      Log_Opt  : Log_Args.Argument_Access :=
+      Log_Opt  : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option (Long_Name => To_String_Type ("levels"), Defaults => Defaults);
    begin
       Assert (Log_Args.Has_Value (Log_Opt), "Option with defaults should have value");
@@ -275,10 +282,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Option_Default_Collection;
 
    procedure Test_Default_Collection_Preserves_Representations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Get_Default_Value_As_String spelling only; no help output (llr_9_val.9) is rendered
       pragma Unreferenced (T);
       Defaults : constant Comp_Args.Value_Vector := Make_Compression_Vector (Gzip, Bzip2);
-      Comp_Opt : Comp_Args.Argument_Access :=
+      Comp_Opt : constant Comp_Args.Argument_Access :=
         Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Defaults => Defaults);
    begin
       Comp_Args.Reset_Representation_Configuration;
@@ -304,12 +311,14 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Validator_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Custom Enumeration Validator Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -328,32 +337,34 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Validate_Production_Safe;
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("info"));
-      Aclida.CLI.Arguments.Validate (Log_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Log_Opt)),
+         "Info level should pass production-safe validation");
       Assert (Log_Args.Get_Value (Log_Opt) = Info, "Value should be Info");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Log_Opt           : Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
-      Validation_Failed : Boolean := False;
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Result  : Validation_Result;
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("debug"));
-      begin
-         Aclida.CLI.Arguments.Validate (Log_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Debug level should fail production-safe validation");
+      Result := Aclida.CLI.Arguments.Validate (Log_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Debug level should fail production-safe validation");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Debug level not allowed in production"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------
@@ -373,12 +384,14 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Format_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Output Format Enumeration Type Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Format_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -393,7 +406,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Register_Tests;
 
    procedure Test_Valid_Values_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Valid_Values_Description is non-empty; no help output (llr_12_help.5) is rendered
       pragma Unreferenced (T);
       Desc : constant String_Type := Format_Args.Valid_Values_Description;
    begin
@@ -401,9 +414,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Valid_Values_Description;
 
    procedure Test_Underscore_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
-      Format_Opt : Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+      Format_Opt : constant Format_Args.Argument_Access :=
+        Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
    begin
       --  Test parsing enum with underscore
       Aclida.CLI.Arguments.Add_Value_From_String (Format_Opt.all, To_String_Type ("plain_text"));
@@ -418,9 +432,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    package Protocol_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Protocol_Type);
 
    procedure Test_Prefix_And_Suffix_Are_Removed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: representation prefix/suffix configuration is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Protocol_Opt : Protocol_Args.Argument_Access :=
+      Protocol_Opt : constant Protocol_Args.Argument_Access :=
         Protocol_Args.Create_Option (Long_Name => To_String_Type ("protocol"));
       Desc         : String_Type;
    begin
@@ -438,9 +452,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Prefix_And_Suffix_Are_Removed;
 
    procedure Test_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: representation separator configuration is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Format_Opt : Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
+      Format_Opt : constant Format_Args.Argument_Access :=
+        Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
    begin
       Format_Args.Reset_Representation_Configuration;
       Format_Args.Configure_Representation (Separator => '_');
@@ -456,9 +471,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Separator_Is_Configurable;
 
    procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: explicit value representations (Set_Value_Representation) are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Comp_Opt : Comp_Args.Argument_Access :=
+      Comp_Opt : constant Comp_Args.Argument_Access :=
         Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Default => Gzip);
    begin
       Comp_Args.Reset_Representation_Configuration;
@@ -480,14 +495,159 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Explicit_Value_Representation_Is_Used;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Enum Argument (Positional) Operations
+   ---------------------------------------------------------------------------
+   type Argument_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Argument_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Argument_Test_Case);
+
+   procedure Test_Argument_Value_Lifecycle (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Argument_Invalid_Value_Raises (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Argument_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Argument_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Enumeration Argument Type Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Argument_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Argument_Value_Lifecycle'Access, AUnit.Format ("Argument value lifecycle and defaults")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Argument_Invalid_Value_Raises'Access, AUnit.Format ("Argument rejects an invalid value")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Argument_Validators'Access, AUnit.Format ("Argument applies validators")));
+   end Register_Tests;
+
+   function Reject_Critical (Value : Log_Level) return Validation_Result is
+   begin
+      if Value = Critical then
+         return Validation_Failure (To_String_Type ("Critical not allowed"));
+      end if;
+      return Validation_Success;
+   end Reject_Critical;
+
+   procedure Test_Argument_Value_Lifecycle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: the positional Enum_Argument factory, default, reset and value accessors are generic
+      --  enum plumbing; no test-verified LLR governs these accessors
+      pragma Unreferenced (T);
+      Arg     : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("level"));
+      Default : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Argument (Name => To_String_Type ("level"), Default => Info);
+   begin
+      Assert (not Log_Args.Has_Value (Arg), "A fresh argument must have no value");
+      Assert (not Aclida.CLI.Arguments.Is_Set (Arg), "A fresh argument must be unset");
+      Assert (Log_Args.Value_Count (Arg) = 0, "A fresh argument must have zero values");
+      Assert (Aclida.CLI.Arguments.Default_Count (Arg) = 0, "A fresh argument must have no default");
+      Assert
+        (Is_Empty (Aclida.CLI.Arguments.Get_Default_Value_As_String (Arg)),
+         "A fresh argument's default string must be empty");
+      Assert
+        (Length (Aclida.CLI.Arguments.Get_Allowed_Values_Description (Arg.all)) > 0,
+         "The allowed-values description must be non-empty");
+      declare
+         Completion_Values : constant Aclida.CLI.Arguments.String_Type_Vectors.Vector :=
+           Aclida.CLI.Arguments.Get_Completion_Values (Arg.all);
+      begin
+         Assert
+           (Natural (Aclida.CLI.Arguments.String_Type_Vectors.Length (Completion_Values)) > 0,
+            "The completion values must be non-empty");
+      end;
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Arg)),
+         "Validating an argument with no values must succeed");
+
+      Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("warning"));
+      Assert (Log_Args.Has_Value (Arg), "A converted argument must report a value");
+      Assert (Aclida.CLI.Arguments.Is_Set (Arg), "A converted argument must be set");
+      Assert (Log_Args.Value_Count (Arg) = 1, "One conversion must store one typed value");
+      Assert (Log_Args.Get_Value (Arg) = Warning, "The stored typed value must be Warning");
+
+      Aclida.CLI.Arguments.Reset (Arg.all);
+      Assert (not Aclida.CLI.Arguments.Is_Set (Arg), "Reset must clear the typed values");
+      Assert (Log_Args.Value_Count (Arg) = 0, "Reset must leave zero values");
+
+      Assert (Aclida.CLI.Arguments.Default_Count (Default) = 1, "The declared default must be counted");
+      Assert
+        (Aclida.CLI.Arguments.Get_Default_Value_As_String (Default) = To_String_Type ("info"),
+         "The default string must use the value representation");
+      Assert (Log_Args.Has_Value (Default), "A default-only argument must report a value");
+
+      declare
+         Info : constant Aclida.CLI.Arguments.Type_Info := Aclida.CLI.Arguments.Get_Type_Info (Arg.all);
+      begin
+         Assert
+           (Natural (Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors.Length (Info.Values)) = 5,
+            "Get_Type_Info must list every enumeration literal");
+      end;
+   end Test_Argument_Value_Lifecycle;
+
+   procedure Test_Argument_Invalid_Value_Raises (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.2
+      pragma Unreferenced (T);
+      Arg          : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("level"));
+      Parse_Failed : Boolean := False;
+   begin
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("verbose"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed, "Converting an unknown value must raise Constraint_Error");
+   end Test_Argument_Invalid_Value_Raises;
+
+   procedure Test_Argument_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.7
+      pragma Unreferenced (T);
+      Instance_Only : constant Log_Args.Argument_Access :=
+        Log_Args.Create_Argument (Name => To_String_Type ("instance"));
+      Unvalidated   : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("plain"));
+      Typed         : constant Log_Args.Argument_Access := Log_Args.Create_Argument (Name => To_String_Type ("typed"));
+      Result        : Validation_Result;
+   begin
+      --  Instance validator only: the type-validator branch is skipped.
+      Log_Args.Add_Validator (Instance_Only, Reject_Critical'Access);
+      Aclida.CLI.Arguments.Add_Value_From_String (Instance_Only.all, To_String_Type ("info"));
+      Result := Aclida.CLI.Arguments.Validate (Instance_Only);
+      Assert (not Validation_Results.Is_Failure (Result), "Info must pass the instance validator");
+      Aclida.CLI.Arguments.Add_Value_From_String (Instance_Only.all, To_String_Type ("critical"));
+      Result := Aclida.CLI.Arguments.Validate (Instance_Only);
+      Assert (Validation_Results.Is_Failure (Result), "Critical must fail the instance validator");
+
+      --  No validators: the validator loop does not run.
+      Aclida.CLI.Arguments.Add_Value_From_String (Unvalidated.all, To_String_Type ("info"));
+      Result := Aclida.CLI.Arguments.Validate (Unvalidated);
+      Assert (not Validation_Results.Is_Failure (Result), "An argument without validators must pass");
+
+      --  Type validator and instance validator: both paths run.
+      Log_Args.Set_Type_Validator (Typed, Reject_Critical'Access);
+      Log_Args.Add_Validator (Typed, Reject_Critical'Access);
+      Aclida.CLI.Arguments.Add_Value_From_String (Typed.all, To_String_Type ("info"));
+      Result := Aclida.CLI.Arguments.Validate (Typed);
+      Assert (not Validation_Results.Is_Failure (Result), "Info must pass the type and instance validators");
+      Aclida.CLI.Arguments.Add_Value_From_String (Typed.all, To_String_Type ("critical"));
+      Result := Aclida.CLI.Arguments.Validate (Typed);
+      Assert (Validation_Results.Is_Failure (Result), "Critical must fail the type validator");
+   end Test_Argument_Validators;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Log_Test_Case);
-      Result.Add_Test (new Validator_Test_Case);
-      Result.Add_Test (new Format_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Log_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Format_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Argument_Test_Case));
       return Result;
    end Suite;
 

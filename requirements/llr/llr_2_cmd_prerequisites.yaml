@@ -113,3 +113,53 @@ description:
       legacy_parent: [VIS-011]
       priority: could
       status: implemented
+  7:
+    text: |-
+      The framework shall represent the outcome of evaluating a command's
+      prerequisites as a discriminated result whose failure fields exist only
+      when the chain is not satisfied: a satisfied result carries no failure
+      index and no failure message, and the failure index and the failure
+      message are read only through accessors guarded by a precondition that
+      the chain is not satisfied, so a caller can never read a stale index or
+      message on success.  The failure message is the custom message of the
+      first failing prerequisite or the default message generated for its kind
+      (llr_2_cmd_prerequisites.4), and the failure index is the registration
+      position of that prerequisite (llr_2_cmd_prerequisites.3).
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Prerequisites
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A7 (N1 /
+        opus:F19, "error-shape story ... like W1-RD") — the flat evaluation
+        record carried a failure index and message on success too.  The
+        discriminated shape and the guarded accessors make the wrong read
+        unrepresentable; the observable outcomes and messages are unchanged.
+  8:
+    text: |-
+      The framework shall compare two prerequisite definitions by their full
+      payload: two prerequisites are equal only when their kind, their failure
+      message and every field of the active variant agree, and the equality
+      used by the public bounded vector of prerequisites (so ``Contains`` and
+      ``Find``) distinguishes two prerequisites of the same kind and message
+      that carry different targets (for example two file paths or two
+      predicates).
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Prerequisites
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A7 (N6 /
+        opus:F24) — the vector equality compared only the kind and the failure
+        message, so two different file prerequisites were reported equal.
+        Full-payload comparison restores the container's expected semantics.

@@ -18,6 +18,7 @@ with AUnit.Test_Caller;
 with String_Types; use String_Types;
 with Aclida.Errors;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Context;
 with Aclida.CLI.Value_Source;
@@ -44,6 +45,30 @@ package body Aclida_Value_Providers_Tests is
    type Port_Range is range 0 .. 65_535;
    package Int_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Range);
 
+   --  Rejects one otherwise-valid port: the conversion of "12345" succeeds,
+   --  only the registered validator rejects it (llr_20_shell.15).
+   function Reject_Port_12345 (Value : Port_Range) return Aclida.CLI.Types.Validation_Result;
+
+   function Reject_Port_12345 (Value : Port_Range) return Aclida.CLI.Types.Validation_Result is
+   begin
+      if Value = 12_345 then
+         return Aclida.CLI.Types.Validation_Failure (To_String_Type ("port 12345 is not allowed"));
+      end if;
+
+      return Aclida.CLI.Types.Validation_Success;
+   end Reject_Port_12345;
+
+   --  Handler spy: the provider-validation scenarios check whether a handler ran.
+   Port_Handler_Runs : Natural := 0;
+
+   procedure Port_Handler (Context : in out Aclida.CLI.Context.Execution_Context);
+
+   procedure Port_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Port_Handler_Runs := Port_Handler_Runs + 1;
+   end Port_Handler;
+
    type Log_Level is (Trace, Debug, Info, Warn, Err);
    pragma Unreferenced (Trace, Debug, Warn, Err);
    package Enum_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Log_Level);
@@ -63,11 +88,16 @@ package body Aclida_Value_Providers_Tests is
    --  to Absent / Skipped / Failed, or to match only a specific long name.
 
    type Stub_Provider is new VP.Value_Provider with record
-      Id           : Natural := 0;
-      Outcome      : VP.Lookup_Status := VP.Found;
-      Match_Name   : String_Type := Empty_String;     --  empty = match any
-      Canned_Value : String_Type := To_String_Type ("from-provider");
-      Sensitive    : Boolean := False;
+      Id             : Natural := 0;
+      Outcome        : VP.Lookup_Status := VP.Found;
+      Match_Name     : String_Type := Empty_String;     --  empty = match any
+      Canned_Value   : String_Type := To_String_Type ("from-provider");
+      Sensitive      : Boolean := False;
+      --  A provider is allowed to return an empty public Name (no
+      --  non-empty contract); Name_Empty exercises that supported case.
+      Name_Empty     : Boolean := False;
+      --  A80: the Failed outcome's error text and its sensitivity flag.
+      Failed_Message : String_Type := To_String_Type ("stub provider failure");
    end record;
 
    overriding
@@ -79,6 +109,9 @@ package body Aclida_Value_Providers_Tests is
    overriding
    function Name (Self : Stub_Provider) return String_Type is
    begin
+      if Self.Name_Empty then
+         return Empty_String;
+      end if;
       return To_String_Type ("stub-") & To_String_Type (Self.Id'Image);
    end Name;
 
@@ -107,7 +140,7 @@ package body Aclida_Value_Providers_Tests is
             return VP.Make_Skipped;
 
          when VP.Failed  =>
-            return VP.Make_Failed (Errs.Make_Error (To_String_Type ("stub provider failure")));
+            return VP.Make_Failed (Errs.Make_Error (Self.Failed_Message), Self.Sensitive);
       end case;
    end Lookup;
 
@@ -127,8 +160,7 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Make_Found_Empty_Values (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Lookup_Result Found constructor is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       R : constant VP.Lookup_Result := VP.Make_Found (VP.Empty_Values);
    begin
@@ -139,8 +171,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Make_Found_Empty_Values;
 
    procedure Test_Make_Found_Multi_Value (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Lookup_Result Found constructor is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -160,8 +191,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Make_Found_Multi_Value;
 
    procedure Test_Make_Found_Sensitive_True (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Lookup_Result Sensitive flag is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -175,8 +205,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Make_Found_Sensitive_True;
 
    procedure Test_Make_Found_Sensitive_False (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Lookup_Result Sensitive flag is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -191,8 +220,7 @@ package body Aclida_Value_Providers_Tests is
    --  Single-value Make_Found overload (FUNC-SHELL-003-A): one value, no
    --  hand-built Value_Vector; Sensitive flag is honoured.
    procedure Test_Make_Found_Single_Value (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Lookup_Result Found constructor is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       R : constant VP.Lookup_Result := VP.Make_Found (+"localhost");
       S : constant VP.Lookup_Result := VP.Make_Found (+"hunter2", Sensitive => True);
@@ -205,8 +233,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Make_Found_Single_Value;
 
    procedure Test_Make_Absent_Status (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Lookup_Result Absent state is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       R : constant VP.Lookup_Result := VP.Make_Absent;
    begin
@@ -216,8 +243,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Make_Absent_Status;
 
    procedure Test_Make_Skipped_Status (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Lookup_Result Skipped state is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       R : constant VP.Lookup_Result := VP.Make_Skipped;
    begin
@@ -227,8 +253,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Make_Skipped_Status;
 
    procedure Test_Inspectors_Mutually_Exclusive (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the four Lookup_Result states are stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       F : constant VP.Lookup_Result := VP.Make_Found (VP.Empty_Values);
       A : constant VP.Lookup_Result := VP.Make_Absent;
@@ -247,8 +272,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Inspectors_Mutually_Exclusive;
 
    procedure Test_Make_Failed_Error_Round_Trip (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Lookup_Result Failed payload is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       Err : constant Errs.String_Error := Errs.Make_Error (To_String_Type ("disk on fire"));
       R   : constant VP.Lookup_Result := VP.Make_Failed (Err);
@@ -264,8 +288,7 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Empty_Path_Length_Zero (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Command_Path is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       P : constant VP.Command_Path := VP.Empty_Path;
    begin
@@ -273,8 +296,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Empty_Path_Length_Zero;
 
    procedure Test_Append_Segment_Grows_Length (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Command_Path is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       P0 : constant VP.Command_Path := VP.Empty_Path;
       P1 : constant VP.Command_Path := VP.Append_Segment (P0, +"remote");
@@ -285,8 +307,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Append_Segment_Grows_Length;
 
    procedure Test_Segment_Preserves_Order (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Command_Path is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       P : VP.Command_Path := VP.Empty_Path;
    begin
@@ -302,8 +323,7 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Empty_Values_Length_Zero (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Value_Vector is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       V : constant VP.Value_Vector := VP.Empty_Values;
    begin
@@ -311,8 +331,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Empty_Values_Length_Zero;
 
    procedure Test_Append_Grows_Length (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Value_Vector is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -323,8 +342,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Append_Grows_Length;
 
    procedure Test_Element_Preserves_Order (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Value_Vector is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -341,27 +359,40 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Register_Three_Providers (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      P1 : aliased Stub_Provider := (VP.Value_Provider with Id => 1, others => <>);
-      P2 : aliased Stub_Provider := (VP.Value_Provider with Id => 2, others => <>);
-      P3 : aliased Stub_Provider := (VP.Value_Provider with Id => 3, others => <>);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"declared-default");
+      P1   : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"name", Canned_Value => +"first", others => <>);
+      P2   : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 2, Match_Name => +"name", Canned_Value => +"second", others => <>);
+      P3   : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 3, Match_Name => +"name", Canned_Value => +"third", others => <>);
+      Code : Root.Exit_Code;
    begin
-      --  Registration must accept multiple providers without raising and store
-      --  them in registration order.  Order is only directly observable via the
-      --  binding phase (Phase 6); here we assert what IS observable now, namely
-      --  that all three register successfully through the public API.
+      --  Registration is observable through the binding phase: three providers
+      --  register successfully, and the registration order is the consultation
+      --  order, so the first registered provider's Found value beats the
+      --  declared default (llr_20_shell.3 provider > default).
+      Root.Add_Option (R, Opt);
       Root.Register_Value_Provider (R.all, P1'Unchecked_Access);
       Root.Register_Value_Provider (R.all, P2'Unchecked_Access);
       Root.Register_Value_Provider (R.all, P3'Unchecked_Access);
-      Assert (True, "Registering three providers must succeed");
+      Code := Root.Run (R);
+
+      Assert (Code = Root.Exit_Success, "the run succeeds");
+      Assert
+        (To_Latin_1 (Args.Get_Value (Opt)) = "first",
+         "Registration order is consultation order: the first registered provider must win");
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
+         "A provider-supplied value must record Value_Source = Configuration_Provider");
    end Test_Register_Three_Providers;
 
    procedure Test_Stub_Provider_Name (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the provider Name primitive is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       P : constant Stub_Provider := (VP.Value_Provider with Id => 7, others => <>);
    begin
@@ -371,8 +402,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Stub_Provider_Name;
 
    procedure Test_Stub_Provider_Lookup_Found (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the provider Lookup primitive is stated by review-verified llr_20_shell.10
       pragma Unreferenced (T);
       P : constant Stub_Provider := (VP.Value_Provider with Id => 1, Canned_Value => +"hello", others => <>);
       R : constant VP.Lookup_Result := VP.Value_Provider'Class (P).Lookup (+"anything", VP.Empty_Path);
@@ -387,8 +417,8 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_String_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not
+      --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"anonymous");
@@ -400,8 +430,8 @@ package body Aclida_Value_Providers_Tests is
    end Test_String_Default_Count_And_Value;
 
    procedure Test_Integer_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not
+      --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Default => Port_Range (8080));
@@ -413,8 +443,8 @@ package body Aclida_Value_Providers_Tests is
    end Test_Integer_Default_Count_And_Value;
 
    procedure Test_Enumeration_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not
+      --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Enum_Args.Create_Option (Long_Name => +"level", Description => +"Log level", Default => Info);
@@ -426,8 +456,8 @@ package body Aclida_Value_Providers_Tests is
    end Test_Enumeration_Default_Count_And_Value;
 
    procedure Test_No_Default_Count_Zero (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Default_Count accessor on a bare option; no Command IR is serialized (not
+      --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"flagless", Description => +"No default here");
@@ -438,19 +468,15 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
    --  Precedence / Binding Behaviour
    --
-   --  EXPECTED-RED until the Phase-6 provider binding phase is wired into Run.
    --  These tests encode the FUNC-SHELL-003-C/-D precedence contract: Run must
    --  consult registered providers for arguments left Unset after the CLI and
    --  environment phases, set Value_Source = Configuration_Provider on a
    --  provider hit, honour first-Found-wins (no merge), let Skipped/Absent fall
-   --  through, and never abort on a Failed provider.  They build only against
-   --  the public API and MUST COMPILE; assertion failures here are the intended
-   --  TDD RED state, not a build break.
+   --  through, and never abort on a Failed provider.
    ---------------------------------------------------------------------------
 
    procedure Test_Provider_Value_When_Otherwise_Unset (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.3
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt  : constant Args.Argument_Access :=
@@ -472,8 +498,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Provider_Value_When_Otherwise_Unset;
 
    procedure Test_Provider_Beats_Default (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.3
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt  : constant Args.Argument_Access :=
@@ -493,8 +518,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Provider_Beats_Default;
 
    procedure Test_Skipped_And_Absent_Fall_Through (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.3
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt    : constant Args.Argument_Access :=
@@ -518,8 +542,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Skipped_And_Absent_Fall_Through;
 
    procedure Test_First_Found_Wins_No_Merge (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: first-Found-wins and no-merge are stated by review-verified llr_20_shell.12
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -543,8 +566,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_First_Found_Wins_No_Merge;
 
    procedure Test_Failed_Provider_Does_Not_Abort (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Failed-provider continuation is stated by review-verified llr_20_shell.13
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -569,6 +591,630 @@ package body Aclida_Value_Providers_Tests is
         (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
          "Value must still be sourced from a later provider after a Failed one");
    end Test_Failed_Provider_Does_Not_Abort;
+
+   --  llr_20_shell.3: CLI > Environment > Configuration_Provider > Default.
+   --  A command-line value must prevent the provider from being consulted.
+   procedure Test_CLI_Value_Beats_Provider (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.3
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"token", Canned_Value => +"from-provider", others => <>);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--token from-cli");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "the run succeeds");
+         Assert
+           (To_Latin_1 (Args.Get_Value (Opt)) = "from-cli", "a command-line value must win over a registered provider");
+         Assert (Args.Get_Value_Source (Opt) = VS.CLI, "the source is CLI, never Configuration_Provider");
+      end;
+   end Test_CLI_Value_Beats_Provider;
+
+   --  llr_20_shell.3: an environment value must win over the provider and
+   --  prevent the provider from being consulted.
+   procedure Test_Environment_Value_Beats_Provider (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.3
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P    : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"token", Canned_Value => +"from-provider", others => <>);
+      Code : Root.Exit_Code;
+   begin
+      Root.Add_Option (R, Opt);
+      Args.Set_Env_Name (Opt.all, +"ACLIDA_W3RG_TOKEN");
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Aclida_Integration_Support.Set_Env ("ACLIDA_W3RG_TOKEN", "from-env");
+      begin
+         Code := Root.Run (R);
+
+         Assert (Code = Root.Exit_Success, "the run succeeds");
+         Assert
+           (To_Latin_1 (Args.Get_Value (Opt)) = "from-env", "an environment value must win over a registered provider");
+         Assert
+           (Args.Get_Value_Source (Opt) = VS.Environment, "the source is Environment, never Configuration_Provider");
+      exception
+         when others =>
+            --  Restore the process environment before propagating the failure.
+            Aclida_Integration_Support.Restore_Env;
+            raise;
+      end;
+      Aclida_Integration_Support.Restore_Env;
+   end Test_Environment_Value_Beats_Provider;
+
+   --  llr_20_shell.15: provider values flow through the same coercion pipeline
+   --  as CLI/env values, and a conversion failure is a usage error whose
+   --  diagnostic names the provider as the value source.
+   procedure Test_Provider_Value_Conversion_Failure_Named (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.15
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"not-a-number", others => <>);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error, "a provider value that fails integer coercion must be a usage error");
+         Assert
+           (Contains (Run.Stderr, "configuration provider '" & P_Name & "'"),
+            "the diagnostic must name the provider as the value source: " & Run.Stderr);
+      end;
+   end Test_Provider_Value_Conversion_Failure_Named;
+
+   --  llr_20_shell.15: a provider value that coerces successfully but is then
+   --  rejected by a registered validator is a usage error, the handler does
+   --  not run, and the diagnostic names both the provider and the argument.
+   procedure Test_Provider_Value_Validator_Rejection_Named (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.15
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String, Handler => Port_Handler'Access);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"12345", others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Port_Handler_Runs := 0;
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a provider value rejected by a registered validator must be a usage error");
+         Assert (Port_Handler_Runs = 0, "no handler must run after a provider-value validation failure");
+         Assert (Contains (Run.Stderr, P_Name), "the diagnostic must name the provider: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "the value of '--port' comes from the configuration provider '" & P_Name & "'"),
+            "the source note must name the argument and the provider: " & Run.Stderr);
+      end;
+   end Test_Provider_Value_Validator_Rejection_Named;
+
+   --  Positive counterpart of llr_20_shell.15: a valid typed provider value
+   --  passes the validator, binds, and the run succeeds with the handler once.
+   procedure Test_Provider_Value_Validator_Acceptance (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.15
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String, Handler => Port_Handler'Access);
+      Opt  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P    : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"8080", others => <>);
+      Code : Root.Exit_Code;
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Port_Handler_Runs := 0;
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Run (R);
+
+      Assert (Code = Root.Exit_Success, "a valid typed provider value must bind and succeed");
+      Assert (Port_Handler_Runs = 1, "the handler must run once for a valid provider value");
+      Assert (Int_Args.Get_Value (Opt) = Port_Range (8080), "the typed provider value must be bound");
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
+         "the source of a provider-bound value must be Configuration_Provider");
+   end Test_Provider_Value_Validator_Acceptance;
+
+   --  llr_20_shell.14: a Found result marked Sensitive that fails coercion
+   --  must not leak the raw value, even though the application did NOT declare
+   --  the argument sensitive.  A generic line names the argument and the
+   --  provider source note is kept.
+   procedure Test_Provider_Sensitive_Conversion_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"s3cr3t-not-a-number", Sensitive => True, others => <>);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error, "a sensitive provider value that fails coercion must be a usage error");
+         Assert
+           (not Contains (Run.Stderr, "s3cr3t-not-a-number"), "the raw sensitive value must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "the value of '" & P_Name & "' is not valid"),
+            "the generic masked line must name the provider: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "configuration provider '" & P_Name & "'"),
+            "the source note must still name the provider: " & Run.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag must mark the argument sensitive");
+      end;
+   end Test_Provider_Sensitive_Conversion_Masked;
+
+   --  llr_20_shell.14: a Found result marked Sensitive that coerces but is
+   --  rejected by a validator must emit the A48 generic rejection naming the
+   --  argument, never the validator's text nor the raw value, without the
+   --  application declaring the argument sensitive.
+   procedure Test_Provider_Sensitive_Validator_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a sensitive provider value rejected by a validator must be a usage error");
+         Assert
+           (not Contains (Run.Stderr, "port 12345 is not allowed"), "the validator text must not leak: " & Run.Stderr);
+         Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "value of " & P_Name & " rejected by validation"),
+            "the A48 generic rejection must name the provider: " & Run.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag must mark the argument sensitive");
+      end;
+   end Test_Provider_Sensitive_Validator_Masked;
+
+   --  llr_20_shell.14: a value provider is allowed to return an empty public
+   --  Name.  A sensitive provider value rejected by a validator must fall back
+   --  to the option display name in the generic rejection, never render an
+   --  empty/misleading label, and never leak the raw value.
+   procedure Test_Provider_Empty_Name_Validator_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with
+           Id           => 1,
+           Match_Name   => +"port",
+           Canned_Value => +"12345",
+           Sensitive    => True,
+           Name_Empty   => True,
+           others       => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error, "a sensitive provider value rejected by a validator is a usage error");
+         Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "value of --port rejected by validation"),
+            "an empty provider name must fall back to the option display name: " & Run.Stderr);
+         Assert (not Contains (Run.Stderr, "value of  rejected"), "no empty label: " & Run.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "the provider's Sensitive flag marks the argument sensitive");
+      end;
+   end Test_Provider_Empty_Name_Validator_Masked;
+
+   --  llr_20_shell.14 / P1: provider sensitivity is RUN-SCOPED.  The first Run
+   --  binds a provider-marked sensitive value and masks it; a second Run on the
+   --  SAME root receives a non-sensitive CLI value and must show it, i.e.
+   --  Reset_Run_State dropped the run-scoped provider flag and the declared
+   --  sensitivity was never overwritten.
+   procedure Test_Provider_Sensitivity_Is_Run_Scoped (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+
+      --  Run 1: the provider supplies the sensitive value; the validator
+      --  rejects it and the framework masks both the value and the text.
+      declare
+         First : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert (First.Code = Root.Exit_Usage_Error, "run 1: the provider-sensitive value is a usage error");
+         Assert
+           (not Contains (First.Stderr, "12345"), "run 1: the provider-sensitive value is masked: " & First.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "run 1: the provider flag marks the argument sensitive for the run");
+      end;
+
+      --  Run 2: a CLI value bypasses the provider; without a sensitive value
+      --  the argument is not sensitive and the ordinary rejection is shown.
+      declare
+         Second : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--port 12345");
+      begin
+         Assert (Second.Code = Root.Exit_Usage_Error, "run 2: the CLI value is rejected by the same validator");
+         Assert (not Args.Is_Sensitive (Opt), "run 2: provider sensitivity must not outlive its Run");
+         Assert
+           (Contains (Second.Stderr, "port 12345 is not allowed"),
+            "run 2: a non-sensitive CLI value is shown (normal behaviour): " & Second.Stderr);
+      end;
+   end Test_Provider_Sensitivity_Is_Run_Scoped;
+
+   --  llr_20_shell.14 / F1: a DECLARED Sensitive argument must stay masked
+   --  across runs — Reset_Run_State clears only the run-scoped provider half,
+   --  never the application's declaration.  Run 1 binds a provider value that
+   --  the provider does NOT flag; run 2 binds a non-provider (CLI) value; both
+   --  must stay masked because of the declaration alone.
+   procedure Test_Declared_Sensitivity_Survives_Reset (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => False, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Args.Set_Env_Name (Opt.all, +"ACLIDA_A83_PORT");
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+
+      --  Run 1: provider value, not flagged by the provider; masked by the
+      --  application declaration alone.
+      declare
+         First : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert (First.Code = Root.Exit_Usage_Error, "run 1: the declared-sensitive value is a usage error");
+         Assert
+           (not Contains (First.Stderr, "12345"), "run 1: the declared-sensitive value is masked: " & First.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "run 1: the declared flag is in effect");
+      end;
+
+      --  Run 2: an environment value (no provider is consulted); the declared
+      --  flag must survive Reset_Run_State and keep masking the rejection.
+      --  A CLI-sourced validator failure is not masked today (the A48 path is
+      --  Environment/Provider only), so the run-2 value is environment-bound.
+      Aclida_Integration_Support.Set_Env ("ACLIDA_A83_PORT", "12345");
+      begin
+         declare
+            Second : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (R, "");
+         begin
+            Assert (Second.Code = Root.Exit_Usage_Error, "run 2: the environment value is rejected by the validator");
+            Assert (Args.Is_Sensitive (Opt), "run 2: a declared Sensitive argument must survive Reset_Run_State");
+            Assert
+              (not Contains (Second.Stderr, "12345"),
+               "run 2: the declared-sensitive value stays masked: " & Second.Stderr);
+            Assert
+              (Contains (Second.Stderr, "value of ACLIDA_A83_PORT rejected by validation"),
+               "run 2: the generic rejection names the source: " & Second.Stderr);
+         end;
+      exception
+         when others =>
+            Aclida_Integration_Support.Restore_Env;
+            raise;
+      end;
+      Aclida_Integration_Support.Restore_Env;
+   end Test_Declared_Sensitivity_Survives_Reset;
+
+   --  llr_20_shell.14 / A80: the Sensitive flag is defined for every status —
+   --  True on a flagged Found/Failed result, False otherwise (Absent and
+   --  Skipped are never sensitive).
+   procedure Test_Is_Sensitive_Every_Status (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      Found_Sensitive  : constant VP.Lookup_Result := VP.Make_Found (+"v", Sensitive => True);
+      Found_Plain      : constant VP.Lookup_Result := VP.Make_Found (+"v");
+      Failed_Sensitive : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (+"boom"), Sensitive => True);
+      Failed_Plain     : constant VP.Lookup_Result := VP.Make_Failed (Errs.Make_Error (+"boom"));
+      Absent_Result    : constant VP.Lookup_Result := VP.Make_Absent;
+      Skipped_Result   : constant VP.Lookup_Result := VP.Make_Skipped;
+   begin
+      Assert (VP.Is_Sensitive (Found_Sensitive), "a Found result flagged Sensitive is sensitive");
+      Assert (not VP.Is_Sensitive (Found_Plain), "a Found result without the flag is not sensitive");
+      Assert (VP.Is_Sensitive (Failed_Sensitive), "a Failed result flagged Sensitive is sensitive (A80)");
+      Assert (not VP.Is_Sensitive (Failed_Plain), "a Failed result without the flag is not sensitive");
+      Assert (not VP.Is_Sensitive (Absent_Result), "Absent is never sensitive");
+      Assert (not VP.Is_Sensitive (Skipped_Result), "Skipped is never sensitive");
+   end Test_Is_Sensitive_Every_Status;
+
+   --  llr_20_shell.14 / A80: a Sensitive Failed result whose message embeds the
+   --  raw value must not leak it.  The generic provider-failure line (provider
+   --  name + argument) stays; the note carrying the provider's text is
+   --  suppressed.
+   procedure Test_Provider_Sensitive_Failed_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with
+           Id             => 1,
+           Match_Name     => +"token",
+           Outcome        => VP.Failed,
+           Failed_Message => +"secret s3cr3t-failed-value rejected",
+           Sensitive      => True,
+           others         => <>);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Contains (Run.Stderr, "the configuration provider '" & P_Name & "' failed for '--token'"),
+            "the generic provider-failure line names the provider and the argument: " & Run.Stderr);
+         Assert
+           (not Contains (Run.Stderr, "s3cr3t-failed-value"),
+            "the sensitive Failed payload must not leak: " & Run.Stderr);
+      end;
+   end Test_Provider_Sensitive_Failed_Masked;
+
+   --  llr_20_shell.13: a non-sensitive Failed result keeps the provider's error
+   --  text verbatim as the note on the generic line (unchanged behaviour).
+   procedure Test_Provider_Failed_Note_Verbatim (T : in out Value_Providers_Test) is
+      --@covers none: the non-sensitive Failed note is stated by review-verified llr_20_shell.13
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with
+           Id             => 1,
+           Match_Name     => +"token",
+           Outcome        => VP.Failed,
+           Failed_Message => +"provider backend unreachable",
+           Sensitive      => False,
+           others         => <>);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run         : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name      : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+         --  The F2 finding: assert the promised unchanged rendering is the
+         --  generic provider-failure line followed by the payload as a note,
+         --  in that order — not merely the payload substring.
+         Generic_Pos : constant Natural :=
+           Ada.Strings.Fixed.Index
+             (Run.Stderr, "error: the configuration provider '" & P_Name & "' failed for '--token'");
+         Note_Pos    : constant Natural := Ada.Strings.Fixed.Index (Run.Stderr, "= note: provider backend unreachable");
+      begin
+         Assert (Generic_Pos > 0, "the generic provider-failure line is rendered: " & Run.Stderr);
+         Assert (Note_Pos > 0, "the provider payload is rendered as a note verbatim: " & Run.Stderr);
+         Assert (Generic_Pos < Note_Pos, "the generic line precedes its note: " & Run.Stderr);
+      end;
+   end Test_Provider_Failed_Note_Verbatim;
+
+   --  llr_20_shell.14: the "or the target argument is itself marked sensitive"
+   --  clause.  The provider value is NOT flagged, but the application declared
+   --  the option sensitive, so the rejection is masked all the same.
+   procedure Test_Provider_Value_Masked_When_Argument_Declared_Sensitive (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => False, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (not Contains (Run.Stderr, "port 12345 is not allowed"),
+            "the validator text must not leak for a declared-sensitive argument: " & Run.Stderr);
+         Assert (not Contains (Run.Stderr, "12345"), "the raw value must not leak for a declared-sensitive argument");
+         Assert
+           (Contains (Run.Stderr, "value of " & P_Name & " rejected by validation"),
+            "the generic rejection names the provider: " & Run.Stderr);
+      end;
+   end Test_Provider_Value_Masked_When_Argument_Declared_Sensitive;
+
+   --  llr_20_shell.14 / A84: a declared-Sensitive option whose value comes
+   --  from the CLI and is rejected by a validator must not leak the raw value
+   --  nor the validator's text; the generic A48 rejection names the option and
+   --  no snippet echoes the command line.
+   procedure Test_Declared_Sensitive_CLI_Validator_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--port 12345");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "a declared-sensitive CLI validator failure is a usage error");
+         Assert (not Contains (Run.Stderr, "12345"), "the raw CLI value must not leak: " & Run.Stderr);
+         Assert
+           (not Contains (Run.Stderr, "port 12345 is not allowed"), "the validator text must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "value of --port rejected by validation"),
+            "the generic rejection names the option: " & Run.Stderr);
+      end;
+   end Test_Declared_Sensitive_CLI_Validator_Masked;
+
+   --  llr_20_shell.14 / A84: a declared-Sensitive option whose CLI value fails
+   --  coercion must use the value-free generic; the raw value and the rich
+   --  conversion message are absent.
+   procedure Test_Declared_Sensitive_CLI_Conversion_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+   begin
+      Root.Add_Option (R, Opt);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--port not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "a declared-sensitive CLI conversion failure is a usage error");
+         Assert (not Contains (Run.Stderr, "not-a-number"), "the raw CLI value must not leak: " & Run.Stderr);
+         Assert
+           (not Contains (Run.Stderr, "is not an integer"), "the rich conversion message must not leak: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "the value of '--port' is not valid"),
+            "the generic conversion line names the option: " & Run.Stderr);
+      end;
+   end Test_Declared_Sensitive_CLI_Conversion_Masked;
+
+   --  llr_20_shell.14 / A84: a declared-Sensitive option with a wrong value
+   --  count must not echo the raw value through the arity snippet; the arity
+   --  reason names the option only.
+   procedure Test_Declared_Sensitive_CLI_Arity_Masked (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option
+          (Long_Name => +"pair", Description => +"A pair", Arity_In => Aclida.CLI.Arity.Exactly (2), Sensitive => True);
+   begin
+      Root.Add_Option (R, Opt);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--pair 12345");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "the sensitive arity failure is a usage error");
+         Assert (not Contains (Run.Stderr, "12345"), "the arity snippet must not echo the value: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "wrong number of values for '--pair'"),
+            "the arity reason names the option: " & Run.Stderr);
+      end;
+   end Test_Declared_Sensitive_CLI_Arity_Masked;
+
+   --  llr_20_shell.14 / A79: a provider that marks its Found result Sensitive
+   --  for an argument the application ALSO declared sensitive must not clear
+   --  the declaration; the run-scoped provider flag only ever adds sensitivity.
+   procedure Test_Provider_Sensitive_Declared_Already (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.14
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Sensitive => True);
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider
+         with Id => 1, Match_Name => +"port", Canned_Value => +"12345", Sensitive => True, others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a provider-sensitive value on a declared-sensitive argument is a usage error");
+         Assert (not Contains (Run.Stderr, "12345"), "the raw provider value must not leak: " & Run.Stderr);
+         Assert (Args.Is_Sensitive (Opt), "the application's declaration must survive the provider run");
+      end;
+   end Test_Provider_Sensitive_Declared_Already;
+
+   --  llr_20_shell.14 / A84 counterexample: without the declaration the CLI
+   --  messages stay verbatim — the rich conversion text and the validator
+   --  text are shown, raw value included.  This proves the masking is
+   --  sensitivity-driven, not source-driven.
+   procedure Test_Non_Sensitive_CLI_Messages_Verbatim (T : in out Value_Providers_Test) is
+      --@covers none: the non-sensitive verbatim branch is a regression guard, not a sensitive clause
+      pragma Unreferenced (T);
+      R     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Port  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      Count : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"count", Description => +"A count");
+   begin
+      Int_Args.Add_Validator (Port, Reject_Port_12345'Access);
+      Root.Add_Option (R, Port);
+      Root.Add_Option (R, Count);
+      --  Full rendered diagnostic, byte for byte (P2 / A86): the message,
+      --  the excerpt, the carets and the labels, with no redaction.
+      declare
+         Validator : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--port 12345");
+         Expected  : constant String :=
+           "error: port 12345 is not allowed"
+           & ASCII.LF
+           & "  |"
+           & ASCII.LF
+           & "  | app --port 12345"
+           & ASCII.LF
+           & "  |     ------ ^^^^^"
+           & ASCII.LF;
+      begin
+         Assert (Validator.Code = Root.Exit_Usage_Error, "the non-sensitive validator failure is a usage error");
+         Assert
+           (Validator.Stderr = Expected,
+            "a non-sensitive CLI validator failure is byte-identical, got: " & Validator.Stderr);
+      end;
+      declare
+         Conversion : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "--count not-a-number");
+         Expected   : constant String :=
+           "error: value 'not-a-number' is not an integer in the range 0 .. 65535"
+           & ASCII.LF
+           & "  |"
+           & ASCII.LF
+           & "  | app --count not-a-number"
+           & ASCII.LF
+           & "  |     ------- ^^^^^^^^^^^^"
+           & ASCII.LF;
+      begin
+         Assert (Conversion.Code = Root.Exit_Usage_Error, "the non-sensitive conversion failure is a usage error");
+         Assert
+           (Conversion.Stderr = Expected,
+            "a non-sensitive CLI conversion failure is byte-identical, got: " & Conversion.Stderr);
+      end;
+   end Test_Non_Sensitive_CLI_Messages_Verbatim;
 
    ---------------------------------------------------------------------------
    --  Declared delimiters on provider elements (FUNC-SHELL-003-F amended,
@@ -638,7 +1284,7 @@ package body Aclida_Value_Providers_Tests is
    --  the handler sees a, b, c.
    --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_003F_AC1_Repeatable_Elements_Split (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.15 llr_8_parse.18
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := New_Delimited_Root;
       Opt  : constant Args.Argument_Access :=
@@ -672,7 +1318,7 @@ package body Aclida_Value_Providers_Tests is
    --  the provider as source.
    --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_003F_AC2_Single_Arity_Violation_Names_Provider (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.15 llr_8_parse.18 llr_8_parse.32
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := New_Delimited_Root;
       Opt : constant Args.Argument_Access :=
@@ -706,7 +1352,7 @@ package body Aclida_Value_Providers_Tests is
    --  value 'a,b'.
    --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015)
    procedure Test_003F_AC3_No_Delimiter_No_Split (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_8_parse.17 llr_8_parse.18
+      --@covers llr_20_shell.15 llr_8_parse.17
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := New_Delimited_Root;
       Opt  : constant Args.Argument_Access :=
@@ -774,6 +1420,47 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test (Caller.Create ("Test_Skipped_And_Absent_Fall_Through", Test_Skipped_And_Absent_Fall_Through'Access));
       S.Add_Test (Caller.Create ("Test_First_Found_Wins_No_Merge", Test_First_Found_Wins_No_Merge'Access));
       S.Add_Test (Caller.Create ("Test_Failed_Provider_Does_Not_Abort", Test_Failed_Provider_Does_Not_Abort'Access));
+      S.Add_Test (Caller.Create ("Test_CLI_Value_Beats_Provider", Test_CLI_Value_Beats_Provider'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Environment_Value_Beats_Provider", Test_Environment_Value_Beats_Provider'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Provider_Value_Conversion_Failure_Named", Test_Provider_Value_Conversion_Failure_Named'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Provider_Value_Validator_Rejection_Named", Test_Provider_Value_Validator_Rejection_Named'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Value_Validator_Acceptance", Test_Provider_Value_Validator_Acceptance'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitive_Conversion_Masked", Test_Provider_Sensitive_Conversion_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitive_Validator_Masked", Test_Provider_Sensitive_Validator_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Empty_Name_Validator_Masked", Test_Provider_Empty_Name_Validator_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitivity_Is_Run_Scoped", Test_Provider_Sensitivity_Is_Run_Scoped'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Declared_Sensitivity_Survives_Reset", Test_Declared_Sensitivity_Survives_Reset'Access));
+      S.Add_Test (Caller.Create ("Test_Is_Sensitive_Every_Status", Test_Is_Sensitive_Every_Status'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitive_Failed_Masked", Test_Provider_Sensitive_Failed_Masked'Access));
+      S.Add_Test (Caller.Create ("Test_Provider_Failed_Note_Verbatim", Test_Provider_Failed_Note_Verbatim'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Provider_Value_Masked_When_Argument_Declared_Sensitive",
+            Test_Provider_Value_Masked_When_Argument_Declared_Sensitive'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Declared_Sensitive_CLI_Validator_Masked", Test_Declared_Sensitive_CLI_Validator_Masked'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Declared_Sensitive_CLI_Conversion_Masked", Test_Declared_Sensitive_CLI_Conversion_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Declared_Sensitive_CLI_Arity_Masked", Test_Declared_Sensitive_CLI_Arity_Masked'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Sensitive_Declared_Already", Test_Provider_Sensitive_Declared_Already'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Non_Sensitive_CLI_Messages_Verbatim", Test_Non_Sensitive_CLI_Messages_Verbatim'Access));
 
       --  Declared delimiters on provider elements (FUNC-SHELL-003-F, ADR-0031)
       S.Add_Test

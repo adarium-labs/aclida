@@ -302,15 +302,15 @@ begin
    --     Add_Subcommand so each Id resolves in the registry.
    ---------------------------------------------------------------------------
 
-   Root.Add_Exit_Code (App, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, 2, To_String_Type ("Usage error"));
+   --  The framework reserves 0/1/2/3/4 (llr_7_exit_codes.16), so 2 comes
+   --  from the conventional plain bundle rather than a redeclaration.
+   Root.Set_Exit_Code_Style (App, Cmd.Style_Plain);
 
-   Root.Add_Exit_Code (App, Serve_Id, 0, To_String_Type ("Success"));
+   Root.Set_Exit_Code_Style (App, Serve_Id, Cmd.Style_Plain);
    Root.Add_Exit_Code (App, Serve_Id, 69, To_String_Type ("Document store unavailable (EX_UNAVAILABLE)"));
    Root.Add_Exit_Code (App, Serve_Id, 74, To_String_Type ("I/O error while writing documents (EX_IOERR)"));
 
-   Root.Add_Exit_Code (App, Config_Get_Id, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, Config_Get_Id, 2, To_String_Type ("Usage error"));
+   Root.Set_Exit_Code_Style (App, Config_Get_Id, Cmd.Style_Plain);
    Root.Add_Exit_Code (App, Config_Get_Id, 67, To_String_Type ("Key not found (EX_NOTFOUND)"));
 
    pragma Unreferenced (Introspect_Id);

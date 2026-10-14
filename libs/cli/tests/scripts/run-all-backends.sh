@@ -8,7 +8,10 @@
 #   KEEP_PINS=1 tests/scripts/run-all-backends.sh     # leave the manifests pinned
 #
 # Exit codes:
-#   0  every requested backend built and ran with 0 failed assertions / errors
+#   0  every requested backend built and ran with 0 failed assertions / errors,
+#      and its help surface probe (check_help_surface.sh), its string regex
+#      absence probe (check_string_regex.sh) and its execution-context
+#      narrowing probe (check_execution_context.sh) passed
 #   1  build failed or a backend reported failed assertions or unexpected errors
 #   2  invalid backend name / invocation
 #
@@ -151,6 +154,31 @@ run_backend () {
    fi
 
    printf 'ok: backend %s — %s tests passed\n' "$backend" "$total"
+
+   #  The shipped help surface (Track 2 A23 / A24): an application sees the
+   #  public handle API only — the positive probe must build and render, the
+   #  two negative probes must be rejected by the compiler.
+   if ! "$SCRIPT_DIR/check_help_surface.sh" "$backend"; then
+      printf 'error: backend %s — help surface probe failed\n' "$backend" >&2
+      return 1
+   fi
+
+   #  The "no built-in regex operation" rule (A27 / FUNC-CS-006): an
+   #  application calling Matches / Matches_Regex on the string
+   #  Constraint_Builder must be rejected by the compiler with the precise
+   #  missing-selector marker.
+   if ! "$SCRIPT_DIR/check_string_regex.sh" "$backend"; then
+      printf 'error: backend %s — string regex absence probe failed\n' "$backend" >&2
+      return 1
+   fi
+
+   #  The removed name-based execution-context accessor (A40 / FUNC-ECN-004):
+   #  an application calling `Get_Option (Ctx, Name)` must be rejected by the
+   #  compiler with the precise missing-Strategy marker.
+   if ! "$SCRIPT_DIR/check_execution_context.sh" "$backend"; then
+      printf 'error: backend %s — execution-context narrowing probe failed\n' "$backend" >&2
+      return 1
+   fi
    return 0
 }
 

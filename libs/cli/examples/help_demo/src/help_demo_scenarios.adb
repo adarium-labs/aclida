@@ -12,9 +12,11 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help;
+with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Terminal;
 
 package body Help_Demo_Scenarios is
 
@@ -23,6 +25,8 @@ package body Help_Demo_Scenarios is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Hlp renames Aclida.CLI.Help;
+   package Term renames Aclida.Terminal;
+   use type Hlp.Section_Content_Kind;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
    type Demo_Log_Level is (Debug, Info, Warn, Error);
    type Demo_Port is range 1 .. 65_535;
@@ -45,7 +49,8 @@ package body Help_Demo_Scenarios is
    procedure Scenario_1_Default_Rendering;
    procedure Scenario_2_Custom_Section_Order;
    procedure Scenario_3_Hide_Sections;
-   function Ascii_Box_Description_Renderer (Section : Hlp.Help_Section; Width : Positive) return String_Type;
+   function Ascii_Box_Description_Renderer
+     (Document : Hlp.Help_Document; Section : Hlp.Section_Index) return Term.Terminal_Buffer;
    procedure Scenario_4_Custom_Section_Renderer;
    procedure Scenario_5_Group_Display_Priority;
    procedure Scenario_6_Width_Variation;
@@ -189,19 +194,28 @@ package body Help_Demo_Scenarios is
       App       : constant Root.Root_Command_Access := Build_Demo_App;
       Help_Text : String_Type;
    begin
-      Print_Banner ("Scenario 3: Hide Sections (See_Also, Inherited_Options)");
-      Root.Hide_Section (App, Section_See_Also);
-      Root.Hide_Section (App, Section_Inherited_Options);
+      Print_Banner ("Scenario 3: Hide Sections (Options, Epilogue)");
+      Root.Hide_Section (App, Section_Options);
+      Root.Hide_Section (App, Section_Epilogue);
+      IO.Put_Line ("--- Hidden rendering (Options, Epilogue) ---");
       Help_Text := Root.Generate_Help (App, Width => 80);
       IO.Put_Line (To_Latin_1 (Help_Text));
-      Root.Show_Section (App, Section_See_Also);
-      IO.Put_Line ("(See_Also section restored via Show_Section)");
+      Root.Show_Section (App, Section_Epilogue);
+      IO.Put_Line ("--- After Show_Section (Epilogue) ---");
+      Help_Text := Root.Generate_Help (App, Width => 80);
+      IO.Put_Line (To_Latin_1 (Help_Text));
+      IO.Put_Line ("(Epilogue section restored via Show_Section)");
    end Scenario_3_Hide_Sections;
 
    --  A box exactly Width columns wide; the (ASCII) description is word-wrapped
    --  inside it, one "| ... |" line per wrapped line. A blank line follows the
    --  box, as it follows the default Description section.
-   function Ascii_Box_Description_Renderer (Section : Hlp.Help_Section; Width : Positive) return String_Type is
+   --  v2 contract: pulls the section through the help facade and returns a
+   --  Terminal_Buffer.
+   function Ascii_Box_Description_Renderer
+     (Document : Hlp.Help_Document; Section : Hlp.Section_Index) return Term.Terminal_Buffer
+   is
+      Width    : constant Positive := Hlp.Document_Width (Document);
       Title    : constant String := "+--- Description ";
       Inner    : constant Positive := Positive'Max (Width - 4, 10);
       Top_Line : constant String := Title & String'(1 .. Inner + 3 - Title'Length => '-') & "+";
@@ -212,6 +226,8 @@ package body Help_Demo_Scenarios is
       is ("| " & Line & String'(1 .. Inner - Line'Length => ' ') & " |" & ASCII.LF);
 
       --  Greedy word wrap of Text into lines of at most Inner columns.
+      function Wrapped (Text : String) return String;
+
       function Wrapped (Text : String) return String is
          First : Positive := Text'First;
          Last  : Natural;
@@ -235,15 +251,19 @@ package body Help_Demo_Scenarios is
          return Boxed (Text (First .. Last)) & Wrapped (Text (Last + 1 .. Text'Last));
       end Wrapped;
    begin
-      case Section.Content.Kind is
-         when Hlp.Content_Free_Text =>
-            return
-              To_String_Type
-                (Top_Line & ASCII.LF & Wrapped (To_Latin_1 (Section.Content.Text)) & Bot_Line & ASCII.LF & ASCII.LF);
-
-         when others                =>
-            return Section.Title & To_String_Type ("" & ASCII.LF);
-      end case;
+      if Hlp.Content_Kind_Of (Document, Section) = Hlp.Content_Free_Text then
+         return
+           Term.Plain
+             (To_String_Type
+                (Top_Line
+                 & ASCII.LF
+                 & Wrapped (To_Latin_1 (Hlp.Text_Of (Document, Section)))
+                 & Bot_Line
+                 & ASCII.LF
+                 & ASCII.LF));
+      else
+         return Hlp.Renderer.Render_Section (Document, Section);
+      end if;
    end Ascii_Box_Description_Renderer;
 
    procedure Scenario_4_Custom_Section_Renderer is
@@ -255,9 +275,13 @@ package body Help_Demo_Scenarios is
    begin
       Print_Banner ("Scenario 4: Custom Section Renderer (ASCII box for Description)");
       Root.Set_Section_Renderer (App, Section_Description, Ascii_Box_Description_Renderer'Access);
+      IO.Put_Line ("--- Boxed rendering ---");
       Help_Text := Root.Generate_Help (App, Width => 80);
       IO.Put_Line (To_Latin_1 (Help_Text));
       Root.Clear_Section_Renderer (App, Section_Description);
+      IO.Put_Line ("--- After Clear_Section_Renderer (default rendering) ---");
+      Help_Text := Root.Generate_Help (App, Width => 80);
+      IO.Put_Line (To_Latin_1 (Help_Text));
       IO.Put_Line ("(Renderer cleared -- default rendering restored)");
    end Scenario_4_Custom_Section_Renderer;
 

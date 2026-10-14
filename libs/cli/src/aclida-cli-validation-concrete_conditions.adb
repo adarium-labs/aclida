@@ -12,6 +12,8 @@ with Aclida.CLI.I18n.Call_Sites;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is
 
+   use type Cond_If.Condition_Outcome;
+
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    ---------------------------------------------------------------------------
@@ -100,6 +102,35 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return Self.Left.Evaluate (Is_Present, Get_Value) and then Self.Right.Evaluate (Is_Present, Get_Value);
    end Evaluate;
 
+   --  Kleene short-circuit: a False left side is False without evaluating the
+   --  right; a True left side yields the right outcome; Unknown yields Unknown
+   --  unless the right is definitely False (Track 2 A14).
+   overriding
+   function Evaluate_Outcome
+     (Self              : And_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome
+   is
+      Left_Outcome : constant Cond_If.Condition_Outcome :=
+        Self.Left.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
+   begin
+      if Left_Outcome = Cond_If.Condition_False then
+         return Cond_If.Condition_False;
+      end if;
+      declare
+         Right_Outcome : constant Cond_If.Condition_Outcome :=
+           Self.Right.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
+      begin
+         if Left_Outcome = Cond_If.Condition_True then
+            return Right_Outcome;
+         end if;
+         --  Left is Unknown: only a definitely False right resolves it.
+         return
+           (if Right_Outcome = Cond_If.Condition_False then Cond_If.Condition_False else Cond_If.Condition_Unknown);
+      end;
+   end Evaluate_Outcome;
+
    overriding
    function To_String (Self : And_Condition) return String_Type is
    begin
@@ -131,6 +162,34 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return Self.Left.Evaluate (Is_Present, Get_Value) or else Self.Right.Evaluate (Is_Present, Get_Value);
    end Evaluate;
 
+   --  Kleene short-circuit: a True left side is True without evaluating the
+   --  right; a False left side yields the right outcome; Unknown yields Unknown
+   --  unless the right is definitely True (Track 2 A14).
+   overriding
+   function Evaluate_Outcome
+     (Self              : Or_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome
+   is
+      Left_Outcome : constant Cond_If.Condition_Outcome :=
+        Self.Left.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
+   begin
+      if Left_Outcome = Cond_If.Condition_True then
+         return Cond_If.Condition_True;
+      end if;
+      declare
+         Right_Outcome : constant Cond_If.Condition_Outcome :=
+           Self.Right.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
+      begin
+         if Left_Outcome = Cond_If.Condition_False then
+            return Right_Outcome;
+         end if;
+         --  Left is Unknown: only a definitely True right resolves it.
+         return (if Right_Outcome = Cond_If.Condition_True then Cond_If.Condition_True else Cond_If.Condition_Unknown);
+      end;
+   end Evaluate_Outcome;
+
    overriding
    function To_String (Self : Or_Condition) return String_Type is
    begin
@@ -160,6 +219,29 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    begin
       return not Self.Inner.Evaluate (Is_Present, Get_Value);
    end Evaluate;
+
+   --  Unknown negates to Unknown (Track 2 A14).
+   overriding
+   function Evaluate_Outcome
+     (Self              : Not_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome
+   is
+      Inner_Outcome : constant Cond_If.Condition_Outcome :=
+        Self.Inner.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
+   begin
+      case Inner_Outcome is
+         when Cond_If.Condition_True    =>
+            return Cond_If.Condition_False;
+
+         when Cond_If.Condition_False   =>
+            return Cond_If.Condition_True;
+
+         when Cond_If.Condition_Unknown =>
+            return Cond_If.Condition_Unknown;
+      end case;
+   end Evaluate_Outcome;
 
    overriding
    function To_String (Self : Not_Condition) return String_Type is

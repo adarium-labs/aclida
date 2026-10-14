@@ -98,6 +98,37 @@ Rules:
    spaces readable without color. The bounds of a range are a range, not
    values, and stay unquoted.
 
+### Sensitive values
+
+A value is sensitive when its argument is declared with `Sensitive => True`
+or when the value provider that supplied it reports it sensitive. A
+sensitive value never appears in a diagnostic:
+
+1. In the quoted command line, the value token is shown as `***`. The spans
+   and their labels stay where they are, so the reader still sees which
+   token failed:
+
+   ```text
+   error: value of --token rejected by validation
+     |
+     | deploy --staging --token ***
+     |                  ------- ^^^
+   ```
+
+2. A message that would carry the value, or an application message that
+   could repeat it (a validator message), is replaced by a generic message
+   that names the source only. The framework uses
+   `the value of '{0}' is not valid` (a positional or an option),
+   `the value of the environment variable '{0}' is not valid`, and
+   `value of {0} rejected by validation` (a validator on an option or an
+   environment variable).
+3. Do not put a value in a `note:` or `help:` line of a sensitive source.
+
+The redaction is conservative: after a parse error in a command tree that
+declares any sensitive argument, every token after the failing one is
+redacted. The limits are listed under KI-041 in
+[Known Issues](../known-issues.md).
+
 ### Styles
 
 With color, the renderer styles the quoted pieces of the message and of

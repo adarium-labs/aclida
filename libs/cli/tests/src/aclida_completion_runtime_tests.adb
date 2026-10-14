@@ -244,8 +244,7 @@ package body Aclida_Completion_Runtime_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Leaf_After_Parent_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28 llr_20_shell.29
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
    begin
       --  /x is the value of --project-dir: `build` is still resolved, its
@@ -256,8 +255,7 @@ package body Aclida_Completion_Runtime_Tests is
    end Test_Leaf_After_Parent_Option_Value;
 
    procedure Test_Used_Single_Option_Not_Offered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28 llr_20_shell.29
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
    begin
       --  Long and short forms both count; the Repeatable --tag stays.
@@ -272,8 +270,7 @@ package body Aclida_Completion_Runtime_Tests is
    end Test_Used_Single_Option_Not_Offered;
 
    procedure Test_Allowed_Values_Offered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28 llr_20_shell.29
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
    begin
       Assert_Output ("project build --tag", "6" & LF & "quick" & LF & "slow" & LF & "debug" & LF);
@@ -282,8 +279,7 @@ package body Aclida_Completion_Runtime_Tests is
    end Test_Allowed_Values_Offered;
 
    procedure Test_Positional_Values_Offered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28 llr_20_shell.29
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
    begin
       Assert_Output
@@ -425,7 +421,7 @@ package body Aclida_Completion_Runtime_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Runtime_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Runtime_Test));
       return Result;
    end Suite;
 

@@ -1,203 +1,307 @@
 # How To: Validate User Input
 
-This guide shows how to add validation to arguments and options.
+This guide shows how to check the values a user gives and the combinations of
+arguments, so that a handler only runs on valid input.
 
 ## Problem
 
-You want to ensure user input meets specific criteria before your handler runs.
+You want the framework to reject a bad value or a bad combination of
+arguments with a clear message, before your handler runs.
 
-## Solution
+## Steps
 
-Use Aclida's built-in validators or create custom ones.
+The fragments come from the complete example below. The full catalogue of
+validators, rules and evaluation rules is in the
+[Validation API reference](../reference/api-validation.md).
 
-### Built-in Type Validation
+1. **Give every value its Ada type.** Declare the argument with the typed
+   factory of a constrained generic; the parser checks the range of the type:
 
-Use Ada types for automatic validation:
+   ```ada
+   type Port_Number is range 1 .. 65_535;
+   package Ports is new
+     Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
+   ```
 
-```ada
--- Integer with range constraint
-.Add_Option (
-   Long ("port")
-      .Short ('p')
-      .Value_Type (Integer_In_Range (1, 65535))
-      .Description ("Port number"))
+2. **Attach a value validator** for a check the type cannot express. The
+   function returns `Validation_Success` or `Validation_Failure (Message)`:
 
--- Enumeration
-type Log_Level is (Debug, Info, Warn, Error);
+   ```ada
+   A.Ports.Add_Validator (A.Port_Opt, A.Unprivileged'Access);
+   ```
 
-.Add_Option (
-   Long ("log-level")
-      .Value_Type (Enum_Type (Log_Level))
-      .Default_Value (Info)
-      .Description ("Logging level"))
-```
+3. **Declare the rules between arguments** with the relationship helpers and
+   `Add_Constraint`:
 
-### Custom Validators
+   ```ada
+   Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Json, Yaml]));
+   Root.Add_Constraint (App, Rel.Exactly_One ([Prod, Staging]));
+   ```
 
-Create a custom validator function:
+4. **Choose how a rule fails.** A rule is an error by default: every failure
+   is collected and reported together. Wrap it in `Rules.As_Fatal` to stop the
+   evaluation at that rule, in `Rules.As_Warning` to report it without
+   blocking the handler, and give it a message with `Rules.With_Message`:
 
-```ada
-function Is_Valid_Email (Value : String) return Boolean is
-   At_Pos : constant Natural := Ada.Strings.Fixed.Index (Value, "@");
-begin
-   return At_Pos > 1 and At_Pos < Value'Length;
-end Is_Valid_Email;
+   ```ada
+   Root.Add_Constraint
+     (App,
+      Rules.As_Fatal
+        (Rules.With_Message
+           (Rel.Conflicts (Prod, Json),
+            To_String_Type ("a production deployment cannot use '--json'"))));
+   ```
 
--- Use in command definition
-.Add_Option (
-   Long ("email")
-      .Validate (Is_Valid_Email'Access)
-      .Error_Message ("Must be a valid email address")
-      .Description ("Contact email"))
-```
+5. **Declare secrets sensitive** (`Sensitive => True` on the factory), so
+   their values never appear in a diagnostic.
 
-### Relationship Validation
-
-Validate relationships between options:
-
-```ada
--- Mutually exclusive
-.Mutually_Exclusive (("json", "xml", "csv"))
-
--- Required together
-.Required_Together (("username", "password"))
-
--- Conditional requirement
-.Required_If ("output", Is_Present ("save"))
-```
-
-### File Path Validation
-
-Validate file paths:
-
-```ada
-.Add_Argument (
-   Named ("input")
-      .Validate (File_Exists)
-      .Description ("Input file"))
-
-.Add_Option (
-   Long ("output")
-      .Short ('o')
-      .Validate (Directory_Exists)
-      .Description ("Output directory"))
-```
-
-## Error Messages
-
-Customize error messages:
-
-```ada
-.Add_Option (
-   Long ("count")
-      .Value_Type (Integer_In_Range (1, 100))
-      .Error_Message ("Count must be between 1 and 100")
-      .Description ("Number of items"))
-```
-
-With suggestions:
-
-```ada
-type Format is (JSON, XML, CSV);
-
--- If user types "jsn", suggests "json"
-.Add_Option (
-   Long ("format")
-      .Value_Type (Enum_Type (Format))
-      .Suggest_On_Error (True)
-      .Description ("Output format"))
-```
+6. **Run the program** and check each outcome (below): a valid run, a
+   validator failure, a masked sensitive value, two collected rule failures,
+   and a fatal rule that stops the evaluation.
 
 ## Complete Example
 
+`src/validate_input_args.ads`:
+
 ```ada
-with Aclida.CLI;        use Aclida.CLI;
-with Aclida.Validators; use Aclida.Validators;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Context;
+with Aclida.CLI.Types;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Strings;
+with String_Types; use String_Types;
 
-procedure Upload is
+package Validate_Input_Args is
 
-   function Valid_URL (S : String) return Boolean is
+   package Args renames Aclida.CLI.Arguments;
+
+   type Port_Number is range 1 .. 65_535;
+   package Ports is new
+     Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
+
+   --  Typed option: the parser checks the range 1 .. 65_535.
+   Port_Opt : constant Args.Argument_Access :=
+     Ports.Create_Option
+       (Long_Name   => To_String_Type ("port"),
+        Description => To_String_Type ("Port to listen on"),
+        Default     => 8080);
+
+   --  Sensitive option: its value never appears in a diagnostic.
+   Token_Opt : constant Args.Argument_Access :=
+     Strings.Create_Option
+       (Long_Name   => To_String_Type ("token"),
+        Description => To_String_Type ("Deployment token"),
+        Sensitive   => True);
+
+   Json_Flag    : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name => To_String_Type ("json"), No_Negation => True);
+   Yaml_Flag    : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name => To_String_Type ("yaml"), No_Negation => True);
+   Prod_Flag    : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name => To_String_Type ("prod"), No_Negation => True);
+   Staging_Flag : constant Args.Flag_Access :=
+     Args.New_Flag
+       (Long_Name => To_String_Type ("staging"), No_Negation => True);
+
+   --  Value validators, attached with Add_Validator.
+   function Unprivileged
+     (Value : Port_Number) return Aclida.CLI.Types.Validation_Result;
+   function Long_Enough
+     (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
+
+   procedure Deploy (Context : in out Aclida.CLI.Context.Execution_Context);
+
+end Validate_Input_Args;
+```
+
+`src/validate_input_args.adb`:
+
+```ada
+with Ada.Text_IO;
+
+package body Validate_Input_Args is
+
+   package Types renames Aclida.CLI.Types;
+
+   function Unprivileged
+     (Value : Port_Number) return Types.Validation_Result is
    begin
-      return S'Length > 8 and then
-             (S (S'First .. S'First + 6) = "http://" or
-              S (S'First .. S'First + 7) = "https://");
-   end Valid_URL;
+      if Value <= 1024 then
+         return Types.Validation_Failure
+           (To_String_Type ("the port must be above 1024"));
+      end if;
+      return Types.Validation_Success;
+   end Unprivileged;
 
-   procedure Do_Upload (Ctx : Context) is
+   function Long_Enough
+     (Value : String_Type) return Types.Validation_Result is
    begin
-      -- Input is already validated when handler runs
-      null;
-   end Do_Upload;
+      if Length (Value) < 8 then
+         return Types.Validation_Failure
+           (To_String_Type ("the token is too short"));
+      end if;
+      return Types.Validation_Success;
+   end Long_Enough;
 
-   App : constant Command := Create ("upload")
-      .Add_Argument (
-         Named ("file")
-            .Validate (File_Exists)
-            .Required
-            .Description ("File to upload"))
-      .Add_Option (
-         Long ("url")
-            .Short ('u')
-            .Validate (Valid_URL'Access)
-            .Required
-            .Description ("Upload URL"))
-      .Add_Option (
-         Long ("retries")
-            .Value_Type (Integer_In_Range (0, 10))
-            .Default_Value (3)
-            .Description ("Number of retries"))
-      .Handler (Do_Upload'Access);
+   procedure Deploy (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Ada.Text_IO.Put_Line
+        ("deploying on port" & Port_Number'Image (Ports.Get_Value (Port_Opt)));
+   end Deploy;
+
+end Validate_Input_Args;
+```
+
+`src/validate_input.adb`:
+
+```ada
+with Ada.Command_Line;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Validation.Typed_Relationships;
+with Aclida.CLI.Validation.Typed_Rules;
+with Validate_Input_Args;
+with String_Types; use String_Types;
+
+procedure Validate_Input is
+
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Args renames Aclida.CLI.Arguments;
+   package Rel renames Aclida.CLI.Validation.Typed_Relationships;
+   package Rules renames Aclida.CLI.Validation.Typed_Rules;
+   package A renames Validate_Input_Args;
+
+   App : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("deploy"),
+        Description => To_String_Type ("Validation demo"),
+        Handler     => A.Deploy'Access);
+
+   Json : constant Args.Argument_Access :=
+     Args.To_Argument_Access (A.Json_Flag);
+   Yaml : constant Args.Argument_Access :=
+     Args.To_Argument_Access (A.Yaml_Flag);
+   Prod : constant Args.Argument_Access :=
+     Args.To_Argument_Access (A.Prod_Flag);
+   Staging : constant Args.Argument_Access :=
+     Args.To_Argument_Access (A.Staging_Flag);
+
+   Status : Root.Exit_Code;
 
 begin
-   App.Execute;
-end Upload;
+   Root.Add_Option (App, A.Port_Opt);
+   Root.Add_Option (App, A.Token_Opt);
+   Root.Add_Flag (App, A.Json_Flag);
+   Root.Add_Flag (App, A.Yaml_Flag);
+   Root.Add_Flag (App, A.Prod_Flag);
+   Root.Add_Flag (App, A.Staging_Flag);
+
+   --  Value validators.
+   A.Ports.Add_Validator (A.Port_Opt, A.Unprivileged'Access);
+   A.Strings.Add_Validator (A.Token_Opt, A.Long_Enough'Access);
+
+   --  Rules are evaluated in this order.  A fatal rule stops the evaluation.
+   Root.Add_Constraint
+     (App,
+      Rules.As_Fatal
+        (Rules.With_Message
+           (Rel.Conflicts (Prod, Json),
+            To_String_Type ("a production deployment cannot use '--json'"))));
+   Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Json, Yaml]));
+   Root.Add_Constraint (App, Rel.Exactly_One ([Prod, Staging]));
+
+   Status := Root.Run (App);
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Status));
+end Validate_Input;
 ```
 
-## Declaration Checks on Option Values
+The crate is set up as in [Use Aclida in an Alire Crate](use-aclida-in-a-crate.md).
+Output (checked with `bbt --exact_match`):
 
-Some mistakes in an option declaration are caught before the program runs
-(ADR-0031). They concern the arity of one occurrence, delimiters and default
-hints.
+Valid input:
 
-```ada
-package Args renames Aclida.CLI.Arguments;
-package Strings is new Aclida.CLI.Types.Constrained.Strings;
-
-Tag : constant Args.Argument_Access :=
-  Strings.Create_Option
-    (Long_Name    => To_String_Type ("tag"),
-     Arity_In     => Args.One_Plus,          --  no "with Aclida.CLI.Arity" needed
-     Delimiters   => ",;",                   --  a literal: --tag a,b;c
-     Default_Hint => "all tags");            --  shown as [default: all tags]
+```text
+$ ./bin/validate_input --staging; echo "exit: $?"
+deploying on port 8080
+exit: 0
 ```
 
-- **Option arities.** An option occurrence takes at least one value.
-  `Optional`, `Any_Count` and `At_Most` exist only for positional
-  arguments, so `Arity_In => Aclida.CLI.Arity.Optional` on an option does not
-  compile. GNAT reports `expected type "Option_Arity"` / `found type
-  "Arity"`. For `--color` / `--color=never`, declare the option with
-  `Create_Optional_Value_Option` instead. `Args.Exactly`, `Args.At_Least`,
-  `Args.In_Range` and `Args.One_Plus` are the option arities.
-- **Delimiters.** `Delimiters => ",;"` takes a string literal: the first
-  character is canonical, the others are alternatives. Text known only at run
-  time goes through `Args.Delimiters (S)`. A delimited option needs an arity
-  maximum greater than 1, usually `Arity_In => Args.One_Plus`.
-- **Default hints.** `Default_Hint => "<title> <version>"` also takes a
-  literal (`Args.Hint (S)` for runtime text). It is display-only and is
-  always the last parameter of the factory.
-- **Rule violations.** A declaration that breaks a rule (delimiters with a
-  single-value arity, `Word_Capture => Args.Variadic` without delimiters,
-  `Required => True` with a default or a default hint, and so on) fails the
-  factory precondition with an `Assertion_Error` whose message names the rule
-  and the fix, for example:
+A value validator:
 
-  ```text
-  Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)
-  ```
+```text
+$ ./bin/validate_input --staging --port 80; echo "exit: $?"
+error: the port must be above 1024
+  |
+  | deploy --staging --port 80
+  |                  ------ ^^
+exit: 2
+```
 
-  Under SPARK, the same preconditions are proof obligations of the caller.
+The same on the sensitive `--token`: the value is masked and the validator's
+message is replaced:
+
+```text
+$ ./bin/validate_input --staging --token abc; echo "exit: $?"
+error: value of --token rejected by validation
+  |
+  | deploy --staging --token ***
+  |                  ------- ^^^
+exit: 2
+```
+
+Two failing rules, both reported:
+
+```text
+$ ./bin/validate_input --json --yaml; echo "exit: $?"
+error: options '--json', '--yaml' cannot be used together
+  |
+  | deploy --json --yaml
+  |        ------ ^^^^^^
+  |        |
+  |        cannot be used with this
+
+error: one of '--prod', '--staging' is required
+  |
+  | deploy --json --yaml
+  |                     ^ add one of them here
+  = help: add one of '--prod', '--staging'
+exit: 2
+```
+
+The fatal rule fails first: the evaluation stops, and the two later rules are
+not reported:
+
+```text
+$ ./bin/validate_input --prod --json --yaml; echo "exit: $?"
+error: a production deployment cannot use '--json'
+  |
+  | deploy --prod --json --yaml
+  |        ------ ^^^^^^
+  |        |
+  |        cannot be used with this
+exit: 2
+```
+
+## Mistakes in a Declaration
+
+A declaration that breaks a rule of the option value surface (for example
+delimiters with a single-value arity) fails its factory precondition before
+the program runs. The rules are listed under "Declaration Checks" in the
+[Validation API reference](../reference/api-validation.md).
 
 ## See Also
 
-- Types Reference (planned) - Built-in type validators
-- Tutorial: Validation (planned) - Step-by-step guide
+- [`libs/cli/examples/validation_app`](../../../libs/cli/examples/validation_app/):
+  typed validators and enumeration representations
+- [`libs/cli/examples/relationships_demo`](../../../libs/cli/examples/relationships_demo/):
+  every relationship helper and the condition/effect API
+- [Command API](../reference/api-command.md): `Add_Constraint`
+- [ADR-0030](../../adr/0030-diagnostic-value-and-rendering.md),
+  [ADR-0034](../../adr/0034-command-scoped-constraints.md)
+- [Validation API reference](../reference/api-validation.md): every validator, helper, modifier and evaluation rule

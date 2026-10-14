@@ -264,7 +264,7 @@ package body Aclida_Optional_Value_Tests is
    --  Default_Hint), D (implicit values, Defaults).
    --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
    procedure Test_String_Overloads_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_12_help.19 llr_8_parse.45
       pragma Unreferenced (T);
       A : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
@@ -313,7 +313,7 @@ package body Aclida_Optional_Value_Tests is
    --  The four overloads of the Enumerations generic.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
    procedure Test_Enumeration_Overloads_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_12_help.19 llr_8_parse.45
       pragma Unreferenced (T);
       A : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
@@ -356,7 +356,7 @@ package body Aclida_Optional_Value_Tests is
    --  fixed-point, modular); the implicit value is stored as text.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Numeric_Generics_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.45
       pragma Unreferenced (T);
       Byte_Implicit : Mod_Args.Value_Vector := Mod_Args.Value_Vectors.Empty_Vector;
    begin
@@ -393,7 +393,7 @@ package body Aclida_Optional_Value_Tests is
    --  joined with the canonical (first) delimiter; none gives "".
    --  @relation(FUNC-PARSE-029)
    procedure Test_Implicit_Value_As_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.45
       pragma Unreferenced (T);
       Tags  : constant Args.Argument_Access := New_Tags;
       Multi : constant Args.Argument_Access :=
@@ -418,7 +418,8 @@ package body Aclida_Optional_Value_Tests is
    --  never captures the following words, even with an arity maximum > 1.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Captures_Following_Words_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers none: the routine only queries the Args.Captures_Following_Words declaration property; no bare
+      --  optional-value occurrence is parsed (llr_8_parse.46)
       pragma Unreferenced (T);
       Tags   : constant Args.Argument_Access := New_Tags;
       Ranged : constant Args.Argument_Access :=
@@ -439,7 +440,7 @@ package body Aclida_Optional_Value_Tests is
    --  required option has no hint (Set_Arity / Set_Required stay public).
    --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
    procedure Test_Consistent_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_12_help.19 llr_8_parse.46
       pragma Unreferenced (T);
       Color_Opt : constant Args.Argument_Access := New_Color;
       Tags      : constant Args.Argument_Access := New_Tags;
@@ -472,7 +473,7 @@ package body Aclida_Optional_Value_Tests is
    --  Add_Option rejects an inconsistent value surface (precondition).
    --  @relation(FUNC-PARSE-029)
    procedure Test_Add_Option_Rejects_Inconsistent_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.45
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Tags   : constant Args.Argument_Access := New_Tags;
@@ -519,7 +520,7 @@ package body Aclida_Optional_Value_Tests is
 
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-HELP-020)
    procedure Test_AC10_Declaration_Preconditions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_8_parse.17 llr_8_parse.18 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_12_help.19 llr_8_parse.17 llr_8_parse.45 llr_8_parse.46
       pragma Unreferenced (T);
    begin
       Assert (Pair_No_Delimiters_Raises, "029-AC10: Exactly (2) without delimiters must fail (strings)");
@@ -543,7 +544,7 @@ package body Aclida_Optional_Value_Tests is
    --  whatever their shapes; on related levels they are accepted.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
    procedure Test_Spelling_Shape_Declarations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41 llr_8_parse.42 llr_8_parse.43 llr_8_parse.44 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.42
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -571,7 +572,7 @@ package body Aclida_Optional_Value_Tests is
    --  Run: the nearest visible declaration decides the token shape.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-027)
    procedure Test_Spelling_Shape_Nearest_Declaration_Decides (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.39 llr_8_parse.41
       pragma Unreferenced (T);
 
       procedure Build
@@ -622,7 +623,7 @@ package body Aclida_Optional_Value_Tests is
    --  Value_Loc No_Loc), with Position and Name_Loc recorded.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-024)
    procedure Test_Make_Option_No_Value_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers none: AST record-constructor state is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Word_Loc : constant Aclida.CLI.Parsing.Source_Loc := (Arg => 2, First => 0, Last => 0);
       Bare     : constant AST.Parsed_Option :=
@@ -644,7 +645,7 @@ package body Aclida_Optional_Value_Tests is
    --  Def_* carry Optional_Value (default False); Options_Equal compares it.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Def_Option_Optional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers none: flat-parser Option_Def state/equality is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Opt_Def   : constant Par.Option_Def := Par.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True);
       Req_Def   : constant Par.Option_Def := Par.Def_Option ('c', +"color", Max_Values => 1);
@@ -664,7 +665,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC4 at parser level: a bare --color does NOT consume the next word.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Parser_Bare_Long_Does_Not_Consume (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.46
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_Argv (Argv ("--color never"));
    begin
@@ -689,7 +690,7 @@ package body Aclida_Optional_Value_Tests is
    --  'never'; --color= and -c= carry the empty value (FUNC-PARSE-030).
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-030)
    procedure Test_Parser_Attached_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.45
       pragma Unreferenced (T);
 
       procedure Check (Line : String; Expected : String) is
@@ -719,7 +720,7 @@ package body Aclida_Optional_Value_Tests is
    --  occurrence; -cv attaches 'v'.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Parser_Short_Cluster (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.45 llr_8_parse.46
       pragma Unreferenced (T);
       Bare     : constant Par.Parse_Result := Parse_Argv (Argv ("-vc never"));
       Attached : constant Par.Parse_Result := Parse_Argv (Argv ("-cv"));
@@ -744,7 +745,7 @@ package body Aclida_Optional_Value_Tests is
    --  value of a preceding optional-value option.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Parser_Same_Element_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.46
       pragma Unreferenced (T);
       Eacute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Decoded : constant UTF_8_Decode_Result := From_UTF_8 (String'("-") & Eacute);
@@ -773,7 +774,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC1: --color and -c bind Always, value source command line.
    --  @relation(FUNC-PARSE-029)
    procedure Test_AC1_Bare_Occurrence_Binds_Implicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.46
       pragma Unreferenced (T);
 
       procedure Check (Line : String) is
@@ -795,7 +796,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC2: --color=never, -cnever, -c=never bind Never.
    --  @relation(FUNC-PARSE-029)
    procedure Test_AC2_Attached_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.45
       pragma Unreferenced (T);
 
       procedure Check (Line : String) is
@@ -818,7 +819,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC3: absent option: the default Auto, value source default.
    --  @relation(FUNC-PARSE-029)
    procedure Test_AC3_Absent_Option_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.47
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := New_Color;
@@ -832,7 +833,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC4: --color never: no greedy capture.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-023)
    procedure Test_AC4_No_Greedy_Capture (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.26 llr_8_parse.46
       pragma Unreferenced (T);
    begin
       declare
@@ -863,7 +864,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC5: -vc sets -v and binds Always; -cv attaches 'v' (conversion error).
    --  @relation(FUNC-PARSE-029)
    procedure Test_AC5_Short_Clusters (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.45 llr_8_parse.46
       pragma Unreferenced (T);
    begin
       declare
@@ -891,7 +892,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC6: --color= binds the empty value, whose conversion fails (also -c=).
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-030)
    procedure Test_AC6_Empty_Attached_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.45
       pragma Unreferenced (T);
 
       procedure Check (Line : String) is
@@ -910,7 +911,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC7: --color --color=never under Single / Repeatable / Last_Wins.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-025)
    procedure Test_AC7_Occurrence_Policies (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.34 llr_8_parse.47
       pragma Unreferenced (T);
    begin
       declare
@@ -946,7 +947,7 @@ package body Aclida_Optional_Value_Tests is
    --  APP_COLOR follows FUNC-SHELL-002-F and never yields Always.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-SHELL-002-H) @relation(FUNC-SHELL-002-F)
    procedure Test_AC8_Environment_Is_Always_A_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6 llr_20_shell.8 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_20_shell.6 llr_8_parse.47
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_COLOR", "never");
@@ -1000,7 +1001,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC9: string --tags with implicit values a, b, delimiter ',', 1 or more.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015)
    procedure Test_AC9_Implicit_Value_List (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.18 llr_8_parse.46
       pragma Unreferenced (T);
    begin
       declare
@@ -1041,7 +1042,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC11: a Required optional-value option is satisfied by a bare --color.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-026)
    procedure Test_AC11_Bare_Occurrence_Satisfies_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.36 llr_8_parse.37 llr_8_parse.38 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.37 llr_8_parse.47
       pragma Unreferenced (T);
 
       function New_Required_Color return Args.Argument_Access
@@ -1069,7 +1070,7 @@ package body Aclida_Optional_Value_Tests is
    --  AC12: after --, --color is an operand; the option is not set.
    --  @relation(FUNC-PARSE-029)
    procedure Test_AC12_Operand_After_Double_Dash (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.8 llr_8_parse.47
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Opt  : constant Args.Argument_Access := New_Color;
@@ -1089,7 +1090,7 @@ package body Aclida_Optional_Value_Tests is
    --  its implicit value through the standard conversion.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Default_Independent_Of_Implicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.47
       pragma Unreferenced (T);
 
       function New_D return Args.Argument_Access
@@ -1236,7 +1237,7 @@ package body Aclida_Optional_Value_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Optional_Value_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Optional_Value_Test));
       return Result;
    end Suite;
 

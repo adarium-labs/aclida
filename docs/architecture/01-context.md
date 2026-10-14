@@ -10,27 +10,19 @@ Aclida is a CLI framework for Ada that enables developers to build command-line 
 
 ### External Actors
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                          Environment                             │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌──────────┐    Command Line     ┌─────────────────────────┐  │
-│  │   User   │ ─────Arguments────► │    CLI Application      │  │
-│  │          │ ◄────Output──────── │    (using Aclida)       │  │
-│  └──────────┘                     └─────────────────────────┘  │
-│                                              │                   │
-│  ┌──────────┐    Env Variables              │                   │
-│  │   Shell  │ ───────────────────────────────┤                   │
-│  │(bash/zsh)│ ◄──Completion Scripts──────────┤                   │
-│  └──────────┘                               │                   │
-│                                              │                   │
-│  ┌──────────┐    Config Files               │                   │
-│  │   File   │ ───────────────────────────────┘                   │
-│  │  System  │                                                    │
-│  └──────────┘                                                    │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph Environment
+        User["User"]
+        Shell["Shell (bash/zsh)"]
+        FS["File System"]
+        App["CLI Application (using Aclida)"]
+    end
+    User -->|"Command line arguments"| App
+    App -->|"Output"| User
+    Shell -->|"Env variables"| App
+    App -->|"Completion scripts"| Shell
+    FS -->|"Config files"| App
 ```
 
 ### Actor Descriptions
@@ -58,42 +50,45 @@ Aclida aims to fill the gap in the Ada ecosystem for a modern, SPARK-compatible 
 
 ## Technical Context
 
+```mermaid
+flowchart TD
+    subgraph Framework["Aclida Framework"]
+        Meta["aclida (meta-package)"]
+        subgraph Crates["Crates"]
+            Cli["aclida_cli (MVP)"]
+            Style["aclida_style (styling, implemented)"]
+            Reflow["aclida_reflow (wrapping, implemented)"]
+            Terminal["aclida_terminal (output abstraction)"]
+            Layout["aclida_layout (boxes, skeleton)"]
+            Prompts["prompts (future, no crate yet)"]
+        end
+        subgraph External["External terminal libraries"]
+            Termicap["termicap"]
+            Umwi["umwi"]
+        end
+        subgraph Stdlib["Ada Standard Library"]
+            TextIO["Ada.Text_IO"]
+            Strings["Ada.Strings"]
+            Containers["Ada.Containers"]
+        end
+    end
+    Meta --> Cli
+    Cli --> Style
+    Cli --> Terminal
+    Cli --> Termicap
+    Terminal --> Style
+    Terminal --> Termicap
+    Terminal --> Umwi
+    Reflow --> Style
+    Reflow --> Umwi
+    Layout --> Style
+    Style --> Termicap
+    Style --> Umwi
+    Crates --> Stdlib
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                     Aclida Framework                             │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌─────────────────────────────────────────────────────────────────┐   │
-│  │                    aclida (meta)                                 │   │
-│  │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌──────────┐    │   │
-│  │  │   cli   │ │ styling │ │ reflow  │ │ layout  │ │ prompts  │    │   │
-│  │  │  (MVP)  │ │ (future)│ │ (future)│ │ (future)│ │ (future) │    │   │
-│  │  └─────────┘ └─────────┘ └─────────┘ └─────────┘ └──────────┘    │   │
-│  └─────────────────────────────────────────────────────────────────┘   │
-│                              │                                         │
-│                              ▼                                         │
-│  ┌─────────────────────────────────────────────────────────────────┐   │
-│  │                  Layered Terminal Stack                         │   │
-│  │  ┌──────────────┐ ┌──────────────┐ ┌───────────────┐           │   │
-│  │  │ aclida_style │ │ aclida_reflow│ │ aclida_layout │           │   │
-│  │  │  (styling)   │ │  (wrapping)  │ │   (boxes)     │           │   │
-│  │  └──────────────┘ └──────────────┘ └───────────────┘           │   │
-│  │          ▲                  ▲                 ▲                │   │
-│  │          └──────────┬───────┴─────────┬──────┘                │   │
-│  │                     ▼                 ▼                        │   │
-│  │             external `termicap`   external `umwi`             │   │
-│  └─────────────────────────────────────────────────────────────────┘   │
-│                              │                                   │
-│                              ▼                                   │
-│  ┌─────────────────────────────────────────────────────────┐   │
-│  │              Ada Standard Library                        │   │
-│  │  ┌──────────────┐ ┌───────────────┐ ┌────────────────┐ │   │
-│  │  │ Ada.Text_IO  │ │ Ada.Strings   │ │ Ada.Containers │ │   │
-│  │  └──────────────┘ └───────────────┘ └────────────────┘ │   │
-│  └─────────────────────────────────────────────────────────┘   │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-```
+
+The meta-package depends on `aclida_cli` only for now; the other crates are
+listed commented out in `meta/aclida/alire.toml`.
 
 ### External Dependencies
 

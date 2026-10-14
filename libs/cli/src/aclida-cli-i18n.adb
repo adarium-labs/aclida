@@ -96,6 +96,69 @@ package body Aclida.CLI.I18n is
       return Active_Translator /= null;
    end Active_Translation_Installed;
 
+   --  True when the concatenation Left & Right cannot exceed the underlying
+   --  string-length bound (i.e. when the concatenation precondition holds).
+   --  Keeps Compose_Identity total even at the representational length limit.
+   function Can_Append (Left, Right : String_Type) return Boolean
+   is (Length (Left) <= Natural'Last - Length (Right))
+   with SPARK_Mode => On;
+
+   --  Identity composition for a translation callback that overrides only
+   --  some msgids and delegates every other request to it (llr_16_i18n.7).
+   --  @relation(FUNC-I18N-007)
+   function Compose_Identity (Request : Translation_Request) return String_Type with SPARK_Mode => On is
+      Template : constant String_Type :=
+        (if Request.Kind = Message_Plural and then Request.N /= 1 then Request.Msgid_Plural else Request.Msgid);
+      W        : constant Wide_Wide_String := To_Wide_Wide_String (Template);
+      Result   : String_Type := Empty_String;
+      Skip     : Natural := 0;   --  characters of a substituted token still to pass over
+   begin
+      --  Without parameters no `{k}` token is in range: the selected template
+      --  is returned as is, byte for byte.
+      if Request.Param_Count = 0 then
+         return Template;
+      end if;
+
+      --  One pass over the code points.  After a substituted token `{k}` the
+      --  Tok.Last - I characters that follow its brace are passed over.  Every
+      --  append is guarded by Can_Append so the underlying concatenation
+      --  length precondition is discharged at each step.
+      --
+      --  Overflow behaviour (practically unreachable here, the request and
+      --  parameter strings come from the small framework message inventory):
+      --  a composition that would exceed Natural'Last is not representable as
+      --  a String_Type, so the function returns the selected template
+      --  unchanged instead of a truncated substitution.  The llr_16_i18n.7
+      --  Post only constrains the no-parameter case, which returns before any
+      --  append, so it holds for this fallback too.
+      for I in W'Range loop
+         if Skip > 0 then
+            Skip := Skip - 1;
+         else
+            declare
+               Piece : String_Type := From_Wide_Wide_String ([1 => W (I)]);
+            begin
+               if W (I) = '{' then
+                  declare
+                     Tok : constant Token_Scan := Scan_Token (W, I);
+                  begin
+                     if Tok.Found and then Tok.Index < Request.Param_Count then
+                        Piece := Request.Params (Tok.Index + 1);
+                        Skip := Tok.Last - I;
+                     end if;
+                  end;
+               end if;
+               if not Can_Append (Result, Piece) then
+                  return Template;
+               end if;
+               Result := Result & Piece;
+            end;
+         end if;
+      end loop;
+
+      return Result;
+   end Compose_Identity;
+
    --  @relation(FUNC-I18N-002)
    function Get_Active_Locale return String_Type is
    begin
@@ -190,5 +253,43 @@ package body Aclida.CLI.I18n is
       Detection_Cached := True;
       return Detected_Cache;
    end Detect_Locale;
+
+   --  Scan a `{` + one or two decimal digits + `}` token at First.  Anything
+   --  else sets Found = False, and the caller copies the `{` verbatim.
+   --  @relation(FUNC-I18N-007)
+   function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan with SPARK_Mode => On is
+      Result      : Token_Scan;
+      I           : Positive := First;   --  index of the last character consumed
+      Digit_Count : Natural := 0;        --  digits consumed so far, at most two
+      Value       : Natural := 0;        --  decimal value of the digits consumed
+
+      function Is_Digit (C : Wide_Wide_Character) return Boolean
+      is (C in '0' .. '9');
+   begin
+      --  Consume the digits that follow the brace.  I never passes Text'Last,
+      --  so I + 1 cannot overflow even when Text'Last = Positive'Last.
+      while I < Text'Last and then Is_Digit (Text (I + 1)) loop
+         pragma Loop_Invariant (I in First .. Text'Last - 1);
+         pragma Loop_Invariant (Digit_Count = I - First);
+         pragma Loop_Invariant (Digit_Count <= 2);
+         pragma
+           Loop_Invariant (if Digit_Count = 0 then Value = 0 elsif Digit_Count = 1 then Value <= 9 else Value <= 99);
+         pragma Loop_Variant (Increases => I);
+         if Digit_Count = 2 then
+            --  A third digit: not a token.
+            return Result;
+         end if;
+         I := I + 1;
+         Value := Value * 10 + (Wide_Wide_Character'Pos (Text (I)) - Wide_Wide_Character'Pos ('0'));
+         Digit_Count := Digit_Count + 1;
+      end loop;
+
+      if Digit_Count >= 1 and then I < Text'Last and then Text (I + 1) = '}' then
+         Result.Found := True;
+         Result.Last := I + 1;
+         Result.Index := Value;
+      end if;
+      return Result;
+   end Scan_Token;
 
 end Aclida.CLI.I18n;

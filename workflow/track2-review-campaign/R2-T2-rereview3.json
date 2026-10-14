@@ -1,0 +1,18 @@
+{
+  "verdict": "SHIPS",
+  "sensitive_half": {
+    "ok": true,
+    "note": "The sensitive run asserts Exit_Usage_Error, the required generic `value of <VAR> rejected by validation` text, absence of SECRET_BAD, and absence of REJECT-MARKER. A diagnostic that leaks the value or appends this validator's failure text fails the test. The spy counter is also reset before the run and asserted to be exactly one."
+  },
+  "plain_half": {
+    "ok": true,
+    "note": "The plain run resets and checks Validator_Calls = 1, requires REJECT-MARKER, and requires the declared environment-variable name as a quoted token. A separate unvalidated standalone variable accepts the same `plain-value`, establishing that the rejected value itself is not the cause."
+  },
+  "api_wellformed": {
+    "ok": true,
+    "issues": []
+  },
+  "scope_ok": true,
+  "findings": [],
+  "summary": "SHIPS. Follow-up 3's A51 replacement closes both prior A49 test gaps. Serena confirmed the relevant real APIs: Str_Args.Add_Validator accepts a Validator_Function, the string environment-variable factory has Sensitive =>, Validation_Failure accepts String_Type, Run_Captured has the (App, String) overload, Set_Env/Clear_Env take String, and the suite-local Has has the used String/String signature. All three variables are cleared on the successful paths; the test fixture's Tear_Down also restores the environment. Validator_Calls is reset before each validator-bearing run. `git diff --stat e802357 030d2c7` reports changes only under workflow/ (the report and the preceding re-review JSON)."
+}

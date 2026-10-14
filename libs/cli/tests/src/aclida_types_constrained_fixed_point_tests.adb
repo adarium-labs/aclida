@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Fixed_Point_Tests is
@@ -23,15 +24,16 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    --  Currency with 2 decimal places (ordinary fixed-point)
    type Currency is delta 0.01 range 0.00 .. 999_999.99;
+   for Currency'Small use 0.01;
 
    --  Duration in seconds with millisecond precision (ordinary fixed-point)
    type Duration_Seconds is delta 0.001 range 0.0 .. 86400.0;
+   for Duration_Seconds'Small use 0.001;
 
    --  Instantiate the generic for each test type
    package Currency_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Currency);
    package Duration_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Duration_Seconds);
 
-   use type Completion_Provider_Access;
    use type Aclida.CLI.Arguments.Category_Access;
 
    --  Test category constant (Category_Access references long-lived storage).
@@ -75,12 +77,14 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Currency_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Currency Fixed-Point Type Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Currency_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -103,9 +107,10 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a
+      --  test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option
           (Long_Name   => To_String_Type ("amount"),
            Short_Name  => 'a',
@@ -118,9 +123,10 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option
           (Long_Name   => To_String_Type ("amount"),
            Short_Name  => 'a',
@@ -133,9 +139,10 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Currency (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: conversion of a valid literal through the constrained fixed-point package is not governed by a
+      --  test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("99.99"));
@@ -146,9 +153,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Parse_Valid_Currency;
 
    procedure Test_Parse_Invalid_Currency_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Amount_Opt   : Currency_Args.Argument_Access :=
+      Amount_Opt   : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
       Parse_Failed : Boolean := False;
    begin
@@ -173,9 +180,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Parse_Invalid_Currency_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Currency_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt   : Currency_Args.Argument_Access :=
+      Amount_Opt   : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
       Parse_Failed : Boolean := False;
    begin
@@ -189,9 +196,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Parse_Invalid_Currency_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: multi-value storage on the constrained fixed-point package is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("10.50"));
@@ -209,9 +216,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Multiple_Values;
 
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the option metadata-parity surface is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option
           (Long_Name           => To_String_Type ("amount"),
            Short_Name          => 'a',
@@ -252,10 +259,11 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Defaults   : constant Currency_Args.Value_Vector := Make_Currency_Vector (10.00, 25.00);
-      Amount_Arg : Currency_Args.Argument_Access :=
+      Amount_Arg : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Argument (Name => To_String_Type ("amounts"), Defaults => Defaults);
    begin
       Assert (Currency_Args.Has_Value (Amount_Arg), "Argument with defaults should have value");
@@ -265,10 +273,11 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Defaults   : constant Currency_Args.Value_Vector := Make_Currency_Vector (10.00, 25.00);
-      Amount_Opt : Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amounts"), Defaults => Defaults);
    begin
       Assert (Currency_Args.Has_Value (Amount_Opt), "Option with defaults should have value");
@@ -291,12 +300,14 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Validator_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Custom Fixed-Point Validator Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -315,33 +326,36 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Validate_Min_Transaction;
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Amount_Opt : Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("5.00"));
-      Aclida.CLI.Arguments.Validate (Amount_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Amount_Opt)),
+         "Amount 5.00 should pass min transaction validation");
       Assert (Currency_Args.Get_Value (Amount_Opt) = 5.00, "Value should be 5.00");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Amount_Opt        : Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
-      Validation_Failed : Boolean := False;
+      Result     : Validation_Result;
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("0.50"));
-      begin
-         Aclida.CLI.Arguments.Validate (Amount_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Amount 0.50 should fail min transaction validation");
+      Result := Aclida.CLI.Arguments.Validate (Amount_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Amount 0.50 should fail min transaction validation");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Minimum transaction amount is 1.00"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------
@@ -358,12 +372,14 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Duration_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Duration_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Duration Fixed-Point Type Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Duration_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine (T, (Test_Duration_Range'Access, AUnit.Format ("Duration range validation")));
@@ -372,9 +388,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Register_Tests;
 
    procedure Test_Duration_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Dur_Opt      : Duration_Args.Argument_Access :=
+      Dur_Opt      : constant Duration_Args.Argument_Access :=
         Duration_Args.Create_Option (Long_Name => To_String_Type ("duration"));
       Parse_Failed : Boolean;
    begin
@@ -408,7 +424,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    end Test_Duration_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered
       pragma Unreferenced (T);
       Desc : constant String_Type := Duration_Args.Range_Description;
    begin
@@ -421,9 +437,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Currency_Test_Case);
-      Result.Add_Test (new Validator_Test_Case);
-      Result.Add_Test (new Duration_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Currency_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Duration_Test_Case));
       return Result;
    end Suite;
 

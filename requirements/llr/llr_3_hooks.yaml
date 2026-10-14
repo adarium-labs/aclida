@@ -22,7 +22,7 @@ description:
         status before parsing, and no subsequent hook of that point, no
         validation and no command handler executes (``On_Finalize`` still runs,
         llr_3_hooks.10). The exit status of a hook rejection is the subject of
-        llr_3_hooks_backlog.2.
+        llr_3_hooks.14.
       * They run in priority order (lower number first) before entering the
         pre-run phase.
 
@@ -106,8 +106,16 @@ description:
         per-point consequence of llr_3_hooks.12 (at ``On_Pre_Handler`` and
         ``On_Post_Handler`` the run proceeds to the next phase; at
         ``On_Pre_Parse``, ``On_Post_Parse`` and ``On_Validation_Success`` the
-        run ends with a non-zero exit status, llr_3_hooks_backlog.2);
+        run ends with a non-zero exit status, llr_3_hooks.14);
       * ``Error`` — abort execution with a diagnostic message.
+
+      A rejection is never silent: a terminating ``Short_Circuit`` always
+      prints a diagnostic, and an ``Error`` that set no message gets the same
+      one.  The diagnostic is the hook's own message when the hook set it
+      through the execution-context error channel (``Set_Error``), and
+      otherwise a generic message naming the hook point
+      (``"a hook stopped the run at On_Pre_Parse"``), routed through the
+      translation seam with the point as its parameter.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -120,7 +128,12 @@ description:
       status: implemented
       decision: >-
         split: the result type, the scope-limited data channel and the backward
-        compatibility guarantee are independent observable behaviors.
+        compatibility guarantee are independent observable behaviors. Track 2
+        A8 (Q11-a, refined): diagnosability wins over R1's "a Short_Circuit
+        prints nothing" — a terminating Short_Circuit always prints a
+        diagnostic, using the hook's context error message when set and a
+        generic point-naming message otherwise; clarified here so .4, .12 and
+        .14 agree.
   5:
     text: |-
       The framework shall provide a typed, scope-limited ``Hook_Context``
@@ -239,12 +252,19 @@ description:
       * ``On_Pre_Parse``: after ``On_Initialize``, before the early help/version
         exit and before tokenisation (global hooks; the context names the root
         command); an abort ends the run with a non-zero exit status
-        (llr_3_hooks_backlog.2).
+        (llr_3_hooks.14).
       * ``On_Parse_Error``: when parsing fails (unknown option, missing value,
         out-of-scope option, unexpected argument, repeated option), before the
         diagnostic is printed.
       * ``On_Command_Not_Found``: when the diagnostic is ``unknown command``,
         instead of ``On_Parse_Error``.
+
+      An error hook reads what failed from its execution context: the failing
+      diagnostic's text (``Get_Error_Message``), the command name
+      (``Get_Command_Name``), the run's argument vector (program name first,
+      joined by one space) under metadata key ``argument-vector``, and the
+      resolved command and path when the path is already known before the
+      point fires.
       * ``On_Post_Parse``: after the command line, the environment, the providers
         and the defaults are bound, before validation (global hooks and the hooks
         of the resolved command).
@@ -278,7 +298,10 @@ description:
       status: implemented
       decision: >-
         split: initialization, finalization, ordering/scope and the Run
-        dispatch amendment are independent observable behaviors.
+        dispatch amendment are independent observable behaviors. Track 2 A8
+        (W2-RF T3): the error-hook context must carry the failing diagnostic,
+        the argv and the resolved command when known — recorded here; the
+        exact metadata key and setters are implementation detail.
   11:
     text: |-
       The framework shall let each named hook point accept multiple hook
@@ -313,10 +336,16 @@ description:
         ``Short_Circuit``;
       * event hook points (``On_Parse_Error``, ``On_Validation_Failure``,
         ``On_Command_Not_Found``) invoke all registered hooks regardless of
-        individual results;
-      * ``On_Initialize`` and ``On_Finalize`` stop executing remaining hooks
-        only on ``Error``; ``Short_Circuit`` at these points is treated as
-        ``Continue``.
+        individual results; an ``Error`` at an event point never rejects the
+        run — it is reported as a warning naming the point and the hook's
+        message while the run keeps its own exit code;
+      * ``On_Initialize`` stops executing remaining hooks only on ``Error``
+        (an ``Error`` aborts the run; ``Short_Circuit`` is treated as
+        ``Continue``);
+      * ``On_Finalize`` invokes every registered hook regardless of
+        individual results: an ``Error`` never skips the remaining finalizer
+        hooks and never rejects the run; it is reported as a warning naming
+        the point and the run keeps its exit code.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -330,6 +359,9 @@ description:
       decision: >-
         split: deterministic ordering/composition, per-point short-circuit
         semantics and introspection APIs are independent observable behaviors.
+        Track 2 A8 (Q11-c): event and finalizer points keep running every hook
+        and keep the exit code, but a hook Error is no longer dropped — it is
+        reported as a warning naming the point (new bullet above).
   13:
     text: |-
       The framework shall provide introspection APIs that query the list of all
@@ -349,3 +381,63 @@ description:
       decision: >-
         split: deterministic ordering/composition, per-point short-circuit
         semantics and introspection APIs are independent observable behaviors.
+  14:
+    text: |-
+      When a hook rejection ends the run, the framework shall end the run with a
+      declared hook-rejection exit status that is distinct from the usage-error
+      status and drawn from the ``sysexits(3)`` vocabulary (``EX_CONFIG`` or
+      ``EX_SOFTWARE`` class).
+
+      * It applies at every point where a hook rejection ends the run:
+        ``On_Initialize`` (``Error``); ``On_Pre_Parse``, ``On_Post_Parse`` and
+        ``On_Validation_Success`` (``Short_Circuit`` or ``Error``);
+        ``On_Pre_Handler`` and ``On_Post_Handler`` (``Error``).
+      * The status is declared like every other exit status, so it appears in
+        the exit-status section of the help and in the manual page
+        (llr_7_exit_codes).
+      * The rejection always prints a diagnostic first (llr_3_hooks.4): the
+        hook's own message when it set one, else a generic message naming the
+        hook point.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Hooks
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS
+        §4.2 (usage errors are distinguished from other failures; the embedder
+        declares the status vocabulary, plain or sysexits). A hook rejection
+        is not a usage error of the declared interface. Track 2 ruling: 78
+        (EX_CONFIG) under Style_Sysexits, 4 (Exit_Hook_Rejected) under the
+        other styles; promoted from llr_3_hooks_backlog.2. Track 2 A8
+        (Q11-a): every terminating rejection prints a diagnostic, so the
+        hook-rejection exit status is never reached silently.
+  15:
+    text: |-
+      The framework shall compare two hook registration entries by their full
+      payload: two entries are equal only when their priority, their command
+      scope, their named hook point and their hook access fields (the named
+      hook procedure and the legacy pre/post procedure) all agree, so the
+      equality used by the public bounded hook vector (``Contains`` / ``Find``)
+      cannot report two different procedures registered with the same priority,
+      command and point as equal.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A7 (N6 /
+        opus:F24) — Hooks_Equal ignored the hook access field, so two
+        registrations with different procedures at the same priority, command
+        and point compared equal.  The full comparison is the one
+        Is_Global_Hook_Registered_In_Vector already performs.

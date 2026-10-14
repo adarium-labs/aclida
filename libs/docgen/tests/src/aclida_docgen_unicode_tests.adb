@@ -355,11 +355,11 @@ package body Aclida_Docgen_Unicode_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Scalar_Test_Case);
-      Result.Add_Test (new Encode_Test_Case);
-      Result.Add_Test (new Decode_Test_Case);
-      Result.Add_Test (new Validity_Test_Case);
-      Result.Add_Test (new Roff_Image_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Scalar_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Encode_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Decode_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validity_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Roff_Image_Test_Case));
       return Result;
    end Suite;
 

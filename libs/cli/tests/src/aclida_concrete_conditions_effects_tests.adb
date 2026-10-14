@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-VAL-012) @relation(FUNC-VAL-013)
 
+with Ada.Assertions;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Validation;
@@ -135,6 +136,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Condition_To_String (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Condition_Get_Primary_Option (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Condition_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Condition_Combinators_Reject_Null (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Condition_Test) return AUnit.Message_String is
@@ -170,11 +172,15 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         (T, (Test_Condition_Get_Primary_Option'Access, AUnit.Format ("Get primary option name")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Condition_Argument_Access'Access, AUnit.Format ("Create conditions from Argument_Access")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Condition_Combinators_Reject_Null'Access,
+          AUnit.Format ("Condition combinators reject a null child (T9)")));
    end Register_Tests;
 
    procedure Test_Present_Condition_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of
+      --  name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       C : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
    begin
@@ -183,8 +189,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Present_Condition_True;
 
    procedure Test_Present_Condition_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of
+      --  name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       C : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
    begin
@@ -194,8 +200,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Present_Condition_False;
 
    procedure Test_Absent_Condition_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of
+      --  name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       C : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Nonexistent_Arg);
    begin
@@ -204,8 +210,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Absent_Condition_True;
 
    procedure Test_Absent_Condition_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of
+      --  name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       C : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Verbose_Arg);
    begin
@@ -215,8 +221,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Absent_Condition_False;
 
    procedure Test_And_Condition_Both_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.14
       pragma Unreferenced (T);
       Left     : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Right    : constant Cond_If.Condition_Interface_Ref := Cond.Present (Debug_Arg);
@@ -228,8 +233,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_And_Condition_Both_True;
 
    procedure Test_And_Condition_One_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.14
       pragma Unreferenced (T);
       Left     : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Right    : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
@@ -241,8 +245,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_And_Condition_One_False;
 
    procedure Test_Or_Condition_One_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.14
       pragma Unreferenced (T);
       Left    : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Right   : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
@@ -253,8 +256,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Or_Condition_One_True;
 
    procedure Test_Or_Condition_Both_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.14
       pragma Unreferenced (T);
       Left    : constant Cond_If.Condition_Interface_Ref := Cond.Present (None1_Arg);
       Right   : constant Cond_If.Condition_Interface_Ref := Cond.Present (None2_Arg);
@@ -266,8 +268,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Or_Condition_Both_False;
 
    procedure Test_Not_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.14
       pragma Unreferenced (T);
       Inner    : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Not_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Make_Not_Condition (Inner);
@@ -277,8 +278,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Not_Condition;
 
    procedure Test_Always_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.14
       pragma Unreferenced (T);
       Always_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Always;
    begin
@@ -286,8 +286,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Always_Condition;
 
    procedure Test_Never_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.14
       pragma Unreferenced (T);
       Never_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Never;
    begin
@@ -296,8 +295,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Never_Condition;
 
    procedure Test_Condition_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: condition To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Absent_Cond  : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Debug_Arg);
@@ -317,8 +315,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Condition_To_String;
 
    procedure Test_Condition_Get_Primary_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: condition primary-option introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Absent_Cond  : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Debug_Arg);
@@ -344,8 +341,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Condition_Get_Primary_Option;
 
    procedure Test_Condition_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of
+      --  name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Absent_Cond  : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Nonexistent_Arg);
@@ -360,6 +357,55 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         (To_Latin_1 (Present_Cond.Get_Primary_Option_Name) = "verbose",
          "Condition from Argument_Access should have correct name");
    end Test_Condition_Argument_Access;
+
+   --  T9: a combinator refuses a null child at the faulty call, through its
+   --  contract, instead of failing later inside evaluation.
+   procedure Test_Condition_Combinators_Reject_Null (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: combinator null-child precondition is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      pragma Assertion_Policy (Pre => Check);
+      Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Raised_And   : Boolean := False;
+      Raised_Or    : Boolean := False;
+      Raised_Not   : Boolean := False;
+   begin
+      begin
+         declare
+            Ignored : constant Cond_If.Condition_Interface_Ref := Cond.Make_And_Condition (null, Present_Cond);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_And := True;
+      end;
+      begin
+         declare
+            Ignored : constant Cond_If.Condition_Interface_Ref := Cond.Make_Or_Condition (Present_Cond, null);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_Or := True;
+      end;
+      begin
+         declare
+            Ignored : constant Cond_If.Condition_Interface_Ref := Cond.Make_Not_Condition (null);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_Not := True;
+      end;
+      Assert (Raised_And, "Make_And_Condition must reject a null child at the call");
+      Assert (Raised_Or, "Make_Or_Condition must reject a null child at the call");
+      Assert (Raised_Not, "Make_Not_Condition must reject a null child at the call");
+   end Test_Condition_Combinators_Reject_Null;
 
    ---------------------------------------------------------------------------
    --  Test Case: Concrete Effects
@@ -406,6 +452,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Or_Effect_To_String (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Or_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Effects_Of_Any_Size (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Effect_Combinators_Reject_Null (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Effect_Test) return AUnit.Message_String is
@@ -474,11 +521,12 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Or_Effect_To_String'Access, AUnit.Format ("OR effect To_String")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Or_Effect_Get_Refs'Access, AUnit.Format ("OR effect Get_Referenced_Arguments")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Effect_Combinators_Reject_Null'Access, AUnit.Format ("Effect combinators reject a null child (T9)")));
    end Register_Tests;
 
    procedure Test_Must_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Required : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Effect   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
@@ -488,8 +536,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Have_Success;
 
    procedure Test_Must_Have_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Required : constant Eff.Argument_Access_Array := [Verbose_Arg, Missing_Arg];
       Effect   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
@@ -499,8 +546,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Have_Failure;
 
    procedure Test_Must_Have_One_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Options : constant Eff.Argument_Access_Array := [Verbose_Arg, Missing_Arg];
       Effect  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Options);
@@ -510,8 +556,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Have_One_Success;
 
    procedure Test_Must_Have_One_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Options : constant Eff.Argument_Access_Array := [Missing1_Arg, Missing2_Arg];
       Effect  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Options);
@@ -521,8 +566,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Have_One_Failure;
 
    procedure Test_Must_Not_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Forbidden : constant Eff.Argument_Access_Array := [Missing1_Arg, Missing2_Arg];
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Forbidden);
@@ -532,8 +576,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Not_Have_Success;
 
    procedure Test_Must_Not_Have_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Forbidden : constant Eff.Argument_Access_Array := [Verbose_Arg, Missing_Arg];
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Forbidden);
@@ -543,8 +586,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Not_Have_Failure;
 
    procedure Test_Fail_Effect (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
       Result : constant Val.Validation_Result := Effect.Evaluate (Is_Present'Access, Get_Value'Access);
@@ -553,8 +595,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Fail_Effect;
 
    procedure Test_Fail_With_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref :=
         Eff.Fail_With_Message (To_String_Type ("Custom failure message"));
@@ -564,8 +605,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Fail_With_Message;
 
    procedure Test_And_Effect_Both_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
@@ -576,8 +616,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_And_Effect_Both_Success;
 
    procedure Test_And_Effect_One_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
@@ -588,8 +627,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_And_Effect_One_Failure;
 
    procedure Test_Effect_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Must_Have_Eff : constant Eff_If.Effect_Interface_Ref :=
         Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
@@ -600,8 +638,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Effect_To_String;
 
    procedure Test_Effect_Get_Referenced_Arguments (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect argument-reference introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Required          : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Must_Have_Eff     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
@@ -620,10 +657,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Effect_Get_Referenced_Arguments;
 
    procedure Test_Effect_Typed_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
-      use type Eff.Argument_Access_Array;
       Args_Array        : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Must_Have_Eff     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Args_Array);
       Must_Have_One_Eff : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Args_Array);
@@ -641,8 +676,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Effect_Typed_Argument_Access;
 
    procedure Test_And_Effect_Both_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing1_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing2_Arg]);
@@ -653,8 +687,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_And_Effect_Both_Failure;
 
    procedure Test_Must_Have_Multiple_Missing (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Required : constant Eff.Argument_Access_Array := [Missing1_Arg, Missing2_Arg, Missing3_Arg];
       Effect   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Required);
@@ -664,8 +697,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Have_Multiple_Missing;
 
    procedure Test_Must_Not_Have_Multiple_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Forbidden : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg, Output_Arg];
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Forbidden);
@@ -697,8 +729,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Effects_Of_Any_Size;
 
    procedure Test_Must_Have_To_String_Multi (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Multi_Args : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg, Output_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Multi_Args);
@@ -709,8 +740,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Have_To_String_Multi;
 
    procedure Test_Must_Have_One_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have_One (Args_Array);
@@ -720,8 +750,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Have_One_To_String;
 
    procedure Test_Must_Not_Have_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Args_Array);
@@ -731,8 +760,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Not_Have_To_String;
 
    procedure Test_And_Effect_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
@@ -744,8 +772,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_And_Effect_To_String;
 
    procedure Test_And_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect argument-reference introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
@@ -756,8 +783,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_And_Effect_Get_Refs;
 
    procedure Test_And_Effect_Left_Only_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Left    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
       Right   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
@@ -768,8 +794,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_And_Effect_Left_Only_Fails;
 
    procedure Test_Fail_Effect_To_String_Custom (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Fail_With_Message (To_String_Type ("Custom failure"));
       Str    : constant String := To_Latin_1 (Effect.To_String);
@@ -781,8 +806,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Fail_Effect_To_String_Custom;
 
    procedure Test_Format_Argument_List_Multi (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Args_Array : constant Eff.Argument_Access_Array := [Verbose_Arg, Debug_Arg, Output_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Args_Array);
@@ -792,10 +816,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Format_Argument_List_Multi;
 
    procedure Test_Must_Have_To_String_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Empty_Args : constant Eff.Argument_Access_Array (1 .. 0) := (others => Verbose_Arg);
+      Empty_Args : constant Eff.Argument_Access_Array (1 .. 0) := [others => Verbose_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Empty_Args);
       Str        : constant String := To_Latin_1 (Effect.To_String);
    begin
@@ -806,8 +829,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Have_To_String_Empty;
 
    procedure Test_Must_Not_Have_To_String_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Single_Arg : constant Eff.Argument_Access_Array := [1 => Verbose_Arg];
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Not_Have (Single_Arg);
@@ -820,8 +842,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Must_Not_Have_To_String_Single;
 
    procedure Test_Or_Effect_Both_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
@@ -832,8 +853,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Or_Effect_Both_Success;
 
    procedure Test_Or_Effect_Left_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
@@ -844,8 +864,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Or_Effect_Left_Success;
 
    procedure Test_Or_Effect_Right_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
@@ -856,8 +875,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Or_Effect_Right_Success;
 
    procedure Test_Or_Effect_Both_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.15
       pragma Unreferenced (T);
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing1_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing2_Arg]);
@@ -868,8 +886,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Or_Effect_Both_Failure;
 
    procedure Test_Or_Effect_To_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect To_String introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
@@ -881,8 +898,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Or_Effect_To_String;
 
    procedure Test_Or_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: effect argument-reference introspection is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Left   : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Right  : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
@@ -891,6 +907,41 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    begin
       Assert (Refs'Length = 2, "OR effect should reference both arguments");
    end Test_Or_Effect_Get_Refs;
+
+   --  T9: an effect combinator refuses a null child at the faulty call.
+   procedure Test_Effect_Combinators_Reject_Null (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: effect combinator null-child precondition is not governed by a test-verified LLR
+      pragma Unreferenced (T);
+      pragma Assertion_Policy (Pre => Check);
+      Left       : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Raised_And : Boolean := False;
+      Raised_Or  : Boolean := False;
+   begin
+      begin
+         declare
+            Ignored : constant Eff_If.Effect_Interface_Ref := Eff.Make_And_Effect (null, Left);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_And := True;
+      end;
+      begin
+         declare
+            Ignored : constant Eff_If.Effect_Interface_Ref := Eff.Make_Or_Effect (Left, null);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_Or := True;
+      end;
+      Assert (Raised_And, "Make_And_Effect must reject a null child at the call");
+      Assert (Raised_Or, "Make_Or_Effect must reject a null child at the call");
+   end Test_Effect_Combinators_Reject_Null;
 
    ---------------------------------------------------------------------------
    --  Test Case: Typed Rules
@@ -949,8 +1000,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Register_Tests;
 
    procedure Test_Rule_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Debug_Arg]);
@@ -961,8 +1011,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_Success;
 
    procedure Test_Rule_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
@@ -973,8 +1022,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_Failure;
 
    procedure Test_Rule_Condition_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
@@ -986,8 +1034,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_Condition_False;
 
    procedure Test_Rule_With_Custom_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
@@ -998,8 +1045,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_With_Custom_Message;
 
    procedure Test_Rule_With_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
@@ -1010,8 +1056,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_With_Id;
 
    procedure Test_Rule_As_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
@@ -1021,8 +1066,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_As_Warning;
 
    procedure Test_Rule_Always_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       R      : constant Rules.Typed_Rule := Rules.Rule (Effect);
@@ -1032,8 +1076,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_Always_Condition;
 
    procedure Test_Rule_Null_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a null condition on a hand-built rule is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       R      : Rules.Typed_Rule;
@@ -1049,8 +1092,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_Null_Condition;
 
    procedure Test_Rule_Null_Effect (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a null effect on a hand-built rule is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       R         : Rules.Typed_Rule;
@@ -1065,8 +1107,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_Null_Effect;
 
    procedure Test_Rule_Auto_Message_Generation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the routine asserts failure only; it does not verify the auto-generated message (llr_9_val.16/.17)
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
@@ -1077,8 +1118,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_Auto_Message_Generation;
 
    procedure Test_Rule_Effect_Error_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the routine asserts failure only; it does not verify the effect's error message (llr_9_val.16/.17)
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Missing_Arg]);
@@ -1089,8 +1129,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_Effect_Error_Message;
 
    procedure Test_Rule_With_Message_Method (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
@@ -1101,8 +1140,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Rule_With_Message_Method;
 
    procedure Test_Rule_Equality (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.1
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: rule equality is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Effect    : constant Eff_If.Effect_Interface_Ref := Eff.Fail;
@@ -1121,9 +1159,9 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Condition_Test);
-      Result.Add_Test (new Effect_Test);
-      Result.Add_Test (new Rule_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Condition_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Effect_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Rule_Test));
       return Result;
    end Suite;
 

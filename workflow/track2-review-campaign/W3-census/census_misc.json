@@ -1,0 +1,2446 @@
+{
+ "duplicate_bodies": [],
+ "duplicate_names": [
+  {
+   "name": "Test_Deprecated_Option",
+   "locs": [
+    [
+     "aclida_application_diagnostics_tests.adb",
+     196
+    ],
+    [
+     "aclida_command_options_tests.adb",
+     535
+    ]
+   ]
+  },
+  {
+   "name": "Test_Exactly_One",
+   "locs": [
+    [
+     "aclida_arity_tests.adb",
+     178
+    ],
+    [
+     "aclida_constraint_diagnostics_tests.adb",
+     496
+    ]
+   ]
+  },
+  {
+   "name": "Test_Empty_Input",
+   "locs": [
+    [
+     "aclida_arity_tests.adb",
+     631
+    ],
+    [
+     "aclida_cli_parsing_lexer_tests.adb",
+     468
+    ],
+    [
+     "aclida_cli_parsing_parser_tests.adb",
+     89
+    ],
+    [
+     "aclida_integration_tests.adb",
+     1303
+    ]
+   ]
+  },
+  {
+   "name": "Test_Combined_Short_Options",
+   "locs": [
+    [
+     "aclida_cli_parsing_lexer_tests.adb",
+     148
+    ],
+    [
+     "aclida_integration_tests.adb",
+     644
+    ]
+   ]
+  },
+  {
+   "name": "Test_Multiple_Long_Options",
+   "locs": [
+    [
+     "aclida_cli_parsing_lexer_tests.adb",
+     229
+    ],
+    [
+     "aclida_cli_parsing_parser_tests.adb",
+     198
+    ]
+   ]
+  },
+  {
+   "name": "Test_Delimiter_Forces_Positional",
+   "locs": [
+    [
+     "aclida_cli_parsing_lexer_tests.adb",
+     282
+    ],
+    [
+     "aclida_cli_parsing_parser_tests.adb",
+     251
+    ]
+   ]
+  },
+  {
+   "name": "Test_Stdio_Marker",
+   "locs": [
+    [
+     "aclida_cli_parsing_lexer_tests.adb",
+     296
+    ],
+    [
+     "aclida_cli_parsing_parser_tests.adb",
+     265
+    ],
+    [
+     "aclida_integration_tests.adb",
+     1351
+    ]
+   ]
+  },
+  {
+   "name": "Test_Options_After_Delimiter",
+   "locs": [
+    [
+     "aclida_cli_parsing_lexer_tests.adb",
+     309
+    ],
+    [
+     "aclida_cli_parsing_parser_tests.adb",
+     275
+    ]
+   ]
+  },
+  {
+   "name": "Test_Short_Option_With_Value",
+   "locs": [
+    [
+     "aclida_cli_parsing_parser_tests.adb",
+     114
+    ],
+    [
+     "aclida_integration_tests.adb",
+     616
+    ]
+   ]
+  },
+  {
+   "name": "Test_Get_Local_Option",
+   "locs": [
+    [
+     "aclida_command_options_tests.adb",
+     644
+    ],
+    [
+     "aclida_execution_tests.adb",
+     432
+    ]
+   ]
+  },
+  {
+   "name": "Test_Builtin_Version_Flag",
+   "locs": [
+    [
+     "aclida_command_serialization_tests.adb",
+     2231
+    ],
+    [
+     "aclida_root_command_tests.adb",
+     116
+    ]
+   ]
+  },
+  {
+   "name": "Test_Add_Subcommand",
+   "locs": [
+    [
+     "aclida_command_tests.adb",
+     249
+    ],
+    [
+     "aclida_root_command_tests.adb",
+     612
+    ]
+   ]
+  },
+  {
+   "name": "Test_Find_Subcommand",
+   "locs": [
+    [
+     "aclida_command_tests.adb",
+     344
+    ],
+    [
+     "aclida_root_command_tests.adb",
+     625
+    ]
+   ]
+  },
+  {
+   "name": "Test_Unknown_Command_With_Suggestion",
+   "locs": [
+    [
+     "aclida_error_tests.adb",
+     139
+    ],
+    [
+     "aclida_integration_tests.adb",
+     845
+    ]
+   ]
+  },
+  {
+   "name": "Test_Unknown_Option_With_Suggestion",
+   "locs": [
+    [
+     "aclida_error_tests.adb",
+     167
+    ],
+    [
+     "aclida_integration_tests.adb",
+     860
+    ]
+   ]
+  },
+  {
+   "name": "Test_Missing_Required_Error",
+   "locs": [
+    [
+     "aclida_error_tests.adb",
+     307
+    ],
+    [
+     "aclida_integration_tests.adb",
+     873
+    ]
+   ]
+  },
+  {
+   "name": "Test_Pre_Hook_Execution",
+   "locs": [
+    [
+     "aclida_execution_tests.adb",
+     724
+    ],
+    [
+     "aclida_integration_tests.adb",
+     1104
+    ]
+   ]
+  },
+  {
+   "name": "Test_Post_Hook_Execution",
+   "locs": [
+    [
+     "aclida_execution_tests.adb",
+     798
+    ],
+    [
+     "aclida_integration_tests.adb",
+     1135
+    ]
+   ]
+  },
+  {
+   "name": "Test_Consistent_Value_Surface",
+   "locs": [
+    [
+     "aclida_option_delimiter_tests.adb",
+     481
+    ],
+    [
+     "aclida_optional_value_tests.adb",
+     442
+    ]
+   ]
+  },
+  {
+   "name": "Test_Non_Inheritable_Owner_Only",
+   "locs": [
+    [
+     "aclida_scoped_constraints_tests.adb",
+     171
+    ],
+    [
+     "aclida_scoped_env_tests.adb",
+     200
+    ]
+   ]
+  },
+  {
+   "name": "Test_Make_Absent_Status",
+   "locs": [
+    [
+     "aclida_shortcuts_tests.adb",
+     363
+    ],
+    [
+     "aclida_value_providers_tests.adb",
+     208
+    ]
+   ]
+  },
+  {
+   "name": "Test_Make_Failed_Error_Round_Trip",
+   "locs": [
+    [
+     "aclida_shortcuts_tests.adb",
+     375
+    ],
+    [
+     "aclida_value_providers_tests.adb",
+     250
+    ]
+   ]
+  },
+  {
+   "name": "Test_Create_Option_No_Default",
+   "locs": [
+    [
+     "aclida_types_constrained_enumerations_tests.adb",
+     122
+    ],
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     106
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     112
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     113
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     115
+    ],
+    [
+     "aclida_types_constrained_strings_tests.adb",
+     232
+    ]
+   ]
+  },
+  {
+   "name": "Test_Create_Option_With_Default",
+   "locs": [
+    [
+     "aclida_types_constrained_enumerations_tests.adb",
+     137
+    ],
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     121
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     127
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     128
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     130
+    ]
+   ]
+  },
+  {
+   "name": "Test_Multiple_Values",
+   "locs": [
+    [
+     "aclida_types_constrained_enumerations_tests.adb",
+     195
+    ],
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     192
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     192
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     183
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     211
+    ]
+   ]
+  },
+  {
+   "name": "Test_Create_Option_With_Metadata_Parity",
+   "locs": [
+    [
+     "aclida_types_constrained_enumerations_tests.adb",
+     210
+    ],
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     212
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     207
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     210
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     226
+    ]
+   ]
+  },
+  {
+   "name": "Test_Create_Argument_Default_Collection",
+   "locs": [
+    [
+     "aclida_types_constrained_enumerations_tests.adb",
+     252
+    ],
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     255
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     250
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     252
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     269
+    ],
+    [
+     "aclida_types_constrained_strings_tests.adb",
+     361
+    ]
+   ]
+  },
+  {
+   "name": "Test_Create_Option_Default_Collection",
+   "locs": [
+    [
+     "aclida_types_constrained_enumerations_tests.adb",
+     265
+    ],
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     268
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     263
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     265
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     282
+    ],
+    [
+     "aclida_types_constrained_strings_tests.adb",
+     386
+    ]
+   ]
+  },
+  {
+   "name": "Test_Custom_Validator_Success",
+   "locs": [
+    [
+     "aclida_types_constrained_enumerations_tests.adb",
+     331
+    ],
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     318
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     313
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     329
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     332
+    ]
+   ]
+  },
+  {
+   "name": "Test_Custom_Validator_Failure",
+   "locs": [
+    [
+     "aclida_types_constrained_enumerations_tests.adb",
+     342
+    ],
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     330
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     324
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     340
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     343
+    ]
+   ]
+  },
+  {
+   "name": "Test_Range_Description",
+   "locs": [
+    [
+     "aclida_types_constrained_fixed_point_tests.adb",
+     411
+    ],
+    [
+     "aclida_types_constrained_floats_tests.adb",
+     404
+    ],
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     492
+    ],
+    [
+     "aclida_types_constrained_modular_tests.adb",
+     420
+    ]
+   ]
+  },
+  {
+   "name": "Test_Multiple_Validators",
+   "locs": [
+    [
+     "aclida_types_constrained_integers_tests.adb",
+     357
+    ],
+    [
+     "aclida_validation_tests.adb",
+     238
+    ]
+   ]
+  }
+ ],
+ "unregistered_files": [],
+ "dead_helpers": [
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Exit_Handler",
+   "line": 94
+  }
+ ],
+ "weakening": [
+  {
+   "file": "aclida_command_serialization_tests.adb",
+   "line": 1110,
+   "word": "skipped",
+   "text": "AUnit.Format (\"Excluded captured Id skipped; registry-only form emits it\")));    --  @relation(REQ-IRJSON-008)"
+  },
+  {
+   "file": "aclida_completion_runtime_tests.adb",
+   "line": 414,
+   "word": "skipped",
+   "text": "Add (Test_Leaf_After_Parent_Option_Value'Access, \"FUNC-SHELL-019: option value skipped, leaf resolved\");"
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "line": 1509,
+   "word": "skipped",
+   "text": "AUnit.Format (\"Generated zsh script passes `zsh -n` syntax check (skipped if absent)\")));"
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "line": 1513,
+   "word": "skipped",
+   "text": "AUnit.Format (\"Generated bash script passes shellcheck (skipped if absent)\")));"
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "line": 1568,
+   "word": "skip",
+   "text": "--  No bash on this host \u2014 skip gracefully (still counts as pass)."
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "line": 1700,
+   "word": "Skip",
+   "text": "return;  --  Skip gracefully when bash is not on this host."
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "line": 1785,
+   "word": "Skip",
+   "text": "return;  --  Skip gracefully when zsh is not installed."
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "line": 1839,
+   "word": "Skip",
+   "text": "return;  --  Skip gracefully when shellcheck is not installed."
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "line": 3422,
+   "word": "skipped",
+   "text": "--  Up to three ASCII values (empty actuals are skipped)."
+  },
+  {
+   "file": "aclida_constraint_diagnostics_tests.adb",
+   "line": 43,
+   "word": "skipped",
+   "text": "--  prove that a short-circuit skipped a later rule."
+  },
+  {
+   "file": "aclida_env_prefix_runtime_tests.adb",
+   "line": 401,
+   "word": "disabled",
+   "text": "--  No Set_Env_Prefix call: derivation is disabled."
+  },
+  {
+   "file": "aclida_env_prefix_runtime_tests.adb",
+   "line": 415,
+   "word": "disabled",
+   "text": "\"With an empty prefix the env variable must never be read (derivation disabled)\");"
+  },
+  {
+   "file": "aclida_env_prefix_runtime_tests.adb",
+   "line": 476,
+   "word": "skipped",
+   "text": "\"Env-filled entity must keep Value_Source = Environment (provider slot skipped)\");"
+  },
+  {
+   "file": "aclida_env_prefix_runtime_tests.adb",
+   "line": 637,
+   "word": "skipped",
+   "text": "Assert (Args.Is_Env_Explicit (Opt), \"Set_Env_Name must mark the mapping explicit (derivation skipped)\");"
+  },
+  {
+   "file": "aclida_env_prefix_runtime_tests.adb",
+   "line": 659,
+   "word": "skip",
+   "text": "(Long_Name => +\"skip-me\", Description => +\"Empty-env entity without opt-in\", Default => +\"default-kept\");"
+  },
+  {
+   "file": "aclida_error_tests.adb",
+   "line": 267,
+   "word": "Disabled",
+   "text": "\"Disabled hint formatting should be 'error: Test', got: \" & Formatted_Without);"
+  },
+  {
+   "file": "aclida_help_tests.adb",
+   "line": 343,
+   "word": "disabled",
+   "text": "--  Test 4: env section remains disabled unless explicitly enabled"
+  },
+  {
+   "file": "aclida_help_tests.adb",
+   "line": 378,
+   "word": "disabled",
+   "text": "(\"Environment variables section is disabled by default\"))); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)"
+  },
+  {
+   "file": "aclida_help_tests.adb",
+   "line": 535,
+   "word": "skipped",
+   "text": "--  assertion is skipped gracefully (test PASSES trivially) -- the"
+  },
+  {
+   "file": "aclida_help_tests.adb",
+   "line": 655,
+   "word": "XXX",
+   "text": "--  XXX(t7-upstream-getters): The U+2026 SURVIVAL in the"
+  },
+  {
+   "file": "aclida_help_tests.adb",
+   "line": 693,
+   "word": "skip",
+   "text": "--  treat the silent '?' substitution on vss: skip"
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "line": 22,
+   "word": "skipped",
+   "text": "--  message families.  Comment-skipped here (see the sweep section header):"
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "line": 1040,
+   "word": "skipped",
+   "text": "--  Comment-skipped families (no test here):"
+  },
+  {
+   "file": "aclida_occurrence_policy_tests.adb",
+   "line": 492,
+   "word": "Skip",
+   "text": "(Long_Name => +\"no-section\", Description => +\"Skip a section\", Occurrences => Occ.Repeatable);"
+  },
+  {
+   "file": "aclida_occurrence_policy_tests.adb",
+   "line": 509,
+   "word": "Skip",
+   "text": "(Long_Name => +\"no-section\", Description => +\"Skip a section\", Occurrences => Occ.Repeatable);"
+  },
+  {
+   "file": "aclida_posix_compliance_tests.adb",
+   "line": 264,
+   "word": "TODO",
+   "text": "--  TODO: Implement when prefix matching is supported"
+  },
+  {
+   "file": "aclida_posix_compliance_tests.adb",
+   "line": 275,
+   "word": "TODO",
+   "text": "--  TODO: Test ambiguity detection (--ba between --badger and --bat)"
+  },
+  {
+   "file": "aclida_posix_compliance_tests.adb",
+   "line": 293,
+   "word": "TODO",
+   "text": "--  TODO: When --ba option exists alongside --badger"
+  },
+  {
+   "file": "aclida_shortcuts_tests.adb",
+   "line": 507,
+   "word": "disabled",
+   "text": "Assert (not Root.Are_Shortcuts_Enabled (R), \"Fresh Root_Command must have shortcuts disabled\");"
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "line": 1385,
+   "word": "disabled",
+   "text": "Cond : constant Condition_Interface_Ref := String_Args.Constraints (Opt).Not_Equals (To_String_Type (\"disabled\"));"
+  },
+  {
+   "file": "aclida_unicode_error_tests.adb",
+   "line": 53,
+   "word": "skip",
+   "text": "--  depend on byte preservation must skip when this returns False;"
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "line": 63,
+   "word": "Skipped",
+   "text": "--  to Absent / Skipped / Failed, or to match only a specific long name."
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "line": 106,
+   "word": "Skipped",
+   "text": "when VP.Skipped =>"
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "line": 224,
+   "word": "Skipped",
+   "text": "Assert (VP.Status (R) = VP.Skipped, \"Status must be Skipped\");"
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "line": 226,
+   "word": "Skipped",
+   "text": "Assert (not VP.Is_Found (R), \"Skipped is not Found\");"
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "line": 246,
+   "word": "Skipped",
+   "text": "\"Skipped result must satisfy only Is_Skipped\");"
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "line": 445,
+   "word": "Skipped",
+   "text": "--  provider hit, honour first-Found-wins (no merge), let Skipped/Absent fall"
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "line": 502,
+   "word": "Skipped",
+   "text": "P_Skip : aliased Stub_Provider := (VP.Value_Provider with Id => 1, Outcome => VP.Skipped, others => <>);"
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "line": 514,
+   "word": "Skipped",
+   "text": "(Args.Get_Value_Source (Opt) = VS.Default, \"Skipped/Absent providers must fall through to the Default source\");"
+  }
+ ],
+ "commented_asserts": [],
+ "elab_objects": [],
+ "reserved_codes": [
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "line": 1215,
+   "code": 78,
+   "text": "Root.Add_Exit_Code (App, 78, To_String_Type (\"Custom config error\"), Status);"
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "line": 1238,
+   "code": 64,
+   "text": "Root.Add_Exit_Code (App, 64, To_String_Type (\"Custom usage\"), Status);"
+  },
+  {
+   "file": "aclida_exit_code_tests.adb",
+   "line": 903,
+   "code": 2,
+   "text": "Cmd.Add_Exit_Code (C, 2, +\"Custom usage\", Status);"
+  },
+  {
+   "file": "aclida_exit_code_tests.adb",
+   "line": 906,
+   "code": 3,
+   "text": "Cmd.Add_Exit_Code (C, 3, +\"Custom internal\", Status);"
+  },
+  {
+   "file": "aclida_exit_code_tests.adb",
+   "line": 908,
+   "code": 4,
+   "text": "Cmd.Add_Exit_Code (C, 4, +\"Custom hook\", Status);"
+  },
+  {
+   "file": "aclida_exit_code_tests.adb",
+   "line": 930,
+   "code": 78,
+   "text": "Root.Add_Exit_Code (R, 78, +\"Custom config error\", Status);"
+  },
+  {
+   "file": "aclida_exit_code_tests.adb",
+   "line": 932,
+   "code": 64,
+   "text": "Root.Add_Exit_Code (R, 64, +\"Custom usage error\", Status);"
+  }
+ ],
+ "global_state": [
+  {
+   "file": "aclida-cli-help-builder-test_seam.adb",
+   "name": "Fixture",
+   "line": 22,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida-cli-help-test_seam.adb",
+   "name": "Fixture",
+   "line": 22,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_application_diagnostics_tests.adb",
+   "name": "Port",
+   "line": 39,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_application_diagnostics_tests.adb",
+   "name": "Finalize_Exit_Code",
+   "line": 87,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_application_diagnostics_tests.adb",
+   "name": "Finalize_Has_Error",
+   "line": 88,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Finalize_Calls",
+   "line": 69,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Nested_App",
+   "line": 99,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Outer_Finalize_Calls",
+   "line": 101,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Inner_Finalize_Calls",
+   "line": 102,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Outer_Finalize_Had_Error",
+   "line": 103,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Outer_Finalize_Error",
+   "line": 104,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Nested_Inner_Code",
+   "line": 107,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Outer_Value_Handle",
+   "line": 108,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Outer_Read_Before",
+   "line": 109,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Outer_Read_After",
+   "line": 110,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Mw_Engine",
+   "line": 114,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Mw_Context",
+   "line": 115,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Mw_Sink_Runs",
+   "line": 116,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Raising_Translation_At",
+   "line": 244,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Translation_Calls",
+   "line": 245,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Hook_Call_Count",
+   "line": 64,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Execution_Order_Log",
+   "line": 114,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Hook_Context_Seen",
+   "line": 197,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Global_Init_Count",
+   "line": 272,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Root_Init_Count",
+   "line": 273,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Sub_Init_Count",
+   "line": 274,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Error_Hook_Diagnostic",
+   "line": 319,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Error_Hook_Argument_Vector",
+   "line": 320,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Error_Hook_Command_Name",
+   "line": 321,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Event_Error_Count",
+   "line": 336,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Event_Follow_Up_Count",
+   "line": 337,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "Evaluation_Sequence",
+   "line": 50,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "First_Predicate_Order",
+   "line": 51,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "Second_Predicate_Order",
+   "line": 52,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "First_Predicate_Call_Count",
+   "line": 53,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "Second_Predicate_Call_Count",
+   "line": 54,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "Handler_Called",
+   "line": 55,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "Pre_Hook_Called",
+   "line": 56,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "Bypass_Middleware_Called",
+   "line": 57,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_cli_tests.adb",
+   "name": "Reporter",
+   "line": 187,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": false
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Format_Arg",
+   "line": 756,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Output_Arg",
+   "line": 757,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Visible_Filter_Arg",
+   "line": 758,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Hidden_Filter_Arg",
+   "line": 759,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Deprecated_Filter_Arg",
+   "line": 760,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Repeatable_Tag_Handle",
+   "line": 2322,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Surface_Tag",
+   "line": 3378,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Surface_Color",
+   "line": 3379,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Surface_Name",
+   "line": 3380,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Surface_Label",
+   "line": 3381,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Surface_Target",
+   "line": 3382,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Surface_Extra",
+   "line": 3383,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Label_Provider_Input",
+   "line": 3386,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Label_Provider_Calls",
+   "line": 3387,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_constraint_diagnostics_tests.adb",
+   "name": "Evaluation_Count",
+   "line": 44,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_declaration_checks_tests.adb",
+   "name": "App",
+   "line": 34,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_declaration_checks_tests.adb",
+   "name": "Sub_Id",
+   "line": 35,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Root_Ran",
+   "line": 64,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Sub_Ran",
+   "line": 65,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Sub2_Ran",
+   "line": 66,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Grp_Ran",
+   "line": 67,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Handler_Unknown_Count",
+   "line": 68,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Spy_Unexpected_Calls",
+   "line": 100,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Spy_Unexpected_Param",
+   "line": 101,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Spy_Unexpected_Ctxt",
+   "line": 102,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Spy_Unexpected_Param_Count",
+   "line": 103,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Spy_Unknown_Command_Calls",
+   "line": 104,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Spy_Unknown_Command_Param",
+   "line": 105,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Spy_Suggestions",
+   "line": 106,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_delimiter_dispatch_tests.adb",
+   "name": "Spy_Rewrite",
+   "line": 107,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_doc_facts_tests.adb",
+   "name": "Pre_App",
+   "line": 226,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_env_prefix_runtime_tests.adb",
+   "name": "Handler_Invocations",
+   "line": 111,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Execution_Log",
+   "line": 51,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Twice_Handler_Calls",
+   "line": 192,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Outer_Nested_Calls",
+   "line": 193,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Inner_Nested_Calls",
+   "line": 194,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Nested_Mw_Engine",
+   "line": 195,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Nested_Mw_Context",
+   "line": 196,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Short_Circuit_Handler_Calls",
+   "line": 248,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Shared_Name_Arg",
+   "line": 74,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Shared_Port_Option",
+   "line": 75,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Shared_Verbose_Flag",
+   "line": 76,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Handler_Was_Called",
+   "line": 78,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Handler_Arg_Is_Set",
+   "line": 79,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Handler_Arg_Value_Seen",
+   "line": 80,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Handler_Opt_Is_Set",
+   "line": 81,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Handler_Opt_Value_Seen",
+   "line": 82,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Handler_Flag_Is_Set",
+   "line": 83,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_handler_captured_arg_access_tests.adb",
+   "name": "Handler_Handle_Is_Nonnull",
+   "line": 84,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Facade_Renderer_Error",
+   "line": 71,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": false
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Last_Sub_Id",
+   "line": 73,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": false
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Last_Section_Kind",
+   "line": 75,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Last_Width",
+   "line": 76,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Last_Is_Built",
+   "line": 77,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Renderer_Calls",
+   "line": 78,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Observed_Allocs",
+   "line": 79,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Nested_Depth",
+   "line": 81,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Saved_Root",
+   "line": 82,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Nested_Sub_Id",
+   "line": 83,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Inside_Before",
+   "line": 84,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Inside_After",
+   "line": 85,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Nested_Non_Empty",
+   "line": 86,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_layout_tests.adb",
+   "name": "Spy_Count",
+   "line": 319,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_pipeline_tests.adb",
+   "name": "Failure_Renderer_Error",
+   "line": 132,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": false
+  },
+  {
+   "file": "aclida_help_pipeline_tests.adb",
+   "name": "Spy_Count",
+   "line": 1805,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_stack_probe_tests.adb",
+   "name": "Depth",
+   "line": 85,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_stack_probe_tests.adb",
+   "name": "Probe_Root",
+   "line": 86,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_stack_probe_tests.adb",
+   "name": "Sub_Id",
+   "line": 87,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_help_topic_tests.adb",
+   "name": "Hook_Invocations",
+   "line": 437,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Callback_Call_Count",
+   "line": 100,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Last_Kind",
+   "line": 104,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Last_Msgid",
+   "line": 105,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Last_Msgctxt",
+   "line": 106,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Last_Msgid_Plural",
+   "line": 107,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Last_N",
+   "line": 108,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Last_Params",
+   "line": 109,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Last_Param_Count",
+   "line": 110,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_i18n_tests.adb",
+   "name": "Delim_Count",
+   "line": 1833,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_support.adb",
+   "name": "Saved",
+   "line": 73,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": false
+  },
+  {
+   "file": "aclida_integration_support.adb",
+   "name": "Scratch_Counter",
+   "line": 133,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Handler_Called",
+   "line": 91,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Handler_Context_Valid",
+   "line": 92,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Handler_Arg_Value",
+   "line": 93,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Handler_Option_Value",
+   "line": 94,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Handler_Flag_Value",
+   "line": 95,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Shared_File_Arg",
+   "line": 98,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Shared_Verbose_Flag",
+   "line": 99,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Pre_Hook_Called",
+   "line": 101,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Post_Hook_Called",
+   "line": 102,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Pre_Hook_Order",
+   "line": 103,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Post_Hook_Order",
+   "line": 104,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Middleware_Called",
+   "line": 105,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Middleware_Order",
+   "line": 106,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Execution_Order_Counter",
+   "line": 107,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_occurrence_help_ir_tests.adb",
+   "name": "Record_Count",
+   "line": 126,
+   "reset_in_setup": true,
+   "reset_in_teardown": true,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_occurrence_policy_tests.adb",
+   "name": "Lookup_Name_Handle",
+   "line": 808,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_scoped_constraints_tests.adb",
+   "name": "Pre_Fixture",
+   "line": 294,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_shortcuts_tests.adb",
+   "name": "Save_Call_Count",
+   "line": 43,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_shortcuts_tests.adb",
+   "name": "Save_Should_Fail",
+   "line": 44,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_shortcuts_tests.adb",
+   "name": "Load_Call_Count",
+   "line": 235,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "name": "Delimited_Handler_Runs",
+   "line": 609,
+   "reset_in_setup": false,
+   "reset_in_teardown": false,
+   "reassigned_after_declaration": true
+  }
+ ],
+ "shape": {
+  "files": {
+   "aclida-cli-help-builder-test_seam.adb": {
+    "lines": 72,
+    "routines": 0
+   },
+   "aclida-cli-help-test_seam.adb": {
+    "lines": 67,
+    "routines": 0
+   },
+   "aclida_application_diagnostics_tests.adb": {
+    "lines": 290,
+    "routines": 4
+   },
+   "aclida_arguments_tests.adb": {
+    "lines": 405,
+    "routines": 11
+   },
+   "aclida_arity_tests.adb": {
+    "lines": 914,
+    "routines": 43
+   },
+   "aclida_captured_run_tests.adb": {
+    "lines": 1417,
+    "routines": 31
+   },
+   "aclida_cli_hooks_tests.adb": {
+    "lines": 1963,
+    "routines": 76
+   },
+   "aclida_cli_parsing_lexer_tests.adb": {
+    "lines": 1382,
+    "routines": 67
+   },
+   "aclida_cli_parsing_parser_tests.adb": {
+    "lines": 1345,
+    "routines": 57
+   },
+   "aclida_cli_prerequisites_tests.adb": {
+    "lines": 688,
+    "routines": 16
+   },
+   "aclida_cli_tests.adb": {
+    "lines": 209,
+    "routines": 0
+   },
+   "aclida_command_options_tests.adb": {
+    "lines": 943,
+    "routines": 48
+   },
+   "aclida_command_serialization_aclida2_tests.adb": {
+    "lines": 790,
+    "routines": 8
+   },
+   "aclida_command_serialization_authors_tests.adb": {
+    "lines": 553,
+    "routines": 6
+   },
+   "aclida_command_serialization_tests.adb": {
+    "lines": 2432,
+    "routines": 42
+   },
+   "aclida_command_tests.adb": {
+    "lines": 1055,
+    "routines": 42
+   },
+   "aclida_completion_runtime_tests.adb": {
+    "lines": 432,
+    "routines": 8
+   },
+   "aclida_completion_tests.adb": {
+    "lines": 3742,
+    "routines": 122
+   },
+   "aclida_concrete_conditions_effects_tests.adb": {
+    "lines": 1223,
+    "routines": 62
+   },
+   "aclida_conflict_resolution_tests.adb": {
+    "lines": 585,
+    "routines": 19
+   },
+   "aclida_constrained_enum_alias_tests.adb": {
+    "lines": 246,
+    "routines": 8
+   },
+   "aclida_constrained_enum_description_tests.adb": {
+    "lines": 413,
+    "routines": 10
+   },
+   "aclida_constraint_diagnostics_tests.adb": {
+    "lines": 809,
+    "routines": 18
+   },
+   "aclida_constraint_introspection_tests.adb": {
+    "lines": 634,
+    "routines": 15
+   },
+   "aclida_declaration_checks_tests.adb": {
+    "lines": 319,
+    "routines": 5
+   },
+   "aclida_delimiter_dispatch_tests.adb": {
+    "lines": 1252,
+    "routines": 39
+   },
+   "aclida_diagnostics_rendering_tests.adb": {
+    "lines": 609,
+    "routines": 14
+   },
+   "aclida_doc_facts_tests.adb": {
+    "lines": 321,
+    "routines": 5
+   },
+   "aclida_enum_description_help_tests.adb": {
+    "lines": 141,
+    "routines": 3
+   },
+   "aclida_env_mapping_tests.adb": {
+    "lines": 701,
+    "routines": 24
+   },
+   "aclida_env_prefix_runtime_tests.adb": {
+    "lines": 1492,
+    "routines": 27
+   },
+   "aclida_env_tests.adb": {
+    "lines": 499,
+    "routines": 23
+   },
+   "aclida_environment_tests.adb": {
+    "lines": 590,
+    "routines": 19
+   },
+   "aclida_error_tests.adb": {
+    "lines": 613,
+    "routines": 27
+   },
+   "aclida_execution_context_narrow_tests.adb": {
+    "lines": 573,
+    "routines": 14
+   },
+   "aclida_execution_tests.adb": {
+    "lines": 1289,
+    "routines": 45
+   },
+   "aclida_exit_code_tests.adb": {
+    "lines": 1016,
+    "routines": 28
+   },
+   "aclida_handler_captured_arg_access_tests.adb": {
+    "lines": 364,
+    "routines": 8
+   },
+   "aclida_help_encoding_tests.adb": {
+    "lines": 181,
+    "routines": 3
+   },
+   "aclida_help_examples_tests.adb": {
+    "lines": 245,
+    "routines": 6
+   },
+   "aclida_help_facade_tests.adb": {
+    "lines": 1168,
+    "routines": 31
+   },
+   "aclida_help_layout_tests.adb": {
+    "lines": 1467,
+    "routines": 27
+   },
+   "aclida_help_pipeline_tests.adb": {
+    "lines": 2660,
+    "routines": 79
+   },
+   "aclida_help_stack_probe_tests.adb": {
+    "lines": 297,
+    "routines": 3
+   },
+   "aclida_help_tests.adb": {
+    "lines": 773,
+    "routines": 13
+   },
+   "aclida_help_topic_tests.adb": {
+    "lines": 1303,
+    "routines": 32
+   },
+   "aclida_i18n_tests.adb": {
+    "lines": 2174,
+    "routines": 51
+   },
+   "aclida_inherited_help_tests.adb": {
+    "lines": 260,
+    "routines": 5
+   },
+   "aclida_integration_support.adb": {
+    "lines": 185,
+    "routines": 0
+   },
+   "aclida_integration_tests.adb": {
+    "lines": 1522,
+    "routines": 50
+   },
+   "aclida_level_classification_tests.adb": {
+    "lines": 271,
+    "routines": 6
+   },
+   "aclida_occurrence_help_ir_tests.adb": {
+    "lines": 663,
+    "routines": 14
+   },
+   "aclida_occurrence_policy_tests.adb": {
+    "lines": 1049,
+    "routines": 34
+   },
+   "aclida_occurrence_test_support.adb": {
+    "lines": 279,
+    "routines": 0
+   },
+   "aclida_option_arity_tests.adb": {
+    "lines": 1536,
+    "routines": 46
+   },
+   "aclida_option_delimiter_tests.adb": {
+    "lines": 1104,
+    "routines": 24
+   },
+   "aclida_option_level_binding_tests.adb": {
+    "lines": 507,
+    "routines": 12
+   },
+   "aclida_optional_value_tests.adb": {
+    "lines": 1243,
+    "routines": 28
+   },
+   "aclida_parse_diagnostics_tests.adb": {
+    "lines": 725,
+    "routines": 19
+   },
+   "aclida_posix_compliance_tests.adb": {
+    "lines": 746,
+    "routines": 51
+   },
+   "aclida_radix_literal_tests.adb": {
+    "lines": 297,
+    "routines": 6
+   },
+   "aclida_root_command_tests.adb": {
+    "lines": 1667,
+    "routines": 65
+   },
+   "aclida_run_reset_tests.adb": {
+    "lines": 308,
+    "routines": 8
+   },
+   "aclida_scoped_constraints_tests.adb": {
+    "lines": 457,
+    "routines": 8
+   },
+   "aclida_scoped_env_tests.adb": {
+    "lines": 448,
+    "routines": 9
+   },
+   "aclida_shortcuts_tests.adb": {
+    "lines": 992,
+    "routines": 31
+   },
+   "aclida_suggestions_tests.adb": {
+    "lines": 400,
+    "routines": 21
+   },
+   "aclida_type_info_tests.adb": {
+    "lines": 326,
+    "routines": 8
+   },
+   "aclida_typed_constraints_tests.adb": {
+    "lines": 447,
+    "routines": 18
+   },
+   "aclida_typed_env_vars_tests.adb": {
+    "lines": 1251,
+    "routines": 52
+   },
+   "aclida_typed_relationships_tests.adb": {
+    "lines": 370,
+    "routines": 16
+   },
+   "aclida_types_constrained_enumerations_tests.adb": {
+    "lines": 494,
+    "routines": 17
+   },
+   "aclida_types_constrained_fixed_point_tests.adb": {
+    "lines": 430,
+    "routines": 13
+   },
+   "aclida_types_constrained_floats_tests.adb": {
+    "lines": 423,
+    "routines": 14
+   },
+   "aclida_types_constrained_integers_tests.adb": {
+    "lines": 551,
+    "routines": 17
+   },
+   "aclida_types_constrained_modular_tests.adb": {
+    "lines": 439,
+    "routines": 15
+   },
+   "aclida_types_constrained_strings_tests.adb": {
+    "lines": 1886,
+    "routines": 80
+   },
+   "aclida_unicode_completion_tests.adb": {
+    "lines": 128,
+    "routines": 3
+   },
+   "aclida_unicode_error_tests.adb": {
+    "lines": 179,
+    "routines": 3
+   },
+   "aclida_unicode_help_tests.adb": {
+    "lines": 171,
+    "routines": 3
+   },
+   "aclida_unified_defaults_tests.adb": {
+    "lines": 190,
+    "routines": 9
+   },
+   "aclida_unknown_parameter_tests.adb": {
+    "lines": 435,
+    "routines": 19
+   },
+   "aclida_utf8_argv_tests.adb": {
+    "lines": 179,
+    "routines": 3
+   },
+   "aclida_validation_callback_arg_ref_tests.adb": {
+    "lines": 878,
+    "routines": 27
+   },
+   "aclida_validation_tests.adb": {
+    "lines": 765,
+    "routines": 30
+   },
+   "aclida_value_providers_tests.adb": {
+    "lines": 792,
+    "routines": 30
+   },
+   "test_category_descriptions.adb": {
+    "lines": 295,
+    "routines": 7
+   }
+  },
+  "longest_routines": [
+   {
+    "file": "aclida_help_tests.adb",
+    "name": "Test_Description_Preserves_Non_Latin1",
+    "line": 570,
+    "end": 701,
+    "lines": 132
+   },
+   {
+    "file": "aclida_completion_tests.adb",
+    "name": "Test_Bash_Completion_Function_Populates_COMPREPLY",
+    "line": 1630,
+    "end": 1757,
+    "lines": 128
+   },
+   {
+    "file": "aclida_command_serialization_aclida2_tests.adb",
+    "name": "Test_Constraints",
+    "line": 616,
+    "end": 731,
+    "lines": 116
+   },
+   {
+    "file": "aclida_command_serialization_aclida2_tests.adb",
+    "name": "Test_Typed_Kinds",
+    "line": 376,
+    "end": 483,
+    "lines": 108
+   },
+   {
+    "file": "aclida_completion_tests.adb",
+    "name": "Test_Positional_Args_Demo_Version_And_Validation",
+    "line": 1870,
+    "end": 1972,
+    "lines": 103
+   },
+   {
+    "file": "aclida_env_prefix_runtime_tests.adb",
+    "name": "Test_Standalone_Env_Entity_Explicit_Name_Only",
+    "line": 1091,
+    "end": 1177,
+    "lines": 87
+   },
+   {
+    "file": "aclida_i18n_tests.adb",
+    "name": "Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value",
+    "line": 1390,
+    "end": 1474,
+    "lines": 85
+   },
+   {
+    "file": "aclida_diagnostics_rendering_tests.adb",
+    "name": "Test_Highlight_Roles",
+    "line": 225,
+    "end": 307,
+    "lines": 83
+   },
+   {
+    "file": "aclida_help_pipeline_tests.adb",
+    "name": "Test_Delimiter_Annotation_IR_And_Order",
+    "line": 2201,
+    "end": 2280,
+    "lines": 80
+   },
+   {
+    "file": "aclida_command_serialization_aclida2_tests.adb",
+    "name": "Test_Defaults_Arity_Positionals",
+    "line": 488,
+    "end": 554,
+    "lines": 67
+   },
+   {
+    "file": "aclida_constraint_introspection_tests.adb",
+    "name": "Test_Composed_Rule",
+    "line": 492,
+    "end": 554,
+    "lines": 63
+   },
+   {
+    "file": "aclida_command_serialization_aclida2_tests.adb",
+    "name": "Test_Info_Settings",
+    "line": 200,
+    "end": 260,
+    "lines": 61
+   },
+   {
+    "file": "aclida_diagnostics_rendering_tests.adb",
+    "name": "Test_Repeat_Block_Color",
+    "line": 161,
+    "end": 221,
+    "lines": 61
+   },
+   {
+    "file": "aclida_env_prefix_runtime_tests.adb",
+    "name": "Test_Sensitive_Malformed_Env_Redacts_Value",
+    "line": 755,
+    "end": 815,
+    "lines": 61
+   },
+   {
+    "file": "aclida_i18n_tests.adb",
+    "name": "Test_Arity_Validation_Messages_Identity_Exact",
+    "line": 1076,
+    "end": 1136,
+    "lines": 61
+   }
+  ],
+  "files_over_2000": {
+   "aclida_command_serialization_tests.adb": {
+    "lines": 2432,
+    "routines": 42
+   },
+   "aclida_completion_tests.adb": {
+    "lines": 3742,
+    "routines": 122
+   },
+   "aclida_help_pipeline_tests.adb": {
+    "lines": 2660,
+    "routines": 79
+   },
+   "aclida_i18n_tests.adb": {
+    "lines": 2174,
+    "routines": 51
+   }
+  }
+ }
+}

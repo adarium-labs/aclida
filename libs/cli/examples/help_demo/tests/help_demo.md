@@ -14,7 +14,7 @@ pinned (KI-020): only single, correct lines are checked.
 - And the output contains `Help Pipeline Customization API -- Demo Application`
 - And the output contains `=== Scenario 1: Default Rendering (Width => 80)`
 - And the output contains `=== Scenario 2: Custom Section Order (Examples before Options)`
-- And the output contains `=== Scenario 3: Hide Sections (See_Also, Inherited_Options)`
+- And the output contains `=== Scenario 3: Hide Sections (Options, Epilogue)`
 - And the output contains `=== Scenario 4: Custom Section Renderer (ASCII box for Description)`
 - And the output contains `=== Scenario 5: Group Display Priority (Output before Connection)`
 - And the output contains `=== Scenario 6: Width Variation (40 vs 120 columns)`
@@ -56,10 +56,33 @@ description.
 - And the output contains `warning   Recoverable problems only`
 - And the output contains `error     Fatal, unrecoverable failures`
 
-## Scenario: hidden sections can be shown again
+## Scenario: the custom section order puts Usage before Description
+
+Scenario 1 uses the default order (Description before Usage); Scenario 2 sets
+an order whose Usage precedes Description. The check reads only the Scenario 2
+block and fails if the order is ignored.
+
+- When I run `sh -c "./bin/help_demo | sed -n '/=== Scenario 2:/,/=== Scenario 3:/p' | awk '/^Usage:/{u=NR} /^myserver is a multi-mode/{d=NR} END{if (u && d && u<d) print \"ORDER_OK\"; else print \"ORDER_BAD\"}'"`
+- Then the output contains `ORDER_OK`
+
+## Scenario: hiding sections removes them and Show_Section brings one back
+
+Hiding Options and Epilogue removes both from the render; showing Epilogue
+re-renders it, so the `restored` line is backed by real output.
+
+- When I run `sh -c "./bin/help_demo | sed -n '/--- Hidden rendering (Options, Epilogue) ---/,/--- After Show_Section (Epilogue) ---/p' | grep -q 'Options:' && echo OPTIONS_PRESENT || echo OPTIONS_ABSENT"`
+- Then the output contains `OPTIONS_ABSENT`
+
+- When I run `sh -c "./bin/help_demo | sed -n '/--- Hidden rendering (Options, Epilogue) ---/,/--- After Show_Section (Epilogue) ---/p' | grep -q 'See https://aclida.example.com' && echo EPILOGUE_PRESENT || echo EPILOGUE_ABSENT"`
+- Then the output contains `EPILOGUE_ABSENT`
+
+- When I run `sh -c "./bin/help_demo | sed -n '/--- After Show_Section (Epilogue) ---/,/=== Scenario 4/p' | grep -q 'See https://aclida.example.com' && echo EPILOGUE_PRESENT || echo EPILOGUE_ABSENT"`
+- Then the output contains `EPILOGUE_PRESENT`
+
+## Scenario: the Show_Section marker is printed
 
 - When I run `./bin/help_demo`
-- Then the output contains `(See_Also section restored via Show_Section)`
+- Then the output contains `(Epilogue section restored via Show_Section)`
 
 ## Scenario: the custom renderer draws an 80-column ASCII box
 
@@ -74,6 +97,15 @@ inside the box.
 - And the output contains `+------------------------------------------------------------------------------+`
 - And the output contains `(Renderer cleared -- default rendering restored)`
 
+Clearing the renderer must actually restore the default Description section:
+the block after the clear marker shows the plain description and no box.
+
+- When I run `sh -c "./bin/help_demo | sed -n '/--- After Clear_Section_Renderer (default rendering) ---/,/=== Scenario 5/p' | grep -q '^| ' && echo BOX_PRESENT || echo BOX_ABSENT"`
+- Then the output contains `BOX_ABSENT`
+
+- When I run `sh -c "./bin/help_demo | sed -n '/--- After Clear_Section_Renderer (default rendering) ---/,/=== Scenario 5/p' | grep -q 'myserver is a multi-mode network server' && echo DESCRIPTION_PRESENT || echo DESCRIPTION_ABSENT"`
+- Then the output contains `DESCRIPTION_PRESENT`
+
 A blank line separates the box from the usage line, as after the default
 Description section (bbt ignores blank lines, hence the `grep` window and
 the `|` markers).
@@ -87,10 +119,16 @@ the `|` markers).
 |Usage: myserver [OPTIONS] [COMMAND]
 ```
 
-## Scenario: the group display priority is reported
+## Scenario: the group display priority orders Output before Connection
+
+The default order (Scenario 1) shows Connection before Output; Scenario 5
+lowers Output's priority, so its category must render first.
 
 - When I run `./bin/help_demo`
 - Then the output contains `Output priority: -10  Connection priority: 0`
+
+- When I run `sh -c "./bin/help_demo | sed -n '/=== Scenario 5:/,/=== Scenario 6:/p' | awk '/^  Output$/{o=NR} /^  Connection$/{c=NR} END{if (o && c && o<c) print \"PRIORITY_OK\"; else print \"PRIORITY_BAD\"}'"`
+- Then the output contains `PRIORITY_OK`
 
 ## Scenario: the help is rendered at 40 and 120 columns
 

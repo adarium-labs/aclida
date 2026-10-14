@@ -11,7 +11,6 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with AUnit.Test_Suites;
 with Ada.Strings.Fixed;
 with String_Types;     use String_Types;
 
@@ -131,7 +130,7 @@ package body Aclida_Unicode_Error_Tests is
    end Register_Tests;
 
    procedure Test_Plain_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: legacy Format_Error is not specified by any test-verified LLR (ADR-0019 byte preservation)
       pragma Unreferenced (T);
       Output : constant String := As_UTF_8 (Format_Error (Make_Unicode_Error));
    begin
@@ -144,7 +143,7 @@ package body Aclida_Unicode_Error_Tests is
    end Test_Plain_Format_Survives;
 
    procedure Test_Color_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: legacy Format_Error_Color is not specified by any test-verified LLR
       pragma Unreferenced (T);
       Output : constant String := As_UTF_8 (Format_Error_Color (Make_Unicode_Error));
    begin
@@ -157,7 +156,7 @@ package body Aclida_Unicode_Error_Tests is
    end Test_Color_Format_Survives;
 
    procedure Test_Color_Format_Has_ANSI (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: legacy Format_Error_Color ANSI gate is not specified by any test-verified LLR
       pragma Unreferenced (T);
       Output : constant String := As_UTF_8 (Format_Error_Color (Make_Unicode_Error));
       ESC    : constant Character := Character'Val (16#1B#);
@@ -172,7 +171,7 @@ package body Aclida_Unicode_Error_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Unicode_Error_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Unicode_Error_Test_Case));
       return Result;
    end Suite;
 

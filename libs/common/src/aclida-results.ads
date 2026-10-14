@@ -10,7 +10,8 @@
 --
 --  @description
 --  This package wraps the Functional library's Result type, providing
---  Aclida-specific naming conventions and integration with Aclida.Strings.
+--  Aclida-specific naming conventions.  Error payloads are usually
+--  Aclida.Errors values over String_Type (anystrings, ADR-0006).
 --  Result types represent either a success value or an error, enabling
 --  railway-oriented programming without exceptions.
 --

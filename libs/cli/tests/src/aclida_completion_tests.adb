@@ -8,8 +8,8 @@
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Directories;
+with Ada.Command_Line;
 with Ada.Text_IO;
-with Ada.Exceptions;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with GNAT.OS_Lib;
@@ -17,7 +17,10 @@ with String_Types;          use String_Types;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Arguments;
+with Aclida.CLI.Completion.Shells.Backend;
+with Aclida.CLI.Completion.Shells.Builtins;
 with Aclida.CLI.Completion.Shells.Detect;
+with Aclida.CLI.Completion.Shells.Registry;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Completion.Shells.Bash_Backend;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
@@ -37,6 +40,11 @@ package body Aclida_Completion_Tests is
 
    package UB renames Ada.Strings.Unbounded;
 
+   --  Named access-to-constant-String for the executable probe arrays.
+   --  A named type keeps the -gnatw_a anonymous-access allocator warning off
+   --  while the [..] brackets keep -gnatwj (obsolescent aggregate) off.
+   type String_Constant_Access is access constant String;
+
    package Args renames Aclida.CLI.Arguments;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package Cmd renames Aclida.CLI.Command;
@@ -50,13 +58,16 @@ package body Aclida_Completion_Tests is
    package Install renames Aclida.CLI.Completion.Install;
    package Shell_Detect renames Aclida.CLI.Completion.Shells.Detect;
    package Shell_Args renames Aclida.CLI.Completion.Shells.Arguments;
+   package Shell_Backend renames Aclida.CLI.Completion.Shells.Backend;
+   package Builtins renames Aclida.CLI.Completion.Shells.Builtins;
+   package Shell_Registry renames Aclida.CLI.Completion.Shells.Registry;
    package Root_Cmd renames Aclida.CLI.Commands.Root_Command;
 
    use type Args.Argument_Access;
-   use type Completion_Provider_Access;
    use type Shells.Shell_Kind;
    use type Install.Install_Status;
    use type Shell_Detect.Detection_Status;
+   use type Shell_Backend.Nullable_Shell_Backend_Access;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -101,6 +112,34 @@ package body Aclida_Completion_Tests is
    --  of the binding are ASCII probe names/observations).
    function E (Var_Name : String; Env_Value : String) return Shell_Detect.Env_Binding
    is (Shell_Detect.Env_Binding'(Name => To_String_Type (Var_Name), Value => To_String_Type (Env_Value)));
+
+   --  Populate a caller-owned registry with the four built-ins, in the fixed
+   --  catalog order; used to feed the registry-driven detection core.
+   procedure Register_Builtins (Reg : Shell_Registry.Shell_Backend_Registry_Access) is
+      Ignored : Shell_Registry.Result_Type;
+   begin
+      for K in Shells.Shell_Kind loop
+         Shell_Registry.Register (Reg.all, Builtins.Backend (K), Ignored);
+      end loop;
+   end Register_Builtins;
+
+   --  Detection over a transient default registry, for the .34 scenarios.
+   function Detect_From_Env (Bindings : Shell_Detect.Env_Binding_Array) return Shell_Detect.Shell_Detection is
+      Reg : constant Shell_Registry.Shell_Backend_Registry_Access := new Shell_Registry.Shell_Backend_Registry;
+   begin
+      Register_Builtins (Reg);
+      return Shell_Detect.Detect_Shell_From_Env (Reg, Bindings);
+   end Detect_From_Env;
+
+   --  A default registry (the four built-ins) on the heap, so the selector can
+   --  hold the library-level non-owning registry handle (a local object cannot
+   --  be designated -- ADR-0015).
+   function Builtin_Registry return Shell_Registry.Shell_Backend_Registry_Access is
+      Reg : constant Shell_Registry.Shell_Backend_Registry_Access := new Shell_Registry.Shell_Backend_Registry;
+   begin
+      Register_Builtins (Reg);
+      return Reg;
+   end Builtin_Registry;
 
    --  Join a catalog name array into one plain String for assertions.
    function Join_Text (List : Shells.Shell_Name_Array; Separator : String) return String is
@@ -177,56 +216,69 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Value_Hint_Kind_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Value_Hint_Kind taxonomy governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Hint : Value_Hint_Kind := No_Hint;
    begin
-      Assert (Hint = No_Hint, "No_Hint should exist");
+      pragma Compile_Time_Error (not (Hint = No_Hint), "No_Hint should exist");
 
       Hint := File_Path;
-      Assert (Hint = File_Path, "File_Path should exist");
+      pragma Compile_Time_Error (not (Hint = File_Path), "File_Path should exist");
 
       Hint := Dir_Path;
-      Assert (Hint = Dir_Path, "Dir_Path should exist");
+      pragma Compile_Time_Error (not (Hint = Dir_Path), "Dir_Path should exist");
 
       Hint := Username;
-      Assert (Hint = Username, "Username should exist");
+      pragma Compile_Time_Error (not (Hint = Username), "Username should exist");
 
       Hint := Hostname;
-      Assert (Hint = Hostname, "Hostname should exist");
+      pragma Compile_Time_Error (not (Hint = Hostname), "Hostname should exist");
 
       Hint := Url;
-      Assert (Hint = Url, "Url should exist");
+      pragma Compile_Time_Error (not (Hint = Url), "Url should exist");
 
       Hint := Command_Name;
-      Assert (Hint = Command_Name, "Command_Name should exist");
+      pragma Compile_Time_Error (not (Hint = Command_Name), "Command_Name should exist");
 
       Hint := Environment;
-      Assert (Hint = Environment, "Environment should exist");
+      pragma Compile_Time_Error (not (Hint = Environment), "Environment should exist");
    end Test_Value_Hint_Kind_Values;
 
    procedure Test_Completion_Directive_Constants (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion directive constants governed by the review-verified llr_20_shell.37
       pragma Unreferenced (T);
    begin
-      Assert (Directive_Default = Completion_Directive (0), "Directive_Default should equal 0");
-      Assert (Directive_No_Space = Completion_Directive (1), "Directive_No_Space should equal 1");
-      Assert (Directive_No_File_Completion = Completion_Directive (2), "Directive_No_File_Completion should equal 2");
-      Assert (Directive_Keep_Order = Completion_Directive (4), "Directive_Keep_Order should equal 4");
-      Assert (Directive_File_Completion = Completion_Directive (8), "Directive_File_Completion should equal 8");
-      Assert (Directive_Dir_Completion = Completion_Directive (16), "Directive_Dir_Completion should equal 16");
+      pragma
+        Compile_Time_Error (not (Directive_Default = Completion_Directive (0)), "Directive_Default should equal 0");
+      pragma
+        Compile_Time_Error (not (Directive_No_Space = Completion_Directive (1)), "Directive_No_Space should equal 1");
+      pragma
+        Compile_Time_Error
+          (not (Directive_No_File_Completion = Completion_Directive (2)),
+           "Directive_No_File_Completion should equal 2");
+      pragma
+        Compile_Time_Error
+          (not (Directive_Keep_Order = Completion_Directive (4)), "Directive_Keep_Order should equal 4");
+      pragma
+        Compile_Time_Error
+          (not (Directive_File_Completion = Completion_Directive (8)), "Directive_File_Completion should equal 8");
+      pragma
+        Compile_Time_Error
+          (not (Directive_Dir_Completion = Completion_Directive (16)), "Directive_Dir_Completion should equal 16");
    end Test_Completion_Directive_Constants;
 
    procedure Test_Directive_Combination (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: combinable completion directives governed by the review-verified llr_20_shell.37
       pragma Unreferenced (T);
       Combined : constant Completion_Directive := Directive_No_Space or Directive_Keep_Order;
    begin
-      Assert (Combined = Completion_Directive (5), "Directive_No_Space or Directive_Keep_Order should equal 5");
+      pragma
+        Compile_Time_Error
+          (not (Combined = Completion_Directive (5)), "Directive_No_Space or Directive_Keep_Order should equal 5");
    end Test_Directive_Combination;
 
    procedure Test_Completion_Item_Creation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: candidate value/description shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
       Item : constant Completion_Item := (Value => +"yaml", Description => +"YAML output");
    begin
@@ -236,7 +288,7 @@ package body Aclida_Completion_Tests is
    end Test_Completion_Item_Creation;
 
    procedure Test_Empty_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion-result container shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
       Result : constant Completion_Result := Empty_Result;
    begin
@@ -245,7 +297,7 @@ package body Aclida_Completion_Tests is
    end Test_Empty_Result;
 
    procedure Test_Single_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion-result container shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
       Result : constant Completion_Result := Single_Result (+"json", +"JSON output");
       Item   : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, 1);
@@ -256,7 +308,7 @@ package body Aclida_Completion_Tests is
    end Test_Single_Result;
 
    procedure Test_Append_And_Item_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion-result container shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
    begin
@@ -305,19 +357,22 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Completion_Provider_Access_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion provider callback type governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
-      Provider : Completion_Provider_Access := null;
+      Provider : constant Completion_Provider_Access := null;
    begin
-      Assert (Provider = null, "Completion_Provider_Access should support null value");
+      pragma Compile_Time_Error (not (Provider = null), "Completion_Provider_Access should support null value");
    end Test_Completion_Provider_Access_Type;
 
    procedure Test_Completion_Provider_Assignment (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion provider callback type governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
-      Provider : Completion_Provider_Access := Static_Completion_Provider'Access;
+      Provider : constant Completion_Provider_Access := Static_Completion_Provider'Access;
    begin
-      Assert (Provider /= null, "Function with matching signature should be assignable to Completion_Provider_Access");
+      pragma
+        Compile_Time_Error
+          (not (Provider /= null),
+           "Function with matching signature should be assignable to Completion_Provider_Access");
    end Test_Completion_Provider_Assignment;
 
    ---------------------------------------------------------------------------
@@ -352,24 +407,26 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Shell_Kind_Enum_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the four built-in Shell_Kind literals exist; no additional shell backend is registered, so the
+      --  test-verified llr_20_shell.32 (extensible backends) is not exercised
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind := Shells.Bash;
    begin
-      Assert (Shell = Shells.Bash, "Bash should exist");
+      pragma Compile_Time_Error (not (Shell = Shells.Bash), "Bash should exist");
 
       Shell := Shells.Zsh;
-      Assert (Shell = Shells.Zsh, "Zsh should exist");
+      pragma Compile_Time_Error (not (Shell = Shells.Zsh), "Zsh should exist");
 
       Shell := Shells.Fish;
-      Assert (Shell = Shells.Fish, "Fish should exist");
+      pragma Compile_Time_Error (not (Shell = Shells.Fish), "Fish should exist");
 
       Shell := Shells.Powershell;
-      Assert (Shell = Shells.Powershell, "Powershell should exist");
+      pragma Compile_Time_Error (not (Shell = Shells.Powershell), "Powershell should exist");
    end Test_Shell_Kind_Enum_Values;
 
    procedure Test_Parse_Shell_Name_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Parse_Shell_Name maps the four built-in names; no additional shell backend is registered, so the
+      --  test-verified llr_20_shell.32 is not exercised
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind;
       Found : Boolean;
@@ -435,7 +492,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Create_Argument_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: argument Value_Hint metadata governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => +"output", Description => +"Output file", Value_Hint => File_Path);
@@ -444,7 +501,7 @@ package body Aclida_Completion_Tests is
    end Test_Create_Argument_With_Value_Hint;
 
    procedure Test_Create_Argument_With_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: argument completion-provider metadata governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument
@@ -458,7 +515,7 @@ package body Aclida_Completion_Tests is
    end Test_Create_Argument_With_Completion_Provider;
 
    procedure Test_Create_Option_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: option Value_Hint metadata governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -468,7 +525,7 @@ package body Aclida_Completion_Tests is
    end Test_Create_Option_With_Value_Hint;
 
    procedure Test_Set_And_Get_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Value_Hint getter/setter governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"host", Description => +"Target host");
@@ -478,7 +535,7 @@ package body Aclida_Completion_Tests is
    end Test_Set_And_Get_Value_Hint;
 
    procedure Test_Set_And_Get_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion-provider getter/setter governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"format", Description => +"Output format");
@@ -490,7 +547,8 @@ package body Aclida_Completion_Tests is
    end Test_Set_And_Get_Completion_Provider;
 
    procedure Test_Default_Completion_Metadata (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: default Value_Hint / provider metadata governed by the review-verified llr_20_shell.35 /
+      --  llr_20_shell.36
       pragma Unreferenced (T);
       Positional    : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => +"input", Description => +"Input value");
@@ -560,16 +618,16 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Context_Subcommand_With_Empty_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Build_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -584,14 +642,14 @@ package body Aclida_Completion_Tests is
    end Test_Context_Subcommand_With_Empty_Prefix;
 
    procedure Test_Context_Option_Value_After_Long_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +""];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
@@ -606,16 +664,16 @@ package body Aclida_Completion_Tests is
    end Test_Context_Option_Value_After_Long_Option;
 
    procedure Test_Context_After_Double_Dash (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Build_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--", 3 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -630,12 +688,12 @@ package body Aclida_Completion_Tests is
    end Test_Context_After_Double_Dash;
 
    procedure Test_Context_Option_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--he");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--he"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -647,14 +705,14 @@ package body Aclida_Completion_Tests is
    end Test_Context_Option_Prefix;
 
    procedure Test_Context_Flag_Then_Next_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--verbose", 3 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +""];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
@@ -671,14 +729,14 @@ package body Aclida_Completion_Tests is
    end Test_Context_Flag_Then_Next_Word;
 
    procedure Test_Context_Consumed_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--output", 3 => +"file.txt", 4 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--output", 3 => +"file.txt", 4 => +""];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Option ('o', +"output", True, +"Output file"));
@@ -785,12 +843,14 @@ package body Aclida_Completion_Tests is
    end Visibility_Lookup;
 
    procedure Test_Provider_Invoked_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: provider-backed ordinary option-value completion; no test-verified statement (llr_20_shell.28
+      --  states only the Allow_Values fallback when there is no provider and no hint; providers are review-verified,
+      --  llr_20_shell.35)
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--format", 3 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--format", 3 => +""];
       Result       : Completion_Result;
    begin
       --  Create option with completion provider
@@ -814,12 +874,14 @@ package body Aclida_Completion_Tests is
    end Test_Provider_Invoked_For_Option_Value;
 
    procedure Test_Value_Hint_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: File_Path value-hint directive for an ordinary option value; no test-verified statement
+      --  (llr_20_shell.28 states only the Allow_Values fallback when there is no provider and no hint; value hints are
+      --  review-verified, llr_20_shell.36)
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--output", 3 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--output", 3 => +""];
       Result       : Completion_Result;
       Expected     : constant Completion_Result := Apply_Value_Hint (File_Path);
    begin
@@ -840,7 +902,8 @@ package body Aclida_Completion_Tests is
    end Test_Value_Hint_For_Option_Value;
 
    procedure Test_File_Hint_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: File_Path value hint to file-completion directive mapping governed by the review-verified
+      --  llr_20_shell.36
       pragma Unreferenced (T);
       Result : constant Completion_Result := Apply_Value_Hint (File_Path);
    begin
@@ -853,7 +916,8 @@ package body Aclida_Completion_Tests is
    end Test_File_Hint_Directive;
 
    procedure Test_Dir_Hint_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Dir_Path value hint to dir-completion directive mapping governed by the review-verified
+      --  llr_20_shell.36
       pragma Unreferenced (T);
       Result : constant Completion_Result := Apply_Value_Hint (Dir_Path);
    begin
@@ -866,7 +930,7 @@ package body Aclida_Completion_Tests is
    end Test_Dir_Hint_Directive;
 
    procedure Test_File_And_Dir_Hints_Differ (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: File_Path / Dir_Path directive distinction governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       File_Result : constant Completion_Result := Apply_Value_Hint (File_Path);
       Dir_Result  : constant Completion_Result := Apply_Value_Hint (Dir_Path);
@@ -876,13 +940,13 @@ package body Aclida_Completion_Tests is
    end Test_File_And_Dir_Hints_Differ;
 
    procedure Test_Positional_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       --  No subcommands → after "--", position is Expecting_Positional
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--", 3 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -893,12 +957,13 @@ package body Aclida_Completion_Tests is
    end Test_Positional_Returns_Empty;
 
    procedure Test_Hidden_And_Deprecated_Options_Filtered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: hidden/deprecated option exclusion from completion candidates; llr_8_parse.14 covers the help
+      --  exclusion only
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
       Result       : Completion_Result;
    begin
       Visible_Filter_Arg := String_Args.Create_Option (Long_Name => +"visible", Description => +"Visible option");
@@ -965,14 +1030,14 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Global_Option_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.25
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"serve", 3 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +""];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
@@ -985,12 +1050,12 @@ package body Aclida_Completion_Tests is
    end Test_Global_Option_On_Subcommand;
 
    procedure Test_Version_In_Root_Completions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1001,14 +1066,15 @@ package body Aclida_Completion_Tests is
    end Test_Version_In_Root_Completions;
 
    procedure Test_Version_Not_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: subcommand completions exclude the built-in --version; no test-verified requirement states this
+      --  exclusion
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"serve", 3 => +"--");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1059,36 +1125,36 @@ package body Aclida_Completion_Tests is
    use type Root_Cmd.Early_Exit_Kind;
 
    procedure Test_Complete_Not_Hijacked_By_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: __complete bypasses the --help early exit; governed by the review-verified llr_20_shell.24
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array := (1 => +"__complete", 2 => +"--", 3 => +"--help");
+      Arguments : constant Args.String_Type_Array := [1 => +"__complete", 2 => +"--", 3 => +"--help"];
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
       Assert (Result = Root_Cmd.Continue, "__complete should bypass --help early exit");
    end Test_Complete_Not_Hijacked_By_Help;
 
    procedure Test_Complete_Not_Hijacked_By_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: __complete bypasses the --version early exit; governed by the review-verified llr_20_shell.24
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array := (1 => +"__complete", 2 => +"--", 3 => +"--version");
+      Arguments : constant Args.String_Type_Array := [1 => +"__complete", 2 => +"--", 3 => +"--version"];
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
       Assert (Result = Root_Cmd.Continue, "__complete should bypass --version early exit");
    end Test_Complete_Not_Hijacked_By_Version;
 
    procedure Test_Normal_Help_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_1_cmd.11
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array := (1 => +"--help");
+      Arguments : constant Args.String_Type_Array := [1 => +"--help"];
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
       Assert (Result = Root_Cmd.Show_Help, "--help should trigger Show_Help");
    end Test_Normal_Help_Still_Works;
 
    procedure Test_Normal_Version_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_1_cmd.11
       pragma Unreferenced (T);
-      Arguments : constant Args.String_Type_Array := (1 => +"--version");
+      Arguments : constant Args.String_Type_Array := [1 => +"--version"];
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
    begin
       Assert (Result = Root_Cmd.Show_Version, "--version should trigger Show_Version");
@@ -1130,15 +1196,15 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Cursor_At_Last_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       --  "myapp serve --port <cursor>"
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +""];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
@@ -1152,17 +1218,17 @@ package body Aclida_Completion_Tests is
    end Test_Cursor_At_Last_Word;
 
    procedure Test_Cursor_Mid_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
       Build_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
       --  "myapp <cursor> --verbose" — cursor is at word 2 (empty), word 3 already typed
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"", 3 => +"--verbose");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"", 3 => +"--verbose"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1177,15 +1243,15 @@ package body Aclida_Completion_Tests is
    end Test_Cursor_Mid_Line;
 
    procedure Test_Cursor_At_First_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Serve_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       --  "myapp ser" — cursor on word 2 which has prefix "ser"
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"ser");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"ser"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1277,7 +1343,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Format_Output_Trims_Default_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Empty_Result));
    begin
@@ -1287,7 +1353,7 @@ package body Aclida_Completion_Tests is
    end Test_Format_Output_Trims_Default_Directive;
 
    procedure Test_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
       Output : String_Type;
@@ -1303,7 +1369,7 @@ package body Aclida_Completion_Tests is
    end Test_Format_Output_With_Items;
 
    procedure Test_Bash_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1312,7 +1378,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Script_Contains_Shell_Env;
 
    procedure Test_Zsh_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
    begin
@@ -1321,7 +1387,7 @@ package body Aclida_Completion_Tests is
    end Test_Zsh_Script_Contains_Shell_Env;
 
    procedure Test_Fish_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Fish_Backend.Generate_Script (+"myapp"));
    begin
@@ -1330,7 +1396,7 @@ package body Aclida_Completion_Tests is
    end Test_Fish_Script_Contains_Shell_Env;
 
    procedure Test_Powershell_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Powershell_Backend.Generate_Script (+"myapp"));
    begin
@@ -1340,7 +1406,7 @@ package body Aclida_Completion_Tests is
    end Test_Powershell_Script_Contains_Shell_Env;
 
    procedure Test_Bash_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Sample_Result));
    begin
@@ -1350,7 +1416,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Format_Output_With_Items;
 
    procedure Test_Zsh_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Zsh_Backend.Format_Output (Sample_Result));
    begin
@@ -1361,7 +1427,7 @@ package body Aclida_Completion_Tests is
    end Test_Zsh_Format_Output_With_Items;
 
    procedure Test_Fish_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Fish_Backend.Format_Output (Sample_Result));
    begin
@@ -1381,7 +1447,7 @@ package body Aclida_Completion_Tests is
    end Test_Fish_Format_Output_With_Items;
 
    procedure Test_Powershell_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Powershell_Backend.Format_Output (Sample_Result));
    begin
@@ -1401,7 +1467,8 @@ package body Aclida_Completion_Tests is
    end Test_Powershell_Format_Output_With_Items;
 
    procedure Test_Generate_Completions_Excludes_Hidden_Commands (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: hidden subcommand exclusion from Generate_Completions; llr_20_shell.28 covers used-option
+      --  exclusion only
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1410,7 +1477,7 @@ package body Aclida_Completion_Tests is
       Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Visible_Cmd  : Cmd.Command := Cmd.Make_Command (+"serve", +"Visible subcommand");
       Hidden_Cmd   : Cmd.Command := Cmd.Make_Command (+"__complete", +"Hidden subcommand");
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
       Completions  : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1426,7 +1493,7 @@ package body Aclida_Completion_Tests is
    end Test_Generate_Completions_Excludes_Hidden_Commands;
 
    procedure Test_Generate_Script_Does_Not_Expose_Complete_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1518,16 +1585,64 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    function Find_Bash_Executable return String is
-      Candidates : constant array (Positive range <>) of access constant String :=
-        (new String'("/usr/bin/bash"), new String'("/bin/bash"), new String'("/usr/local/bin/bash"));
+      Bash_Candidates : constant array (Positive range <>) of String_Constant_Access :=
+        [new String'("/usr/bin/bash"), new String'("/bin/bash"), new String'("/usr/local/bin/bash")];
    begin
-      for C of Candidates loop
+      for C of Bash_Candidates loop
          if Ada.Directories.Exists (C.all) then
             return C.all;
          end if;
       end loop;
       return "";
    end Find_Bash_Executable;
+
+   --  Locate the test crate directory (the directory holding
+   --  aclida_cli_tests.gpr) from the executable's own path, so tests that
+   --  drive shell scripts do not depend on the runner's current working
+   --  directory.  Falls back to walking up from the current directory.
+   function Find_Tests_Dir return String is
+      use Ada.Directories;
+
+      function Walk_Up (Start : String) return String is
+         Dir : UB.Unbounded_String := UB.To_Unbounded_String (Full_Name (Start));
+      begin
+         loop
+            declare
+               Current : constant String := UB.To_String (Dir);
+            begin
+               if Exists (Compose (Current, "aclida_cli_tests.gpr")) then
+                  return Current;
+               end if;
+               exit when Current = "/";
+               declare
+                  Parent : constant String := Containing_Directory (Current);
+               begin
+                  exit when Parent = Current;
+                  Dir := UB.To_Unbounded_String (Parent);
+               end;
+            end;
+         end loop;
+         return "";
+      end Walk_Up;
+
+      Exe_Dir  : constant String :=
+        (if Ada.Command_Line.Command_Name'Length > 0
+         then Ada.Directories.Containing_Directory (Ada.Command_Line.Command_Name)
+         else Ada.Directories.Current_Directory);
+      From_Exe : constant String := Walk_Up (Exe_Dir);
+   begin
+      if From_Exe'Length > 0 then
+         return From_Exe;
+      end if;
+      declare
+         From_Cwd : constant String := Walk_Up (Ada.Directories.Current_Directory);
+      begin
+         if From_Cwd'Length > 0 then
+            return From_Cwd;
+         end if;
+      end;
+      return Ada.Directories.Current_Directory;
+   end Find_Tests_Dir;
 
    procedure Write_String_To_File (Path : String; Content : String) is
       File : Ada.Text_IO.File_Type;
@@ -1558,7 +1673,7 @@ package body Aclida_Completion_Tests is
    end Read_File_As_String;
 
    procedure Test_Bash_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash     : constant String := Find_Bash_Executable;
       Script   : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
@@ -1578,7 +1693,7 @@ package body Aclida_Completion_Tests is
       Write_String_To_File (Tmp_Path, Script);
 
       declare
-         Args   : GNAT.OS_Lib.Argument_List := (1 => new String'("-n"), 2 => new String'(Tmp_Path));
+         Args   : GNAT.OS_Lib.Argument_List := [1 => new String'("-n"), 2 => new String'(Tmp_Path)];
          Status : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
       begin
          for A of Args loop
@@ -1593,7 +1708,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Generated_Script_Passes_Syntax_Check;
 
    procedure Test_Bash_Script_Declares_Completion_Function (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1606,7 +1721,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Script_Declares_Completion_Function;
 
    procedure Test_Bash_Script_Registers_Complete_Builtin (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1627,7 +1742,7 @@ package body Aclida_Completion_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Bash_Completion_Function_Populates_COMPREPLY (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash   : constant String := Find_Bash_Executable;
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
@@ -1711,7 +1826,7 @@ package body Aclida_Completion_Tests is
 
       --  Mark stub app executable (chmod +x) via a small shell call.
       declare
-         Chmod_Args : GNAT.OS_Lib.Argument_List := (1 => new String'("+x"), 2 => new String'(Stub_App_Path));
+         Chmod_Args : GNAT.OS_Lib.Argument_List := [1 => new String'("+x"), 2 => new String'(Stub_App_Path)];
          Unused     : Integer;
       begin
          Unused := GNAT.OS_Lib.Spawn ("/bin/chmod", Chmod_Args);
@@ -1721,7 +1836,7 @@ package body Aclida_Completion_Tests is
       end;
 
       declare
-         Args   : GNAT.OS_Lib.Argument_List := (1 => new String'(Driver_Path));
+         Args   : GNAT.OS_Lib.Argument_List := [1 => new String'(Driver_Path)];
          Status : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
       begin
          for A of Args loop
@@ -1763,10 +1878,10 @@ package body Aclida_Completion_Tests is
    ---------------------------------------------------------------------------
 
    function Find_Zsh_Executable return String is
-      Candidates : constant array (Positive range <>) of access constant String :=
-        (new String'("/usr/bin/zsh"), new String'("/bin/zsh"), new String'("/usr/local/bin/zsh"));
+      Zsh_Candidates : constant array (Positive range <>) of String_Constant_Access :=
+        [new String'("/usr/bin/zsh"), new String'("/bin/zsh"), new String'("/usr/local/bin/zsh")];
    begin
-      for C of Candidates loop
+      for C of Zsh_Candidates loop
          if Ada.Directories.Exists (C.all) then
             return C.all;
          end if;
@@ -1775,7 +1890,7 @@ package body Aclida_Completion_Tests is
    end Find_Zsh_Executable;
 
    procedure Test_Zsh_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Zsh      : constant String := Find_Zsh_Executable;
       Script   : constant String := To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
@@ -1793,7 +1908,7 @@ package body Aclida_Completion_Tests is
       Write_String_To_File (Tmp_Path, Script);
 
       declare
-         Args   : GNAT.OS_Lib.Argument_List := (1 => new String'("-n"), 2 => new String'(Tmp_Path));
+         Args   : GNAT.OS_Lib.Argument_List := [1 => new String'("-n"), 2 => new String'(Tmp_Path)];
          Status : constant Integer := GNAT.OS_Lib.Spawn (Zsh, Args);
       begin
          for A of Args loop
@@ -1815,12 +1930,12 @@ package body Aclida_Completion_Tests is
    ---------------------------------------------------------------------------
 
    function Find_Shellcheck_Executable return String is
-      Candidates : constant array (Positive range <>) of access constant String :=
-        (new String'("/usr/bin/shellcheck"),
+      Shellcheck_Candidates : constant array (Positive range <>) of String_Constant_Access :=
+        [new String'("/usr/bin/shellcheck"),
          new String'("/usr/local/bin/shellcheck"),
-         new String'("/opt/homebrew/bin/shellcheck"));
+         new String'("/opt/homebrew/bin/shellcheck")];
    begin
-      for C of Candidates loop
+      for C of Shellcheck_Candidates loop
          if Ada.Directories.Exists (C.all) then
             return C.all;
          end if;
@@ -1829,7 +1944,7 @@ package body Aclida_Completion_Tests is
    end Find_Shellcheck_Executable;
 
    procedure Test_Bash_Script_Passes_Shellcheck (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Shellcheck : constant String := Find_Shellcheck_Executable;
       Script     : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
@@ -1850,11 +1965,11 @@ package body Aclida_Completion_Tests is
          --  -s bash: force bash dialect.
          --  -S error: only fail on errors, not style suggestions.
          Args   : GNAT.OS_Lib.Argument_List :=
-           (1 => new String'("-s"),
+           [1 => new String'("-s"),
             2 => new String'("bash"),
             3 => new String'("-S"),
             4 => new String'("error"),
-            5 => new String'(Tmp_Path));
+            5 => new String'(Tmp_Path)];
          Status : constant Integer := GNAT.OS_Lib.Spawn (Shellcheck, Args);
       begin
          for A of Args loop
@@ -1867,16 +1982,19 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Script_Passes_Shellcheck;
 
    procedure Test_Positional_Args_Demo_Version_And_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: required-positional failure and typed positional binding governed by the review-verified
+      --  llr_8_parse.2
       pragma Unreferenced (T);
       Bash         : constant String := Find_Bash_Executable;
-      --  The runner is started from libs/cli/tests (Obj_Dir below is relative too).
-      Tests_Dir    : constant String := Ada.Directories.Current_Directory;
+      --  Resolve the crate and the example from the executable path, not from
+      --  the caller's cwd: the shell driver cds into the example directory
+      --  and writes its scratch files under the crate.  Obj_Dir is absolute.
+      Tests_Dir    : constant String := Find_Tests_Dir;
       Example_Dir  : constant String :=
         Ada.Directories.Compose
           (Ada.Directories.Compose (Ada.Directories.Containing_Directory (Tests_Dir), "examples"),
            "positional_args_demo");
-      Obj_Dir      : constant String := "obj";
+      Obj_Dir      : constant String := Ada.Directories.Compose (Tests_Dir, "obj");
       Script_Path  : constant String := Obj_Dir & String'("/positional_args_demo_check.sh");
       Version_Path : constant String := Obj_Dir & String'("/positional_args_demo_version.txt");
       Missing_Path : constant String := Obj_Dir & String'("/positional_args_demo_missing.txt");
@@ -1895,16 +2013,12 @@ package body Aclida_Completion_Tests is
         & String'("alr build >/dev/null")
         & ASCII.LF
         & String'("./bin/positional_args_demo version > '")
-        & Tests_Dir
-        & String'("/")
         & Version_Path
         & String'("' 2>&1")
         & ASCII.LF
         & String'("set +e")
         & ASCII.LF
         & String'("./bin/positional_args_demo convert only-input > '")
-        & Tests_Dir
-        & String'("/")
         & Missing_Path
         & String'("' 2>&1")
         & ASCII.LF
@@ -1915,14 +2029,22 @@ package body Aclida_Completion_Tests is
         & String'("test ""$status"" -eq 2")
         & ASCII.LF
         & String'("./bin/positional_args_demo convert input.txt output.json json 4 > '")
-        & Tests_Dir
-        & String'("/")
         & Success_Path
         & String'("' 2>&1")
         & ASCII.LF;
    begin
       if Bash = "" then
          return;
+      end if;
+
+      if not Ada.Directories.Exists (Example_Dir) then
+         Assert
+           (False,
+            "positional_args_demo shell-integration test requires the example project at '"
+            & Example_Dir
+            & "' (resolved from test crate '"
+            & Tests_Dir
+            & "'); build or locate libs/cli/examples/positional_args_demo");
       end if;
 
       if not Ada.Directories.Exists (Obj_Dir) then
@@ -1932,7 +2054,7 @@ package body Aclida_Completion_Tests is
       Write_String_To_File (Script_Path, Script);
 
       declare
-         Args   : GNAT.OS_Lib.Argument_List := (1 => new String'(Script_Path));
+         Args   : GNAT.OS_Lib.Argument_List := [1 => new String'(Script_Path)];
          Status : constant Integer := GNAT.OS_Lib.Spawn (Bash, Args);
       begin
          for A of Args loop
@@ -1940,7 +2062,15 @@ package body Aclida_Completion_Tests is
          end loop;
          Assert
            (Status = 0,
-            String'("positional_args_demo validation driver failed (exit ") & Integer'Image (Status) & String'(")"));
+            String'("positional_args_demo validation driver failed (exit ")
+            & Integer'Image (Status)
+            & String'("); example dir '")
+            & Example_Dir
+            & String'("', expected binary '")
+            & Example_Dir
+            & String'("/bin/positional_args_demo', script '")
+            & Script_Path
+            & String'("'"));
       end;
 
       declare
@@ -2170,7 +2300,7 @@ package body Aclida_Completion_Tests is
    --  previously the script ended with a bare `_<app>` call (which runs the
    --  function at load time) instead of registering it, so nothing completed.
    procedure Test_Zsh_Script_Registers_Compdef (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
    begin
@@ -2182,7 +2312,7 @@ package body Aclida_Completion_Tests is
    --  external bash-completion helpers _init_completion / __ltrim_colon_completions)
    --  and must close the completion function with a '}' (previously missing).
    procedure Test_Bash_Script_Is_Self_Contained (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp"));
    begin
@@ -2196,7 +2326,7 @@ package body Aclida_Completion_Tests is
    --  __complete WITHOUT the leading program name, otherwise the engine cannot
    --  resolve nested/subcommand completion (options of `install` never appear).
    procedure Test_Bash_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp"));
    begin
@@ -2209,7 +2339,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Script_Drops_Program_Name;
 
    procedure Test_Zsh_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
    begin
@@ -2222,7 +2352,7 @@ package body Aclida_Completion_Tests is
    end Test_Zsh_Script_Drops_Program_Name;
 
    procedure Test_Fish_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Fish_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Fish, +"myapp"));
    begin
@@ -2238,7 +2368,7 @@ package body Aclida_Completion_Tests is
    end Test_Fish_Script_Drops_Program_Name;
 
    procedure Test_Powershell_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       PS_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Powershell, +"myapp"));
    begin
@@ -2273,7 +2403,7 @@ package body Aclida_Completion_Tests is
    --  and Is_Repeatable takes the root default policy.
    --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
    procedure Test_Is_Repeatable_Contract (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
+      --@covers llr_8_parse.33
       pragma Unreferenced (T);
       Single_Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"verbose", Description => +"Single-use flag");
@@ -2301,7 +2431,7 @@ package body Aclida_Completion_Tests is
       Root_Id      : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       --  "myapp --verbose --" — --verbose already matched, completing options.
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--verbose", 3 => +"--");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +"--"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
@@ -2342,7 +2472,7 @@ package body Aclida_Completion_Tests is
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       --  "myapp --verbose --tag --" — both --verbose (single-use) and --tag
       --  (repeatable) already matched.
-      Words        : constant Args.String_Type_Array := (1 => +"myapp", 2 => +"--verbose", 3 => +"--tag", 4 => +"--");
+      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +"--tag", 4 => +"--"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Single-use flag"));
@@ -2375,10 +2505,10 @@ package body Aclida_Completion_Tests is
       Root_Id  : Cmd.Command_Id;
       Cmd1_Id  : Cmd.Command_Id;
       Cmd2_Id  : Cmd.Command_Id;
-      Root     : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Root     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
       Cmd1     : Cmd.Command := Cmd.Make_Command (+"cmd1", +"First nested");
       Cmd2     : Cmd.Command := Cmd.Make_Command (+"cmd2", +"Second nested");
-      Words    : constant Args.String_Type_Array := (1 => +"app", 2 => +"cmd1", 3 => +"cmd2", 4 => +"--");
+      Words    : constant Args.String_Type_Array := [1 => +"app", 2 => +"cmd1", 3 => +"cmd2", 4 => +"--"];
       Result   : Completion_Result;
    begin
       --  cmd1 carries an inheritable option; cmd2 carries its own option.
@@ -2405,9 +2535,9 @@ package body Aclida_Completion_Tests is
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Install_Id   : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
       Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
-      Words        : constant Args.String_Type_Array := (1 => +"app", 2 => +"install", 3 => +"--p");
+      Words        : constant Args.String_Type_Array := [1 => +"app", 2 => +"install", 3 => +"--p"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
@@ -2431,7 +2561,7 @@ package body Aclida_Completion_Tests is
       Install_Id   : Cmd.Command_Id;
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
       Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
-      Words        : constant Args.String_Type_Array := (1 => +"app", 2 => +"--debug", 3 => +"install", 4 => +"--p");
+      Words        : constant Args.String_Type_Array := [1 => +"app", 2 => +"--debug", 3 => +"install", 4 => +"--p"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('d', +"debug", +"Debug output"));
@@ -2455,9 +2585,9 @@ package body Aclida_Completion_Tests is
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
       Install_Id   : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
       Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
-      Words        : constant Args.String_Type_Array := (1 => +"app", 2 => +"install", 3 => +"--");
+      Words        : constant Args.String_Type_Array := [1 => +"app", 2 => +"install", 3 => +"--"];
       Result       : Completion_Result;
    begin
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
@@ -2499,7 +2629,6 @@ package body Aclida_Completion_Tests is
    end Test_Install_Instructions_Contain_XDG_Paths;
 
    use type Engine.Completion_State;
-   use type Cmd.Command_Id;
 
    --  FUNC-SHELL-017: the Completion_Context record is public and constructible
    --  directly from a unit test, independent of Analyze_Context, and its fields
@@ -2510,7 +2639,7 @@ package body Aclida_Completion_Tests is
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Context      : Engine.Completion_Context;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -2543,7 +2672,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Is_Empty_False_For_Candidate (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.27
       pragma Unreferenced (T);
-      Result : Completion_Result := Single_Result (+"json", +"JSON output");
+      Result : constant Completion_Result := Single_Result (+"json", +"JSON output");
    begin
       Assert (not Is_Empty (Result), "Is_Empty must be False when a result carries a candidate");
    end Test_Is_Empty_False_For_Candidate;
@@ -2622,7 +2751,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +"/xdg/data", +"");
    begin
-      Assert (Resolved.Status = Install.Supported, "bash with XDG_DATA_HOME must be Supported");
+      Assert (Resolved.Status = Shell_Backend.Supported, "bash with XDG_DATA_HOME must be Supported");
       Assert
         (To_Latin_1 (Resolved.Path) = "/xdg/data/bash-completion/completions/myapp",
          "bash path must use XDG_DATA_HOME verbatim");
@@ -2635,7 +2764,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +"", +"");
    begin
-      Assert (Resolved.Status = Install.Supported, "bash must fall back to HOME");
+      Assert (Resolved.Status = Shell_Backend.Supported, "bash must fall back to HOME");
       Assert
         (To_Latin_1 (Resolved.Path) = "/home/u/.local/share/bash-completion/completions/myapp",
          "bash fallback must use $HOME/.local/share");
@@ -2648,7 +2777,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"", +"", +"");
    begin
-      Assert (Resolved.Status = Install.Undeterminable, "bash without HOME/XDG must be Undeterminable");
+      Assert (Resolved.Status = Shell_Backend.Undeterminable, "bash without HOME/XDG must be Undeterminable");
       Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
    end Test_Bash_Undeterminable_Without_Home;
 
@@ -2659,7 +2788,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Zsh, +"myapp", +"/home/u", +"", +"");
    begin
-      Assert (Resolved.Status = Install.Supported, "zsh with HOME must be Supported");
+      Assert (Resolved.Status = Shell_Backend.Supported, "zsh with HOME must be Supported");
       Assert (To_Latin_1 (Resolved.Path) = "/home/u/.zfunc/_myapp", "zsh path must be ~/.zfunc/_<app>");
    end Test_Zsh_Resolve_With_Home;
 
@@ -2670,7 +2799,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Zsh, +"myapp", +"", +"", +"");
    begin
-      Assert (Resolved.Status = Install.Undeterminable, "zsh without HOME must be Undeterminable");
+      Assert (Resolved.Status = Shell_Backend.Undeterminable, "zsh without HOME must be Undeterminable");
       Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
    end Test_Zsh_Undeterminable_Without_Home;
 
@@ -2681,7 +2810,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"/home/u", +"", +"/xdg/config");
    begin
-      Assert (Resolved.Status = Install.Supported, "fish with XDG_CONFIG_HOME must be Supported");
+      Assert (Resolved.Status = Shell_Backend.Supported, "fish with XDG_CONFIG_HOME must be Supported");
       Assert
         (To_Latin_1 (Resolved.Path) = "/xdg/config/fish/completions/myapp.fish",
          "fish path must use XDG_CONFIG_HOME verbatim");
@@ -2694,7 +2823,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"/home/u", +"", +"");
    begin
-      Assert (Resolved.Status = Install.Supported, "fish must fall back to HOME");
+      Assert (Resolved.Status = Shell_Backend.Supported, "fish must fall back to HOME");
       Assert
         (To_Latin_1 (Resolved.Path) = "/home/u/.config/fish/completions/myapp.fish",
          "fish fallback must use $HOME/.config");
@@ -2707,7 +2836,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"", +"", +"");
    begin
-      Assert (Resolved.Status = Install.Undeterminable, "fish without HOME/XDG must be Undeterminable");
+      Assert (Resolved.Status = Shell_Backend.Undeterminable, "fish without HOME/XDG must be Undeterminable");
       Assert (Is_Empty (Resolved.Path), "Undeterminable path must be empty");
    end Test_Fish_Undeterminable_Without_Home;
 
@@ -2718,7 +2847,7 @@ package body Aclida_Completion_Tests is
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Powershell, +"myapp", +"/home/u", +"", +"");
    begin
-      Assert (Resolved.Status = Install.Unsupported, "powershell must report --install unsupported");
+      Assert (Resolved.Status = Shell_Backend.Unsupported, "powershell must report --install unsupported");
       Assert (Is_Empty (Resolved.Path), "Unsupported path must be empty");
    end Test_Powershell_Unsupported;
 
@@ -2762,7 +2891,7 @@ package body Aclida_Completion_Tests is
         Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +Temp_Data, +"");
       Target    : constant String := To_Latin_1 (Resolved.Path);
    begin
-      Assert (Resolved.Status = Install.Supported, "injected bash path must be supported");
+      Assert (Resolved.Status = Shell_Backend.Supported, "injected bash path must be supported");
 
       --  Create parent dirs as the handler would, then write the script.
       if not Ada.Directories.Exists (Ada.Directories.Containing_Directory (Target)) then
@@ -2870,10 +2999,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9")));
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "ZSH_VERSION must detect zsh");
-      Assert (Detection.Kind = Shells.Zsh, "ZSH_VERSION must detect the Zsh kind");
+      Assert (Detection.Backend = Builtins.Backend (Shells.Zsh), "ZSH_VERSION must detect the Zsh kind");
       Assert (Length (Detection.Version) > 0, "Detected zsh must carry its version");
    end Test_Detect_Via_Zsh_Version;
 
@@ -2882,11 +3011,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env
-          (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2.15(1)-release")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2.15(1)-release")));
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "BASH_VERSION must detect bash");
-      Assert (Detection.Kind = Shells.Bash, "BASH_VERSION must detect the Bash kind");
+      Assert (Detection.Backend = Builtins.Backend (Shells.Bash), "BASH_VERSION must detect the Bash kind");
    end Test_Detect_Via_Bash_Version;
 
    --  @relation(FUNC-SHELL-016)
@@ -2894,14 +3022,14 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Modern : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.7.1")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.7.1")));
       Legacy : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("version", "3.6.4")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("version", "3.6.4")));
    begin
       Assert (Modern.Status = Shell_Detect.Detected, "FISH_VERSION must detect fish");
-      Assert (Modern.Kind = Shells.Fish, "FISH_VERSION must detect the Fish kind");
+      Assert (Modern.Backend = Builtins.Backend (Shells.Fish), "FISH_VERSION must detect the Fish kind");
       Assert (Legacy.Status = Shell_Detect.Detected, "Legacy fish $version must detect fish");
-      Assert (Legacy.Kind = Shells.Fish, "Legacy fish $version must detect the Fish kind");
+      Assert (Legacy.Backend = Builtins.Backend (Shells.Fish), "Legacy fish $version must detect the Fish kind");
    end Test_Detect_Via_Fish_Versions;
 
    --  @relation(FUNC-SHELL-016)
@@ -2909,14 +3037,15 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Zsh_Wins       : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env
+        Detect_From_Env
           (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9"), 2 => E ("BASH_VERSION", "5.2")));
       Bash_Over_Fish : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env
+        Detect_From_Env
           (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "5.2"), 2 => E ("FISH_VERSION", "3.7.1")));
    begin
-      Assert (Zsh_Wins.Kind = Shells.Zsh, "ZSH_VERSION must be probed before BASH_VERSION");
-      Assert (Bash_Over_Fish.Kind = Shells.Bash, "BASH_VERSION must be probed before FISH_VERSION");
+      Assert (Zsh_Wins.Backend = Builtins.Backend (Shells.Zsh), "ZSH_VERSION must be probed before BASH_VERSION");
+      Assert
+        (Bash_Over_Fish.Backend = Builtins.Backend (Shells.Bash), "BASH_VERSION must be probed before FISH_VERSION");
    end Test_Detect_Priority_Order;
 
    --  @relation(FUNC-SHELL-016)
@@ -2924,14 +3053,20 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       function Detect_Via (Shell_Path : String) return Shell_Detect.Shell_Detection
-      is (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
+      is (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
    begin
-      Assert (Detect_Via ("/usr/bin/bash").Kind = Shells.Bash, "SHELL ending in bash must detect Bash");
-      Assert (Detect_Via ("/bin/zsh").Kind = Shells.Zsh, "SHELL ending in zsh must detect Zsh");
-      Assert (Detect_Via ("/usr/local/bin/fish").Kind = Shells.Fish, "SHELL ending in fish must detect Fish");
-      Assert (Detect_Via ("/usr/bin/pwsh").Kind = Shells.Powershell, "SHELL ending in pwsh must detect Powershell");
       Assert
-        (Detect_Via ("C:\Program Files\PowerShell\7\powershell.exe").Kind = Shells.Powershell,
+        (Detect_Via ("/usr/bin/bash").Backend = Builtins.Backend (Shells.Bash),
+         "SHELL ending in bash must detect Bash");
+      Assert (Detect_Via ("/bin/zsh").Backend = Builtins.Backend (Shells.Zsh), "SHELL ending in zsh must detect Zsh");
+      Assert
+        (Detect_Via ("/usr/local/bin/fish").Backend = Builtins.Backend (Shells.Fish),
+         "SHELL ending in fish must detect Fish");
+      Assert
+        (Detect_Via ("/usr/bin/pwsh").Backend = Builtins.Backend (Shells.Powershell),
+         "SHELL ending in pwsh must detect Powershell");
+      Assert
+        (Detect_Via ("C:\Program Files\PowerShell\7\powershell.exe").Backend = Builtins.Backend (Shells.Powershell),
          "Windows powershell.exe path (backslashes, .exe) must detect Powershell");
    end Test_Detect_Via_Shell_Var;
 
@@ -2940,12 +3075,13 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env
-          (Shell_Detect.Env_Binding_Array'(1 => E ("PSEDITION", "Core"), 2 => E ("SHELL", "/bin/bash")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("PSEDITION", "Core"), 2 => E ("SHELL", "/bin/bash")));
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "PSEDITION must detect PowerShell Core");
-      Assert (Detection.Kind = Shells.Powershell, "PSEDITION must detect the Powershell kind");
-      Assert (Detection.Kind /= Shells.Bash, "PSEDITION must outrank the stale inherited SHELL value (/bin/bash)");
+      Assert (Detection.Backend = Builtins.Backend (Shells.Powershell), "PSEDITION must detect the Powershell kind");
+      Assert
+        (Detection.Backend /= Builtins.Backend (Shells.Bash),
+         "PSEDITION must outrank the stale inherited SHELL value (/bin/bash)");
    end Test_Detect_Via_PS_Edition;
 
    --  @relation(FUNC-SHELL-016)
@@ -2953,11 +3089,10 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env
-          (Shell_Detect.Env_Binding_Array'(1 => E ("COMSPEC", "C:\Windows\system32\cmd.exe")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("COMSPEC", "C:\Windows\system32\cmd.exe")));
    begin
       Assert (Detection.Status = Shell_Detect.Detected, "ComSpec without SHELL must detect Powershell");
-      Assert (Detection.Kind = Shells.Powershell, "ComSpec hint must detect the Powershell kind");
+      Assert (Detection.Backend = Builtins.Backend (Shells.Powershell), "ComSpec hint must detect the Powershell kind");
    end Test_Detect_ComSpec_Fallback;
 
    --  @relation(FUNC-SHELL-016)
@@ -2965,7 +3100,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
    begin
       Assert (Detection.Status = Shell_Detect.Unrecognized_Shell, "Unknown SHELL basename must be unrecognized");
       Assert (To_Latin_1 (Detection.Shell_Name) = "tcsh", "Unrecognized shell must report the offending basename");
@@ -2976,7 +3111,7 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
    begin
       Assert (Detection.Status = Shell_Detect.Not_Detected, "Empty environment must be reported as not detected");
       Assert (To_Latin_1 (Detection.Shell_Name) = "", "Not_Detected must not carry a shell name");
@@ -2987,14 +3122,14 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Old_Bash : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "3.2.57")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "3.2.57")));
       Old_Zsh  : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "4.9")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "4.9")));
       Old_Fish : constant Shell_Detect.Shell_Detection :=
-        Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "2.7.1")));
+        Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "2.7.1")));
    begin
       Assert (Old_Bash.Status = Shell_Detect.Unsupported_Version, "bash 3.2.57 is below the 4.4 minimum");
-      Assert (Old_Bash.Kind = Shells.Bash, "Unsupported bash must still report the Bash kind");
+      Assert (Old_Bash.Backend = Builtins.Backend (Shells.Bash), "Unsupported bash must still report the Bash kind");
       Assert (Old_Zsh.Status = Shell_Detect.Unsupported_Version, "zsh 4.9 is below the 5.0 minimum");
       Assert (Old_Fish.Status = Shell_Detect.Unsupported_Version, "fish 2.7.1 is below the 3.0 minimum");
    end Test_Unsupported_Versions_Rejected;
@@ -3004,18 +3139,18 @@ package body Aclida_Completion_Tests is
       --@covers llr_20_shell.30
       pragma Unreferenced (T);
       function Detect_Bash (Version : String) return Shell_Detect.Shell_Detection
-      is (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", Version))));
+      is (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", Version))));
    begin
       Assert (Detect_Bash ("4.4").Status = Shell_Detect.Detected, "bash 4.4 is the minimum and must be accepted");
       Assert
         (Detect_Bash ("4.3.30").Status = Shell_Detect.Unsupported_Version,
          "bash 4.3.30 must stay below the 4.4 minimum");
       Assert
-        (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.0"))).Status
+        (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.0"))).Status
          = Shell_Detect.Detected,
          "zsh 5.0 is the minimum and must be accepted");
       Assert
-        (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.0"))).Status
+        (Detect_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.0"))).Status
          = Shell_Detect.Detected,
          "fish 3.0 is the minimum and must be accepted");
       Assert
@@ -3058,7 +3193,8 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Shell_Catalog_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers none: static facts of the built-in shell catalog (names, aliases, probe variables); no additional
+      --  backend is registered (llr_20_shell.32)
       pragma Unreferenced (T);
    begin
       Assert (To_Latin_1 (Shells.Kind_Name (Shells.Bash)) = "bash", "bash must have a lowercase canonical name");
@@ -3101,7 +3237,8 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Supported_Shell_Listings (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: catalog-derived listing strings; no install path is resolved or written (llr_20_shell.34) and no
+      --  backend is registered (llr_20_shell.32)
       pragma Unreferenced (T);
    begin
       Assert
@@ -3117,7 +3254,8 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Parse_Shell_Name_Aliases (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers none: alias and case-insensitive parsing of built-in shell names; no additional backend is registered
+      --  (llr_20_shell.32) and no completion subcommand runs (llr_20_shell.34)
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind;
       Found : Boolean;
@@ -3132,12 +3270,14 @@ package body Aclida_Completion_Tests is
       Assert (Found and then Shell = Shells.Bash, "canonical matching must be case-insensitive");
 
       Found := Shells.Parse_Shell_Name (+"", Shell);
-      Assert (not Found, "empty name must not parse to a shell");
+      Assert
+        (not Found and then Shell = Shells.Shell_Kind'First,
+         "empty name must not parse to a shell (Shell defaults to the first kind)");
    end Test_Parse_Shell_Name_Aliases;
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Generate_Usage_Lists_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Usage : constant String := To_Latin_1 (Shells.Generate_Usage (+"myapp"));
    begin
@@ -3201,65 +3341,56 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Argument_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
-      Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
+      Reg : constant Shell_Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Arg : constant Args.Argument_Access :=
+        Shell_Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
    begin
-      Shell_Args.Register_Catalog_Aliases (Arg);
-      Assert (not Shell_Args.Shell_Enums.Has_Value (Arg), "A fresh shell argument must be unset");
+      Assert (not Args.Is_Set (Arg), "A fresh shell argument must be unset");
+      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"pwsh")), "pwsh must be accepted by the selector");
 
       Args.Add_Value_From_String (Arg.all, +"pwsh");
-      Assert (Shell_Args.Shell_Enums.Has_Value (Arg), "pwsh must set the typed shell argument");
-      Assert
-        (Shell_Args.Shell_Enums.Get_Value (Arg) = Shells.Powershell, "pwsh alias must parse to the Powershell kind");
+      Assert (Args.Is_Set (Arg), "pwsh must set the selector argument");
+      Assert (To_Latin_1 (Args.Get_Value (Arg)) = "pwsh", "The accepted alias must be stored verbatim");
    end Test_Typed_Shell_Argument_Parses;
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Argument_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
-      Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
+      Reg     : constant Shell_Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Arg     : constant Args.Argument_Access :=
+        Shell_Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Aclida.CLI.Arity.Optional);
+      Message : String_Type;
    begin
-      Shell_Args.Register_Catalog_Aliases (Arg);
 
-      --  A close miss lists the values; the did-you-mean is a help line of
-      --  the run diagnostic (FUNC-DIAG-008).
-      begin
-         Args.Add_Value_From_String (Arg.all, +"zhs");
-         Assert (False, "Unknown shell value must raise Constraint_Error");
-      exception
-         when E : Constraint_Error =>
-            declare
-               Message : constant String := Ada.Exceptions.Exception_Message (E);
-            begin
-               Assert
-                 (Message = "value 'zhs' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
-                  "Close miss must list the allowed values, got: " & Message);
-            end;
-      end;
+      --  A68: the close miss is reported through Rejection_Message (no
+      --  Constraint_Error); the did-you-mean is a help line of the run
+      --  diagnostic (FUNC-DIAG-008).  Calling the total conversion below is
+      --  itself the non-raising assertion.
+      Message := Args.Rejection_Message (Arg.all, +"zhs");
+      Assert
+        (To_Latin_1 (Message)
+         = "value 'zhs' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
+         "Close miss must list the allowed values, got: " & To_Latin_1 (Message));
 
-      --  A far miss gets the supported-shells listing, aliases included.
-      begin
-         Args.Add_Value_From_String (Arg.all, +"notashell123");
-         Assert (False, "Unknown shell value must raise Constraint_Error");
-      exception
-         when E : Constraint_Error =>
-            declare
-               Message : constant String := Ada.Exceptions.Exception_Message (E);
-            begin
-               Assert
-                 (Contains (Message, "value 'notashell123' is not one of the allowed values: "),
-                  "Error must identify the invalid shell value and list the supported shells");
-               Assert
-                 (Contains (Message, "'powershell'/'pwsh'"), "Error must show catalog aliases next to canonical names");
-            end;
-      end;
-      Assert (not Shell_Args.Shell_Enums.Has_Value (Arg), "A rejected value must not set a typed result");
+      Message := Args.Rejection_Message (Arg.all, +"notashell123");
+      Assert
+        (Contains (To_Latin_1 (Message), "value 'notashell123' is not one of the allowed values: "),
+         "The rejection must identify the invalid value and list the supported shells");
+      Assert
+        (Contains (To_Latin_1 (Message), "'powershell'/'pwsh'"),
+         "The rejection must show the registry aliases next to canonical names");
+
+      Args.Add_Value_From_String (Arg.all, +"notashell123");
+      Assert (not Args.Is_Set (Arg), "A rejected value must not set the selector");
    end Test_Typed_Shell_Argument_Rejects_Unknown;
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Catalog_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers none: representation and description text of the shell enumeration derived from the static catalog; no
+      --  additional backend is registered (llr_20_shell.32)
       pragma Unreferenced (T);
       Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
@@ -3720,22 +3851,22 @@ package body Aclida_Completion_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Completion_Types_Test_Case);
-      Result.Add_Test (new Completion_Provider_Test_Case);
-      Result.Add_Test (new Shell_Kind_Test_Case);
-      Result.Add_Test (new Argument_Completion_Test_Case);
-      Result.Add_Test (new Analyze_Context_Test_Case);
-      Result.Add_Test (new Argument_Lookup_Test_Case);
-      Result.Add_Test (new Global_Option_Test_Case);
-      Result.Add_Test (new Early_Exit_Test_Case);
-      Result.Add_Test (new Cursor_Position_Test_Case);
-      Result.Add_Test (new Completion_End_To_End_Test_Case);
-      Result.Add_Test (new Shell_Integration_Test_Case);
-      Result.Add_Test (new Completion_Polish_Test_Case);
-      Result.Add_Test (new Completion_Install_Test_Case);
-      Result.Add_Test (new Shell_Detect_Test_Case);
-      Result.Add_Test (new Shell_Enum_Argument_Test_Case);
-      Result.Add_Test (new Value_Surface_Completion_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Types_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Provider_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Kind_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Argument_Completion_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Analyze_Context_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Argument_Lookup_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Global_Option_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Early_Exit_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Cursor_Position_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_End_To_End_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Integration_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Polish_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Install_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Detect_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Enum_Argument_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Value_Surface_Completion_Test_Case));
       return Result;
    end Suite;
 

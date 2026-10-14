@@ -18,6 +18,22 @@ package body Hook_Points_Handlers is
 
    package IO renames Ada.Text_IO;
 
+   --  Read Key from the shared Hook_Context of the current hook point.
+   --  Returns Empty_String when no hook wrote it.  @relation(FUNC-HOOK-004)
+   function Read_Hook_Context (Hook_Ctx : Hks.Hook_Context; Key : String_Type) return String_Type is
+   begin
+      for I in 1 .. Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) loop
+         declare
+            Item : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
+         begin
+            if Item.Key = Key then
+               return Item.Value;
+            end if;
+         end;
+      end loop;
+      return Empty_String;
+   end Read_Hook_Context;
+
    -------------------------------------------------------------------------
    --  (a) On_Initialize_Load_Config
    --  Global lifecycle hook. Guaranteed category: fires before parsing.
@@ -36,9 +52,11 @@ package body Hook_Points_Handlers is
       --  Hook_Context is scope-limited: it is cleared between hook points,
       --  so data that must survive into subsequent phases should be stored
       --  in Execution_Context metadata instead.
-      Hks.Hook_Context_Vectors.Append
-        (Container => Hook_Ctx,
-         New_Item  => (Key => To_String_Type ("config_loaded"), Value => To_String_Type ("true")));
+      if Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) < Hks.Max_Hook_Context_Entries then
+         Hks.Hook_Context_Vectors.Append
+           (Container => Hook_Ctx,
+            New_Item  => (Key => To_String_Type ("config_loaded"), Value => To_String_Type ("true")));
+      end if;
 
       IO.Put_Line ("[On_Initialize] Configuration loaded successfully.");
       Result := Hks.Hook_Continue;
@@ -104,16 +122,30 @@ package body Hook_Points_Handlers is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context);
+      Environment : constant String :=
+        (if Strings.Has_Value (Environment_Arg) then To_Latin_1 (Strings.Get_Value (Environment_Arg)) else "");
+      --  Only the three documented environments are authorized.  The decision
+      --  is published in Hook_Context so the next hook at this point reads it
+      --  and can reject the run with Hook_Error (FUNC-HOOK-004).
+      Authorized  : constant Boolean :=
+        Environment = "production" or else Environment = "staging" or else Environment = "dev";
    begin
       IO.Put_Line ("[On_Pre_Handler] Authentication check...");
 
-      --  Store authentication result in Hook_Context for intra-point
-      --  communication with any other hooks registered at On_Pre_Handler.
-      Hks.Hook_Context_Vectors.Append
-        (Container => Hook_Ctx,
-         New_Item  => (Key => To_String_Type ("authenticated"), Value => To_String_Type ("true")));
+      if Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) < Hks.Max_Hook_Context_Entries then
+         Hks.Hook_Context_Vectors.Append
+           (Container => Hook_Ctx,
+            New_Item  =>
+              (Key   => To_String_Type ("authenticated"),
+               Value => (if Authorized then To_String_Type ("true") else To_String_Type ("false"))));
+      end if;
 
-      IO.Put_Line ("[On_Pre_Handler] Authentication verified.");
+      if Authorized then
+         IO.Put_Line ("[On_Pre_Handler] Authentication verified.");
+      else
+         IO.Put_Line ("[On_Pre_Handler] Authentication failed for environment: " & Environment & ".");
+      end if;
+
       Result := Hks.Hook_Continue;
    end On_Pre_Handler_Auth_Check;
 
@@ -136,9 +168,11 @@ package body Hook_Points_Handlers is
       --  Mark that validation logging has occurred via Hook_Context.
       --  Hook_Context data only survives within this hook point; it is
       --  cleared before the next hook point executes (On_Pre_Handler).
-      Hks.Hook_Context_Vectors.Append
-        (Container => Hook_Ctx,
-         New_Item  => (Key => To_String_Type ("validation_logged"), Value => To_String_Type ("true")));
+      if Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) < Hks.Max_Hook_Context_Entries then
+         Hks.Hook_Context_Vectors.Append
+           (Container => Hook_Ctx,
+            New_Item  => (Key => To_String_Type ("validation_logged"), Value => To_String_Type ("true")));
+      end if;
 
       Result := Hks.Hook_Continue;
    end On_Validation_Success_Log;
@@ -155,9 +189,27 @@ package body Hook_Points_Handlers is
    procedure On_Pre_Handler_Dry_Run_Check
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
-      pragma Unreferenced (Hook_Ctx);
+      Authenticated : constant String_Type := Read_Hook_Context (Hook_Ctx, To_String_Type ("authenticated"));
    begin
-      if Dry_Run_Flag.Is_Set then
+      --  Read the entry the auth hook wrote at this same hook point: this is
+      --  the Hook_Context data flow (FUNC-HOOK-004).
+      IO.Put_Line
+        ("[On_Pre_Handler] Hook_Context authenticated=" & To_Latin_1 (Authenticated) & " read by the dry-run hook");
+
+      if Authenticated /= To_String_Type ("true") then
+         --  A failing authentication is a Hook_Error: it aborts the run at
+         --  this Lifecycle point with a diagnostic (FUNC-HOOK-004).
+         Ctx.Set_Error
+           (Context,
+            To_String_Type
+              ("authentication rejected for environment '"
+               & (if Strings.Has_Value (Environment_Arg) then To_Latin_1 (Strings.Get_Value (Environment_Arg)) else "")
+               & "'"));
+         Result := Hks.Hook_Error;
+         return;
+      end if;
+
+      if Args.Get_Flag (Dry_Run_Flag) then
          IO.Put_Line ("[On_Pre_Handler] --dry-run flag set; skipping actual deployment.");
          IO.Put_Line
            ("[On_Pre_Handler] Would deploy to: "
@@ -264,6 +316,7 @@ package body Hook_Points_Handlers is
 
    --  Handler for 'status' command
    procedure Handle_Status (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
    begin
       IO.Put_Line ("[Handler:status] Checking deployment status...");
 

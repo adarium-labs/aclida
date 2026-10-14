@@ -237,7 +237,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  AC1..AC3: Required options.
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-026)
    procedure Test_Required_Option_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.4 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
    begin
       Assert (Has (Describe (Ari.Exactly (1), True), "(required)"), "AC1: Required exactly 1 -> (required)");
@@ -263,7 +263,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  AC4..AC5: non-required options.
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-024)
    procedure Test_Non_Required_Option_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.4 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
    begin
       Assert (Describe (Ari.Exactly (1), False) = "", "AC4: not required, exactly 1 -> no annotation");
@@ -344,7 +344,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  026-AC8, 005-AC1/AC4/AC5, 024-AC3 (help part).
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
    procedure Test_Help_Required_Follows_Declaration (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.4 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_12_help.4 llr_8_parse.31 llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -566,7 +566,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  026-AC9, 024-AC3 (IR part), REQ-IRJSON-014 "required" bullet.
    --  @relation(REQ-IRJSON-014) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
    procedure Test_IR_Required_Follows_Declaration (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.17 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_21_command_ir_json_dump.17 llr_8_parse.31 llr_8_parse.38
       pragma Unreferenced (T);
       Required_Doc : constant String :=
         Dump_One (String_Args.Create_Option (Long_Name => +"output", Description => +"Output", Required => True));
@@ -656,7 +656,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Help_IR_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Help_IR_Test));
       return Result;
    end Suite;
 

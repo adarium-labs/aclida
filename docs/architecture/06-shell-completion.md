@@ -137,7 +137,9 @@ end record;
 The full return value from the completion engine.
 
 ```ada
-Max_Completion_Items : constant := 256;
+--  No item cap: the vector is unbounded and shells page their own candidate
+--  lists.  The former Max_Completion_Items constant was never used; config-v2
+--  (ADR-0037, accepted) deletes it.
 
 package Completion_Item_Vectors is new
   SPARK.Containers.Formal.Unbounded_Vectors
@@ -241,7 +243,12 @@ function Apply_Value_Hint
 
 ## Shell Backend Interface (Aclida.CLI.Completion.Shells)
 
-### Shell_Kind
+> **ADR-0038 (Proposed):** the interface is now *open*. `Shell_Kind` below is retained as the
+> built-in catalog type only; the extension mechanism is the abstract
+> `Aclida.CLI.Completion.Shells.Backend.Shell_Backend` and the per-root
+> `Shell_Backend_Registry`. See `docs/tech-specs/shell-backends.md` and ADR-0038.
+
+### Shell_Kind (built-in catalog)
 
 ```ada
 type Shell_Kind is (Bash, Zsh, Fish, Powershell);
@@ -279,6 +286,25 @@ function Format_Output
 | Fish | `complete -c app -n ...` | `value\tdescription` per line |
 | PowerShell | `Register-ArgumentCompleter` | `value\tdescription` per line |
 
+### Extensibility (ADR-0038)
+
+The four built-in shells are instances of the abstract tagged `Shell_Backend`
+(`Aclida.CLI.Completion.Shells.Backend`), pre-registered in the fixed order Bash, Zsh, Fish,
+PowerShell on every root command. A backend's dispatching primitives cover identity
+(`Name`, `Display_Name`, `Description`, `Aliases`, `Usage_Example`), the version gate, generation
+and formatting, the detection descriptors (version/edition/hint variables, `$SHELL` suffixes,
+`Detection_Priority`) and install resolution (`Is_Install_Supported`, `Resolve_Install_Path`,
+`Reload_Hint`).
+
+An application adds a shell at setup time (before the first `Run`) with
+`Register_Shell_Backend` on its `Root_Command`. The per-root `Shell_Backend_Registry`
+(`Aclida.CLI.Completion.Shells.Registry`) stores only non-owning handles, in registration order;
+a name/alias collision fails fast with a `Result_Type`, and the registry-aware selector for
+`completion <shell>` derives its accepted values and its help/IR listing from the registry
+(ADR-0037: no process-global registry; ADR-0015: captured handles). Detection
+(`Shells.Detect`) and install (`Completion.Install`) iterate the registry instead of the closed
+catalog.
+
 ## Internal Completion Protocol
 
 The `__complete` hidden subcommand:
@@ -304,28 +330,41 @@ Lines 2+: One candidate per line. Value and description separated by a TAB chara
 
 ### Script Generation (`app completion bash`)
 
-```
-User runs: eval "$(app completion bash)"
-  → Handler_Completion called
-  → Reads positional argument "bash" → Shell_Kind = Bash
-  → Calls Generate_Script (Bash, "app")
-  → Outputs Bash completion script to stdout
-  → User's shell sources it
+```mermaid
+sequenceDiagram
+    actor User
+    participant Shell as User's shell
+    participant App as app (Root_Command.Run)
+    participant Backend as Bash Shell_Backend
+    User->>Shell: eval "$(app completion bash)"
+    Shell->>App: app completion bash
+    App->>App: Handle_Completion reads the positional "bash"
+    App->>App: selects the "bash" backend in the root's registry
+    App->>Backend: Generate_Script ("app")
+    Backend-->>App: Bash completion script
+    App-->>Shell: script on stdout
+    Shell->>Shell: sources the script
 ```
 
 ### TAB Completion (runtime)
 
-```
-User types: app cl<TAB>
-  → Shell script calls: app __complete -- app cl
-  → Handle_Complete called
-  → Reads --words: ["app", "cl"], --cursor: 2
-  → Calls Generate_Completions (registry, engine, root_id, words, cursor)
-  → Engine resolves: root command, cursor word "cl" is a subcommand prefix
-  → Matches: "clone", "clean" → Completion_Result with two items
-  → Calls Format_Output (Bash, result)
-  → Outputs: "0\nclone\tClone a repository\nclean\tClean build artifacts\n"
-  → Shell script parses output and presents "clone" and "clean" to user
+```mermaid
+sequenceDiagram
+    actor User
+    participant Script as Completion script
+    participant App as app (Root_Command.Run)
+    participant Engine as Completion engine
+    participant Backend as Bash Shell_Backend
+    User->>Script: app cl, then TAB
+    Script->>App: app __complete -- app cl
+    App->>App: Handle_Complete reads --words ["app", "cl"], --cursor 2
+    App->>Engine: Generate_Completions (registry, engine, root_id, words, cursor)
+    Engine->>Engine: resolves the root command, "cl" is a subcommand prefix
+    Engine-->>App: Completion_Result with two items: clone, clean
+    App->>Backend: Format_Output (result)
+    Backend-->>App: "0\nclone\tClone a repository\nclean\tClean build artifacts\n"
+    App-->>Script: formatted output
+    Script-->>User: presents "clone" and "clean"
 ```
 
 ## SPARK Boundaries

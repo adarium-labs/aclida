@@ -63,7 +63,12 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  Severity Level
    ---------------------------------------------------------------------------
 
-   type Severity_Level is (Error, Warning);
+   --  Severity of a rule, weakest first.  Warning is reported but never
+   --  blocks.  Error blocks the handler and is collected with the other
+   --  failures.  Fatal blocks AND stops evaluation at the first one: the
+   --  failures collected so far plus the fatal one are reported together
+   --  (Track 2 A8, llr_9_val.17).
+   type Severity_Level is (Warning, Error, Fatal);
 
    ---------------------------------------------------------------------------
    --  Rule Origin (ADR-0033 §9)
@@ -180,6 +185,17 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @return Modified rule marked as warning
    function As_Warning (R : Typed_Rule) return Typed_Rule;
 
+   --  Marks the rule as fatal instead of an error.
+   --
+   --  A fatal failure stops constraint evaluation at the first one: it is
+   --  reported together with the failures collected before it, and the
+   --  rules declared after it are not evaluated (Track 2 A8,
+   --  llr_9_val.17).  It blocks the handler like an error.
+   --
+   --  @param R The rule to customize
+   --  @return Modified rule marked as fatal
+   function As_Fatal (R : Typed_Rule) return Typed_Rule;
+
    --  Records the helper that built the rule and its argument handles.
    --  Called by the relationship and value-driven helpers; it changes no
    --  evaluation.
@@ -236,6 +252,32 @@ package Aclida.CLI.Validation.Typed_Rules is
      (R          : Typed_Rule;
       Is_Present : not null Aclida.CLI.Validation.Condition_Interface.Argument_Present_Function;
       Get_Value  : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null)
+      return Aclida.CLI.Validation.Validation_Result;
+
+   --  Evaluates the rule and reports whether a failure is framework-blocking.
+   --
+   --  A rule fails when its condition is not definitely false and its effect
+   --  is not satisfied.  Blocking is True exactly when the condition's
+   --  evaluated outcome on that failing path was Unknown -- a value-dependent
+   --  leaf actually read an argument whose conversion failed -- so the
+   --  framework cannot decide the rule soundly and stops evaluation at it
+   --  (Track 2 A14, llr_9_val.17).  A declared Fatal or a Warning severity is
+   --  not part of Blocking; the caller applies it.
+   --
+   --  @param R The rule to evaluate
+   --  @param Is_Present Callback to check argument presence
+   --  @param Blocking Set to True when the failure is framework-blocking
+   --  @param Get_Value Callback to retrieve argument values
+   --  @param Conversion_Failed Callback to check whether a value failed
+   --         conversion
+   --  @return Validation result (Success or Failure with message)
+   --  @relation(FUNC-VCAR-001)
+   function Evaluate_With_Blocking
+     (R                 : Typed_Rule;
+      Is_Present        : not null Aclida.CLI.Validation.Condition_Interface.Argument_Present_Function;
+      Blocking          : out Boolean;
+      Get_Value         : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null;
+      Conversion_Failed : Aclida.CLI.Validation.Condition_Interface.Argument_Conversion_Failed_Function := null)
       return Aclida.CLI.Validation.Validation_Result;
 
 end Aclida.CLI.Validation.Typed_Rules;

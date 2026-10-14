@@ -1,223 +1,377 @@
 # Command API Reference
 
-## Overview
+This page lists the public surface an application uses to declare and run a
+command tree. The parameter profiles are copied from the specifications;
+contract aspects (`Pre`, `Post`) are shown only where they matter to the
+caller, and are otherwise omitted. When this page and a `.ads` disagree, the
+`.ads` is right.
 
-The `Command` type represents a CLI command or sub-command.
+| Package | File | Role |
+|---------|------|------|
+| `Aclida.CLI.Commands.Root_Command` | `libs/cli/src/aclida-cli-commands-root_command.ads` | The application entry point: declarations, metadata, help settings, `Run` |
+| `Aclida.CLI.Command` | `libs/cli/src/aclida-cli-command.ads` | The `Command` record of a sub-command and its constructors |
+| `Aclida.CLI.Context` | `libs/cli/src/aclida-cli-context.ads` | The `Execution_Context` passed to a handler |
+| `Aclida.CLI.Execution` | `libs/cli/src/aclida-cli-execution.ads` | The handler access type |
 
-## Package
+Related pages: [Help API](api-help.md), [Exit codes](api-exit-codes.md),
+[Internationalization](api-i18n.md).
 
-```ada
-with Aclida.CLI.Commands;
-```
+Every string parameter is a `String_Type` from the `anystrings` crate
+(`with String_Types; use String_Types;`, ADR-0006).
 
-## Types
-
-### Command
-
-```ada
-type Command is tagged private;
-```
-
-Represents a command with its options, arguments, and sub-commands.
-
-### Handler_Access
-
-```ada
-type Handler_Access is access procedure (Ctx : Context);
-```
-
-Pointer to a command handler procedure.
-
-## Functions
-
-### Create
+## Root Command
 
 ```ada
-function Create (Name : String) return Command;
+type Root_Command is tagged private;
+type Root_Command_Access is access all Root_Command'Class;
+
+function New_Root_Command
+  (Name        : String_Type;
+   Description : String_Type := Empty_String;
+   Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
 ```
 
-Creates a new command with the given name.
+`New_Root_Command` creates the root and registers the four built-in
+completion shell backends (Bash, Zsh, Fish, PowerShell). The first `Run`
+installs the rest of the built-in surface: the `--help` / `-h` and
+`--version` / `-V` flags, the `help` and `version` sub-commands, the
+`completion` and hidden `__complete` sub-commands (unless
+`Disable_Completion` was called), and the hidden `__dump-registry`
+sub-command. Almost every other operation takes a `Root_Command_Access`.
 
-**Parameters:**
-- `Name` - Command name (used in command line)
-
-**Returns:** New Command instance
-
-**Example:**
-```ada
-App : Command := Create ("myapp");
-```
-
-### Description
-
-```ada
-function Description (Cmd : Command; Text : String) return Command;
-```
-
-Sets the command description shown in help.
-
-**Parameters:**
-- `Cmd` - Command to modify
-- `Text` - Description text
-
-**Returns:** Modified Command (for chaining)
-
-**Example:**
-```ada
-App := Create ("myapp")
-   .Description ("A useful application");
-```
-
-### Add_Argument
+### Running
 
 ```ada
-function Add_Argument (Cmd : Command; Arg : Argument) return Command;
+subtype Exit_Code is String_Types.Command_Line.Exit_Status;
+
+function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
+function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code;
+function Run
+  (Root_Cmd : Root_Command_Access;
+   Argv     : Aclida.Containers.String_Vectors.Vector;
+   Stdout   : aliased in out Aclida.Terminal.Terminal;
+   Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 ```
 
-Adds a positional argument to the command.
+- The first form reads `Ada.Command_Line`. The second takes the user tokens
+  from `Argv` (no program-name slot). The third also redirects everything the
+  framework writes during the call (help, version, completion output,
+  diagnostics) to the two sinks; open them with `Aclida.Terminal.Capture`.
+  Output that a handler writes itself is not redirected.
+- `Run` returns the exit status; it does not call
+  `Ada.Command_Line.Set_Exit_Status`. The application does:
 
-**Parameters:**
-- `Cmd` - Command to modify
-- `Arg` - Argument definition
+  ```ada
+  Status := Root.Run (App);
+  Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Status));
+  ```
 
-**Returns:** Modified Command
+- `Run` seals the shell-backend registry: `Register_Shell_Backend` fails after
+  it.
 
-**Example:**
-```ada
-App := Create ("copy")
-   .Add_Argument (Named ("source").Required)
-   .Add_Argument (Named ("dest").Required);
-```
-
-### Add_Option
-
-```ada
-function Add_Option (Cmd : Command; Opt : Option) return Command;
-```
-
-Adds an option (flag or value option) to the command.
-
-**Parameters:**
-- `Cmd` - Command to modify
-- `Opt` - Option definition
-
-**Returns:** Modified Command
-
-**Example:**
-```ada
-App := Create ("myapp")
-   .Add_Option (Long ("verbose").Short ('v').Flag)
-   .Add_Option (Long ("output").Short ('o').Value_Required);
-```
-
-### Add_Command
+### Mode
 
 ```ada
-function Add_Command (Parent : Command; Child : Command) return Command;
+procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode);
+procedure Set_Direct_Mode (Root : Root_Command_Access);
+procedure Set_Hybrid_Mode (Root : Root_Command_Access);
 ```
 
-Adds a sub-command to the command.
+In direct mode every positional token is an argument value. In hybrid mode
+a token is a sub-command when one matches, else an argument value. A root
+command that takes positional arguments needs one of the two. The names of
+the built-in sub-commands (`help`, `version`, `completion`) still match in
+direct mode.
 
-**Parameters:**
-- `Parent` - Parent command
-- `Child` - Sub-command to add
+### Arguments, Options and Flags
 
-**Returns:** Modified Parent Command
-
-**Example:**
-```ada
-App := Create ("git")
-   .Add_Command (Create ("clone").Handler (Clone_Handler'Access))
-   .Add_Command (Create ("commit").Handler (Commit_Handler'Access));
-```
-
-### Handler
-
-```ada
-function Handler (Cmd : Command; H : Handler_Access) return Command;
-```
-
-Sets the handler procedure for the command.
-
-**Parameters:**
-- `Cmd` - Command to modify
-- `H` - Handler procedure access
-
-**Returns:** Modified Command
-
-### Pre_Run
+Factories return captured handles (ADR-0015):
+`Aclida.CLI.Types.Constrained.<Family>.Create_Argument` / `Create_Option` /
+`Create_Optional_Value_Option` return an `Argument_Access`, and
+`Aclida.CLI.Arguments.New_Flag` returns a `Flag_Access`. The families are
+`Strings`, `Integers`, `Floats`, `Enumerations`, `Modular`, `Fixed_Point`
+and `Booleans` (`libs/cli/src/aclida-cli-types-constrained-*.ads`).
 
 ```ada
-function Pre_Run (Cmd : Command; H : Handler_Access) return Command;
+procedure Add_Argument (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access)
+with Pre => Has_Declaration_Capacity (Root) and then not Has_Duplicate_Argument (Root, Arg);
+
+procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access)
+with Pre => Has_Declaration_Capacity (Root)
+            and then not Has_Conflicting_Declaration (Root, Opt)
+            and then Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt);
+
+procedure Add_Flag (Root : Root_Command_Access; Flag : Aclida.CLI.Arguments.Flag_Access)
+with Pre => Flag /= null
+            and then Has_Declaration_Capacity (Root)
+            and then not Has_Conflicting_Declaration (Root, Aclida.CLI.Arguments.To_Argument_Access (Flag));
 ```
 
-Sets a hook to run before the main handler.
+Each has an overload with a `Command_Id : Aclida.CLI.Command.Command_Id`
+parameter after `Root` that registers the handle on a sub-command. The
+preconditions are shown simplified (the `Add_Option` one raises an
+`Assertion_Error` that names the broken value-surface rule).
 
-### Post_Run
+- `MAX_DECLARATIONS : constant := 64` bounds the application declarations of
+  one root, over the whole tree; `Has_Declaration_Capacity` tests it.
+- `Has_Conflicting_Declaration` is True when an option or a flag shares a long
+  or a short name with one already registered on the same command.
+- `Has_Duplicate_Argument` is True when a positional of the same name is
+  already registered on the same command.
+
+Standalone environment variables (not bound to an option):
 
 ```ada
-function Post_Run (Cmd : Command; H : Handler_Access) return Command;
+procedure Add_Environment_Variable
+  (Root : Root_Command_Access; Var : Aclida.CLI.Arguments.Argument_Access; Inheritable : Boolean := True);
+procedure Add_Environment_Variable
+  (Root        : Root_Command_Access;
+   Command_Id  : Aclida.CLI.Command.Command_Id;
+   Var         : Aclida.CLI.Arguments.Argument_Access;
+   Inheritable : Boolean := True);
 ```
 
-Sets a hook to run after the main handler.
+`Var` comes from a `Create_Environment_Variable` factory; see
+`libs/cli/examples/env_vars`.
 
-### Alias
+### Sub-commands
+
+A sub-command is an `Aclida.CLI.Command.Command` record built by a
+constructor, then registered:
 
 ```ada
-function Alias (Cmd : Command; Name : String) return Command;
+function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
+function Make_Direct_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
+function Make_Hybrid_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;
+--  A help-only topic: never has a handler; dispatch prints Long_Description.
+function Make_Topic
+  (Name : String_Type; Description : String_Type := Empty_String; Long_Description : String_Type := Empty_String)
+   return Command;
 ```
-
-Adds an alias for the command.
-
-**Example:**
-```ada
-App := Create ("remove")
-   .Alias ("rm")
-   .Alias ("delete");
-```
-
-## Procedures
-
-### Execute
 
 ```ada
-procedure Execute (Cmd : Command);
+procedure Add_Subcommand (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command);
+procedure Add_Subcommand
+  (Root : Root_Command_Access; Cmd : in out Aclida.CLI.Command.Command;
+   Handler : Aclida.CLI.Execution.Command_Handler);
+procedure Add_Subcommand
+  (Root     : Root_Command_Access;
+   Cmd      : in out Aclida.CLI.Command.Command;
+   Child_Id : out Aclida.CLI.Command.Command_Id;
+   Handler  : Aclida.CLI.Execution.Command_Handler := null);
+procedure Add_Subcommand
+  (Root      : Root_Command_Access;
+   Parent_Id : Aclida.CLI.Command.Command_Id;
+   Cmd       : in out Aclida.CLI.Command.Command;
+   Handler   : Aclida.CLI.Execution.Command_Handler := null);
+procedure Add_Subcommand
+  (Root      : Root_Command_Access;
+   Parent_Id : Aclida.CLI.Command.Command_Id;
+   Cmd       : in out Aclida.CLI.Command.Command;
+   Child_Id  : out Aclida.CLI.Command.Command_Id;
+   Handler   : Aclida.CLI.Execution.Command_Handler := null);
 ```
 
-Parses command line arguments and executes the appropriate handler.
+Every overload that takes a `Handler` has
+`Pre => Handler = null or else not Aclida.CLI.Command.Is_Topic_Mode (Cmd)`.
+Keep the `Child_Id` to register arguments, constraints, exit codes or nested
+sub-commands on that command. Fragment from
+`libs/cli/examples/subcommands_app/src/subcommands_app.adb`:
 
-**Parameters:**
-- `Cmd` - Root command to execute
-
-**Exceptions:**
-- `CLI_Error` - On parsing or validation failure
-
-**Example:**
 ```ada
-App : Command := Create ("myapp").Handler (Main'Access);
-begin
-   App.Execute;
-exception
-   when E : CLI_Error =>
-      Put_Line (Standard_Error, Exception_Message (E));
-      Set_Exit_Status (1);
-end;
+Get_Cmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("get"), To_String_Type ("Get a configuration value"));
+Get_Id  : Cmd.Command_Id;
+...
+Root.Add_Subcommand (App, Get_Cmd, Get_Id, Handlers.Handle_Get'Access);
+Root.Add_Option (App, Get_Id, Handlers.Key_Arg);
 ```
 
-### Execute_With_Args
+Other operations on the tree:
 
 ```ada
-procedure Execute_With_Args (Cmd : Command; Args : String_Array);
+procedure Set_Handler (Root : Root_Command_Access; Handler : Aclida.CLI.Execution.Handler_Procedure);
+procedure Set_Handler
+  (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id;
+   Handler : Aclida.CLI.Execution.Handler_Procedure)
+with Pre => not Is_Topic_Command (Root, Command_Id);
+
+function Find_Subcommand (Root : Root_Command_Access; Name : String_Type) return Aclida.CLI.Command.Command_Id_Extended;
+function Find_Subcommand
+  (Root : Root_Command_Access; Parent_Id : Aclida.CLI.Command.Command_Id; Name : String_Type)
+   return Aclida.CLI.Command.Command_Id_Extended;
+function Subcommand_Count (Root : Root_Command_Access) return Natural;
+function Subcommand_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
+function Get_Command_Id (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Id;
+
+procedure Set_Category
+  (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id;
+   Category : Aclida.CLI.Arguments.Category_Access);
 ```
 
-Executes with explicit arguments (useful for testing).
+`Find_Subcommand` returns `Aclida.CLI.Command.No_Command` (0) when no command
+matches. On a `Command` record before registration: `Add_Alias`,
+`Set_Hidden`, `Set_Deprecated`, `Set_Long_Description`, `Set_Category`.
 
-**Parameters:**
-- `Cmd` - Command to execute
-- `Args` - Arguments to parse
+### Constraints
+
+```ada
+procedure Add_Constraint (Root : Root_Command_Access; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
+procedure Add_Constraint
+  (Root        : Root_Command_Access;
+   Command_Id  : Aclida.CLI.Command.Command_Id;
+   Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+   Inheritable : Boolean := True);
+```
+
+The first form is global. The second is evaluated when the resolved command is
+`Command_Id` or, when `Inheritable`, one of its descendants; its precondition
+requires that every argument the rule names is registered and visible from
+`Command_Id`. See [Validate User Input](../how-to/validate-input.md).
+
+### Parsing Policies
+
+```ada
+procedure Set_Unknown_Parameter_Mode
+  (Root : Root_Command_Access; Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode);
+procedure Set_Unknown_Parameter_Mode
+  (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id;
+   Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode);
+procedure Set_Collected_Argument_Warning (Root : Root_Command_Access; Enabled : Boolean);
+procedure Set_Conflict_Strategy (Root : Root_Command_Access; Strategy : Aclida.CLI.Command.Options.Conflict_Strategy);
+procedure Set_Default_Occurrence_Policy
+  (Root : Root_Command_Access; Policy : Aclida.CLI.Occurrences.Occurrence_Policy);
+```
+
+The default occurrence policy is `Single` (a repeated option is a usage
+error); `Repeatable` and `Last_Wins` are the alternatives. An option declared
+with `Occurrences => Root_Default` follows it.
+
+### Application Metadata
+
+```ada
+procedure Set_Version (Root : Root_Command_Access; Version : String_Type);
+procedure Set_Authors (Root : Root_Command_Access; Authors : Aclida.CLI.Arguments.String_Type_Array);
+procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
+procedure Set_Long_Description (Root : Root_Command_Access; Long_Description : String_Type);
+procedure Set_Epilogue (Root : Root_Command_Access; Epilogue : String_Type);
+procedure Set_Metadata (Root : Root_Command_Access; Key : String_Type; Value : String_Type);
+procedure Set_Env_Prefix (Root : Root_Command_Access; Prefix : String_Type);
+```
+
+With a non-empty prefix, an option without an explicit environment name reads
+`<PREFIX>_<LONG_NAME>` (upper case, `-` replaced by `_`).
+
+Documentation facts, emitted in the Command IR dump and the `aclida-doc`
+pages but not in `--help` (ADR-0035): `Set_License`, `Set_Contact`,
+`Set_Man_Section`, `Set_Man_Title`, `Set_Man_Source`, `Set_Man_Manual`, and,
+per command, `Add_See_Also`, `Add_File`, `Add_Standard`, `Set_Bugs`,
+`Set_History`, `Add_Custom_Section`. See
+[Generate Man Pages](../how-to/man-pages.md).
+
+### Hooks, Value Providers, Shortcuts, Shell Backends
+
+```ada
+procedure Register_Global_Hook
+  (Root : Root_Command_Access; Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name;
+   Hook : Aclida.CLI.Hooks.Hook_Procedure; Priority : Natural := 100);
+procedure Register_Hook
+  (Root : Root_Command_Access; Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name;
+   Hook : Aclida.CLI.Hooks.Hook_Procedure; Command_Id : Aclida.CLI.Command.Command_Id;
+   Priority : Natural := 100);
+procedure Register_Value_Provider
+  (Root : Root_Command_Access; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access);
+procedure Enable_Shortcuts (Root : Root_Command_Access);
+procedure Register_Shortcut_Provider
+  (Root : Root_Command_Access; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+   Result : out Aclida.CLI.Shortcuts.Result_Type);
+function Register_Shell_Backend
+  (Root : Root_Command_Access; Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access)
+   return Aclida.CLI.Completion.Shells.Registry.Result_Type;
+function Shell_Backend_Count (Root : Root_Command_Access) return Natural;
+function Shell_Backend_At
+  (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access;
+procedure Disable_Completion (Root : Root_Command_Access);
+```
+
+The framework keeps only the access values: hooks, providers and backends
+must be declared at library level or allocated (ADR-0015). Examples:
+`hook_points`, `value-provider-dotenv`, `command-shortcuts`, `custom_shell`.
+The shell backends are described in
+[Generate Shell Completions](../how-to/shell-completions.md).
+
+### Help Settings
+
+`Generate_Help`, section order, visibility, per-section renderers, category
+display priorities, the help layout and the palette are described in the
+[Help API](api-help.md). Usage examples (`Add_Example`, `Example_Count`,
+`Example_At`) are there too. Exit-code declarations are in
+[Exit codes](api-exit-codes.md); the translation seam in
+[Internationalization](api-i18n.md).
+
+## Handler
+
+```ada
+--  Aclida.CLI.Execution
+type Handler_Procedure is access procedure (Context : in out Ctx.Execution_Context);
+subtype Command_Handler is Handler_Procedure;
+```
+
+A handler reads argument values through its captured handles, never through
+the context (ADR-0015).
+
+## Execution Context
+
+`Aclida.CLI.Context.Execution_Context` carries the command identity and the
+execution state into the handler. It does not carry argument values.
+
+Command identity:
+
+```ada
+function Get_Command_Id (Ctx : Execution_Context) return Cmd.Command_Id_Extended;
+function Get_Command_Name (Ctx : Execution_Context) return String_Type;
+function Get_Command_Path (Ctx : Execution_Context) return Cmd.Command_Path;
+function Get_Path_Depth (Ctx : Execution_Context) return Natural;
+```
+
+`Root.Get_Path_String (Root_Cmd, Context)` returns the path as text
+(`"myapp remote add"`).
+
+Exit status and errors:
+
+```ada
+procedure Set_Exit_Code (Ctx : in out Execution_Context; Exit_Code : Integer);
+procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0);
+procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
+procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic);
+procedure Report_Error
+  (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type);
+```
+
+`Report` renders an application diagnostic on standard error after the
+handler returns; an error sets the exit status (the one on the diagnostic,
+else the usage-error status of the root). `Report_Error` builds one with a
+primary span on the token of `Handle`.
+
+Unknown parameters (collector mode) and metadata:
+
+```ada
+function Unknown_Parameter_Count (Ctx : Execution_Context) return Natural;
+function Get_Unknown_Parameter (Ctx : Execution_Context; Index : Positive) return AST.Unknown_Parameter;
+function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String_Type;
+procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
+```
+
+Level-aware option lookup: `Get_Option (Ctx, Name, Strategy)`,
+`Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option` and
+`Get_Option_Chain` remain on the context for per-level option history, which
+the captured handles do not expose yet. They take an option name; there is no
+by-name accessor without a strategy or a level (FUNC-ECN-010).
 
 ## See Also
 
-- Argument API (planned)
-- Option API (planned)
-- Context API (planned)
+- [Getting Started](../tutorials/01-getting-started.md)
+- [`libs/cli/examples/README.md`](../../../libs/cli/examples/README.md): one
+  example per area
+- [ADR-0013](../../adr/0013-root-command-entry-point.md),
+  [ADR-0015](../../adr/0015-ban-name-and-index-lookups-in-handlers.md)
+- [Validation API](api-validation.md): typed factories, validators and rules

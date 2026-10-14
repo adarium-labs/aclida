@@ -11,8 +11,8 @@
 --  All Flag_Access handles are declared in Relationships_Demo_Handler so they
 --  are shared between this registration site and the handler body.  This
 --  procedure registers them with Add_Flag and passes them to constraint
---  helpers.  The handler reads their Is_Set state without any Ctx.Get_Flag
---  call (FUNC-HCAA-005, ADR-0015).
+--  helpers.  The handler reads their value with Args.Get_Flag without any
+--  Ctx.Get_Flag call (FUNC-HCAA-005, ADR-0015).
 --
 --  CONSTRAINT PATTERNS DEMONSTRATED:
 --    - Mutually_Exclusive: --verbose XOR --quiet

@@ -48,13 +48,12 @@
 --
 --  Architecture:
 --    - ADR-0007: Lexer-Parser Architecture
---    - ADR-0002: Applicative Pattern for parser composition
+--    - ADR-0002 (applicative parser composition) is superseded and was
+--      never built (ADR-0007, ADR-0013)
 --
---  SPARK Verification Status (Task 3.4):
---    - 183 proof obligations verified
---    - Deferred proofs documented inline with "SPARK Proof Deferred:" comments
---    - Key limitations: Non-scalar objects in loops, overflow checks
---    - Full verification targeted for Phase 8
+--  SPARK Status: SPARK_Mode => On.  Deferred proofs are documented inline
+--  with "SPARK Proof Deferred:" comments.  libs/cli does not pass GNATprove
+--  yet (KI-039); the target is the ADR-0003 ladder (AoRTE on libs/cli).
 --
 --  Example:
 --    Tokens: [Long_Option("verbose"), Short_Option("o"),
@@ -66,7 +65,6 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Parser
   with SPARK_Mode
@@ -89,62 +87,33 @@ is
       Mode_Collector);  --  Store unknown options for later retrieval
 
    ---------------------------------------------------------------------------
-   --  Parser State
-   ---------------------------------------------------------------------------
-
-   --  Current state of the parser during parsing
-   type Parser_State is
-     (State_Normal,          --  Normal parsing mode
-      State_After_Delimiter, --  After --, all tokens are positional
-      State_Done,            --  Parsing complete
-      State_Error);          --  Error encountered
-
-   ---------------------------------------------------------------------------
-   --  Parser Context
-   ---------------------------------------------------------------------------
-
-   --  Maintains parsing context across token processing
-   type Parser_Context is record
-      State          : Parser_State;
-      Current_Index  : Tok.Token_Index;  --  Current token index
-      Pending_Option : String_Type;      --  Option awaiting value
-      Has_Pending    : Boolean;          --  True if option awaits value
-   end record;
-
-   --  Initial parser context
-   Initial_Context : constant Parser_Context :=
-     (State => State_Normal, Current_Index => 1, Pending_Option => Empty_String, Has_Pending => False);
-
-   ---------------------------------------------------------------------------
    --  Parse Result Type
    ---------------------------------------------------------------------------
 
-   --  Result status for parsing operations
+   --  Result status for parsing operations.  Parse_Incomplete is gone (W1-RD):
+   --  no producer remained and the parser never needs more input.
    type Parse_Status is
-     (Parse_Success,    --  Parsing completed successfully
-      Parse_Error,      --  Parsing failed with error
-      Parse_Incomplete);  --  Parsing incomplete (need more input)
+     (Parse_Success,  --  Parsing completed successfully
+      Parse_Error);   --  Parsing failed with an error
 
-   --  What a parse error is about (ADR-0030: the diagnostic is built from it)
-   --  @relation(FUNC-DIAG-001)
-   type Parse_Error_Kind is
-     (Error_None,
-      Error_Unknown_Option,   --  an option token that matches no definition
-      Error_Missing_Value,    --  a value-taking option without a value
-      Error_Other);
+   --  The error type lives in the parent package (Aclida.CLI.Parsing); the
+   --  subtypes keep the names reachable through this package (W1-RD).
+   subtype Parse_Error_Kind is Aclida.CLI.Parsing.Parse_Error_Kind;
+   subtype Parse_Diagnostic is Aclida.CLI.Parsing.Parse_Diagnostic;
 
-   --  Complete parse result with AST or error information
-   type Parse_Result is record
-      Status         : Parse_Status;
-      Tree           : AST.Parse_Tree;
-      Error_Message  : String_Type;
-      Error_Position : Natural;  --  Token index where error occurred
-      Error_Kind     : Parse_Error_Kind := Error_None;
-      --  The faulty token: its text (option name without dashes for an
-      --  option) and its argv location
-      Error_Token    : String_Type := Empty_String;
-      Error_Is_Long  : Boolean := False;
-      Error_Loc      : Source_Loc := No_Loc;
+   --  Complete parse result with the AST always present and the diagnostic
+   --  only in the error variant (ADR-0030 amendment, Track 2 W1-RD).  The
+   --  defaulted discriminant makes the object mutable so the parser can
+   --  switch to the error variant while keeping the partly-built Tree.
+   type Parse_Result (Status : Parse_Status := Parse_Success) is record
+      Tree : AST.Parse_Tree;
+      case Status is
+         when Parse_Error =>
+            Error : Parse_Diagnostic;
+
+         when Parse_Success =>
+            null;
+      end case;
    end record;
 
    --  Check if parsing succeeded
@@ -154,6 +123,18 @@ is
    --  Check if parsing had an error
    function Is_Error (Result : Parse_Result) return Boolean
    is (Result.Status = Parse_Error);
+
+   --  The diagnostic of a failed parse; callers must not read a field of the
+   --  wrong variant.
+   function Error_Of (Result : Parse_Result) return Parse_Diagnostic
+   with Pre => Is_Error (Result);
+
+   --  The diagnostic naming the collector capacity (llr_8_parse.50).  The
+   --  parser uses it for its own unknown-parameter overflow; Root_Command
+   --  reuses it when the total collector load (parser-collected unknowns plus
+   --  surplus positionals plus out-of-scope occurrences) exceeds the same
+   --  MAX_UNKNOWN_PARAMETERS bound, so both report the identical text.
+   function Too_Many_Unknown_Message return String_Type;
 
    ---------------------------------------------------------------------------
    --  Main Parsing Interface
@@ -220,6 +201,9 @@ is
       --  Declared delimiters: the variadic loop counts fields, not words
       --  @relation(FUNC-PARSE-015)
       Delimiters     : String_Type := Empty_String;
+      --  A91: identity of the declared argument this definition came from
+      --  (a Root_Command declaration index; 0 = none).
+      Tag            : Natural := 0;
    end record;
 
    --  Def with its command level and inheritance (FUNC-PARSE-027, amended).
@@ -315,8 +299,10 @@ is
    --  Maximum number of option definitions
    Max_Options : constant := Aclida_Cli_Config.Max_Options;
 
-   --  Equality for option definitions (all fields, including Max_Values,
-   --  Optional_Value and Delimiters)
+   --  Equality for option definitions, used by Option_Vectors: compares
+   --  Short_Name, Long_Name, Requires_Value, Is_Variadic, Max_Values,
+   --  Optional_Value and Delimiters.  Description, Level, Inherited and Tag
+   --  are NOT compared, so it differs from the predefined "=".
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Options_Equal (Left, Right : Option_Def) return Boolean;
 
@@ -356,18 +342,42 @@ is
 private
 
    ---------------------------------------------------------------------------
+   --  Parser State (internal, W1-RD)
+   ---------------------------------------------------------------------------
+
+   --  Current state of the parser during parsing.  There is no State_Error:
+   --  a failure is a returned Parse_Result, never a parser state.
+   type Parser_State is
+     (State_Normal,          --  Normal parsing mode
+      State_After_Delimiter, --  After --, all tokens are positional
+      State_Done);           --  Parsing complete
+
+   --  Maintains parsing context across token processing.  It is not public
+   --  API (W1-RD): callers use Parse / Parse_String / Parse_With_Options.
+   type Parser_Context is record
+      State         : Parser_State;
+      Current_Index : Tok.Token_Index;  --  Current token index
+   end record;
+
+   --  Initial parser context
+   Initial_Context : constant Parser_Context := (State => State_Normal, Current_Index => 1);
+
+   ---------------------------------------------------------------------------
    --  Internal Parsing Procedures
    ---------------------------------------------------------------------------
 
-   --  Process a single token and update parse tree
+   --  Process a single token and update parse tree.  Error is the capacity
+   --  diagnostic (Kind = Error_Too_Many_Arguments) when the derived node
+   --  capacity is exhausted (llr_8_parse.50); it is set only when Success is
+   --  False.
    procedure Process_Token
      (Token   : Tok.Token;
       Context : in out Parser_Context;
       Tree    : in out AST.Parse_Tree;
       Tokens  : Tok.Token_Vector;
       Success : out Boolean;
-      Error   : out String_Type)
-   with Pre => Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes - 5;
+      Error   : out Parse_Diagnostic)
+   with Pre => Natural (AST.Length (Tree.Nodes)) <= AST.Max_Nodes;
 
    --  Check if next token is an option value
    function Next_Is_Value (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Boolean

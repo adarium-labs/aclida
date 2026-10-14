@@ -44,6 +44,7 @@ is
          Subcommands                => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Exit_Codes                 => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes),
+         Exit_Code_Style_Installed  => Style_None,
          Prerequisites              =>
            Aclida.CLI.Prerequisites.Prerequisite_Vectors.Empty_Vector
              (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command),
@@ -227,6 +228,26 @@ is
       Exit_Code_Vectors.Append (Cmd.Exit_Codes, (Code, Description, False));
    end Add_Exit_Code;
 
+   procedure Add_Exit_Code
+     (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status) is
+   begin
+      --  Reservation first, then capacity: a reserved code is rejected even
+      --  on a full table; a new code on a full table is rejected before the
+      --  caller-proved procedure (whose Pre the overload must not violate)
+      --  can be called.  A redeclaration is not a new code and succeeds.
+      if Aclida.Defaults.Is_Reserved_Exit_Code (Code) then
+         Status := Rejected_Reserved;
+         return;
+      end if;
+      if not Has_Exit_Code (Cmd, Code) and then Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) >= Max_Exit_Codes
+      then
+         Status := Rejected_Capacity;
+         return;
+      end if;
+      Add_Exit_Code (Cmd, Code, Description);
+      Status := Declared;
+   end Add_Exit_Code;
+
    function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean is
       Idx  : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
       Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes));
@@ -296,6 +317,7 @@ is
    procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style) is
    begin
       Remove_Style_Bundle (Cmd);
+      Cmd.Exit_Code_Style_Installed := Style;
       case Style is
          when Style_None     =>
             null;
@@ -305,6 +327,7 @@ is
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Failure, To_String_Type ("General failure"));
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Usage_Error, To_String_Type ("Usage error"));
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Internal, To_String_Type ("Internal error"));
+            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Hook_Rejected, To_String_Type ("Rejected by a hook"));
 
          when Style_Sysexits =>
             Install_Style_Entry (Cmd, 64, To_String_Type ("Usage error (EX_USAGE)"));

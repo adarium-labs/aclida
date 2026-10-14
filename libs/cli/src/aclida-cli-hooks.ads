@@ -46,9 +46,10 @@
 --      On_Finalize
 --
 --    Error-condition points (On_Parse_Error, On_Command_Not_Found,
---    On_Validation_Failure) fire all registered hooks regardless of individual
---    results. Lifecycle points stop on Error or Short_Circuit. Guaranteed
---    points (On_Initialize, On_Finalize) stop only on Error.
+--    On_Validation_Failure) and the finalizer point (On_Finalize) fire all
+--    registered hooks regardless of individual results. Lifecycle points stop
+--    on Error or Short_Circuit. The guaranteed On_Initialize point stops only
+--    on Error.
 --
 --  External Effects: None (pure type and operation definitions)
 --  Thread Safety:    Not thread-safe; hooks are registered before execution.
@@ -138,15 +139,57 @@ is
    --  for inter-hook communication.
    --
    --  Hook_Continue:     Proceed to the next hook at this point.
-   --  Hook_Short_Circuit: Skip remaining hooks at this point; proceed to the
-   --                      next lifecycle phase. For On_Initialize/On_Finalize,
-   --                      Short_Circuit is treated as Continue.
-   --  Hook_Error:         Abort execution; set error state in context.
+   --  Hook_Short_Circuit: Skip the remaining hooks at this point.  The
+   --                      per-point consequence of llr_3_hooks.12 applies:
+   --                      at On_Pre_Handler / On_Post_Handler the run proceeds
+   --                      to the next phase; at On_Pre_Parse, On_Post_Parse and
+   --                      On_Validation_Success the run ends with a non-zero
+   --                      exit status and always prints a diagnostic --
+   --                      the hook's context error message when it set one,
+   --                      else a generic message naming the point
+   --                      (llr_3_hooks.4, llr_3_hooks.14).  For
+   --                      On_Initialize / On_Finalize it is treated as
+   --                      Continue.
+   --  Hook_Error:         Abort execution with a diagnostic message.
    --  @relation(FUNC-HOOK-004)
    type Hook_Result is
      (Hook_Continue,      --  Proceed to next hook at this point
-      Hook_Short_Circuit, --  Skip remaining hooks, proceed to next phase
-      Hook_Error);        --  Abort execution with error state
+      Hook_Short_Circuit, --  Skip remaining hooks, per-point consequence
+      Hook_Error);        --  Abort execution with a diagnostic
+
+   ---------------------------------------------------------------------------
+   --  Hook Outcome (FUNC-HOOK-004)
+   ---------------------------------------------------------------------------
+
+   --  The effective outcome of executing every hook registered at one named
+   --  point.  Unlike Hook_Result, which is a single hook's return value, this
+   --  is what the point as a whole decided once its category-specific
+   --  short-circuit logic has been applied.  Callers branch on it directly;
+   --  they never infer an outcome from message text.
+   --
+   --  Outcome_Continue:      every executed hook continued (or the point is an
+   --                         Event / Guaranteed point where Short_Circuit is
+   --                         neutral).
+   --  Outcome_Short_Circuit: a hook short-circuited a Lifecycle point.
+   --  Outcome_Error:         a hook returned Hook_Error.
+   --
+   --  Error_Msg is non-empty exactly when Outcome_Error is returned: a hook
+   --  that returns Hook_Error without setting a context error gets a generic
+   --  diagnostic naming the point, so a rejection is never silent.
+   --  @relation(FUNC-HOOK-004)
+   type Hook_Outcome is (Outcome_Continue, Outcome_Short_Circuit, Outcome_Error);
+
+   ---------------------------------------------------------------------------
+   --  Legacy Hook Procedure Types
+   ---------------------------------------------------------------------------
+
+   --  The pre-release Pre_Run_Hook / Post_Run_Hook profiles, kept for backward
+   --  compatibility (llr_3_hooks.3).  Aclida.CLI.Execution aliases them as
+   --  subtypes and adapts each registration into the named-point registry at
+   --  On_Pre_Handler / On_Post_Handler, so one ordering rule applies.
+   --  @relation(FUNC-HOOK-003)
+   type Legacy_Pre_Run_Hook is access procedure (Context : in out Ctx.Execution_Context);
+   type Legacy_Post_Run_Hook is access procedure (Context : in out Ctx.Execution_Context);
 
    ---------------------------------------------------------------------------
    --  Hook Context (FUNC-HOOK-004)
@@ -205,22 +248,31 @@ is
    --  Global hooks with the same priority execute before per-command hooks.
    --  @relation(FUNC-HOOK-007)
    type Hook_Entry is record
-      Hook       : Hook_Procedure;
-      Command_Id : Cmd.Command_Id_Extended;  --  No_Command = global
-      Priority   : Natural;                   --  Lower = runs first
-      Hook_Point : Hook_Point_Name;
-      --  Registration_Order is implicit via vector index for tie-breaking
+      Hook        : Hook_Procedure;
+      Legacy_Pre  : Legacy_Pre_Run_Hook := null;
+      Legacy_Post : Legacy_Post_Run_Hook := null;
+      Command_Id  : Cmd.Command_Id_Extended;  --  No_Command = global
+      Priority    : Natural;                   --  Lower = runs first
+      Hook_Point  : Hook_Point_Name;
+      --  A legacy entry has Hook = null and exactly one of Legacy_Pre /
+      --  Legacy_Post set.  Registration_Order is implicit via vector index
+      --  for tie-breaking.
    end record;
 
-   --  Equality for Hook_Entry, intentionally ignoring the Hook access field.
-   --  SPARK formal vectors require "=" for the element type, but access
-   --  types cannot participate in formal equality. We compare only the
-   --  deterministic fields: Priority, Command_Id, and Hook_Point.
+   --  Full-payload equality for Hook_Entry (Track 2 A7 N6 / opus:F24): two
+   --  entries are equal only when priority, command scope, hook point AND the
+   --  hook access fields all agree, so a vector lookup cannot report two
+   --  different procedures registered with the same priority, command and
+   --  point as equal.  The hook access comparison is the one
+   --  Is_Global_Hook_Registered_In_Vector already performs.
    --  @relation(FUNC-HOOK-005)
    function Hooks_Equal (Left, Right : Hook_Entry) return Boolean
    is (Left.Priority = Right.Priority
        and then Left.Command_Id = Right.Command_Id
-       and then Left.Hook_Point = Right.Hook_Point);
+       and then Left.Hook_Point = Right.Hook_Point
+       and then Left.Hook = Right.Hook
+       and then Left.Legacy_Pre = Right.Legacy_Pre
+       and then Left.Legacy_Post = Right.Legacy_Post);
 
    package Hook_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Hook_Entry, "=" => Hooks_Equal);
@@ -238,12 +290,17 @@ is
    --  Event: Invoke all registered hooks regardless of individual results;
    --    Short_Circuit is treated as Hook_Continue.
    --  Guaranteed: Stop only on Hook_Error; Short_Circuit is treated as
-   --    Hook_Continue.
+   --    Hook_Continue (On_Initialize: an Error aborts the run).
+   --  Finalizer: Invoke all registered hooks regardless of individual
+   --    results; exclusive to the guaranteed teardown point, where a
+   --    Hook_Error never skips the remaining teardown hooks and never
+   --    rejects the run. It is reported as a warning (Q11-c).
    --  @relation(FUNC-HOOK-007)
    type Hook_Point_Category is
      (Lifecycle,   --  Stop on Error or Short_Circuit
       Event,       --  Always invoke all hooks regardless of result
-      Guaranteed); --  Stop only on Error; Short_Circuit treated as Continue
+      Guaranteed,  --  Stop only on Error; Short_Circuit treated as Continue
+      Finalizer);  --  Always invoke all hooks; an Error is reported, never rejecting
 
    --  Descriptor for each named hook point, providing a single source of
    --  truth for the execution engine regarding short-circuit semantics,
@@ -272,7 +329,7 @@ is
       On_Parse_Error        => (Category => Event, Runs_On_Error => True, Receives_Raw_Args => False),
       On_Pre_Handler        => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
       On_Post_Handler       => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
-      On_Finalize           => (Category => Guaranteed, Runs_On_Error => True, Receives_Raw_Args => False)];
+      On_Finalize           => (Category => Finalizer, Runs_On_Error => True, Receives_Raw_Args => False)];
 
    ---------------------------------------------------------------------------
    --  Hook_Vector Operations (FUNC-HOOK-003, FUNC-HOOK-007)
@@ -318,26 +375,77 @@ is
        and then Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
        and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks;
 
+   --  Register a legacy Pre_Run_Hook as an On_Pre_Handler entry.  The
+   --  adapter keeps the legacy procedure profile and its stop rule: after the
+   --  legacy hook runs, the point stops if the hook set an error or requested
+   --  an exit (the legacy Run_Pre_Hooks rule).  Ordering is the shared
+   --  (priority, global-first, registration-order) rule.
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   procedure Register_Legacy_Pre_Hook_In_Vector
+     (Hooks      : in out Hook_Vector;
+      Hook       : Legacy_Pre_Run_Hook;
+      Command_Id : Cmd.Command_Id_Extended;
+      Priority   : Natural := 100)
+   with
+     Pre  =>
+       Hook /= null
+       and then Hook_Count_In_Vector (Hooks, On_Pre_Handler) < Max_Hooks_Per_Point
+       and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
+     Post => Hook_Count_In_Vector (Hooks, On_Pre_Handler) = Hook_Count_In_Vector (Hooks, On_Pre_Handler)'Old + 1;
+
+   --  Register a legacy Post_Run_Hook as an On_Post_Handler entry.  Legacy
+   --  post hooks run all entries, so the adapter always returns Continue.
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   procedure Register_Legacy_Post_Hook_In_Vector
+     (Hooks      : in out Hook_Vector;
+      Hook       : Legacy_Post_Run_Hook;
+      Command_Id : Cmd.Command_Id_Extended;
+      Priority   : Natural := 100)
+   with
+     Pre  =>
+       Hook /= null
+       and then Hook_Count_In_Vector (Hooks, On_Post_Handler) < Max_Hooks_Per_Point
+       and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
+     Post => Hook_Count_In_Vector (Hooks, On_Post_Handler) = Hook_Count_In_Vector (Hooks, On_Post_Handler)'Old + 1;
+
    ---------------------------------------------------------------------------
    --  Hook Execution (FUNC-HOOK-001 through FUNC-HOOK-007)
    ---------------------------------------------------------------------------
+
+   --  Which registrations a point execution considers.
+   --
+   --  All_Scopes:          global hooks plus the hooks of Command_Id.
+   --  Exact_Command_Scope: only the hooks whose Command_Id equals Command_Id
+   --                       (global and other commands excluded).  Used by the
+   --                       post-resolution On_Initialize dispatch so a
+   --                       subcommand-scoped hook fires once, when resolved.
+   --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
+   type Hook_Scope is (All_Scopes, Exact_Command_Scope);
 
    --  Execute all hooks registered at the given named point from a hook vector
    --  for the specified command. Applies category-specific short-circuit logic:
    --    - Lifecycle points: stop on Hook_Error or Hook_Short_Circuit.
    --    - Event points: invoke all hooks regardless of individual results.
    --    - Guaranteed points: stop only on Hook_Error; Short_Circuit = Continue.
+   --    - Finalizer points: invoke all hooks regardless of individual results
+   --      (never rejecting the run; the caller warns on an Error).
    --
-   --  On exit, Aborted is True if the hook chain should abort further
-   --  processing, and Error_Msg contains the error message if any hook
-   --  returned Hook_Error.
+   --  On exit, Outcome reports what the point decided (Continue,
+   --  Short_Circuit or Error) and Error_Msg is the diagnostic of an Error
+   --  outcome or of a terminating Short_Circuit.  A hook that returns
+   --  Hook_Error -- or short-circuits a Lifecycle point -- without setting a
+   --  context error gets a generic message naming the point, so Error_Msg is
+   --  non-empty exactly when Outcome is Outcome_Error or
+   --  Outcome_Short_Circuit.  One Hook_Context is created per call and
+   --  shared by every hook of the point.
    --
    --  @param Hooks      The hook vector containing registered hooks
    --  @param Hook_Point The named point to execute hooks for
    --  @param Command_Id The resolved command (for per-command filtering)
    --  @param Context    The execution context (modified by hooks)
-   --  @param Aborted    True if execution should be aborted
-   --  @param Error_Msg  Error message from hook that returned Hook_Error
+   --  @param Outcome    The effective outcome of the point
+   --  @param Error_Msg  Diagnostic of an Error outcome (else empty)
+   --  @param Scope      Which registrations to consider (default All_Scopes)
    --  @relation(FUNC-HOOK-001) @relation(FUNC-HOOK-002) @relation(FUNC-HOOK-004)
    --  @relation(FUNC-HOOK-007)
    procedure Execute_Hooks_At_Point
@@ -345,8 +453,9 @@ is
       Hook_Point : Hook_Point_Name;
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
-      Aborted    : out Boolean;
-      Error_Msg  : out String_Type);
+      Outcome    : out Hook_Outcome;
+      Error_Msg  : out String_Type;
+      Scope      : Hook_Scope := All_Scopes);
 
    ---------------------------------------------------------------------------
    --  Introspection (FUNC-HOOK-007)
@@ -357,6 +466,13 @@ is
    --  @relation(FUNC-HOOK-007)
    function Get_Hook_Point_Count return Natural
    is (Hook_Point_Name'Pos (Hook_Point_Name'Last) - Hook_Point_Name'Pos (Hook_Point_Name'First) + 1);
+
+   --  Mixed-case name of a named hook point ("On_Pre_Parse"), used by the
+   --  rejection and event-warning diagnostics that name the point.
+   --  @param Point The named hook point
+   --  @return The point's mixed-case name
+   --  @relation(FUNC-HOOK-003)
+   function Hook_Point_Name_Text (Point : Hook_Point_Name) return String;
 
    --  Return the number of hooks registered at the given named point in a
    --  hook vector (both global and per-command).

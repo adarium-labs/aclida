@@ -146,7 +146,8 @@ Rationale: A single vector replaces the separate `Pre_Hook_Vector` and `Post_Hoo
 type Hook_Point_Category is
   (Lifecycle,  -- stop on Error or Short_Circuit
    Event,      -- invoke all hooks regardless of individual results
-   Guaranteed);-- stop only on Error; Short_Circuit treated as Continue
+   Guaranteed, -- stop only on Error; Short_Circuit treated as Continue
+   Finalizer); -- invoke all hooks; an Error never skips or rejects
 
 type Hook_Point_Descriptor is record
    Category        : Hook_Point_Category;
@@ -189,18 +190,32 @@ with
 **Execution:**
 
 ```ada
+type Hook_Outcome is (Outcome_Continue, Outcome_Short_Circuit, Outcome_Error);
+type Hook_Scope   is (All_Scopes, Exact_Command_Scope);
+
 procedure Execute_Hooks_At_Point
   (Engine     : Aclida.CLI.Execution.Execution_Engine;
    Hook_Point : Hook_Point_Name;
    Command_Id : Aclida.CLI.Command.Command_Id;
    Context    : in out Aclida.CLI.Context.Execution_Context;
-   Aborted    : out Boolean;
-   Error_Msg  : out String_Type)
+   Outcome    : out Hook_Outcome;
+   Error_Msg  : out String_Type;
+   Scope      : Hook_Scope := All_Scopes)
 with
   Pre => Aclida.CLI.Context.Has_Command (Context);
 ```
 
-Rationale: `Execute_Hooks_At_Point` is the primitive used by `Root_Command.Run` and by `Execution.Execute_Command`. It filters the unified `Hook_Vector` for the given point, sorts by priority (global before per-command at same priority), and applies the category-specific short-circuit logic.
+Rationale: `Execute_Hooks_At_Point` is the primitive used by
+`Root_Command.Run` and by `Execution.Execute_Command`. It filters the unified
+`Hook_Vector` for the given point, iterates the already sorted registrations
+(global before per-command at the same priority), and applies the
+category-specific short-circuit logic. It reports the effective `Hook_Outcome`
+instead of a boolean, so an `Error` is never inferred from message text; a
+`Hook_Error` without a context message gets a generic diagnostic naming the
+point. One `Hook_Context` is created per call and shared by every hook of the
+point. `Exact_Command_Scope` restricts the pass to the hooks of `Command_Id`
+(global hooks excluded), which is how the post-resolution `On_Initialize`
+dispatch fires only the resolved subcommand's hooks.
 
 **Introspection (FUNC-HOOK-007):**
 
@@ -224,83 +239,72 @@ function Is_Global_Hook_Registered
 The following legacy APIs are **retained as subprogram renames or thin wrappers**:
 
 ```ada
---  Legacy types preserved
-subtype Pre_Run_Hook  is Aclida.CLI.Hooks.Hook_Procedure;
-subtype Post_Run_Hook is Aclida.CLI.Hooks.Hook_Procedure;
+--  Legacy profiles are the Hooks package access types
+subtype Pre_Run_Hook  is Aclida.CLI.Hooks.Legacy_Pre_Run_Hook;
+subtype Post_Run_Hook is Aclida.CLI.Hooks.Legacy_Post_Run_Hook;
 
---  Legacy registration wrappers
+--  Legacy registration wrappers append to the named-point registry
 procedure Register_Pre_Hook
-  (Engine : in out Execution_Engine; ...)
-   renames Aclida.CLI.Hooks.Register_Hook
-     (Hook_Point => On_Pre_Handler, ...);
+  (Engine : in out Execution_Engine; ...);   --  On_Pre_Handler entry
 
 procedure Register_Post_Hook
-  (Engine : in out Execution_Engine; ...)
-   renames Aclida.CLI.Hooks.Register_Hook
-     (Hook_Point => On_Post_Handler, ...);
+  (Engine : in out Execution_Engine; ...);  --  On_Post_Handler entry
 ```
 
-Rationale: Existing user code compiles unchanged. The wrappers map old calls to the new unified registration with the appropriate `Hook_Point_Name`.
+Rationale: Existing user code compiles unchanged. The wrappers adapt the
+legacy procedure profile into the unified registry at `On_Pre_Handler` /
+`On_Post_Handler`, so legacy and named hooks share one priority order. The
+adapter keeps the legacy stop rule: a legacy pre hook that sets an error or
+requests an exit stops the point (classified by the engine's `Has_Error` /
+`Should_Exit` checks), while legacy post hooks always continue.
 
 ### 4.3 Hook Execution Pipeline
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         HOOK EXECUTION PIPELINE                              │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                              │
-│  [Run starts]                                                               │
-│       │                                                                      │
-│       ▼                                                                      │
-│  ┌─────────────┐    Error/Short-Circuit    ┌─────────────┐                  │
-│  │On_Initialize│ ─────────────────────────► │  On_Finalize │ ──► [Exit]      │
-│  └─────────────┘                           └─────────────┘                  │
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  ┌─────────────┐    Error/Short-Circuit    ┌─────────────┐                  │
-│  │ On_Pre_Parse│ ─────────────────────────► │  On_Finalize │ ──► [Exit]      │
-│  └─────────────┘                           └─────────────┘                  │
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  [Lexer → Parser → AST]                                                     │
-│       │                                                                      │
-│       ▼                                                                      │
-│  ┌─────────────┐    Error                  ┌─────────────┐    ┌───────────┐│
-│  │On_Post_Parse│ ─────────────────────────► │On_Parse_Error│──►│On_Finalize│─►[Exit]│
-│  └─────────────┘    (Event: all fire)       └─────────────┘    └───────────┘│
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  [Built-in Validation]                                                      │
-│       │                                                                      │
-│       ▼                                                                      │
-│  ┌─────────────────┐ Error                 ┌─────────────────┐ ┌───────────┐│
-│  │On_Validation_Success│ ────────────────► │On_Validation_Failure│─►│On_Finalize│─►[Exit]│
-│  └─────────────────┘    (Event: all fire)  └─────────────────┘ └───────────┘│
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  ┌─────────────┐    Error/Short-Circuit    ┌─────────────┐                  │
-│  │On_Pre_Handler│ ────────────────────────► │  On_Finalize │ ──► [Exit]      │
-│  └─────────────┘                           └─────────────┘                  │
-│       │ Continue                                                                  │
-│       ▼                                                                      │
-│  [Middleware chain] ──► [Command Handler] ──► [On_Post_Handler]           │
-│       │                                                                      │
-│       ▼                                                                      │
-│  ┌─────────────┐                                                           │
-│  │ On_Finalize  │ ──────────────────────────────────────────────────────► [Exit]│
-│  └─────────────┘    (Guaranteed unless On_Initialize short-circuited)       │
-│                                                                              │
-│  Error paths:                                                                │
-│  [Command not found] ──► On_Command_Not_Found (Event: all fire) ──► On_Finalize│
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    Start(["Run starts"])
+    Init["On_Initialize"]
+    PreParse["On_Pre_Parse"]
+    Parse["Lexer, Parser, AST"]
+    PostParse["On_Post_Parse"]
+    ParseErr["On_Parse_Error (Event: all fire)"]
+    BuiltinVal["Built-in validation"]
+    ValOk["On_Validation_Success"]
+    ValFail["On_Validation_Failure (Event: all fire)"]
+    PreHandler["On_Pre_Handler"]
+    Chain["Middleware chain"]
+    Handler["Command handler"]
+    PostHandler["On_Post_Handler"]
+    NotFound["Command not found"]
+    CmdNotFound["On_Command_Not_Found (Event: all fire)"]
+    Fin1["On_Finalize"]
+    Fin2["On_Finalize"]
+    Fin3["On_Finalize"]
+    Fin4["On_Finalize"]
+    Fin5["On_Finalize"]
+    Fin6["On_Finalize (guaranteed unless On_Initialize short-circuited)"]
+    Fin7["On_Finalize"]
+    Exit(["Exit"])
+    Start --> Init
+    Init -->|"Error/Short-Circuit"| Fin1 --> Exit
+    Init -->|"Continue"| PreParse
+    PreParse -->|"Error/Short-Circuit"| Fin2 --> Exit
+    PreParse -->|"Continue"| Parse --> PostParse
+    PostParse -->|"Error"| ParseErr --> Fin3 --> Exit
+    PostParse -->|"Continue"| BuiltinVal --> ValOk
+    ValOk -->|"Error"| ValFail --> Fin4 --> Exit
+    ValOk -->|"Continue"| PreHandler
+    PreHandler -->|"Error/Short-Circuit"| Fin5 --> Exit
+    PreHandler -->|"Continue"| Chain --> Handler --> PostHandler --> Fin6 --> Exit
+    NotFound --> CmdNotFound --> Fin7
 ```
 
 Key pipeline rules:
 - **On_Initialize** and **On_Finalize** are the only points guaranteed to bracket the entire invocation.
-- **Event** points (`On_Parse_Error`, `On_Validation_Failure`, `On_Command_Not_Found`) fire all registered hooks regardless of individual results; the last hook's `Error_Msg` wins if multiple set error state.
-- **Lifecycle** points stop on `Error` or `Short_Circuit`.
-- **Guaranteed** points (`On_Initialize`, `On_Finalize`) stop only on `Error`; `Short_Circuit` is treated as `Continue`.
+- **Event** points (`On_Parse_Error`, `On_Validation_Failure`, `On_Command_Not_Found`) fire all registered hooks regardless of individual results; the first hook's `Error_Msg` is reported as a warning and the run keeps its exit code.
+- **Lifecycle** points stop on `Error` or `Short_Circuit`; a terminating `Short_Circuit` always prints a diagnostic (the hook's message, else a generic one naming the point).
+- **Guaranteed** point (`On_Initialize`) stops only on `Error`; `Short_Circuit` is treated as `Continue`.
+- **Finalizer** point (`On_Finalize`) fires all registered hooks regardless of individual results; an `Error` is reported as a warning and never skips the remaining finalizer hooks or changes the exit code.
 
 ## 5. SPARK Strategy
 
@@ -346,22 +350,20 @@ with SPARK_Mode => Off;
 
 ### Package Dependency Changes
 
-```
-Aclida.CLI.Hooks
-   ├─► Aclida.CLI.Context
-   ├─► Aclida.CLI.Command
-   └─► Aclida.CLI.Execution (for Execution_Engine visibility)
-
-Aclida.CLI.Execution (modified)
-   ├─► Aclida.CLI.Hooks (new dependency)
-   ├─► Aclida.CLI.Context
-   └─► Aclida.CLI.Command
-
-Aclida.CLI.Context (modified)
-   └─► (no new dependencies; extends existing enumeration)
-
-Aclida.CLI.Commands.Root_Command (modified)
-   └─► Aclida.CLI.Hooks (via Execution_Engine)
+```mermaid
+flowchart LR
+    Hooks["Aclida.CLI.Hooks"]
+    Exec["Aclida.CLI.Execution (modified)"]
+    Ctx["Aclida.CLI.Context (modified): no new dependencies, extends the existing enumeration"]
+    Cmd["Aclida.CLI.Command"]
+    Root["Aclida.CLI.Commands.Root_Command (modified)"]
+    Hooks --> Ctx
+    Hooks --> Cmd
+    Hooks -->|"for Execution_Engine visibility"| Exec
+    Exec -->|"new dependency"| Hooks
+    Exec --> Ctx
+    Exec --> Cmd
+    Root -->|"via Execution_Engine"| Hooks
 ```
 
 ## 7. Error Handling
@@ -373,7 +375,7 @@ The execution engine maps `Hook_Result` to `Execution_Status` as follows:
 | Hook_Result | Lifecycle Point | Action |
 |-------------|-----------------|--------|
 | `Hook_Continue` | Any | Proceed to next hook |
-| `Hook_Short_Circuit` | Lifecycle / Guaranteed | Skip remaining hooks at this point; proceed to next phase. For `On_Initialize`/`On_Finalize`, treated as `Hook_Continue`. |
+| `Hook_Short_Circuit` | Lifecycle / Guaranteed / Finalizer | Skip remaining hooks at this point; at a terminating Lifecycle point the run ends and prints a diagnostic. For `On_Initialize`/`On_Finalize`, treated as `Hook_Continue`. |
 | `Hook_Error` | Any | Set `Context.State.Phase := Phase_Error`; set `Error_Msg` from `Hook_Ctx` or default; proceed to appropriate error/finalize path. |
 
 ### 7.2 Event Point Aggregation

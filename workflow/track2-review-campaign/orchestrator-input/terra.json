@@ -1,0 +1,44 @@
+{
+  "reviewer": "pi/gpt-5.6-terra",
+  "status": "ok",
+  "summary": "VERDICT: DO NOT SHIP (blocking findings: 3)",
+  "error": null,
+  "findings": [
+    {
+      "title": "Tokenize raises a run-time precondition or bounded-vector failure for caller input that expands past the token capacity instead of returning a Tokenize_Result error.",
+      "summary": "P0 — Tokenize raises a run-time precondition or bounded-vector failure for caller input that expands past the token capacity instead of returning a Tokenize_Result error.",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-parsing-lexer.adb",
+      "line": 481,
+      "recommendation": "Track remaining token capacity before each expansion (including the end sentinel) and return Status_Error with a documented capacity diagnostic rather than calling the bounded operations or their preconditioned helpers.",
+      "evidence": "The public input limit permits 10,000 characters (`function Tokenize ... Pre => Length (Input) <= 10_000` in lexer.ads:107), while the loop unconditionally calls `Process_Argument` at lines 481-490; its contract requires `Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 10` (lexer.ads:229), and the tokenizer later unconditionally appends the sentinel at line 508. A space-separated input of 991 single-character words is within the public input bound but violates that internal precondition; with assertions disabled, sufficiently many words instead overflow the bounded token vector.",
+      "source_id": "terra:F1:P0"
+    },
+    {
+      "title": "Parse cannot safely process a valid lexer token stream containing 495 ordinary arguments because its internal AST capacity precondition is exposed as a run-time failure.",
+      "summary": "P0 — Parse cannot safely process a valid lexer token stream containing 495 ordinary arguments because its internal AST capacity precondition is exposed as a run-time failure.",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-parsing-parser.adb",
+      "line": 345,
+      "recommendation": "Make parse-tree capacity an explicit checked failure path before dispatching each token, reserve capacity consistently for the sentinel-independent AST work, and return Parse_Error rather than relying on a failing contract.",
+      "evidence": "`Parse` accepts every nonempty token vector (`Pre => Tok.Length (Tokens) >= 1` in parser.ads:151) and repeatedly calls `Process_Token` at lines 338-351, but `Process_Token` requires `Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes - 5` (parser.ads:370). `AST.Max_Nodes` is 500 (ast.ads:309), so after processing 495 positional tokens the call that processes the End_Of_Input token violates the precondition. The lexer permits that caller input and appends an end token at lexer.adb:508.",
+      "source_id": "terra:F2:P0"
+    },
+    {
+      "title": "Collector mode raises a run-time precondition failure when more than 64 unknown options are supplied.",
+      "summary": "P0 — Collector mode raises a run-time precondition failure when more than 64 unknown options are supplied.",
+      "severity": "critical",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-parsing-parser.adb",
+      "line": 658,
+      "recommendation": "Check Unknown_Count before collecting and return a defined Parse_Error (or define and implement a deliberate bounded-collection policy) when the collector capacity is exhausted.",
+      "evidence": "Collector mode unconditionally invokes `AST.Add_Unknown (Result.Tree, Collected);` at line 658. The destination is explicitly bounded at `MAX_UNKNOWN_PARAMETERS : constant := 64` (ast.ads:54), and `Add_Unknown` has the contract `Pre => Natural (Unknown_Parameter_Vectors.Length (Tree.Unknown_Params)) < MAX_UNKNOWN_PARAMETERS` (ast.ads:421). Thus the 65th caller-supplied unknown option causes a contract failure rather than a defined parse result.",
+      "source_id": "terra:F3:P0"
+    }
+  ]
+}

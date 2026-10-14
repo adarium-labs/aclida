@@ -44,12 +44,25 @@ Chosen option: "Polymorphic tagged type hierarchy with class-wide access", becau
 
 ## Type Hierarchy
 
-```
-Abstract_Argument (abstract tagged)
-├── Argument (positional arguments with string storage)
-│   └── Option (named options with short/long names)
-├── Flag (boolean flags with negation support)
-└── Environment_Variable (abstract; standalone environment entity, no CLI name)
+```mermaid
+classDiagram
+    class Abstract_Argument {
+        <<abstract tagged>>
+    }
+    class Argument
+    class Option
+    class Flag
+    class Environment_Variable {
+        <<abstract>>
+    }
+    note for Argument "positional arguments with string storage"
+    note for Option "named options with short/long names"
+    note for Flag "boolean flags with negation support"
+    note for Environment_Variable "standalone environment entity, no CLI name"
+    Abstract_Argument <|-- Argument
+    Argument <|-- Option
+    Abstract_Argument <|-- Flag
+    Abstract_Argument <|-- Environment_Variable
 ```
 
 ### Abstract_Argument
@@ -121,6 +134,11 @@ for Arg of Args loop
    Put_Line (Format_Argument (Arg));  --  Dispatches to correct formatter
 end loop;
 ```
+
+> **Historical note (2026-10-09, Track 2 A22):** the snippet above documents the
+type's polymorphic-dispatch intent. `Format_Argument` itself was deleted by
+W2-RL (A20): help is now produced by `Aclida.CLI.Help.Builder` into an opaque
+owning `Help_Document` handle and rendered by `Aclida.CLI.Help.Renderer`.
 
 ## Links
 

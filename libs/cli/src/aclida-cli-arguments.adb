@@ -518,12 +518,12 @@ package body Aclida.CLI.Arguments is
    end Has_Consistent_Value_Surface;
 
    overriding
-   procedure Validate (Argument_Instance : access Argument) is
+   function Validate (Argument_Instance : access Argument) return Aclida.CLI.Types.Validation_Result is
       pragma Unreferenced (Argument_Instance);
    begin
-      --  Base validation is a no-op.
-      --  Typed arguments override with type-specific validation.
-      null;
+      --  Base validation is a no-op.  Typed arguments override with
+      --  type-specific validation.
+      return Aclida.CLI.Types.Validation_Success;
    end Validate;
 
    ---------------------------------------------------------------------------
@@ -591,11 +591,11 @@ package body Aclida.CLI.Arguments is
    end Reset;
 
    overriding
-   procedure Validate (Flag_Instance : access Flag) is
+   function Validate (Flag_Instance : access Flag) return Aclida.CLI.Types.Validation_Result is
       pragma Unreferenced (Flag_Instance);
    begin
       --  Flags don't require validation - they're always valid.
-      null;
+      return Aclida.CLI.Types.Validation_Success;
    end Validate;
 
    overriding

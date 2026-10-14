@@ -15,8 +15,9 @@ package body Aclida_Style_Test_Support is
 
    function Make_Caps
      (Color_Level   : Termicap.Color.Color_Level := Termicap.Color.True_Color;
-      Hyperlink_Sup : Termicap.Hyperlinks.Hyperlinks_Support := Termicap.Hyperlinks.Supported)
-      return Termicap.Capabilities.Terminal_Capabilities
+      Hyperlink_Sup : Termicap.Hyperlinks.Hyperlinks_Support := Termicap.Hyperlinks.Supported;
+      TTY_Stdout    : Boolean := True;
+      TTY_Stderr    : Boolean := False) return Termicap.Capabilities.Terminal_Capabilities
    is
       --  Conservative Terminal_Identity: Unknown kind, no multiplexer,
       --  empty strings for all string fields.
@@ -42,8 +43,8 @@ package body Aclida_Style_Test_Support is
       return
         Termicap.Capabilities.Assemble
           (TTY_Stdin  => False,
-           TTY_Stdout => True,
-           TTY_Stderr => False,
+           TTY_Stdout => TTY_Stdout,
+           TTY_Stderr => TTY_Stderr,
            Color      => Color_Level,
            Size       => Size,
            Unicode    => Termicap.Unicode.Basic,

@@ -56,7 +56,7 @@ package body Aclida_Suggestions_Tests is
    end Register_Tests;
 
    procedure Test_Identical_Strings (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -68,7 +68,7 @@ package body Aclida_Suggestions_Tests is
    end Test_Identical_Strings;
 
    procedure Test_Single_Insertion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -80,7 +80,7 @@ package body Aclida_Suggestions_Tests is
    end Test_Single_Insertion;
 
    procedure Test_Single_Deletion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -89,7 +89,7 @@ package body Aclida_Suggestions_Tests is
    end Test_Single_Deletion;
 
    procedure Test_Single_Substitution (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -98,7 +98,7 @@ package body Aclida_Suggestions_Tests is
    end Test_Single_Substitution;
 
    procedure Test_Empty_Strings (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
       Assert (Edit_Distance (Empty_String, To_String_Type ("hello")) = 5, "Empty to 'hello' should be distance 5");
@@ -107,7 +107,7 @@ package body Aclida_Suggestions_Tests is
    end Test_Empty_Strings;
 
    procedure Test_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -161,9 +161,9 @@ package body Aclida_Suggestions_Tests is
    end Register_Tests;
 
    procedure Test_Command_Typo_Comit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit", 2 => +"status", 3 => +"push");
+      Valid       : constant String_Array := [1 => +"commit", 2 => +"status", 3 => +"push"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("comit"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'comit'");
@@ -173,9 +173,9 @@ package body Aclida_Suggestions_Tests is
    end Test_Command_Typo_Comit;
 
    procedure Test_Command_Typo_Statsu (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit", 2 => +"status", 3 => +"push");
+      Valid       : constant String_Array := [1 => +"commit", 2 => +"status", 3 => +"push"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("statsu"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'statsu'");
@@ -185,9 +185,9 @@ package body Aclida_Suggestions_Tests is
    end Test_Command_Typo_Statsu;
 
    procedure Test_Command_Exact_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit", 2 => +"status");
+      Valid       : constant String_Array := [1 => +"commit", 2 => +"status"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("commit"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Exact match should return suggestion");
@@ -195,30 +195,30 @@ package body Aclida_Suggestions_Tests is
    end Test_Command_Exact_Match;
 
    procedure Test_Command_No_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit", 2 => +"status");
+      Valid       : constant String_Array := [1 => +"commit", 2 => +"status"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("xyz"), Valid);
    begin
       Assert (not Has_Suggestions (Suggestions), "No suggestions for completely different input");
    end Test_Command_No_Match;
 
    procedure Test_Command_Multiple_Matches (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
       --  Words that are all close to "test": "tests", "text", "best"
-      Valid       : constant String_Array := (1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest");
+      Valid       : constant String_Array := [1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("test"), Valid);
    begin
-      Assert (Suggestion_Count (Suggestions) >= 2, "Should have multiple suggestions for 'test'");
+      Assert (Suggestions'Length >= 2, "Should have multiple suggestions for 'test'");
       --  All should have distance 1
       Assert (Best_Suggestion (Suggestions).Distance = 1, "Best match should have distance 1");
    end Test_Command_Multiple_Matches;
 
    procedure Test_Command_Distance_Threshold (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit");
+      Valid       : constant String_Array := [1 => +"commit"];
       --  "abcdefgh" is very different from "commit" (distance > 3)
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("abcdefgh"), Valid);
    begin
@@ -226,15 +226,17 @@ package body Aclida_Suggestions_Tests is
    end Test_Command_Distance_Threshold;
 
    procedure Test_Command_Max_Three_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5 llr_19_config.8
       pragma Unreferenced (T);
       --  Many similar commands
-      Valid       : constant String_Array := (1 => +"cat", 2 => +"bat", 3 => +"rat", 4 => +"hat", 5 => +"mat");
+      Valid       : constant String_Array := [1 => +"cat", 2 => +"bat", 3 => +"rat", 4 => +"hat", 5 => +"mat"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("sat"), Valid);
    begin
       Assert
-        (Suggestion_Count (Suggestions) <= Max_Suggestions,
-         String'("Should return at most ") & Natural'Image (Max_Suggestions) & String'(" suggestions"));
+        (Suggestions'Length <= Default_Suggestion_Policy.Max_Count,
+         String'("Should return at most ")
+         & Natural'Image (Default_Suggestion_Policy.Max_Count)
+         & String'(" suggestions"));
    end Test_Command_Max_Three_Suggestions;
 
    ---------------------------------------------------------------------------
@@ -270,9 +272,9 @@ package body Aclida_Suggestions_Tests is
    end Register_Tests;
 
    procedure Test_Option_Long_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"--verbose", 2 => +"--version", 3 => +"--help");
+      Valid       : constant String_Array := [1 => +"--verbose", 2 => +"--version", 3 => +"--help"];
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("--verbos"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--verbos'");
@@ -282,9 +284,9 @@ package body Aclida_Suggestions_Tests is
    end Test_Option_Long_Typo;
 
    procedure Test_Option_Short_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"--help", 2 => +"-h", 3 => +"--verbose");
+      Valid       : constant String_Array := [1 => +"--help", 2 => +"-h", 3 => +"--verbose"];
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("-hlp"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '-hlp'");
@@ -293,9 +295,9 @@ package body Aclida_Suggestions_Tests is
    end Test_Option_Short_Typo;
 
    procedure Test_Option_No_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"--verbose", 2 => +"--version");
+      Valid       : constant String_Array := [1 => +"--verbose", 2 => +"--version"];
       --  User typed "verbos" without prefix
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("verbos"), Valid);
    begin
@@ -303,9 +305,9 @@ package body Aclida_Suggestions_Tests is
    end Test_Option_No_Prefix;
 
    procedure Test_Option_Mixed_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"-v", 2 => +"--verbose", 3 => +"-h", 4 => +"--help");
+      Valid       : constant String_Array := [1 => +"-v", 2 => +"--verbose", 3 => +"-h", 4 => +"--help"];
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("--v"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--v'");
@@ -325,7 +327,7 @@ package body Aclida_Suggestions_Tests is
 
    procedure Test_Has_Suggestions_True (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Has_Suggestions_False (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Suggestion_Count (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Result_Holds_Only_Kept_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Best_Suggestion_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -343,42 +345,45 @@ package body Aclida_Suggestions_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Has_Suggestions_False'Access, AUnit.Format ("Has_Suggestions returns False when empty")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Suggestion_Count'Access, AUnit.Format ("Suggestion_Count counts correctly")));
+        (T, (Test_Result_Holds_Only_Kept_Candidates'Access, AUnit.Format ("the result holds only kept candidates")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Best_Suggestion_Empty'Access, AUnit.Format ("Best_Suggestion returns No_Suggestion when empty")));
    end Register_Tests;
 
    procedure Test_Has_Suggestions_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"test");
+      Valid       : constant String_Array := [1 => +"test"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("tset"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions");
    end Test_Has_Suggestions_True;
 
    procedure Test_Has_Suggestions_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"test");
+      Valid       : constant String_Array := [1 => +"test"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("xyz123"), Valid);
    begin
       Assert (not Has_Suggestions (Suggestions), "Should not have suggestions");
    end Test_Has_Suggestions_False;
 
-   procedure Test_Suggestion_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+   procedure Test_Result_Holds_Only_Kept_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"cat", 2 => +"bat", 3 => +"rat");
+      Valid       : constant String_Array := [1 => +"cat", 2 => +"bat", 3 => +"rat"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("sat"), Valid);
    begin
-      Assert (Suggestion_Count (Suggestions) = 3, "Should count 3 suggestions");
-   end Test_Suggestion_Count;
+      Assert (Suggestions'Length = 3, "Should keep 3 candidates");
+      for S of Suggestions loop
+         Assert (S.Distance <= 1, "every kept candidate is within the policy limit");
+      end loop;
+   end Test_Result_Holds_Only_Kept_Candidates;
 
    procedure Test_Best_Suggestion_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Empty : constant Suggestion_Array (1 .. 0) := (others => No_Suggestion);
+      Empty : constant Suggestion_Array (1 .. 0) := [others => No_Suggestion];
    begin
       Assert (Best_Suggestion (Empty) = No_Suggestion, "Best_Suggestion on empty should return No_Suggestion");
    end Test_Best_Suggestion_Empty;
@@ -390,10 +395,10 @@ package body Aclida_Suggestions_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Distance_Test_Case);
-      Result.Add_Test (new Command_Test_Case);
-      Result.Add_Test (new Option_Test_Case);
-      Result.Add_Test (new Utility_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Distance_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Command_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Option_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Utility_Test_Case));
       return Result;
    end Suite;
 

@@ -9,7 +9,6 @@ with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida_Docgen.Filename;
-with Aclida_Docgen.Options;
 
 package body Aclida_Docgen_Filename_Tests is
 
@@ -336,10 +335,10 @@ package body Aclida_Docgen_Filename_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Page_Name_Test_Case);
-      Result.Add_Test (new Page_Filename_Test_Case);
-      Result.Add_Test (new Shared_Token_Test_Case);
-      Result.Add_Test (new Extension_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Page_Name_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Page_Filename_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shared_Token_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Extension_Test_Case));
       return Result;
    end Suite;
 

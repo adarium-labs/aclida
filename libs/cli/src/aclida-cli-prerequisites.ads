@@ -84,6 +84,11 @@ is
       end case;
    end record;
 
+   --  Full-payload equality (Track 2 A7 N6 / opus:F24): two prerequisites are
+   --  equal only when their kind, failure message and every field of the
+   --  active variant agree, so the formal vector's "=" (and thus
+   --  ``Contains`` / ``Find``) distinguishes two file prerequisites that
+   --  carry different paths.
    function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean;
 
    package Prerequisite_Vectors is new
@@ -94,11 +99,31 @@ is
 
    subtype Prerequisite_Vector is Prerequisite_Vectors.Vector;
 
-   type Evaluation_Result is record
-      Satisfied     : Boolean;
-      Failed_Index  : Natural;
-      Error_Message : String_Type;
+   --  Discriminated evaluation outcome (ADR-0030 amendment, Track 2 A7 N1 /
+   --  opus:F19): the failure fields exist only when the chain did not succeed,
+   --  so a caller can no longer read a stale index or message on success.  The
+   --  defaulted discriminant keeps the object mutable.
+   type Evaluation_Result (Satisfied : Boolean := True) is record
+      case Satisfied is
+         when False =>
+            Failed_Index  : Natural;
+            Error_Message : String_Type;
+
+         when True =>
+            null;
+      end case;
    end record;
+
+   --  The outcome predicate and the failure-only accessors; a caller must not
+   --  read a failure field of a satisfied evaluation.
+   function Is_Satisfied (Result : Evaluation_Result) return Boolean
+   is (Result.Satisfied);
+
+   function Failed_Index_Of (Result : Evaluation_Result) return Natural
+   with Pre => not Is_Satisfied (Result);
+
+   function Error_Message_Of (Result : Evaluation_Result) return String_Type
+   with Pre => not Is_Satisfied (Result);
 
    function Require_Metadata (Key : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition;
 

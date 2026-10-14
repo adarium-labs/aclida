@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-09-30; amended 2026-10-01 (highlights, names and values, condition-first constraint text)
+* Date: 2026-09-30; amended 2026-10-01 (highlights, names and values, condition-first constraint text); amended 2026-10-08 (parsing error channel, W1-RD); amended 2026-10-08 (validation blocking failure, Track 2 A8)
 * Supersedes: ADR-0029 (§2 error-message wording)
 * Amends: ADR-0007 (per-level argv classification, token spans), ADR-0012 (per-level tokenization mode), ADR-0028 (point 5)
 * Extends: ADR-0027 (`Tr_Text`, severity and label msgctxt)
@@ -88,10 +88,25 @@ JSON consumer would re-implement the English. Option C loses the facts.
 literal stays at the call and the `.pot` stays static.
 
 A run keeps its diagnostics in order. Parsing stops at its first error.
-Validation collects every error. The renderer sorts the collected errors by
-argv position and prints one full block for each, with a blank line between
-two blocks and no summary line. A conversion error hides the arity error of
-the same argument (KI-023).
+Validation collects every error unless a blocking failure stops it: rules are
+evaluated in declaration order, warnings and errors are collected, and the
+first blocking failure — a rule whose severity is `Fatal`, or a rule the
+framework cannot evaluate soundly because a referenced argument present on the
+command line has no usable value (a conversion failure) — ends evaluation. The
+failures collected before it plus the blocking failure are rendered together.
+A warning never blocks: it is reported and the handler still runs. The renderer
+sorts the collected errors by argv position and prints one full block for each,
+with a blank line between two blocks and no summary line. A conversion error
+hides the arity error of the same argument (KI-023).
+
+*Amendment 2026-10-08 (Track 2 A8).* The human ruled that byte-for-byte
+first-error short-circuiting is wrong (it hides later independent failures),
+but that a failure which makes going further meaningless must stop the run.
+`Severity_Level` gains `Fatal` (order `Warning < Error < Fatal`, `Error` the
+default) with the `As_Fatal` builder; the framework additionally classifies a
+failed rule as blocking when it references an argument whose value failed
+conversion. This supersedes the "validation collects every error" reading of
+`llr_9_val.17` and the parent `hlr_3_cli_validation.6`.
 
 ### Terminal rendering (rustc / miette layout)
 
@@ -218,6 +233,25 @@ help` runs the `help` command, and `hello_world -- help` passes the word.
 This amends ADR-0007 (the lexer classifies argv per command level and its
 tokens carry spans) and ADR-0012 (a third, per-level tokenization,
 `Tokenize_Args_Leveled` in `libs/cli/src/aclida-cli-parsing-lexer.ads`).
+
+### Amendment (Track 2 W1-RD, 2026-10-08)
+
+The parsing error channel of the lexer and the parser is a **discriminated
+result carrying one `Parse_Diagnostic`**, built only on failure:
+`Tokenize_Result (Status)` exposes `Error` in its `Status_Error` variant and
+`Parse_Result (Status)` exposes `Error` in its `Parse_Error` variant; the
+diagnostic is a record of kind, message, faulty token, its argv location and
+the token index, and the kind enumeration holds only literals with a
+producer.  Callers reach the diagnostic through `Error_Of` (with a
+`Pre => Is_Error`), never by reading a field of the wrong variant.  This is
+the shape the Track 3 X3 check-then-add design extends: a conversion failure
+becomes a value returned before the add, not an exception caught at the
+source boundary, so the same «built only on failure, read only on failure»
+contract spreads to value conversion.  The declaration-free short-option
+pipeline also adopts one cluster rule with the declaration-aware pipeline
+(every valid short-option character is a short option; `=` separates an
+attached value), and the internal lexer/parser state types leave the public
+API.
 
 ### Positive Consequences
 

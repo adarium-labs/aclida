@@ -115,7 +115,24 @@ is
 
    procedure Set_Message (D : in out Diagnostic; Message : Translated_Text);
 
+   --  Overrides the severity of an already built diagnostic (the rule
+   --  diagnostics of FUNC-VAL-014 carry a Warning severity,
+   --  llr_9_val.16).
+   procedure Set_Severity (D : in out Diagnostic; Severity : Severity_Level);
+
    procedure Add_Span (D : in out Diagnostic; S : Span);
+
+   --  The fixed marker shown in place of every value token of an effectively
+   --  sensitive argument in the command-line excerpt (llr_15_diagnostics.14,
+   --  A86).  Never a raw value.
+   Redacted_Marker : constant String := "***";
+
+   --  Mark an argv token as redacted: the renderer shows Redacted_Marker in
+   --  its place and keeps the span carets and underlines aligned with the
+   --  redacted excerpt.
+   procedure Add_Redacted_Token (D : in out Diagnostic; Token : Natural);
+
+   function Is_Redacted (D : Diagnostic; Token : Natural) return Boolean;
 
    procedure Add_Help (D : in out Diagnostic; Text : Translated_Text);
 
@@ -272,6 +289,8 @@ private
 
    package Span_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Span);
 
+   package Natural_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Natural);
+
    package Text_Vectors is new
      Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Translated_Text, "=" => Aclida.CLI.I18n."=");
 
@@ -294,6 +313,7 @@ private
       Explicit_Exit : Boolean := False;
       Pending       : Pending_Vectors.Vector;
       Highlights    : Highlight_Vectors.Vector;
+      Redacted      : Natural_Vectors.Vector;
    end record;
 
    package Diagnostic_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Diagnostic);

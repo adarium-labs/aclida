@@ -13,7 +13,6 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with AUnit.Test_Suites;
 with String_Types;     use String_Types;
 
 with Aclida.CLI.Arguments;
@@ -82,10 +81,15 @@ package body Aclida_Unicode_Help_Tests is
       Root.Add_Flag (R, Truncate_Flag);
       Cmd.Path_Vectors.Append (Path, Root.Get_Command_Id (R));
       declare
-         Doc : constant Aclida.CLI.Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 120);
+         Doc : Aclida.CLI.Help.Help_Document;
       begin
+         Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 120,
+            Document   => Doc);
          return Renderer.Render (Doc, R);
       end;
    end Render_Unicode_Help;
@@ -127,7 +131,8 @@ package body Aclida_Unicode_Help_Tests is
    end Register_Tests;
 
    procedure Test_Ellipsis_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that the U+2026 bytes reach the rendered help; no display-column width, padding or
+      --  wrapping is measured (not llr_12_help.15)
       pragma Unreferenced (T);
       Output  : constant String_Type := Render_Unicode_Help;
       Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
@@ -136,7 +141,8 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Ellipsis_Survives;
 
    procedure Test_Emoji_ZWJ_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that the emoji-ZWJ bytes reach the rendered help; no display-column width, padding or
+      --  wrapping is measured (not llr_12_help.15)
       pragma Unreferenced (T);
       Output  : constant String_Type := Render_Unicode_Help;
       Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
@@ -145,7 +151,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Emoji_ZWJ_Survives;
 
    procedure Test_Renderer_Does_Not_Crash (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: robustness smoke test over Unicode input; no requirement states non-crash
       pragma Unreferenced (T);
       Output : constant String_Type := Render_Unicode_Help;
    begin
@@ -159,7 +165,7 @@ package body Aclida_Unicode_Help_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Unicode_Help_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Unicode_Help_Test_Case));
       return Result;
    end Suite;
 

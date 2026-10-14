@@ -14,9 +14,11 @@ with AUnit.Test_Caller;
 
 with Aclida.Containers.String_Vectors;
 
+with Aclida.CLI.Parsing;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.Tokens;
 with String_Types; use String_Types;
 
 package body Aclida_CLI_Parsing_Parser_Tests is
@@ -26,9 +28,19 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package AST renames Aclida.CLI.Parsing.AST;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Tok renames Aclida.CLI.Parsing.Tokens;
    package SV renames Aclida.Containers.String_Vectors;
+   package Parsing renames Aclida.CLI.Parsing;
 
    use type AST.AST_Node_Kind;
+   use type Par.Parse_Error_Kind;
+
+   --  The two facts an error test reads, through the one error channel.
+   function Error_Kind (Result : Par.Parse_Result) return Par.Parse_Error_Kind
+   is (Par.Error_Of (Result).Kind);
+
+   function Error_Message (Result : Par.Parse_Result) return String_Type
+   is (Par.Error_Of (Result).Message);
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -52,8 +64,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Single_Positional (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("file.txt");
    begin
@@ -62,8 +73,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Single_Positional;
 
    procedure Test_Multiple_Positionals (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("input.txt output.txt");
    begin
@@ -74,8 +84,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Multiple_Positionals;
 
    procedure Test_Empty_Input (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("");
    begin
@@ -89,8 +98,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Short_Flag (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-v");
    begin
@@ -99,10 +107,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Short_Flag;
 
    procedure Test_Short_Option_With_Value (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Parse_OK ("-ooutput.txt");
+      Result : constant Par.Parse_Result := Parse_OK ("-o=output.txt");
    begin
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("o")), "Should have option 'o'");
@@ -112,8 +119,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Short_Option_With_Value;
 
    procedure Test_Multiple_Short_Flags (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-v -f -x");
    begin
@@ -124,8 +130,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Multiple_Short_Flags;
 
    procedure Test_Combined_Short_Flags (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-vfx");
    begin
@@ -136,8 +141,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Combined_Short_Flags;
 
    procedure Test_Builtin_Help_Version_Bundle (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: built-in -h/-V flag bundling; llr_1_cmd.12 is review-verified
       pragma Unreferenced (T);
       Forward  : constant Par.Parse_Result := Parse_OK ("-hV");
       Reversed : constant Par.Parse_Result := Parse_OK ("-Vh");
@@ -160,8 +164,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Long_Flag (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--verbose");
    begin
@@ -170,8 +173,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Long_Flag;
 
    procedure Test_Long_Option_With_Equals (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt");
    begin
@@ -183,8 +185,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Long_Option_With_Equals;
 
    procedure Test_Multiple_Long_Options (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--input=in.txt --output=out.txt");
    begin
@@ -202,13 +203,12 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Mixed_Options_And_Args (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      --  Use attached value format (-ooutput.txt) since basic Parse
-      --  doesn't know which options require values (use Parse_With_Options
-      --  for space-separated values)
-      Result : constant Par.Parse_Result := Parse_OK ("--verbose input.txt -ooutput.txt");
+      --  Use the attached '=' value format since basic Parse doesn't know
+      --  which options require values; the declaration-free lexer treats a
+      --  bare cluster as short options (W1-RD T3).
+      Result : constant Par.Parse_Result := Parse_OK ("--verbose input.txt -o=output.txt");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
@@ -221,10 +221,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Mixed_Options_And_Args;
 
    procedure Test_Complex_Command (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Parse_OK ("-v --config=app.conf input1.txt input2.txt -n3");
+      Result : constant Par.Parse_Result := Parse_OK ("-v --config=app.conf input1.txt input2.txt -n=3");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag (v)");
       Assert (Result.Tree.Option_Count = 2, "Should have 2 options (config, n)");
@@ -236,8 +235,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Delimiter_Forces_Positional (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-- -v --verbose file.txt");
    begin
@@ -250,8 +248,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Delimiter_Forces_Positional;
 
    procedure Test_Stdio_Marker (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the '-' stdio marker token has no test-verified requirement
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("- input.txt");
    begin
@@ -260,8 +257,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Stdio_Marker;
 
    procedure Test_Options_After_Delimiter (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-v -- --help -h");
    begin
@@ -274,8 +270,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Variadic_Separator_In_Tree (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("file1.txt file2.txt ++ file3.txt");
    begin
@@ -284,8 +279,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Separator_In_Tree;
 
    procedure Test_Has_Variadic_Sep_Flag (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result_With    : constant Par.Parse_Result := Parse_OK ("a ++ b");
       Result_Without : constant Par.Parse_Result := Parse_OK ("a b");
@@ -295,8 +289,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Has_Variadic_Sep_Flag;
 
    procedure Test_Multiple_Variadic_Separators (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("a b ++ c d ++ e f");
    begin
@@ -306,8 +299,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Multiple_Variadic_Separators;
 
    procedure Test_Variadic_Sep_Then_Options (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("file1.txt file2.txt ++ --output=result.txt -v");
    begin
@@ -322,8 +314,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Sep_Then_Options;
 
    procedure Test_Variadic_Option_Before_Sep (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar ++ baz qux"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -346,8 +337,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Option_Before_Sep;
 
    procedure Test_Variadic_Option_Sep_Then_Option (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar ++ --port 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -376,8 +366,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Parse_String_Simple (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("hello world"));
    begin
@@ -386,11 +375,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Parse_String_Simple;
 
    procedure Test_Parse_String_Complex (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      --  Use attached value format for basic parsing
-      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose -ooutput.txt input.txt"));
+      --  Use the attached '=' value format for basic parsing (W1-RD T3)
+      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose -o=output.txt input.txt"));
    begin
       Assert (Par.Is_Success (Result), "Parse_String should succeed");
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
@@ -403,8 +391,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Valid_Options (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-v --output=file.txt input.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -427,8 +414,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Valid_Options;
 
    procedure Test_Unknown_Option_Error (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: asserts a parser error only; llr_8_parse.40's diagnostic, exit code and modes are unchecked
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--unknown-option"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -447,8 +433,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Unknown_Option_Error;
 
    procedure Test_Missing_Value_Error (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--output"));  --  Missing value
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -471,8 +456,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Space_Separated_Long_Option (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -495,8 +479,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Long_Option;
 
    procedure Test_Space_Separated_Short_Option (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-o output.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -518,8 +501,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Short_Option;
 
    procedure Test_Space_Separated_Multiple_Options (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000 --host localhost"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -546,8 +528,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Multiple_Options;
 
    procedure Test_Mixed_Equals_And_Space_Syntax (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000 --name=test -v"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -577,8 +558,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Mixed_Equals_And_Space_Syntax;
 
    procedure Test_Space_Sep_Option_Followed_By_Option (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port --verbose"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -598,8 +578,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_Followed_By_Option;
 
    procedure Test_Space_Sep_Option_At_End (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--verbose --port"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -619,8 +598,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_At_End;
 
    procedure Test_Space_Sep_Option_Before_Delimiter (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port -- 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -638,8 +616,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_Before_Delimiter;
 
    procedure Test_Space_Sep_Option_Before_Variadic_Sep (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port ++ 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -657,8 +634,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_Before_Variadic_Sep;
 
    procedure Test_Space_Sep_With_Positional_Args (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result :=
         Lex.Tokenize (To_String_Type ("--output result.txt input1.txt input2.txt"));
@@ -689,8 +665,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Has_Option_Query (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: AST query helpers are not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=file.txt --input=in.txt");
    begin
@@ -700,8 +675,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Has_Option_Query;
 
    procedure Test_Get_Option_Value_Query (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: AST query helpers are not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--output=result.txt");
    begin
@@ -714,8 +688,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Get_Option_Value_Query;
 
    procedure Test_Has_Flag_Query (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: AST query helpers are not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--verbose -d");
    begin
@@ -725,8 +698,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Has_Flag_Query;
 
    procedure Test_Get_Argument_Query (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: AST query helpers are not cited by a test-verified LLR
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("first.txt second.txt third.txt");
    begin
@@ -740,8 +712,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Variadic_Option_Multiple_Values (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar baz"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -764,8 +735,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Option_Multiple_Values;
 
    procedure Test_Variadic_Option_Followed_By_Flag (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar -v"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -789,8 +759,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Option_Followed_By_Flag;
 
    procedure Test_Variadic_Option_Followed_By_Positional (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.31 llr_8_parse.8
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar -- output.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -857,7 +826,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    --  AST.Make_Option with an empty value: Has_Value is True.
    --  @relation(FUNC-PARSE-030)
    procedure Test_Make_Option_Empty_Value_Has_Value (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.48
       pragma Unreferenced (T);
       Empty_Opt : constant AST.Parsed_Option := AST.Make_Option (To_String_Type ("name"), Empty_String);
    begin
@@ -868,7 +837,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    --  --name= : the attached empty value is a value (030 AC2).
    --  @relation(FUNC-PARSE-030)
    procedure Test_Long_Option_Equals_Empty_Has_Value (T : in out Parser_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name="));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -936,6 +905,274 @@ package body Aclida_CLI_Parsing_Parser_Tests is
             "030-AC4: the second value is 'b' (continuation)");
       end;
    end Test_Required_Value_Takes_Empty_Argument;
+
+   ---------------------------------------------------------------------------
+   --  Capacity (W1-RA, llr_8_parse.50)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Six_Hundred_Positionals_Succeed (T : in out Parser_Test) is
+      --@covers none: 600 positionals stay under the node capacity; llr_8_parse.50's overflow is not reached
+      pragma Unreferenced (T);
+      Count  : constant Natural := 600;
+      Tokens : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Result : Par.Parse_Result;
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+      Result := Par.Parse (Tokens);
+      Assert (Par.Is_Success (Result), "600 positionals must parse: the 500-node cap is gone");
+      Assert (Result.Tree.Argument_Count = Count, "all 600 positionals are in the tree");
+   end Test_Six_Hundred_Positionals_Succeed;
+
+   procedure Test_Parser_Capacity_Overflow_Is_Error (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count  : constant Natural := Natural (AST.Max_Nodes) + 1;
+      Tokens : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Result : Par.Parse_Result;
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+      Result := Par.Parse (Tokens);
+      Assert (Par.Is_Error (Result), "a stream past the node capacity must be a checked parse error");
+      Assert
+        (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "the parse error kind names the capacity overflow");
+      Assert
+        (Index (Error_Message (Result), To_String_Type ("limit")) > 0,
+         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Error_Message (Result)) & "'");
+   end Test_Parser_Capacity_Overflow_Is_Error;
+
+   procedure Test_Collector_Capacity_Overflow_Is_Error (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count   : constant Natural := AST.MAX_UNKNOWN_PARAMETERS + 1;
+      Tokens  : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Options : Par.Option_Vector (Par.Max_Options);
+      Result  : Par.Parse_Result;
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Long_Option (To_String_Type ("unknown")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+      Result := Par.Parse_With_Options (Tokens, Options, Par.Mode_Collector);
+      Assert (Par.Is_Error (Result), "65 unknown options must be a checked parse error");
+      Assert
+        (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments,
+         "the collector parse error kind names the capacity overflow");
+      Assert
+        (Index (Error_Message (Result), To_String_Type ("limit")) > 0,
+         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Error_Message (Result)) & "'");
+   end Test_Collector_Capacity_Overflow_Is_Error;
+
+   --  Exactly Max_Nodes node-producing tokens, then the End_Of_Input sentinel
+   --  (which appends nothing): the boundary itself is valid through both
+   --  entry points (llr_8_parse.50; RRA-F2).
+   procedure Test_Exactly_Max_Nodes_Succeeds (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count               : constant Natural := Natural (AST.Max_Nodes);
+      Tokens              : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Options             : Par.Option_Vector (Par.Max_Options);
+      Result              : Par.Parse_Result;
+      Result_With_Options : Par.Parse_Result;
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+
+      Result := Par.Parse (Tokens);
+      Assert (Par.Is_Success (Result), "exactly Max_Nodes node-producing tokens plus the sentinel must parse");
+      Assert (Result.Tree.Argument_Count = Count, "the full capacity is in the tree");
+
+      Result_With_Options := Par.Parse_With_Options (Tokens, Options);
+      Assert
+        (Par.Is_Success (Result_With_Options),
+         "Parse_With_Options accepts exactly Max_Nodes nodes: the sentinel adds none");
+      Assert (Result_With_Options.Tree.Argument_Count = Count, "Parse_With_Options keeps the full tree");
+   end Test_Exactly_Max_Nodes_Succeeds;
+
+   --  One node past the capacity is the same checked error through both entry
+   --  points (llr_8_parse.50; RRA-F2).
+   procedure Test_Max_Nodes_Plus_One_Errors_Through_Both (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count   : constant Natural := Natural (AST.Max_Nodes) + 1;
+      Tokens  : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+
+      declare
+         Result : constant Par.Parse_Result := Par.Parse (Tokens);
+      begin
+         Assert (Par.Is_Error (Result), "Parse: past Max_Nodes is a checked error");
+         Assert (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "Parse: the kind names the capacity");
+      end;
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "Parse_With_Options: past Max_Nodes is a checked error");
+         Assert
+           (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "Parse_With_Options: the kind names the capacity");
+      end;
+   end Test_Max_Nodes_Plus_One_Errors_Through_Both;
+
+   --  Exactly MAX_UNKNOWN_PARAMETERS unknown options is the valid boundary
+   --  (llr_8_parse.50).
+   procedure Test_Collector_At_Capacity_Succeeds (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count   : constant Natural := AST.MAX_UNKNOWN_PARAMETERS;
+      Tokens  : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Long_Option (To_String_Type ("unknown")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Tokens, Options, Par.Mode_Collector);
+      begin
+         Assert (Par.Is_Success (Result), "exactly MAX_UNKNOWN_PARAMETERS unknown options is the valid boundary");
+         Assert (AST.Unknown_Count (Result.Tree) = Count, "the boundary load is fully collected");
+      end;
+   end Test_Collector_At_Capacity_Succeeds;
+
+   ---------------------------------------------------------------------------
+   --  Attached value on a flag declared without a value (W1-RB B8,
+   --  llr_8_parse.51)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Flag_Attached_Value_Long_Is_Error (T : in out Parser_Test) is
+      --@covers llr_8_parse.51
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--verbose=x"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
+      Par.Option_Vectors.Append (Options, Par.Def_Flag ('v', To_String_Type ("verbose"), Empty_String));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "B8: --verbose=x on a flag is a parse error");
+         Assert
+           (Index (Error_Message (Result), To_String_Type ("does not take a value")) > 0,
+            "B8: the diagnostic names the rule; got '" & As_UTF_8 (Error_Message (Result)) & "'");
+         Assert (Error_Kind (Result) = Parsing.Error_Unexpected_Value, "B8: the kind names the unexpected value");
+      end;
+   end Test_Flag_Attached_Value_Long_Is_Error;
+
+   procedure Test_Flag_Attached_Value_Short_Is_Error (T : in out Parser_Test) is
+      --@covers llr_8_parse.51
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-v=x"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
+      Par.Option_Vectors.Append (Options, Par.Def_Flag ('v', To_String_Type ("verbose"), Empty_String));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "B8: -v=x on a flag is a parse error");
+         Assert (Error_Kind (Result) = Parsing.Error_Unexpected_Value, "B8: the kind names the unexpected value");
+      end;
+   end Test_Flag_Attached_Value_Short_Is_Error;
+
+   --  A value-taking option keeps the attached form (GNU convention).
+   procedure Test_Value_Option_Attached_Value_Still_Succeeds (T : in out Parser_Test) is
+      --@covers none: attached value of a value option (llr_8_parse.24, review); llr_8_parse.51 is about flags
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name=v"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
+      Par.Option_Vectors.Append (Options, Par.Def_Option ('n', To_String_Type ("name"), True, Empty_String));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result), "B8: --name=v on a value option still succeeds");
+         Assert (AST.Has_Option (Result.Tree, To_String_Type ("name")), "B8: option name is bound");
+         Assert
+           (AST.Get_Option_Value (Result.Tree, To_String_Type ("name")) = To_String_Type ("v"),
+            "B8: the attached value is kept");
+      end;
+   end Test_Value_Option_Attached_Value_Still_Succeeds;
+
+   ---------------------------------------------------------------------------
+   --  Exact long name beats the 'no-' negation synthesis (W1-RB T6,
+   --  llr_8_parse.12)
+   ---------------------------------------------------------------------------
+
+   --  With both "color" and "no-color" declared, --no-color binds to the
+   --  exact declaration in either declaration order.
+   procedure Test_Exact_No_Prefix_Beats_Negation (T : in out Parser_Test) is
+      --@covers llr_8_parse.12
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--no-color"));
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "T6: lexer succeeds");
+      declare
+         Options : Par.Option_Vector (Par.Max_Options);
+      begin
+         Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("color")));
+         Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("no-color")));
+         declare
+            Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+         begin
+            Assert (Par.Is_Success (Result), "T6: --no-color parses");
+            Assert
+              (AST.Has_Flag (Result.Tree, To_String_Type ("no-color")),
+               "T6: color-then-no-color: --no-color sets no-color");
+            Assert
+              (not AST.Has_Flag (Result.Tree, To_String_Type ("color")),
+               "T6: color-then-no-color: --no-color does not negate color");
+         end;
+      end;
+      declare
+         Options : Par.Option_Vector (Par.Max_Options);
+      begin
+         Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("no-color")));
+         Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("color")));
+         declare
+            Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+         begin
+            Assert (Par.Is_Success (Result), "T6: --no-color parses (reverse order)");
+            Assert
+              (AST.Has_Flag (Result.Tree, To_String_Type ("no-color")),
+               "T6: no-color-then-color: --no-color sets no-color");
+            Assert
+              (not AST.Has_Flag (Result.Tree, To_String_Type ("color")),
+               "T6: no-color-then-color: --no-color does not negate color");
+         end;
+      end;
+   end Test_Exact_No_Prefix_Beats_Negation;
+
+   --  Without an exact counterpart, --no-<name> still synthesizes the
+   --  negation of <name>.
+   procedure Test_No_Prefix_Still_Negates_Counterpart (T : in out Parser_Test) is
+      --@covers llr_8_parse.12
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--no-colour"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "T6: lexer succeeds");
+      Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("colour")));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result), "T6: --no-colour parses when only colour is declared");
+         Assert (Result.Tree.Flag_Count = 1, "T6: the negation is recorded as one flag occurrence");
+         Assert (not AST.Has_Flag (Result.Tree, To_String_Type ("colour")), "T6: a negated colour is not present");
+      end;
+   end Test_No_Prefix_Still_Negates_Counterpart;
 
    ---------------------------------------------------------------------------
    --  Test Suite Setup
@@ -1025,6 +1262,39 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test
         (Caller.Create
            ("030: a required value takes an empty Argument token", Test_Required_Value_Takes_Empty_Argument'Access));
+
+      --  Capacity (W1-RA, llr_8_parse.50)
+      S.Add_Test
+        (Caller.Create ("050: 600 positionals parse (500-node cap gone)", Test_Six_Hundred_Positionals_Succeed'Access));
+      S.Add_Test
+        (Caller.Create ("050: past the node capacity is a parse error", Test_Parser_Capacity_Overflow_Is_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("050: 65 unknown options are a collector parse error", Test_Collector_Capacity_Overflow_Is_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("050: exactly Max_Nodes + sentinel parses through both", Test_Exactly_Max_Nodes_Succeeds'Access));
+      S.Add_Test
+        (Caller.Create
+           ("050: Max_Nodes + 1 errors through both entry points", Test_Max_Nodes_Plus_One_Errors_Through_Both'Access));
+      S.Add_Test
+        (Caller.Create ("050: 64 unknown options is the valid boundary", Test_Collector_At_Capacity_Succeeds'Access));
+
+      --  Attached value on a flag (W1-RB B8, llr_8_parse.51)
+      S.Add_Test
+        (Caller.Create ("051: --verbose=x on a flag is a parse error", Test_Flag_Attached_Value_Long_Is_Error'Access));
+      S.Add_Test
+        (Caller.Create ("051: -v=x on a flag is a parse error", Test_Flag_Attached_Value_Short_Is_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("051: --name=v on a value option still succeeds", Test_Value_Option_Attached_Value_Still_Succeeds'Access));
+
+      --  Exact long name beats the no- negation synthesis (W1-RB T6, llr_8_parse.12)
+      S.Add_Test
+        (Caller.Create
+           ("012: exact --no-color beats the no- synthesis (both orders)", Test_Exact_No_Prefix_Beats_Negation'Access));
+      S.Add_Test
+        (Caller.Create ("012: --no-colour still negates colour", Test_No_Prefix_Still_Negates_Counterpart'Access));
 
       return S;
    end Suite;

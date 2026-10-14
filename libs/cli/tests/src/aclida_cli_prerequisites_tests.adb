@@ -13,6 +13,7 @@
 --    @relation(FUNC-CMD-020)
 --    @relation(FUNC-CMD-021)
 
+with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -35,7 +36,6 @@ package body Aclida_CLI_Prerequisites_Tests is
    package Exec renames Aclida.CLI.Execution;
    package Pri renames Aclida.CLI.Prerequisites;
 
-   use type Cmd.Command_Id_Extended;
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
    use type Pri.Evaluation_Mode;
@@ -323,6 +323,79 @@ package body Aclida_CLI_Prerequisites_Tests is
         (not Predicate_Prerequisite.Spark_Compatible, "Predicate builder should store the SPARK compatibility flag");
    end Test_Predicate_Prerequisite_Builder;
 
+   --  @relation(FUNC-CMD-017)
+   procedure Test_Prerequisite_Equality_Compares_Payload (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.8
+      pragma Unreferenced (T);
+      Left_Path  : constant Pri.Prerequisite_Definition :=
+        Pri.Require_File (To_String_Type ("/tmp/aclida-left"), To_String_Type ("missing"));
+      Right_Path : constant Pri.Prerequisite_Definition :=
+        Pri.Require_File (To_String_Type ("/tmp/aclida-right"), To_String_Type ("missing"));
+      Same_Path  : constant Pri.Prerequisite_Definition :=
+        Pri.Require_File (To_String_Type ("/tmp/aclida-left"), To_String_Type ("missing"));
+      Registered : Pri.Prerequisite_Vector := Pri.Prerequisite_Vectors.Empty_Vector (Pri.Max_Prerequisites_Per_Command);
+   begin
+      Assert
+        (not Pri.Prerequisites_Equal (Left_Path, Right_Path),
+         "two file prerequisites with different paths must not be equal");
+      Assert
+        (Pri.Prerequisites_Equal (Left_Path, Same_Path),
+         "two file prerequisites with the same path and message must be equal");
+
+      Pri.Prerequisite_Vectors.Append (Registered, Left_Path);
+      Assert
+        (Pri.Prerequisite_Vectors.Contains (Registered, Left_Path), "Contains must find the appended prerequisite");
+      Assert
+        (not Pri.Prerequisite_Vectors.Contains (Registered, Right_Path),
+         "Contains must not report a different-payload prerequisite as present");
+   end Test_Prerequisite_Equality_Compares_Payload;
+
+   --  @relation(FUNC-CMD-019)
+   procedure Test_Satisfied_Evaluation_Rejects_Failure_Accessors (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.7
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("verify"), To_String_Type ("Verify state"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+
+      procedure Read_Failed_Index is
+         Value : Natural;
+      begin
+         Value := Pri.Failed_Index_Of (Result);
+         pragma Unreferenced (Value);
+      end Read_Failed_Index;
+
+      procedure Read_Error_Message is
+         Value : String_Type;
+      begin
+         Value := Pri.Error_Message_Of (Result);
+         pragma Unreferenced (Value);
+      end Read_Error_Message;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+      Context.Command_Definition := Command_Definition;
+      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Assert (Pri.Is_Satisfied (Result), "The chain must be satisfied");
+
+      begin
+         Read_Failed_Index;
+         Assert (False, "Reading Failed_Index_Of on a satisfied result must fail its precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+      begin
+         Read_Error_Message;
+         Assert (False, "Reading Error_Message_Of on a satisfied result must fail its precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+   end Test_Satisfied_Evaluation_Rejects_Failure_Accessors;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Evaluation Order (FUNC-CMD-018)
    ---------------------------------------------------------------------------
@@ -346,8 +419,10 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Result := Pri.Evaluate_All (Command_Definition, Context);
 
-      Assert (Result.Satisfied, "All succeeding prerequisites should satisfy evaluation");
-      Assert (Result.Failed_Index = 0, "Successful evaluation should report no failure index");
+      --  A satisfied result carries no failure index any more (Track 2 A7 N1);
+      --  Test_Satisfied_Evaluation_Rejects_Failure_Accessors pins the guarded
+      --  accessor instead of the old "index 0" field value.
+      Assert (Pri.Is_Satisfied (Result), "All succeeding prerequisites should satisfy evaluation");
       Assert (First_Predicate_Call_Count = 1, "First predicate should be evaluated exactly once");
       Assert (Second_Predicate_Call_Count = 1, "Second predicate should be evaluated exactly once");
       Assert (First_Predicate_Order = 1, "First registered predicate should run first");
@@ -377,8 +452,8 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Result := Pri.Evaluate_All (Command_Definition, Context);
 
-      Assert (not Result.Satisfied, "A failing prerequisite should fail evaluation");
-      Assert (Result.Failed_Index = 1, "Failure should report the first failing prerequisite index");
+      Assert (not Pri.Is_Satisfied (Result), "A failing prerequisite should fail evaluation");
+      Assert (Pri.Failed_Index_Of (Result) = 1, "Failure should report the first failing prerequisite index");
       Assert (First_Predicate_Call_Count = 1, "Failing predicate should be evaluated once");
       Assert (Second_Predicate_Call_Count = 0, "Later predicates should not run after short-circuit");
       Assert (First_Predicate_Order = 1, "First predicate should run before short-circuit");
@@ -407,9 +482,9 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Result := Pri.Evaluate_All (Command_Definition, Context);
 
-      Assert (not Result.Satisfied, "Missing metadata should fail the prerequisite chain");
+      Assert (not Pri.Is_Satisfied (Result), "Missing metadata should fail the prerequisite chain");
       Assert
-        (Result.Error_Message = To_String_Type ("release metadata is required before deployment"),
+        (Pri.Error_Message_Of (Result) = To_String_Type ("release metadata is required before deployment"),
          "Custom failure messages should be returned unchanged");
    end Test_Custom_Failure_Message_Is_Reported;
 
@@ -427,9 +502,9 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Result := Pri.Evaluate_All (Command_Definition, Context);
       declare
-         Message_Text : constant String := To_Latin_1 (Result.Error_Message);
+         Message_Text : constant String := To_Latin_1 (Pri.Error_Message_Of (Result));
       begin
-         Assert (not Result.Satisfied, "Missing environment variables should fail evaluation");
+         Assert (not Pri.Is_Satisfied (Result), "Missing environment variables should fail evaluation");
          Assert (Message_Text'Length > 0, "Default failure message should not be empty");
          Assert
            (Contains_Text (Message_Text, "ACLIDA_TOKEN"),
@@ -465,9 +540,9 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert
         (Result.Status = Exec.Exec_Prerequisite_Error,
          "Prerequisite failures should use the dedicated execution error status");
-      Assert (Result.Exit_Code /= 0, "Prerequisite failures should produce a non-zero exit code");
+      Assert (Exec.Exit_Code_Of (Result) /= 0, "Prerequisite failures should produce a non-zero exit code");
       Assert
-        (To_Latin_1 (Result.Error_Msg) = "release approval is required",
+        (To_Latin_1 (Exec.Error_Message_Of (Result)) = "release approval is required",
          "Execution errors should surface the prerequisite failure message");
       Assert (not Pre_Hook_Called, "Pre-run hooks should not execute when prerequisites fail");
       Assert (not Handler_Called, "Handlers should not execute when prerequisites fail");
@@ -574,6 +649,13 @@ package body Aclida_CLI_Prerequisites_Tests is
       S.Add_Test
         (Caller.Create ("Test_Environment_Prerequisite_Builders", Test_Environment_Prerequisite_Builders'Access));
       S.Add_Test (Caller.Create ("Test_Predicate_Prerequisite_Builder", Test_Predicate_Prerequisite_Builder'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Prerequisite_Equality_Compares_Payload", Test_Prerequisite_Equality_Compares_Payload'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Satisfied_Evaluation_Rejects_Failure_Accessors",
+            Test_Satisfied_Evaluation_Rejects_Failure_Accessors'Access));
       S.Add_Test
         (Caller.Create ("Test_Evaluate_All_Uses_Registration_Order", Test_Evaluate_All_Uses_Registration_Order'Access));
       S.Add_Test

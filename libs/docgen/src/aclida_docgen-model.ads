@@ -381,10 +381,16 @@ is
       Of_Nodes    : Tree_Ptr_Vectors.Vector;
    end record;
 
+   --  The severity of one constraint entry (the dump's "severity" member).
+   --  Absent = Error (the framework default); "warning" and "fatal" are the
+   --  other two framework levels (Track 2 A14 / RRJ-F3).
+   type Constraint_Severity is (Severity_Warning, Severity_Error, Severity_Fatal);
+
    --  One x-aclida-constraints entry.  Kind is the dump's kind
    --  (mutually-exclusive, at-least-one, exactly-one, co-occurring, requires,
-   --  implies, conflicts, value, rule); Is_Warning is severity "warning"
-   --  (absent or "error" = False); When_Tree / Then_Tree are null when absent.
+   --  implies, conflicts, value, rule); Severity is the severity member
+   --  (absent or "error" = Severity_Error); When_Tree / Then_Tree are null
+   --  when absent.
    --  Inheritable is "recursive" (ADR-0034): the constraint also applies to
    --  the descendants of the command that carries it (absent = False, the
    --  base default).
@@ -392,7 +398,7 @@ is
       Kind        : Unbounded_String;
       Id          : Unbounded_String;
       Message     : Unbounded_String;
-      Is_Warning  : Boolean := False;
+      Severity    : Constraint_Severity := Severity_Error;
       Inheritable : Boolean := False;
       Members     : Ref_Vectors.Vector;
       When_Tree   : Tree_Ptr := null;

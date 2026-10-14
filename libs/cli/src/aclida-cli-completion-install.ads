@@ -45,6 +45,7 @@
 --  SPARK Status: Non-SPARK (path concatenation / environment reads).
 
 with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Completion.Shells.Backend;
 
 package Aclida.CLI.Completion.Install is
 
@@ -54,16 +55,12 @@ package Aclida.CLI.Completion.Install is
 
    --  Result of attempting to determine an install path for a shell.
    --
-   --  Supported      — a target path was determined and the shell supports
-   --                   auto-install.
-   --  Unsupported    — the shell does not support auto-install (PowerShell
-   --                   cannot be reliably placed on all platforms; the user
-   --                   must append to $PROFILE instead).
-   --  Undeterminable — the shell is supported but a required environment
-   --                   value (e.g. HOME behind an XDG default) is unavailable.
+   --  The type is defined by the shell backend contract and re-exported here
+   --  for source compatibility (ADR-0038); see
+   --  Aclida.CLI.Completion.Shells.Backend for the literal meanings.
    --
    --  @relation(FUNC-SHELL-016)
-   type Install_Status is (Supported, Unsupported, Undeterminable);
+   subtype Install_Status is Aclida.CLI.Completion.Shells.Backend.Install_Status;
 
    ---------------------------------------------------------------------------
    --  Resolved Install Path
@@ -72,10 +69,7 @@ package Aclida.CLI.Completion.Install is
    --  Outcome of resolving a per-shell install target path.
    --
    --  @relation(FUNC-SHELL-016)
-   type Resolved_Install_Path is record
-      Status : Install_Status := Supported;
-      Path   : String_Type := Empty_String;
-   end record;
+   subtype Resolved_Install_Path is Aclida.CLI.Completion.Shells.Backend.Resolved_Install_Path;
 
    ---------------------------------------------------------------------------
    --  Support Query
@@ -137,6 +131,21 @@ package Aclida.CLI.Completion.Install is
    --  @relation(FUNC-SHELL-016)
    function Resolve_Install_Path_From_Environment
      (Shell : Shells.Shell_Kind; App_Name : String_Type) return Resolved_Install_Path;
+
+   --  Resolve the install target path for an arbitrary backend, reading $HOME,
+   --  $XDG_DATA_HOME, and $XDG_CONFIG_HOME from the live process environment
+   --  via String_Types.Environment (Get_Env / Env_Exists) and delegating the
+   --  pure path decision to Backend.Resolve_Install_Path.  This is the
+   --  backend-agnostic form used by `completion --install` (llr_20_shell.48).
+   --
+   --  @param Backend  The selected shell backend (dispatching).
+   --  @param App_Name The application binary name.
+   --  @return Resolved_Install_Path; Path is Empty_String when Status is not
+   --          Supported.
+   --  @relation(FUNC-SHELL-009)
+   function Resolve_Install_Path_From_Environment
+     (Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend'Class; App_Name : String_Type)
+      return Resolved_Install_Path;
 
    ---------------------------------------------------------------------------
    --  Follow-Up Guidance

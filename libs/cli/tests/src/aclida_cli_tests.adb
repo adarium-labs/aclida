@@ -87,7 +87,15 @@ with Aclida_Application_Diagnostics_Tests;
 with Aclida_Help_Layout_Tests;
 with Aclida_Inherited_Help_Tests;
 with Aclida_Completion_Runtime_Tests;
+with Aclida_Shell_Backend_Tests;
 with Aclida_Help_Examples_Tests;
+with Aclida_Help_Facade_Tests;
+with Aclida_Help_Stack_Probe_Tests;
+with Aclida_Help_Configuration_Tests;
+with Aclida_Suggestion_Policy_Tests;
+with Aclida_Error_Styles_Tests;
+with Aclida_Compose_Identity_Tests;
+with Aclida_Static_Default_Value_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -173,7 +181,15 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Help_Layout_Tests.Suite);
       Result.Add_Test (Aclida_Inherited_Help_Tests.Suite);
       Result.Add_Test (Aclida_Completion_Runtime_Tests.Suite);
+      Result.Add_Test (Aclida_Shell_Backend_Tests.Suite);
       Result.Add_Test (Aclida_Help_Examples_Tests.Suite);
+      Result.Add_Test (Aclida_Help_Facade_Tests.Suite);
+      Result.Add_Test (Aclida_Help_Stack_Probe_Tests.Suite);
+      Result.Add_Test (Aclida_Help_Configuration_Tests.Suite);
+      Result.Add_Test (Aclida_Suggestion_Policy_Tests.Suite);
+      Result.Add_Test (Aclida_Error_Styles_Tests.Suite);
+      Result.Add_Test (Aclida_Compose_Identity_Tests.Suite);
+      Result.Add_Test (Aclida_Static_Default_Value_Tests.Suite);
       Result.Add_Test (Aclida_Constraint_Introspection_Tests.Suite);
       Result.Add_Test (Aclida_Type_Info_Tests.Suite);
       return Result;

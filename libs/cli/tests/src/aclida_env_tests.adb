@@ -20,6 +20,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
@@ -39,6 +40,7 @@ package body Aclida_Env_Tests is
    type Demo_Int is range 0 .. 1_000;
    type Demo_Float is digits 6 range 0.0 .. 1_000.0;
    type Demo_Fixed is delta 0.01 range 0.00 .. 100.00;
+   for Demo_Fixed'Small use 0.01;
    type Demo_Mod is mod 256;
    type Demo_Color is (Red, Green, Blue);
 
@@ -57,6 +59,19 @@ package body Aclida_Env_Tests is
    package CLI_Arity renames Aclida.CLI.Arity;
    package Root_Cmd renames Aclida.CLI.Commands.Root_Command;
    package Bools renames Aclida.CLI.Types.Constrained.Booleans;
+   package Bool_Enums renames Aclida.CLI.Types.Constrained.Booleans.Bool_Enums;
+
+   --  Validator used by the alias conversion-pipeline test: accepts only Red.
+   function Accept_Red_Only (Value : Demo_Color) return Aclida.CLI.Types.Validation_Result;
+
+   function Accept_Red_Only (Value : Demo_Color) return Aclida.CLI.Types.Validation_Result is
+   begin
+      if Value = Red then
+         return Aclida.CLI.Types.Validation_Success;
+      end if;
+
+      return Aclida.CLI.Types.Validation_Failure (To_String_Type ("only Red is accepted"));
+   end Accept_Red_Only;
 
    use type Args.Argument_Access;
 
@@ -78,7 +93,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Integer_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
+      --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable (Name => To_String_Type ("INT_VAR"));
@@ -88,7 +104,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Float_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
+      --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Float_Envs.Create_Environment_Variable (Name => To_String_Type ("FLOAT_VAR"));
@@ -98,7 +115,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Fixed_Point_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
+      --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Fixed_Envs.Create_Environment_Variable (Name => To_String_Type ("FIXED_VAR"));
@@ -108,7 +126,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Modular_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
+      --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Mod_Envs.Create_Environment_Variable (Name => To_String_Type ("MOD_VAR"));
@@ -118,7 +137,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Enumeration_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
+      --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_VAR"));
@@ -128,7 +148,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_String_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
+      --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable (Name => To_String_Type ("STR_VAR"));
@@ -138,7 +159,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Boolean_Value_Mode_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
+      --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => To_String_Type ("BOOL_VAR"));
    begin
@@ -147,7 +169,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Boolean_Presence_Mode_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source
+      --  clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Bools.Create_Presence_Environment_Variable (Name => To_String_Type ("FORCE_COLOR"), Presence_Means => True);
@@ -161,7 +184,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-002)
    procedure Test_Integer_Env_Var_Class_Membership (T : in out Env_Test) is
-      --@covers llr_17_env.2
+      --@covers none: class membership establishes only one part of the dedicated-type clause; the CLI-name absence,
+      --  Set_Env_Name/Env_Is_Explicit and distinct registration path of llr_17_env.2 are not asserted
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable (Name => To_String_Type ("CLASS_TEST_VAR"));
@@ -203,7 +227,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Required_Single_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of
+      --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable
@@ -217,7 +242,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Optional_Single_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of
+      --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -231,7 +257,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_One_Or_More_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of
+      --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -244,7 +271,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Zero_Or_More_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of
+      --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -257,7 +285,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_In_Range_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of
+      --  llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -271,7 +300,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Mandatory_With_Default_Violates_Precondition (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers llr_17_env.7
       pragma Unreferenced (T);
       --  Pre on the Integer Create_Environment_Variable overload that accepts Default:
       --    Pre => Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0
@@ -302,7 +331,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Add_Environment_Variable_Accepted (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a
+      --  test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Root   : constant Root_Cmd.Root_Command_Access :=
         Root_Cmd.New_Root_Command
@@ -320,7 +350,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Over_64_Entities_Registered_Without_Raise (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a
+      --  test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Batch_Count : constant Positive := 80;
       Root        : constant Root_Cmd.Root_Command_Access :=
@@ -342,7 +373,8 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Entity_Registration_Order_Preserved (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a
+      --  test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Sample_Count : constant Positive := 5;
       Root         : constant Root_Cmd.Root_Command_Access :=
@@ -373,7 +405,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-CE-001)
    procedure Test_Alias_Registration_Accepted (T : in out Env_Test) is
-      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
+      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV"));
@@ -381,12 +413,21 @@ package body Aclida_Env_Tests is
       Color_Envs.Add_Alias_For (Handle, Red, To_String_Type ("rouge"));
       Color_Envs.Add_Alias_For (Handle, Green, To_String_Type ("vert"));
       Color_Envs.Add_Alias_For (Handle, Blue, To_String_Type ("bleu"));
-      Assert (True, "Add_Alias_For must accept valid case-folded aliases without raising");
+
+      --  Registration is observable only through resolution: every alias
+      --  registered for a value must convert back to that same value.
+      Args.Add_Value_From_String (Handle.all, To_String_Type ("rouge"));
+      Args.Add_Value_From_String (Handle.all, To_String_Type ("vert"));
+      Args.Add_Value_From_String (Handle.all, To_String_Type ("bleu"));
+      Assert (Color_Envs.Value_Count (Handle) = 3, "the three aliases must each bind a value");
+      Assert (Color_Envs.Get_Value_At (Handle, 1) = Red, "'rouge' must resolve to Red");
+      Assert (Color_Envs.Get_Value_At (Handle, 2) = Green, "'vert' must resolve to Green");
+      Assert (Color_Envs.Get_Value_At (Handle, 3) = Blue, "'bleu' must resolve to Blue");
    end Test_Alias_Registration_Accepted;
 
    --  @relation(FUNC-CE-001)
    procedure Test_Case_Differing_Alias_Same_Value_Is_No_Op (T : in out Env_Test) is
-      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
+      --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV2"));
@@ -395,12 +436,72 @@ package body Aclida_Env_Tests is
       --  Same alias text, different case, same target value must be a no-op.
       Color_Envs.Add_Alias_For (Handle, Red, To_String_Type ("ROUGE"));
       Color_Envs.Add_Alias_For (Handle, Red, To_String_Type ("Rouge"));
-      Assert (True, "Re-registering a case-differing alias for the same value must be a no-op and not raise");
+
+      --  Observable: the duplicate case-variants kept binding to the single
+      --  value Red (no rebinding, no conflicting registration).
+      Args.Add_Value_From_String (Handle.all, To_String_Type ("ROUGE"));
+      Assert (Color_Envs.Get_Value (Handle) = Red, "'ROUGE' must resolve to Red after the case-differing no-op");
    end Test_Case_Differing_Alias_Same_Value_Is_No_Op;
+
+   --  llr_11_constrained_enumerations.3: alias resolution is part of the
+   --  Add_Value_From_String conversion step, so the validator runs on the
+   --  resolved typed value, not on the raw alias string.
+   --  @relation(FUNC-CE-001)
+   procedure Test_Alias_Conversion_Pipeline_Resolves_Typed_Value (T : in out Env_Test) is
+      --@covers llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3
+      pragma Unreferenced (T);
+      Opt : constant Args.Argument_Access := Color_Envs.Create_Option (Long_Name => To_String_Type ("color"));
+   begin
+      Color_Envs.Add_Alias_For (Opt, Red, To_String_Type ("rouge"));
+      Color_Envs.Add_Validator (Opt, Accept_Red_Only'Access);
+      Args.Add_Value_From_String (Opt.all, To_String_Type ("rouge"));
+      --  The validator accepts exactly Red; it can only pass if it received the
+      --  resolved typed value (a raw alias or a mis-resolved value would fail).
+      --  The dispatching Validate now returns a result instead of raising
+      --  (W3-RC), so the migration asserts the success explicitly.
+      declare
+         Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Opt);
+      begin
+         Assert
+           (not Aclida.CLI.Types.Validation_Results.Is_Failure (Result),
+            "the validator must receive the resolved typed value and accept it");
+      end;
+      Assert (Color_Envs.Get_Value (Opt) = Red, "the conversion pipeline must carry the resolved typed value");
+   end Test_Alias_Conversion_Pipeline_Resolves_Typed_Value;
+
+   --  llr_11_constrained_enumerations.4: alias storage is per-instantiation and
+   --  shared across every entity category of that instantiation (positional
+   --  argument, option, standalone typed env var, Boolean env var).
+   --  @relation(FUNC-CE-001)
+   procedure Test_Alias_Shared_Across_Entity_Categories (T : in out Env_Test) is
+      --@covers llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.4
+      pragma Unreferenced (T);
+      Arg      : constant Args.Argument_Access := Color_Envs.Create_Argument (Name => To_String_Type ("color"));
+      Opt      : constant Args.Argument_Access := Color_Envs.Create_Option (Long_Name => To_String_Type ("color"));
+      Env_Var  : constant Args.Argument_Access :=
+        Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_SHARED"));
+      Bool_Var : constant Args.Argument_Access :=
+        Bools.Create_Environment_Variable (Name => To_String_Type ("BOOL_SHARED"));
+   begin
+      --  Registered on one entity of the instantiation, the alias is shared by
+      --  every entity category of that instantiation.
+      Color_Envs.Add_Alias_For (Arg, Blue, To_String_Type ("bleu"));
+      Args.Add_Value_From_String (Arg.all, To_String_Type ("bleu"));
+      Assert (Color_Envs.Get_Value (Arg) = Blue, "the positional argument itself resolves the alias");
+      Args.Add_Value_From_String (Opt.all, To_String_Type ("bleu"));
+      Assert (Color_Envs.Get_Value (Opt) = Blue, "an option resolves the alias registered on the argument");
+      Args.Add_Value_From_String (Env_Var.all, To_String_Type ("bleu"));
+      Assert (Color_Envs.Get_Value (Env_Var) = Blue, "a standalone env var resolves the shared alias");
+
+      --  Boolean environment variables are enumerations instantiations too.
+      Bool_Enums.Add_Alias_For (Bool_Var, True, To_String_Type ("enabled"));
+      Args.Add_Value_From_String (Bool_Var.all, To_String_Type ("enabled"));
+      Assert (Bool_Enums.Get_Value (Bool_Var) = True, "a Boolean env var resolves its alias");
+   end Test_Alias_Shared_Across_Entity_Categories;
 
    --  @relation(FUNC-CE-001)
    procedure Test_Alias_Conflict_Different_Value_Violates_Pre (T : in out Env_Test) is
-      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
+      --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
       --  Per FUNC-CE-001 spec: "An alias that would bind to a DIFFERENT value
       --  than an existing registration violates the precondition."
@@ -488,6 +589,13 @@ package body Aclida_Env_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Case_Differing_Alias_Same_Value_Is_No_Op", Test_Case_Differing_Alias_Same_Value_Is_No_Op'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Alias_Conversion_Pipeline_Resolves_Typed_Value",
+            Test_Alias_Conversion_Pipeline_Resolves_Typed_Value'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Alias_Shared_Across_Entity_Categories", Test_Alias_Shared_Across_Entity_Categories'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Alias_Conflict_Different_Value_Violates_Pre",

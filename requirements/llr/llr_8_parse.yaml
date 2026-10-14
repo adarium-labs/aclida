@@ -30,9 +30,7 @@ description:
       ``Aclida.CLI.Parsing.Lexer``.
     parent_req:
       - hlr_2_cli_parsing.1
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Parsing.Lexer
     meta:
@@ -232,7 +230,9 @@ description:
       The framework shall support negatable boolean flags with automatic
       ``--no-<flag>`` counterparts, a mark for negatable or non-negatable, and
       occurrence counting for flags whose occurrence policy is ``Repeatable``
-      (llr_8_parse.33).
+      (llr_8_parse.33), with an exact long-name match taking precedence over
+      the ``--no-`` synthesis when both are visible at the same level, whatever
+      the declaration order.
     parent_req:
       - hlr_2_cli_parsing.3
     verification: test
@@ -242,6 +242,7 @@ description:
       legacy: [FUNC-PARSE-010]
       priority: should
       status: implemented
+      decision: "W1 triage T6 / A1 (3): an exact long-name match beats the no- negation synthesis at the same visibility level, independently of declaration order"
 
   # --- FUNC-PARSE-011 ---
   13:
@@ -282,9 +283,19 @@ description:
   15:
     text: |-
       The framework shall support global flags defined at the root command
-      level, propagated to all sub-commands and placeable before or after the
-      sub-command word, with the built-in ``--help`` and ``--version`` flags
-      global by default.
+      level, propagated to all sub-commands and placeable before, between or
+      after the sub-command words, including after nested sub-commands.
+
+      * A user-declared root flag is global when it is inheritable (the
+        default, llr_8_parse.39).
+      * The built-in ``--help`` flag is global: it is accepted before or after
+        nested sub-command words and is listed in the help of every command.
+      * The built-in ``--version`` flag is ROOT-ONLY: it is declared on the
+        root command alone, is not inheritable (it is not listed in a
+        sub-command's help, llr_21_command_ir_json_dump.18 and .20) and always
+        reports the root application's version; a sub-command may declare its
+        own ``--version`` (llr_8_parse.39), and where it does not, the built-in
+        spelling stays recognized at its level (llr_8_parse.41).
     parent_req:
       - hlr_2_cli_parsing.3
     verification: test
@@ -294,6 +305,7 @@ description:
       legacy: [FUNC-PARSE-013]
       priority: should
       status: implemented
+      decision: "A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands"
 
   # --- FUNC-PARSE-014 ---
   16:
@@ -417,9 +429,7 @@ description:
       ``Aclida.CLI.Parsing.Lexer``.
     parent_req:
       - hlr_2_cli_parsing.1
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Parsing.Lexer
     meta:
@@ -973,3 +983,42 @@ description:
       priority: must
       status: implemented
       decision: "split: the empty-value binding and its counting/validity are independent behaviors"
+
+  # --- Capacity overflow is a checked failure (W1 triage B1-B3, ruling R-1) ---
+  50:
+    text: |-
+      If the command line exceeds the token capacity (``Max_Tokens`` crate
+      configuration) or the collector capacity (64 unknown parameters), then
+      the framework shall end the run with the usage-error status and a
+      diagnostic naming the exceeded limit, without a run-time error.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "W1 triage B1-B3 / ruling R-1: a capacity overflow is a defined, checked usage error (lexer Status_Error, parser Error_Too_Many_Arguments), never a run-time error"
+
+  # --- Unexpected attached value on a flag (W1 triage B8, ruling R-2) ---
+  51:
+    text: |-
+      If an attached value is given to a flag declared without a value, then
+      the framework shall end the run with the usage-error status and a
+      diagnostic naming the flag.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "W1 triage B8 / ruling R-2 / A1 (4): a flag given an attached value is a usage error, not boolean syntax; --name=value stays valid for options declared with a value"

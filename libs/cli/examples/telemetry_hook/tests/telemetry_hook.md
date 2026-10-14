@@ -25,6 +25,15 @@ Deploying to environment...
 - And the output contains `Deploying to environment...`
 - And the output contains `cmd=deploy phase=PHASE_HANDLER error=FALSE env=staging dry_run=TRUE verbose=FALSE result=success`
 
+## Scenario: --no-dry-run reports dry_run=FALSE
+
+The negated spelling sets the dry-run flag to false; the hook reads the value
+(`Args.Get_Flag`), so the payload says FALSE.
+
+- When I run `./bin/telemetry_hook_example deploy prod --no-dry-run`
+- Then I get no error
+- And the output contains `cmd=deploy phase=PHASE_HANDLER error=FALSE env=prod dry_run=FALSE verbose=FALSE result=success`
+
 ## Scenario: short flags are read by the hooks as well
 
 - When I run `./bin/telemetry_hook_example deploy prod -d -v`

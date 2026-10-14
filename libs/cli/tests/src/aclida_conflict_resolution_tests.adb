@@ -156,7 +156,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Flag_To_Subcommand (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: per-command registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -175,7 +175,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Option_To_Subcommand (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: per-command registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -190,7 +190,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Typed_Option_To_Subcommand (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: per-command registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -213,7 +213,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Extended_Option_Default_Origin (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: origin bookkeeping is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Ext : constant Opt.Extended_Option :=
         Opt.Make_Flag (Short => 'v', Long => To_String_Type ("verbose"), Description => To_String_Type ("Verbose"));
@@ -223,7 +223,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Extended_Option_Set_Origin (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: origin bookkeeping is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Ext : Opt.Extended_Option :=
         Opt.Make_Flag (Short => 'v', Long => To_String_Type ("verbose"), Description => To_String_Type ("Verbose"));
@@ -238,7 +238,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Local_Option (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: the level accessors verify llr_8_parse.10, whose verification is review
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -273,7 +273,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Root_Option (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: the level accessors verify llr_8_parse.10, whose verification is review
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -307,7 +307,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Parent_Option (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: the level accessors verify llr_8_parse.10, whose verification is review
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -342,7 +342,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Option_Chain (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: the level accessors verify llr_8_parse.10, whose verification is review
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -360,17 +360,25 @@ package body Aclida_Conflict_Resolution_Tests is
 
       Context := Build_Context_With_Path (Path);
 
-      --  Add same option at root and leaf levels
+      --  Insert the two origins in reverse level order (leaf first, root
+      --  second): the chain result must still be ordered root to leaf.
+      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
       Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
 
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
-
-      --  Get_Option_Chain should return all values from root to leaf
+      --  Get_Option_Chain should return exactly the two values, root to leaf
       Chain := Ctx.Get_Option_Chain (Context, To_String_Type ("output"));
       Assert
-        (Natural (Opt.Value_Vectors.Length (Chain)) >= 2,
-         "Get_Option_Chain should return at least 2 values, got: "
+        (Natural (Opt.Value_Vectors.Length (Chain)) = 2,
+         "Get_Option_Chain should return exactly 2 values, got: "
          & Natural'Image (Natural (Opt.Value_Vectors.Length (Chain))));
+      Assert
+        (Opt.Value_Vectors.Element (Chain, 1) = To_String_Type ("root-value"),
+         String'("chain[1] must be the root value (root-to-leaf order), got: ")
+         & To_Latin_1 (Opt.Value_Vectors.Element (Chain, 1)));
+      Assert
+        (Opt.Value_Vectors.Element (Chain, 2) = To_String_Type ("leaf-value"),
+         String'("chain[2] must be the leaf value (root-to-leaf order), got: ")
+         & To_Latin_1 (Opt.Value_Vectors.Element (Chain, 2)));
    end Test_Context_Get_Option_Chain;
 
    ---------------------------------------------------------------------------
@@ -471,6 +479,36 @@ package body Aclida_Conflict_Resolution_Tests is
          String'("Strict_Error should return the only value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
    end Test_Strict_Error_Single_Level_OK;
 
+   --  Two origins for the same option name are a conflict under Strict_Error:
+   --  the resolution must return no value rather than silently picking one.
+   --  @relation(FUNC-PARSE-005)
+   procedure Test_Strict_Error_Multi_Level_Conflict (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
+      pragma Unreferenced (T);
+      App       : Root.Root_Command_Access;
+      Root_Id   : Cmd.Command_Id;
+      Parent_Id : Cmd.Command_Id;
+      Leaf_Id   : Cmd.Command_Id;
+      Path      : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      Context   : Ctx.Execution_Context;
+      Result    : Ctx.Option_Result;
+   begin
+      Make_Three_Level_Hierarchy (App, Root_Id, Parent_Id, Leaf_Id);
+
+      Cmd.Path_Vectors.Append (Path, Root_Id);
+      Cmd.Path_Vectors.Append (Path, Parent_Id);
+      Cmd.Path_Vectors.Append (Path, Leaf_Id);
+
+      Context := Build_Context_With_Path (Path);
+
+      --  Same option at two distinct origins: a strict-error conflict.
+      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
+      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+
+      Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Strict_Error);
+      Assert (not Ctx.Has_Value (Result), "Strict_Error must return no value when the same option has two origins");
+   end Test_Strict_Error_Multi_Level_Conflict;
+
    --  @relation(FUNC-PARSE-005)
    procedure Test_Merge_Values_Combines (T : in out Conflict_Test) is
       --@covers llr_8_parse.6
@@ -492,16 +530,25 @@ package body Aclida_Conflict_Resolution_Tests is
       Context := Build_Context_With_Path (Path);
       Context.Conflict_Strategy := Opt.Merge_Values;
 
-      --  Add same option at root and leaf
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
+      --  Insert in reverse level order (leaf first, root second): a merge
+      --  must still yield every value, ordered root to leaf.
       Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
 
-      --  Merge_Values: Get_Option_Chain should contain all values
+      --  Merge_Values: Get_Option_Chain should contain exactly the two values
       Chain := Ctx.Get_Option_Chain (Context, To_String_Type ("output"));
       Assert
-        (Natural (Opt.Value_Vectors.Length (Chain)) >= 2,
-         "Merge_Values chain should contain at least 2 values, got: "
+        (Natural (Opt.Value_Vectors.Length (Chain)) = 2,
+         "Merge_Values chain should contain exactly 2 values, got: "
          & Natural'Image (Natural (Opt.Value_Vectors.Length (Chain))));
+      Assert
+        (Opt.Value_Vectors.Element (Chain, 1) = To_String_Type ("root-value"),
+         String'("Merge_Values chain[1] must be the root value, got: ")
+         & To_Latin_1 (Opt.Value_Vectors.Element (Chain, 1)));
+      Assert
+        (Opt.Value_Vectors.Element (Chain, 2) = To_String_Type ("leaf-value"),
+         String'("Merge_Values chain[2] must be the leaf value, got: ")
+         & To_Latin_1 (Opt.Value_Vectors.Element (Chain, 2)));
    end Test_Merge_Values_Combines;
 
    ---------------------------------------------------------------------------
@@ -510,7 +557,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Root_Only_Flag_Still_Works (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Make_Test_App;
       Verbose : constant Args.Flag_Access :=
@@ -526,7 +573,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Root_Only_Option_Still_Works (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Make_Test_App;
       Output : constant Args.Argument_Access :=
@@ -573,6 +620,8 @@ package body Aclida_Conflict_Resolution_Tests is
       S.Add_Test (Caller.Create ("Test_Local_Priority_Returns_Leaf", Test_Local_Priority_Returns_Leaf'Access));
       S.Add_Test (Caller.Create ("Test_Global_Priority_Returns_Root", Test_Global_Priority_Returns_Root'Access));
       S.Add_Test (Caller.Create ("Test_Strict_Error_Single_Level_OK", Test_Strict_Error_Single_Level_OK'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Strict_Error_Multi_Level_Conflict", Test_Strict_Error_Multi_Level_Conflict'Access));
       S.Add_Test (Caller.Create ("Test_Merge_Values_Combines", Test_Merge_Values_Combines'Access));
 
       --  Group 6: Backward Compatibility Tests

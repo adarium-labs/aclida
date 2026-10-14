@@ -7,9 +7,24 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
+with Aclida.CLI.Types;
+
 package body Env_Mapping_Handler is
 
    package IO renames Ada.Text_IO;
+   package Types renames Aclida.CLI.Types;
+
+   --  Custom validator whose failure message quotes the rejected value: for a
+   --  sensitive option read from the environment the framework must replace it
+   --  with the generic rejection naming APP_TOKEN, never echo the value
+   --  (FUNC-SHELL-002-G).
+   function Validate_Token (Value : String_Type) return Types.Validation_Result is
+   begin
+      if Length (Value) < 8 then
+         return Types.Validation_Failure (To_String_Type ("token '") & Value & To_String_Type ("' is too short"));
+      end if;
+      return Types.Validation_Success;
+   end Validate_Token;
 
    procedure Register_Constraints is
       Allowed_Log_Levels : Strings.Value_Vector := Strings.Value_Vectors.Empty_Vector;
@@ -20,6 +35,11 @@ package body Env_Mapping_Handler is
       Strings.Value_Vectors.Append (Allowed_Log_Levels, To_String_Type ("warn"));
       Strings.Value_Vectors.Append (Allowed_Log_Levels, To_String_Type ("error"));
       Strings.Allow_Values (Log_Level_Option, Allowed_Log_Levels);
+
+      --  A token shorter than 8 characters is rejected by a custom validator
+      --  whose message quotes the value; the framework's sensitive path must
+      --  not echo it.  @relation(FUNC-SHELL-002-G)
+      Strings.Add_Validator (Token_Option, Validate_Token'Access);
    end Register_Constraints;
 
    procedure Handle_Env_Mapping (Context : in out Ctx.Execution_Context) is

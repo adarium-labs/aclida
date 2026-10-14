@@ -134,8 +134,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-003 AC1-3
    procedure Test_Quote_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Quote_Token's minimal POSIX quoting is stated by review-verified llr_15_diagnostics.3
       pragma Unreferenced (T);
       TAB : constant Character := Ada.Characters.Latin_1.HT;
    begin
@@ -149,8 +148,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-002 AC1
    procedure Test_Repeat_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the miette block layout is stated by review-verified llr_15_diagnostics.2
       pragma Unreferenced (T);
    begin
       Assert_Text (Plain_Text (Render.Render (Repeat_Diagnostic)), REPEAT_BLOCK, "repeat block");
@@ -158,8 +156,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-002 AC2: the same characters with SGR sequences
    procedure Test_Repeat_Block_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: colour follows the sink, stated by review-verified llr_15_diagnostics.2
       pragma Unreferenced (T);
       Red_Bold    : constant String := ESC & "[1;31m";
       Dim         : constant String := ESC & "[2m";
@@ -222,8 +219,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-002 (clap styles): the rejected value yellow, the allowed
    --  and suggested values green, a quoted name bold; the quotes plain
    procedure Test_Highlight_Roles (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: highlight-role styling is stated by review-verified llr_15_diagnostics.2
       pragma Unreferenced (T);
       Red_Bold    : constant String := ESC & "[1;31m";
       Dim         : constant String := ESC & "[2m";
@@ -307,8 +303,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-002 AC3: no span, no command line
    procedure Test_No_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: span-less block and help/note order are stated by review-verified llr_15_diagnostics.2
       pragma Unreferenced (T);
       D : Diag.Diagnostic := Diag.Error ("invalid-env-value", Text ("value 'bogus' is not allowed"));
    begin
@@ -328,8 +323,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-005: an insertion point after the command path
    procedure Test_Insertion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: insertion-span placement is stated by review-verified llr_15_diagnostics.5
       pragma Unreferenced (T);
       D : Diag.Diagnostic := Diag.Error ("missing-required-option", Text ("the option '--age' is required"));
    begin
@@ -350,8 +344,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  A character range inside one token (--port=abc: the value only)
    procedure Test_Range_In_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: in-token character-range marker is stated by review-verified llr_15_diagnostics.3
       pragma Unreferenced (T);
       D : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value 'abc' is not an integer"));
    begin
@@ -379,8 +372,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-003 AC1: a span covers the quoted form
    procedure Test_Quoted_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: span over the quoted token form is stated by review-verified llr_15_diagnostics.3
       pragma Unreferenced (T);
       D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value 'a b' is not an integer"));
       Args : Diag.String_List := Argv ("app --count");
@@ -403,8 +395,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  Three labels: one inline, two hanging (rustc order)
    procedure Test_Three_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: inline and hanging label layout is stated by review-verified llr_15_diagnostics.2
       pragma Unreferenced (T);
       D : Diag.Diagnostic := Diag.Error ("constraint-exclusive", Text ("options cannot be used together"));
    begin
@@ -435,8 +426,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-004 AC1: gaps between far spans become an ellipsis
    procedure Test_Long_Line_Gaps (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.4
       pragma Unreferenced (T);
       D    : Diag.Diagnostic := Diag.Error ("repeated-option", Text ("option '--x' cannot be used more than once"));
       Args : Diag.String_List := Argv ("app --x 1");
@@ -470,8 +460,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-004 AC2-3: one long token, a window centred on the span
    procedure Test_Long_Token_Window (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.4
       pragma Unreferenced (T);
       D      : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is too long"));
       Args   : Diag.String_List := Argv ("app --name");
@@ -511,8 +500,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-006: blocks separated by one empty line
    procedure Test_Render_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the one-empty-line block separator is stated by review-verified llr_15_diagnostics.2
       pragma Unreferenced (T);
       List : Diag.Diagnostic_List;
       A    : Diag.Diagnostic := Diag.Error ("a", Text ("first problem"));
@@ -529,8 +517,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-006: sort by primary token, span-less last, stable
    procedure Test_Sort_By_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.6
       pragma Unreferenced (T);
       List : Diag.Diagnostic_List;
 
@@ -563,8 +550,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
 
    --  FUNC-DIAG-001 AC2: the value keeps msgid, context and parameters
    procedure Test_Translated_Text_Data (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.1
       pragma Unreferenced (T);
       M : constant Diag.Translated_Text :=
         Calls.Tr_Text
@@ -578,6 +564,101 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Assert (M.Param_Count = 1 and then To_UTF_8 (M.Params (1)) = "--jsn", "parameter kept");
       Assert (To_UTF_8 (M.Text) = "unknown option '--jsn'", "identity text");
    end Test_Translated_Text_Data;
+
+   --  llr_15_diagnostics.14 / A89+A86: a character-range span inside a token
+   --  that needs quoting (so the excerpt shows its quoted form) computes the
+   --  span geometry in quoted columns, and an escaped quote occupies its full
+   --  four-column image rather than one column of raw text.
+   procedure Test_Quoted_Range_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value 'a'b' is not valid"));
+      Args : Diag.String_List := Argv ("app --name");
+   begin
+      Args.Append (+"a'b");
+      Diag.Set_Argv (D, Args);
+      Diag.Add_Span
+        (D, (Kind => Diag.Primary, Token => 2, First => 2, Last => 2, Insertion => False, Label => Diag.No_Text));
+      Assert_Text
+        (Plain_Text (Render.Render (D)),
+         "error: value 'a'b' is not valid"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --name 'a'\''b'"
+         & LF
+         & "  |              ^^^^"
+         & LF,
+         "quoted character-range span");
+      --  A control character is escaped to its four-column `\xHH` image; the
+      --  range over it must underline that whole image (A89).
+      declare
+         Ctl      : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is not valid"));
+         Ctl_Args : Diag.String_List := Argv ("app --name");
+      begin
+         Ctl_Args.Append (+("a" & Ada.Characters.Latin_1.HT & "b"));
+         Diag.Set_Argv (Ctl, Ctl_Args);
+         Diag.Add_Span
+           (Ctl, (Kind => Diag.Primary, Token => 2, First => 2, Last => 2, Insertion => False, Label => Diag.No_Text));
+         Assert_Text
+           (Plain_Text (Render.Render (Ctl)),
+            "error: value is not valid"
+            & LF
+            & "  |"
+            & LF
+            & "  | app --name 'a\x09b'"
+            & LF
+            & "  |              ^^^^"
+            & LF,
+            "quoted control-character range span");
+      end;
+   end Test_Quoted_Range_Span;
+
+   --  llr_15_diagnostics.14 / A89+A91: a primary span wider than the window's
+   --  inner region is clamped to it (the `elsif` partial-primary branch), so
+   --  the carets cover exactly the visible columns and the line is cut at both
+   --  ends.
+   procedure Test_Window_Partial_Primary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is too long"));
+      Args : Diag.String_List := Argv ("app --name");
+      Long : constant String := [1 .. 300 => 'a'];
+   begin
+      Args.Append (+Long);
+      Diag.Set_Argv (D, Args);
+      Diag.Add_Span
+        (D, (Kind => Diag.Primary, Token => 2, First => 1, Last => 300, Insertion => False, Label => Diag.No_Text));
+      declare
+         Output : constant String := Plain_Text (Render.Render (D));
+      begin
+         Assert (Ada.Strings.Fixed.Index (Output, ELLIPSIS) > 0, "the window must be cut:" & LF & Output);
+         Assert (Ada.Strings.Fixed.Index (Output, "^") > 0, "the partial primary span must be marked:" & LF & Output);
+      end;
+   end Test_Window_Partial_Primary;
+
+   --  llr_15_diagnostics.14 / A89+A91: a primary span centred near the end of a
+   --  long line makes the computed window stop past the end of the line; it is
+   --  clamped to the line, which drops the right cut, and the span is still
+   --  marked inside the visible region.
+   procedure Test_Window_Clamp_At_End (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.14
+      pragma Unreferenced (T);
+      D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is too long"));
+      Args : Diag.String_List := Argv ("app --name");
+      Long : constant String := [1 .. 300 => 'a'];
+   begin
+      Args.Append (+Long);
+      Diag.Set_Argv (D, Args);
+      Diag.Add_Span
+        (D, (Kind => Diag.Primary, Token => 2, First => 280, Last => 300, Insertion => False, Label => Diag.No_Text));
+      declare
+         Output : constant String := Plain_Text (Render.Render (D));
+      begin
+         Assert (Ada.Strings.Fixed.Index (Output, ELLIPSIS) > 0, "the window must be cut on the left:" & LF & Output);
+         Assert (Ada.Strings.Fixed.Index (Output, "^") > 0, "the end-anchored span must be marked:" & LF & Output);
+      end;
+   end Test_Window_Clamp_At_End;
 
    overriding
    procedure Register_Tests (T : in out Rendering_Test) is
@@ -597,12 +678,15 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Register_Routine (T, Test_Render_All'Access, "Render_All: blocks and empty line (FUNC-DIAG-006)");
       Register_Routine (T, Test_Sort_By_Position'Access, "Sort_By_Position is stable (FUNC-DIAG-006)");
       Register_Routine (T, Test_Translated_Text_Data'Access, "Translated_Text keeps the data (FUNC-DIAG-001)");
+      Register_Routine (T, Test_Quoted_Range_Span'Access, "A89/A86: quoted character-range span geometry");
+      Register_Routine (T, Test_Window_Partial_Primary'Access, "A89/A91: partial primary span clipped to the window");
+      Register_Routine (T, Test_Window_Clamp_At_End'Access, "A89/A91: window clamp at the end of a long line");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Rendering_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Rendering_Test));
       return Result;
    end Suite;
 

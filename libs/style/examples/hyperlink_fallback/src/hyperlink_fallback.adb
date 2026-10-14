@@ -9,7 +9,7 @@
 --    @relation(FUNC-STYLE-030)  Hyperlink_Fallback enumeration
 --    @relation(FUNC-STYLE-031)  Hyperlink (total form — never raises)
 --    @relation(FUNC-STYLE-032)  Four-state Hyperlinks_Support policy
---    @relation(FUNC-STYLE-033)  OSC 8 emission for Supported / Likely_Supported
+--    @relation(FUNC-STYLE-033)  OSC 8 emission for Supported on a TTY destination
 --    @relation(FUNC-STYLE-034)  Plain_Text fallback
 --    @relation(FUNC-STYLE-035)  Text_Then_URL fallback
 --    @relation(FUNC-STYLE-036)  URL validation rejects control chars / ESC-backslash
@@ -40,12 +40,13 @@ procedure Hyperlink_Fallback is
    ---------------------------------------------------------------------------
 
    function Make_Caps
-     (Support : Termicap.Hyperlinks.Hyperlinks_Support) return Termicap.Capabilities.Terminal_Capabilities is
+     (Support : Termicap.Hyperlinks.Hyperlinks_Support; TTY_Stdout : Boolean := True)
+      return Termicap.Capabilities.Terminal_Capabilities is
    begin
       return
         Termicap.Capabilities.Assemble
           (TTY_Stdin  => False,
-           TTY_Stdout => True,
+           TTY_Stdout => TTY_Stdout,
            TTY_Stderr => True,
            Color      => Termicap.Color.True_Color,
            Size       => (Rows => 24, Columns => 80, Pixel_Width => 0, Pixel_Height => 0),
@@ -61,10 +62,12 @@ procedure Hyperlink_Fallback is
              (Support => Support, Provenance => Termicap.Hyperlinks.Env_Unknown, Terminal_Version_Known => False));
    end Make_Caps;
 
-   Caps_Supported        : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Supported);
-   Caps_Likely_Supported : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Likely_Supported);
-   Caps_Unknown          : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Unknown);
-   Caps_Unsupported      : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Unsupported);
+   Caps_Supported         : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Supported);
+   Caps_Supported_Non_TTY : constant Termicap.Capabilities.Terminal_Capabilities :=
+     Make_Caps (Supported, TTY_Stdout => False);
+   Caps_Likely_Supported  : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Likely_Supported);
+   Caps_Unknown           : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Unknown);
+   Caps_Unsupported       : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Unsupported);
 
    URL   : constant String_Type := To_String_Type ("https://ada-lang.io/");
    Label : constant String_Type := To_String_Type ("Ada Language Association");
@@ -107,10 +110,13 @@ begin
 
    Ada.Text_IO.Put_Line ("=== Hyperlink (total form) ===");
 
-   --  Supported → emit OSC 8 sequence (FUNC-STYLE-033)
+   --  Supported on a TTY → emit OSC 8 sequence (FUNC-STYLE-032/033)
    Show ("Supported    Plain_Text", Hyperlink (URL, Label, Caps_Supported, Plain_Text));
 
-   --  Likely_Supported → also emit OSC 8 (FUNC-STYLE-033)
+   --  Supported but no TTY destination → plain fallback (FUNC-STYLE-032)
+   Show ("Supported-NoTTY Plain_Text", Hyperlink (URL, Label, Caps_Supported_Non_TTY, Plain_Text));
+
+   --  Likely_Supported → passive heuristic only, plain fallback (FUNC-STYLE-032)
    Show ("LikelySupp   Plain_Text", Hyperlink (URL, Label, Caps_Likely_Supported, Plain_Text));
 
    --  Unknown → treated as Unsupported → Plain_Text fallback (FUNC-STYLE-034)

@@ -32,18 +32,18 @@ with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
 with String_Types.Environment;
 with Aclida.CLI.Environment;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
 with Aclida.Errors;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
-with Aclida.CLI.Completion.Shells.Arguments;
+with Aclida.CLI.Completion.Shells.Builtins;
 with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
-with Aclida.CLI.Suggestions;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Parsing;
@@ -65,6 +65,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  preconditions @relation(REQ-TOPIC-003)).
    use type Args.Argument_Access;
    use type Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access;
+   use type Cmd.Exit_Code_Style;
+   use type Cmd.Exit_Code_Declaration_Status;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -75,8 +77,11 @@ package body Aclida.CLI.Commands.Root_Command is
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
    use type Ada.Containers.Count_Type;
+   use type Aclida.CLI.Completion.Shells.Backend.Nullable_Shell_Backend_Access;
    use type AST.AST_Node_Kind;
+   use type Aclida.CLI.Parsing.Parse_Error_Kind;
    use type Aclida.CLI.Help.Section_Kind;
+   package Parsing renames Aclida.CLI.Parsing;
    package Str_Vec renames Aclida.Containers.String_Vectors;
    package Val renames Aclida.CLI.Validation;
    --  Note: Rel (Relationships) is renamed in the spec and visible here
@@ -85,7 +90,10 @@ package body Aclida.CLI.Commands.Root_Command is
    package Env renames Aclida.CLI.Environment;
    package Inst renames Aclida.CLI.Completion.Install;
    package Shell_Detect renames Aclida.CLI.Completion.Shells.Detect;
-   package Shell_Args renames Aclida.CLI.Completion.Shells.Arguments;
+   package Shell_Backend renames Aclida.CLI.Completion.Shells.Backend;
+   package Shell_Registry renames Aclida.CLI.Completion.Shells.Registry;
+   package Shell_Registry_Results renames Shell_Registry.Registry_Results;
+   package Shell_Builtins renames Aclida.CLI.Completion.Shells.Builtins;
    package OS_Args renames String_Types.Command_Line;
    package VP renames Aclida.CLI.Value_Providers;
    package Term renames Aclida.Terminal;
@@ -108,6 +116,18 @@ package body Aclida.CLI.Commands.Root_Command is
       return To_String_Type (Raw);
    end Message_Of;
 
+   --  Identity of an unexpected exception for the loud internal-error
+   --  diagnostic: the exception name, then its decoded message when present.
+   function Exception_Identity_Text (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
+      Name : constant String := Ada.Exceptions.Exception_Name (Occurrence);
+      Text : constant String_Type := Message_Of (Occurrence);
+   begin
+      if Length (Text) = 0 then
+         return To_String_Type (Name);
+      end if;
+      return To_String_Type (Name) & String'(": ") & Text;
+   end Exception_Identity_Text;
+
    --  T8c (ADR-0019): module-level Terminal sinks replace direct
    --  text-output calls. Open is called once at elaboration so the
    --  Termicap snapshot and NO_COLOR resolution happen once per
@@ -126,25 +146,46 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Diagnostics of the current run (ADR-0030)
    ---------------------------------------------------------------------------
 
-   --  Hook bookkeeping of the current run (FUNC-HOOK-006, KI-025):
-   --  On_Initialize ran without abort, On_Finalize already fired, the run
-   --  ended in a topic dispatch (no On_Finalize, ADR-0022).
-   Run_Initialized   : Boolean := False;
-   Run_Finalized     : Boolean := False;
-   Run_Skip_Finalize : Boolean := False;
+   --  Hook bookkeeping of one run (FUNC-HOOK-006, KI-025): On_Initialize
+   --  ran without abort, On_Finalize already fired, the run ended in a topic
+   --  dispatch (no On_Finalize, ADR-0022), the resolved command (recorded as
+   --  soon as resolution succeeds), the last error and the diagnostic
+   --  argv/path of the invocation are all kept together so a nested Run can
+   --  save the outer run's state and restore it on every exit (RRD2-F1).
+   --  @relation(FUNC-HOOK-006) @relation(FUNC-DIAG-001)
+   type Run_State is record
+      Initialized     : Boolean;
+      Finalized       : Boolean;
+      Skip_Finalize   : Boolean;
+      Finalize_Cmd_Id : Cmd.Command_Id_Extended;
+      Last_Error      : String_Type;
+      Argv            : Diag.String_List;
+      Path            : Diag.String_List;
+   end record;
 
-   --  Text of the last error rendered by the run (the On_Finalize context).
-   Run_Last_Error : String_Type := Empty_String;
+   --  The state of the active Run.  Run_With_Argv installs a fresh record on
+   --  entry; because a nested Run is rejected outright (A15, see
+   --  Run_In_Progress) there is never a second record to reconcile, so this
+   --  is the only run state the code has to keep.
+   Current_Run : Run_State :=
+     (Initialized     => False,
+      Finalized       => False,
+      Skip_Finalize   => False,
+      Finalize_Cmd_Id => Cmd.No_Command,
+      Last_Error      => Empty_String,
+      Argv            => Diag.String_Lists.Empty_Vector,
+      Path            => Diag.String_Lists.Empty_Vector);
+
+   --  The process-wide "run in progress" flag (A15, llr_1_cmd.18): set at the
+   --  very start of Run_With_Argv and cleared on every exit.  A nested Run
+   --  (any overload, any root) is not supported: it would corrupt the outer
+   --  run's parsed values and process-wide state (Current_Root, the reported
+   --  diagnostics, the translation seam).  It is detected here and fails
+   --  loudly without touching any of the outer run's state.
+   Run_In_Progress : Boolean := False;
 
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
-
-   --  What a diagnostic of the current run shows: the program name then the
-   --  argv elements after shortcut expansion (token 0 is the program name,
-   --  token I the argv element I), and the names of the resolved command
-   --  path.  Set by Run_With_Argv.  @relation(FUNC-DIAG-001)
-   Run_Argv : Diag.String_List;
-   Run_Path : Diag.String_List;
 
    --  The width a diagnostic is fitted to (FUNC-DIAG-004): the terminal
    --  width, or the Termicap default for a Capture sink.
@@ -153,12 +194,23 @@ package body Aclida.CLI.Commands.Root_Command is
        then Termicap.Dimensions.DEFAULT_COLUMNS
        else Aclida.Defaults.Resolved_Terminal_Width);
 
+   --  A86/llr_15_diagnostics.14: mark the value tokens of every effectively
+   --  sensitive argument of the current run for redaction in the excerpt.
+   --  The body sits after Run_Locations / Current_Root (declared later).
+   procedure Mark_Redacted_Values (D : in out Diag.Diagnostic);
+
    --  D with the argv and the command path of the current run.
    function Completed (D : Diag.Diagnostic) return Diag.Diagnostic is
       Result : Diag.Diagnostic := D;
    begin
-      Diag.Set_Argv (Result, Run_Argv);
-      Diag.Set_Command_Path (Result, Run_Path);
+      Diag.Set_Argv (Result, Current_Run.Argv);
+      Diag.Set_Command_Path (Result, Current_Run.Path);
+      --  A86/llr_15_diagnostics.14: every diagnostic that renders the argv
+      --  excerpt redacts the value tokens of every effectively sensitive
+      --  argument, whatever span it was built for — a relationship span on
+      --  another argument must not expose a sensitive value elsewhere on the
+      --  command line.
+      Mark_Redacted_Values (Result);
       return Result;
    end Completed;
 
@@ -166,7 +218,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
    begin
       if Diag."=" (Diag.Severity (D), Diag.Error) then
-         Run_Last_Error := Diag.Message (D).Text;
+         Current_Run.Last_Error := Diag.Message (D).Text;
       end if;
       Term.Emit (Active_Stderr.all, Diag_Render.Render (Completed (D), Diagnostic_Width));
    end Emit_Diagnostic;
@@ -179,12 +231,40 @@ package body Aclida.CLI.Commands.Root_Command is
       for K in 1 .. Diag.Length (Sorted) loop
          Diag.Replace_Element (Sorted, K, Completed (Diag.Element (Sorted, K)));
          if Diag."=" (Diag.Severity (Diag.Element (Sorted, K)), Diag.Error) then
-            Run_Last_Error := Diag.Message (Diag.Element (Sorted, K)).Text;
+            Current_Run.Last_Error := Diag.Message (Diag.Element (Sorted, K)).Text;
          end if;
       end loop;
       Diag.Sort_By_Position (Sorted);
       Term.Emit (Active_Stderr.all, Diag_Render.Render_All (Sorted, Diagnostic_Width));
    end Emit_Diagnostics;
+
+   --  The loud, state-free failure of a nested Run (A15 / A17,
+   --  llr_1_cmd.18): a FIXED, untranslated line goes straight to the
+   --  already-active stderr sink of the outer run, without recording it in
+   --  Current_Run.Last_Error, without consulting the translation seam
+   --  (Diag_Render.Render calls Calls.Tr, which a host callback could make
+   --  raise) and without otherwise touching the outer run's bookkeeping.
+   --  The text is byte-identical to the previous Render output; the
+   --  diagnostic code is still internal-error at the source level.
+   procedure Emit_Nested_Run_Rejection is
+   begin
+      Term.Emit
+        (Active_Stderr.all, Term.Append_Newline (Term.Plain (To_String_Type ("error: nested Run is not supported"))));
+   end Emit_Nested_Run_Rejection;
+
+   --  The one nested-Run gate every public Run overload calls before it
+   --  reads or changes any state (A17): True means a Run is already in
+   --  progress, the rejection has been emitted on the outer run's stderr
+   --  sink, and the caller must return Exit_Internal.  Factored so no
+   --  overload can diverge from the shared Run_With_Argv contract.
+   function Nested_Run_Rejected return Boolean is
+   begin
+      if not Run_In_Progress then
+         return False;
+      end if;
+      Emit_Nested_Run_Rejection;
+      return True;
+   end Nested_Run_Rejected;
 
    --  A span over the token at Loc.
    function Span_Of
@@ -210,20 +290,89 @@ package body Aclida.CLI.Commands.Root_Command is
    function Quoted (S : String_Type) return String_Type
    is (To_String_Type ("'") & S & To_String_Type ("'"));
 
-   --  The exit code of a usage error of Root: 64 (EX_USAGE) when the BSD
-   --  style is installed, Exit_Usage_Error otherwise, so that the declared
-   --  table is true (FUNC-DIAG-011, KI-033).  @relation(FUNC-DIAG-011)
-   function Usage_Code (Root : Root_Command_Access) return Exit_Code is
-      use type Cmd.Exit_Code;
+   --  The exit code of a usage error of the command Id: 64 (EX_USAGE) when
+   --  the command's installed style is Style_Sysexits, Exit_Usage_Error
+   --  otherwise, so that the declared table is true (FUNC-DIAG-011, KI-033,
+   --  llr_15_diagnostics.11).  The style of the command whose help/declared
+   --  table applies is authoritative (llr_7_exit_codes.16):
+   --    * before the command path is resolved (On_Initialize, On_Pre_Parse,
+   --      an error raised before the path is known) Id is the root's;
+   --    * once resolved (a parse error, a validation error, a handler hook
+   --      point) Id is the leaf of the resolved command path.
+   --  Codes are per command with no inheritance, so a subcommand left at
+   --  Style_None returns the plain Exit_Usage_Error even under a sysexits
+   --  root.  An application can no longer redeclare 64 and shadow this
+   --  guarantee (llr_7_exit_codes.16).
+   --  @relation(FUNC-DIAG-011)
+   function Usage_Code (Root : Root_Command_Access; Id : Cmd.Command_Id) return Exit_Code is
       EX_USAGE : constant := 64;
    begin
-      for E of Get_Exit_Codes (Root) loop
-         if E.Code = EX_USAGE and then E.From_Style then
-            return EX_USAGE;
-         end if;
-      end loop;
+      if Get_Exit_Code_Style (Root, Id) = Cmd.Style_Sysexits then
+         return EX_USAGE;
+      end if;
       return Exit_Usage_Error;
    end Usage_Code;
+
+   --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
+   --  when the command's installed style is Style_Sysexits, otherwise
+   --  Exit_Hook_Rejected, so that the declared table is true
+   --  (llr_3_hooks.14, llr_7_exit_codes.16).  The same root-before-resolution /
+   --  resolved-command-after rule as Usage_Code applies; no inheritance, so a
+   --  Style_None subcommand keeps the plain 4 under a sysexits root.
+   function Hook_Rejection_Code (Root : Root_Command_Access; Id : Cmd.Command_Id) return Exit_Code is
+      EX_CONFIG : constant := 78;
+   begin
+      if Get_Exit_Code_Style (Root, Id) = Cmd.Style_Sysexits then
+         return EX_CONFIG;
+      end if;
+      return Exit_Hook_Rejected;
+   end Hook_Rejection_Code;
+
+   --  Surface the message of a hook rejection on stderr.  The hook-outcome
+   --  channel now guarantees a non-empty message for every terminating
+   --  rejection (Error, or Short_Circuit at a Lifecycle point): the hook's
+   --  own message when it set one, else the generic point message
+   --  (llr_3_hooks.4/.14).
+   procedure Emit_Hook_Rejection (Error_Msg : String_Type) is
+   begin
+      if Length (Error_Msg) > 0 then
+         Emit_Diagnostic (Diag.Error ("hook-error", Error_Msg));
+      end if;
+   end Emit_Hook_Rejection;
+
+   --  The current run's argument vector, space-joined (program name first),
+   --  as exposed to error hooks under metadata key "argument-vector"
+   --  (ADR-0030: a diagnostic is data for a second consumer).
+   function Argument_Vector_Text return String_Type is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. Natural (Current_Run.Argv.Length) loop
+         if I > 1 then
+            Result := Result & To_String_Type (" ");
+         end if;
+         Result := Result & Current_Run.Argv.Element (I);
+      end loop;
+      return Result;
+   end Argument_Vector_Text;
+
+   --  Report a hook Error that an Event or Finalizer point does NOT turn
+   --  into a rejection (On_Parse_Error, On_Validation_Failure,
+   --  On_Command_Not_Found, On_Finalize): a warning naming the point and the
+   --  hook's message, while every hook keeps running and the exit code is
+   --  unchanged (llr_3_hooks.12, Q11-c).
+   procedure Emit_Hook_Point_Warning (Point : Hks.Hook_Point_Name; Error_Msg : String_Type) is
+      Point_Name : constant String_Type := To_String_Type (Hks.Hook_Point_Name_Text (Point));
+   begin
+      Emit_Diagnostic
+        (Diag.Warning
+           ("hook-error",
+            I18n_Calls.Tr_Template
+              (Msgid   => "a hook at {0} reported an error: {1}",
+               Ctxt    => "warning",
+               Params  => [1 => Point_Name, 2 => Error_Msg],
+               Default =>
+                 To_String_Type ("a hook at ") & Point_Name & To_String_Type (" reported an error: ") & Error_Msg)));
+   end Emit_Hook_Point_Warning;
 
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
@@ -370,7 +519,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  '--allow'".
    --  @relation(FUNC-DIAG-008)
    procedure Add_Suggestions (D : in out Diag.Diagnostic; Suggestions : Sug.Suggestion_Array; Kind : Suggestion_Kind) is
-      Count  : constant Natural := Sug.Suggestion_Count (Suggestions);
+      Count  : constant Natural := Suggestions'Length;
       First  : constant String_Type := (if Count > 0 then Suggestions (Suggestions'First).Name else Empty_String);
       Joined : String_Type := Empty_String;
    begin
@@ -378,13 +527,11 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
       for I in Suggestions'Range loop
-         if Suggestions (I).Distance <= Sug.Max_Distance then
-            Diag.Add_Highlight (D, Suggestions (I).Name, Diag.Highlight_Valid);
-            if Length (Joined) > 0 then
-               Joined := Joined & To_String_Type (", ");
-            end if;
-            Joined := Joined & Quoted (Suggestions (I).Name);
+         Diag.Add_Highlight (D, Suggestions (I).Name, Diag.Highlight_Valid);
+         if Length (Joined) > 0 then
+            Joined := Joined & To_String_Type (", ");
          end if;
+         Joined := Joined & Quoted (Suggestions (I).Name);
       end loop;
 
       if Count = 1 then
@@ -464,7 +611,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  A did-you-mean help line for a rejected value of an argument with a
    --  closed set of values (allowed values, enumeration literals).
    --  @relation(FUNC-DIAG-008)
-   procedure Add_Value_Suggestion (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Value : String_Type) is
+   procedure Add_Value_Suggestion
+     (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Value : String_Type; Policy : Sug.Suggestion_Policy)
+   is
       Values : constant Args.String_Type_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
@@ -476,7 +625,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Candidates (K) := Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (K));
             end loop;
             Add_Accepted_Highlights (D, Arg);
-            Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates), Value_Suggestion);
+            Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates, Policy), Value_Suggestion);
          end;
       end if;
    end Add_Value_Suggestion;
@@ -526,11 +675,16 @@ package body Aclida.CLI.Commands.Root_Command is
       return False;
    end Has_Positional_Arguments;
 
+   --  Built-in flag long names, shared by the flag factories and by
+   --  Builtin_Help_Long_Name / Builtin_Version_Long_Name (plan P5).
+   Builtin_Help_Long    : constant String := "help";
+   Builtin_Version_Long : constant String := "version";
+
    function Create_Help_Flag return Args.Flag_Access is
    begin
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type ("help"),
+          (Long_Name          => To_String_Type (Builtin_Help_Long),
            Short_Name         => 'h',
            Description        => To_String_Type ("Display this help message and exit"),
            Default_Value      => False,
@@ -542,7 +696,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type ("version"),
+          (Long_Name          => To_String_Type (Builtin_Version_Long),
            Short_Name         => 'V',
            Description        => To_String_Type ("Display version information and exit"),
            Default_Value      => False,
@@ -556,7 +710,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Use -? as fallback when -h is already taken by user
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type ("help"),
+          (Long_Name          => To_String_Type (Builtin_Help_Long),
            Short_Name         => '?',
            Description        => To_String_Type ("Display this help message and exit"),
            Default_Value      => False,
@@ -569,7 +723,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Version flag without short form when -V is already taken by user
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type ("version"),
+          (Long_Name          => To_String_Type (Builtin_Version_Long),
            Description        => To_String_Type ("Display version information and exit"),
            Default_Value      => False,
            No_Negation        => True,
@@ -583,6 +737,17 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
+
+   --  A91: the parse tree of the current run (the parser's own record of
+   --  every classified token), and the argv token that aborted parsing
+   --  (0 = success).  Used to redact sensitive values from any diagnostic,
+   --  pre-bind included.
+   Current_Parse_Tree        : AST.Parse_Tree := AST.Empty_Tree;
+   Current_Parse_Error_Token : Natural := 0;
+   --  A92: the resolved command path (for positional scope) and the number
+   --  of leading positional words that are command words, not scope values.
+   Current_Path_Ids          : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   Current_Command_Words     : Natural := 0;
 
    --  Built-in surface of the running root, read by the built-in handlers
    --  (an empty surface when no root is running).
@@ -817,6 +982,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Result.Help_Flag := null;
       Result.Version_Flag := null;
 
+      --  Help palette: assigned here, not a component default (plan P12).
+      Result.Help_Style_Palette := Aclida.CLI.Help.Default_Help_Styles;
+
       --  Initialize metadata containers
       Result.Version := Empty_String;
       --  Authors vector is already initialized empty
@@ -824,6 +992,18 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Built-in subcommands (help and version) are added at Run() time
       --  to ensure they don't interfere with user's subcommand setup
+
+      --  Pre-register the four built-in shell backends, in the fixed order
+      --  Bash, Zsh, Fish, PowerShell (llr_20_shell.39).  This must happen at
+      --  creation, before any application backend, so the listing and the
+      --  detection order are built-ins first (llr_20_shell.45/.49).
+      declare
+         Ignored : Aclida.CLI.Completion.Shells.Registry.Result_Type;
+      begin
+         for K in Aclida.CLI.Completion.Shells.Shell_Kind loop
+            Shell_Registry.Register (Result.Shell_Backends, Shell_Builtins.Backend (K), Ignored);
+         end loop;
+      end;
 
       return Result;
    end New_Root_Command;
@@ -927,6 +1107,11 @@ package body Aclida.CLI.Commands.Root_Command is
       return Hks.Hook_Count_In_Vector (Root.Engine.Hooks, Hook_Point);
    end Get_Hook_Count;
 
+   function Total_Hook_Count (Root : Root_Command_Access) return Natural is
+   begin
+      return Natural (Hks.Hook_Vectors.Length (Root.Engine.Hooks));
+   end Total_Hook_Count;
+
    ---------------------------------------------------------------------------
    --  Built-in Flag Accessors
    ---------------------------------------------------------------------------
@@ -946,6 +1131,16 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
    is (if Has_Short_Name_Conflict (Root, 'V') then Character_Type'Val (0) else 'V');
+
+   function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
+   is (if Get_Help_Flag (Root) /= null
+       then Args.Get_Long_Name (Get_Help_Flag (Root))
+       else To_String_Type (Builtin_Help_Long));
+
+   function Builtin_Version_Long_Name (Root : Root_Command_Access) return String_Type
+   is (if Get_Version_Flag (Root) /= null
+       then Args.Get_Long_Name (Get_Version_Flag (Root))
+       else To_String_Type (Builtin_Version_Long));
 
    ---------------------------------------------------------------------------
    --  Argument, Flag, and Option Management
@@ -1141,6 +1336,43 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       Value_Provider_Vectors.Append (Root.Value_Providers, (Ptr => Provider));
    end Register_Value_Provider;
+
+   --  Shell backend registration (llr_20_shell.42-.44) @relation(FUNC-SHELL-009)
+   procedure Register_Shell_Backend
+     (Root    : in out Root_Command;
+      Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access;
+      Result  : out Aclida.CLI.Completion.Shells.Registry.Result_Type) is
+   begin
+      --  Registration is application setup time only: the first Run seals
+      --  the registry (llr_20_shell.44), a late call fails without touching
+      --  the registry.
+      if Root.Shell_Backends_Sealed then
+         Result :=
+           Shell_Registry_Results.Failure
+             (Aclida.Errors.Make_Error
+                (To_String_Type ("the shell backend registry is sealed; register before the first Run")));
+         return;
+      end if;
+
+      Shell_Registry.Register (Root.Shell_Backends, Backend, Result);
+   end Register_Shell_Backend;
+
+   function Register_Shell_Backend
+     (Root : Root_Command_Access; Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access)
+      return Aclida.CLI.Completion.Shells.Registry.Result_Type
+   is
+      Result : Aclida.CLI.Completion.Shells.Registry.Result_Type;
+   begin
+      Register_Shell_Backend (Root.all, Backend, Result);
+      return Result;
+   end Register_Shell_Backend;
+
+   function Shell_Backend_Count (Root : Root_Command_Access) return Natural
+   is (Shell_Registry.Length (Root.Shell_Backends));
+
+   function Shell_Backend_At
+     (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access
+   is (Shell_Registry.Element (Root.Shell_Backends, Index));
 
    --  Per-command argument registration @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
    procedure Add_Argument (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) is
@@ -1653,6 +1885,49 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Update_Command (Root.Registry, Id, Target_Cmd);
    end Add_Exit_Code;
 
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status)
+   is
+      Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      Cmd.Add_Exit_Code (Root_Cmd, Code, Description, Status);
+      if Status = Cmd.Declared then
+         Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
+      end if;
+   end Add_Exit_Code;
+
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Id          : Aclida.CLI.Command.Command_Id;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status)
+   is
+      Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      Cmd.Add_Exit_Code (Target_Cmd, Code, Description, Status);
+      if Status = Cmd.Declared then
+         Cmd.Update_Command (Root.Registry, Id, Target_Cmd);
+      end if;
+   end Add_Exit_Code;
+
+   function Get_Exit_Code_Style (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Style is
+      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return Cmd.Get_Exit_Code_Style (Root_Cmd);
+   end Get_Exit_Code_Style;
+
+   function Get_Exit_Code_Style
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Style
+   is
+      Target_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      return Cmd.Get_Exit_Code_Style (Target_Cmd);
+   end Get_Exit_Code_Style;
+
    procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style) is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
@@ -1687,22 +1962,42 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Usage Examples  @relation(FUNC-HELP-019)
    ---------------------------------------------------------------------------
 
-   function Get_Examples
-     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Help.Example_Vector
-   is
-      Result : Aclida.CLI.Help.Example_Vector (Aclida.CLI.Help.Max_Examples);
+   function Example_Count (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Natural is
+      Result : Natural := 0;
    begin
       for I in 1 .. Natural (Command_Example_Vectors.Length (Root.Examples)) loop
          declare
             E : constant Command_Example := Command_Example_Vectors.Element (Root.Examples, I);
          begin
             if E.Command_Id = Cmd.Command_Id_Extended (Id) then
-               Aclida.CLI.Help.Example_Vectors.Append (Result, E.Example);
+               Result := Result + 1;
             end if;
          end;
       end loop;
       return Result;
-   end Get_Examples;
+   end Example_Count;
+
+   function Example_At
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Position : Positive)
+      return Aclida.CLI.Help.Example_Entry
+   is
+      Seen : Natural := 0;
+   begin
+      for I in 1 .. Natural (Command_Example_Vectors.Length (Root.Examples)) loop
+         declare
+            E : constant Command_Example := Command_Example_Vectors.Element (Root.Examples, I);
+         begin
+            if E.Command_Id = Cmd.Command_Id_Extended (Id) then
+               Seen := Seen + 1;
+               if Seen = Position then
+                  return E.Example;
+               end if;
+            end if;
+         end;
+      end loop;
+      --  Unreachable under the precondition Position <= Example_Count (Root, Id).
+      raise Program_Error;
+   end Example_At;
 
    procedure Add_Example
      (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Example : Aclida.CLI.Help.Example_Entry) is
@@ -1971,7 +2266,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Available   : constant Sug.String_Array :=
                              Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
-                           Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Arg_Value, Available);
+                           Suggestions : constant Sug.Suggestion_Array :=
+                             Sug.Suggest_Command (Arg_Value, Available, Get_Suggestion_Policy (Current_Root));
                            D           : Diag.Diagnostic :=
                              Diag.Error
                                ("unknown-command",
@@ -2340,64 +2636,84 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  String_Type overloads (new pipeline — thin wrappers)
 
-   function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
+   --  One factored pipeline for every Generate_Help overload: build into an
+   --  owning handle, activate the I18n seam, render, and release the heap IR
+   --  on every path — normal and exceptional (build, Activate, render, or an
+   --  application section renderer that raises).  The original exception
+   --  propagates unchanged after the release, and Free is idempotent so no
+   --  path releases twice (Track 2 / A22, W2-RL2 R1).
+   function Generate_Help_Core
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path;
+      Use_Path   : Boolean;
+      Width      : Positive) return String_Type
    is
-      type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
-      Doc_Ptr : constant Help_Document_Ptr :=
-        new Aclida.CLI.Help.Help_Document'
-          (Aclida.CLI.Help.Builder.Build_Help_Document
-             (Root_Cmd   => Root_Cmd,
-              Command_Id => Root_Cmd.Root_Id,
-              Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-              Use_Path   => False,
-              Width      => Width));
+      Document : Aclida.CLI.Help.Help_Document;
+      Result   : String_Type;
    begin
-      --  Pipeline-entry seam activation (FUNC-I18N-003): the root's
-      --  callback + effective locale become the process-wide active seam
-      --  (null Translator = identity, byte-identical default).
-      --  @relation(FUNC-I18N-003)
+      --  Pipeline-entry seam activation (FUNC-I18N-003): the root's callback
+      --  + effective locale become the process-wide active seam *before* the
+      --  builder bakes framework literals (section titles, usage prefix,
+      --  built-in descriptions) and the annotation templates, so a callback
+      --  can rename them (llr_19_config.5, llr_16_i18n.4).  A null Translator
+      --  installs the identity mapping: the default output stays
+      --  byte-identical (FUNC-I18N-003).
+      --  @relation(FUNC-I18N-003) @relation(llr_19_config.5) @relation(llr_16_i18n.4)
       Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
-      return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
+      begin
+         Aclida.CLI.Help.Builder.Build_Help_Document
+           (Root_Cmd   => Root_Cmd,
+            Command_Id => Command_Id,
+            Path       => Path,
+            Use_Path   => Use_Path,
+            Width      => Width,
+            Document   => Document);
+         Result := Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd);
+      exception
+         when others =>
+            Aclida.CLI.Help.Free (Document);
+            raise;
+      end;
+      Aclida.CLI.Help.Free (Document);
+      return Result;
+   end Generate_Help_Core;
+
+   function Generate_Help
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
+   begin
+      return
+        Generate_Help_Core
+          (Root_Cmd   => Root_Cmd,
+           Command_Id => Root_Cmd.Root_Id,
+           Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+           Use_Path   => False,
+           Width      => Width);
    end Generate_Help;
 
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
-   is
-      type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
-      Doc_Ptr : constant Help_Document_Ptr :=
-        new Aclida.CLI.Help.Help_Document'
-          (Aclida.CLI.Help.Builder.Build_Help_Document
-             (Root_Cmd   => Root_Cmd,
-              Command_Id => Command_Id,
-              Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-              Use_Path   => False,
-              Width      => Width));
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
    begin
-      --  Pipeline-entry seam activation (FUNC-I18N-003).
-      --  @relation(FUNC-I18N-003)
-      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
-      return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
+      return
+        Generate_Help_Core
+          (Root_Cmd   => Root_Cmd,
+           Command_Id => Command_Id,
+           Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+           Use_Path   => False,
+           Width      => Width);
    end Generate_Help;
 
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
-   is
-      type Help_Document_Ptr is access Aclida.CLI.Help.Help_Document;
-      Doc_Ptr : constant Help_Document_Ptr :=
-        new Aclida.CLI.Help.Help_Document'
-          (Aclida.CLI.Help.Builder.Build_Help_Document
-             (Root_Cmd => Root_Cmd, Command_Id => Command_Id, Path => Path, Use_Path => True, Width => Width));
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
    begin
-      --  Pipeline-entry seam activation (FUNC-I18N-003).
-      --  @relation(FUNC-I18N-003)
-      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
-      return Aclida.CLI.Help.Renderer.Render (Doc_Ptr.all, Root_Cmd);
+      return
+        Generate_Help_Core
+          (Root_Cmd => Root_Cmd, Command_Id => Command_Id, Path => Path, Use_Path => True, Width => Width);
    end Generate_Help;
 
    ---------------------------------------------------------------------------
@@ -2669,6 +2985,41 @@ package body Aclida.CLI.Commands.Root_Command is
    end Get_Options_Format_Config;
 
    ---------------------------------------------------------------------------
+   --  Help layout, help palette and suggestion policy
+   --  (llr_19_config.3 / .8 / .13)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Help_Layout (Root : Root_Command_Access; Layout : Aclida.CLI.Help.Help_Layout) is
+   begin
+      Root.Help_Layout_Setting := Layout;
+   end Set_Help_Layout;
+
+   function Get_Help_Layout (Root : Root_Command_Access) return Aclida.CLI.Help.Help_Layout is
+   begin
+      return Root.Help_Layout_Setting;
+   end Get_Help_Layout;
+
+   procedure Set_Help_Styles (Root : Root_Command_Access; Styles : Aclida.CLI.Help.Help_Styles) is
+   begin
+      Root.Help_Style_Palette := Styles;
+   end Set_Help_Styles;
+
+   function Get_Help_Styles (Root : Root_Command_Access) return Aclida.CLI.Help.Help_Styles is
+   begin
+      return Root.Help_Style_Palette;
+   end Get_Help_Styles;
+
+   procedure Set_Suggestion_Policy (Root : Root_Command_Access; Policy : Aclida.CLI.Suggestions.Suggestion_Policy) is
+   begin
+      Root.Suggestion_Settings := Policy;
+   end Set_Suggestion_Policy;
+
+   function Get_Suggestion_Policy (Root : Root_Command_Access) return Aclida.CLI.Suggestions.Suggestion_Policy is
+   begin
+      return Root.Suggestion_Settings;
+   end Get_Suggestion_Policy;
+
+   ---------------------------------------------------------------------------
    --  Main Entry Point
    ---------------------------------------------------------------------------
 
@@ -2854,30 +3205,31 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if not Args.Is_Argument (Reg_Arg) then
                Add_Lexer_Def (Short_Name, not Args.Is_Flag (Reg_Arg), Depth, Inherited);
-               if Args.Is_Flag (Reg_Arg) then
-                  Par.Option_Vectors.Append
-                    (Parser_Defs,
-                     Par.With_Level (Par.Def_Flag (Short_Name, Long_Name, Empty_String), Depth, Inherited));
-               else
-                  --  Bounded variadic capture: one occurrence takes at most
-                  --  the arity maximum (FUNC-PARSE-024).  Only an option that
-                  --  captures the following words is variadic for the parser
-                  --  (FUNC-PARSE-015 One_Word / Variadic, FUNC-PARSE-029).
-                  Par.Option_Vectors.Append
-                    (Parser_Defs,
-                     Par.With_Level
-                       (Par.Def_Option
-                          (Short_Name,
-                           Long_Name,
-                           True,
-                           Empty_String,
-                           Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
-                           Max_Values     => Option_Max_Values (Reg_Arg),
-                           Optional_Value => Args.Is_Optional_Value (Reg_Arg),
-                           Delimiters     => Args.Get_Delimiters (Reg_Arg)),
-                        Depth,
-                        Inherited));
-               end if;
+               declare
+                  D : Par.Option_Def;
+               begin
+                  if Args.Is_Flag (Reg_Arg) then
+                     D := Par.Def_Flag (Short_Name, Long_Name, Empty_String);
+                  else
+                     --  Bounded variadic capture: one occurrence takes at most
+                     --  the arity maximum (FUNC-PARSE-024).  Only an option that
+                     --  captures the following words is variadic for the parser
+                     --  (FUNC-PARSE-015 One_Word / Variadic, FUNC-PARSE-029).
+                     D :=
+                       Par.Def_Option
+                         (Short_Name,
+                          Long_Name,
+                          True,
+                          Empty_String,
+                          Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
+                          Max_Values     => Option_Max_Values (Reg_Arg),
+                          Optional_Value => Args.Is_Optional_Value (Reg_Arg),
+                          Delimiters     => Args.Get_Delimiters (Reg_Arg));
+                  end if;
+                  --  A91: the declaration index is the redaction identity.
+                  D.Tag := I;
+                  Par.Option_Vectors.Append (Parser_Defs, Par.With_Level (D, Depth, Inherited));
+               end;
             end if;
          end;
       end loop;
@@ -2928,7 +3280,14 @@ package body Aclida.CLI.Commands.Root_Command is
                Lex_Result : constant Lex.Tokenize_Result :=
                  Lex.Tokenize_Args_Leveled (Argv, Lexer_Defs (1 .. Def_Count), Levels);
             begin
-               Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
+               if not Lex.Is_Success (Lex_Result) then
+                  --  The lexer refused the command line (capacity overflow,
+                  --  llr_8_parse.50): carry its diagnostic into the same
+                  --  parse-error path as the parser's own errors.
+                  Result := (Status => Par.Parse_Error, Tree => AST.Empty_Tree, Error => Lex.Error_Of (Lex_Result));
+               else
+                  Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
+               end if;
             end;
          end;
 
@@ -3116,6 +3475,139 @@ package body Aclida.CLI.Commands.Root_Command is
    Run_Locations         : array (1 .. Max_Custom_Args) of Arg_Location_Vectors.Vector;
    Run_Conversion_Failed : array (1 .. Max_Custom_Args) of Boolean := [others => False];
 
+   --  Per Custom_Args index, the Name of the value provider that supplied the
+   --  current run's value (empty when it did not come from a provider).  Used
+   --  by the validation-failure source note so it names the provider exactly
+   --  as the conversion-failure note does (llr_20_shell.15).  Reset by
+   --  Run_With_Argv.
+   Run_Provider_Name : array (1 .. Max_Custom_Args) of String_Type;
+
+   --  A86/A89/A91/A92/llr_15_diagnostics.14: mark every value token of every
+   --  effectively sensitive argument of the current run so the renderer
+   --  redacts it.  The parser records each classified option value's owner in
+   --  the AST (Parsed_Option.Tag); positionals are attributed to the resolved
+   --  command scope after the command words.  A simplified fallback redacts
+   --  every token after a parse abort when any argument is sensitive.
+   procedure Mark_Redacted_Values (D : in out Diag.Diagnostic) is
+      Tree : constant AST.Parse_Tree := Current_Parse_Tree;
+
+      --  True when any argument in the command tree is declared sensitive.
+      function Any_Sensitive_Declared return Boolean is
+      begin
+         for J in 1 .. Current_Root.Custom_Args.Count loop
+            if Args.Is_Sensitive (Current_Root.Custom_Args.Args (J).Arg) then
+               return True;
+            end if;
+         end loop;
+         return False;
+      end Any_Sensitive_Declared;
+
+      --  A92: true when the RESOLVED scope declares a sensitive positional
+      --  (own scope, or an inherited one of an ancestor on the path).
+      function Scope_Declares_Sensitive_Positional return Boolean is
+      begin
+         for J in 1 .. Current_Root.Custom_Args.Count loop
+            declare
+               A : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+            begin
+               if Args.Is_Argument (A) and then Args.Is_Sensitive (A) then
+                  for K in 1 .. Cmd.Path_Length (Current_Path_Ids) loop
+                     if Cmd.Command_Id_Extended (Cmd.Path_Element (Current_Path_Ids, K))
+                       = Current_Root.Custom_Args.Args (J).Command_Id
+                       and then (K = Cmd.Path_Length (Current_Path_Ids) or else Args.Is_Inheritable (A))
+                     then
+                        return True;
+                     end if;
+                  end loop;
+               end if;
+            end;
+         end loop;
+         return False;
+      end Scope_Declares_Sensitive_Positional;
+   begin
+      --  Structural-coverage exemption.  Mark_Redacted_Values is only reached
+      --  from Completed, which runs during Run after Current_Root is assigned,
+      --  so the null guard is defensive and no test can exercise it.
+      pragma
+        Annotate
+          (Xcov,
+           Exempt_On,
+           "Mark_Redacted_Values is only reached from Completed while a root run is "
+             & "active (Current_Root set before any diagnostic is built), so the "
+             & "null guard is defensive");
+      if Current_Root = null then
+         return;
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+
+      --  Post-bind value locations (provider sensitivity included).
+      for J in 1 .. Current_Root.Custom_Args.Count loop
+         declare
+            Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+         begin
+            if Args.Is_Sensitive (Arg) then
+               for Loc of Run_Locations (J) loop
+                  if Loc.Value.Arg > 0 then
+                     Diag.Add_Redacted_Token (D, Loc.Value.Arg);
+                  end if;
+               end loop;
+            end if;
+         end;
+      end loop;
+
+      --  Parser-attributed option values (the single source of truth, pre-bind
+      --  included) and the resolved scope's positionals.
+      if not AST.Is_Empty (Tree.Nodes) then
+         declare
+            Positional_Ordinal : Natural := 0;
+            Scope_Sensitive    : constant Boolean := Scope_Declares_Sensitive_Positional;
+         begin
+            for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
+               declare
+                  Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
+               begin
+                  case Node.Kind is
+                     when AST.Node_Option   =>
+                        if Node.Option_Data.Has_Value
+                          and then Node.Option_Data.Value_Loc.Arg > 0
+                          and then Node.Option_Data.Tag > 0
+                          and then Node.Option_Data.Tag <= Current_Root.Custom_Args.Count
+                          and then Args.Is_Sensitive (Current_Root.Custom_Args.Args (Node.Option_Data.Tag).Arg)
+                        then
+                           Diag.Add_Redacted_Token (D, Node.Option_Data.Value_Loc.Arg);
+                        end if;
+
+                     when AST.Node_Argument =>
+                        if Node.Arg_Data.Loc.Arg > 0 then
+                           Positional_Ordinal := Positional_Ordinal + 1;
+                           --  Command words are not scope positionals.  When the
+                           --  resolved scope declares any sensitive positional,
+                           --  redact every positional of the scope (conservative
+                           --  for optional/variadic shapes).
+                           if Positional_Ordinal > Current_Command_Words and then Scope_Sensitive then
+                              Diag.Add_Redacted_Token (D, Node.Arg_Data.Loc.Arg);
+                           end if;
+                        end if;
+
+                     when others            =>
+                        null;
+                  end case;
+               end;
+            end loop;
+         end;
+      end if;
+
+      --  A92 simplified fallback: once a parse aborts and any argument in the
+      --  command tree is sensitive, redact EVERY token after the abort token.
+      --  No allowlist: a sensitive value spelled like a known option is
+      --  redacted too.  Trade-off: trailing context becomes `***`.
+      if Current_Parse_Error_Token > 0 and then Any_Sensitive_Declared then
+         for T in Current_Parse_Error_Token + 1 .. Natural (Current_Run.Argv.Length) - 1 loop
+            Diag.Add_Redacted_Token (D, T);
+         end loop;
+      end if;
+   end Mark_Redacted_Values;
+
    --  Custom_Args index of Handle, 0 when it is not registered.
    function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
    begin
@@ -3150,10 +3642,35 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Display_Name;
 
+   --  How a sensitive-value diagnostic names where the value came from
+   --  (llr_20_shell.14, A84): the option/argument name for CLI and default
+   --  values, the environment variable for environment values, and the
+   --  provider's display name for configuration-provider values.  A raw value
+   --  is never used.
+   function Sensitive_Source_Label
+     (Arg : Args.Argument_Access; Env_Name : String_Type; Provider_Name : String_Type) return String_Type
+   is
+      use type Aclida.CLI.Value_Source.Value_Source;
+      Source : constant Aclida.CLI.Value_Source.Value_Source := Args.Get_Value_Source (Arg);
+   begin
+      if Source = Aclida.CLI.Value_Source.Environment and then Length (Env_Name) > 0 then
+         return Env_Name;
+      elsif Source = Aclida.CLI.Value_Source.Configuration_Provider and then Length (Provider_Name) > 0 then
+         return Provider_Name;
+      else
+         return Display_Name (Arg);
+      end if;
+   end Sensitive_Source_Label;
+
    --  A note that names where the value of Arg comes from, when it does not
    --  come from the command line (FUNC-DIAG-005).  Env_Name is the variable
    --  an environment value was read from.
-   procedure Add_Source_Note (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Env_Name : String_Type) is
+   procedure Add_Source_Note
+     (D             : in out Diag.Diagnostic;
+      Arg           : Args.Argument_Access;
+      Env_Name      : String_Type;
+      Provider_Name : String_Type := Empty_String)
+   is
       use type Aclida.CLI.Value_Source.Value_Source;
       Source : constant Aclida.CLI.Value_Source.Value_Source := Args.Get_Value_Source (Arg);
    begin
@@ -3166,16 +3683,32 @@ package body Aclida.CLI.Commands.Root_Command is
                Params  => [1 => Env_Name],
                Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Env_Name)));
       elsif Source = Aclida.CLI.Value_Source.Configuration_Provider then
-         Diag.Add_Note
-           (D,
-            I18n_Calls.Tr_Text
-              (Msgid   => "the value of '{0}' comes from a configuration provider",
-               Ctxt    => "note",
-               Params  => [1 => Display_Name (Arg)],
-               Default =>
-                 To_String_Type ("the value of ")
-                 & Quoted (Display_Name (Arg))
-                 & To_String_Type (" comes from a configuration provider")));
+         if Length (Provider_Name) > 0 then
+            --  Same msgid / wording as the conversion-failure Source_Note in
+            --  Bind_Config_Providers (llr_20_shell.15).
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the value of '{0}' comes from the configuration provider '{1}'",
+                  Ctxt    => "note",
+                  Params  => [1 => Display_Name (Arg), 2 => Provider_Name],
+                  Default =>
+                    To_String_Type ("the value of ")
+                    & Quoted (Display_Name (Arg))
+                    & To_String_Type (" comes from the configuration provider ")
+                    & Quoted (Provider_Name)));
+         else
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the value of '{0}' comes from a configuration provider",
+                  Ctxt    => "note",
+                  Params  => [1 => Display_Name (Arg)],
+                  Default =>
+                    To_String_Type ("the value of ")
+                    & Quoted (Display_Name (Arg))
+                    & To_String_Type (" comes from a configuration provider")));
+         end if;
       elsif Source = Aclida.CLI.Value_Source.Default then
          Diag.Add_Note
            (D,
@@ -3215,7 +3748,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
          end;
       elsif J <= Root_Cmd.Custom_Args.Count then
-         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Env_Name);
+         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Env_Name, Run_Provider_Name (J));
       end if;
    end Point_At_Argument;
 
@@ -3258,10 +3791,57 @@ package body Aclida.CLI.Commands.Root_Command is
       return D;
    end Env_Value_Error;
 
+   --  A value from a standalone environment entity that failed custom
+   --  validation in the binding phase: the validator's message for a
+   --  non-sensitive entity, a generic source-aware rejection for a sensitive
+   --  one, always naming the variable (llr_17_env.26, llr_17_env.23).
+   function Env_Validation_Error
+     (Entity : Args.Argument_Access; Var_Name : String_Type; Result : Aclida.CLI.Types.Validation_Result)
+      return Diag.Diagnostic
+   is
+      use type Aclida.CLI.Value_Source.Value_Source;
+      D : Diag.Diagnostic;
+   begin
+      if Args.Is_Sensitive (Entity) then
+         D :=
+           Diag.Error
+             ("invalid-value",
+              I18n_Calls.Tr_Text
+                (Msgid   => "value of {0} rejected by validation",
+                 Ctxt    => "error",
+                 Params  => [1 => Var_Name],
+                 Default => To_String_Type ("value of ") & Var_Name & To_String_Type (" rejected by validation")));
+      else
+         D :=
+           Diag.Error
+             ("invalid-value", Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
+         if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Default then
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the value is the default of '{0}'",
+                  Ctxt    => "note",
+                  Params  => [1 => Var_Name],
+                  Default => To_String_Type ("the value is the default of ") & Quoted (Var_Name)));
+         else
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the value comes from the environment variable '{0}'",
+                  Ctxt    => "note",
+                  Params  => [1 => Var_Name],
+                  Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Var_Name)));
+         end if;
+      end if;
+      return D;
+   end Env_Validation_Error;
+
    --  The text of the argv token at Loc (the character range when set).
    function Loc_Text (Loc : Source_Loc) return String_Type is
       Whole : constant String_Type :=
-        (if Loc.Arg + 1 in 1 .. Natural (Run_Argv.Length) then Run_Argv.Element (Loc.Arg + 1) else Empty_String);
+        (if Loc.Arg + 1 in 1 .. Natural (Current_Run.Argv.Length)
+         then Current_Run.Argv.Element (Loc.Arg + 1)
+         else Empty_String);
       WW    : constant Wide_Wide_String := To_Wide_Wide_String (Whole);
    begin
       if Loc.First = 0 or else Loc.First > WW'Length then
@@ -3365,7 +3945,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Label    : Translated_Text := Aclida.CLI.I18n.No_Text) is
    begin
       if Run_Locations (J).Is_Empty then
-         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Empty_String);
+         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Empty_String, Run_Provider_Name (J));
       else
          declare
             Last : constant Arg_Location := Run_Locations (J).Last_Element;
@@ -3374,6 +3954,16 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end if;
    end Point_At_Word;
+
+   --  Callback: true when the argument's value failed conversion during
+   --  this run.  A value-dependent condition leaf that reads such an
+   --  argument reports an Unknown outcome (Track 2 A14); a presence-only
+   --  leaf never calls this.
+   function Rel_Conversion_Failed (Argument_Ref : Args.Argument_Access) return Boolean is
+      J : constant Natural := Index_Of (Current_Root, Argument_Ref);
+   begin
+      return J > 0 and then Run_Conversion_Failed (J);
+   end Rel_Conversion_Failed;
 
    --  An error of a relationship or typed rule (FUNC-DIAG-007): one span
    --  per argument involved.  Exclusion: the primary span on the last
@@ -3390,6 +3980,7 @@ package body Aclida.CLI.Commands.Root_Command is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
       use type Cond_If.Condition_Interface_Ref;
       use type Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
+      use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
       use type Cond_If.Involvement_Role;
 
       Involved : Cond_If.Involvement_List;
@@ -3654,7 +4245,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Diag.Add_Span
            (D,
             Diag.Insertion_Span
-              (Natural (Run_Argv.Length) - 1,
+              (Natural (Current_Run.Argv.Length) - 1,
                (if N_Conds = 0 or else Condition_Shown then Diag.Primary else Diag.Secondary),
                (if Any_Of
                 then
@@ -3729,6 +4320,12 @@ package body Aclida.CLI.Commands.Root_Command is
                end if;
             end loop;
          end;
+      end if;
+
+      --  A warning rule keeps the same message and spans but is not an
+      --  error: it is reported and the run proceeds (llr_9_val.16).
+      if Rule.Severity = Aclida.CLI.Validation.Typed_Rules.Warning then
+         Diag.Set_Severity (D, Diag.Warning);
       end if;
       return D;
    end Constraint_Diagnostic;
@@ -3983,22 +4580,37 @@ package body Aclida.CLI.Commands.Root_Command is
                         Next_Positional_Index := Next_Positional_Index + 1;
                         Run_Locations (J).Append (Arg_Location'(Word => Aclida.CLI.Parsing.No_Loc, Value => Value_Loc));
 
+                        --  A registry-aware selector reports rejection through
+                        --  Rejection_Message instead of raising (A68); the
+                        --  parser emits the standard invalid-value diagnostic
+                        --  and consults Add_Value_From_String only when the
+                        --  query is empty.
+                        declare
+                           Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Positional_Value);
                         begin
-                           Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
-                           --  Gap B: record that this positional was sourced
-                           --  from the command line so the precedence chain
-                           --  (CLI > Environment > Configuration_Provider >
-                           --  Default) can short-circuit later phases.
-                           --  @relation(FUNC-SHELL-002-C)
-                           Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
-                        exception
-                           when E : Constraint_Error =>
-                              --  A conversion error, on the value token
-                              --  (FUNC-DIAG-001); no arity error follows it
-                              --  (KI-023).
+                           if not Is_Empty (Rejection) then
                               declare
-                                 D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                                 D : Diag.Diagnostic;
                               begin
+                                 if Args.Is_Sensitive (Reg_Arg) then
+                                    --  A84 message masking; A86 redacts the
+                                    --  value token in the snippet, so the span
+                                    --  and suggestion stay.
+                                    D :=
+                                      Diag.Error
+                                        ("invalid-value",
+                                         I18n_Calls.Tr_Text
+                                           (Msgid   => "the value of '{0}' is not valid",
+                                            Ctxt    => "error",
+                                            Params  =>
+                                              [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                            Default =>
+                                              To_String_Type ("the value of ")
+                                              & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                              & To_String_Type (" is not valid")));
+                                 else
+                                    D := Diag.Error ("invalid-value", Rejection);
+                                 end if;
                                  Diag.Add_Span
                                    (D,
                                     Span_Of
@@ -4010,10 +4622,65 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Params  => [1 => Display_Name (Reg_Arg)],
                                           Default =>
                                             To_String_Type ("for the argument ") & Quoted (Display_Name (Reg_Arg)))));
-                                 Add_Value_Suggestion (D, Reg_Arg, Positional_Value);
+                                 Add_Value_Suggestion (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
                                  Diag.Append (Diags, D);
                                  Run_Conversion_Failed (J) := True;
                               end;
+                           else
+                              begin
+                                 Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
+                                 --  Gap B: record that this positional was sourced
+                                 --  from the command line so the precedence chain
+                                 --  (CLI > Environment > Configuration_Provider >
+                                 --  Default) can short-circuit later phases.
+                                 --  @relation(FUNC-SHELL-002-C)
+                                 Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+                              exception
+                                 when E : Constraint_Error =>
+                                    --  A conversion error, on the value token
+                                    --  (FUNC-DIAG-001); no arity error follows it
+                                    --  (KI-023).
+                                    declare
+                                       D : Diag.Diagnostic;
+                                    begin
+                                       --  A84/A86: an effectively sensitive value
+                                       --  keeps the value-free generic here too.
+                                       if Args.Is_Sensitive (Reg_Arg) then
+                                          D :=
+                                            Diag.Error
+                                              ("invalid-value",
+                                               I18n_Calls.Tr_Text
+                                                 (Msgid   => "the value of '{0}' is not valid",
+                                                  Ctxt    => "error",
+                                                  Params  =>
+                                                    [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                                  Default =>
+                                                    To_String_Type ("the value of ")
+                                                    & Quoted
+                                                        (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                                    & To_String_Type (" is not valid")));
+                                       else
+                                          D := Diag.Error ("invalid-value", Message_Of (E));
+                                       end if;
+                                       Diag.Add_Span
+                                         (D,
+                                          Span_Of
+                                            (Value_Loc,
+                                             Diag.Primary,
+                                             I18n_Calls.Tr_Text
+                                               (Msgid   => "for the argument '{0}'",
+                                                Ctxt    => "label",
+                                                Params  => [1 => Display_Name (Reg_Arg)],
+                                                Default =>
+                                                  To_String_Type ("for the argument ")
+                                                  & Quoted (Display_Name (Reg_Arg)))));
+                                       Add_Value_Suggestion
+                                         (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
+                                       Diag.Append (Diags, D);
+                                       Run_Conversion_Failed (J) := True;
+                                    end;
+                              end;
+                           end if;
                         end;
                      end;
                   end loop;
@@ -4070,25 +4737,80 @@ package body Aclida.CLI.Commands.Root_Command is
                Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
             end if;
             Run_Locations (J).Append (Arg_Location'(Word => Word_Loc, Value => Value_Loc));
+            --  A registry-aware selector reports rejection through
+            --  Rejection_Message instead of raising (A68); the parser emits
+            --  the standard invalid-value diagnostic and consults
+            --  Add_Value_From_String only when the query is empty.
+            declare
+               Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Value);
             begin
-               Args.Add_Value_From_String (Reg_Arg.all, Value);
-               --  Gap B: this option's value came from the command line.
-               --  @relation(FUNC-SHELL-002-C)
-               Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
-            exception
-               when E : Constraint_Error =>
-                  --  A conversion error: primary on the value, secondary on
-                  --  the option word (FUNC-DIAG-001); no arity error follows
-                  --  it (KI-023).
+               if not Is_Empty (Rejection) then
                   declare
-                     D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                     D : Diag.Diagnostic;
                   begin
+                     if Args.Is_Sensitive (Reg_Arg) then
+                        --  A84 message masking; the A86 renderer redacts the
+                        --  value token in the snippet, so the spans and the
+                        --  suggestion stay (llr_15_diagnostics.7/.14).
+                        D :=
+                          Diag.Error
+                            ("invalid-value",
+                             I18n_Calls.Tr_Text
+                               (Msgid   => "the value of '{0}' is not valid",
+                                Ctxt    => "error",
+                                Params  => [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                Default =>
+                                  To_String_Type ("the value of ")
+                                  & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                  & To_String_Type (" is not valid")));
+                     else
+                        D := Diag.Error ("invalid-value", Rejection);
+                     end if;
                      Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                      Diag.Add_Span (D, Span_Of (Value_Loc));
-                     Add_Value_Suggestion (D, Reg_Arg, Value);
+                     Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
                      Diag.Append (Diags, D);
                      Run_Conversion_Failed (J) := True;
                   end;
+               else
+                  begin
+                     Args.Add_Value_From_String (Reg_Arg.all, Value);
+                     --  Gap B: this option's value came from the command line.
+                     --  @relation(FUNC-SHELL-002-C)
+                     Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+                  exception
+                     when E : Constraint_Error =>
+                        --  A conversion error: primary on the value, secondary on
+                        --  the option word (FUNC-DIAG-001); no arity error follows
+                        --  it (KI-023).
+                        declare
+                           D : Diag.Diagnostic;
+                        begin
+                           --  A84/A86: an effectively sensitive value keeps the
+                           --  value-free generic here too.
+                           if Args.Is_Sensitive (Reg_Arg) then
+                              D :=
+                                Diag.Error
+                                  ("invalid-value",
+                                   I18n_Calls.Tr_Text
+                                     (Msgid   => "the value of '{0}' is not valid",
+                                      Ctxt    => "error",
+                                      Params  => [1 => Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String)],
+                                      Default =>
+                                        To_String_Type ("the value of ")
+                                        & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
+                                        & To_String_Type (" is not valid")));
+                           else
+                              D := Diag.Error ("invalid-value", Message_Of (E));
+                           end if;
+                           Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
+                           Diag.Add_Span (D, Span_Of (Value_Loc));
+                           Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
+                           Diag.Append (Diags, D);
+                           Run_Conversion_Failed (J) := True;
+                        end;
+                  end;
+               end if;
             end;
             Mirror
               (Args.Get_Short_Name (Reg_Arg),
@@ -4215,8 +4937,29 @@ package body Aclida.CLI.Commands.Root_Command is
 
                               when Aclida.CLI.Occurrences.Last_Wins  =>
                                  --  A later occurrence replaces every earlier
-                                 --  value (dispatching reset clears typed
+                                 --  value: validate the replaced values first
+                                 --  (llr_8_parse.32/.34, FUNC-PARSE-025), then
+                                 --  reset (dispatching reset clears typed
                                  --  vectors and flag state).
+                                 if not Run_Conversion_Failed (Target) then
+                                    declare
+                                       V_Result : constant Aclida.CLI.Types.Validation_Result :=
+                                         Args.Validate (Reg_Arg);
+                                    begin
+                                       if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                                          declare
+                                             D : Diag.Diagnostic :=
+                                               Diag.Error
+                                                 ("invalid-value",
+                                                  Aclida.Errors.Get_Message
+                                                    (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
+                                          begin
+                                             Point_At_Argument (Root_Cmd, D, Target);
+                                             Diag.Append (Diags, D);
+                                          end;
+                                       end if;
+                                    end;
+                                 end if;
                                  Args.Reset (Reg_Arg.all);
 
                               when Aclida.CLI.Occurrences.Repeatable =>
@@ -4277,6 +5020,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Entity   : constant Args.Argument_Access := Get_Env_Entity (Root_Cmd, I);
             Env_Name : constant String_Type := Args.Get_Env_Name (Entity);
+            Bound    : Boolean := False;
          begin
             if not Is_Env_Entity_In_Scope (Root_Cmd, I, Resolved_Cmd_Id)
               or else String_Types."=" (Env_Name, Empty_String)
@@ -4300,6 +5044,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Args.Add_Value_From_String
                           (Entity.all, (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")));
                         Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                        Bound := True;
                      exception
                         when E : others =>
                            Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
@@ -4330,16 +5075,32 @@ package body Aclida.CLI.Commands.Root_Command is
                               end;
                            end loop;
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                           Bound := True;
                         end;
                      else
                         begin
                            Args.Add_Value_From_String (Entity.all, Reading.Value);
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                           Bound := True;
                         exception
                            when E : others =>
                               Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
                         end;
                      end if;
+                  end if;
+               end;
+            end if;
+
+            --  llr_17_env.26: a standalone entity's custom validators (and
+            --  type-level checks) run in the binding phase, once the value is
+            --  converted; a failure is reported like an option's validation
+            --  diagnostic (A48 masks a sensitive value).
+            if Bound then
+               declare
+                  V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
+               begin
+                  if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                     Diag.Append (Diags, Env_Validation_Error (Entity, Env_Name, V_Result));
                   end if;
                end;
             end if;
@@ -4454,6 +5215,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Source_Note  : Translated_Text;
       Env_Var      : String_Type;
       Stamp_Always : Boolean;
+      Source_Label : String_Type := Empty_String;
       Diags        : in out Diag.Diagnostic_List)
    is
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
@@ -4478,9 +5240,35 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Length (Env_Var) > 0 then
                         Diag.Append (Diags, Env_Value_Error (Entity, Env_Var, E));
                      else
+                        --  llr_20_shell.14 (A84): an effectively sensitive value
+                        --  must not leak through the coercion error either; emit
+                        --  a generic line naming the source (the provider display
+                        --  name when given) and keep the source note.
+                        --  Non-sensitive provider values keep the rich coercion
+                        --  message verbatim.
                         declare
-                           D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                           D : Diag.Diagnostic;
                         begin
+                           if Args.Is_Sensitive (Entity) then
+                              declare
+                                 Label : constant String_Type :=
+                                   (if Length (Source_Label) > 0 then Source_Label else Display_Name (Entity));
+                              begin
+                                 D :=
+                                   Diag.Error
+                                     ("invalid-value",
+                                      I18n_Calls.Tr_Text
+                                        (Msgid   => "the value of '{0}' is not valid",
+                                         Ctxt    => "error",
+                                         Params  => [1 => Label],
+                                         Default =>
+                                           To_String_Type ("the value of ")
+                                           & Quoted (Label)
+                                           & To_String_Type (" is not valid")));
+                              end;
+                           else
+                              D := Diag.Error ("invalid-value", Message_Of (E));
+                           end if;
                            Diag.Add_Note (D, Source_Note);
                            Diag.Append (Diags, D);
                         end;
@@ -4554,6 +5342,15 @@ package body Aclida.CLI.Commands.Root_Command is
                         Result : constant VP.Lookup_Result := Handle.Ptr.all.Lookup (Long_Name, Path);
                      begin
                         if VP.Is_Found (Result) then
+                           --  A provider-reported sensitive value marks the
+                           --  target argument run-sensitive (llr_20_shell.14).
+                           --  The effective flag is declared OR run-provider;
+                           --  Reset_Run_State drops the run half so a later Run
+                           --  without a sensitive value is not over-masked.
+                           if VP.Is_Sensitive (Result) and then not Args.Is_Sensitive (Entity) then
+                              Root_Cmd.Provider_Sensitive (J) := True;
+                              Args.Set_Sensitive (Entity.all, True);
+                           end if;
                            declare
                               Vals          : constant VP.Value_Vector := VP.Values (Result);
                               --  The source of these values, for the
@@ -4585,8 +5382,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Provider_Note,
                                  Env_Var      => Empty_String,
                                  Stamp_Always => True,
+                                 Source_Label => VP.Name (Handle.Ptr.all),
                                  Diags        => Diags);
                            end;
+                           --  The validation-failure source note must name this
+                           --  provider too (llr_20_shell.15).
+                           Run_Provider_Name (J) := VP.Name (Handle.Ptr.all);
                            Resolved := True;
                         elsif VP.Is_Failed (Result) then
                            --  Aggregate the failure but keep consulting later
@@ -4606,7 +5407,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                         & To_String_Type (" failed for ")
                                         & Quoted (Display_Name (Entity))));
                            begin
-                              Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
+                              --  A80/llr_20_shell.14: a provider whose Failed
+                              --  error message embeds or references the raw
+                              --  value marks the result Sensitive; keep the
+                              --  value-free generic line above and suppress the
+                              --  note that carries the provider's text.  A
+                              --  non-sensitive Failed keeps the note verbatim.
+                              if not VP.Is_Sensitive (Result) then
+                                 Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
+                              end if;
                               Diag.Append (Diags, D);
                            end;
                         else
@@ -4743,6 +5552,7 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Aclida.CLI.Value_Source.Value_Source;
 
       procedure Apply (Entity : Args.Argument_Access) is
+         Failed : Boolean := False;
       begin
          if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Args.Default_Count (Entity) > 0 then
             for I in 1 .. Args.Default_Count (Entity) loop
@@ -4750,11 +5560,28 @@ package body Aclida.CLI.Commands.Root_Command is
                   Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I));
                exception
                   when E : others =>
+                     Failed := True;
                      --  A declared default that does not convert: a
-                     --  developer error, reported with its source.
+                     --  developer error, reported with its source.  A84: a
+                     --  sensitive argument keeps the value-free generic.
                      declare
-                        D : Diag.Diagnostic := Diag.Error ("invalid-default", Message_Of (E));
+                        D : Diag.Diagnostic;
                      begin
+                        if Args.Is_Sensitive (Entity) then
+                           D :=
+                             Diag.Error
+                               ("invalid-default",
+                                I18n_Calls.Tr_Text
+                                  (Msgid   => "the value of '{0}' is not valid",
+                                   Ctxt    => "error",
+                                   Params  => [1 => Display_Name (Entity)],
+                                   Default =>
+                                     To_String_Type ("the value of ")
+                                     & Quoted (Display_Name (Entity))
+                                     & To_String_Type (" is not valid")));
+                        else
+                           D := Diag.Error ("invalid-default", Message_Of (E));
+                        end if;
                         Diag.Add_Note
                           (D,
                            I18n_Calls.Tr_Text
@@ -4768,6 +5595,18 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
             end loop;
             Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
+            --  llr_17_env.26: a standalone entity's custom validators run on
+            --  the selected default raw value too, once the environment and
+            --  default binding is complete (exactly once per resolved value).
+            if not Failed and then Entity.all in Args.Environment_Variable'Class then
+               declare
+                  V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
+               begin
+                  if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                     Diag.Append (Diags, Env_Validation_Error (Entity, Args.Get_Env_Name (Entity), V_Result));
+                  end if;
+               end;
+            end if;
          end if;
       end Apply;
    begin
@@ -4796,6 +5635,14 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
          Clear (Root_Cmd.Custom_Args.Args (I).Arg);
+         --  Provider sensitivity is run-scoped, not part of the argument's
+         --  declaration: drop it so the next Run starts from the declared flag
+         --  alone (llr_20_shell.14).  An application-declared sensitive
+         --  argument is never entered here and is left untouched.
+         if Root_Cmd.Provider_Sensitive (I) then
+            Args.Set_Sensitive (Root_Cmd.Custom_Args.Args (I).Arg.all, False);
+            Root_Cmd.Provider_Sensitive (I) := False;
+         end if;
       end loop;
       for I in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
          Clear (Get_Env_Entity (Root_Cmd, I));
@@ -4830,8 +5677,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  true: a separate-form occurrence of an option that captures the
    --  following words or takes one value (tech spec §4.7.4).
    --  @relation(FUNC-PARSE-023) @relation(FUNC-DIAG-010) @relation(FUNC-PARSE-015)
-   procedure Emit_Unexpected_Argument
+   function Build_Unexpected_Argument
      (Root_Cmd : Root_Command_Access; Tree : AST.Parse_Tree; Node_Target : Node_Target_Array; Position : Positive)
+      return Diag.Diagnostic
    is
       Token      : constant String_Type := AST.Get_Argument (Tree, Position);
       Loc        : constant Source_Loc := AST.Get_Argument_Loc (Tree, Position);
@@ -4952,14 +5800,16 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end if;
 
-      Emit_Diagnostic (D);
-   end Emit_Unexpected_Argument;
+      return D;
+   end Build_Unexpected_Argument;
 
    --  A second occurrence of a Single option or flag (FUNC-PARSE-025): the
    --  primary span on it, a secondary one on the first occurrence, and a
    --  note when the two spellings differ ('--verbose' / '--no-verbose',
    --  KI-029).  @relation(FUNC-PARSE-025) @relation(FUNC-DIAG-010)
-   procedure Emit_Repeated_Option (Tree : AST.Parse_Tree; First_Index : Positive; Repeat_Index : Positive) is
+   function Build_Repeated_Option
+     (Tree : AST.Parse_Tree; First_Index : Positive; Repeat_Index : Positive) return Diag.Diagnostic
+   is
       First_Node  : constant AST.AST_Node := AST.Element (Tree.Nodes, First_Index);
       Repeat_Node : constant AST.AST_Node := AST.Element (Tree.Nodes, Repeat_Index);
       First_Word  : constant String_Type := Node_Spelling (First_Node);
@@ -5016,8 +5866,8 @@ package body Aclida.CLI.Commands.Root_Command is
             Ctxt    => "help",
             Params  => [],
             Default => To_String_Type ("remove one of them")));
-      Emit_Diagnostic (D);
-   end Emit_Repeated_Option;
+      return D;
+   end Build_Repeated_Option;
 
    function Run_Core (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
 
@@ -5041,22 +5891,46 @@ package body Aclida.CLI.Commands.Root_Command is
         Bind_Shortcuts (Root_Cmd, Raw_Argv, Shortcut_Errors, Shortcut_Expanded, Original_Shortcut, Winning_Provider);
 
       --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
-      --  fired before the diagnostic is printed; their result is not used
-      --  (FUNC-HOOK-006 amended, KI-025).  @relation(FUNC-HOOK-006)
-      procedure Fire_Error_Hooks (Point : Hks.Hook_Point_Name) is
-         Hook_Context : Ctx.Execution_Context := Ctx.Create_Context;
-         Aborted      : Boolean;
-         Error_Msg    : String_Type;
+      --  fired before the diagnostic is printed.  Their context carries what
+      --  failed: the diagnostic text (the error channel), the run's argv
+      --  (metadata key "argument-vector"), the command name and, when the
+      --  path is already resolved, the resolved command (T3,
+      --  llr_3_hooks.10).  An Event Error does not reject the run: every hook
+      --  still runs and a warning names the point (F3, llr_3_hooks.12).
+      --  @relation(FUNC-HOOK-006)
+      procedure Fire_Error_Hooks
+        (Point         : Hks.Hook_Point_Name;
+         Error_Message : String_Type;
+         Command_Id    : Cmd.Command_Id_Extended := Cmd.No_Command;
+         Path          : Cmd.Command_Path := Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth))
+      is
+         Hook_Context : Ctx.Execution_Context;
+         Outcome      : Hks.Hook_Outcome;
+         Outcome_Msg  : String_Type;
       begin
-         Ctx.Set_Command_Name (Hook_Context, Get_Name (Root_Cmd));
+         --  Build the context from what failed: the resolved command when
+         --  the path is known, else the root (the command name always names
+         --  the command the error belongs to).
+         if Command_Id /= Cmd.No_Command and then Cmd.Path_Length (Path) > 0 then
+            Hook_Context := Ctx.Create_Context (Cmd.Command_Id (Command_Id), Path);
+            Ctx.Set_Command_Name
+              (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Command_Id))));
+         else
+            Hook_Context := Ctx.Create_Context;
+            Ctx.Set_Command_Name (Hook_Context, Get_Name (Root_Cmd));
+         end if;
+         Ctx.Set_Error (Hook_Context, Error_Message);
+         Ctx.Set_Metadata (Hook_Context, To_String_Type ("argument-vector"), Argument_Vector_Text);
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Point,
-            Command_Id => Root_Cmd.Root_Id,
+            Command_Id => (if Command_Id = Cmd.No_Command then Root_Cmd.Root_Id else Cmd.Command_Id (Command_Id)),
             Context    => Hook_Context,
-            Aborted    => Aborted,
-            Error_Msg  => Error_Msg);
-         pragma Unreferenced (Aborted, Error_Msg);
+            Outcome    => Outcome,
+            Error_Msg  => Outcome_Msg);
+         if Outcome = Hks.Outcome_Error then
+            Emit_Hook_Point_Warning (Point, Outcome_Msg);
+         end if;
       end Fire_Error_Hooks;
 
       --  The shortcut trace as a note of D (FUNC-SHELL-011-G).
@@ -5099,7 +5973,7 @@ package body Aclida.CLI.Commands.Root_Command is
                  Default => To_String_Type ("unknown option ") & Quoted (Spelling)));
          Owner    : Cmd.Command_Id_Extended := Cmd.No_Command;
       begin
-         Fire_Error_Hooks (Hks.On_Parse_Error);
+         Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
          Diag.Add_Span (D, Span_Of (Loc));
 
          for I in 1 .. Root_Cmd.Custom_Args.Count loop
@@ -5151,7 +6025,10 @@ package body Aclida.CLI.Commands.Root_Command is
             end;
          elsif Is_Long then
             Add_Suggestions
-              (D, Sug.Suggest_Option (Spelling, Visible_Option_Names (Root_Cmd, Path, Level)), Option_Suggestion);
+              (D,
+               Sug.Suggest_Option
+                 (Spelling, Visible_Option_Names (Root_Cmd, Path, Level), Get_Suggestion_Policy (Root_Cmd)),
+               Option_Suggestion);
          end if;
 
          Add_Shortcut_Note (D);
@@ -5161,18 +6038,26 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Set current root for built-in handlers
       Current_Root := Root_Cmd;
 
+      --  Seal the shell backend registry on entry: registration is
+      --  application setup time only (llr_20_shell.44).  Idempotent across
+      --  repeated Runs of the same root.
+      Root_Cmd.Shell_Backends_Sealed := True;
+
       --  What the diagnostics of this run show (ADR-0030)
-      Run_Argv.Clear;
-      Run_Argv.Append (Get_Name (Root_Cmd));
+      Current_Run.Argv.Clear;
+      Current_Run.Argv.Append (Get_Name (Root_Cmd));
       for I in 1 .. Natural (Str_Vec.Length (Args_Vector)) loop
-         Run_Argv.Append (Str_Vec.Element (Args_Vector, I));
+         Current_Run.Argv.Append (Str_Vec.Element (Args_Vector, I));
       end loop;
-      Run_Path.Clear;
-      Run_Path.Append (Get_Name (Root_Cmd));
+      Current_Run.Path.Clear;
+      Current_Run.Path.Append (Get_Name (Root_Cmd));
       for J in Run_Locations'Range loop
          Run_Locations (J).Clear;
       end loop;
       Run_Conversion_Failed := [others => False];
+      for J in Run_Provider_Name'Range loop
+         Run_Provider_Name (J) := Empty_String;
+      end loop;
       Diag.Clear_Reported;
 
       --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
@@ -5230,7 +6115,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Create a preliminary context with root info for lifecycle hooks
       declare
          Init_Context : aliased Ctx.Execution_Context := Ctx.Create_Context;
-         Aborted      : Boolean;
+         Outcome      : Hks.Hook_Outcome;
          Error_Msg    : String_Type;
       begin
          Ctx.Set_Command_Name (Init_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
@@ -5239,27 +6124,30 @@ package body Aclida.CLI.Commands.Root_Command is
             Hook_Point => Hks.On_Initialize,
             Command_Id => Root_Cmd.Root_Id,
             Context    => Init_Context,
-            Aborted    => Aborted,
+            Outcome    => Outcome,
             Error_Msg  => Error_Msg);
 
-         if Aborted then
-            return Usage_Code (Root_Cmd);
+         --  On_Initialize is Guaranteed: only an Error aborts.
+         if Outcome = Hks.Outcome_Error then
+            Emit_Hook_Rejection (Error_Msg);
+            return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
-         Run_Initialized := True;
+         Current_Run.Initialized := True;
 
          --  On_Pre_Parse hooks (FUNC-HOOK-006 amended, KI-025): global hooks,
          --  before the early help / version exit and the classification; an
-         --  abort ends the run with the usage-error code.
+         --  Error or Short_Circuit ends the run with the hook-rejection code.
          --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Hks.On_Pre_Parse,
             Command_Id => Root_Cmd.Root_Id,
             Context    => Init_Context,
-            Aborted    => Aborted,
+            Outcome    => Outcome,
             Error_Msg  => Error_Msg);
-         if Aborted then
-            return Usage_Code (Root_Cmd);
+         if Outcome /= Hks.Outcome_Continue then
+            Emit_Hook_Rejection (Error_Msg);
+            return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
       end;
 
@@ -5290,10 +6178,17 @@ package body Aclida.CLI.Commands.Root_Command is
             Classified,
             Shape_Conflict);
 
+         --  A91: the parser's own attribution record for this run.
+         Current_Parse_Tree := Classified.Tree;
+         Current_Parse_Error_Token := (if Par.Is_Error (Classified) then Par.Error_Of (Classified).Loc.Arg else 0);
+         Current_Path_Ids := Classified_Path;
+         Current_Command_Words := Command_Words;
+
          --  The names of the command path, for the diagnostics
-         Run_Path.Clear;
+         Current_Run.Path.Clear;
          for K in 1 .. Cmd.Path_Length (Classified_Path) loop
-            Run_Path.Append (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
+            Current_Run.Path.Append
+              (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
          end loop;
 
          --  Step 1-2: --version and --help early exit.  A sub-command
@@ -5345,58 +6240,75 @@ package body Aclida.CLI.Commands.Root_Command is
             --  the token, never from the (possibly translated) parser
             --  message.  @relation(FUNC-PARSE-007) @relation(FUNC-I18N-004)
             if not Par.Is_Success (Parse_Result) then
-               if Par."=" (Parse_Result.Error_Kind, Par.Error_Unknown_Option) then
-                  Emit_Unknown_Option
-                    (Parse_Result.Error_Token,
-                     Parse_Result.Error_Is_Long,
-                     Parse_Result.Error_Loc,
-                     Classified_Path,
-                     Level_Of (Parse_Result.Error_Loc.Arg));
+               declare
+                  Diagnostic : constant Par.Parse_Diagnostic := Par.Error_Of (Parse_Result);
+               begin
+                  if Diagnostic.Kind = Parsing.Error_Unknown_Option then
+                     Emit_Unknown_Option
+                       (Diagnostic.Token,
+                        Diagnostic.Is_Long,
+                        Diagnostic.Loc,
+                        Classified_Path,
+                        Level_Of (Diagnostic.Loc.Arg));
 
-               elsif Par."=" (Parse_Result.Error_Kind, Par.Error_Missing_Value) then
-                  --  A value-taking option without its value: point after
-                  --  the option token (FUNC-DIAG-005).  @relation(FUNC-DIAG-005)
-                  declare
-                     Spelling : constant String_Type :=
-                       (if Parse_Result.Error_Is_Long
-                        then To_String_Type ("--") & Parse_Result.Error_Token
-                        else To_String_Type ("-") & Parse_Result.Error_Token);
-                     D        : Diag.Diagnostic :=
-                       Diag.Error
-                         ("missing-value",
-                          I18n_Calls.Tr_Text
-                            (Msgid   => "option {0} requires a value",
-                             Ctxt    => "error",
-                             Params  => [1 => Typed_Name (Spelling)],
-                             Default =>
-                               To_String_Type ("option ")
-                               & Typed_Name (Spelling)
-                               & To_String_Type (" requires a value")));
-                  begin
-                     Fire_Error_Hooks (Hks.On_Parse_Error);
-                     Diag.Add_Span (D, Diag.Insertion_Span (Parse_Result.Error_Loc.Arg));
-                     Diag.Add_Help
-                       (D,
-                        I18n_Calls.Tr_Text
-                          (Msgid   => "write a value after '{0}'",
-                           Ctxt    => "help",
-                           Params  => [1 => Spelling],
-                           Default => To_String_Type ("write a value after ") & Quoted (Spelling)));
-                     Add_Shortcut_Note (D);
-                     Emit_Diagnostic (D);
-                  end;
+                  elsif Diagnostic.Kind = Parsing.Error_Missing_Value then
+                     --  A value-taking option without its value: point after
+                     --  the option token (FUNC-DIAG-005).  @relation(FUNC-DIAG-005)
+                     declare
+                        Spelling : constant String_Type :=
+                          (if Diagnostic.Is_Long
+                           then To_String_Type ("--") & Diagnostic.Token
+                           else To_String_Type ("-") & Diagnostic.Token);
+                        D        : Diag.Diagnostic :=
+                          Diag.Error
+                            ("missing-value",
+                             I18n_Calls.Tr_Text
+                               (Msgid   => "option {0} requires a value",
+                                Ctxt    => "error",
+                                Params  => [1 => Typed_Name (Spelling)],
+                                Default =>
+                                  To_String_Type ("option ")
+                                  & Typed_Name (Spelling)
+                                  & To_String_Type (" requires a value")));
+                     begin
+                        Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
+                        Diag.Add_Span (D, Diag.Insertion_Span (Diagnostic.Loc.Arg));
+                        Diag.Add_Help
+                          (D,
+                           I18n_Calls.Tr_Text
+                             (Msgid   => "write a value after '{0}'",
+                              Ctxt    => "help",
+                              Params  => [1 => Spelling],
+                              Default => To_String_Type ("write a value after ") & Quoted (Spelling)));
+                        Add_Shortcut_Note (D);
+                        Emit_Diagnostic (D);
+                     end;
 
-               else
-                  declare
-                     D : Diag.Diagnostic := Diag.Error ("parse-error", Parse_Result.Error_Message);
-                  begin
-                     Fire_Error_Hooks (Hks.On_Parse_Error);
-                     Diag.Add_Span (D, Span_Of (Parse_Result.Error_Loc));
-                     Add_Shortcut_Note (D);
-                     Emit_Diagnostic (D);
-                  end;
-               end if;
-               return Usage_Code (Root_Cmd);
+                  elsif Diagnostic.Kind = Parsing.Error_Unexpected_Value then
+                     --  A flag declared without a value given an attached value
+                     --  (B8/llr_8_parse.51): the parser's diagnostic already
+                     --  names the flag; emit it on the same usage-error path.
+                     declare
+                        D : Diag.Diagnostic := Diag.Error ("unexpected-value", Diagnostic.Message);
+                     begin
+                        Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
+                        Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
+                        Add_Shortcut_Note (D);
+                        Emit_Diagnostic (D);
+                     end;
+
+                  else
+                     declare
+                        D : Diag.Diagnostic := Diag.Error ("parse-error", Diagnostic.Message);
+                     begin
+                        Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
+                        Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
+                        Add_Shortcut_Note (D);
+                        Emit_Diagnostic (D);
+                     end;
+                  end if;
+                  return Usage_Code (Root_Cmd, Cmd.Path_Leaf (Classified_Path));
+               end;
             end if;
 
             begin
@@ -5409,6 +6321,11 @@ package body Aclida.CLI.Commands.Root_Command is
                   Node_Target        : Node_Target_Array;
                   First_Out_Of_Scope : Natural;
                begin
+                  --  Resolution succeeded: record the resolved command so
+                  --  every finalizer — normal or exceptional — runs in its
+                  --  scope; the root id applies only before this point.
+                  Current_Run.Finalize_Cmd_Id := Cmd.Path_Leaf (Resolution.Path);
+
                   --  Step 6.1: Level-scoped binding (FUNC-PARSE-027).  The
                   --  command path is known: bind every option/flag node to
                   --  the nearest visible declaration.  An occurrence with no
@@ -5440,7 +6357,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Resolution.Path,
                            Level_Of (Loc.Arg));
                      end;
-                     return Usage_Code (Root_Cmd);
+                     return Usage_Code (Root_Cmd, Cmd.Path_Leaf (Resolution.Path));
                   end if;
 
                   --  Step 6.2: Declared-topic dispatch bypass.
@@ -5458,7 +6375,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Topic_Id /= Root_Cmd.Root_Id
                        and then Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Topic_Id))
                      then
-                        Run_Skip_Finalize := True;
+                        Current_Run.Skip_Finalize := True;
                         Emit_Topic_Description (Root_Cmd, Topic_Id);
                         return Exit_Success;
                      end if;
@@ -5528,7 +6445,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               if not Is_Empty (First_Arg) and then String_Types.Element (First_Arg, 1) /= '-' then
                                  declare
                                     Suggestions : constant Sug.Suggestion_Array :=
-                                      Sug.Suggest_Command (First_Arg, Available);
+                                      Sug.Suggest_Command (First_Arg, Available, Get_Suggestion_Policy (Root_Cmd));
                                     D           : Diag.Diagnostic :=
                                       Diag.Error
                                         ("unknown-command",
@@ -5539,11 +6456,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                             Default => To_String_Type ("unknown command ") & Quoted (First_Arg)));
                                     Path_Text   : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
                                  begin
-                                    Fire_Error_Hooks (Hks.On_Command_Not_Found);
+                                    Fire_Error_Hooks
+                                      (Hks.On_Command_Not_Found,
+                                       Diag.Message (D).Text,
+                                       Cmd.Path_Leaf (Resolution.Path),
+                                       Resolution.Path);
                                     Diag.Add_Span
                                       (D,
                                        Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, Resolution.Remaining_Args)));
-                                    if Sug.Suggestion_Count (Suggestions) > 0 then
+                                    if Suggestions'Length > 0 then
                                        Add_Suggestions (D, Suggestions, Command_Suggestion);
                                     else
                                        Diag.Add_Help
@@ -5559,7 +6480,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     end if;
                                     Add_Shortcut_Note (D);
                                     Emit_Diagnostic (D);
-                                    return Usage_Code (Root_Cmd);
+                                    return Usage_Code (Root_Cmd, Cmd.Path_Leaf (Resolution.Path));
                                  end;
                               end if;
                            end;
@@ -5603,6 +6524,33 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ctx.Set_Command_Name (Context, To_String_Type (Resolved_Name));
                      Context.Command_Definition := Resolved_Cmd;
 
+                     --  On_Initialize hooks scoped to the resolved subcommand
+                     --  (FUNC-HOOK-006, llr_3_hooks.9).  Global and root-scoped
+                     --  hooks already fired exactly once before resolution;
+                     --  here only the hooks registered on this resolved command
+                     --  fire (Exact_Command_Scope excludes global and every
+                     --  other command).  A root invocation is skipped because
+                     --  its On_Initialize dispatch already happened above.
+                     if Resolved_Cmd_Id /= Root_Cmd.Root_Id then
+                        declare
+                           Init_Outcome   : Hks.Hook_Outcome;
+                           Init_Error_Msg : String_Type;
+                        begin
+                           Hks.Execute_Hooks_At_Point
+                             (Hooks      => Root_Cmd.Engine.Hooks,
+                              Hook_Point => Hks.On_Initialize,
+                              Command_Id => Resolved_Cmd_Id,
+                              Context    => Context,
+                              Outcome    => Init_Outcome,
+                              Error_Msg  => Init_Error_Msg,
+                              Scope      => Hks.Exact_Command_Scope);
+                           if Init_Outcome = Hks.Outcome_Error then
+                              Emit_Hook_Rejection (Init_Error_Msg);
+                              return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
+                           end if;
+                        end;
+                     end if;
+
                      --  Copy conflict resolution strategy to context @relation(FUNC-PARSE-005)
                      Context.Conflict_Strategy := Root_Cmd.Conflict;
 
@@ -5622,6 +6570,45 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
+                        --  The total collector load is the parser-collected
+                        --  unknowns plus the surplus positionals plus the
+                        --  out-of-scope occurrences.  A load past the collector
+                        --  capacity is a checked usage failure: report the
+                        --  limit and add none of them (llr_8_parse.50;
+                        --  RRA-F1).
+                        declare
+                           Parser_Collected   : constant Natural := AST.Unknown_Count (Parse_Result.Tree);
+                           Surplus_Count      : constant Natural :=
+                             (if First_Surplus_Index > 0
+                              then Parse_Result.Tree.Argument_Count - First_Surplus_Index + 1
+                              else 0);
+                           Out_Of_Scope_Count : Natural := 0;
+                        begin
+                           if First_Out_Of_Scope > 0 then
+                              for I in First_Out_Of_Scope .. AST.Last_Index (Parse_Result.Tree.Nodes) loop
+                                 if Node_Target (I) = OUT_OF_SCOPE_TARGET then
+                                    Out_Of_Scope_Count := Out_Of_Scope_Count + 1;
+                                 end if;
+                              end loop;
+                           end if;
+
+                           if Parser_Collected + Surplus_Count + Out_Of_Scope_Count > AST.MAX_UNKNOWN_PARAMETERS then
+                              declare
+                                 D : Diag.Diagnostic := Diag.Error ("parse-error", Par.Too_Many_Unknown_Message);
+                              begin
+                                 Fire_Error_Hooks
+                                   (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                                 if First_Surplus_Index > 0 then
+                                    Diag.Add_Span
+                                      (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, First_Surplus_Index)));
+                                 end if;
+                                 Add_Shortcut_Note (D);
+                                 Emit_Diagnostic (D);
+                              end;
+                              return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                           end if;
+                        end;
+
                         for I in 1 .. AST.Unknown_Count (Parse_Result.Tree) loop
                            Ctx.Add_Unknown_Parameter (Context, AST.Get_Unknown (Parse_Result.Tree, I));
                         end loop;
@@ -5631,7 +6618,6 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  @relation(FUNC-PARSE-023)
                         if First_Surplus_Index > 0 then
                            for P in First_Surplus_Index .. Parse_Result.Tree.Argument_Count loop
-                              exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;
                               Ctx.Add_Unknown_Parameter
                                 (Context,
                                  (Name          => AST.Get_Argument (Parse_Result.Tree, P),
@@ -5649,7 +6635,6 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  @relation(FUNC-PARSE-027)
                         if First_Out_Of_Scope > 0 then
                            for I in First_Out_Of_Scope .. AST.Last_Index (Parse_Result.Tree.Nodes) loop
-                              exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;
                               if Node_Target (I) = OUT_OF_SCOPE_TARGET then
                                  declare
                                     Node      : constant AST.AST_Node := AST.Element (Parse_Result.Tree.Nodes, I);
@@ -5698,7 +6683,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  ends the run with the usage-error code.
                      --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
                      declare
-                        Aborted   : Boolean;
+                        Outcome   : Hks.Hook_Outcome;
                         Error_Msg : String_Type;
                      begin
                         Hks.Execute_Hooks_At_Point
@@ -5706,10 +6691,11 @@ package body Aclida.CLI.Commands.Root_Command is
                            Hook_Point => Hks.On_Post_Parse,
                            Command_Id => Resolved_Cmd_Id,
                            Context    => Context,
-                           Aborted    => Aborted,
+                           Outcome    => Outcome,
                            Error_Msg  => Error_Msg);
-                        if Aborted then
-                           return Usage_Code (Root_Cmd);
+                        if Outcome /= Hks.Outcome_Continue then
+                           Emit_Hook_Rejection (Error_Msg);
+                           return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                         end if;
                      end;
 
@@ -5779,9 +6765,15 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  ignores it (FUNC-PARSE-023, amended).
                      --  @relation(FUNC-PARSE-023)
                      if First_Surplus_Index > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
-                        Fire_Error_Hooks (Hks.On_Parse_Error);
-                        Emit_Unexpected_Argument (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
-                        return Usage_Code (Root_Cmd);
+                        declare
+                           D : constant Diag.Diagnostic :=
+                             Build_Unexpected_Argument (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
+                        begin
+                           Fire_Error_Hooks
+                             (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                           Emit_Diagnostic (D);
+                        end;
+                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
                      end if;
 
                      --  Collector collected the surplus arguments at Step
@@ -5846,9 +6838,15 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Unknown_Parameter_Mode.
                      --  @relation(FUNC-PARSE-025)
                      if First_Repeat_Node > 0 then
-                        Fire_Error_Hooks (Hks.On_Parse_Error);
-                        Emit_Repeated_Option (Parse_Result.Tree, First_Of_Repeat, First_Repeat_Node);
-                        return Usage_Code (Root_Cmd);
+                        declare
+                           D : constant Diag.Diagnostic :=
+                             Build_Repeated_Option (Parse_Result.Tree, First_Of_Repeat, First_Repeat_Node);
+                        begin
+                           Fire_Error_Hooks
+                             (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                           Emit_Diagnostic (D);
+                        end;
+                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
                      end if;
 
                      --  Deprecation warnings (FUNC-DIAG-012, KI-034): a
@@ -6108,16 +7106,48 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  note naming the source (KI-029: no
                               --  "Validation failed:" prefix).
                               if not Run_Conversion_Failed (J) then
+                                 declare
+                                    V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Reg_Arg);
                                  begin
-                                    Args.Validate (Reg_Arg);
-                                 exception
-                                    when E : Constraint_Error =>
+                                    if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                        declare
-                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                                          D : Diag.Diagnostic;
                                        begin
+                                          --  A48/llr_17_env.23 and llr_20_shell.14 (A84): an
+                                          --  EFFECTIVELY sensitive option (declared or
+                                          --  run-provider) never publishes the validator's
+                                          --  text or the raw value, whatever the source —
+                                          --  CLI, default, environment or provider.  The
+                                          --  generic rejection names the source instead
+                                          --  (option name, variable, provider name).
+                                          if Args.Is_Sensitive (Reg_Arg) then
+                                             declare
+                                                Source_Label : constant String_Type :=
+                                                  Sensitive_Source_Label (Reg_Arg, Env_Name, Run_Provider_Name (J));
+                                             begin
+                                                D :=
+                                                  Diag.Error
+                                                    ("invalid-value",
+                                                     I18n_Calls.Tr_Text
+                                                       (Msgid   => "value of {0} rejected by validation",
+                                                        Ctxt    => "error",
+                                                        Params  => [1 => Source_Label],
+                                                        Default =>
+                                                          To_String_Type ("value of ")
+                                                          & Source_Label
+                                                          & To_String_Type (" rejected by validation")));
+                                             end;
+                                          else
+                                             D :=
+                                               Diag.Error
+                                                 ("invalid-value",
+                                                  Aclida.Errors.Get_Message
+                                                    (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
+                                          end if;
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
                                           Diag.Append (Diags, D);
                                        end;
+                                    end if;
                                  end;
                               end if;
                            end;
@@ -6131,12 +7161,30 @@ package body Aclida.CLI.Commands.Root_Command is
                      for Reg of Root_Cmd.Typed_Rules loop
                         if In_Scope (Root_Cmd, Reg.Owner, Reg.Inheritable, Resolved_Cmd_Id) then
                            declare
+                              use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
+                              Blocking     : Boolean;
                               Typed_Result : constant Val.Validation_Result :=
-                                Aclida.CLI.Validation.Typed_Rules.Evaluate
-                                  (Reg.Rule, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access);
+                                Aclida.CLI.Validation.Typed_Rules.Evaluate_With_Blocking
+                                  (Reg.Rule,
+                                   Rel_Is_Argument_Present'Access,
+                                   Blocking,
+                                   Rel_Get_Argument_Value'Access,
+                                   Rel_Conversion_Failed'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
                                  Diag.Append (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result));
+                                 --  A declared Fatal rule, or a rule whose
+                                 --  evaluated condition was Unknown (a
+                                 --  value-dependent leaf actually read a
+                                 --  conversion-failed value), is blocking:
+                                 --  stop evaluating and report what is
+                                 --  collected so far with it (Track 2 A14).
+                                 if Reg.Rule.Severity = Aclida.CLI.Validation.Typed_Rules.Fatal
+                                   or else (Reg.Rule.Severity /= Aclida.CLI.Validation.Typed_Rules.Warning
+                                            and then Blocking)
+                                 then
+                                    exit;
+                                 end if;
                               end if;
                            end;
                         end if;
@@ -6146,7 +7194,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Diag.Has_Errors (Diags) then
                         --  On_Validation_Failure hooks (FUNC-HOOK-003)
                         declare
-                           Aborted   : Boolean;
+                           Outcome   : Hks.Hook_Outcome;
                            Error_Msg : String_Type;
                         begin
                            Hks.Execute_Hooks_At_Point
@@ -6154,17 +7202,27 @@ package body Aclida.CLI.Commands.Root_Command is
                               Hook_Point => Hks.On_Validation_Failure,
                               Command_Id => Resolved_Cmd_Id,
                               Context    => Context,
-                              Aborted    => Aborted,
+                              Outcome    => Outcome,
                               Error_Msg  => Error_Msg);
+                           --  An Event Error is reported as a warning; the
+                           --  validation failure's exit code is unchanged
+                           --  (llr_3_hooks.12, Q11-c).
+                           if Outcome = Hks.Outcome_Error then
+                              Emit_Hook_Point_Warning (Hks.On_Validation_Failure, Error_Msg);
+                           end if;
                         end;
 
                         Emit_Diagnostics (Diags);
-                        return Usage_Code (Root_Cmd);
+                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                     elsif Diag.Length (Diags) > 0 then
+                        --  Warnings only: report them, then run the handler
+                        --  (llr_9_val.16).
+                        Emit_Diagnostics (Diags);
                      end if;
 
                      --  On_Validation_Success hooks (FUNC-HOOK-002)
                      declare
-                        Aborted   : Boolean;
+                        Outcome   : Hks.Hook_Outcome;
                         Error_Msg : String_Type;
                      begin
                         Hks.Execute_Hooks_At_Point
@@ -6172,11 +7230,12 @@ package body Aclida.CLI.Commands.Root_Command is
                            Hook_Point => Hks.On_Validation_Success,
                            Command_Id => Resolved_Cmd_Id,
                            Context    => Context,
-                           Aborted    => Aborted,
+                           Outcome    => Outcome,
                            Error_Msg  => Error_Msg);
 
-                        if Aborted then
-                           return Usage_Code (Root_Cmd);
+                        if Outcome /= Hks.Outcome_Continue then
+                           Emit_Hook_Rejection (Error_Msg);
+                           return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                         end if;
                      end;
 
@@ -6186,20 +7245,27 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  On_Finalize hooks (FUNC-HOOK-006)
                      --  Fires on all paths after handler completes
                      declare
-                        Aborted   : Boolean;
+                        Outcome   : Hks.Hook_Outcome;
                         Error_Msg : String_Type;
                      begin
+                        --  Claim finalization before invoking the hooks
+                        --  (RRD-F1): a raising hook must not let Run_With_Argv
+                        --  run them a second time.
+                        Current_Run.Finalized := True;
                         Hks.Execute_Hooks_At_Point
                           (Hooks      => Root_Cmd.Engine.Hooks,
                            Hook_Point => Hks.On_Finalize,
                            Command_Id => Resolved_Cmd_Id,
                            Context    => Context,
-                           Aborted    => Aborted,
+                           Outcome    => Outcome,
                            Error_Msg  => Error_Msg);
-                        --  Aborted is ignored for On_Finalize; it always runs
-                        pragma Unreferenced (Aborted, Error_Msg);
+                        --  On_Finalize never rejects the run, but a hook
+                        --  Error is reported as a warning and the handler's
+                        --  exit code is kept (llr_3_hooks.12, Q11-c).
+                        if Outcome = Hks.Outcome_Error then
+                           Emit_Hook_Point_Warning (Hks.On_Finalize, Error_Msg);
+                        end if;
                      end;
-                     Run_Finalized := True;
 
                      --  Diagnostics that the handler reported (FUNC-DIAG-009):
                      --  their handle points become spans, then they are
@@ -6240,7 +7306,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  return
                                    (if Diag.Has_Explicit_Exit_Code (D)
                                     then Exit_Code (Diag.Exit_Code (D))
-                                    else Usage_Code (Root_Cmd));
+                                    else Usage_Code (Root_Cmd, Resolved_Cmd_Id));
                               end;
                            end if;
                         end if;
@@ -6306,14 +7372,21 @@ package body Aclida.CLI.Commands.Root_Command is
                                             & "or declare a help topic with Make_Topic")));
                                  Emit_Diagnostic (D);
                               end;
-                              return Usage_Code (Root_Cmd);
+                              return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
 
                            when others               =>
                               --  A handler, hook or prerequisite error set with
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
-                              Emit_Diagnostic (Diag.Error ("handler-error", Exec_Result.Error_Msg));
-                              return Exit_Code (Exec_Result.Exit_Code);
+                              Emit_Diagnostic (Diag.Error ("handler-error", Exec.Error_Message_Of (Exec_Result)));
+                              --  A pre/post-handler hook Error ends the run
+                              --  with the declared hook-rejection status
+                              --  (llr_3_hooks.14); a legacy hook that only set
+                              --  error state keeps its own exit code.
+                              if Exec_Result.Status in Exec.Exec_Pre_Hook_Rejected | Exec.Exec_Post_Hook_Rejected then
+                                 return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
+                              end if;
+                              return Exit_Code (Exec.Exit_Code_Of (Exec_Result));
                         end case;
                      end if;
                   end;
@@ -6323,61 +7396,159 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
 
    exception
-      when others =>
-         Emit_Diagnostic (Diag.Error ("internal-error", To_String_Type ("an unexpected error occurred")));
+      when E : Constraint_Error =>
+         --  The value-conversion channel (X3) leaking past its source
+         --  boundary: the expected exception. Report its own message and
+         --  keep the controlled Exit_Internal path. Track 3 removes the
+         --  exception channel itself.
+         Emit_Diagnostic (Diag.Error ("internal-error", Message_Of (E)));
          return Exit_Internal;
+      when E : others =>
+         --  A defect: name the exception and its message, then fail loudly.
+         --  Run_With_Argv runs the On_Finalize hooks in its handler for this
+         --  path before the exception leaves the run.
+         Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (E)));
+         raise;
    end Run_Core;
 
    --  Run_Core, then the On_Finalize hooks when On_Initialize ran and the
    --  run did not fire them already (every path: success, handler error,
    --  parse and validation errors, unknown command, help and version
-   --  exits), except the documented topic dispatch (FUNC-HOOK-006 amended,
-   --  KI-025, ADR-0022).  @relation(FUNC-HOOK-006)
+   --  exits, and the loud-failure re-raise), except the documented topic
+   --  dispatch (FUNC-HOOK-006 amended, KI-025, ADR-0022).
+   --  @relation(FUNC-HOOK-006)
    function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       Code : Exit_Code;
+
+      --  The guaranteed teardown (FUNC-HOOK-006): run the On_Finalize hooks
+      --  when On_Initialize ran and the run did not fire them already.  It
+      --  is called on the normal return and, from the handler below, before
+      --  the loud re-raise, so both paths run it exactly once.  Outcome is
+      --  the run's outcome for the hook context; on the re-raise path the
+      --  run reports Exit_Internal and the process fails with the
+      --  propagated exception instead.
+      procedure Finalize_Run (Run_Outcome : Exit_Code) is
+         --  The resolved command when resolution succeeded, the root scope
+         --  before that (RRD-F2 / T4).
+         Cmd_Id : constant Cmd.Command_Id :=
+           (if Current_Run.Finalize_Cmd_Id = Cmd.No_Command then Root_Cmd.Root_Id else Current_Run.Finalize_Cmd_Id);
+      begin
+         if Current_Run.Initialized and then not Current_Run.Finalized and then not Current_Run.Skip_Finalize then
+            --  Claim the finalization before invoking the hooks (RRD-F1): a
+            --  raising hook must not let another path run them again.
+            Current_Run.Finalized := True;
+            declare
+               Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
+               Outcome     : Hks.Hook_Outcome;
+               Error_Msg   : String_Type;
+            begin
+               Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
+               --  The hooks see the outcome of the run: its exit code and the
+               --  last error it reported.
+               if Length (Current_Run.Last_Error) > 0 then
+                  Ctx.Set_Error (Fin_Context, Current_Run.Last_Error);
+               end if;
+               Ctx.Set_Exit_Code (Fin_Context, Integer (Run_Outcome));
+               Hks.Execute_Hooks_At_Point
+                 (Hooks      => Root_Cmd.Engine.Hooks,
+                  Hook_Point => Hks.On_Finalize,
+                  Command_Id => Cmd_Id,
+                  Context    => Fin_Context,
+                  Outcome    => Outcome,
+                  Error_Msg  => Error_Msg);
+               --  A finalize hook Error does not change the run's exit code;
+               --  it is reported as a warning (llr_3_hooks.12, Q11-c).  This
+               --  covers both finalize paths: the normal return and the
+               --  loud re-raise (the warning is emitted before the re-raise).
+               if Outcome = Hks.Outcome_Error then
+                  Emit_Hook_Point_Warning (Hks.On_Finalize, Error_Msg);
+               end if;
+            end;
+         end if;
+      end Finalize_Run;
    begin
-      Run_Initialized := False;
-      Run_Finalized := False;
-      Run_Skip_Finalize := False;
-      Run_Last_Error := Empty_String;
-      Code := Run_Core (Root_Cmd, Raw_Argv);
-      if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
-         declare
-            Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
-            Aborted     : Boolean;
-            Error_Msg   : String_Type;
-         begin
-            Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
-            --  The hooks see the outcome of the run: its exit code and the
-            --  last error it reported.
-            if Length (Run_Last_Error) > 0 then
-               Ctx.Set_Error (Fin_Context, Run_Last_Error);
-            end if;
-            Ctx.Set_Exit_Code (Fin_Context, Integer (Code));
-            Hks.Execute_Hooks_At_Point
-              (Hooks      => Root_Cmd.Engine.Hooks,
-               Hook_Point => Hks.On_Finalize,
-               Command_Id => Root_Cmd.Root_Id,
-               Context    => Fin_Context,
-               Aborted    => Aborted,
-               Error_Msg  => Error_Msg);
-            pragma Unreferenced (Aborted, Error_Msg);
-         end;
+      --  A nested Run (any overload, any root) is not supported (A15):
+      --  detect it before touching any state, fail loudly and return the
+      --  defined internal error.  This is the whole detection contract; a
+      --  handler, hook or middleware that calls Run gets Exit_Internal and
+      --  an internal-error diagnostic, never silent corruption.  Every
+      --  public overload gates on the same helper before anything else so
+      --  no call path can diverge.
+      if Nested_Run_Rejected then
+         return Exit_Internal;
       end if;
-      return Code;
+      Run_In_Progress := True;
+      begin
+         Current_Run :=
+           (Initialized     => False,
+            Finalized       => False,
+            Skip_Finalize   => False,
+            Finalize_Cmd_Id => Cmd.No_Command,
+            Last_Error      => Empty_String,
+            Argv            => Diag.String_Lists.Empty_Vector,
+            Path            => Diag.String_Lists.Empty_Vector);
+         begin
+            Code := Run_Core (Root_Cmd, Raw_Argv);
+         exception
+            when E : others =>
+               --  A defect on its way out (W2-RD): save the original
+               --  occurrence, run the finalizer without letting a failing
+               --  finalizer replace the original exception (RRD-F1), then
+               --  re-raise the ORIGINAL.
+               declare
+                  Original : Ada.Exceptions.Exception_Occurrence;
+               begin
+                  Ada.Exceptions.Save_Occurrence (Original, E);
+                  begin
+                     Finalize_Run (Exit_Internal);
+                  exception
+                     when F : others =>
+                        --  A failing finalizer is reported, never silent, and
+                        --  never masks the original exception.  If building or
+                        --  emitting the report itself raises, the report is
+                        --  dropped and the ORIGINAL still wins (RRD2-F2).
+                        begin
+                           Emit_Diagnostic
+                             (Diag.Error
+                                ("internal-error",
+                                 To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
+                        exception
+                           when others =>
+                              null;
+                        end;
+                  end;
+                  Ada.Exceptions.Reraise_Occurrence (Original);
+               end;
+         end;
+         Finalize_Run (Code);
+         Run_In_Progress := False;
+         return Code;
+      exception
+         when others =>
+            Run_In_Progress := False;
+            raise;
+      end;
    end Run_With_Argv;
 
    --  Process-command-line entry point (FUNC-CMD-011): builds the user-token
    --  vector from Ada.Command_Line (via the backend-portable Command_Line
    --  abstraction) and threads it through the shared Run_With_Argv core.
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
-      Arg_Count : constant Natural := OS_Args.Argument_Count;
-      Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
    begin
-      for I in 1 .. Arg_Count loop
-         Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
-      end loop;
-      return Run_With_Argv (Root_Cmd, Raw_Argv);
+      --  Nested gate FIRST (A17): a nested call must not even read the OS
+      --  command line before it is rejected.
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
+      declare
+         Arg_Count : constant Natural := OS_Args.Argument_Count;
+         Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+      begin
+         for I in 1 .. Arg_Count loop
+            Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
+         end loop;
+         return Run_With_Argv (Root_Cmd, Raw_Argv);
+      end;
    end Run;
 
    --  Explicit-argv entry point (FUNC-CMD-011 / REQ-TOPIC-004 / REQ-TOPIC-009).
@@ -6392,33 +7563,49 @@ package body Aclida.CLI.Commands.Root_Command is
    --  in-process.
    function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code is
    begin
+      --  Nested gate FIRST (A17), before any state access.
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
       return Run_With_Argv (Root_Cmd, Argv);
    end Run;
 
    --  Injected-sink entry point (FUNC-CMD-022): the active sinks denote the
    --  actuals for this call only. The previous sinks (not the defaults) are
-   --  put back, so a run nested in a handler restores its caller's sinks.
-   --  The unchecked accesses never outlive the call.
+   --  put back when the call returns or propagates, so the caller's sinks
+   --  are intact afterwards. The unchecked accesses never outlive the call.
+   --
+   --  A17: the nested gate runs BEFORE the sinks are saved or changed, so a
+   --  nested injected call is rejected on the OUTER run's stderr and never
+   --  touches the sinks it was handed.
    function Run
      (Root_Cmd : Root_Command_Access;
       Argv     : Aclida.Containers.String_Vectors.Vector;
       Stdout   : aliased in out Aclida.Terminal.Terminal;
-      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
-   is
-      Saved_Stdout : constant Terminal_Ptr := Active_Stdout;
-      Saved_Stderr : constant Terminal_Ptr := Active_Stderr;
+      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code is
    begin
-      Active_Stdout := Stdout'Unchecked_Access;
-      Active_Stderr := Stderr'Unchecked_Access;
-      return Code : constant Exit_Code := Run_With_Argv (Root_Cmd, Argv) do
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
+      declare
+         Saved_Stdout : constant Terminal_Ptr := Active_Stdout;
+         Saved_Stderr : constant Terminal_Ptr := Active_Stderr;
+         Code         : Exit_Code;
+      begin
+         Active_Stdout := Stdout'Unchecked_Access;
+         Active_Stderr := Stderr'Unchecked_Access;
+         begin
+            Code := Run_With_Argv (Root_Cmd, Argv);
+         exception
+            when others =>
+               Active_Stdout := Saved_Stdout;
+               Active_Stderr := Saved_Stderr;
+               raise;
+         end;
          Active_Stdout := Saved_Stdout;
          Active_Stderr := Saved_Stderr;
-      end return;
-   exception
-      when others =>
-         Active_Stdout := Saved_Stdout;
-         Active_Stderr := Saved_Stderr;
-         raise;
+         return Code;
+      end;
    end Run;
 
    ---------------------------------------------------------------------------
@@ -6522,16 +7709,18 @@ package body Aclida.CLI.Commands.Root_Command is
             To_String_Type ("eval ""$(") & App & To_String_Type (" completion bash)"""));
       end;
 
-      --  FUNC-SHELL-009: the shell selector is a typed enumeration argument
-      --  derived from the shell catalog — invalid shells are rejected by the
-      --  parser with the supported-values listing, the "pwsh" alias parses,
-      --  and --help lists the allowed values with their descriptions.
+      --  FUNC-SHELL-009 / llr_20_shell.46: the shell selector is registry-
+      --  aware, so it accepts the built-ins, their aliases and every
+      --  application-registered backend, and derives the help listing, the
+      --  allowed-values listing and the IR acceptedValues from the registry.
+      --  Invalid shells are rejected by the parser (A68) with the same
+      --  invalid-value diagnostic and did-you-mean as the catalog channel.
       Root.Builtins.Completion_Shell_Arg :=
-        Shell_Args.Shell_Enums.Create_Argument
-          (Name        => To_String_Type ("shell"),
+        Shell_Registry.Create_Selector
+          (Registry    => Root_Command (Root.all).Shell_Backends'Access,
+           Name        => To_String_Type ("shell"),
            Description => To_String_Type ("Shell to generate completions for (auto-detected when omitted)"),
            Arity_In    => Ari.Optional);
-      Shell_Args.Register_Catalog_Aliases (Root.Builtins.Completion_Shell_Arg);
 
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -6621,12 +7810,28 @@ package body Aclida.CLI.Commands.Root_Command is
       --  FUNC-SHELL-016: the shell backend is selected by the single positional
       --  argument; there is no redundant output-format selector.
 
+      --  Registry-derived selector listing for the "cannot find the current
+      --  shell" help (llr_20_shell.45): built-ins first, then registered
+      --  backends, in registration order.  With only the four built-ins it
+      --  is byte-identical to the catalog listing (llr_20_shell.41).
+      function Registered_Shell_Selectors return String_Type is
+         Result : String_Type := Empty_String;
+      begin
+         for I in 1 .. Shell_Registry.Length (Current_Root.Shell_Backends) loop
+            if I > 1 then
+               Result := Result & To_String_Type ("|");
+            end if;
+            Result := Result & Shell_Registry.Element (Current_Root.Shell_Backends, I).Name;
+         end loop;
+         return Result;
+      end Registered_Shell_Selectors;
+
       --  Write the generated script to an install target path (FUNC-SHELL-016):
       --  create the parent directories as needed, write the script bytes, and
       --  report the written location plus any follow-up action.
-      procedure Write_And_Report (Path : String_Type; Shell : Shell_Kind) is
+      procedure Write_And_Report (Path : String_Type; Backend : Shell_Backend.Shell_Backend_Access) is
          use Ada.Directories;
-         Script : constant String := To_UTF_8 (Generate_Script (Shell, App_Name));
+         Script : constant String := To_UTF_8 (Backend.Generate_Script (App_Name));
       begin
          --  Convert to Standard.String for Ada.Directories / Stream_IO.
          declare
@@ -6654,10 +7859,10 @@ package body Aclida.CLI.Commands.Root_Command is
               (To_String_Type ("Installed ")
                & App_Name
                & To_String_Type (" completions for ")
-               & Kind_Name (Shell)
+               & Backend.Name
                & To_String_Type (": ")
                & Path));
-         Term.Emit_Line (Active_Stdout.all, Term.Plain (Inst.Reload_Hint (Shell)));
+         Term.Emit_Line (Active_Stdout.all, Term.Plain (Backend.Reload_Hint));
       end Write_And_Report;
    begin
       if Current_Root = null then
@@ -6695,12 +7900,13 @@ package body Aclida.CLI.Commands.Root_Command is
          --  shell argument — detect the invoking shell from the environment
          --  and emit its script exactly as if the shell had been named.
          declare
-            Detection : constant Shell_Detect.Shell_Detection := Shell_Detect.Detect_Shell;
+            Detection : constant Shell_Detect.Shell_Detection :=
+              Shell_Detect.Detect_Shell (Root_Command (Current_Root.all).Shell_Backends'Access);
          begin
             if Detection.Status = Shell_Detect.Not_Detected then
                declare
                   Form : constant String_Type :=
-                    App_Name & To_String_Type (" completion <") & Supported_Shell_Selectors & To_String_Type (">");
+                    App_Name & To_String_Type (" completion <") & Registered_Shell_Selectors & To_String_Type (">");
                   D    : Diag.Diagnostic :=
                     Diag.Error
                       ("completion-error",
@@ -6752,12 +7958,12 @@ package body Aclida.CLI.Commands.Root_Command is
                        I18n_Calls.Tr_Text
                          (Msgid   => "version {1} of {0} is not supported",
                           Ctxt    => "error",
-                          Params  => [1 => Kind_Name (Detection.Kind), 2 => Detection.Version],
+                          Params  => [1 => Detection.Backend.Name, 2 => Detection.Version],
                           Default =>
                             To_String_Type ("version ")
                             & Detection.Version
                             & To_String_Type (" of ")
-                            & Kind_Name (Detection.Kind)
+                            & Detection.Backend.Name
                             & To_String_Type (" is not supported")));
                begin
                   Diag.Add_Note
@@ -6765,45 +7971,65 @@ package body Aclida.CLI.Commands.Root_Command is
                      I18n_Calls.Tr_Text
                        (Msgid   => "the minimum version is {0} {1}",
                         Ctxt    => "note",
-                        Params  => [1 => Kind_Name (Detection.Kind), 2 => Minimum_Version (Detection.Kind)],
+                        Params  => [1 => Detection.Backend.Name, 2 => Detection.Backend.Minimum_Version],
                         Default =>
                           To_String_Type ("the minimum version is ")
-                          & Kind_Name (Detection.Kind)
+                          & Detection.Backend.Name
                           & To_String_Type (" ")
-                          & Minimum_Version (Detection.Kind)));
+                          & Detection.Backend.Minimum_Version));
                   Builtin_Failure (Context, D);
                end;
                return;
             end if;
 
-            --  Detection succeeded: emit the script for the detected shell.
-            Term.Emit (Active_Stdout.all, Term.Plain (Generate_Script (Detection.Kind, App_Name)));
+            --  Detection succeeded: emit the script for the detected backend.
+            Term.Emit (Active_Stdout.all, Term.Plain (Detection.Backend.Generate_Script (App_Name)));
             return;
          end;
       else
-         --  FUNC-SHELL-009: the shell selector is a typed enumeration argument;
-         --  invalid shells were already rejected by the parser with the
-         --  supported-values listing, so the typed value is authoritative here.
+         --  FUNC-SHELL-009: the shell selector is registry-aware; invalid
+         --  shells were already rejected by the parser (A68) with the
+         --  registry-derived listing, so the selected value resolves to a
+         --  registered backend here.
          declare
-            Shell : constant Shell_Kind := Shell_Args.Shell_Enums.Get_Value (Running_Builtins.Completion_Shell_Arg);
+            Selected : constant Shell_Backend.Nullable_Shell_Backend_Access :=
+              Shell_Registry.Find (Current_Root.Shell_Backends, Args.Get_Value (Running_Builtins.Completion_Shell_Arg));
          begin
-            if not Install_Requested then
-               --  Default mode: emit the script to stdout.
-               Term.Emit (Active_Stdout.all, Term.Plain (Generate_Script (Shell, App_Name)));
+            if Selected = null then
+               --  Defensive: the parser rejects unknown shells before the
+               --  handler runs; keep the diagnostic registry-derived.
+               Builtin_Failure
+                 (Context,
+                  Diag.Error
+                    ("completion-error",
+                     I18n_Calls.Tr_Text
+                       (Msgid   => "the current shell '{0}' is not supported",
+                        Ctxt    => "error",
+                        Params  => [1 => Args.Get_Value (Running_Builtins.Completion_Shell_Arg)],
+                        Default =>
+                          To_String_Type ("the current shell ")
+                          & Quoted (Args.Get_Value (Running_Builtins.Completion_Shell_Arg))
+                          & To_String_Type (" is not supported"))));
                return;
             end if;
 
-            --  FUNC-SHELL-016: --install auto-install mode.
-            if not Inst.Is_Install_Supported (Shell) then
-               Builtin_Failure (Context, Diag.Error ("completion-error", Inst.Unsupported_Message (Shell, App_Name)));
+            if not Install_Requested then
+               --  Default mode: emit the backend's script to stdout.
+               Term.Emit (Active_Stdout.all, Term.Plain (Selected.Generate_Script (App_Name)));
+               return;
+            end if;
+
+            --  FUNC-SHELL-016 / llr_20_shell.48: --install auto-install mode.
+            if not Selected.Is_Install_Supported then
+               Builtin_Failure (Context, Diag.Error ("completion-error", Selected.Unsupported_Message (App_Name)));
                return;
             end if;
 
             declare
                Resolved : constant Inst.Resolved_Install_Path :=
-                 Inst.Resolve_Install_Path_From_Environment (Shell, App_Name);
+                 Inst.Resolve_Install_Path_From_Environment (Selected.all, App_Name);
             begin
-               if Resolved.Status = Inst.Undeterminable or else Is_Empty (Resolved.Path) then
+               if Resolved.Status = Shell_Backend.Undeterminable or else Is_Empty (Resolved.Path) then
                   declare
                      D : Diag.Diagnostic :=
                        Diag.Error
@@ -6811,8 +8037,8 @@ package body Aclida.CLI.Commands.Root_Command is
                           I18n_Calls.Tr_Text
                             (Msgid   => "cannot find the installation path for {0}",
                              Ctxt    => "error",
-                             Params  => [1 => Kind_Name (Shell)],
-                             Default => To_String_Type ("cannot find the installation path for ") & Kind_Name (Shell)));
+                             Params  => [1 => Selected.Name],
+                             Default => To_String_Type ("cannot find the installation path for ") & Selected.Name));
                   begin
                      Diag.Add_Help
                        (D,
@@ -6826,7 +8052,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   return;
                end if;
 
-               Write_And_Report (Resolved.Path, Shell);
+               Write_And_Report (Resolved.Path, Selected);
             end;
          end;
       end if;
@@ -6834,7 +8060,6 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Handle_Complete (Context : in out Aclida.CLI.Context.Execution_Context) is
       use Aclida.CLI.Completion.Engine;
-      use Aclida.CLI.Completion.Shells;
 
       Word_Values : constant Args.String_Type_Vectors.Vector :=
         (if Running_Builtins.Complete_Words_Arg /= null
@@ -6864,7 +8089,6 @@ package body Aclida.CLI.Commands.Root_Command is
          Words  : Args.String_Type_Array (1 .. Arg_Count + 1);
          Cursor : Positive;
          Result : Aclida.CLI.Completion.Completion_Result;
-         Shell  : Shell_Kind := Bash;
       begin
          Words (1) := Cmd.Get_Name (Cmd.Get_Command (Current_Root.Registry, Current_Root.Root_Id));
          for I in 1 .. Arg_Count loop
@@ -6914,24 +8138,28 @@ package body Aclida.CLI.Commands.Root_Command is
               Default_Policy    => Current_Root.Default_Occurrences,
               Positional_Lookup => Lookup_Positional'Access);
 
-         --  Detect shell from environment variable, default to Bash
+         --  Select the backend from ACLIDA_COMPLETE_SHELL through the
+         --  registry, so an application-registered backend formats the
+         --  result too; fall back to the first registered backend (today:
+         --  Bash) when the variable is unset or names no backend.
          declare
             Shell_Name : constant String_Type := To_String_Type ("ACLIDA_COMPLETE_SHELL");
+            Selected   : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
             if String_Types.Environment.Env_Exists (Shell_Name) then
-               declare
-                  Shell_Env : constant String_Type := String_Types.Environment.Get_Env (Shell_Name);
-                  Parsed    : Shell_Kind;
-               begin
-                  if Parse_Shell_Name (Shell_Env, Parsed) then
-                     Shell := Parsed;
-                  end if;
-               end;
+               Selected :=
+                 Shell_Registry.Find (Current_Root.Shell_Backends, String_Types.Environment.Get_Env (Shell_Name));
+            end if;
+
+            if Selected = null and then Shell_Registry.Length (Current_Root.Shell_Backends) > 0 then
+               Selected := Shell_Registry.Element (Current_Root.Shell_Backends, 1);
+            end if;
+
+            if Selected /= null then
+               --  Output formatted result for the shell to parse
+               Term.Emit (Active_Stdout.all, Term.Plain (Selected.Format_Output (Result)));
             end if;
          end;
-
-         --  Output formatted result for the shell to parse
-         Term.Emit (Active_Stdout.all, Term.Plain (Format_Output (Shell, Result)));
       end;
    exception
       when others =>
@@ -7167,6 +8395,39 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Root.Show_Option_Env_In_Env_Section;
    end Get_Show_Option_Env_In_Env_Section;
+
+   --  @relation(FUNC-HELP-009) @relation(FUNC-ENV-010)
+   procedure Set_Option_Env_Category_Display_Priority (Root : Root_Command_Access; Priority : Integer) is
+   begin
+      Root.Option_Env_Category_Priority := Priority;
+   end Set_Option_Env_Category_Display_Priority;
+
+   function Get_Option_Env_Category_Display_Priority (Root : Root_Command_Access) return Integer is
+   begin
+      return Root.Option_Env_Category_Priority;
+   end Get_Option_Env_Category_Display_Priority;
+
+   --  @relation(FUNC-HELP-009) @relation(FUNC-ENV-010)
+   procedure Set_Option_Env_Category_Pinned_First (Root : Root_Command_Access; Pinned : Boolean := True) is
+   begin
+      Root.Option_Env_Category_Pinned := Pinned;
+   end Set_Option_Env_Category_Pinned_First;
+
+   function Is_Option_Env_Category_Pinned_First (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Option_Env_Category_Pinned;
+   end Is_Option_Env_Category_Pinned_First;
+
+   --  @relation(FUNC-HELP-009) @relation(FUNC-ENV-010)
+   procedure Set_Option_Env_Category_Hidden (Root : Root_Command_Access; Hidden : Boolean := True) is
+   begin
+      Root.Option_Env_Category_Hidden := Hidden;
+   end Set_Option_Env_Category_Hidden;
+
+   function Is_Option_Env_Category_Hidden (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Option_Env_Category_Hidden;
+   end Is_Option_Env_Category_Hidden;
 
    --  Shortcut Provider Registration  @relation(FUNC-SHELL-011)
 

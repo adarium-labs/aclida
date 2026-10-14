@@ -113,7 +113,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Set_Per_Command_Mode (T : in out Unknown_Param_Test) is
-      --@covers llr_8_parse.9
+      --@covers none: the per-command mode is never read back, and llr_8_parse.9 states no per-command mode override
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
@@ -312,7 +312,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Context_No_Unknown_Parameters_By_Default (T : in out Unknown_Param_Test) is
-      --@covers llr_8_parse.9
+      --@covers none: fresh-context initial state is not a behaviour stated by llr_8_parse.9
       pragma Unreferenced (T);
       Context : constant Ctx.Execution_Context := Ctx.Create_Context;
    begin
@@ -322,7 +322,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Context_Add_And_Retrieve_Unknown (T : in out Unknown_Param_Test) is
-      --@covers llr_8_parse.9
+      --@covers none: a direct context storage round-trip is not the collector-mode behaviour of llr_8_parse.9
       pragma Unreferenced (T);
       Context   : Ctx.Execution_Context := Ctx.Create_Context;
       Param     : constant AST.Unknown_Parameter :=
@@ -350,7 +350,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_AST_Empty_Tree_No_Unknowns (T : in out Unknown_Param_Test) is
-      --@covers llr_8_parse.9
+      --@covers none: empty-tree initial state is not a behaviour stated by llr_8_parse.9
       pragma Unreferenced (T);
       Tree : constant AST.Parse_Tree := AST.Empty_Tree;
    begin
@@ -359,7 +359,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_AST_Add_Unknown (T : in out Unknown_Param_Test) is
-      --@covers llr_8_parse.9
+      --@covers none: a direct AST storage round-trip is not the collector-mode behaviour of llr_8_parse.9
       pragma Unreferenced (T);
       Tree      : AST.Parse_Tree := AST.Empty_Tree;
       Param     : constant AST.Unknown_Parameter :=

@@ -275,7 +275,10 @@ helper instead of `Generate_Help (Current_Root, Current_Id, Path)`.
   ```
 
   Builder wiring: `Title => Aclida.Defaults.Config.Title_Topics.all`, like
-  `Title_Exit_Status` for the exit-status section.
+  `Title_Exit_Status` for the exit-status section.  *Current state (Track 2
+  W5):* config-v2 (ADR-0037) retired `Aclida.Defaults.Config` and the
+  `Title_*` functions; the builder translates the literal `"Topics:"`
+  (msgctxt `section-title`) through the i18n seam.
 
 ### 4.6 Completion (REQ-TOPIC-008, Should)
 

@@ -58,7 +58,9 @@ description:
       When the same numeric code is declared twice on the same command, the
       framework shall replace the previous description deterministically
       (last-write-wins) and keep the physical container ordering internal so that
-      it never leaks into rendered output.
+      it never leaks into rendered output.  The rule covers only
+      application-declarable codes: the reserved framework-class codes
+      (llr_7_exit_codes.16) are rejected before any replacement can occur.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -95,7 +97,8 @@ description:
     text: |-
       The framework shall reuse the canonical constants that
       llr_19_config.12 declares in ``Aclida.Defaults`` — ``Exit_Success`` (0),
-      ``Exit_Failure`` (1), ``Exit_Usage_Error`` (2) and ``Exit_Internal`` (3) —
+      ``Exit_Failure`` (1), ``Exit_Usage_Error`` (2), ``Exit_Internal`` (3) and
+      ``Exit_Hook_Rejected`` (4) —
       in its documentation and in the common declaration bundle, without
       introducing a parallel set of
       exit-code constants; additional conventional names are added only where a
@@ -118,8 +121,9 @@ description:
       The framework shall expose on ``Root_Command`` a one-call helper
       ``Set_Exit_Code_Style`` that declares a conventional bundle of exit codes
       selected by ``Exit_Code_Style`` (``Style_None``, ``Style_Plain``,
-      ``Style_Sysexits``), where ``Style_Plain`` declares the four conventional
-      codes 0/1/2/3 and ``Style_Sysexits`` declares the BSD sysexits bundle with
+      ``Style_Sysexits``), where ``Style_Plain`` declares the five conventional
+      codes 0/1/2/3/4 (4 = "Rejected by a hook") and ``Style_Sysexits``
+      declares the BSD sysexits bundle with
       one-line descriptions, and the bound on declared codes accommodates the
       full bundle plus application codes.
     parent_req:
@@ -139,12 +143,16 @@ description:
   7:
     text: |-
       The framework shall make bundle installation behave like repeated
-      ``Add_Exit_Code`` calls: a code already explicitly declared keeps its
-      description unless the bundle is installed after the explicit declaration
-      (then last-write-wins), codes declared explicitly after the bundle override
-      the bundle descriptions, and the ordering rule is documented in the
-      specification (the 64 (EX_USAGE) exit of usage errors under
-      ``Style_Sysexits`` is llr_15_diagnostics.11).
+      ``Add_Exit_Code`` calls for every non-reserved code: a code already
+      explicitly declared keeps its description when a bundle is installed
+      afterwards (an explicit declaration survives a later bundle installation),
+      a code declared explicitly after the bundle overrides the bundle
+      description, and the ordering rule is documented in the specification
+      (the 64 (EX_USAGE) exit of usage errors under ``Style_Sysexits`` is
+      llr_15_diagnostics.11).  The reserved framework-class codes
+      (llr_7_exit_codes.16) are exempt from both paths: the bundle is their only
+      writer and an explicit declaration is rejected, so the framework's usage
+      and hook-rejection codes stay guaranteed.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -334,3 +342,79 @@ description:
       legacy: [REQ-EXIT-009]
       priority: should
       status: implemented
+  16:
+    text: |-
+      The framework shall reserve its own exit-class codes — ``Exit_Usage_Error``
+      (2), ``Exit_Internal`` (3), ``Exit_Hook_Rejected`` (4), 64 (``EX_USAGE``)
+      and 78 (``EX_CONFIG``) — under every installed style: the existing
+      declaration procedures reject a reserved code by contract, and the
+      never-failing ``Add_Exit_Code`` overload with an
+      ``Exit_Code_Declaration_Status`` result reports ``Rejected_Reserved``
+      without changing the declaration set, so the framework can always return
+      its usage-error code (2, or 64 under ``Style_Sysexits``) and its
+      hook-rejection code (4, or 78 under ``Style_Sysexits``) for the installed
+      style; 0, 1 and 70 stay declarable and ``Set_Exit_Code_Style`` is the only
+      writer of the reserved entries.  The framework reads the style of the
+      command whose declared table applies: after the command path is resolved
+      (parse and validation errors, ``On_Post_Parse``, ``On_Validation_Success``
+      and the handler hook points) that is the resolved leaf command's recorded
+      style, and before resolution (``On_Initialize``, ``On_Pre_Parse``, errors
+      raised before the path is known) the root's; a subcommand left at
+      ``Style_None`` therefore uses its own plain codes (no inheritance), and a
+      subcommand's usage or hook-rejection code follows its own installed style.
+      A new code declared on a table already filled to the bound is
+      rejected with ``Rejected_Capacity`` without changing the declaration set,
+      while redeclaring an already declared non-reserved code on a full table
+      still reports ``Declared``.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.Defaults
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A1 (2) — reserve
+        the framework-class codes so an application declaration can no longer
+        shadow them (RR0-F1 and UC-F1). Follow-up human answer A3 (R0-3,
+        RR02-F1/F3): after resolution the resolved leaf command's installed
+        style selects the framework's usage and hook-rejection codes (the
+        root's before resolution; no inheritance), and a full table reports
+        Rejected_Capacity instead of violating the declaration procedure's
+        contract. 70 (EX_SOFTWARE) is not emitted by the framework (internal
+        errors stay 3) and therefore stays declarable.
+  17:
+    text: |-
+      The framework shall keep the run's exception handling on the ``Run_Core``
+      path narrow and honest:
+
+      * a ``Constraint_Error`` that reaches ``Run_Core`` — the value-conversion
+        channel of ``Add_Value_From_String`` leaking past its source boundary —
+        is the expected exception: the framework emits the ``internal-error``
+        diagnostic carrying the exception message, records it as the run's last
+        error, and keeps the controlled ``Exit_Internal`` (3) exit;
+      * any other exception that reaches ``Run_Core`` is a defect: the framework
+        prints the ``internal-error`` diagnostic naming the exception
+        (``Exception_Name`` and ``Exception_Message``) on standard error, runs
+        the ``On_Finalize`` hooks as on every other path, and then re-raises, so
+        the process fails loudly instead of returning a silent generic exit.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A1 (3) — the
+        previous ``when others`` turned every exception into a silent generic
+        ``Exit_Internal``. Narrow the expected (X3 value-conversion)
+        ``Constraint_Error`` to the controlled exit and let any other exception
+        be printed with its identity and propagate (Track 3 removes the
+        exception path later).

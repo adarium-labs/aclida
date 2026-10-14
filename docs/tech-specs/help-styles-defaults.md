@@ -4,6 +4,15 @@
 **Date:** 2026-06-05
 **Status:** Draft
 
+> **Amendment 2026-10-11 (config-v2, ADR-0037 accepted, gate answer A6):** the
+> process-global `Aclida.Defaults.Help_Styles` variable is withdrawn. The help
+> palette becomes `Aclida.CLI.Help.Help_Styles`, set per root
+> (`Set_Help_Styles`) and copied into the help document at build. The error
+> roles move to `Aclida.CLI.Errors.Error_Styles`, an explicit parameter of
+> `Format_Error_Color`. `Error_Hint`, `Suggestion_Invalid`, `Example_Code` and
+> `Hyperlink` are removed. The palette *values* below stand. §3.3 (D2) and
+> §4.3 are superseded by `docs/tech-specs/config-v2.md` §3.7 / §4.7.
+
 **Revision History:**
 - 2026-06-05 Round 0 — Initial draft (16-field palette, four adaptive fields).
 - 2026-06-05 Round 1 — Revisions after review against `existing/help-color-analysis/SYNTHESIS.md`:
@@ -41,14 +50,14 @@ The tech-spec extends the existing runtime-override surface established by `docs
 
 **Dependency direction (Aclida.Defaults v2):**
 
-```
-aclida_cli (consumer)
-   └── Aclida.Defaults
-          ├── Aclida.Style         (Style_Type, Color_Profile, Adaptive_Color, builders)
-          ├── Aclida.Reflow        (consumer contract, see §4.4)
-          ├── Termicap.Capabilities (transitive via Aclida.Style)
-          ├── Termicap.Downsampling (transitive via Aclida.Style)
-          └── Umwi                 (transitive via Aclida.Reflow / Aclida.Style)
+```mermaid
+flowchart TD
+    Cli["aclida_cli (consumer)"] --> Defaults["Aclida.Defaults"]
+    Defaults --> Style["Aclida.Style (Style_Type, Color_Profile, Adaptive_Color, builders)"]
+    Defaults --> Reflow["Aclida.Reflow (consumer contract, see §4.4)"]
+    Defaults -->|"transitive via Aclida.Style"| Caps["Termicap.Capabilities"]
+    Defaults -->|"transitive via Aclida.Style"| Down["Termicap.Downsampling"]
+    Defaults -->|"transitive via Aclida.Reflow / Aclida.Style"| Umwi["Umwi"]
 ```
 
 No new Alire crates. No subdirectories. Per `libs/style/src/AGENTS.md` and `libs/reflow/src/AGENTS.md`, the work is purely additive to a flat `src/`.

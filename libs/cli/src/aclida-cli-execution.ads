@@ -24,6 +24,9 @@ is
    use type Ada.Containers.Count_Type;
    use type Aclida.CLI.Context.Execution_Phase;
    use type Aclida.CLI.Hooks.Hook_Procedure;
+   use type Aclida.CLI.Hooks.Hook_Outcome;
+   use type Aclida.CLI.Hooks.Legacy_Pre_Run_Hook;
+   use type Aclida.CLI.Hooks.Legacy_Post_Run_Hook;
 
    package Ctx renames Aclida.CLI.Context;
    package Cmd renames Aclida.CLI.Command;
@@ -48,8 +51,12 @@ is
    --  Hook Types
    ---------------------------------------------------------------------------
 
-   type Pre_Run_Hook is access procedure (Context : in out Ctx.Execution_Context);
-   type Post_Run_Hook is access procedure (Context : in out Ctx.Execution_Context);
+   --  Legacy hook profiles are aliases of the Hooks package types so the
+   --  engine can register them as entries of the named-point registry (at
+   --  On_Pre_Handler / On_Post_Handler) instead of keeping a second,
+   --  separately ordered registry.
+   subtype Pre_Run_Hook is Hks.Legacy_Pre_Run_Hook;
+   subtype Post_Run_Hook is Hks.Legacy_Post_Run_Hook;
 
    ---------------------------------------------------------------------------
    --  Middleware Types
@@ -65,34 +72,6 @@ is
    ---------------------------------------------------------------------------
    --  Hook Entry Types
    ---------------------------------------------------------------------------
-
-   type Pre_Hook_Entry is record
-      Hook       : Pre_Run_Hook;
-      Command_Id : Cmd.Command_Id_Extended;
-      Priority   : Natural;
-   end record;
-
-   function Pre_Hooks_Equal (Left, Right : Pre_Hook_Entry) return Boolean
-   is (Left.Priority = Right.Priority and then Left.Command_Id = Right.Command_Id);
-
-   package Pre_Hook_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Pre_Hook_Entry, "=" => Pre_Hooks_Equal);
-
-   subtype Pre_Hook_Vector is Pre_Hook_Vectors.Vector;
-
-   type Post_Hook_Entry is record
-      Hook       : Post_Run_Hook;
-      Command_Id : Cmd.Command_Id_Extended;
-      Priority   : Natural;
-   end record;
-
-   function Post_Hooks_Equal (Left, Right : Post_Hook_Entry) return Boolean
-   is (Left.Priority = Right.Priority and then Left.Command_Id = Right.Command_Id);
-
-   package Post_Hook_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Post_Hook_Entry, "=" => Post_Hooks_Equal);
-
-   subtype Post_Hook_Vector is Post_Hook_Vectors.Vector;
 
    ---------------------------------------------------------------------------
    --  Middleware Entry Type
@@ -139,26 +118,26 @@ is
 
    type Execution_Engine is record
       Handlers   : Handler_Vector (Max_Handlers);
-      Pre_Hooks  : Pre_Hook_Vector (Max_Hooks);
-      Post_Hooks : Post_Hook_Vector (Max_Hooks);
       Middleware : Middleware_Vector (Max_Middleware);
       Hooks      : Hks.Hook_Vector (Hks.Max_Total_Hooks);
    end record;
 
-   function Create_Engine return Execution_Engine
-   with Post => Handler_Count (Create_Engine'Result) = 0;
-
    function Handler_Count (Engine : Execution_Engine) return Natural
    is (Natural (Handler_Vectors.Length (Engine.Handlers)));
 
+   --  Legacy registrations live in the named-point registry, so these count
+   --  the entries registered at the mapped point (named and legacy alike).
    function Pre_Hook_Count (Engine : Execution_Engine) return Natural
-   is (Natural (Pre_Hook_Vectors.Length (Engine.Pre_Hooks)));
+   is (Hks.Hook_Count_In_Vector (Engine.Hooks, Hks.On_Pre_Handler));
 
    function Post_Hook_Count (Engine : Execution_Engine) return Natural
-   is (Natural (Post_Hook_Vectors.Length (Engine.Post_Hooks)));
+   is (Hks.Hook_Count_In_Vector (Engine.Hooks, Hks.On_Post_Handler));
 
    function Middleware_Count (Engine : Execution_Engine) return Natural
    is (Natural (Middleware_Vectors.Length (Engine.Middleware)));
+
+   function Create_Engine return Execution_Engine
+   with Post => Handler_Count (Create_Engine'Result) = 0;
 
    ---------------------------------------------------------------------------
    --  Handler Registration
@@ -179,24 +158,36 @@ is
    procedure Register_Pre_Hook
      (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Pre_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null and then Pre_Hook_Count (Engine) < Max_Hooks,
+     Pre  =>
+       Hook /= null
+       and then Pre_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks,
      Post => Pre_Hook_Count (Engine) = Pre_Hook_Count (Engine)'Old + 1;
 
    procedure Register_Global_Pre_Hook (Engine : in out Execution_Engine; Hook : Pre_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null and then Pre_Hook_Count (Engine) < Max_Hooks,
+     Pre  =>
+       Hook /= null
+       and then Pre_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks,
      Post => Pre_Hook_Count (Engine) = Pre_Hook_Count (Engine)'Old + 1;
 
    procedure Register_Post_Hook
      (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Post_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null and then Post_Hook_Count (Engine) < Max_Hooks,
+     Pre  =>
+       Hook /= null
+       and then Post_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks,
      Post => Post_Hook_Count (Engine) = Post_Hook_Count (Engine)'Old + 1;
 
    procedure Register_Global_Post_Hook
      (Engine : in out Execution_Engine; Hook : Post_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null and then Post_Hook_Count (Engine) < Max_Hooks,
+     Pre  =>
+       Hook /= null
+       and then Post_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks,
      Post => Post_Hook_Count (Engine) = Post_Hook_Count (Engine)'Old + 1;
 
    ---------------------------------------------------------------------------
@@ -209,14 +200,22 @@ is
       Hook       : Hks.Hook_Procedure;
       Command_Id : Cmd.Command_Id_Extended;
       Priority   : Natural := 100)
-   with Pre => Hook /= null and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point;
+   with
+     Pre =>
+       Hook /= null
+       and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks;
 
    procedure Register_Global_Hook
      (Engine     : in out Execution_Engine;
       Hook_Point : Hks.Hook_Point_Name;
       Hook       : Hks.Hook_Procedure;
       Priority   : Natural := 100)
-   with Pre => Hook /= null and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point;
+   with
+     Pre =>
+       Hook /= null
+       and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks;
 
    ---------------------------------------------------------------------------
    --  Named Hook Point Execution
@@ -227,8 +226,9 @@ is
       Hook_Point : Hks.Hook_Point_Name;
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
-      Aborted    : out Boolean;
-      Error_Msg  : out String_Type)
+      Outcome    : out Hks.Hook_Outcome;
+      Error_Msg  : out String_Type;
+      Scope      : Hks.Hook_Scope := Hks.All_Scopes)
    with Pre => Ctx.Has_Command (Context);
 
    ---------------------------------------------------------------------------
@@ -277,18 +277,60 @@ is
       Exec_No_Handler,
       Exec_Prerequisite_Error,
       Exec_Pre_Hook_Error,
+      Exec_Pre_Hook_Rejected,
       Exec_Handler_Error,
       Exec_Middleware_Error,
-      Exec_Post_Hook_Error);
+      Exec_Post_Hook_Error,
+      Exec_Post_Hook_Rejected);
 
-   type Execution_Result is record
-      Status    : Execution_Status;
-      Exit_Code : Integer;
-      Error_Msg : String_Type;
+   --  Discriminated execution outcome (ADR-0030 amendment, Track 2 A7 N1 /
+   --  opus:F19; A21 / W2-RI2): the exit code is a component of the variant
+   --  part, present exactly for the code-bearing statuses -- success and the
+   --  prerequisite / pre-hook / handler / middleware / post-hook errors -- and
+   --  absent for Exec_No_Handler, Exec_Pre_Hook_Rejected and
+   --  Exec_Post_Hook_Rejected, whose process exit code Root_Command decides.
+   --  Error_Msg stays on every failure status.  Ada forbids reusing one
+   --  component name across variants, hence the two distinct code components
+   --  (Success_Exit_Code / Error_Exit_Code) and the nested case; the defaulted
+   --  discriminant keeps the object mutable for the engine's variant switches.
+   type Execution_Result (Status : Execution_Status := Exec_Success) is record
+      case Status is
+         when Exec_Success =>
+            Success_Exit_Code : Integer;
+
+         when others =>
+            Error_Msg : String_Type;
+            case Status is
+               when Exec_No_Handler | Exec_Pre_Hook_Rejected | Exec_Post_Hook_Rejected =>
+                  null;
+
+               when others =>
+                  Error_Exit_Code : Integer;
+            end case;
+      end case;
    end record;
 
    function Is_Success (Result : Execution_Result) return Boolean
    is (Result.Status = Exec_Success);
+
+   --  Accessor guards: a caller must not read a field the active variant does
+   --  not carry.  Has_Exit_Code is true exactly for the code-bearing statuses,
+   --  so it is a function of Status alone and the type cannot represent a
+   --  code-bearing status without a code or a non-code status with one.
+   function Has_Exit_Code (Result : Execution_Result) return Boolean
+   is (Result.Status
+       in Exec_Success
+        | Exec_Prerequisite_Error
+        | Exec_Pre_Hook_Error
+        | Exec_Handler_Error
+        | Exec_Middleware_Error
+        | Exec_Post_Hook_Error);
+
+   function Exit_Code_Of (Result : Execution_Result) return Integer
+   with Pre => Has_Exit_Code (Result);
+
+   function Error_Message_Of (Result : Execution_Result) return String_Type
+   with Pre => not Is_Success (Result);
 
    procedure Execute_Command
      (Engine : Execution_Engine; Context : in out Ctx.Execution_Context; Result : out Execution_Result)
@@ -308,11 +350,5 @@ private
       Stage      : Middleware_Stage;
       Handler    : Handler_Procedure;
       Context    : in out Ctx.Execution_Context);
-
-   procedure Run_Pre_Hooks
-     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context);
-
-   procedure Run_Post_Hooks
-     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context);
 
 end Aclida.CLI.Execution;

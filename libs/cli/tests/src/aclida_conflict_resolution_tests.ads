@@ -104,6 +104,9 @@ package Aclida_Conflict_Resolution_Tests is
    --  Test Strict_Error returns value when option at single level only
    procedure Test_Strict_Error_Single_Level_OK (T : in out Conflict_Test);
 
+   --  Test Strict_Error returns no value when the same option has two origins
+   procedure Test_Strict_Error_Multi_Level_Conflict (T : in out Conflict_Test);
+
    --  Test Merge_Values chain contains all values from all levels
    procedure Test_Merge_Values_Combines (T : in out Conflict_Test);
 

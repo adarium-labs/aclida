@@ -1,66 +1,36 @@
 # How-To Guides
 
-How-to guides are **task-oriented** recipes that guide you through steps to solve specific problems.
+How-to guides are **task-oriented** recipes: the steps for one task, for a
+reader who already knows the basics (see the
+[tutorial](../tutorials/01-getting-started.md)).
 
-## Argument & Option Handling
+## Project Setup
+
+- **[Use Aclida in an Alire Crate](use-aclida-in-a-crate.md)**
+  Get the sibling checkouts, pin `aclida_cli`, select Ada 2022
+
+## Arguments and Validation
 
 - **[Validate User Input](validate-input.md)**
-  Add type constraints and custom validators
+  Typed values, validators, relationship rules, fatal and warning rules, secrets
 
-- **Handle Multiple Values** (planned)
-  Accept variadic arguments and repeated options
+## Help and Exit Status
 
-- **Set Defaults from Environment** (planned)
-  Read defaults from environment variables
+- **[Customize Help Output](customize-help.md)**
+  Categories, the environment-variable section, examples, a custom section renderer
 
-- **Use Configuration Files** (planned)
-  Load settings from JSON/YAML/TOML
+- **[Declare Exit Codes](declare-exit-codes.md)**
+  Document exit statuses, return your own, reject a run from a hook
 
-## Commands & Sub-commands
+## Shell Integration
 
-- **Create Command Groups** (planned)
-  Organize commands into logical groups
+- **[Generate and Install Shell Completions](shell-completions.md)**
+  Scripts for bash, zsh, fish, PowerShell, and shells you register
 
-- **Share Options Between Commands** (planned)
-  Define global options that work everywhere
-
-- **Add Command Aliases** (planned)
-  Create shortcut names for commands
-
-## Help & Documentation
-
-- **Customize Help Output** (planned)
-  Change the help format and layout
-
-- **Add Usage Examples** (planned)
-  Include examples in help text
+## Documentation
 
 - **[Generate Man Pages](man-pages.md)**
   Export documentation as man pages
 
-- **[Generate Markdown Docs](markdown-docs.md)**
+- **[Generate Markdown Documentation](markdown-docs.md)**
   Export documentation as GFM/CommonMark for static sites
-
-## Shell Integration
-
-- **[Generate Shell Completions](shell-completions.md)**
-  Create tab-completion scripts for bash/zsh/fish
-
-- **Read Environment Variables** (planned)
-  Map options to environment variables
-
-## Testing
-
-- **Test Your CLI** (planned)
-  Write unit tests for CLI commands
-
-- **Mock User Input** (planned)
-  Test interactive features
-
-## SPARK & Verification
-
-- **Enable SPARK Mode** (planned)
-  Use SPARK for formal verification
-
-- **Prove Parsing Properties** (planned)
-  Formally verify parser correctness

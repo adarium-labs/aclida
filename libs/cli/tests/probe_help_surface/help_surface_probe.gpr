@@ -1,0 +1,31 @@
+with "../../aclida_cli.gpr";
+
+--  Application-style probe: only the shipped aclida_cli library is in the
+--  closure.  The positive probe compiles, runs, builds a help document
+--  through the public Builder/Renderer handle API, renders it, frees it and
+--  reports the size of the remaining public help types.  The negative probe
+--  (help_surface_negative.gpr) must fail to compile because it names the
+--  private Section_Vector and the test seam.
+project Help_Surface_Probe is
+
+   for Create_Missing_Dirs use "True";
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard");
+   for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard");
+   for Main use ("help_surface_probe.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatyM120", "-gnata");
+   end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-E");
+   end Binder;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
+
+end Help_Surface_Probe;

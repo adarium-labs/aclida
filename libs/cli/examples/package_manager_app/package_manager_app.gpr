@@ -10,6 +10,7 @@ project Package_Manager_App is
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnatwa",    --  All warnings
+         "-gnatwe",
          "-gnatyy",    --  Default style checks
          "-gnatQ",     --  Don't quit on errors
          "-gnatyM120",

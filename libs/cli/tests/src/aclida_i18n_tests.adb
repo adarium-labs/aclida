@@ -48,6 +48,7 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -329,16 +330,16 @@ package body Aclida_I18n_Tests is
          return Ada.Exceptions.Exception_Message (E);
    end Add_Value_Raised_Message;
 
-   --  Validate the typed argument and return the Constraint_Error message
-   --  the validation raised ("" when the argument validates cleanly).
-   function Validate_Raised_Message (Arg : Args.Argument_Access) return String is
+   --  Validate the typed argument and return its failure message ("" when it
+   --  validates cleanly).
+   function Validate_Failure_Message (Arg : Args.Argument_Access) return String is
+      Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Arg);
    begin
-      Args.Validate (Arg);
+      if Aclida.CLI.Types.Validation_Results.Is_Failure (Result) then
+         return As_UTF_8 (Errs.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
+      end if;
       return "";
-   exception
-      when E : Constraint_Error =>
-         return Ada.Exceptions.Exception_Message (E);
-   end Validate_Raised_Message;
+   end Validate_Failure_Message;
 
    ---------------------------------------------------------------------------
    --  Call-Site Sweep Test Data (library-level, captured-handle discipline)
@@ -496,7 +497,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    procedure Test_Translate_Invokes_Installed_Callback_Simple_Msgid (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3 llr_16_i18n.4
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -966,7 +967,8 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Get_Translation_Function_Default_Null (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3
+      --@covers none: a getter of the default callback pointer; no framework-rendered message is routed through the seam
+      --  (llr_16_i18n.3)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -977,7 +979,8 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Set_Get_Translation_Function_Roundtrip (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3
+      --@covers none: setter/getter storage of a callback pointer; no framework-rendered message is routed through the
+      --  seam (llr_16_i18n.3)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -994,7 +997,8 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Clear_Translation_Function_Restores_Null (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3
+      --@covers none: clearing a callback pointer; no framework-rendered message is routed through the seam
+      --  (llr_16_i18n.3)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -1011,7 +1015,8 @@ package body Aclida_I18n_Tests is
    --  Run / Generate_Help pipeline entry — NOT at Set time.  (The Run-path
    --  activation itself is Phase-6 integration, asserted there.)
    procedure Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3
+      --@covers none: an installation-timing detail absent from llr_16_i18n.3; the routine asserts no callback
+      --  invocation or framework-rendered output
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -1220,9 +1225,9 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the option '--out' has no value",
+        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--out' has no value",
          String'("Parser missing-value identity golden mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Par.Error_Of (Result).Message)
          & String'("'"));
    end Test_Parser_Missing_Value_Message_Identity;
 
@@ -1242,9 +1247,9 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the option '--bogus' is not defined",
+        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--bogus' is not defined",
          String'("Parser unknown-option identity golden mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Par.Error_Of (Result).Message)
          & String'("'"));
    end Test_Parser_Unknown_Option_Message_Identity;
 
@@ -1269,9 +1274,9 @@ package body Aclida_I18n_Tests is
 
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the option '--out' has no value",
+        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--out' has no value",
          String'("Rendered parser message with substituting host callback mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Par.Error_Of (Result).Message)
          & String'("'"));
       Assert
         (Callback_Call_Count = 1,
@@ -1307,11 +1312,11 @@ package body Aclida_I18n_Tests is
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
       Context.Command_Definition := Command_Definition;
       Result := Pri.Evaluate_All (Command_Definition, Context);
-      Assert (not Result.Satisfied, "A missing metadata key shall fail the prerequisite chain");
+      Assert (not Pri.Is_Satisfied (Result), "A missing metadata key shall fail the prerequisite chain");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the command 'deploy' requires the metadata key 'config_loaded'",
+        (To_Latin_1 (Pri.Error_Message_Of (Result)) = "the command 'deploy' requires the metadata key 'config_loaded'",
          String'("Prerequisite metadata-key identity golden mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Pri.Error_Message_Of (Result))
          & String'("'"));
 
       Command_Definition := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -1321,11 +1326,11 @@ package body Aclida_I18n_Tests is
          Pri.Require_Predicate (Failing_Predicate'Access, Predicate_Name => To_String_Type ("workspace_clean")));
       Context.Command_Definition := Command_Definition;
       Result := Pri.Evaluate_All (Command_Definition, Context);
-      Assert (not Result.Satisfied, "A failing predicate shall fail the prerequisite chain");
+      Assert (not Pri.Is_Satisfied (Result), "A failing predicate shall fail the prerequisite chain");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the command 'deploy' failed the prerequisite 'workspace_clean'",
+        (To_Latin_1 (Pri.Error_Message_Of (Result)) = "the command 'deploy' failed the prerequisite 'workspace_clean'",
          String'("Prerequisite predicate identity golden mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Pri.Error_Message_Of (Result))
          & String'("'"));
    end Test_Prerequisite_Default_Messages_Identity;
 
@@ -1356,7 +1361,8 @@ package body Aclida_I18n_Tests is
       Result := Pri.Evaluate_All (Command_Definition, Context);
 
       Assert
-        (not Result.Satisfied, "The evaluation outcome shall not change while a translation callback is installed");
+        (not Pri.Is_Satisfied (Result),
+         "The evaluation outcome shall not change while a translation callback is installed");
       Assert
         (Callback_Call_Count = 1,
          String'("Prerequisite evaluation shall consult the translation seam exactly once")
@@ -1376,6 +1382,100 @@ package body Aclida_I18n_Tests is
 
       I18n.Deactivate;
    end Test_Prerequisite_Callback_Params_In_Documented_Order;
+
+   --  @relation(FUNC-I18N-004)
+   --  The two value-comparison prerequisite kinds (metadata and environment
+   --  variable "equals") must carry the expected value as a THIRD template
+   --  parameter and must use their own msgid, distinct from the matching
+   --  presence-kind msgid.  Together this lets a translation name the
+   --  expected value and lets a translator tell the present check from the
+   --  equals check.  Tagged with the prerequisites default-message LLR
+   --  (llr_2_cmd_prerequisites.4).
+   procedure Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value (T : in out I18n_Test) is
+      --@covers llr_2_cmd_prerequisites.4 llr_16_i18n.4
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context            : Ctx.Execution_Context := Make_Prereq_Context (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      I18n.Deactivate;
+      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+
+      --  Metadata_Key_Equals: the expected value is the third parameter and
+      --  the msgid is the equals-specific template.
+      Reset_Recording;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Metadata_Value (Key => To_String_Type ("profile"), Expected_Value => To_String_Type ("release")));
+      Context.Command_Definition := Command_Definition;
+      Result := Pri.Evaluate_All (Command_Definition, Context);
+
+      Assert (not Pri.Is_Satisfied (Result), "A missing metadata value shall fail the prerequisite chain");
+      Assert
+        (To_Latin_1 (Last_Msgid) = "the command '{0}' requires the metadata '{1}' = '{2}'",
+         String'("The metadata-equals msgid shall be the value-bearing template, got '")
+         & To_Latin_1 (Last_Msgid)
+         & String'("'"));
+      Assert
+        (To_Latin_1 (Last_Msgid) /= "the command '{0}' requires the metadata key '{1}'",
+         "The metadata-equals msgid shall differ from the metadata-present msgid");
+      Assert (Last_Param_Count = 3, "The metadata-equals template shall carry exactly three parameters");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "deploy",
+         "Parameter 1 (command name) shall arrive first, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (2)) = "profile",
+         "Parameter 2 (metadata key) shall arrive second, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (3)) = "release",
+         "Parameter 3 (expected value) shall arrive third, AS-IS and unformatted");
+      Assert
+        (Ada.Strings.Fixed.Index (To_Latin_1 (Pri.Error_Message_Of (Result)), "release") > 0,
+         String'("The rendered metadata-equals failure shall name the expected value, got '")
+         & To_Latin_1 (Pri.Error_Message_Of (Result))
+         & String'("'"));
+
+      --  Environment_Variable_Equals: same shape, its own msgid.  The name
+      --  is deliberately absent from any sane environment so the check
+      --  fails deterministically.
+      Command_Definition := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context := Make_Prereq_Context (Command_Definition);
+      Reset_Recording;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Environment_Value
+           (Variable_Name => To_String_Type ("ACLIDA_W2RE_ABSENT_MODE"), Expected_Value => To_String_Type ("release")));
+      Context.Command_Definition := Command_Definition;
+      Result := Pri.Evaluate_All (Command_Definition, Context);
+
+      Assert (not Pri.Is_Satisfied (Result), "A missing environment variable shall fail the prerequisite chain");
+      Assert
+        (To_Latin_1 (Last_Msgid) = "the command '{0}' requires the environment variable '{1}' = '{2}'",
+         String'("The environment-equals msgid shall be the value-bearing template, got '")
+         & To_Latin_1 (Last_Msgid)
+         & String'("'"));
+      Assert
+        (To_Latin_1 (Last_Msgid) /= "the command '{0}' requires the environment variable '{1}'",
+         "The environment-equals msgid shall differ from the environment-present msgid");
+      Assert (Last_Param_Count = 3, "The environment-equals template shall carry exactly three parameters");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "deploy",
+         "Parameter 1 (command name) shall arrive first, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (2)) = "ACLIDA_W2RE_ABSENT_MODE",
+         "Parameter 2 (variable name) shall arrive second, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (3)) = "release",
+         "Parameter 3 (expected value) shall arrive third, AS-IS and unformatted");
+      Assert
+        (Ada.Strings.Fixed.Index (To_Latin_1 (Pri.Error_Message_Of (Result)), "release") > 0,
+         String'("The rendered environment-equals failure shall name the expected value, got '")
+         & To_Latin_1 (Pri.Error_Message_Of (Result))
+         & String'("'"));
+
+      I18n.Deactivate;
+   end Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value;
 
    --  @relation(FUNC-I18N-001)
    --  Identity goldens for the built-in value validators.  NOTE: the
@@ -1574,9 +1674,9 @@ package body Aclida_I18n_Tests is
       Format_Args.Allow_Values (Arg, Allowed);
       Args.Add_Value_From_String (Arg.all, To_String_Type ("x"));
       declare
-         Message : constant String := Validate_Raised_Message (Arg);
+         Message : constant String := Validate_Failure_Message (Arg);
       begin
-         Assert (Message'Length > 0, "A value outside the allowed set shall raise Constraint_Error on Validate");
+         Assert (Message'Length > 0, "A value outside the allowed set shall return a validation failure on Validate");
          Assert
            (Message = "value 'x' is not one of the allowed values: 'a', 'b'",
             String'("String allowed-values identity golden mismatch, got '") & Message & String'("'"));
@@ -2058,6 +2158,10 @@ package body Aclida_I18n_Tests is
         (Caller.Create
            ("Test_Prerequisite_Callback_Params_In_Documented_Order",
             Test_Prerequisite_Callback_Params_In_Documented_Order'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value",
+            Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value'Access));
       S.Add_Test
         (Caller.Create ("Test_Validation_Pattern_Callback_Params", Test_Validation_Pattern_Callback_Params'Access));
 

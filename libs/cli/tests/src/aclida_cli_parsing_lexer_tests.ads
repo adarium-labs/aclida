@@ -59,8 +59,8 @@ package Aclida_CLI_Parsing_Lexer_Tests is
    --  Test combined short options (-vf)
    procedure Test_Combined_Short_Options (T : in out Lexer_Test);
 
-   --  Test short option with attached value (-ovalue)
-   procedure Test_Short_Option_With_Attached_Value (T : in out Lexer_Test);
+   --  Test a digit inside a declaration-free short cluster (-n5)
+   procedure Test_Short_Option_Cluster_Digits (T : in out Lexer_Test);
 
    --  Test short option with equals value (-o=value)
    procedure Test_Short_Option_With_Equals_Value (T : in out Lexer_Test);
@@ -125,6 +125,20 @@ package Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test "++" does not affect parsing after it (unlike --)
    procedure Test_Variadic_Separator_Does_Not_Force_Positional (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Capacity (W1-RA, llr_8_parse.50)
+   ---------------------------------------------------------------------------
+
+   --  A token stream past the token capacity is a checked lexer error naming
+   --  the limit, never a bounded-container or precondition failure.
+   --  @relation(FUNC-PARSE-001)
+   procedure Test_Capacity_Overflow_Is_Error (T : in out Lexer_Test);
+
+   --  A 60-character declared short-option cluster tokenizes cleanly: it no
+   --  longer relies on the removed ``Max_Tokens - 50`` precondition margin.
+   --  @relation(FUNC-PARSE-018)
+   procedure Test_Short_Cluster_No_Exception (T : in out Lexer_Test);
 
    ---------------------------------------------------------------------------
    --  Test Cases - Quoted Strings

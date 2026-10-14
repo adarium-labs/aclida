@@ -20,6 +20,7 @@ with Termicap.Color;      use Termicap.Color;
 with Termicap.Color.Dark_Light;
 with Termicap.Color.Dark_Light.Detect;
 with Termicap.Hyperlinks; use Termicap.Hyperlinks;
+with Termicap.XTVERSION.IO;
 
 package body Aclida.Style is
 
@@ -964,6 +965,222 @@ package body Aclida.Style is
    end Build_OSC8;
 
    ---------------------------------------------------------------------------
+   --  Hyperlink emission gate
+   ---------------------------------------------------------------------------
+
+   --  The single decision used by Hyperlink and Try_Hyperlink.  OSC 8 is
+   --  emitted only when the destination stream is a TTY and the terminal is
+   --  positively known to support hyperlinks (Support = Supported).  A
+   --  passive environment heuristic (Likely_Supported), the absence of
+   --  evidence (Unknown), and a known absence of support (Unsupported) all
+   --  render the plain fallback, so a captured or piped destination never
+   --  receives OSC 8 whatever TERM says.  See llr_27_style_hyperlink.3 and
+   --  CONOPS 5.1.
+   --  @relation(FUNC-STYLE-032)
+   function Has_Detected_Hyperlinks
+     (Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+      Stream       : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Boolean
+   is
+      Destination_TTY : Boolean;
+   begin
+      if Capabilities.Hyperlinks.Support /= Termicap.Hyperlinks.Supported then
+         return False;
+      end if;
+
+      case Stream is
+         when Termicap.TTY.Stdin  =>
+            Destination_TTY := Capabilities.TTY_Stdin;
+
+         when Termicap.TTY.Stdout =>
+            Destination_TTY := Capabilities.TTY_Stdout;
+
+         when Termicap.TTY.Stderr =>
+            Destination_TTY := Capabilities.TTY_Stderr;
+      end case;
+
+      return Destination_TTY;
+   end Has_Detected_Hyperlinks;
+
+   ---------------------------------------------------------------------------
+   --  Active hyperlink detection (FUNC-STYLE-032, llr_27_style_hyperlink.3)
+   ---------------------------------------------------------------------------
+
+   --  One bounded XTVERSION query per destination stream per run.
+   XTVERSION_TIMEOUT_MS : constant Natural := 100;
+
+   --  Return the destination stream's TTY flag from a capability snapshot.
+   function Destination_Is_TTY
+     (Capabilities : Termicap.Capabilities.Terminal_Capabilities; Stream : Termicap.TTY.Stream_Kind) return Boolean is
+   begin
+      case Stream is
+         when Termicap.TTY.Stdin  =>
+            return Capabilities.TTY_Stdin;
+
+         when Termicap.TTY.Stdout =>
+            return Capabilities.TTY_Stdout;
+
+         when Termicap.TTY.Stderr =>
+            return Capabilities.TTY_Stderr;
+      end case;
+   end Destination_Is_TTY;
+
+   --  True iff the passive classification warrants active confirmation: the
+   --  destination is a TTY and the passive Support is Likely_Supported, the
+   --  only passive state a bounded XTVERSION query can improve.  Side-effect
+   --  free.
+   function Needs_Confirmation (Passive : Hyperlinks_Result; Is_TTY : Boolean) return Boolean is
+   begin
+      return Is_TTY and then Passive.Support = Termicap.Hyperlinks.Likely_Supported;
+   end Needs_Confirmation;
+
+   --  Reassemble a capability snapshot with a refined hyperlink result.
+   function With_Hyperlinks
+     (Capabilities : Termicap.Capabilities.Terminal_Capabilities; Hyperlinks : Hyperlinks_Result)
+      return Termicap.Capabilities.Terminal_Capabilities is
+   begin
+      return
+        Termicap.Capabilities.Assemble
+          (TTY_Stdin  => Capabilities.TTY_Stdin,
+           TTY_Stdout => Capabilities.TTY_Stdout,
+           TTY_Stderr => Capabilities.TTY_Stderr,
+           Color      => Capabilities.Color,
+           Size       => Capabilities.Size,
+           Unicode    => Capabilities.Unicode,
+           Identity   => Capabilities.Identity,
+           DA1        => Capabilities.DA1,
+           Hyperlinks => Hyperlinks);
+   end With_Hyperlinks;
+
+   --  Apply the destination-plus-detection decision to a passive snapshot.
+   --  Side-effect free: no I/O and no cache access.  A non-TTY destination or
+   --  an Unsupported/Unknown passive state is returned unchanged, whatever
+   --  XTV says; only a likely TTY destination is refined.
+   function Refine_For_Destination
+     (Passive : Termicap.Capabilities.Terminal_Capabilities;
+      Is_TTY  : Boolean;
+      XTV     : Termicap.XTVERSION.XTVERSION_Result) return Termicap.Capabilities.Terminal_Capabilities is
+   begin
+      if not Needs_Confirmation (Passive.Hyperlinks, Is_TTY) then
+         return Passive;
+      end if;
+
+      return With_Hyperlinks (Passive, Refine_With_XTVERSION (Passive.Hyperlinks, XTV));
+   end Refine_For_Destination;
+
+   ---------------------------------------------------------------------------
+   --  Per-stream hyperlink-refinement cache (one query per stream per run)
+   --
+   --  Atomic Reserve/Wait/Publish protocol.  Reserve claims the slot or
+   --  reports it ready/busy; the owner runs the passive snapshot and the
+   --  bounded query OUTSIDE the protected object (no potentially blocking
+   --  operation inside a protected action), then Publishes.  A concurrent
+   --  first caller that finds the slot in progress blocks on the Wait entry
+   --  until the owner publishes, so the query runs exactly once per stream.
+   ---------------------------------------------------------------------------
+
+   type Hyperlink_Slot_State is (Slot_Empty, Slot_In_Progress, Slot_Ready);
+
+   type Hyperlink_Cache_Slot is record
+      State : Hyperlink_Slot_State := Slot_Empty;
+      Value : Termicap.Capabilities.Terminal_Capabilities;
+   end record;
+
+   type Hyperlink_Cache_Array is array (Termicap.TTY.Stream_Kind) of Hyperlink_Cache_Slot;
+
+   protected type Protected_Hyperlink_Cache is
+      procedure Reserve
+        (Stream : Termicap.TTY.Stream_Kind;
+         Owner  : out Boolean;
+         Ready  : out Boolean;
+         Caps   : out Termicap.Capabilities.Terminal_Capabilities);
+
+      entry Wait (Termicap.TTY.Stream_Kind) (Caps : out Termicap.Capabilities.Terminal_Capabilities);
+
+      procedure Publish (Stream : Termicap.TTY.Stream_Kind; Caps : Termicap.Capabilities.Terminal_Capabilities);
+   private
+      Slots : Hyperlink_Cache_Array;
+   end Protected_Hyperlink_Cache;
+
+   protected body Protected_Hyperlink_Cache is
+
+      procedure Reserve
+        (Stream : Termicap.TTY.Stream_Kind;
+         Owner  : out Boolean;
+         Ready  : out Boolean;
+         Caps   : out Termicap.Capabilities.Terminal_Capabilities) is
+      begin
+         case Slots (Stream).State is
+            when Slot_Ready       =>
+               Owner := False;
+               Ready := True;
+               Caps := Slots (Stream).Value;
+
+            when Slot_In_Progress =>
+               Owner := False;
+               Ready := False;
+
+            when Slot_Empty       =>
+               Slots (Stream).State := Slot_In_Progress;
+               Owner := True;
+               Ready := False;
+         end case;
+      end Reserve;
+
+      entry Wait --  per-stream queue (the family index selects the slot barrier)
+      (for Stream in Termicap.TTY.Stream_Kind)
+        (Caps : out Termicap.Capabilities.Terminal_Capabilities)
+        when Slots (Stream).State = Slot_Ready
+      is
+      begin
+         Caps := Slots (Stream).Value;
+      end Wait;
+
+      procedure Publish (Stream : Termicap.TTY.Stream_Kind; Caps : Termicap.Capabilities.Terminal_Capabilities) is
+      begin
+         Slots (Stream) := (State => Slot_Ready, Value => Caps);
+      end Publish;
+
+   end Protected_Hyperlink_Cache;
+
+   Hyperlink_Cache : Protected_Hyperlink_Cache;
+
+   function Hyperlink_Capabilities
+     (Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Termicap.Capabilities.Terminal_Capabilities
+   is
+      Owner : Boolean;
+      Ready : Boolean;
+      Caps  : Termicap.Capabilities.Terminal_Capabilities;
+   begin
+      Hyperlink_Cache.Reserve (Stream, Owner, Ready, Caps);
+
+      if Ready then
+         return Caps;
+      end if;
+
+      if not Owner then
+         Hyperlink_Cache.Wait (Stream) (Caps);
+         return Caps;
+      end if;
+
+      --  Owner path: the passive snapshot and the bounded query run outside
+      --  the protected object, so no protected action blocks on I/O.
+      declare
+         Passive : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get (Stream);
+         Is_TTY  : constant Boolean := Destination_Is_TTY (Passive, Stream);
+         XTV     : Termicap.XTVERSION.XTVERSION_Result;
+         Result  : Termicap.Capabilities.Terminal_Capabilities;
+      begin
+         if Needs_Confirmation (Passive.Hyperlinks, Is_TTY) then
+            XTV := Termicap.XTVERSION.IO.Query_And_Identify (XTVERSION_TIMEOUT_MS);
+         end if;
+
+         Result := Refine_For_Destination (Passive, Is_TTY, XTV);
+         Hyperlink_Cache.Publish (Stream, Result);
+         return Result;
+      end;
+   end Hyperlink_Capabilities;
+
+   ---------------------------------------------------------------------------
    --  Hyperlink — Total Form
    --  @relation(FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
@@ -972,11 +1189,10 @@ package body Aclida.Style is
      (Url_Text        : String_Type;
       Label_Text      : String_Type;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
-      Fallback_Policy : Hyperlink_Fallback := Plain_Text) return String_Type
+      Fallback_Policy : Hyperlink_Fallback := Plain_Text;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return String_Type
    is
-      Support   : constant Termicap.Hyperlinks.Hyperlinks_Support := Capabilities.Hyperlinks.Support;
-      Emit_OSC8 : constant Boolean :=
-        Support = Termicap.Hyperlinks.Supported or else Support = Termicap.Hyperlinks.Likely_Supported;
+      Emit_OSC8 : constant Boolean := Has_Detected_Hyperlinks (Capabilities, Stream);
 
       Kind      : Hyperlink_Error_Kind;
       Bad_Index : Natural;
@@ -1005,11 +1221,10 @@ package body Aclida.Style is
      (Url_Text        : String_Type;
       Label_Text      : String_Type;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
-      Fallback_Policy : Hyperlink_Fallback := Plain_Text) return Hyperlink_Result
+      Fallback_Policy : Hyperlink_Fallback := Plain_Text;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Hyperlink_Result
    is
-      Support   : constant Termicap.Hyperlinks.Hyperlinks_Support := Capabilities.Hyperlinks.Support;
-      Emit_OSC8 : constant Boolean :=
-        Support = Termicap.Hyperlinks.Supported or else Support = Termicap.Hyperlinks.Likely_Supported;
+      Emit_OSC8 : constant Boolean := Has_Detected_Hyperlinks (Capabilities, Stream);
 
       Kind      : Hyperlink_Error_Kind;
       Bad_Index : Natural;

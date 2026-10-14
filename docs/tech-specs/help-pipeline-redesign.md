@@ -5,7 +5,41 @@
 **Date:** 2026-05-05
 **Status:** Implemented (roadmap HELP-PIPELINE-REDESIGN done)
 
+> **Amendment 2026-10-09 (Track 2, A20 / A22).** The pre-release cleanup
+deleted the legacy help surface this spec kept as a frozen Part 1 leftover:
+`Aclida.CLI.Help.Formatters`, the `Help_Format` / `Help_Template` /
+`Help_Config` / `Help_Text` types, the registry-based `Generate_Help`
+overloads, and the `Format_Argument` / `Format_Option_Or_Flag` / `Format_Flag`
+helpers.  Their by-value 12-31 MB temporaries overflowed an 8 MiB caller stack
+(W2-RL).  W2-RL2 then made the document an **opaque owning handle**
+(`Help_Document` is `limited private`, owns a heap IR, released by
+`Help.Free`), so no caller can put the IR on its stack.  The man(7) / Markdown
+exporters live in `aclida-doc` (ADR-0024/0025).  Wherever this document still
+speaks of `Help.Formatters` as retained, treat it as a historical Part 1
+decision, not the current tree; the affected passages carry inline notes.
+
+> **Amendment 2026-10-10 (Track 2, A23 — help extension contract v2,
+proposed).** The section-level customisation API of §4.4 is superseded in
+part by [`help-extension-contract-v2.md`](help-extension-contract-v2.md)
+([ADR-0036](../adr/0036-help-extension-pull-facade.md), status proposed,
+human gate pending): `Section_Renderer_Func` / `Renderer_Func` no longer
+receives a `Help_Section` by value but the `Help_Document` handle plus a
+`Section_Index`, pulls the section through query functions of
+`Aclida.CLI.Help` (`Kind_Of`, `Title_Of`, `Text_Of`, `Group_Count`,
+`Entry_At`, …) and returns an `Aclida.Terminal.Terminal_Buffer`;
+`Help_Section`, `Section_Content`, `Section_Group`, `Group_List` and
+`Definition_List` (§3.3–§3.5) become private; the list-taking primitives of
+§4.1 (`Measure_Definition_Width`, `Render_Definition_List`) move to a
+private child `Aclida.CLI.Help.List_Layout`. The type sketches of §3 remain
+accurate as the *internal* IR. `Set_Section_Order` / `Hide_Section` /
+`Show_Section` and the §4.7 options-format configuration are unchanged.
+
 ## 1. Overview
+
+> *Historical baseline (2026-05-05): the two-implementation state this
+> specification replaced.  The legacy units named below (`Help.Formatters`,
+> `Help_Text`, `Generate_Help_Internal`) no longer exist — see the
+> Amendment note at the top of this document.*
 
 Aclida currently has **two disconnected help implementations**:
 
@@ -14,11 +48,11 @@ Aclida currently has **two disconnected help implementations**:
 
 This specification redesigns the help system into a **single authoritative pipeline**:
 
-```
-Command IR (existing)  →  Builder  →  Help IR  →  Renderer  →  Plain text
-                                          ↑
-                                          └── Section customization (order, hide, override)
-                                          └── Layout primitives (measure, wrap, pad, render def-list)
+```mermaid
+flowchart LR
+    CIR["Command IR (existing)"] --> Builder["Builder"] --> HIR["Help IR"] --> Renderer["Renderer"] --> Text["Plain text"]
+    Custom["Section customization (order, hide, override)"] --> HIR
+    Prims["Layout primitives (measure, wrap, pad, render def-list)"] --> HIR
 ```
 
 **Fixed architectural decisions** (from `existing/frameworks-analysis/prompt-part1-runtime-help.md` §"Architecture decisions"; not for re-litigation):
@@ -46,7 +80,7 @@ Command IR (existing)  →  Builder  →  Help IR  →  Renderer  →  Plain tex
 
 | Unit | Disposition |
 |---|---|
-| `Aclida.CLI.Help` (`aclida-cli-help.{ads,adb}`) | Rewritten. The IR types live here (or in a new child `Aclida.CLI.Help.Model`). `Section_Kind` is replaced by an enriched enum. `Help_Template`, `Help_Config`, `Default_Template`, `Minimal_Template` are removed (superseded by the section-customization API on `Root_Command`). `Format_Argument`, `Format_Option_Or_Flag`, `Format_Flag`, `Get_Arity_Description` are extracted into the builder/layout helpers. `Extract_Sections` / `Extract_Section` are removed. `Generate_Help` overloads return a plain `String_Type`-backed `Help_Text` produced by the new pipeline. |
+| `Aclida.CLI.Help` (`aclida-cli-help.{ads,adb}`) | Rewritten. The IR types live here (or in a new child `Aclida.CLI.Help.Model`). `Section_Kind` is replaced by an enriched enum. `Help_Template`, `Help_Config`, `Default_Template`, `Minimal_Template` are removed (superseded by the section-customization API on `Root_Command`). `Format_Argument`, `Format_Option_Or_Flag`, `Format_Flag`, `Get_Arity_Description` are extracted into the builder/layout helpers. `Extract_Sections` / `Extract_Section` are removed. `Generate_Help` overloads return a plain `String_Type` produced by the new pipeline (the intermediate `Help_Text` record was dropped). |
 | `Aclida.CLI.Commands.Root_Command` (`aclida-cli-commands-root_command.{ads,adb}`) | `Generate_Help_Internal` is **deleted entirely**. `Generate_Help` overloads become thin wrappers that call the builder + renderer. `Handle_Help` (built-in `help` subcommand) routes through the same pipeline. New section-customization procedures are added to the public spec. The private `Root_Command` record gains fields for the customization state. |
 
 ### Added (new units)
@@ -61,7 +95,7 @@ Command IR (existing)  →  Builder  →  Help IR  →  Renderer  →  Plain tex
 
 | Unit | Why |
 |---|---|
-| `Aclida.CLI.Help.Formatters` (`aclida-cli-help-formatters.{ads,adb}`) | Retained as a frozen but functional surface. The package is left untouched in Part 1 except for a doc comment in its package header stating: *"Part 2 will rewire this package to consume `Help_Document` directly; until then it is a separate code path and the active runtime help (`--help`) bypasses it via `Help.Renderer`."* No `pragma Obsolescent` is applied — the library is pre-release, so deprecation pragmas are unnecessary. |
+| ~~`Aclida.CLI.Help.Formatters` (`aclida-cli-help-formatters.{ads,adb}`)~~ | **Deleted (Track 2 A20).** Part 1 kept it as a frozen separate code path; the pre-release cleanup removed it because its by-value 12-31 MB IR temporaries overflowed an 8 MiB caller stack. The man(7) / Markdown exporters live in `aclida-doc` (ADR-0024/0025); terminal help is `Help.Renderer`. |
 | `Aclida.CLI.Command`, `…Command.Options`, `…Arguments`, `…Environment`, `…Arity` | Read-only Command IR sources; the builder consumes them. |
 
 ### Tests
@@ -169,7 +203,7 @@ end record;
 --  Group ordering policy (FUNC-HELP-009): the builder sorts groups by the
 --  composite key (Display_Priority ascending, Title ascending). Explicit
 --  hints win; ties break alphabetically by category title; the uncategorised
---  group (Title = "") is forced last regardless of priority. There is no
+--  group (Title = "") is placed first regardless of priority. There is no
 --  separate Set_Group_Order procedure — the hint is set at category-
 --  declaration time on Root_Command via the category-description API
 --  (see §4.5).
@@ -222,6 +256,12 @@ type Help_Document is record
    App_Name : String_Type;                     --  carried for renderer convenience
 end record;
 ```
+
+> **Updated by W2-RL2 (Track 2 A22).** The record above is now the private
+IR (`Help_Document_IR`, reachable only from `Aclida.CLI.Help`'s private part,
+its child bodies and the internal test seam). The application-visible
+`Help_Document` is a **small limited owning handle** over that heap IR;
+`Help.Builder.Build_Help_Document` allocates it, `Help.Free` releases it.
 
 The IR is **fully self-contained**: once a `Help_Document` is built, neither the renderer nor a section-renderer override needs to touch `Root_Command`, `Command_Registry`, or `Argument_Access`.
 
@@ -276,15 +316,18 @@ All four functions are pure, allocation-free where the host string library permi
 ### 4.2 `Aclida.CLI.Help.Builder` — Command IR → Help IR
 
 ```
-function Build_Help_Document
+procedure Build_Help_Document
   (Root_Cmd   : Root_Command_Access;
    Command_Id : Aclida.CLI.Command.Command_Id;
    Path       : Aclida.CLI.Command.Command_Path;
    Use_Path   : Boolean;
-   Width      : Positive := Default_Terminal_Width)
-   return Help_Document
-with Pre => Natural (Command_Id) <= Cmd.Command_Count (Root_Cmd.Registry);
+   Width      : Positive := Default_Terminal_Width;
+   Document   : in out Help_Document);
 ```
+
+> **Updated by W2-RL2 (Track 2 A22).** The builder no longer returns a
+`Help_Document` by value (it was 12-31 MB); it fills a caller-provided owning
+handle, allocating the heap IR.  `Help.Free` releases the IR exactly once.
 
 The builder enforces every behaviour currently in `Generate_Help_Internal`:
 
@@ -292,7 +335,7 @@ The builder enforces every behaviour currently in `Generate_Help_Internal`:
 - **Usage**: derived from `Path` (when `Use_Path` and `Path_Length > 0`) or command name; always appends `[OPTIONS]`; appends `[COMMAND]` when subcommands exist; for Direct/Hybrid mode commands appends explicit positional placeholders in registration order (for example `<input> <output> <format> [workers]`), adding `...` to variadic positional arguments.
 - **Description**: prefers `Get_Long_Description`, falls back to `Get_Description`.
 - **Positional Arguments**: emitted only for Direct/Hybrid mode commands. Uses the existing custom-arg storage plus `Args.Is_Argument` filtering, so positional registration continues through `Add_Option`; left column is the usage placeholder (`<name>`, `[name]`, `<name>...`, `[name]...`); right column = description; annotations carry arity, default, allowed values, env, deprecation.
-- **Options**: own custom args (non-inherited) plus built-in help/version flags with conflict-resolved short names. Positional arguments are excluded from this section. In the default help order, `Positional_Arguments` precedes `Options`. Categories handled via `Content_Group_List` (sorted alphabetically; uncategorised group last with implicit title `Options:`). FUNC-HELP-009 + FUNC-HELP-012 — group descriptions carried in `Section_Group.Description`.
+- **Options**: own custom args (non-inherited) plus built-in help/version flags with conflict-resolved short names. Positional arguments are excluded from this section. In the default help order, `Positional_Arguments` precedes `Options`. Categories handled via `Content_Group_List` (sorted alphabetically; uncategorised group first with implicit title `Options:`). FUNC-HELP-009 + FUNC-HELP-012 — group descriptions carried in `Section_Group.Description`.
 - **Inherited Options**: only when `Has_Show_Inherited_Options (Root) = True`; walks ancestors and keeps inheritable args; same grouping rules.
 - **Subcommands**: from `Has_Subcommands` + iteration; `Is_Hidden` filtered; categories grouped (uncategorised under `Commands:`); deprecation annotation for deprecated commands.
 - **Environment Variables**: emitted only when `Get_Env_Section_In_Help (Root) = True`; rows are `(env-name, option-name, modifiers)` derived via `Env.Resolve_Effective_Name` + `Env_Prefix`.
@@ -368,7 +411,7 @@ For `Content_Group_List` content, the renderer **must** emit each group in the f
 4. If `Group.Entries` is non-empty: emit `Render_Definition_List (Group.Entries, LW, Width, Indent => 2)` where `LW = Measure_Definition_Width (Group.Entries, Width)`. The left-column padding `LW` is computed **per group**, not per section, so heterogeneous categories do not force unrelated entries into the same column.
 5. If this is not the last group in the section: emit a single blank line (`LF`) before the next group.
 
-The **uncategorised** group (`Group.Title = ""`) skips step 1 and step 3; its entries appear directly under the section heading at the standard 2-space indent. The builder ensures the uncategorised group is the last group in the vector (§3.4), so when it follows a categorised group the inter-group blank line from step 5 still applies.
+The **uncategorised** group (`Group.Title = ""`) skips step 1 and step 3; its entries appear directly under the section heading at the standard 2-space indent. The builder ensures the uncategorised group is the first group in the vector (§3.4), so the inter-group blank line from step 5 separates it from the following categorised group.
 
 Definition-entry annotations (populated by §4.2.1) are joined by **two spaces**. For default help output, deprecated text remains in the **right column** but is rendered at the beginning of that column before the description; the remaining annotations then follow the description in canonical order `(arity)  [default: …]  Allowed: …  [env: …]`. When the joined annotation run does not fit on the same wrapped line as the description, `Render_Definition_List` continues onto a fresh line indented to `Left_Width` (matching the pre-redesign behaviour).
 
@@ -616,10 +659,12 @@ Aclida.CLI.Help.Builder        depends on:  Aclida.CLI.Help, Aclida.CLI.Command,
 Aclida.CLI.Help.Renderer       depends on:  Aclida.CLI.Help, Aclida.CLI.Help.Layout,
                                             (Aclida.CLI.Commands.Root_Command optional, only for overrides)
 Aclida.CLI.Commands.Root_Command depends on: Aclida.CLI.Help, Aclida.CLI.Help.Builder, Aclida.CLI.Help.Renderer
-Aclida.CLI.Help.Formatters     depends on:  Aclida.CLI.Help (legacy types kept until Part 2)
 ```
 
-**No new external dependencies.** anystrings, SPARK.Containers.Formal, gnatprove, sparklib are already in `alire.toml`. `Ada.Strings.Unbounded` use disappears from the active runtime help path (still used in `Help.Formatters` until Part 2).
+> Historical (`Help.Formatters`, deleted A20) is omitted: the unit no longer
+exists in the tree.
+
+**No new external dependencies.** anystrings, SPARK.Containers.Formal, gnatprove, sparklib are already in `alire.toml`. `Ada.Strings.Unbounded` no longer appears on the help path (the legacy `Help.Formatters` that used it was deleted by A20).
 
 ### Circular-dependency note
 
@@ -637,7 +682,7 @@ The new pipeline has **no fallible operations** at runtime once preconditions ar
 
 Section-renderer callbacks (`Section_Renderer_Func`) are user-supplied and may misbehave; the renderer treats `null` returned strings as empty and otherwise trusts the caller. We **do not** wrap user callbacks in exception handlers — consistent with project policy — and document the contract explicitly.
 
-The legacy `Help_Text` record (with `Length` and `Format` fields) is **dropped** in favour of a plain `String_Type` return — aligning the entire help pipeline with ADR-0006 immediately rather than carrying a legacy `String` boundary. Callers that need length use `String_Types.Length`. If the anystrings ecosystem does not yet provide an `Ada.Text_IO` bridge for `String_Type`, that is tracked as a follow-up (§11) and does not block this design.
+The legacy `Help_Text` record (with `Length` and `Format` fields) was **dropped** in Part 1 in favour of a plain `String_Type` return — aligning the entire help pipeline with ADR-0006 immediately rather than carrying a legacy `String` boundary (the retired types were fully deleted by A20). Callers that need length use `String_Types.Length`.
 
 ## 8. Risks and Open Questions
 
@@ -645,12 +690,12 @@ The legacy `Help_Text` record (with `Length` and `Format` fields) is **dropped**
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | **Legacy `Help_Format` enum / `Help.Formatters` divergence.** Removing `Help_Format` from `Aclida.CLI.Help` breaks `Help.Formatters`. | Keep `Help_Format` and `Help_Config` in `Aclida.CLI.Help` for Part 1 (they have no callers in the active runtime path); only `Help_Template`, `Default_Template`, `Minimal_Template`, `Extract_Sections` are removed. `Help.Formatters` keeps compiling against the legacy public surface until Part 2 rewires it. |
+| R1 | **Legacy `Help_Format` enum / `Help.Formatters` divergence.** (Part 1 risk.) | **Resolved by deletion (A20).** The legacy enum and `Help.Formatters` no longer exist; the runtime pipeline is the only help surface. |
 | R2 | **SPARK Gold on `Word_Wrap` / `Render_Definition_List`** depends on `String_Type` proof support; loops over `Length (Text)` may need explicit invariants. | Slice 1 acceptance is Silver; Gold is best-effort. Document any unproved checks in `gnatprove` review and track them on the `gnatprove` skill backlog. |
 | R3 | **Snapshot-test churn** (`aclida_help_tests.adb`, `aclida_root_command_tests.adb`). Two-pass alignment will change column widths versus the hardcoded 24/18. | Slice 7 explicitly allows expectation updates; reviewers verify only that semantic content (section presence, deprecation, env annotation, category grouping, inherited-options behaviour) is preserved. |
 | R4 | **`Section_Renderer_Func` access-to-function** is incompatible with SPARK_Mode. | Isolate dispatch to a single `SPARK_Mode => Off` helper; the rest of `Renderer` stays in SPARK. |
 | R5 | **`FUNC-HELP-004` (custom template support) semantics changes** — from "raw template strings" to "section-level customization". This is a requirement-content change, not a tech-spec choice. | **Resolved** in approval round: STATEMENT replacement text is in §11 and must be applied to `docs/requirements/02-functional.sdoc` as a follow-up. Pre-release, no superseded-requirement bookkeeping needed. |
-| R6 | **Part 2 timing**: `Help.Formatters` produces stale output (legacy renderer) while the runtime path uses the new IR. | Document the divergence in `Help.Formatters` package header. Part 2 (HELP-PIPELINE-EXPORTERS or similar roadmap entry) rewires it to consume `Help_Document`. |
+| R6 | **Part 2 timing**: `Help.Formatters` produced stale output (legacy renderer) while the runtime path uses the new IR. | **Resolved by deletion (A20).** Exporter work now lives in `aclida-doc` (ADR-0024/0025). |
 
 ### Resolved Open Questions
 
@@ -660,7 +705,7 @@ All seven open questions raised during draft review have been resolved. Each ent
 2. **`Section_Examples` and `Section_See_Also` — RESOLVED (keep both).** Both kinds remain in `Section_Kind` as **optional** sections. The builder emits them only when the command actually has examples or see-also entries; the renderer skips them when empty; users may hide them via `Hide_Section`. Mandatory sections are limited to `Section_Header` (root) and `Section_Usage`. Updated in: §3.1 (enum), §4.4 (validation rules), §11.2 F3.
 3. **`pragma Obsolescent` on `Help.Formatters` — RESOLVED (no).** The library is pre-release; deprecation pragmas are unnecessary. A doc comment in the `Help.Formatters` package header states the Part 2 rewiring intent. Updated in: §2 (Formatters disposition row).
 4. **`Help_Text` return type — RESOLVED (switch to `String_Type` now).** Aligns the runtime help pipeline with ADR-0006 immediately. Callers that need length use `String_Types.Length`. If anystrings does not yet provide a `Text_IO` bridge for `String_Type`, that is tracked as a non-blocking follow-up (§11). Updated in: §3 intro, §4.6 (signatures), §7 (Error Handling), §11.2 F2.
-5. **Group ordering — RESOLVED (alphabetical default with per-group `Display_Priority` hint).** `Section_Group` gains an `Display_Priority : Integer := 0` field; the builder sorts groups by `(Display_Priority, Title)` ascending; the uncategorised group remains last. The hint is set at category-declaration time on `Root_Command` (`Set_Command_Category_Display_Priority` / `Set_Option_Category_Display_Priority`); there is **no** `Set_Group_Order` procedure. Updated in: §3.4 (record + ordering rule), §4.5 (new accessors), §15 (FUNC-HELP-009 row).
+5. **Group ordering — RESOLVED (alphabetical default with per-group `Display_Priority` hint).** `Section_Group` gains an `Display_Priority : Integer := 0` field; the builder sorts groups by `(Display_Priority, Title)` ascending; the uncategorised group is placed first. The hint is set at category-declaration time on `Root_Command` (`Set_Command_Category_Display_Priority` / `Set_Option_Category_Display_Priority`); there is **no** `Set_Group_Order` procedure. Updated in: §3.4 (record + ordering rule), §4.5 (new accessors), §15 (FUNC-HELP-009 row).
 6. **`Width` parameter — RESOLVED (expose now as defaulted parameter; auto-detection deferred).** Every `Generate_Help` overload takes `Width : Positive := Default_Terminal_Width` (= 80). The renderer continues to **require** a width (two-pass layout depends on it); only **automatic terminal-width detection** is deferred. Part 2 owns: `isatty` probing, `COLUMNS` env-var, `TIOCGWINSZ`, dynamic width policy. Updated in: §1 (Out of scope list), §4.6 (signatures + Width prose), §11.3 (Part 2 scope).
 7. **`Section_Order_Array` validation — RESOLVED (strict, via SPARK preconditions).** `Set_Section_Order` requires (1) no duplicates, and (2) the array covers every active (non-hidden) section kind. `Hide_Section` rejects mandatory kinds — `Section_Usage` always, `Section_Header` for the root command — via precondition. Hidden sections are exempt from the coverage rule. Updated in: §4.4 (Pre/Post contracts + validation rules prose), §5 (SPARK strategy — preconditions strengthen Silver-level proof).
 
@@ -765,7 +810,7 @@ The following capabilities are **deferred to Part 2** (separate roadmap entry) a
 
 - Terminal capability detection (color support, Unicode support).
 - Automatic terminal-width detection: `isatty` probing, reading the `COLUMNS` environment variable, `TIOCGWINSZ` ioctl, dynamic width policy.
-- Rewiring `Help.Formatters` to consume `Help_Document` directly (man-page, markdown, terminal-color exporters).
+- Rewiring `Help.Formatters` to consume `Help_Document` directly (man-page, markdown, terminal-color exporters). *(Historical Part 2 item: `Help.Formatters` was deleted by A20; the exporters now live in `aclida-doc`, ADR-0024/0025.)*
 - Command-IR JSON dumping.
 - Shell-completion changes.
 
@@ -824,7 +869,7 @@ Roll-back: M1–M3 are additive and safe. M4 is the irreversible step (deletes `
 | FUNC-HELP-006 (allowed values) | §3.2 (`Annot_Allowed_Values`), §4.2.1 | Builder emits `Annot_Allowed_Values` per §4.2.1 | Renderer formats `Allowed: …` per §4.3.1 |
 | FUNC-HELP-007 (defaults) | §3.2 (`Annot_Default_Value`), §4.2.1 | Builder emits `Annot_Default_Value` per §4.2.1 | Renderer formats `[default: …]` per §4.3.1 |
 | FUNC-HELP-008 (deprecation) | §3.3 (`Is_Deprecated`), §3.2 (`Annot_Deprecated`), §4.2.1 | Builder marks deprecated entries **and** emits `Annot_Deprecated` per §4.2.1 | Renderer keeps deprecation text in the right column and places it before the description in default output |
-| FUNC-HELP-009 (categories) | §3.4 (`Content_Group_List`, `Section_Group.Display_Priority`), §4.2 (Options/Subcommands), §4.5 (priority API) | Builder groups by category, sorts by `(Display_Priority, Title)` ascending; uncategorised last | Renderer prints group title + entries |
+| FUNC-HELP-009 (categories) | §3.4 (`Content_Group_List`, `Section_Group.Display_Priority`), §4.2 (Options/Subcommands), §4.5 (priority API) | Builder groups by category, sorts by `(Display_Priority, Title)` ascending; uncategorised first | Renderer prints group title + entries |
 | FUNC-HELP-010 (epilogue) | §3.4 (`Wrap_On_Render = False`), §4.2, §4.3 (Epilogue row) | Builder reads `Get_Epilogue` | Renderer preserves formatting |
 | FUNC-HELP-012 (category descriptions) | §3.4 (`Section_Group.Description`), §4.2 | Builder reads `Get_Command_Category_Description` / `Get_Option_Category_Description` | Renderer prints description after group title |
 | FUNC-SHELL-002-E (env annotation) | §3.2 (`Annot_Env`), §4.2.1 (Options entries), §4.2 (Environment_Variables section) | Builder emits `Annot_Env` per §4.2.1 for Options entries; rows in `Environment_Variables` derived via `Env.Resolve_Effective_Name` | Renderer formats `[env: VAR, sensitive, empty value accepted]` per §4.3.1 |

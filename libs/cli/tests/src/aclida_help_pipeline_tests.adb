@@ -25,6 +25,8 @@ with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.Renderer;
+with Aclida.CLI.Help.Test_Seam;
+with Aclida.Terminal;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -40,6 +42,8 @@ package body Aclida_Help_Pipeline_Tests is
    package Builder renames Aclida.CLI.Help.Builder;
    package Layout renames Aclida.CLI.Help.Layout;
    package Renderer renames Aclida.CLI.Help.Renderer;
+   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
+   package Term renames Aclida.Terminal;
    package Help renames Aclida.CLI.Help;
    package Ari renames Aclida.CLI.Arity;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
@@ -89,6 +93,36 @@ package body Aclida_Help_Pipeline_Tests is
       return Ada.Strings.Fixed.Index (Source, Pattern) > 0;
    end Contains;
 
+   --  Spec llr_12_help.15: the untrimmed rendered line must fit Width. The
+   --  only permitted overrun is a line holding exactly one non-whitespace word
+   --  whose own length exceeds Width; leading indentation must not push a
+   --  fitting word over the width.
+   function Line_Fits_Width (Line : String; Width : Positive) return Boolean is
+      Word_Count   : Natural := 0;
+      Longest_Word : Natural := 0;
+      Current_Word : Natural := 0;
+   begin
+      if Line'Length <= Width then
+         return True;
+      end if;
+      for C of Line loop
+         if C = ' ' or else C = ASCII.HT then
+            if Current_Word > 0 then
+               Word_Count := Word_Count + 1;
+               Longest_Word := Natural'Max (Longest_Word, Current_Word);
+               Current_Word := 0;
+            end if;
+         else
+            Current_Word := Current_Word + 1;
+         end if;
+      end loop;
+      if Current_Word > 0 then
+         Word_Count := Word_Count + 1;
+         Longest_Word := Natural'Max (Longest_Word, Current_Word);
+      end if;
+      return Word_Count = 1 and then Longest_Word > Width;
+   end Line_Fits_Width;
+
    ---------------------------------------------------------------------------
    --  Package-level renderer functions for tests that install custom renderers.
    --  These MUST be at library level because Help.Renderer_Func is an
@@ -99,23 +133,42 @@ package body Aclida_Help_Pipeline_Tests is
    Custom_Desc_Sentinel  : constant String := "DESCRIPTION_RENDERER_SENTINEL_ABC";
    Cleared_Desc_Sentinel : constant String := "CLEARED_SENTINEL_ZZZ";
 
-   function Custom_Usage_Renderer (Section : Help.Help_Section; Width : Positive) return String_Type is
-      pragma Unreferenced (Section, Width);
+   function Custom_Usage_Renderer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida.Terminal.Terminal_Buffer
+   is
+      pragma Unreferenced (Document, Section);
    begin
-      return To_String_Type (Custom_Usage_Sentinel & ASCII.LF);
+      return Term.Plain (To_String_Type (Custom_Usage_Sentinel & ASCII.LF));
    end Custom_Usage_Renderer;
 
-   function Custom_Description_Renderer (Section : Help.Help_Section; Width : Positive) return String_Type is
-      pragma Unreferenced (Section, Width);
+   function Custom_Description_Renderer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida.Terminal.Terminal_Buffer
+   is
+      pragma Unreferenced (Document, Section);
    begin
-      return To_String_Type (Custom_Desc_Sentinel & ASCII.LF);
+      return Term.Plain (To_String_Type (Custom_Desc_Sentinel & ASCII.LF));
    end Custom_Description_Renderer;
 
-   function Cleared_Desc_Renderer (Section : Help.Help_Section; Width : Positive) return String_Type is
-      pragma Unreferenced (Section, Width);
+   function Cleared_Desc_Renderer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida.Terminal.Terminal_Buffer
+   is
+      pragma Unreferenced (Document, Section);
    begin
-      return To_String_Type (Cleared_Desc_Sentinel & ASCII.LF);
+      return Term.Plain (To_String_Type (Cleared_Desc_Sentinel & ASCII.LF));
    end Cleared_Desc_Renderer;
+
+   --  W2-RL2 R1: a section renderer that raises, to prove the Generate_Help
+   --  pipeline releases the heap help IR on the exception path.
+   Failure_Renderer_Error : exception;
+
+   function Raising_Renderer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Aclida.Terminal.Terminal_Buffer
+   is
+      pragma Unreferenced (Document, Section);
+   begin
+      raise Failure_Renderer_Error;
+      return Term.Empty_Buffer;  --  unreachable: silences the missing-return check
+   end Raising_Renderer;
 
    ---------------------------------------------------------------------------
    --  Suite A: Help IR Construction via Build_Help_Document
@@ -123,46 +176,61 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Build_Returns_Document (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers llr_12_help.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
-      Doc  : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+      Doc  : Help.Help_Document;
    begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       Assert
-        (Help.Help_Sections_Equal
-           (Help.Section_Vectors.First_Element (Doc.Sections), Help.Section_Vectors.First_Element (Doc.Sections)),
+        (Help.Section_Count (Doc) > 0,
          "Build_Help_Document should return a valid Help_Document with at least one section");
+      Assert (Help.Kind_Of (Doc, 1) = Help.Section_Header, "the first section of a root document is the header");
    end Test_Build_Returns_Document;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Build_Width_Propagated (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers llr_12_help.22
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
-      Doc  : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 100);
+      Doc  : Help.Help_Document;
    begin
-      Assert (Doc.Width = 100, "Width parameter should be propagated into Help_Document");
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 100,
+         Document   => Doc);
+      Assert (Help.Document_Width (Doc) = 100, "Width parameter should be propagated into Help_Document");
    end Test_Build_Width_Propagated;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Build_Has_Usage_Section (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers llr_12_help.22
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Path  : constant Cmd.Command_Path := Root_Path (R);
-      Doc   : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+      Doc   : Help.Help_Document;
       Found : Boolean := False;
    begin
-      for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
-         if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Help.Section_Usage then
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      for Index in 1 .. Help.Section_Count (Doc) loop
+         if Help.Kind_Of (Doc, Index) = Help.Section_Usage then
             Found := True;
          end if;
       end loop;
@@ -171,17 +239,22 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Build_Has_Options_Section (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers llr_12_help.22
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Path  : constant Cmd.Command_Path := Root_Path (R);
-      Doc   : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+      Doc   : Help.Help_Document;
       Found : Boolean := False;
    begin
-      for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
-         if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Help.Section_Options then
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      for Index in 1 .. Help.Section_Count (Doc) loop
+         if Help.Kind_Of (Doc, Index) = Help.Section_Options then
             Found := True;
          end if;
       end loop;
@@ -191,6 +264,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-004)
    procedure Test_Build_Hidden_Section_Excluded (T : in out Help_Pipeline_Test) is
       --@covers llr_12_help.3
+      --@covers llr_12_help.23
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
@@ -198,19 +272,20 @@ package body Aclida_Help_Pipeline_Tests is
       --  Hide the Examples section, then build and verify it is not visible.
       Root.Hide_Section (R, Help.Section_Examples);
       declare
-         Doc           : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+         Doc           : Help.Help_Document;
          Found_Visible : Boolean := False;
       begin
-         for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
-            declare
-               Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Index);
-            begin
-               if Sec.Kind = Help.Section_Examples and then Sec.Visible then
-                  Found_Visible := True;
-               end if;
-            end;
+         Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
+         for Index in 1 .. Help.Section_Count (Doc) loop
+            if Help.Kind_Of (Doc, Index) = Help.Section_Examples and then Help.Is_Visible (Doc, Index) then
+               Found_Visible := True;
+            end if;
          end loop;
          Assert (not Found_Visible, "Section_Examples must not appear as visible after Hide_Section");
       end;
@@ -219,6 +294,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-004)
    procedure Test_Build_Custom_Section_Order (T : in out Help_Pipeline_Test) is
       --@covers llr_12_help.3
+      --@covers llr_12_help.22
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Path  : constant Cmd.Command_Path := Root_Path (R);
@@ -238,17 +314,18 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Order (R, Order);
       declare
-         Doc : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+         Doc : Help.Help_Document;
       begin
+         Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
          --  The first visible section should be Section_Usage (placed first in Order).
-         Assert
-           (Natural (Help.Section_Vectors.Length (Doc.Sections)) > 0,
-            "Document must have sections after Set_Section_Order");
-         Assert
-           (Help.Section_Vectors.First_Element (Doc.Sections).Kind = Help.Section_Usage,
-            "First section should be Section_Usage per custom order");
+         Assert (Help.Section_Count (Doc) > 0, "Document must have sections after Set_Section_Order");
+         Assert (Help.Kind_Of (Doc, 1) = Help.Section_Usage, "First section should be Section_Usage per custom order");
       end;
    end Test_Build_Custom_Section_Order;
 
@@ -258,51 +335,72 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Non_Empty_Output (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: rendering non-empty help is a smoke check; llr_12_help.1 specifies usage/Arguments/Options
+      --  structure
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-      Output : constant String_Type := Renderer.Render (Doc);
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
       Assert (Length (Output) > 0, "Render must return non-empty String_Type for a populated Help_Document");
    end Test_Render_Non_Empty_Output;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Width_Respected (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers llr_12_help.15
       pragma Unreferenced (T);
       --  Build with width 40 (very narrow) and verify each line fits.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 40);
-      Output : constant String := To_Latin_1 (Renderer.Render (Doc));
-      Start  : Positive := Output'First;
-      Len    : Natural := 0;
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 40,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
       --  Walk lines and check none exceed 40 chars (unless it's a single token).
-      for Pos in Output'Range loop
-         if Output (Pos) = ASCII.LF or else Pos = Output'Last then
-            if Output (Pos) /= ASCII.LF then
-               Len := Pos - Start + 1;
-            else
-               Len := Pos - Start;
+      declare
+         Text  : constant String := To_Latin_1 (Output);
+         Start : Positive := Text'First;
+         Len   : Natural := 0;
+      begin
+         for Pos in Text'Range loop
+            if Text (Pos) = ASCII.LF or else Pos = Text'Last then
+               if Text (Pos) /= ASCII.LF then
+                  Len := Pos - Start + 1;
+               else
+                  Len := Pos - Start;
+               end if;
+               --  Spec check: no line longer than the width, except a single
+               --  word wider than 40 emitted unbroken (llr_12_help.15).
+               Assert
+                 (Len = 0 or else Line_Fits_Width (Text (Start .. Start + Len - 1), 40),
+                  "No output line should exceed the width (single-token exception only)");
+               Start := Pos + 1;
+               Len := 0;
             end if;
-            --  Loose check: no line longer than 80 chars (accommodates single-token overrun).
-            Assert (Len <= 80, "No output line should exceed double the width (single-token exception not > 80)");
-            Start := Pos + 1;
-            Len := 0;
-         end if;
-      end loop;
+         end loop;
+      end;
    end Test_Render_Width_Respected;
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Render_Custom_Renderer_Invoked (T : in out Help_Pipeline_Test) is
       --@covers llr_12_help.3
+      --@covers llr_12_help.21
       pragma Unreferenced (T);
       --  Install a custom renderer for Section_Usage that always emits a
       --  recognizable sentinel string, then check it appears in the output.
@@ -311,34 +409,46 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Renderer (R, Help.Section_Usage, Custom_Usage_Renderer'Access);
       declare
-         Doc    : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-         Output : constant String := To_Latin_1 (Renderer.Render (Doc, R));
+         Doc    : Help.Help_Document;
+         Output : String_Type;
       begin
+         Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
+         Output := Renderer.Render (Doc, R);
          Assert
-           (Contains (Output, Custom_Usage_Sentinel),
+           (Contains (To_Latin_1 (Output), Custom_Usage_Sentinel),
             "Custom renderer for Section_Usage must be invoked and produce sentinel output");
       end;
    end Test_Render_Custom_Renderer_Invoked;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Hidden_Section_Absent (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers llr_12_help.3
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
    begin
       Root.Hide_Section (R, Help.Section_Examples);
       declare
-         Doc    : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-         Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+         Doc    : Help.Help_Document;
+         Output : String_Type;
       begin
+         Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
+         Output := Renderer.Render (Doc);
          --  "Examples:" should not appear in the rendered output.
          Assert
-           (not Contains (Output, "Examples:"),
+           (not Contains (To_Latin_1 (Output), "Examples:"),
             "Render must not emit the Examples section header when section is hidden");
       end;
    end Test_Render_Hidden_Section_Absent;
@@ -349,7 +459,8 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Word_Wrap_Wraps_Long_Text (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: direct Layout.Word_Wrap behaviour is not stated by a test-verified requirement (llr_12_help.15 is
+      --  the generated help, not the primitive)
       pragma Unreferenced (T);
       Long_Text : constant String_Type :=
         To_String_Type
@@ -369,7 +480,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Word_Wrap_Preserves_Short_Text (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: direct Layout.Word_Wrap behaviour is not stated by a test-verified requirement
       pragma Unreferenced (T);
       Short_Text : constant String_Type := To_String_Type ("Short.");
       Wrapped    : constant String_Type := Layout.Word_Wrap (Short_Text, 80);
@@ -380,7 +491,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Pad_Right_Exact_Width (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: direct Layout.Pad_Right behaviour is not stated by a test-verified requirement
       pragma Unreferenced (T);
       Text   : constant String_Type := To_String_Type ("hello");
       Padded : constant String_Type := Layout.Pad_Right (Text, 10);
@@ -390,7 +501,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Pad_Right_Already_Width (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: direct Layout.Pad_Right behaviour is not stated by a test-verified requirement
       pragma Unreferenced (T);
       Text   : constant String_Type := To_String_Type ("hello");
       Padded : constant String_Type := Layout.Pad_Right (Text, 5);
@@ -401,9 +512,9 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Basic (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: Measure_Definition_Width is a private list-layout primitive; llr_12_help.15 states the generated
+      --  help, not this helper
       pragma Unreferenced (T);
-      Entries  : Help.Definition_List (Help.Max_Entries_Per_Section);
       Entry_1  : Help.Definition_Entry;
       Entry_2  : Help.Definition_Entry;
       Measured : Natural;
@@ -418,19 +529,20 @@ package body Aclida_Help_Pipeline_Tests is
       Entry_2.Is_Deprecated := False;
       Entry_2.Is_Hidden := False;
 
-      Help.Definition_Vectors.Append (Entries, Entry_1);
-      Help.Definition_Vectors.Append (Entries, Entry_2);
+      Doc_Seam.Reset_Layout_Fixture;
+      Doc_Seam.Append_Layout_Entry (Entry_1);
+      Doc_Seam.Append_Layout_Entry (Entry_2);
 
-      Measured := Layout.Measure_Definition_Width (Entries, 80);
+      Measured := Doc_Seam.Measure_Layout_Fixture (80);
       Assert (Measured > 0, "Measure_Definition_Width must return a positive value for non-empty list");
       Assert (Measured <= 80, "Measure_Definition_Width result must be <= Width per postcondition");
    end Test_Measure_Definition_Width_Basic;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Capped (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: Measure_Definition_Width is a private list-layout primitive; no test-verified statement specifies
+      --  it
       pragma Unreferenced (T);
-      Entries  : Help.Definition_List (Help.Max_Entries_Per_Section);
       Entry_1  : Help.Definition_Entry;
       Measured : Natural;
    begin
@@ -440,17 +552,17 @@ package body Aclida_Help_Pipeline_Tests is
       Entry_1.Is_Deprecated := False;
       Entry_1.Is_Hidden := False;
 
-      Help.Definition_Vectors.Append (Entries, Entry_1);
+      Doc_Seam.Reset_Layout_Fixture;
+      Doc_Seam.Append_Layout_Entry (Entry_1);
 
-      Measured := Layout.Measure_Definition_Width (Entries, 80);
+      Measured := Doc_Seam.Measure_Layout_Fixture (80);
       Assert (Measured <= 80, "Measure_Definition_Width result must always be <= Width even for very long terms");
    end Test_Measure_Definition_Width_Capped;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Definition_List_Aligned (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: Render_Definition_List is a private list-layout primitive; no test-verified statement specifies it
       pragma Unreferenced (T);
-      Entries    : Help.Definition_List (Help.Max_Entries_Per_Section);
       Entry_1    : Help.Definition_Entry;
       Entry_2    : Help.Definition_Entry;
       Left_Width : Natural;
@@ -466,11 +578,12 @@ package body Aclida_Help_Pipeline_Tests is
       Entry_2.Is_Deprecated := False;
       Entry_2.Is_Hidden := False;
 
-      Help.Definition_Vectors.Append (Entries, Entry_1);
-      Help.Definition_Vectors.Append (Entries, Entry_2);
+      Doc_Seam.Reset_Layout_Fixture;
+      Doc_Seam.Append_Layout_Entry (Entry_1);
+      Doc_Seam.Append_Layout_Entry (Entry_2);
 
-      Left_Width := Layout.Measure_Definition_Width (Entries, 80);
-      Output := Layout.Render_Definition_List (Entries, Left_Width, 80);
+      Left_Width := Doc_Seam.Measure_Layout_Fixture (80);
+      Output := Doc_Seam.Render_Layout_Fixture (Left_Width, 80);
 
       Assert (Length (Output) > 0, "Render_Definition_List must produce non-empty output for non-empty list");
       Assert
@@ -591,6 +704,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Section_Renderer_Invoked (T : in out Help_Pipeline_Test) is
       --@covers llr_12_help.3
+      --@covers llr_12_help.21
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -607,6 +721,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-004)
    procedure Test_Clear_Section_Renderer_Restores_Default (T : in out Help_Pipeline_Test) is
       --@covers llr_12_help.3
+      --@covers llr_12_help.21
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -623,7 +738,8 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Command_Category_Display_Priority (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: category display-priority round-trip is not stated by a test-verified requirement (llr_12_help.11
+      --  states category descriptions)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -635,7 +751,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Option_Category_Display_Priority (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: option category display-priority round-trip is not stated by a test-verified requirement
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -651,7 +767,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Generate_Help_Returns_Non_Empty (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: rendering non-empty help is a smoke check; no stated behaviour is asserted
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Output : constant String_Type := Root.Generate_Help (R, Width => 80);
@@ -661,7 +777,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Generate_Help_Width_Applied (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers llr_12_help.15
       pragma Unreferenced (T);
       --  Build with a narrow width and verify the output respects it.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
@@ -677,7 +793,9 @@ package body Aclida_Help_Pipeline_Tests is
             else
                Len := Pos - Start;
             end if;
-            Assert (Len <= 80, "No line in narrow-width output should exceed double the width");
+            Assert
+              (Len = 0 or else Line_Fits_Width (Output (Start .. Start + Len - 1), 40),
+               "No line in narrow-width output should exceed the width (single-token exception only)");
             Start := Pos + 1;
             Len := 0;
          end if;
@@ -705,9 +823,19 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Order (R, Order);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output          : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Pos_Usage       : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Usage: testapp"));
+         Pos_Header      : constant Natural :=
+           Ada.Strings.Fixed.Index (Output, String'("A test application for help pipeline tests"));
+         Pos_Description : constant Natural :=
+           Ada.Strings.Fixed.Index (Output, String'("Extended help pipeline test description"));
       begin
-         Assert (Output'Length > 0, "Generate_Help after Set_Section_Order must produce non-empty output");
+         Assert
+           (Pos_Usage > 0 and then Pos_Header > 0 and then Pos_Description > 0,
+            "Generate_Help after Set_Section_Order must render usage, header and description");
+         Assert
+           (Pos_Usage < Pos_Header and then Pos_Header < Pos_Description,
+            "Set_Section_Order must place the header before the description in the requested order");
       end;
    end Test_Generate_Help_Custom_Order_Reflected;
 
@@ -729,7 +857,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Generate_Help_Subcommand (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: subcommand help smoke check; no stated behaviour beyond a non-empty render
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Sub    : Cmd.Command :=
@@ -893,13 +1021,19 @@ package body Aclida_Help_Pipeline_Tests is
       --  with "Usage: " & Get_Name (Root_Cmd) per §4.2.1 (no double space).
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => False, Width => 80);
-      Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => False,
+         Width      => 80,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
       Assert
-        (Contains (Output, "Usage: testapp"),
+        (Contains (To_Latin_1 (Output), "Usage: testapp"),
          "Usage line must begin with 'Usage: testapp' when Use_Path=False (no double-space)");
    end Test_Usage_Line_Starts_With_Program_Name;
 
@@ -911,17 +1045,26 @@ package body Aclida_Help_Pipeline_Tests is
       --  begin with "Usage: testapp" (program name included in path).
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-      Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
-      Assert (Contains (Output, "Usage: testapp"), "Usage line must begin with 'Usage: testapp' when Use_Path=True");
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
+      Assert
+        (Contains (To_Latin_1 (Output), "Usage: testapp"),
+         "Usage line must begin with 'Usage: testapp' when Use_Path=True");
    end Test_Usage_Line_With_Path_Starts_With_Program_Name;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Authors_Single_Line_Two_Authors (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: the terminal-help authors line is not stated by a test-verified requirement
+      --  (llr_21_command_ir_json_dump.14 covers only the JSON facet)
       pragma Unreferenced (T);
       --  §4.2.1 Pass A: two authors → single line "authors: A, B".
       R    : constant Root.Root_Command_Access := Make_Test_Root;
@@ -929,30 +1072,44 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Authors (R, [To_String_Type ("Alice"), To_String_Type ("Bob")]);
       declare
-         Doc    : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-         Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+         Doc    : Help.Help_Document;
+         Output : String_Type;
       begin
+         Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
+         Output := Renderer.Render (Doc);
          Assert
-           (Contains (Output, "authors: Alice, Bob"), "Two authors must render as a single line 'authors: Alice, Bob'");
+           (Contains (To_Latin_1 (Output), "authors: Alice, Bob"),
+            "Two authors must render as a single line 'authors: Alice, Bob'");
       end;
    end Test_Authors_Single_Line_Two_Authors;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Authors_Empty_No_Authors_Line (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: the terminal-help authors line is not stated by a test-verified requirement
       pragma Unreferenced (T);
       --  §4.2.1 Pass A: empty authors list → no "authors:" line at all.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-      Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
       Assert
-        (not Contains (Output, "authors:"), "No authors set -- 'authors:' line must not appear in rendered output");
+        (not Contains (To_Latin_1 (Output), "authors:"),
+         "No authors set -- 'authors:' line must not appear in rendered output");
    end Test_Authors_Empty_No_Authors_Line;
 
    --  @relation(FUNC-HELP-007)
@@ -995,7 +1152,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Negatable_Flag_Syntax_In_Output (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1
+      --@covers none: the --[no-]name help spelling is not stated by a test-verified requirement
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
@@ -1005,7 +1162,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-VAL-007)
    procedure Test_Visible_Flag_Default_In_Output (T : in out Help_Pipeline_Test) is
-      --@covers llr_9_val.8 llr_9_val.9
+      --@covers llr_9_val.9
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command
@@ -1095,7 +1252,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    procedure Test_Options_Section_Excludes_Positional_Arguments (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.1 llr_12_help.12 llr_12_help.13
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access := Make_Positional_Root;
       Full_Output        : constant String_Type := Root.Generate_Help (R, Width => 120);
@@ -1204,7 +1361,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    procedure Test_Optional_Variadic_Token_Shape (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.12 llr_12_help.13
+      --@covers llr_12_help.12
       pragma Unreferenced (T);
       --  An optional-variadic positional (Zero_Or_More / Any_Count) must use
       --  the bracket form [name…] / [name...], NOT <name…>.
@@ -1258,7 +1415,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    procedure Test_Variadic_Option_Ellipsis_In_Options_Table (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.12 llr_12_help.13
+      --@covers llr_12_help.14
       pragma Unreferenced (T);
       --  A required-variadic option must render its meta placeholder with an
       --  ellipsis inside the angle brackets: --files <FILES…>.
@@ -1282,7 +1439,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    procedure Test_Variadic_Option_No_Old_Form_In_Options_Table (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.12 llr_12_help.13
+      --@covers llr_12_help.14
       pragma Unreferenced (T);
       --  The old form "<FILES>..." (ellipsis outside brackets) must NOT appear
       --  in the Options section for a variadic option.
@@ -1326,7 +1483,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  no arity annotation any more, so "(optional)" disappears from --port
    --  (FUNC-HELP-005 AC4); the remaining annotations keep their order.
    procedure Test_All_Five_Annotations_In_Canonical_Order (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.4 llr_12_help.5 llr_12_help.6 llr_12_help.7 llr_20_shell.5
+      --@covers llr_12_help.5 llr_12_help.6 llr_12_help.7 llr_20_shell.5
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access := Make_Annotated_Root;
       Output     : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
@@ -1346,7 +1503,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Default_Options_Format_Config_Returns_Config (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: Options_Format_Config behaviour is not governed by a test-verified requirement
       pragma Unreferenced (T);
       --  Default config must be valid per Is_Valid_Options_Format_Config.
       Config : constant Root.Options_Format_Config := Root.Default_Options_Format_Config;
@@ -1358,7 +1515,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Get_Options_Format_Config_Roundtrip (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: Options_Format_Config behaviour is not governed by a test-verified requirement
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Config : constant Root.Options_Format_Config := Root.Default_Options_Format_Config;
@@ -1371,7 +1528,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Is_Valid_Options_Format_Config_Valid_Config (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: Options_Format_Config behaviour is not governed by a test-verified requirement
       pragma Unreferenced (T);
       --  Construct a minimal valid config: one left-column field (long flag).
       Config : Root.Options_Format_Config;
@@ -1385,7 +1542,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Is_Valid_Options_Format_Config_Duplicate_Field_Invalid (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: Options_Format_Config behaviour is not governed by a test-verified requirement
       pragma Unreferenced (T);
       --  Duplicate Field_Long_Flag → invalid per §4.7.4 rule 4.
       Config : Root.Options_Format_Config;
@@ -1401,7 +1558,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Field_Description_Placement_New_Line_In_Output (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: Options_Format_Config behaviour is not governed by a test-verified requirement
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Annotated_Root;
       Config : Root.Options_Format_Config;
@@ -1439,7 +1596,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Annotation_Field_Placement_Left_Is_Invalid (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: Options_Format_Config behaviour is not governed by a test-verified requirement
       pragma Unreferenced (T);
       --  §4.7.4 rule 5: annotation fields (Field_Description, Field_Arity,
       --  Field_Default, …) must not use Placement_Left.
@@ -1460,7 +1617,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Options_Format_Config_Invalid_Config_Raises (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.3
+      --@covers none: Options_Format_Config behaviour is not governed by a test-verified requirement
       pragma Unreferenced (T);
       pragma Assertion_Policy (Pre => Check);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
@@ -1534,7 +1691,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-012)
    procedure Test_Group_Description_Blank_Line_Before_Entries (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.11
+      --@covers none: the blank-line layout around a group description is not stated by llr_12_help.11
       pragma Unreferenced (T);
       --  §4.3.1 step 3: when both title and description are emitted, a blank
       --  line (LF) must separate the description from the definition list.
@@ -1558,7 +1715,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-012)
    procedure Test_Blank_Line_Between_Groups (T : in out Help_Pipeline_Test) is
-      --@covers llr_12_help.11
+      --@covers none: the blank-line layout between option groups is not stated by a test-verified requirement
       pragma Unreferenced (T);
       --  §4.3.1 step 5: a blank line must appear between consecutive groups.
       R        : constant Root.Root_Command_Access := Make_Grouped_Root;
@@ -1654,33 +1811,14 @@ package body Aclida_Help_Pipeline_Tests is
          end if;
       end Check;
    begin
-      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
-         declare
-            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
-         begin
-            if Sec.Kind = Help.Section_Options then
-               case Sec.Content.Kind is
-                  when Help.Content_Definition_List =>
-                     for I in 1 .. Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) loop
-                        Check (Help.Definition_Vectors.Element (Sec.Content.Entries, I));
-                     end loop;
-
-                  when Help.Content_Group_List      =>
-                     for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
-                        declare
-                           Grp : constant Help.Section_Group := Help.Group_Vectors.Element (Sec.Content.Groups, G);
-                        begin
-                           for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
-                              Check (Help.Definition_Vectors.Element (Grp.Entries, I));
-                           end loop;
-                        end;
-                     end loop;
-
-                  when Help.Content_Free_Text       =>
-                     null;
-               end case;
-            end if;
-         end;
+      for S in 1 .. Help.Section_Count (Doc) loop
+         if Help.Kind_Of (Doc, S) = Help.Section_Options then
+            for G in 1 .. Help.Group_Count (Doc, S) loop
+               for I in 1 .. Help.Entry_Count (Doc, S, G) loop
+                  Check (Help.Entry_At (Doc, S, G, I));
+               end loop;
+            end loop;
+         end if;
       end loop;
       return Result;
    end Find_Option_Entry;
@@ -1696,9 +1834,16 @@ package body Aclida_Help_Pipeline_Tests is
       return 0;
    end Annotation_Index;
 
-   function Build_Doc (R : Root.Root_Command_Access) return Help.Help_Document
-   is (Builder.Build_Help_Document
-         (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Root_Path (R), Use_Path => True, Width => 120));
+   procedure Build_Doc (R : Root.Root_Command_Access; Doc : in out Help.Help_Document) is
+   begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Root_Path (R),
+         Use_Path   => True,
+         Width      => 120,
+         Document   => Doc);
+   end Build_Doc;
 
    --  Translation spy for FUNC-HELP-020 "the hint is never passed to the
    --  catalogue": records every msgid and returns the host-substituted
@@ -2119,9 +2264,11 @@ package body Aclida_Help_Pipeline_Tests is
             Env_Is_Explicit     => True,
             Default_Hint        => "<auto>"));
       declare
-         Doc    : constant Help.Help_Document := Build_Doc (App);
-         Lookup : constant Entry_Lookup := Find_Option_Entry (Doc, "--ports");
+         Doc    : Help.Help_Document;
+         Lookup : Entry_Lookup;
       begin
+         Build_Doc (App, Doc);
+         Lookup := Find_Option_Entry (Doc, "--ports");
          Assert (Lookup.Found, "021: the --ports entry must be in the Options section of the help IR");
          if not Lookup.Found then
             return;
@@ -2190,21 +2337,174 @@ package body Aclida_Help_Pipeline_Tests is
       Variadic  : constant Root.Root_Command_Access := Make_Variadic_Option_Root;
       Text_A    : constant String := Help_Bytes (Annotated);
       Text_V    : constant String := Help_Bytes (Variadic);
-      Lookup    : constant Entry_Lookup := Find_Option_Entry (Build_Doc (Variadic), "--files");
+      Lookup    : Entry_Lookup;
    begin
-      Assert
-        (not Contains (Text_A, "[=") and then not Contains (Text_V, "[="),
-         "021-AC5: no bracketed optional-value placeholder without the declaration");
-      Assert
-        (not Contains (Text_A, "values separated by") and then not Contains (Text_V, "values separated by"),
-         "021-AC5: no delimiter annotation without declared delimiters");
-      Assert (Lookup.Found, "021-AC5: --files entry must be in the Options section");
-      Assert
-        (not Lookup.Found or else Annotation_Index (Lookup.Item, Help.Annot_Delimiters) = 0,
-         "021-AC5: no Annot_Delimiters annotation without declared delimiters");
+      declare
+         Variadic_Doc : Help.Help_Document;
+      begin
+         Build_Doc (Variadic, Variadic_Doc);
+         Lookup := Find_Option_Entry (Variadic_Doc, "--files");
+         Assert
+           (not Contains (Text_A, "[=") and then not Contains (Text_V, "[="),
+            "021-AC5: no bracketed optional-value placeholder without the declaration");
+         Assert
+           (not Contains (Text_A, "values separated by") and then not Contains (Text_V, "values separated by"),
+            "021-AC5: no delimiter annotation without declared delimiters");
+         Assert (Lookup.Found, "021-AC5: --files entry must be in the Options section");
+         Assert
+           (not Lookup.Found or else Annotation_Index (Lookup.Item, Help.Annot_Delimiters) = 0,
+            "021-AC5: no Annot_Delimiters annotation without declared delimiters");
+      end;
    end Test_Value_Surface_Absent_Renders_As_Before;
 
    ---------------------------------------------------------------------------
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Generate_Help_Releases_On_Normal_Path (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.29
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Test_Root;
+      Before : constant Natural := Doc_Seam.Live_Document_Count;
+      Output : String_Type;
+   begin
+      Output := Root.Generate_Help (R, Width => 80);
+      Assert (Length (Output) > 0, "normal Generate_Help must produce output");
+      Assert (Doc_Seam.Live_Document_Count = Before, "Generate_Help must leave no live help document (normal path)");
+   end Test_Generate_Help_Releases_On_Normal_Path;
+
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Generate_Help_Releases_On_Raising_Renderer (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.26
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Test_Root;
+      Before : constant Natural := Doc_Seam.Live_Document_Count;
+      Raised : Boolean := False;
+   begin
+      Root.Set_Section_Renderer (R, Help.Section_Usage, Raising_Renderer'Access);
+      begin
+         declare
+            Output : constant String_Type := Root.Generate_Help (R, Width => 80);
+            pragma Unreferenced (Output);
+         begin
+            null;
+         end;
+      exception
+         when Failure_Renderer_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "the section-renderer exception must propagate unchanged");
+      Assert
+        (Doc_Seam.Live_Document_Count = Before,
+         "Generate_Help must release the help IR when a section renderer raises");
+   end Test_Generate_Help_Releases_On_Raising_Renderer;
+
+   --  W2-RL3 R3: the renderer builds a temporary merged Definition_List per
+   --  entries section; it must be released on the normal path.
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Render_Releases_Merged_List_On_Normal_Path (T : in out Help_Pipeline_Test) is
+      --@covers none: renderer merged-list release is not stated by a test-verified requirement (llr_12_help.29 covers
+      --  builder allocations)
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Test_Root;
+      Before : constant Natural := Doc_Seam.Live_Merged_List_Count;
+      Output : String_Type;
+   begin
+      Root.Add_Example (R, Help.Make_Example (To_String_Type ("Run it"), To_String_Type ("testapp run")));
+      Output := Root.Generate_Help (R, Width => 80);
+      Assert (Length (Output) > 0, "normal Generate_Help must produce output");
+      Assert
+        (Doc_Seam.Live_Merged_List_Count = Before,
+         "Generate_Help must release the merged definition list (normal path)");
+   end Test_Render_Releases_Merged_List_On_Normal_Path;
+
+   --  W2-RL3 R3: the merged list must also be released when a later section's
+   --  custom renderer raises, so a rendering that walks several entries
+   --  sections leaks nothing.
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Render_Releases_Merged_List_On_Raising_Renderer (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.26
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Test_Root;
+      Before : constant Natural := Doc_Seam.Live_Merged_List_Count;
+      Raised : Boolean := False;
+   begin
+      Root.Add_Example (R, Help.Make_Example (To_String_Type ("Run it"), To_String_Type ("testapp run")));
+      Root.Set_Epilogue (R, To_String_Type ("epilogue text"));
+      Root.Set_Section_Renderer (R, Help.Section_Epilogue, Raising_Renderer'Access);
+      begin
+         declare
+            Output : constant String_Type := Root.Generate_Help (R, Width => 80);
+            pragma Unreferenced (Output);
+         begin
+            null;
+         end;
+      exception
+         when Failure_Renderer_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "the section-renderer exception must propagate unchanged");
+      Assert
+        (Doc_Seam.Live_Merged_List_Count = Before,
+         "Generate_Help must release the merged definition list when a later section renderer raises");
+   end Test_Render_Releases_Merged_List_On_Raising_Renderer;
+
+   --  W2-RL3 R6: Render rejects a never-built handle through its Is_Built
+   --  precondition (Assertion_Error) instead of dereferencing null.
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Render_Unbuilt_Handle_Assertion (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.21
+      pragma Unreferenced (T);
+      Doc    : Help.Help_Document;
+      Raised : Boolean := False;
+   begin
+      Assert (not Help.Is_Built (Doc), "a default handle must not be built");
+      begin
+         declare
+            Output : constant String_Type := Renderer.Render (Doc);
+            pragma Unreferenced (Output);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "Render must reject a never-built handle with an assertion");
+   end Test_Render_Unbuilt_Handle_Assertion;
+
+   --  W2-RL3 R6: Render rejects a freed handle; Free clears Is_Built.
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Render_Freed_Handle_Assertion (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.21
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Test_Root;
+      Path   : constant Cmd.Command_Path := Root_Path (R);
+      Doc    : Help.Help_Document;
+      Raised : Boolean := False;
+   begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      Assert (Help.Is_Built (Doc), "the builder must establish Is_Built");
+      Help.Free (Doc);
+      Assert (not Help.Is_Built (Doc), "Free must clear Is_Built");
+      begin
+         declare
+            Output : constant String_Type := Renderer.Render (Doc);
+            pragma Unreferenced (Output);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "Render must reject a freed handle with an assertion");
+   end Test_Render_Freed_Handle_Assertion;
+
    --  Test Suite Registration
    ---------------------------------------------------------------------------
 
@@ -2385,6 +2685,21 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Value_Surface_Absent_Renders_As_Before", Test_Value_Surface_Absent_Renders_As_Before'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Generate_Help_Releases_On_Normal_Path", Test_Generate_Help_Releases_On_Normal_Path'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Generate_Help_Releases_On_Raising_Renderer", Test_Generate_Help_Releases_On_Raising_Renderer'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Render_Releases_Merged_List_On_Normal_Path", Test_Render_Releases_Merged_List_On_Normal_Path'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Render_Releases_Merged_List_On_Raising_Renderer",
+            Test_Render_Releases_Merged_List_On_Raising_Renderer'Access));
+      S.Add_Test (Caller.Create ("Test_Render_Unbuilt_Handle_Assertion", Test_Render_Unbuilt_Handle_Assertion'Access));
+      S.Add_Test (Caller.Create ("Test_Render_Freed_Handle_Assertion", Test_Render_Freed_Handle_Assertion'Access));
 
       return S;
    end Suite;

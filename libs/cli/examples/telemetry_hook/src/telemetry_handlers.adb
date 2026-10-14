@@ -6,29 +6,20 @@
 -------------------------------------------------------------------------------
 
 with Ada.Text_IO;
-with Aclida.CLI.Arguments;
-with Aclida.CLI.Context;
-with String_Types; use String_Types;
 
 package body Telemetry_Handlers is
 
    ---------------------------------------------------------------------------
    --  Handle_Deploy
    --
-   --  Reads argument values through captured handles (FUNC-HCAA-005).
-   --  No metadata is written for option/flag values; telemetry hooks read
-   --  those directly via the same captured handles (FUNC-VCAR-XXX).
-   --
-   --  Only computed values (e.g. deployment result) are stored in metadata
-   --  since they are not arguments or flags.
+   --  The parser has already populated the captured handles for the deploy
+   --  subcommand, and the telemetry hooks read those handles directly
+   --  (FUNC-HCAA-005).  This body stores only the computed deployment result in
+   --  metadata -- it is neither an argument nor a flag -- so the post-handler
+   --  hook can report it.
    ---------------------------------------------------------------------------
    procedure Handle_Deploy (Context : in out Aclida.CLI.Context.Execution_Context) is
-      pragma Unreferenced (Context);
    begin
-      --  Read argument values through captured handles (FUNC-HCAA-002).
-      --  The handles are populated by the parser; telemetry hooks read
-      --  them directly -- no metadata bridge required.
-
       --  Store only the computed result in metadata (not an argument).
       Aclida.CLI.Context.Set_Metadata (Context, To_String_Type ("deploy_result"), To_String_Type ("success"));
 

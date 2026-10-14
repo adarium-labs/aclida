@@ -26,6 +26,13 @@ is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
+   ---------------------------------------------------------------------------
+   --  Error_Of Implementation
+   ---------------------------------------------------------------------------
+
+   function Error_Of (Result : Parse_Result) return Parse_Diagnostic
+   is (Result.Error);
+
    --  I18N-LOCALIZATION (§4.6.M): D4-routed parser diagnostics (ctxt
    --  "error", ADR-0027).  SPARK_Mode Off islands per ADR-0003 — the seam
    --  consultation is an indirect call through process-wide state.
@@ -45,6 +52,18 @@ is
            Default => To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"));
    end Missing_Value_Message;
 
+   --  B8 / llr_8_parse.51: a flag declared without a value given an attached
+   --  value.  The parameter is the option spelling with its dashes.
+   function Unexpected_Value_Message (Option_Name : String_Type) return String_Type with SPARK_Mode => Off is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "option '{0}' does not take a value",
+           Ctxt    => "error",
+           Params  => [1 => Option_Name],
+           Default => To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"));
+   end Unexpected_Value_Message;
+
    function Unknown_Option_Message (Token_Value : String_Type) return String_Type with SPARK_Mode => Off is
    begin
       return
@@ -54,6 +73,30 @@ is
            Params  => [1 => Token_Value],
            Default => To_String_Type ("the option '") & Token_Value & To_String_Type ("' is not defined"));
    end Unknown_Option_Message;
+
+   --  Decimal image without a leading space; the capacity diagnostics must
+   --  read "limit 1000 tokens", never "limit  1000" (llr_8_parse.50).
+   function Decimal_Image (Value : Natural) return String_Type is
+      Raw   : constant String := Natural'Image (Value);
+      First : Positive := Raw'First;
+   begin
+      while First <= Raw'Last and then Raw (First) = ' ' loop
+         First := First + 1;
+      end loop;
+      return To_String_Type (Raw (First .. Raw'Last));
+   end Decimal_Image;
+
+   --  The diagnostic of an exhausted parse-tree capacity; it names the limit.
+   function Too_Many_Arguments_Message return String_Type
+   is (To_String_Type (String'("too many command-line arguments (limit "))
+       & Decimal_Image (AST.Max_Nodes)
+       & To_String_Type (String'(" nodes)")));
+
+   --  The diagnostic of an exhausted collector capacity; it names the limit.
+   function Too_Many_Unknown_Message return String_Type
+   is (To_String_Type (String'("too many unknown parameters (limit "))
+       & Decimal_Image (AST.MAX_UNKNOWN_PARAMETERS)
+       & To_String_Type (String'(")")));
 
    ---------------------------------------------------------------------------
    --  Option Definition Implementation
@@ -217,20 +260,46 @@ is
       Tree    : in out AST.Parse_Tree;
       Tokens  : Tok.Token_Vector;
       Success : out Boolean;
-      Error   : out String_Type)
+      Error   : out Parse_Diagnostic)
    is
       Token_Value : constant String_Type := Token.Value;
+
+      --  The capacity is checked in the node-producing branches only: a full
+      --  tree is a defined parse error before any Add_*, never a failing
+      --  precondition, while End_Of_Input and every token that appends
+      --  nothing never fail the check (llr_8_parse.50; RRA-F2).
+      function Fits return Boolean
+      is (Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes);
+
+      procedure Reject_Overflow is
+      begin
+         Success := False;
+         Error :=
+           (Kind     => Error_Too_Many_Arguments,
+            Message  => Too_Many_Arguments_Message,
+            Token    => Empty_String,
+            Is_Long  => False,
+            Loc      => No_Loc,
+            Position => Natural (Context.Current_Index));
+      end Reject_Overflow;
    begin
       Success := True;
-      Error := Empty_String;
 
       --  After delimiter, everything is positional
       if Context.State = State_After_Delimiter then
          case Token.Kind is
             when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
             when Tok.Stdio                                                            =>
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                AST.Add_Argument (Tree, To_String_Type ("-"), Token.Loc);
 
             when Tok.End_Of_Input                                                     =>
@@ -248,6 +317,10 @@ is
             --  Check if next token is a value
             if Next_Is_Value (Tokens, Context.Current_Index) then
                --  Option with value
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                declare
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
@@ -264,6 +337,10 @@ is
                end;
             else
                --  Flag (no value)
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => False, Present => True, Loc => Token.Loc));
             end if;
 
@@ -271,6 +348,10 @@ is
             --  Check if next token is a value
             if Next_Is_Value (Tokens, Context.Current_Index) then
                --  Option with value
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                declare
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
@@ -286,25 +367,56 @@ is
                end;
             else
                --  Flag (no value)
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True, Loc => Token.Loc));
             end if;
 
          when Tok.Option_Value =>
             --  Standalone value (shouldn't happen in normal flow, treat as arg)
+            if not Fits then
+               Reject_Overflow;
+               return;
+            end if;
             AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
          when Tok.Argument     =>
+            if not Fits then
+               Reject_Overflow;
+               return;
+            end if;
             AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
          when Tok.Delimiter    =>
-            AST.Mark_Delimiter (Tree);
+            --  Mark_Delimiter appends only the first time: a repeated marker
+            --  appends nothing and must not fail the capacity check.
+            if not Tree.Has_Delimiter then
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
+               AST.Mark_Delimiter (Tree);
+            end if;
             Context.State := State_After_Delimiter;
 
          when Tok.Stdio        =>
-            AST.Mark_Stdio (Tree);
+            --  Mark_Stdio appends only the first time.
+            if not Tree.Has_Stdio then
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
+               AST.Mark_Stdio (Tree);
+            end if;
 
          when Tok.Flag         =>
             --  Explicit flag token
+            if not Fits then
+               Reject_Overflow;
+               return;
+            end if;
             AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True, Loc => Token.Loc));
 
          when Tok.End_Of_Input =>
@@ -313,6 +425,10 @@ is
          when Tok.Variadic_Sep =>
             --  The "++" separator marks end of variadic argument values
             --  Record it in AST for higher-level variadic handling
+            if not Fits then
+               Reject_Overflow;
+               return;
+            end if;
             AST.Mark_Variadic_Sep (Tree);
       end case;
    end Process_Token;
@@ -325,20 +441,14 @@ is
       Result  : Parse_Result;
       Context : Parser_Context := Initial_Context;
       Success : Boolean;
-      Error   : String_Type;
+      Error   : Parse_Diagnostic;
    begin
-      Result.Status := Parse_Success;
       Result.Tree := AST.Empty_Tree;
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
 
       --  Process all tokens
       --  SPARK Proof Deferred: Loop invariant removed due to SPARK limitation
       --  with non-scalar objects in declare blocks, works but not yet proven
-      while Context.Current_Index <= Tok.Last_Index (Tokens)
-        and then Context.State /= State_Done
-        and then Context.State /= State_Error
-      loop
+      while Context.Current_Index <= Tok.Last_Index (Tokens) and then Context.State /= State_Done loop
          declare
             Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
          begin
@@ -351,10 +461,7 @@ is
                Error   => Error);
 
             if not Success then
-               Result.Status := Parse_Error;
-               Result.Error_Message := Error;
-               Result.Error_Kind := Error_Other;
-               Result.Error_Position := Natural (Context.Current_Index);
+               Result := (Status => Parse_Error, Tree => Result.Tree, Error => Error);
                return Result;
             end if;
          end;
@@ -373,12 +480,7 @@ is
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (Input);
    begin
       if not Lex.Is_Success (Lex_Result) then
-         return
-           (Status         => Parse_Error,
-            Tree           => AST.Empty_Tree,
-            Error_Message  => Lex_Result.Error_Message,
-            Error_Position => Lex_Result.Error_Position,
-            others         => <>);
+         return (Status => Parse_Error, Tree => AST.Empty_Tree, Error => Lex.Error_Of (Lex_Result));
       end if;
 
       return Parse (Lex_Result.Tokens);
@@ -395,7 +497,7 @@ is
       Result  : Parse_Result;
       Context : Parser_Context := Initial_Context;
       Success : Boolean;
-      Error   : String_Type;
+      Error   : Parse_Diagnostic;
 
       --  Index of the definition the token binds to: among the matching
       --  definitions visible at the token's level, the one of the greatest
@@ -405,21 +507,40 @@ is
       --  binding step reports it).  0 = the spelling is declared nowhere.
       --  @relation(FUNC-PARSE-027)
       function Find_Def (Token : Tok.Token) return Natural is
-         Best  : Natural := 0;
-         Shape : Natural := 0;
+         Best        : Natural := 0;
+         Best_Exact  : Boolean := False;
+         Shape       : Natural := 0;
+         Shape_Exact : Boolean := False;
+
+         --  An exact long-name match, as opposed to the "no-" negation
+         --  synthesis (T6/llr_8_parse.12).
+         function Is_Exact_Long (Def : Option_Def) return Boolean
+         is (Token.Kind = Tok.Long_Option and then not Is_Empty (Def.Long_Name) and then Token.Value = Def.Long_Name);
       begin
          for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
             declare
-               Def : constant Option_Def := Option_Vectors.Element (Options, I);
+               Def   : constant Option_Def := Option_Vectors.Element (Options, I);
+               Exact : constant Boolean := Is_Exact_Long (Def);
             begin
                if Matches_Option (Token, Def) then
-                  if Shape = 0 then
+                  if Shape = 0 or else (Exact and then not Shape_Exact) then
                      Shape := I;
+                     Shape_Exact := Exact;
                   end if;
-                  if Is_Visible (Def, Token.Level)
-                    and then (Best = 0 or else Def.Level > Option_Vectors.Element (Options, Best).Level)
-                  then
-                     Best := I;
+                  if Is_Visible (Def, Token.Level) then
+                     if Best = 0 then
+                        Best := I;
+                        Best_Exact := Exact;
+                     elsif Def.Level > Option_Vectors.Element (Options, Best).Level then
+                        Best := I;
+                        Best_Exact := Exact;
+                     elsif Def.Level = Option_Vectors.Element (Options, Best).Level
+                       and then Exact
+                       and then not Best_Exact
+                     then
+                        Best := I;
+                        Best_Exact := Exact;
+                     end if;
                   end if;
                end if;
             end;
@@ -442,18 +563,32 @@ is
          return Def_Flag (No_Short_Option, Empty_String, Empty_String);
       end Get_Option_Def;
 
+      --  True while one more AST node fits (the derived capacity,
+      --  llr_8_parse.50).  Every Add_* below is guarded by it.
+      function Room_For_Node return Boolean
+      is (Natural (AST.Length (Result.Tree.Nodes)) < AST.Max_Nodes);
+
+      --  Record an exhausted node capacity as a defined parse error.
+      procedure Fail_Overflow (Position : Natural) is
+      begin
+         Result :=
+           (Status => Parse_Error,
+            Tree   => Result.Tree,
+            Error  =>
+              (Kind     => Error_Too_Many_Arguments,
+               Message  => Too_Many_Arguments_Message,
+               Token    => Empty_String,
+               Is_Long  => False,
+               Loc      => No_Loc,
+               Position => Position));
+      end Fail_Overflow;
+
    begin
-      Result.Status := Parse_Success;
       Result.Tree := AST.Empty_Tree;
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
 
       --  SPARK Proof Deferred: Loop invariant removed due to SPARK limitation
       --  with non-scalar objects in declare blocks, works but not yet proven
-      while Context.Current_Index <= Tok.Last_Index (Tokens)
-        and then Context.State /= State_Done
-        and then Context.State /= State_Error
-      loop
+      while Context.Current_Index <= Tok.Last_Index (Tokens) and then Context.State /= State_Done loop
          declare
             Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
             Token_Value   : constant String_Type := Current_Token.Value;
@@ -462,9 +597,17 @@ is
             if Context.State = State_After_Delimiter then
                case Current_Token.Kind is
                   when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
+                     if not Room_For_Node then
+                        Fail_Overflow (Natural (Context.Current_Index));
+                        return Result;
+                     end if;
                      AST.Add_Argument (Result.Tree, Token_Value, Current_Token.Loc);
 
                   when Tok.Stdio                                                            =>
+                     if not Room_For_Node then
+                        Fail_Overflow (Natural (Context.Current_Index));
+                        return Result;
+                     end if;
                      AST.Add_Argument (Result.Tree, To_String_Type ("-"), Current_Token.Loc);
 
                   when Tok.End_Of_Input                                                     =>
@@ -497,6 +640,10 @@ is
                            declare
                               Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                            begin
+                              if not Room_For_Node then
+                                 Fail_Overflow (Natural (Context.Current_Index));
+                                 return Result;
+                              end if;
                               --  An attached value carries exactly one value and
                               --  no continuation (FUNC-PARSE-024)
                               AST.Add_Option
@@ -507,17 +654,26 @@ is
                                     Is_Long,
                                     Position  => Opt_Pos,
                                     Name_Loc  => Current_Token.Loc,
-                                    Value_Loc => Value_Token.Loc));
+                                    Value_Loc => Value_Token.Loc,
+                                    Tag       => Opt_Def.Tag));
                               Context.Current_Index := Context.Current_Index + 1;
                            end;
                         elsif Opt_Def.Optional_Value then
                            --  Bare occurrence of an optional-value option: it
                            --  binds the implicit values; the next token is NOT
                            --  consumed (FUNC-PARSE-029)
+                           if not Room_For_Node then
+                              Fail_Overflow (Natural (Context.Current_Index));
+                              return Result;
+                           end if;
                            AST.Add_Option
                              (Result.Tree,
                               AST.Make_Option_No_Value
-                                (Token_Value, Is_Long, Position => Opt_Pos, Name_Loc => Current_Token.Loc));
+                                (Token_Value,
+                                 Is_Long,
+                                 Position => Opt_Pos,
+                                 Name_Loc => Current_Token.Loc,
+                                 Tag      => Opt_Def.Tag));
                         else
                            --  Check for space-separated value (--opt value syntax)
                            --  Next token must be Argument (not another option,
@@ -526,6 +682,10 @@ is
                               Next_Tok : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                            begin
                               if Next_Tok.Kind = Tok.Argument then
+                                 if not Room_For_Node then
+                                    Fail_Overflow (Natural (Context.Current_Index));
+                                    return Result;
+                                 end if;
                                  --  Consume argument as option value
                                  AST.Add_Option
                                    (Result.Tree,
@@ -535,7 +695,8 @@ is
                                        Is_Long,
                                        Position  => Opt_Pos,
                                        Name_Loc  => Current_Token.Loc,
-                                       Value_Loc => Next_Tok.Loc));
+                                       Value_Loc => Next_Tok.Loc,
+                                       Tag       => Opt_Def.Tag));
                                  Context.Current_Index := Context.Current_Index + 1;
 
                                  --  For variadic options, consume additional
@@ -559,6 +720,10 @@ is
                                                Peek_Next (Tokens, Context.Current_Index);
                                           begin
                                              exit when Lookahead.Kind /= Tok.Argument;
+                                             if not Room_For_Node then
+                                                Fail_Overflow (Natural (Context.Current_Index));
+                                                return Result;
+                                             end if;
                                              AST.Add_Option
                                                (Result.Tree,
                                                 AST.Make_Option
@@ -568,7 +733,8 @@ is
                                                    Is_Continuation => True,
                                                    Position        => Opt_Pos,
                                                    Name_Loc        => Current_Token.Loc,
-                                                   Value_Loc       => Lookahead.Loc));
+                                                   Value_Loc       => Lookahead.Loc,
+                                                   Tag             => Opt_Def.Tag));
                                              Context.Current_Index := Context.Current_Index + 1;
                                              Taken :=
                                                Natural'Min
@@ -581,25 +747,51 @@ is
                                  end if;
                               else
                                  --  Missing required value
-                                 Result.Status := Parse_Error;
-                                 Result.Error_Message := Missing_Value_Message (Dashed (Token_Value, Is_Long));
-                                 Result.Error_Kind := Error_Missing_Value;
-                                 Result.Error_Token := Token_Value;
-                                 Result.Error_Is_Long := Is_Long;
-                                 Result.Error_Loc := Current_Token.Loc;
-                                 Result.Error_Position := Natural (Context.Current_Index);
+                                 Result :=
+                                   (Status => Parse_Error,
+                                    Tree   => Result.Tree,
+                                    Error  =>
+                                      (Kind     => Error_Missing_Value,
+                                       Message  => Missing_Value_Message (Dashed (Token_Value, Is_Long)),
+                                       Token    => Token_Value,
+                                       Is_Long  => Is_Long,
+                                       Loc      => Current_Token.Loc,
+                                       Position => Natural (Context.Current_Index)));
                                  return Result;
                               end if;
                            end;
                         end if;
                      else
-                        --  Flag (no value required); detect negation via "no-" prefix
-                        --  on the long form only. Short flags keep their original
-                        --  token value so lookups like Has_Flag ("v") still resolve.
+                        --  B8 / llr_8_parse.51: a flag declared without a value
+                        --  given an attached value from the same argv element
+                        --  is a usage error, never a silent extra positional.
+                        if Next_Is_Value (Tokens, Context.Current_Index)
+                          and then Peek_Next (Tokens, Context.Current_Index).Loc.Arg = Current_Token.Loc.Arg
+                        then
+                           Result :=
+                             (Status => Parse_Error,
+                              Tree   => Result.Tree,
+                              Error  =>
+                                (Kind     => Error_Unexpected_Value,
+                                 Message  => Unexpected_Value_Message (Dashed (Token_Value, Is_Long)),
+                                 Token    => Token_Value,
+                                 Is_Long  => Is_Long,
+                                 Loc      => Current_Token.Loc,
+                                 Position => Natural (Context.Current_Index)));
+                           return Result;
+                        end if;
+
+                        --  Detect negation via "no-" prefix on the long form
+                        --  only. Short flags keep their original token value
+                        --  so lookups like Has_Flag ("v") still resolve.
                         declare
                            Is_Negated : constant Boolean := Is_Long and then Token_Value /= Opt_Def.Long_Name;
                            Flag_Name  : constant String_Type := (if Is_Long then Opt_Def.Long_Name else Token_Value);
                         begin
+                           if not Room_For_Node then
+                              Fail_Overflow (Natural (Context.Current_Index));
+                              return Result;
+                           end if;
                            AST.Add_Flag
                              (Result.Tree,
                               AST.Make_Flag
@@ -616,14 +808,17 @@ is
                   case Mode is
                      when Mode_Strict     =>
                         --  Error on unknown (default behavior)
-                        Result.Status := Parse_Error;
-                        Result.Error_Message :=
-                          Unknown_Option_Message (Dashed (Token_Value, Current_Token.Kind = Tok.Long_Option));
-                        Result.Error_Kind := Error_Unknown_Option;
-                        Result.Error_Token := Token_Value;
-                        Result.Error_Is_Long := Current_Token.Kind = Tok.Long_Option;
-                        Result.Error_Loc := Current_Token.Loc;
-                        Result.Error_Position := Natural (Context.Current_Index);
+                        Result :=
+                          (Status => Parse_Error,
+                           Tree   => Result.Tree,
+                           Error  =>
+                             (Kind     => Error_Unknown_Option,
+                              Message  =>
+                                Unknown_Option_Message (Dashed (Token_Value, Current_Token.Kind = Tok.Long_Option)),
+                              Token    => Token_Value,
+                              Is_Long  => Current_Token.Kind = Tok.Long_Option,
+                              Loc      => Current_Token.Loc,
+                              Position => Natural (Context.Current_Index)));
                         return Result;
 
                      when Mode_Permissive =>
@@ -655,6 +850,19 @@ is
                               Collected.Value := Empty_String;
                            end if;
 
+                           if AST.Unknown_Count (Result.Tree) >= AST.MAX_UNKNOWN_PARAMETERS then
+                              Result :=
+                                (Status => Parse_Error,
+                                 Tree   => Result.Tree,
+                                 Error  =>
+                                   (Kind     => Error_Too_Many_Arguments,
+                                    Message  => Too_Many_Unknown_Message,
+                                    Token    => Empty_String,
+                                    Is_Long  => False,
+                                    Loc      => No_Loc,
+                                    Position => Natural (Context.Current_Index)));
+                              return Result;
+                           end if;
                            AST.Add_Unknown (Result.Tree, Collected);
                         end;
                   end case;
@@ -671,10 +879,7 @@ is
                   Error   => Error);
 
                if not Success then
-                  Result.Status := Parse_Error;
-                  Result.Error_Message := Error;
-                  Result.Error_Kind := Error_Other;
-                  Result.Error_Position := Natural (Context.Current_Index);
+                  Result := (Status => Parse_Error, Tree => Result.Tree, Error => Error);
                   return Result;
                end if;
             end if;

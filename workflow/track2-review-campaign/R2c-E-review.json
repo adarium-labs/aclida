@@ -1,0 +1,50 @@
+{
+  "verdict": "SHIPS",
+  "sampled": [
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 179, "routine": "Test_Build_Returns_Document", "tag": "llr_12_help.22", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 358, "routine": "Test_Render_Width_Respected", "tag": "llr_12_help.15", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 430, "routine": "Test_Render_Hidden_Section_Absent", "tag": "llr_12_help.3", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 461, "routine": "Test_Word_Wrap_Wraps_Long_Text", "tag": "none: direct Layout.Word_Wrap behaviour is unstated", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 1159, "routine": "Test_Visible_Flag_Default_In_Output", "tag": "llr_9_val.9", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 1184, "routine": "Test_Usage_Line_Lists_Positional_Arguments_In_Order", "tag": "llr_12_help.1 llr_12_help.12", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 1249, "routine": "Test_Options_Section_Excludes_Positional_Arguments", "tag": "llr_12_help.1", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 1412, "routine": "Test_Variadic_Option_Ellipsis_In_Options_Table", "tag": "llr_12_help.14", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 1480, "routine": "Test_All_Five_Annotations_In_Canonical_Order", "tag": "llr_12_help.5 llr_12_help.6 llr_12_help.7 llr_20_shell.5", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 1881, "routine": "Test_Default_Hint_Renders_Like_Default", "tag": "llr_12_help.19", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 2357, "routine": "Test_Generate_Help_Releases_On_Normal_Path", "tag": "llr_12_help.29", "state": "CHANGED", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_root_command_tests.adb", "line": 333, "routine": "Test_Set_Get_Long_Description", "tag": "llr_12_help.10", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_root_command_tests.adb", "line": 426, "routine": "Test_Help_Usage_Line", "tag": "llr_12_help.1", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_root_command_tests.adb", "line": 587, "routine": "Test_Add_Subcommand", "tag": "none: hierarchical command tree is review-verified", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_root_command_tests.adb", "line": 904, "routine": "Test_Help_In_Commands_List", "tag": "none: built-in rows are review-verified", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_root_command_tests.adb", "line": 954, "routine": "Test_Fallback_Help_Flag_Character", "tag": "none: conflict-resolution requirement is review-verified", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_root_command_tests.adb", "line": 982, "routine": "Test_Set_Get_Category", "tag": "none: command categorization is review-verified", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_root_command_tests.adb", "line": 1152, "routine": "Test_Option_Category_Via_Factory", "tag": "llr_12_help.8", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_root_command_tests.adb", "line": 1303, "routine": "Test_Option_Category_Alphabetical_Order", "tag": "none: category ordering is unstated", "state": "CHANGED", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_occurrence_help_ir_tests.adb", "line": 347, "routine": "Test_Help_Required_Follows_Declaration", "tag": "llr_12_help.4 llr_8_parse.31 llr_8_parse.38", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_occurrence_help_ir_tests.adb", "line": 374, "routine": "Test_Help_Repeatable_Annotation_Order", "tag": "llr_12_help.14 llr_12_help.4", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_occurrence_help_ir_tests.adb", "line": 569, "routine": "Test_IR_Required_Follows_Declaration", "tag": "llr_21_command_ir_json_dump.17 llr_8_parse.31 llr_8_parse.38", "state": "CHANGED", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_command_serialization_aclida2_tests.adb", "line": 200, "routine": "Test_Info_Settings", "tag": "llr_21_command_ir_json_dump.23", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_command_serialization_aclida2_tests.adb", "line": 558, "routine": "Test_Environment_Entry_Shape", "tag": "llr_21_command_ir_json_dump.16 llr_21_command_ir_json_dump.20", "state": "KEPT", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_command_serialization_authors_tests.adb", "line": 344, "routine": "Test_Authors_Absent_Facet_Omitted", "tag": "llr_21_command_ir_json_dump.13 llr_21_command_ir_json_dump.14", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_command_serialization_authors_tests.adb", "line": 379, "routine": "Test_Author_Strings_Escaped_Uniformly", "tag": "llr_21_command_ir_json_dump.12", "state": "CHANGED", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_doc_facts_tests.adb", "line": 100, "routine": "Test_Info_Facts", "tag": "llr_14_doc_facts.1 llr_14_doc_facts.2 llr_14_doc_facts.4", "state": "KEPT", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_doc_facts_tests.adb", "line": 268, "routine": "Test_Preconditions", "tag": "llr_14_doc_facts.1 llr_14_doc_facts.3", "state": "KEPT", "class": "PRECISE"},
+
+    {"file": "libs/cli/tests/src/aclida_help_stack_probe_tests.adb", "line": 140, "routine": "Test_Production_Help_Fits_8MiB_Stack", "tag": "none: production 8 MiB stack fit is unstated", "state": "CHANGED", "class": "PRECISE"},
+    {"file": "libs/cli/tests/src/aclida_help_stack_probe_tests.adb", "line": 230, "routine": "Test_Custom_Renderer_Fits_8MiB_Stack", "tag": "llr_12_help.26", "state": "KEPT", "class": "PRECISE"}
+  ],
+  "wrong": 0,
+  "rate": 0.0,
+  "a41_rechecks": [
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 513, "routine": "Test_Measure_Definition_Width_Basic", "fixed": true, "note": "The former llr_12_help.1 tag is now a truthful none: the direct private layout-primitive check does not assert a test-verified requirement. llr_12_help.28 specifies surface visibility, not primitive layout semantics."},
+    {"file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb", "line": 2357, "routine": "Test_Generate_Help_Releases_On_Normal_Path", "fixed": true, "note": "Retagged from llr_12_help.1 to llr_12_help.29. The facade path builds then releases the document and the live-document count returns to its starting value, which is the stated allocation/release behaviour."},
+    {"file": "libs/cli/tests/src/aclida_command_serialization_authors_tests.adb", "line": 379, "routine": "Test_Author_Strings_Escaped_Uniformly", "fixed": true, "note": "Retagged from llr_21_command_ir_json_dump.12 plus .14 to .12 only. Its assertions cover uniform lowercase Unicode and structural escaping, not the author-facet shape itself."}
+  ],
+  "findings": [],
+  "summary": "Sampled 30 of 180 tagged Group-E routines, weighted toward the two largest files while retaining at least two routines from every file: 17 CHANGED tags and 13 KEPT tags. Each sampled body and reached helper/library behavior was checked against the full cited LLR statement and its verification field. All cited statements are test-verified where cited; each sampled none: has a true reason (either no test-verified statement specifies the behavior or the applicable statement is review-verified). The three Group-E findings explicitly recorded in the A41 Terra sample are fixed. Wrong rate: 0/30 (0.0%); no unfixed A41 finding, so the audit ships."
+}

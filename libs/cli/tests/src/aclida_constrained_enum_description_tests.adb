@@ -130,11 +130,11 @@ package body Aclida_Constrained_Enum_Description_Tests is
          (Test_Detailed_Empty_When_No_Descriptions'Access,
           AUnit.Format
             ("Description: Get_Allowed_Values_Detailed is empty when no descriptions"))); --  @relation(FUNC-CE-002)
+      --  @relation(FUNC-CE-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Detailed_Non_Empty_Labels_And_Descriptions'Access,
-          AUnit.Format
-            ("Description: Get_Allowed_Values_Detailed carries labels + descriptions in order"))); --  @relation(FUNC-CE-002)
+          AUnit.Format ("Description: Get_Allowed_Values_Detailed carries labels + descriptions in order")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Descriptions_Shared_Across_Entity_Types'Access,
@@ -147,8 +147,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Description_Of_Empty_Baseline (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -162,8 +161,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Set_Then_Description_Of_Returns_Exact (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
       Text : constant String_Type := +"Verbose diagnostic tracing";
    begin
@@ -178,8 +176,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Reset_Same_Value_Replaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
    begin
       Log_Enums.Set_Value_Description (Warning, +"first text");
@@ -194,8 +191,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Clear_Value_Description_Removes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
    begin
       Log_Enums.Set_Value_Description (Info, +"Informational messages");
@@ -213,8 +209,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Reset_Descriptions_Clears_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Reset_Descriptions test-isolation helper is not governed by a test-verified LLR
       pragma Unreferenced (T);
    begin
       Log_Enums.Set_Value_Description (Debug, +"d");
@@ -235,8 +230,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Description_Is_Display_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.8
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Log_Enums.Create_Option (Long_Name => +"log-level", Description => +"Logging verbosity level");
@@ -267,8 +261,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Facets_Are_Independent (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.8
       pragma Unreferenced (T);
       Rep_Before : constant String_Type := Log_Enums.Representation_Of (Debug);
    begin
@@ -292,8 +285,8 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Detailed_Empty_When_No_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is
+      --  rendered
       pragma Unreferenced (T);
       Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
       Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Entity.all);
@@ -311,10 +304,9 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Detailed_Non_Empty_Labels_And_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is
+      --  rendered
       pragma Unreferenced (T);
-      use type Args.Allowed_Value_Detail_Vectors.Extended_Index;
       Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
       Details : Args.Allowed_Value_Details;
       Count   : Natural;
@@ -368,8 +360,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Descriptions_Shared_Across_Entity_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.5
       pragma Unreferenced (T);
       Opt_Entity : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
       Arg_Entity : constant Args.Argument_Access := Log_Enums.Create_Argument (Name => +"level");
@@ -406,7 +397,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Description_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Description_Test));
       return Result;
    end Suite;
 

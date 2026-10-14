@@ -43,7 +43,11 @@ package Dotenv_App is
    Port_Opt : constant Args.Argument_Access :=
      Strings.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Database port"));
 
-   --  Sensitive at the CLI level too: redacted in help/errors.
+   --  Sensitive at the CLI level: a command-line --db-pass is redacted in
+   --  help/errors.  Independently, the .env provider flags the DB_PASS Found
+   --  value Sensitive => True; the framework now propagates that flag to the
+   --  bound argument too (llr_20_shell.14), so a provider-sourced value is
+   --  redacted even if the application had not declared the option sensitive.
    --  @relation(FUNC-SHELL-003-E)
    Db_Pass_Opt : constant Args.Argument_Access :=
      Strings.Create_Option

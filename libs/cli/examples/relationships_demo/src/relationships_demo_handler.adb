@@ -30,20 +30,20 @@ package body Relationships_Demo_Handler is
 
       --  Read flag state through captured handles — no context lookups.
       --  @relation(FUNC-HCAA-003)
-      Verbose     : constant Boolean := Verbose_Flag.Is_Set;
-      Quiet       : constant Boolean := Quiet_Flag.Is_Set;
-      Json        : constant Boolean := Json_Flag.Is_Set;
-      Xml         : constant Boolean := Xml_Flag.Is_Set;
-      From_File   : constant Boolean := From_File_Flag.Is_Set;
-      From_Stdin  : constant Boolean := From_Stdin_Flag.Is_Set;
-      Encrypt     : constant Boolean := Encrypt_Flag.Is_Set;
-      Sign        : constant Boolean := Sign_Flag.Is_Set;
-      Output_File : constant Boolean := Output_File_Flag.Is_Set;
-      Compress    : constant Boolean := Compress_Flag.Is_Set;
-      Username    : constant Boolean := Username_Flag.Is_Set;
-      Password    : constant Boolean := Password_Flag.Is_Set;
-      Admin       : constant Boolean := Admin_Flag.Is_Set;
-      Nightclub   : constant Boolean := Nightclub_Flag.Is_Set;
+      Verbose     : constant Boolean := Args.Get_Flag (Verbose_Flag);
+      Quiet       : constant Boolean := Args.Get_Flag (Quiet_Flag);
+      Json        : constant Boolean := Args.Get_Flag (Json_Flag);
+      Xml         : constant Boolean := Args.Get_Flag (Xml_Flag);
+      From_File   : constant Boolean := Args.Get_Flag (From_File_Flag);
+      From_Stdin  : constant Boolean := Args.Get_Flag (From_Stdin_Flag);
+      Encrypt     : constant Boolean := Args.Get_Flag (Encrypt_Flag);
+      Sign        : constant Boolean := Args.Get_Flag (Sign_Flag);
+      Output_File : constant Boolean := Args.Get_Flag (Output_File_Flag);
+      Compress    : constant Boolean := Args.Get_Flag (Compress_Flag);
+      Username    : constant Boolean := Args.Get_Flag (Username_Flag);
+      Password    : constant Boolean := Args.Get_Flag (Password_Flag);
+      Admin       : constant Boolean := Args.Get_Flag (Admin_Flag);
+      Nightclub   : constant Boolean := Args.Get_Flag (Nightclub_Flag);
 
       --  Read typed option values through the shared typed handles.
       --  @relation(FUNC-HCAA-002)

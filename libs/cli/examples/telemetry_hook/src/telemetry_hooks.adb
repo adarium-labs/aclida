@@ -8,10 +8,7 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
-with Aclida.CLI.Context;
-with Aclida.CLI.Hooks;
 with Aclida.CLI.Arguments;
-with String_Types; use String_Types;
 
 with Telemetry_Config;
 with Telemetry_Handlers;
@@ -81,9 +78,9 @@ package body Telemetry_Hooks is
                else To_String_Type ("unknown"));
 
             --  Read flag values through captured handles
-            Deploy_Dry_Run : constant Boolean := Args.Is_Set (Telemetry_Handlers.Dry_Run_Flag);
+            Deploy_Dry_Run : constant Boolean := Args.Get_Flag (Telemetry_Handlers.Dry_Run_Flag);
 
-            Deploy_Verbose : constant Boolean := Args.Is_Set (Telemetry_Handlers.Verbose_Flag);
+            Deploy_Verbose : constant Boolean := Args.Get_Flag (Telemetry_Handlers.Verbose_Flag);
          begin
             Payload :=
               To_String_Type
@@ -133,6 +130,7 @@ package body Telemetry_Hooks is
    procedure Telemetry_On_Finalize
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
+      pragma Unreferenced (Hook_Ctx);
       Exit_C  : constant Integer := Ctx.Get_Exit_Code (Context);
       Has_Err : constant Boolean := Ctx.Has_Error (Context);
       --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
@@ -161,6 +159,7 @@ package body Telemetry_Hooks is
    procedure Telemetry_On_Validation_Success
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
+      pragma Unreferenced (Hook_Ctx);
       --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
       Cmd_Name : constant String := To_Latin_1 (Ctx.Get_Command_Name (Context));
       Payload  : constant String_Type := To_String_Type ("cmd=" & Cmd_Name & " status=validation_ok");

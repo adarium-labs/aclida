@@ -28,10 +28,9 @@
 --    command handler is to capture the access value returned by the factory
 --    function (New_Flag, or constrained-package Create_Argument /
 --    Create_Option constructors) at registration time and
---    read runtime state through that handle inside the handler body.  This
---    avoids string-based name lookups and index-based lookups, which are
---    fragile and scheduled for removal in downstream feature
---    EXECUTION-CONTEXT-NARROW (see ADR-0015).
+--    read runtime state through that handle inside the handler body.  The
+--    string-based name lookups and index-based lookups on the execution
+--    context were removed by EXECUTION-CONTEXT-NARROW (see ADR-0015).
 --
 --    Pattern summary:
 --
@@ -41,12 +40,12 @@
 --       My_Verbose    : constant Flag_Access     := New_Flag (...);
 --
 --       --  Handler body
---       procedure My_Handler (Ctx : Execution_Context) is
+--       procedure My_Handler (Context : in out Execution_Context) is
 --       begin
---          if My_Name_Arg.Is_Set then
---             Put_Line (To_Latin_1 (Get_Value (My_Name_Arg)));
+--          if String_Args.Has_Value (My_Name_Arg) then
+--             Put_Line (To_Latin_1 (String_Args.Get_Value (My_Name_Arg)));
 --          end if;
---          if My_Verbose.Is_Set then
+--          if Get_Flag (My_Verbose) then   --  the value; Is_Set = given
 --             ...
 --          end if;
 --       end My_Handler;
@@ -55,8 +54,7 @@
 --    modular, fixed-point) use the typed package's Has_Value / Get_Value
 --    pair instead of the raw string Get_Value defined here.
 --
---    A working canonical example is available at:
---      libs/cli/examples/advanced_parsing/
+--    The canonical example is libs/cli/examples/hello_world/.
 --
 --    See also: docs/adr/0015-ban-name-and-index-lookups-in-handlers.md
 --              docs/tech-specs/handler-captured-arg-access.md
@@ -120,6 +118,7 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Occurrences;
+with Aclida.CLI.Types;
 with Aclida.CLI.Value_Source;
 with String_Types; use String_Types;
 
@@ -724,8 +723,38 @@ package Aclida.CLI.Arguments is
    --  Resets the argument to its initial state (clears values)
    procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;
 
-   --  Validates the argument's current state
-   procedure Validate (Argument_Instance : access Abstract_Argument) is abstract;
+   --  Validates the argument's current state and reports the outcome through
+   --  Aclida.CLI.Types.Validation_Result instead of raising (CONOPS §7.1: no
+   --  exception as control flow).  A genuinely unexpected exception raised by
+   --  a user validator still propagates (this channel catches nothing).
+   function Validate (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Types.Validation_Result
+   is abstract;
+
+   ---------------------------------------------------------------------------
+   --  Value Acceptance (Dispatching)
+   ---------------------------------------------------------------------------
+
+   --  Returns the rejection message for Value when this argument's closed set
+   --  of allowed values does not accept it, or Empty_String when Value is
+   --  acceptable.  The parser consults this dispatching query BEFORE
+   --  Add_Value_From_String, so an argument with a closed value set (for
+   --  example the registry-aware shell selector) rejects a value through the
+   --  standard invalid-value diagnostic WITHOUT raising an exception
+   --  (CONOPS §7.1: no exception as control flow).  The BASE implementation
+   --  accepts every value.
+   --
+   --  Contract: Rejection_Message (Arg, Value) = Empty_String exactly when
+   --  Add_Value_From_String (Arg, Value) accepts Value, so the caller may
+   --  rely on the empty result and call Add_Value_From_String safely.  (A
+   --  `Pre` on the overriding Add_Value_From_String cannot express this: an
+   --  override may not strengthen the inherited precondition.)
+   --
+   --  @param Argument_Instance The argument to query
+   --  @param Value             The candidate value
+   --  @return The invalid-value message, or Empty_String when accepted
+   --  @relation(FUNC-DIAG-008)
+   function Rejection_Message (Argument_Instance : Abstract_Argument; Value : String_Type) return String_Type
+   is (Empty_String);
 
    ---------------------------------------------------------------------------
    --  Help Generation Primitives (Dispatching)
@@ -1422,7 +1451,7 @@ private
    procedure Reset (Argument_Instance : in out Argument);
 
    overriding
-   procedure Validate (Argument_Instance : access Argument);
+   function Validate (Argument_Instance : access Argument) return Aclida.CLI.Types.Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Option Type - Private Part
@@ -1499,7 +1528,7 @@ private
    procedure Reset (Flag_Instance : in out Flag);
 
    overriding
-   procedure Validate (Flag_Instance : access Flag);
+   function Validate (Flag_Instance : access Flag) return Aclida.CLI.Types.Validation_Result;
 
    overriding
    function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type;

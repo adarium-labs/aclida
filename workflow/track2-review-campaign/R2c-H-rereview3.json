@@ -1,0 +1,10 @@
+{
+  "verdict": "SHIPS",
+  "expected_values_correct": true,
+  "strict": true,
+  "mutation_caught": true,
+  "registered_and_tagged": true,
+  "scope_ok": true,
+  "findings": [],
+  "summary": "SHIPS. For input \"abcd\" (four code points), the length-derived limit is max(1, floor(4 / 3)) = 1. bbcd, abcf, and abce are each exactly one substitution from abcd, and raw ascending name order is abce, abcf, bbcd. The new routine asserts exact count, every returned name at its position, and all three distances. Insert_Sorted compares equal-distance names with Item.Name < Buffer(I).Name; reversing or removing that condition changes the supplied reverse-order candidates and makes the positional assertions fail, consistent with the reported empirical mutations. The routine is declared, tagged --@covers llr_9_val.5, and registered as \"Equal distance name order\". The changed paths are limited to the test file, Follow-up 3 report, and prior re-review JSON. The report correctly describes the comparison as raw rather than case-folded, while this all-lowercase test deliberately does not test case ordering."
+}

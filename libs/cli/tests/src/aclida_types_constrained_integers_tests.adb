@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Integers_Tests is
@@ -35,7 +36,6 @@ package body Aclida_Types_Constrained_Integers_Tests is
    package Percent_Args is new Aclida.CLI.Types.Constrained.Integers (T => Percentage);
    package Temp_Args is new Aclida.CLI.Types.Constrained.Integers (T => Temperature);
 
-   use type Completion_Provider_Access;
    use type Aclida.CLI.Arguments.Category_Access;
 
    --  Test category constants (Category_Access points at long-lived
@@ -81,12 +81,14 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Port_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Port Number Type Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Port_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -110,9 +112,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a
+      --  test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access :=
+      Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option
           (Long_Name   => To_String_Type ("port"),
            Short_Name  => 'p',
@@ -125,9 +128,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access :=
+      Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option
           (Long_Name   => To_String_Type ("port"),
            Short_Name  => 'p',
@@ -140,9 +144,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Port (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: conversion of a valid literal through the constrained signed-integer package is not governed by a
+      --  test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("443"));
       Assert (Port_Args.Has_Value (Port_Opt), "Should have a value after successful parse");
@@ -150,9 +155,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Parse_Valid_Port;
 
    procedure Test_Parse_Invalid_Port_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt     : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt     : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Parse_Failed : Boolean := False;
    begin
       begin
@@ -165,9 +171,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Parse_Invalid_Port_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Port_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt     : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt     : constant Port_Args.Argument_Access :=
+        Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Parse_Failed : Boolean := False;
    begin
       begin
@@ -180,9 +187,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Parse_Invalid_Port_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: multi-value storage on the constrained signed-integer package is not governed by a test-verified
+      --  LLR
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("443"));
@@ -195,9 +203,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Multiple_Values;
 
    procedure Test_Reset_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: value-reset semantics are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access :=
+      Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
    begin
       Assert (Port_Args.Has_Value (Port_Opt), "Should have default value");
@@ -207,9 +215,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Reset_Values;
 
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the option metadata-parity surface is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access :=
+      Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option
           (Long_Name           => To_String_Type ("port"),
            Short_Name          => 'p',
@@ -249,10 +257,11 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Defaults : constant Port_Args.Value_Vector := Make_Port_Vector (8080, 8443);
-      Port_Arg : Port_Args.Argument_Access :=
+      Port_Arg : constant Port_Args.Argument_Access :=
         Port_Args.Create_Argument (Name => To_String_Type ("ports"), Defaults => Defaults);
    begin
       Assert (Port_Args.Has_Value (Port_Arg), "Argument with defaults should have value");
@@ -262,10 +271,11 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Defaults : constant Port_Args.Value_Vector := Make_Port_Vector (8080, 8443);
-      Port_Opt : Port_Args.Argument_Access :=
+      Port_Opt : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("ports"), Defaults => Defaults);
    begin
       Assert (Port_Args.Has_Value (Port_Opt), "Option with defaults should have value");
@@ -290,12 +300,14 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Type_Validator (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Validator_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Custom Validator Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -326,38 +338,41 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Validate_Not_Dev_Port;
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8443"));
-      Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Eligible port should pass non-privileged validation");
       Assert (Port_Args.Get_Value (Port_Opt) = 8443, "Value should be 8443");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Validation_Failed : Boolean := False;
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Result   : Validation_Result;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Port 80 should fail non-privileged validation");
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail non-privileged validation");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Validation_Failed : Boolean;
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Result   : Validation_Result;
    begin
       --  Add both validators
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
@@ -365,71 +380,61 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Test port 80 - should fail first validator
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Port 80 should fail first validator");
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail first validator");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         "the first validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
 
       --  Reset and test port 8080 - should pass first, fail second
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8080"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Port 8080 should fail second validator");
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Port 8080 should fail second validator");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Port 8080 is reserved for development"),
+         "the later validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
 
       --  Reset and test port 9000 - should pass both
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("9000"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (not Validation_Failed, "Port 9000 should pass both validators");
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Port 9000 should pass both validators");
    end Test_Multiple_Validators;
 
    procedure Test_Type_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Validation_Failed : Boolean;
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Result   : Validation_Result;
    begin
       --  Set type-level validator
       Port_Args.Set_Type_Validator (Port_Opt, Validate_Non_Privileged'Access);
 
       --  Test port 80 - should fail type validator
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Port 80 should fail type-level validator");
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail type-level validator");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         "the type-level validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
 
       --  Reset and test port 3000 - should pass type validator
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("3000"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (not Validation_Failed, "Port 3000 should pass type-level validator");
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Port 3000 should pass type-level validator");
    end Test_Type_Validator;
 
    ---------------------------------------------------------------------------
@@ -446,12 +451,14 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Negative_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Signed_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Signed Integer Type Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Signed_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine (T, (Test_Negative_Values'Access, AUnit.Format ("Parse and store negative values")));
@@ -460,7 +467,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Register_Tests;
 
    procedure Test_Negative_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
       Temp_Opt     : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -489,7 +496,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Negative_Values;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered
       pragma Unreferenced (T);
       Desc     : constant String_Type := Temp_Args.Range_Description;
       Desc_Str : constant String := To_Latin_1 (Desc);
@@ -514,21 +521,23 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
    procedure Test_Create_Argument (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Argument_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Positional Argument Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Argument_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine (T, (Test_Create_Argument'Access, AUnit.Format ("Create positional argument")));
    end Register_Tests;
 
    procedure Test_Create_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the positional-argument factory surface is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Pct_Arg : Percent_Args.Argument_Access :=
+      Pct_Arg : constant Percent_Args.Argument_Access :=
         Percent_Args.Create_Argument
           (Name => To_String_Type ("quality"), Description => To_String_Type ("Quality percentage (0-100)"));
    begin
@@ -541,10 +550,10 @@ package body Aclida_Types_Constrained_Integers_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Port_Test_Case);
-      Result.Add_Test (new Validator_Test_Case);
-      Result.Add_Test (new Signed_Test_Case);
-      Result.Add_Test (new Argument_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Port_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Signed_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Argument_Test_Case));
       return Result;
    end Suite;
 

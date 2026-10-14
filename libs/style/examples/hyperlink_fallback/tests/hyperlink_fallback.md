@@ -11,11 +11,12 @@ sequences are made visible with `cat -v`.
 - And the output contains `=== Hyperlink (total form) ===`
 - And the output contains `=== Try_Hyperlink (Result form) ===`
 
-## Scenario: a supported terminal gets an OSC 8 hyperlink
+## Scenario: a detected terminal on a TTY gets an OSC 8 hyperlink
 
 - When I run `sh -c "./bin/hyperlink_fallback | cat -v"`
 - Then the output contains `Supported    Plain_Text: ^[]8;;https://ada-lang.io/^[\Ada Language Association^[]8;;^[\`
-- And the output contains `LikelySupp   Plain_Text: ^[]8;;https://ada-lang.io/^[\Ada Language Association^[]8;;^[\`
+- And the output contains `Supported-NoTTY Plain_Text: Ada Language Association`
+- And the output contains `LikelySupp   Plain_Text: Ada Language Association`
 
 ## Scenario: an unknown or unsupported terminal gets the fallback text
 

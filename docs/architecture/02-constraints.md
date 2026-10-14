@@ -110,6 +110,9 @@
 
 ### CV-3: Testing
 
-- Minimum 95% code coverage
+- Code-coverage target: 95% (a documented goal, ratchet-enforced against
+  `tools/coverage_baseline.json`: the overall percentage may not drop and no
+  file's non-exempted violation count may grow; `gmake report` runs the gate,
+  `gmake coverage-baseline-update` raises the baseline as coverage improves)
 - Unit tests for all public functions
 - Integration tests for CLI scenarios

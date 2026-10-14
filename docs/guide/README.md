@@ -1,46 +1,38 @@
 # Aclida User Guide
 
-Welcome to the Aclida CLI Framework documentation!
-
-## Documentation Structure
-
-This guide follows the [Diátaxis](https://diataxis.fr/) framework, organizing documentation into four categories based on user needs:
+This guide follows the [Diátaxis](https://diataxis.fr/) framework: four kinds
+of pages for four needs.
 
 | Section | Purpose | When to Use |
 |---------|---------|-------------|
-| [Tutorials](tutorials/) | Learning-oriented | Getting started, first steps |
-| [How-To Guides](how-to/) | Task-oriented | Solving specific problems |
-| [Reference](reference/) | Information-oriented | API documentation, specifications |
-| [Explanation](explanation/) | Understanding-oriented | Concepts, design rationale |
+| [Tutorials](tutorials/README.md) | Learning-oriented | Your first program, step by step |
+| [How-To Guides](how-to/README.md) | Task-oriented | Solving one specific problem |
+| [Reference](reference/README.md) | Information-oriented | Signatures, types, tables |
+| [Explanation](explanation/README.md) | Understanding-oriented | Design rationale and trade-offs |
 
-## Quick Links
+## Tutorials
 
-### New to Aclida?
+- [Getting Started](tutorials/01-getting-started.md): your first CLI program
 
-Start with the tutorials:
-1. [Getting Started](tutorials/01-getting-started.md) - Your first CLI app
-2. Adding Options (planned) - Flags and options
-3. Sub-commands (planned) - Building complex CLIs
+## How-To Guides
 
-### Need to Do Something Specific?
-
-Check the how-to guides:
-- [Validate Input](how-to/validate-input.md)
-- [Generate Shell Completions](how-to/shell-completions.md)
-- Customize Help Output (planned)
+- [Use Aclida in an Alire Crate](how-to/use-aclida-in-a-crate.md)
+- [Validate User Input](how-to/validate-input.md)
+- [Customize Help Output](how-to/customize-help.md)
+- [Declare Exit Codes](how-to/declare-exit-codes.md)
+- [Generate and Install Shell Completions](how-to/shell-completions.md)
 - [Generate Man Pages](how-to/man-pages.md)
-- [Generate Markdown Docs](how-to/markdown-docs.md)
+- [Generate Markdown Documentation](how-to/markdown-docs.md)
 
-### Looking for API Details?
+## Reference
 
-See the reference section:
-- [Command API Reference](reference/api-command.md)
-- Types Reference (planned)
-- Error Codes (planned)
+- [Command API](reference/api-command.md): root command, sub-commands, execution context
+- [Help API](reference/api-help.md)
+- [Exit Codes](reference/api-exit-codes.md)
+- [Validation API](reference/api-validation.md)
+- [Internationalization](reference/api-i18n.md)
+- [Documentation Generation](reference/doc-generation.md)
 
-### Want to Understand Why?
+## Explanation
 
-Read the explanations:
 - [Design Philosophy](explanation/design-philosophy.md)
-- Parsing Algorithm (planned)
-- SPARK Integration (planned)

@@ -1,0 +1,161 @@
+{
+  "verdict": "DO NOT SHIP",
+  "changed": [
+    {
+      "file": "libs/cli/tests/src/aclida_optional_value_tests.adb",
+      "line": 421,
+      "routine": "Test_Captures_Following_Words_False",
+      "new_tag": "none: the routine only queries the Args.Captures_Following_Words declaration property; no bare optional-value occurrence is parsed (llr_8_parse.46)",
+      "class": "PRECISE",
+      "note": "The body only reads declaration state and performs no parse. The none reason is true; llr_8_parse.46 requires bare-occurrence binding and following-word consumption behaviour."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_option_delimiter_tests.adb",
+      "line": 455,
+      "routine": "Test_Captures_Following_Words",
+      "new_tag": "llr_8_parse.17",
+      "class": "PRECISE",
+      "note": "It checks declared delimiter/word-capture state, including One_Word and Variadic defaults and values. Those are literal declaration clauses of .17; it no longer claims the .31 parser handoff rule."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_occurrence_policy_tests.adb",
+      "line": 285,
+      "routine": "Test_Is_Repeatable_Follows_Policy",
+      "new_tag": "llr_8_parse.33",
+      "class": "PRECISE",
+      "note": "The options and flags are declared with Single, Repeatable, Last_Wins, and Root_Default, and the assertions check their effective policy classification. This is the declaration/root-default clause of .33, not the completion-engine behaviour removed from the tag."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_option_arity_tests.adb",
+      "line": 524,
+      "routine": "Test_Is_Required_Follows_Declaration",
+      "new_tag": "llr_8_parse.36",
+      "class": "PRECISE",
+      "note": "It verifies the declaration-time Required parameter default and effect on option factories, and verifies that flags are not required. Removing .31 correctly avoids claiming parser per-occurrence capture behaviour."
+    }
+  ],
+  "accessor_sample": [
+    {
+      "file": "libs/cli/tests/src/aclida_option_arity_tests.adb",
+      "line": 376,
+      "routine": "Test_Factory_Default_Arity_Exactly_One",
+      "tag": "llr_8_parse.29",
+      "class": "PRECISE",
+      "evidence": "It creates default string and integer options and asserts minimum=maximum=1, directly testing .29's factory-default arity clause."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_option_arity_tests.adb",
+      "line": 471,
+      "routine": "Test_AC12_Option_Arity_Constructors_Unqualified",
+      "tag": "llr_8_parse.30",
+      "class": "PRECISE",
+      "evidence": "It passes Exactly, At_Least, One_Plus, and In_Range to option factories and checks the stored Option_Arity bounds, exercising the distinct option-arity surface whose permitted minimum is at least one."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_option_arity_tests.adb",
+      "line": 511,
+      "routine": "Test_Req_AC12_Required_With_Default_Rejected",
+      "tag": "llr_8_parse.36",
+      "class": "PRECISE",
+      "evidence": "The asserted string and integer factory failures are exactly .36's Required-plus-declared-default declaration precondition."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_option_arity_tests.adb",
+      "line": 524,
+      "routine": "Test_Is_Required_Follows_Declaration",
+      "tag": "llr_8_parse.36",
+      "class": "PRECISE",
+      "evidence": "Required defaults false, the option factory parameter changes it, and a flag remains not required: all are declaration clauses in .36."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_occurrence_policy_tests.adb",
+      "line": 140,
+      "routine": "Test_Effective_Root_Default_Resolves_To_Root",
+      "tag": "llr_8_parse.33",
+      "class": "OVER-BROAD",
+      "evidence": "It calls only Occ.Effective (Root_Default, Root_Policy). It neither declares an option or flag nor calls Root_Command's root-policy setter, so it does not assert .33's stated option/flag declaration and Root_Command API behaviour."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_occurrence_policy_tests.adb",
+      "line": 285,
+      "routine": "Test_Is_Repeatable_Follows_Policy",
+      "tag": "llr_8_parse.33",
+      "class": "PRECISE",
+      "evidence": "It declares both options and flags using every occurrence-policy value and checks the explicit and Root_Default classifications, a .33 declaration/root-default clause."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_option_delimiter_tests.adb",
+      "line": 377,
+      "routine": "Test_Delimiter_Accessors",
+      "tag": "llr_8_parse.17",
+      "class": "PRECISE",
+      "evidence": "It asserts empty/default delimiter and One_Word state, declared delimiter order/canonical character, and declared Variadic word capture, all literal .17 declaration clauses."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_option_delimiter_tests.adb",
+      "line": 455,
+      "routine": "Test_Captures_Following_Words",
+      "tag": "llr_8_parse.17",
+      "class": "PRECISE",
+      "evidence": "The tag is limited to .17 and the routine reads the declared word-capture/delimiter surface; it makes no claim about .31's token consumption."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_optional_value_tests.adb",
+      "line": 267,
+      "routine": "Test_String_Overloads_Declare",
+      "tag": "llr_12_help.19 llr_8_parse.45",
+      "class": "PRECISE",
+      "evidence": "It uses Create_Optional_Value_Option overloads with single/list implicit values and with Default_Hint versus Default(s), then observes the stored implicit values and hint/default surface. That directly exercises .45's dedicated declaration and .19's declaration-time hint surface."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_optional_value_tests.adb",
+      "line": 442,
+      "routine": "Test_Consistent_Value_Surface",
+      "tag": "llr_12_help.19 llr_8_parse.46",
+      "class": "OVER-BROAD",
+      "evidence": "After creating valid declarations it mutates their arity or Required bit and merely observes Has_Consistent_Value_Surface=False. .19 and .46 require the respective invalid combinations to be rejected at declaration by a factory precondition; no factory call is asserted to reject here."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_conflict_resolution_tests.adb",
+      "line": 121,
+      "routine": "Test_Set_Strategy_Global_Priority",
+      "tag": "llr_8_parse.6",
+      "class": "PRECISE",
+      "evidence": "It selects Global_Priority through Root.Set_Conflict_Strategy and reads it back, directly covering .6's API clause selecting conflict strategies."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_unknown_parameter_tests.adb",
+      "line": 103,
+      "routine": "Test_Set_Mode_Collector",
+      "tag": "llr_8_parse.9",
+      "class": "PRECISE",
+      "evidence": "It configures and reads back collector mode through the Root_Command API, directly covering .9's configurable collector-mode clause (separate parser tests cover collection itself)."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_radix_literal_tests.adb",
+      "line": 256,
+      "routine": "Test_AC10_Help_Stays_Decimal",
+      "tag": "llr_9_val.21",
+      "class": "PRECISE",
+      "evidence": "It generates help for a modular default and asserts decimal 255, rejecting radix spellings, exactly .21's decimal rendered-surface requirement."
+    }
+  ],
+  "coverage": [
+    {
+      "statement": "llr_8_parse.46",
+      "verified_by": "libs/cli/tests/src/aclida_optional_value_tests.adb: Test_AC1_Bare_Occurrence_Binds_Implicit",
+      "ok": true
+    },
+    {
+      "statement": "llr_8_parse.31",
+      "verified_by": "libs/cli/tests/src/aclida_option_arity_tests.adb: Test_Parser_Stops_At_Max_Values",
+      "ok": true
+    },
+    {
+      "statement": "llr_8_parse.33",
+      "verified_by": "libs/cli/tests/src/aclida_occurrence_policy_tests.adb: Test_AC10_Root_Default_Last_Wins",
+      "ok": true
+    }
+  ],
+  "summary": "All four follow-up changes are PRECISE, including the true none: reason, and llr_8_parse.46/.31/.33 retain real behavioural tests. The retained accessor sample nevertheless contains two non-PRECISE routines: Test_Effective_Root_Default_Resolves_To_Root tests only a policy helper rather than .33's option/flag Root_Command API, and Test_Consistent_Value_Surface observes post-mutation consistency rather than the declaration-time precondition required by .19/.46. Because more than one sampled accessor routine is non-PRECISE, the campaign rule requires DO NOT SHIP."
+}

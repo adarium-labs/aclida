@@ -25,6 +25,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
    use Ada.Strings.Unbounded;
    use type Ada.Containers.Count_Type;
    use type Aclida_Docgen.Model.Tree_Ptr;
+   use type Aclida_Docgen.Model.Constraint_Severity;
 
    package Model renames Aclida_Docgen.Model;
    package Reader renames Aclida_Docgen.Json_Reader;
@@ -312,6 +313,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    procedure Test_Reader_Facets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reader_Constraint_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fatal_Severity (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Describe_Sentences (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Man_Constraints (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Markdown_Constraints (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -338,6 +340,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
    begin
       Register_Routine (T, Test_Reader_Facets'Access, "reader: constraints, providers, shortcuts, type facts");
       Register_Routine (T, Test_Reader_Constraint_Errors'Access, "reader: constraint errors are path-precise");
+      Register_Routine (T, Test_Fatal_Severity'Access, "fatal severity: a known severity, rendered as (fatal)");
       Register_Routine (T, Test_Describe_Sentences'Access, "Describe: the English reading of every kind");
       Register_Routine (T, Test_Man_Constraints'Access, "man: CONSTRAINTS scope, layout, hidden omission");
       Register_Routine (T, Test_Markdown_Constraints'Access, "Markdown: Constraints scope, layout, hidden omission");
@@ -359,7 +362,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MAN-001) @relation(REQ-MAN-012) @relation(REQ-MAN-013) @relation(REQ-MAN-015)
    procedure Test_Reader_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.24 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.35 llr_22_man_pages.36 llr_22_man_pages.39 llr_22_man_pages.40
+      --@covers llr_22_man_pages.24 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.35
+      --@covers llr_22_man_pages.36 llr_22_man_pages.39 llr_22_man_pages.40
       pragma Unreferenced (T);
       D     : constant Model.Document := Read_Ok (Fixture (False));
       E     : constant Model.Document := Read_Ok (Fixture (True));
@@ -391,10 +395,10 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
             "ADR-0034: a nested node carries its own constraints");
       end;
       Assert
-        (Items.Element (9).Is_Warning
+        (Items.Element (9).Severity = Model.Severity_Warning
          and then To_String (Items.Element (9).Id) = "old-flag"
          and then To_String (Items.Element (9).Message) = "--old is deprecated"
-         and then not Items.First_Element.Is_Warning,
+         and then Items.First_Element.Severity = Model.Severity_Error,
          "severity warning, id and message are read");
       Assert
         (Items.Element (8).When_Tree /= null
@@ -466,14 +470,14 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
       Fails (Wrap ("{ 'kind': 'rule', 'when': " & Deep (40) & " }"), "nested too deeply", "a tree deeper than the cap");
       declare
          R : constant Reader.Parser_Results.Result :=
-           Reader.Read (Wrap ("{ 'kind': 'requires', 'severity': 'fatal', 'members': [] }"));
+           Reader.Read (Wrap ("{ 'kind': 'requires', 'severity': 'panic', 'members': [] }"));
       begin
          Assert (Reader.Parser_Results.Is_Success (R), "an unknown severity is tolerated");
          Assert
            (Reader.Parser_Results.Is_Success (R)
             and then Has
                        (To_String (Reader.Parser_Results.Get_Value (R).Unknown_Member_Warnings.First_Element),
-                        "unknown value ""fatal"""),
+                        "unknown value ""panic"""),
             "an unknown severity is surfaced as a warning");
       end;
       Assert
@@ -482,12 +486,41 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
    end Test_Reader_Constraint_Errors;
 
    ---------------------------------------------------------------------------
+   --  Fatal severity (Track 2 A14 / RRJ-F2)
+   ---------------------------------------------------------------------------
+
+   --  The IR serializer emits severity "fatal"; docgen must treat it as a
+   --  known severity (no unknown-value warning) and render it.
+   procedure Test_Fatal_Severity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.34 llr_23_markdown_docs.52
+      pragma Unreferenced (T);
+      Dump : constant String :=
+        Q
+          ("{ 'opencli': '0.1', 'schema': 'aclida-2', 'info': { 'title': 't', 'version': '' },"
+           & " 'command': { 'name': 'a', 'description': 'A', 'x-aclida-constraints': ["
+           & " { 'kind': 'requires', 'id': 'blocker', 'severity': 'fatal',"
+           & " 'members': [ { 'name': '--ssl' }, { 'name': '--cert' } ] } ] } }");
+      D    : constant Model.Document := Read_Ok (Dump);
+   begin
+      Assert (D.Root.all.Constraints.First_Element.Severity = Model.Severity_Fatal, "severity fatal is read");
+      Assert (D.Unknown_Member_Warnings.Is_Empty, "fatal is a known severity: no warning");
+      declare
+         Root : constant String := Page (Man_Pages (Dump), "a.1");
+         Md   : constant String := Page (Md_Pages (Dump), "a.md");
+      begin
+         Assert (Has (Root, "requires \fB\-\-cert\fR. (fatal)"), "man renders (fatal): " & Root);
+         Assert (Has (Md, "requires `--cert`. (fatal)"), "Markdown renders (fatal): " & Md);
+      end;
+   end Test_Fatal_Severity;
+
+   ---------------------------------------------------------------------------
    --  The English reading
    ---------------------------------------------------------------------------
 
    --  @relation(REQ-MAN-012) @relation(REQ-MKDN-008)
    procedure Test_Describe_Sentences (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_23_markdown_docs.52 llr_23_markdown_docs.53 llr_23_markdown_docs.54
+      --@covers llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_23_markdown_docs.52
+      --@covers llr_23_markdown_docs.53 llr_23_markdown_docs.54
       pragma Unreferenced (T);
       D : constant Model.Document := Read_Ok (Fixture (False));
    begin
@@ -888,7 +921,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MKDN-010) @relation(REQ-MKDN-009)
    procedure Test_Markdown_Entry_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_23_markdown_docs.55 llr_23_markdown_docs.56 llr_23_markdown_docs.57 llr_23_markdown_docs.58 llr_23_markdown_docs.59
+      --@covers llr_23_markdown_docs.55 llr_23_markdown_docs.56 llr_23_markdown_docs.57 llr_23_markdown_docs.58
+      --@covers llr_23_markdown_docs.59
       pragma Unreferenced (T);
       Root : constant String := Page (Md_Pages (Fixture (False)), "myapp.md");
    begin
@@ -1106,7 +1140,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MAN-012) @relation(REQ-MAN-015) @relation(FUNC-MAN-023)
    procedure Test_Section_Suppression (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.20 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.39 llr_22_man_pages.40
+      --@covers llr_22_man_pages.20 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.39
+      --@covers llr_22_man_pages.40
       pragma Unreferenced (T);
       Options : Aclida_Docgen.Options.Tool_Options := Tool_Options (Aclida_Docgen.Options.Format_Man);
    begin
@@ -1132,7 +1167,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MAN-012) @relation(REQ-MAN-015) @relation(REQ-MKDN-011) @relation(FUNC-MKDN-019)
    procedure Test_Absent_Facets_Omit_Sections (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.39 llr_22_man_pages.40 llr_23_markdown_docs.36 llr_23_markdown_docs.60 llr_23_markdown_docs.61
+      --@covers llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.39 llr_22_man_pages.40
+      --@covers llr_23_markdown_docs.36 llr_23_markdown_docs.60 llr_23_markdown_docs.61
       pragma Unreferenced (T);
       Bare : constant String :=
         Q
@@ -1194,7 +1230,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Facets_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Facets_Test_Case));
       return Result;
    end Suite;
 

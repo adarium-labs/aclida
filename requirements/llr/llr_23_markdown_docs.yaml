@@ -1101,8 +1101,8 @@ description:
       ``llr_22_man_pages.33`` defines, read through the English relationship
       sentences of ``llr_22_man_pages.34``, as one list item per
       constraint with the sentence, an optional ``[`<id>`: ]`` prefix, a
-      ``(warning)`` marker for a warning severity and the custom message after
-      ``Reported as:``.
+      ``(warning)`` / ``(fatal)`` marker for a warning / fatal severity and the
+      custom message after ``Reported as:``.
     parent_req:
       - hlr_10_docgen_markdown.6
     verification: test
@@ -1114,7 +1114,7 @@ description:
       legacy_parent: [FUNC-MKDN-008, REQ-IRJSON-021]
       priority: should
       status: implemented
-      decision: "split: the section content, the inline-code references and the conditional omission are independent behaviors"
+      decision: "split: the section content, the inline-code references and the conditional omission are independent behaviors; amended: Track 2 A14 (Q14 / RRJ-F3) — the severity marker covers the fatal level next to warning"
   53:
     text: |-
       The documentation tool shall render argument references and literal values

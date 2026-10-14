@@ -40,6 +40,9 @@ package Aclida.CLI.Validation.Concrete_Conditions is
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
    subtype Condition_Interface_Ref is Cond_If.Condition_Interface_Ref;
 
+   --  Make access-type equality directly visible for the null guards below.
+   use type Condition_Interface_Ref;
+
    ---------------------------------------------------------------------------
    --  Presence Conditions
    ---------------------------------------------------------------------------
@@ -64,25 +67,28 @@ package Aclida.CLI.Validation.Concrete_Conditions is
 
    --  Creates a condition that is true when both conditions are true.
    --
-   --  @param Left First condition
-   --  @param Right Second condition
+   --  @param Left First condition (must not be null)
+   --  @param Right Second condition (must not be null)
    --  @return A condition representing (Left AND Right)
    function Make_And_Condition
-     (Left : Condition_Interface_Ref; Right : Condition_Interface_Ref) return Condition_Interface_Ref;
+     (Left : Condition_Interface_Ref; Right : Condition_Interface_Ref) return Condition_Interface_Ref
+   with Pre => Left /= null and then Right /= null;
 
    --  Creates a condition that is true when either condition is true.
    --
-   --  @param Left First condition
-   --  @param Right Second condition
+   --  @param Left First condition (must not be null)
+   --  @param Right Second condition (must not be null)
    --  @return A condition representing (Left OR Right)
    function Make_Or_Condition
-     (Left : Condition_Interface_Ref; Right : Condition_Interface_Ref) return Condition_Interface_Ref;
+     (Left : Condition_Interface_Ref; Right : Condition_Interface_Ref) return Condition_Interface_Ref
+   with Pre => Left /= null and then Right /= null;
 
    --  Creates a condition that negates another condition.
    --
-   --  @param Inner The condition to negate
+   --  @param Inner The condition to negate (must not be null)
    --  @return A condition representing (NOT Inner)
-   function Make_Not_Condition (Inner : Condition_Interface_Ref) return Condition_Interface_Ref;
+   function Make_Not_Condition (Inner : Condition_Interface_Ref) return Condition_Interface_Ref
+   with Pre => Inner /= null;
 
    ---------------------------------------------------------------------------
    --  Logical Operator Overloads (for natural syntax)
@@ -198,6 +204,13 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
+   function Evaluate_Outcome
+     (Self              : And_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
+
+   overriding
    function To_String (Self : And_Condition) return String_Type;
 
    overriding
@@ -226,6 +239,13 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
+   function Evaluate_Outcome
+     (Self              : Or_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
+
+   overriding
    function To_String (Self : Or_Condition) return String_Type;
 
    overriding
@@ -251,6 +271,13 @@ private
      (Self       : Not_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function Evaluate_Outcome
+     (Self              : Not_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
 
    overriding
    function To_String (Self : Not_Condition) return String_Type;

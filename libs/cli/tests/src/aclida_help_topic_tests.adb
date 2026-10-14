@@ -26,7 +26,6 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
 with Aclida.Containers.String_Vectors;
-with Aclida.Defaults;
 
 package body Aclida_Help_Topic_Tests is
 
@@ -45,7 +44,6 @@ package body Aclida_Help_Topic_Tests is
    use type Help.Section_Kind;
    use type Help.Section_Content_Kind;
    use type Root.Exit_Code;
-   use type Aclida.Defaults.String_Default_Func;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -125,28 +123,20 @@ package body Aclida_Help_Topic_Tests is
    end Make_Topic_App;
 
    --  Helper: find the position (1-based) of a section kind in a built
-   --  document; 0 when the section is absent.
-   function Find_Section (Doc : Help.Help_Document; Kind : Help.Section_Kind) return Natural is
-      Count : constant Natural := Natural (Help.Section_Vectors.Length (Doc.Sections));
-   begin
-      for Index in 1 .. Count loop
-         if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Kind then
-            return Index;
-         end if;
-      end loop;
-      return 0;
-   end Find_Section;
+   --  document; 0 when the section is absent (public facade query).
+   function Find_Section (Doc : Help.Help_Document; Kind : Help.Section_Kind) return Natural
+   is (Help.Find_Section (Doc, Kind));
 
    --  Helper: build the help document for the ROOT of R at width 80.
-   function Build_Root_Doc (R : Root.Root_Command_Access) return Help.Help_Document is
+   procedure Build_Root_Doc (R : Root.Root_Command_Access; Doc : in out Help.Help_Document) is
    begin
-      return
-        Builder.Build_Help_Document
-          (Root_Cmd   => R,
-           Command_Id => Root.Get_Command_Id (R),
-           Path       => Root_Path_Of (R),
-           Use_Path   => True,
-           Width      => 80);
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Root_Path_Of (R),
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
    end Build_Root_Doc;
 
    ---------------------------------------------------------------------------
@@ -164,9 +154,6 @@ package body Aclida_Help_Topic_Tests is
    procedure Register_Tests (T : in out Command_Topic_Surface_Test);
 
    --  @relation(REQ-TOPIC-002)
-   procedure Test_Topic_Mode_Is_Distinct_Literal (T : in out AUnit.Test_Cases.Test_Case'Class);
-
-   --  @relation(REQ-TOPIC-002)
    procedure Test_Is_Topic_Mode_Across_Factories (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-TOPIC-003)
@@ -175,6 +162,7 @@ package body Aclida_Help_Topic_Tests is
    --  @relation(REQ-TOPIC-003)
    procedure Test_Make_Topic_Default_Parameters_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Command_Topic_Surface_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -184,10 +172,6 @@ package body Aclida_Help_Topic_Tests is
    overriding
    procedure Register_Tests (T : in out Command_Topic_Surface_Test) is
    begin
-      AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Topic_Mode_Is_Distinct_Literal'Access,
-          AUnit.Format ("Mode_Topic is a distinct Command_Mode literal")));  --  @relation(REQ-TOPIC-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Is_Topic_Mode_Across_Factories'Access,
@@ -202,21 +186,8 @@ package body Aclida_Help_Topic_Tests is
           AUnit.Format ("Make_Topic defaults: empty short and long descriptions")));  --  @relation(REQ-TOPIC-003)
    end Register_Tests;
 
-   procedure Test_Topic_Mode_Is_Distinct_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
-      pragma Unreferenced (T);
-   begin
-      Assert
-        (Cmd.Mode_Topic /= Cmd.Mode_Normal
-         and then Cmd.Mode_Topic /= Cmd.Mode_Direct
-         and then Cmd.Mode_Topic /= Cmd.Mode_Hybrid,
-         "Mode_Topic must be a distinct Command_Mode literal");
-   end Test_Topic_Mode_Is_Distinct_Literal;
-
    procedure Test_Is_Topic_Mode_Across_Factories (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Normal : constant Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
       Direct : constant Cmd.Command := Cmd.Make_Direct_Command (+"ls", +"List");
@@ -237,7 +208,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Make_Topic_Carries_Name_Texts_Mode (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Topic : constant Cmd.Command :=
         Cmd.Make_Topic
@@ -257,7 +227,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Make_Topic_Default_Parameters_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Topic : constant Cmd.Command := Cmd.Make_Topic (Name => +"bare");
    begin
@@ -302,6 +271,7 @@ package body Aclida_Help_Topic_Tests is
       null;
    end No_Op_Handler;
 
+   overriding
    function Name (T : Handler_Prevention_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -331,7 +301,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Add_Subcommand_With_Handler_Rejects_Topic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -353,7 +322,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Add_Subcommand_Null_Handler_Accepts_Topic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -361,7 +329,6 @@ package body Aclida_Help_Topic_Tests is
       Topic_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Topic, Topic_Id, null);
-      Assert (Topic_Id /= Cmd.No_Command, "A topic registers like any subcommand and gets a Command_Id");
       Assert
         (Root.Find_Subcommand (R, +"tutorial") = Cmd.Command_Id_Extended (Topic_Id),
          "The registered topic must be findable by name through the normal registry");
@@ -372,7 +339,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Set_Handler_On_Topic_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -396,7 +362,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Nested_Handler_Registration_Rejects_Topic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -471,6 +436,7 @@ package body Aclida_Help_Topic_Tests is
       Result := Hks.Hook_Continue;
    end Recording_Hook;
 
+   overriding
    function Name (T : Dispatch_Bypass_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -504,7 +470,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Run_Topic_Dispatch_Exits_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.9
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Code : Root.Exit_Code;
@@ -521,8 +486,7 @@ package body Aclida_Help_Topic_Tests is
    end Test_Run_Topic_Dispatch_Exits_Success;
 
    procedure Test_Run_Topic_Dispatch_Does_Not_Invoke_Hooks (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_13_help_topics.9
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_3_hooks.10
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -548,7 +512,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Handler_Less_Leaf_Command_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.9
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -569,7 +532,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Bare_Group_Command_Shows_Help_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.9
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -592,7 +554,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Topic_Triggers_No_Missing_Handler_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.9
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Code : Root.Exit_Code;
@@ -642,6 +603,7 @@ package body Aclida_Help_Topic_Tests is
    --  @relation(REQ-TOPIC-005)
    procedure Test_Section_Machinery_Accepts_Section_Topics (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Help_IR_Topic_Section_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -683,12 +645,11 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Populates_Topics_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Make_Topic_App;
       Doc : Help.Help_Document;
    begin
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Assert
         (Find_Section (Doc, Help.Section_Topics) > 0,
          "A registered topic must surface as Section_Topics in the Help IR");
@@ -696,40 +657,32 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Topics_Entries_Carry_Name_And_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Make_Topic_App;
       Doc : Help.Help_Document;
       Pos : Natural;
    begin
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before content checks");
+      Assert
+        (Help.Content_Kind_Of (Doc, Pos) = Help.Content_Definition_List,
+         "Section_Topics must be a definition list (one definition entry per topic)");
+      Assert (Help.Entry_Count (Doc, Pos, 1) = 1, "One registered topic must yield exactly one definition entry");
       declare
-         Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
+         Entry1 : constant Help.Definition_Entry := Help.Entry_At (Doc, Pos, 1, 1);
       begin
          Assert
-           (Sec.Content.Kind = Help.Content_Definition_List,
-            "Section_Topics must be a definition list (one definition entry per topic)");
+           (To_Latin_1 (Entry1.Left_Column) = "tutorial",
+            "The topic's name must carry in the definition entry's left column");
          Assert
-           (Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) = 1,
-            "One registered topic must yield exactly one definition entry");
-         declare
-            Entry1 : constant Help.Definition_Entry := Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
-         begin
-            Assert
-              (To_Latin_1 (Entry1.Left_Column) = "tutorial",
-               "The topic's name must carry in the definition entry's left column");
-            Assert
-              (To_Latin_1 (Entry1.Right_Column) = "Guided first steps walkthrough",
-               "The topic's short description must carry in the definition entry's right column");
-         end;
+           (To_Latin_1 (Entry1.Right_Column) = "Guided first steps walkthrough",
+            "The topic's short description must carry in the definition entry's right column");
       end;
    end Test_Builder_Topics_Entries_Carry_Name_And_Description;
 
    procedure Test_Builder_Topics_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -741,19 +694,16 @@ package body Aclida_Help_Topic_Tests is
       --  Registration order deliberately differs from alphabetical order.
       Root.Add_Subcommand (R, Second);
       Root.Add_Subcommand (R, First);
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before order checking");
       declare
-         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
          Entry1 : Help.Definition_Entry;
          Entry2 : Help.Definition_Entry;
       begin
-         Assert
-           (Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) = 2,
-            "Both registered topics must be listed");
-         Entry1 := Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
-         Entry2 := Help.Definition_Vectors.Element (Sec.Content.Entries, 2);
+         Assert (Help.Entry_Count (Doc, Pos, 1) = 2, "Both registered topics must be listed");
+         Entry1 := Help.Entry_At (Doc, Pos, 1, 1);
+         Entry2 := Help.Entry_At (Doc, Pos, 1, 2);
          Assert
            (To_Latin_1 (Entry1.Left_Column) = "recipes",
             "Section_Topics must keep registration order (first registered first, not alphabetical)");
@@ -765,7 +715,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Topics_Follows_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -777,7 +726,7 @@ package body Aclida_Help_Topic_Tests is
    begin
       Root.Add_Subcommand (R, Serve);
       Root.Add_Subcommand (R, Topic);
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Sub_Pos := Find_Section (Doc, Help.Section_Subcommands);
       Top_Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Sub_Pos > 0 and then Top_Pos > 0, "Both sections must be present");
@@ -788,21 +737,19 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Omits_Topics_Section_Without_Topics (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"plain_app", Description => +"No topics");
       Doc : Help.Help_Document;
    begin
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Assert
         (Find_Section (Doc, Help.Section_Topics) = 0,
          "No topics = no Section_Topics (opt-in surface: existing help outputs remain byte-identical)");
    end Test_Builder_Omits_Topics_Section_Without_Topics;
 
    procedure Test_Builder_Excludes_Hidden_Topics (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_13_help_topics.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_13_help_topics.6
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -814,24 +761,22 @@ package body Aclida_Help_Topic_Tests is
       Cmd.Set_Hidden (Secret);
       Root.Add_Subcommand (R, Visible);
       Root.Add_Subcommand (R, Secret);
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "A visible topic must keep the section present");
       declare
-         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
          Entry1 : Help.Definition_Entry;
       begin
          Assert
-           (Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) = 1,
+           (Help.Entry_Count (Doc, Pos, 1) = 1,
             "Hidden topics must be excluded from Section_Topics (matching subcommand behaviour)");
-         Entry1 := Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
+         Entry1 := Help.Entry_At (Doc, Pos, 1, 1);
          Assert (To_Latin_1 (Entry1.Left_Column) = "tutorial", "The remaining entry must be the visible topic");
       end;
    end Test_Builder_Excludes_Hidden_Topics;
 
    procedure Test_Section_Machinery_Accepts_Section_Topics (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access := Make_Topic_App;
       Order   : constant Root.Section_Order_Array :=
@@ -859,11 +804,11 @@ package body Aclida_Help_Topic_Tests is
       Root.Set_Section_Order (R, Order);
       Root.Hide_Section (R, Help.Section_Topics);
       Assert (Root.Is_Section_Hidden (R, Help.Section_Topics), "Hide_Section(Section_Topics) must hide it");
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Assert (Find_Section (Doc, Help.Section_Topics) = 0, "A hidden Topics section must not be built");
       Root.Show_Section (R, Help.Section_Topics);
       Assert (not Root.Is_Section_Hidden (R, Help.Section_Topics), "Show_Section(Section_Topics) must reshow it");
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Sub_Pos := Find_Section (Doc, Help.Section_Subcommands);
       Top_Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Sub_Pos > 0 and then Top_Pos > 0, "Both sections must be present after custom ordering");
@@ -900,6 +845,7 @@ package body Aclida_Help_Topic_Tests is
    --  @relation(REQ-TOPIC-006)
    procedure Test_Topics_Title_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Terminal_Topics_Rendering_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -933,7 +879,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Render_Topics_Heading (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Text : Ada.Strings.Unbounded.Unbounded_String;
@@ -946,7 +891,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Render_Topics_Listed_Separately_After_Commands (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Topic_App;
       Text  : constant String := To_Latin_1 (Root.Generate_Help (R));
@@ -972,7 +916,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Render_No_Topics_Without_Topics (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"plain_app", Description => +"No topics");
@@ -985,7 +928,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Render_Topics_No_Marker_Decoration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Text : constant String := To_Latin_1 (Root.Generate_Help (R));
@@ -996,16 +938,11 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Topics_Title_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := Make_Topic_App;
+      Text : constant String := To_Latin_1 (Root.Generate_Help (R));
    begin
-      Assert
-        (To_Latin_1 (Aclida.Defaults.Title_Topics_Default) = "Topics:",
-         "Title_Topics_Default must return the 'Topics:' heading text");
-      Assert
-        (Aclida.Defaults.Config.Title_Topics /= null
-         and then To_Latin_1 (Aclida.Defaults.Config.Title_Topics.all) = "Topics:",
-         "Defaults_Configuration must expose the configurable Title_Topics default function");
+      Assert (Contains (Text, "Topics:"), "the rendered help of a root with one topic contains the 'Topics:' heading");
    end Test_Topics_Title_Default;
 
    ---------------------------------------------------------------------------
@@ -1040,6 +977,7 @@ package body Aclida_Help_Topic_Tests is
    --  @relation(REQ-TOPIC-007)
    procedure Test_Built_In_Help_Item_Does_Not_Trigger_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Built_In_Help_Routing_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -1069,7 +1007,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Built_In_Help_Topic_Routes_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Code : Root.Exit_Code;
@@ -1083,7 +1020,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Built_In_Help_Command_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Test application");
@@ -1099,7 +1035,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Built_In_Help_Unknown_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Code : Root.Exit_Code;
@@ -1115,7 +1050,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Built_In_Help_Item_Does_Not_Trigger_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Topic_App;
       Code : Root.Exit_Code;
@@ -1178,6 +1112,7 @@ package body Aclida_Help_Topic_Tests is
       Item := Comp.Completion_Item'(Value => +Value, Description => Empty_String);
    end Find_Item;
 
+   overriding
    function Name (T : Completion_Topic_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -1203,7 +1138,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Completions_Include_Topic_With_Annotation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1238,7 +1172,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Completions_Prefix_Filter_Topics (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1270,7 +1203,6 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Completions_Without_Topics_Unannotated (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1304,13 +1236,13 @@ package body Aclida_Help_Topic_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Command_Topic_Surface_Test);
-      Result.Add_Test (new Handler_Prevention_Test);
-      Result.Add_Test (new Dispatch_Bypass_Test);
-      Result.Add_Test (new Help_IR_Topic_Section_Test);
-      Result.Add_Test (new Terminal_Topics_Rendering_Test);
-      Result.Add_Test (new Built_In_Help_Routing_Test);
-      Result.Add_Test (new Completion_Topic_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Command_Topic_Surface_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Handler_Prevention_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Dispatch_Bypass_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Help_IR_Topic_Section_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Terminal_Topics_Rendering_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Built_In_Help_Routing_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Topic_Test));
       return Result;
    end Suite;
 

@@ -44,7 +44,6 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Execution;
 with Aclida.CLI.Hooks;
 
 with Hook_Points_Handlers;
@@ -53,7 +52,6 @@ procedure Hook_Points_Example is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
-   package Exe renames Aclida.CLI.Execution;
    package Hks renames Aclida.CLI.Hooks;
    package Handler renames Hook_Points_Handlers;
 

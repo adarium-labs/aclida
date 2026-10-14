@@ -35,6 +35,17 @@ db-pass = <redacted> (source: CONFIGURATION_PROVIDER)
 - And the output contains `db-pass = <redacted> (source: CLI)`
 - And the output does not contain `s3cr3t`
 
+## Scenario: the sensitive option is redacted by the framework's flag
+
+The handler reads `Args.Is_Sensitive` (FUNC-SHELL-003-E) instead of a
+hard-coded redaction: if the framework stopped exposing the option's sensitive
+flag, the value would appear here.
+
+- When I run `./bin/value_provider_dotenv --db-pass hunter2`
+- Then I get no error
+- And the output contains `db-pass = <redacted> (source: CLI)`
+- And the output does not contain `hunter2`
+
 ## Scenario: the version flag prints the application version
 
 - When I run `./bin/value_provider_dotenv --version`

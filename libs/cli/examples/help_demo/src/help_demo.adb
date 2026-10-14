@@ -16,7 +16,7 @@
 --  Scenarios (implemented in Help_Demo_Scenarios):
 --    1. Default rendering -- basic app, Generate_Help (Width => 80)
 --    2. Custom section order -- Usage before Description, Examples before Options
---    3. Hide sections -- See_Also and Inherited_Options hidden before rendering
+--    3. Hide sections -- Options and Epilogue hidden before rendering
 --    4. Custom renderer -- ASCII-box around Section_Description
 --    5. Group display priority -- option category ordering
 --    6. Width variation -- render at 40 and 120 chars
@@ -35,8 +35,9 @@
 --    These procedures are NOT part of the approved Phase 3 spec
 --    (see docs/tech-specs/help-pipeline-redesign.md section 4.4).  The task
 --    description mentioned them but the spec review excluded them.  Scenario 4
---    demonstrates per-section title customization via a custom Renderer_Func,
---    which is the supported equivalent.
+--    demonstrates per-section title customization via a custom Renderer_Func
+--    pulling the section through the help facade (ADR-0036), which is the
+--    supported equivalent.
 --
 --  Runtime note:
 --    This example demonstrates the currently implemented Part 1 help-pipeline

@@ -40,10 +40,35 @@ package body Aclida.CLI.Diagnostics is
       D.Message := Message;
    end Set_Message;
 
+   procedure Set_Severity (D : in out Diagnostic; Severity : Severity_Level) is
+   begin
+      D.Severity := Severity;
+   end Set_Severity;
+
    procedure Add_Span (D : in out Diagnostic; S : Span) is
    begin
       D.Spans.Append (S);
    end Add_Span;
+
+   procedure Add_Redacted_Token (D : in out Diagnostic; Token : Natural) is
+   begin
+      for Existing of D.Redacted loop
+         if Existing = Token then
+            return;
+         end if;
+      end loop;
+      D.Redacted.Append (Token);
+   end Add_Redacted_Token;
+
+   function Is_Redacted (D : Diagnostic; Token : Natural) return Boolean is
+   begin
+      for Existing of D.Redacted loop
+         if Existing = Token then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Is_Redacted;
 
    procedure Add_Help (D : in out Diagnostic; Text : Translated_Text) is
    begin

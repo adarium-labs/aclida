@@ -7,9 +7,27 @@ the Track 1 gate decisions (questions.md). Status per line:
 
 ## Chain
 
-- [ ] prep — reviewer packets instantiated, scopes frozen — todo
-- [ ] W1 — parsing core review (common + cli parsing/lexer/parser/AST) — todo
-- [ ] W2 — validation, hooks, help/help-generation review — blocked on W1 merge
+- [x] prep — reviewer packets instantiated, scopes frozen — oracle-passed
+  (`W1-scope.md`, `W1-packet-review.md`, 2026-10-08)
+- [x] W1 — parsing core review (common + cli parsing/lexer/parser/AST) —
+  oracle-passed 2026-10-08. 3/3 reviewers DO NOT SHIP, 25 findings →
+  `W1-triage.md`; human gates A1-A6 (`questions.md`). Closed lines, each
+  re-reviewed by a fresh Terra: lexer/parser (W1-RA, RA2, RB, RD), conversion
+  (W1-RC, RC2, RC3, RC4, RC5), hyperlinks (W1-RE, RE2, RE3 — RE3 accepted by
+  A6), hook exit status (R0/R1, R0-2, R0-3). Integrated on
+  `track2/w1-integration` (NOT main; merge of the four lines + run state,
+  `b6a65db`): validate-reqs, trace-check, check-workflow 0 errors; style
+  182/182, common 90/90, CLI 1980/1980 on all five backends; e2e 136/136
+  under both `TERM=xterm-256color` and `TERM=dumb` (all backends). Carried:
+  `Run_Core` handler → W2; W4-T1 PTY harness; post-release encapsulation item
+  (`Command`, `Parse_Tree`); N2 → Track 3; N7 → W5; test-crate style warnings
+  → W3/W4.
+- [ ] W2 — validation, hooks, help/help-generation review — gate: 3/3
+  reviewers DO NOT SHIP (baseline `3810de6`), 39 findings → `W2-triage.md`
+  (12 clusters C1-C12). P1 batches in-progress: W2-RA (C1, C4, C8, C9, C11
+  hooks), W2-RB (C2, C6, C7, C10 validation), W2-RC (C5, C12 help), W2-RD
+  (`Run_Core` handler, A1 (3)). Human gate: Q7 (C3 — llr_9_val.17 vs
+  ADR-0030) + P2 T1-T11 + P3 N1-N6.
 - [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on W2 merge
 - [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
 - [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) — blocked on W4 merge
@@ -17,12 +35,11 @@ the Track 1 gate decisions (questions.md). Status per line:
 
 Pre-loaded remediation batch (parallel with W1, does not wait for findings):
 
-- [ ] R0 — hook rejection exit class (A3 b, six points): distinct declared
-  exit class per CONOPS §4.2 sysexits vocabulary, documented in help + man;
-  promote the backlog statement with it; the handler points' status-1 paths
-  fold into the same class — todo
-- [ ] R1 — silent hook errors: print the dropped Error message at the four
-  hook points (diagnosability over narrowing llr_3_hooks.4) — todo
+- [x] R0 — hook rejection exit class (A3 b, six points) — oracle-passed
+  (R0 + R0-2 reservation + R0-3, `llr_3_hooks.14`, `llr_7_exit_codes.16`;
+  78 EX_CONFIG under sysexits, 4 plain; reserved 2/3/4/64/78), integrated
+- [x] R1 — silent hook errors: the hook Error message is printed —
+  oracle-passed (same line as R0), integrated
 - [ ] R2 — broad --@covers re-tagging (469 TAG-GAP, 975 inherited → suite
   banners reviewed) — after W3 (needs its census) — todo
 

@@ -1,0 +1,92 @@
+{
+  "verdict": "DO NOT SHIP",
+  "findings": [
+    {
+      "id": "A35-001",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_cli_parsing_lexer_tests.adb",
+      "line": 394,
+      "summary": "Quoted-word routines incorrectly cite llr_8_parse.1.",
+      "evidence": "llr_8_parse.1 requires short- and long-option tokenization. Test_Double_Quoted_Argument (394), Test_Single_Quoted_Argument (404), Test_Quoted_With_Spaces (414), and Test_Escaped_Characters (424) assert only quoted argument decoding/tokenization; none exercises a short or long option.",
+      "suggested_fix": "Replace these tags with --@covers none: <specific quoted-word/tokenization reason>, unless a test-verified LLR specifically covers quoted-word behavior."
+    },
+    {
+      "id": "A35-002",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_command_tests.adb",
+      "line": 419,
+      "summary": "Subcommand-resolution tests cite the priority requirement without testing a priority conflict.",
+      "evidence": "llr_8_parse.7 says a sub-command must be prioritized over a positional argument. Test_Resolve_One_Subcommand (419) and Test_Hybrid_Mode_Matches_Subcommand (778) provide only a resolvable subcommand word; neither declares or binds a competing positional argument, so neither verifies the required precedence.",
+      "suggested_fix": "Use --@covers none: <specific command-resolution reason> for these routines, or extend separate tests to create a positional/subcommand ambiguity and retain llr_8_parse.7 only there. This review scope permits comment/tag changes only."
+    },
+    {
+      "id": "A35-003",
+      "severity": "P2",
+      "file": "workflow/track2-review-campaign/R2b-A-report.md",
+      "line": 20,
+      "summary": "The report's claim that llr_8_parse.19 was 'gained routine-level evidence' is not supported by the compared diff.",
+      "evidence": "The three retained routines are tagged at HEAD lines 271, 312, and 340. The base already contains routine-level llr_8_parse.19 tags, including the corresponding polymorphism routines (base lines 276, 318, and 347). The diff preserves/narrows evidence; it does not add those three routine tags.",
+      "suggested_fix": "Revise the report to say that llr_8_parse.19 remains covered by the three polymorphism routines and that unrelated inherited tags were removed. Retain the separate 'nothing lost' trace result if independently established."
+    }
+  ],
+  "checks": [
+    {
+      "name": "Diff scope",
+      "result": "PASS",
+      "evidence": "All six Ada test-file changes are --@covers or adjacent ordinary comment-line changes; no executable logic, assertions, or test registration changes were found. The only non-test file added is the requested report."
+    },
+    {
+      "name": "Thirty-routine cross-file sample",
+      "result": "FAIL",
+      "evidence": "31 routines sampled across lexer, parser, POSIX, command, arity, and arguments. 6/31 (19.4%) are wrong, exceeding the 10% DO NOT SHIP threshold."
+    },
+    {
+      "name": "Old-banner-copy check",
+      "result": "PASS",
+      "evidence": "No file retains an identical multi-statement tag set mirroring its former suite banner. Repeated tags are predominantly single-statement tags; the repeated arity pair llr_8_parse.16 llr_8_parse.18 does not mirror the prior seven-statement arity banner."
+    },
+    {
+      "name": "llr_8_parse.19 evidence",
+      "result": "PARTIAL",
+      "evidence": "Evidence was not dropped: HEAD retains llr_8_parse.19 on Test_Polymorphic_Argument_Storage, Test_Argument_Kind_Identification, and Test_Uniform_Handling. However, the report's 'gained' wording is inaccurate because corresponding direct tags existed at 562528f."
+    },
+    {
+      "name": "Gate-claim plausibility",
+      "result": "PLAUSIBLE, NOT RE-RUN",
+      "evidence": "Because the Ada-source diff is comment/tag-only, the reported gmake test 2067/2067 and gmake trace-check 0 errors/0 warnings are mechanically plausible. The report records those results; this read-only review did not rerun them."
+    }
+  ],
+  "sample": [
+    {"file":"aclida_cli_parsing_lexer_tests.adb","routine":"Test_Delimiter_Forces_Positional","tag":"llr_8_parse.8","verdict":"precise"},
+    {"file":"aclida_cli_parsing_lexer_tests.adb","routine":"Test_Question_Mark_Option","tag":"llr_8_parse.22","verdict":"precise"},
+    {"file":"aclida_cli_parsing_lexer_tests.adb","routine":"Test_Double_Quoted_Argument","tag":"llr_8_parse.1","verdict":"wrong"},
+    {"file":"aclida_cli_parsing_lexer_tests.adb","routine":"Test_Single_Quoted_Argument","tag":"llr_8_parse.1","verdict":"wrong"},
+    {"file":"aclida_cli_parsing_lexer_tests.adb","routine":"Test_Quoted_With_Spaces","tag":"llr_8_parse.1","verdict":"wrong"},
+    {"file":"aclida_cli_parsing_lexer_tests.adb","routine":"Test_Escaped_Characters","tag":"llr_8_parse.1","verdict":"wrong"},
+    {"file":"aclida_cli_parsing_parser_tests.adb","routine":"Test_Delimiter_Forces_Positional","tag":"llr_8_parse.8","verdict":"precise"},
+    {"file":"aclida_cli_parsing_parser_tests.adb","routine":"Test_Space_Separated_Long_Option","tag":"none: llr_8_parse.21 is review-verified","verdict":"precise"},
+    {"file":"aclida_cli_parsing_parser_tests.adb","routine":"Test_Variadic_Option_Followed_By_Positional","tag":"llr_8_parse.31 llr_8_parse.8","verdict":"precise"},
+    {"file":"aclida_cli_parsing_parser_tests.adb","routine":"Test_Stdio_Marker","tag":"none: stdio marker has no test-verified requirement","verdict":"precise"},
+    {"file":"aclida_cli_parsing_parser_tests.adb","routine":"Test_Make_Option_Empty_Value_Has_Value","tag":"llr_8_parse.48","verdict":"precise"},
+    {"file":"aclida_posix_compliance_tests.adb","routine":"Test_Short_Option_Attached_Arg","tag":"llr_8_parse.1","verdict":"precise"},
+    {"file":"aclida_posix_compliance_tests.adb","routine":"Test_Unknown_Short_Option","tag":"llr_8_parse.22","verdict":"precise"},
+    {"file":"aclida_posix_compliance_tests.adb","routine":"Test_Double_Dash_Forces_Positional","tag":"llr_8_parse.8","verdict":"precise"},
+    {"file":"aclida_posix_compliance_tests.adb","routine":"Test_Long_Option_Empty_Value","tag":"llr_8_parse.48","verdict":"precise"},
+    {"file":"aclida_posix_compliance_tests.adb","routine":"Test_Single_Dash_Stdio","tag":"none: stdio marker has no test-verified requirement","verdict":"precise"},
+    {"file":"aclida_command_tests.adb","routine":"Test_Resolve_One_Subcommand","tag":"llr_8_parse.7","verdict":"wrong"},
+    {"file":"aclida_command_tests.adb","routine":"Test_Hybrid_Mode_Matches_Subcommand","tag":"llr_8_parse.7","verdict":"wrong"},
+    {"file":"aclida_command_tests.adb","routine":"Test_Resolve_Root_Only","tag":"none: llr_8_parse.25 is review-verified","verdict":"precise"},
+    {"file":"aclida_command_tests.adb","routine":"Test_Make_Root_Command","tag":"llr_1_cmd.11","verdict":"precise"},
+    {"file":"aclida_command_tests.adb","routine":"Test_Direct_Mode_Skips_Resolution","tag":"none: llr_1_cmd.6 is review-verified","verdict":"precise"},
+    {"file":"aclida_arity_tests.adb","routine":"Test_Exactly_Constructor","tag":"llr_8_parse.16","verdict":"precise"},
+    {"file":"aclida_arity_tests.adb","routine":"Test_Comma_Delimiter","tag":"llr_8_parse.18","verdict":"precise"},
+    {"file":"aclida_arity_tests.adb","routine":"Test_Value_List_Validation","tag":"llr_8_parse.16","verdict":"precise"},
+    {"file":"aclida_arity_tests.adb","routine":"Test_Option_Arity_Predicate_Rejects_Minimum_Zero","tag":"llr_8_parse.30","verdict":"precise"},
+    {"file":"aclida_arity_tests.adb","routine":"Test_Integration_With_Validation","tag":"none: arity/validation-result bridge is not cited by a test-verified LLR","verdict":"precise"},
+    {"file":"aclida_arguments_tests.adb","routine":"Test_Get_Flag_Count","tag":"llr_8_parse.12","verdict":"precise"},
+    {"file":"aclida_arguments_tests.adb","routine":"Test_Get_Default_Value","tag":"llr_9_val.8","verdict":"precise"},
+    {"file":"aclida_arguments_tests.adb","routine":"Test_Polymorphic_Argument_Storage","tag":"llr_8_parse.19","verdict":"precise"},
+    {"file":"aclida_arguments_tests.adb","routine":"Test_Argument_Kind_Identification","tag":"llr_8_parse.19","verdict":"precise"},
+    {"file":"aclida_arguments_tests.adb","routine":"Test_Uniform_Handling","tag":"llr_8_parse.19","verdict":"precise"}
+  ]
+}

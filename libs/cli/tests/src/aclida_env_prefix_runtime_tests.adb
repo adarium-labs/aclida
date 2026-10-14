@@ -249,8 +249,8 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Env_Binds_Option_Absent_From_Argv (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3
+      --@covers llr_18_env_prefix_binding.5
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -282,8 +282,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Cli_Value_Wins_Over_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.1 llr_20_shell.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -315,8 +314,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Env_Value_Beats_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3 llr_20_shell.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -349,8 +347,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_No_Env_Variable_Falls_Through_To_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -381,8 +378,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Empty_Prefix_Disables_Env_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       --  The variable below is exactly what a (wrong) derivation from the
       --  long name would produce; with the prefix left empty it must never
@@ -420,8 +416,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Unset_Env_Leaves_Option_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -447,8 +442,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Provider_Skipped_After_Env_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3 llr_20_shell.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_PROVIDER_CHECK";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -611,8 +605,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Explicit_Env_Name_Wins_Over_Derivation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Env_Var_Explicit : constant String := "APP_TOKEN";
       Env_Var_Derived  : constant String := "MYAPP_ACLIDA_TOKEN";
@@ -649,8 +642,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Empty_Env_Skipped_Without_Allow_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_SKIP_ME";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -685,8 +677,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Empty_Env_Bound_With_Allow_Empty_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_KEEP_ME";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -719,8 +710,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Malformed_Env_Value_Yields_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_ACLIDA_PORT";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -752,8 +742,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Sensitive_Malformed_Env_Redacts_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3 llr_20_shell.7
       pragma Unreferenced (T);
       Env_Var   : constant String := "MYAPP_ACLIDA_SECRET";
       Raw_Bad   : constant String := "abc";
@@ -816,8 +805,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Variadic_Env_Value_Splits_On_Colon (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3 llr_20_shell.8
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_POST_TAGS";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -873,8 +861,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  AC4: APP_TAGS=a,b:c on a Repeatable option with delimiter ',' and
    --  arity 1 or more: occurrences [a, b] and [c]; the handler sees a, b, c.
    procedure Test_Shell_002H_AC4_Repeatable_Delimited_Elements (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.8
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_TAGS";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -909,8 +896,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  AC5: APP_TAGS=a;b on an option declaring ',;': two values a, b;
    --  APP_TAGS=a,,b: three values a, "", b.
    procedure Test_Shell_002H_AC5_Declared_Delimiters_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.8
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_TAGS";
 
@@ -959,8 +945,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  exactly 2: three values in one occurrence, arity violation (usage
    --  error, no handler, nothing bound).
    procedure Test_Shell_002H_AC6_Single_Delimited_Arity_Violation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.8
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_PAIR";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -991,8 +976,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Env_Presence_Sets_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3
       pragma Unreferenced (T);
       Env_Var  : constant String := "MYAPP_WEBHOOK";
       App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -1023,8 +1007,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Unset_Env_Leaves_Flag_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3
       pragma Unreferenced (T);
       Env_Var  : constant String := "MYAPP_QUIET_MODE";
       App      : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -1050,8 +1033,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Named_Positional_Binds_From_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_LOG_DIR";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -1088,8 +1070,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Standalone_Env_Entity_Explicit_Name_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.4 llr_18_env_prefix_binding.5
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.5
       pragma Unreferenced (T);
       --  Entity-class exclusion (REQ-ENVPREF-001 closure bullet): standalone
       --  Environment_Variable entities keep their explicit-name-only binding;
@@ -1257,8 +1238,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Help_Annotation_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7 llr_18_env_prefix_binding.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7
       pragma Unreferenced (T);
       App               : constant Root.Root_Command_Access := Make_Plain_Root ("myapp");
       Derived_Opt       : constant Args.Argument_Access :=
@@ -1299,8 +1279,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Env_Section_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7 llr_18_env_prefix_binding.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7
       pragma Unreferenced (T);
       App                : constant Root.Root_Command_Access := Make_Plain_Root ("myapp");
       Derived_Opt        : constant Args.Argument_Access :=
@@ -1353,8 +1332,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_IR_Dump_Env_Facet_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7 llr_18_env_prefix_binding.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.8
       pragma Unreferenced (T);
       Reg             : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C          : constant Cmd.Command := Cmd.Make_Root_Command (+"svc", +"Service application");
@@ -1407,8 +1385,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Resolve_Explicit_Wins_Unit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7 llr_18_env_prefix_binding.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Result_With_Prefix : constant String_Type :=
         Env.Resolve_Effective_Name
@@ -1427,8 +1404,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Resolve_Empty_Prefix_Disabled_Unit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7 llr_18_env_prefix_binding.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
@@ -1441,8 +1417,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Resolve_Empty_Long_Name_Disabled_Unit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7 llr_18_env_prefix_binding.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
@@ -1455,8 +1430,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Resolve_Derivation_Rules_Unit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.7 llr_18_env_prefix_binding.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Hyphenated : constant String_Type :=
         Env.Resolve_Effective_Name
@@ -1483,9 +1457,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Runtime_Value_Binding_Test);
-      Result.Add_Test (new Runtime_Entity_Binding_Test);
-      Result.Add_Test (new Single_Source_Of_Truth_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Runtime_Value_Binding_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Runtime_Entity_Binding_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Single_Source_Of_Truth_Test));
       return Result;
    end Suite;
 

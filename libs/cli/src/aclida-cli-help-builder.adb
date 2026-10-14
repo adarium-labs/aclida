@@ -17,14 +17,13 @@
 --    @relation(FUNC-HELP-015)
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Environment;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Occurrences;
 with Aclida.Style;
 with Ada.Strings;
 with Ada.Strings.Fixed;
-with Termicap.Capabilities;
+with Ada.Unchecked_Deallocation;
 
 package body Aclida.CLI.Help.Builder
   with SPARK_Mode => Off
@@ -52,104 +51,271 @@ is
        (Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
         To_String_Type ("..."));
 
-   function Find_Group_Index (Groups : Group_List; Title : String_Type) return Natural is
+   ---------------------------------------------------------------------------
+   --  Builder live-allocation counter (A5, llr_12_help.29)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HELP-001)
+   procedure Note_Builder_Allocated with SPARK_Mode => Off is
+   begin
+      Live_Builder_Allocations := Live_Builder_Allocations + 1;
+   end Note_Builder_Allocated;
+
+   procedure Note_Builder_Freed with SPARK_Mode => Off is
+   begin
+      if Live_Builder_Allocations > 0 then
+         Live_Builder_Allocations := Live_Builder_Allocations - 1;
+      end if;
+   end Note_Builder_Freed;
+
+   ---------------------------------------------------------------------------
+   --  Group routing and ordering
+   ---------------------------------------------------------------------------
+
+   --  Index of the normal category group named Title, or 0.  The overflow
+   --  group is skipped: it is identified by Is_Overflow, never by title
+   --  (Q13), so an application category that happens to carry the overflow
+   --  title is still found as a normal category.
+   function Find_Group_Index (Groups : aliased Group_List; Title : String_Type) return Natural is
       Count : constant Natural := Natural (Group_Vectors.Length (Groups));
    begin
       for I in 1 .. Count loop
-         if Group_Vectors.Element (Groups, I).Title = Title then
-            return I;
-         end if;
+         declare
+            Group : constant not null access constant Section_Group := Group_Vectors.Constant_Reference (Groups, I);
+         begin
+            if not Group.Is_Overflow and then Group.Title = Title then
+               return I;
+            end if;
+         end;
       end loop;
       return 0;
    end Find_Group_Index;
 
-   function Comes_Before (Left, Right : Section_Group) return Boolean is
+   --  Index of the explicit overflow group (Is_Overflow = True), or 0 when
+   --  it has not been created yet (Q13).
+   function Find_Overflow_Group (Groups : aliased Group_List) return Natural is
+      Count : constant Natural := Natural (Group_Vectors.Length (Groups));
    begin
+      for I in 1 .. Count loop
+         if Group_Vectors.Constant_Reference (Groups, I).Is_Overflow then
+            return I;
+         end if;
+      end loop;
+      return 0;
+   end Find_Overflow_Group;
+
+   function Comes_Before (Left, Right : not null access constant Section_Group) return Boolean is
+   begin
+      --  The synthetic overflow group is pinned after every real category.
+      if Left.Is_Overflow /= Right.Is_Overflow then
+         return not Left.Is_Overflow;
+      end if;
       return
         Left.Display_Priority < Right.Display_Priority
         or else (Left.Display_Priority = Right.Display_Priority and then Left.Title < Right.Title);
    end Comes_Before;
 
-   procedure Insert_Sorted_Group (Groups : in out Group_List; Group : Section_Group) is
-      Count : constant Natural := Natural (Group_Vectors.Length (Groups));
-      Pos   : Natural := Count + 1;
+   --  Maximum number of real entries a group may hold: the last slot is
+   --  reserved for the overflow marker so a full group can always report
+   --  what it dropped (C12).  Max_Entries_Per_Section is at least 1.
+   Max_Real_Entries : constant Natural := (if Max_Entries_Per_Section > 1 then Max_Entries_Per_Section - 1 else 0);
+
+   --  The last group slot is reserved for an explicit, translatable
+   --  overflow group (RRC-F1): when the group list is one entry short of
+   --  its capacity, another category no longer folds into an unrelated group
+   --  -- every further new-category entry lands under the overflow title.
+   --  With a group limit of 1 there is no spare slot: the single group is
+   --  the only category while exactly one category exists, and it is
+   --  retitled to the overflow title as soon as a second category arrives,
+   --  so an entry is never shown under another category's title.  The
+   --  routing routine derives the real-category slot count from its Limit
+   --  parameter (default Max_Groups_Per_Section; the internal test seam
+   --  passes 1 or 2 to exercise the boundary branches).
+
+   --  Translatable title of the explicit overflow group (ctxt "help").
+   function Overflow_Group_Title return String_Type
+   is (I18n_Calls.Tr (To_String_Type ("Other options"), "help"));
+
+   --  The final row of a saturated group: "… {0} more" (U+2026, or three
+   --  dots on a backend without it).  The count travels as the template
+   --  parameter so the row is translatable (RRC-F2); the leading ellipsis
+   --  stays the capability-aware symbol used for every other ellipsis.
+   function Overflow_Marker (Count : Positive) return String_Type is
+      Count_Image : constant String_Type :=
+        To_String_Type (Ada.Strings.Fixed.Trim (Positive'Image (Count), Ada.Strings.Both));
    begin
-      for I in 1 .. Count loop
-         if Comes_Before (Group, Group_Vectors.Element (Groups, I)) then
-            Pos := I;
-            exit;
-         end if;
-      end loop;
+      return
+        Variadic_Ellipsis
+        & To_String_Type (" ")
+        & I18n_Calls.Tr_Template
+            (Msgid   => "{0} more",
+             Ctxt    => "help",
+             Params  => [1 => Count_Image],
+             Default => Count_Image & To_String_Type (" more"));
+   end Overflow_Marker;
 
-      if Pos = Count + 1 then
-         Group_Vectors.Append (Groups, Group);
-      else
-         Group_Vectors.Append (Groups, Group);
-         for I in reverse Pos .. Count loop
-            Group_Vectors.Replace_Element (Groups, I + 1, Group_Vectors.Element (Groups, I));
-         end loop;
-         Group_Vectors.Replace_Element (Groups, Pos, Group);
+   --  A blank section-group seed appended to a fresh group list slot before
+   --  its fields are set in place (no Section_Group stack temporary,
+   --  llr_12_help.29).
+   Blank_Group : constant Section_Group :=
+     (Title            => Empty_String,
+      Description      => Empty_String,
+      Display_Priority => 0,
+      Entries          => <>,
+      Overflow_Count   => 0,
+      Is_Overflow      => False);
+
+   --  Append Def_Entry to Group, or count it as dropped and keep a visible
+   --  marker as the last entry.  Never grows Group.Entries past its capacity.
+   procedure Add_Entry (Group : in out Section_Group; Def_Entry : Definition_Entry) is
+      Marker : Definition_Entry;
+   begin
+      if Group.Overflow_Count = 0 and then Natural (Definition_Vectors.Length (Group.Entries)) < Max_Real_Entries then
+         Definition_Vectors.Append (Group.Entries, Def_Entry);
+         return;
       end if;
-   end Insert_Sorted_Group;
 
+      Group.Overflow_Count := Group.Overflow_Count + 1;
+      Marker.Left_Column := Overflow_Marker (Group.Overflow_Count);
+      Marker.Right_Column := Empty_String;
+      Marker.Is_Hidden := False;
+      Marker.Is_Deprecated := False;
+
+      if Group.Overflow_Count = 1 then
+         --  The reserved slot is free: append the first marker.
+         if Natural (Definition_Vectors.Length (Group.Entries)) < Max_Entries_Per_Section then
+            Definition_Vectors.Append (Group.Entries, Marker);
+         end if;
+      elsif Natural (Definition_Vectors.Length (Group.Entries)) > 0 then
+         --  A marker is already the last entry: refresh its count in place.
+         Definition_Vectors.Replace_Element
+           (Group.Entries, Natural (Definition_Vectors.Length (Group.Entries)), Marker);
+      end if;
+   end Add_Entry;
+
+   --  Append a definition entry to the group named Title, creating the
+   --  group when needed.  Capacity is checked before every Append; an entry
+   --  that does not fit is reported through a "… N more" marker (C12).
+   --  A category that does not fit in a real category slot is routed to
+   --  the explicit overflow group, never to a group of another category
+   --  (RRC-F1).
    procedure Append_Group_Entry
-     (Groups      : in out Group_List;
+     (Groups      : aliased in out Group_List;
       Title       : String_Type;
       Description : String_Type;
       Priority    : Integer;
-      Def_Entry   : Definition_Entry)
+      Def_Entry   : Definition_Entry;
+      Limit       : Positive := Aclida.CLI.Help.Max_Groups_Per_Section)
    is
+      --  Category slots available before the reserved overflow slot.  A
+      --  limit of 1 has one retitle slot (see below).
+      Real_Limit  : constant Natural := (if Limit > 1 then Limit - 1 else 1);
       Group_Index : constant Natural := Find_Group_Index (Groups, Title);
    begin
-      if Group_Index = 0 then
+      if Group_Index /= 0 then
+         Add_Entry (Group_Vectors.Reference (Groups'Access, Group_Index).all, Def_Entry);
+         return;
+      end if;
+
+      --  A fresh group.  While a real category slot is free, open the
+      --  category (or the uncategorised) group.
+      if Natural (Group_Vectors.Length (Groups)) < Real_Limit then
+         Group_Vectors.Append (Groups, Blank_Group);
          declare
-            Group : Section_Group;
+            Group : constant not null access Section_Group :=
+              Group_Vectors.Reference (Groups'Access, Group_Vectors.Last_Index (Groups));
          begin
             Group.Title := Title;
             Group.Description := Description;
             Group.Display_Priority := Priority;
-            Definition_Vectors.Append (Group.Entries, Def_Entry);
-            Group_Vectors.Append (Groups, Group);
+            Add_Entry (Group.all, Def_Entry);
          end;
-      else
-         declare
-            Group : Section_Group := Group_Vectors.Element (Groups, Group_Index);
-         begin
-            Definition_Vectors.Append (Group.Entries, Def_Entry);
-            Group_Vectors.Replace_Element (Groups, Group_Index, Group);
-         end;
+         return;
       end if;
+
+      --  No real category slot left: route the entry to the reserved
+      --  overflow group (created once, looked up by its flag), never to an
+      --  unrelated category.
+      declare
+         Overflow_Title : constant String_Type := Overflow_Group_Title;
+         Overflow_Index : constant Natural := Find_Overflow_Group (Groups);
+      begin
+         if Overflow_Index /= 0 then
+            Add_Entry (Group_Vectors.Reference (Groups'Access, Overflow_Index).all, Def_Entry);
+         elsif Natural (Group_Vectors.Length (Groups)) < Limit then
+            --  The reserved slot is free: create the overflow group.
+            Group_Vectors.Append (Groups, Blank_Group);
+            declare
+               Group : constant not null access Section_Group :=
+                 Group_Vectors.Reference (Groups'Access, Group_Vectors.Last_Index (Groups));
+            begin
+               Group.Title := Overflow_Title;
+               Group.Description := Empty_String;
+               Group.Display_Priority := 0;
+               Group.Is_Overflow := True;
+               Add_Entry (Group.all, Def_Entry);
+            end;
+         else
+            --  Limit = 1: the single group already holds the only
+            --  category.  Retitle it to the overflow group so the
+            --  new-category entry is not shown under that category's title.
+            declare
+               Group : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, 1);
+            begin
+               Group.Title := Overflow_Title;
+               Group.Description := Empty_String;
+               Group.Display_Priority := 0;
+               Group.Is_Overflow := True;
+               Add_Entry (Group.all, Def_Entry);
+            end;
+         end if;
+      end;
    end Append_Group_Entry;
 
-   function Sort_Groups (Groups : Group_List) return Group_List is
-      Sorted        : Group_List (Max_Groups_Per_Section);
+   --  Sort Groups in place: the uncategorised group (empty title) first,
+   --  then a stable insertion sort of the rest by (Display_Priority,
+   --  Title).  Equivalent to the old Insert_Sorted_Group order; no list is
+   --  returned by value (llr_12_help.29).
+   procedure Sort_Groups_In_Place (Groups : aliased in out Group_List; Pin_First : Boolean := False) is
       Count         : constant Natural := Natural (Group_Vectors.Length (Groups));
+      --  A pinned first group (the reserved option-bound env category,
+      --  llr_17_env.22) stays at index 1; the uncategorised-first rule then
+      --  applies from index 2.
+      Base          : constant Positive := (if Pin_First then 2 else 1);
       Uncategorized : Natural := 0;
+      First         : Positive;
    begin
-      for I in 1 .. Count loop
+      for I in Base .. Count loop
+         if Length (Group_Vectors.Constant_Reference (Groups, I).Title) = 0 then
+            Uncategorized := I;
+            exit;
+         end if;
+      end loop;
+
+      --  Move the uncategorised group to the base index with successive swaps,
+      --  preserving the relative order of the others.
+      if Uncategorized > Base then
+         for J in reverse Base + 1 .. Uncategorized loop
+            Group_Vectors.Swap (Groups, J - 1, J);
+         end loop;
+      end if;
+
+      First := Base + (if Uncategorized /= 0 then 1 else 0);
+      for I in Base + 1 .. Count loop
          declare
-            Group : constant Section_Group := Group_Vectors.Element (Groups, I);
+            J : Natural := I;
          begin
-            if Length (Group.Title) = 0 then
-               Uncategorized := I;
-            else
-               Insert_Sorted_Group (Sorted, Group);
-            end if;
+            while J > First
+              and then Comes_Before
+                         (Group_Vectors.Constant_Reference (Groups, J),
+                          Group_Vectors.Constant_Reference (Groups, J - 1))
+            loop
+               Group_Vectors.Swap (Groups, J - 1, J);
+               J := J - 1;
+            end loop;
          end;
       end loop;
-      if Uncategorized /= 0 then
-         Group_Vectors.Prepend (Sorted, Group_Vectors.Element (Groups, Uncategorized));
-      end if;
-      return Sorted;
-   end Sort_Groups;
-
-   --  Append a section to the document (capacity guarded).
-   procedure Append_Sec (Doc : in out Help_Document; Sec : Help_Section) is
-   begin
-      if Natural (Section_Vectors.Length (Doc.Sections)) < Max_Sections then
-         Section_Vectors.Append (Doc.Sections, Sec);
-      end if;
-   end Append_Sec;
+   end Sort_Groups_In_Place;
 
    function Command_Has_Registered_Positionals
      (Root_Cmd : Root.Root_Command_Access; Target_Cmd_Id : Cmd.Command_Id) return Boolean
@@ -239,8 +405,10 @@ is
    begin
       if Optional then
          if Length (Long_Name) = 0 then
-            --  Short only: the docgen fallback name (tech spec Q5)
-            return To_String_Type ("-") & Short_ST & To_String_Type ("[=<VALUE>]");
+            --  Short only: the docgen fallback name (tech spec Q5), with the
+            --  same repeatable / variadic suffix as the long and non-optional
+            --  short-only forms.
+            return To_String_Type ("-") & Short_ST & To_String_Type ("[=<VALUE") & Suffix_ST & To_String_Type (">]");
          elsif Has_Short then
             return To_String_Type ("-") & Short_ST & To_String_Type (", --") & Long_Name & Opt_Tail;
          else
@@ -249,7 +417,14 @@ is
       end if;
       if Has_Short then
          if Length (Long_Name) = 0 then
-            return To_String_Type ("-") & Short_ST;
+            --  Short-only.  A flag is just the switch; a value-taking option
+            --  keeps its <VALUE> placeholder (with the variadic / repeatable
+            --  suffix), mirroring the optional-value and long-name forms.
+            if Is_Flg then
+               return To_String_Type ("-") & Short_ST;
+            else
+               return To_String_Type ("-") & Short_ST & To_String_Type (" <VALUE") & Suffix_ST & To_String_Type (">");
+            end if;
          elsif Is_Flg then
             return To_String_Type ("-") & Short_ST & To_String_Type (", ") & Long_Pfx & Long_Name;
          else
@@ -273,6 +448,33 @@ is
       end if;
    end Build_Left_Column;
 
+   --  The type word of an entity's placeholder for the Environment variables
+   --  section: the upper-case image of its Value_Type_Kind, matching the
+   --  vocabulary of the registry dump (llr_17_env.21).
+   function Env_Type_Label (Kind : Args.Value_Type_Kind) return String_Type
+   is (case Kind is
+         when Args.Kind_Integer                              => To_String_Type ("INTEGER"),
+         when Args.Kind_Modular                              => To_String_Type ("MODULAR"),
+         when Args.Kind_Float                                => To_String_Type ("FLOAT"),
+         when Args.Kind_Fixed_Point                          => To_String_Type ("FIXED_POINT"),
+         when Args.Kind_Enumeration                          => To_String_Type ("ENUMERATION"),
+         when Args.Kind_Text                                 => To_String_Type ("STRING"),
+         when Args.Kind_Boolean | Args.Kind_Boolean_Presence => To_String_Type ("BOOLEAN"),
+         when Args.Kind_Untyped | Args.Kind_Flag             => To_String_Type ("VALUE"));
+
+   --  The Environment variables section's left column: the variable name
+   --  followed by its placeholder -- '<NAME>' for a required entity, '[TYPE]'
+   --  for an optional one (llr_17_env.21).
+   function Build_Env_Left_Column (Arg : Args.Argument_Access; Name : String_Type) return String_Type is
+   begin
+      if Args.Is_Required (Arg) then
+         return Name & To_String_Type (" <") & Name & To_String_Type (">");
+      else
+         return
+           Name & To_String_Type (" [") & Env_Type_Label (Args.Get_Type_Info (Arg.all).Kind) & To_String_Type ("]");
+      end if;
+   end Build_Env_Left_Column;
+
    --  Build and populate the annotation list for one option/flag entry.
    --  Order: Arity, Repeatable, Delimiters, Default, Allowed, Env,
    --  Deprecated (§4.2.1 canonical order, FUNC-HELP-021).
@@ -287,16 +489,36 @@ is
    procedure Build_Annotations
      (Arg            : Args.Argument_Access;
       E              : in out Definition_Entry;
+      Context        : Rendering_Context;
       Env_Prefix     : String_Type := Empty_String;
       Hide_Env_Name  : Boolean := False;
-      Default_Policy : Occ.Occurrence_Policy := Occ.Single) is
+      Default_Policy : Occ.Occurrence_Policy := Occ.Single)
+   is
+      --  llr_17_env.24 (standalone env entity) and llr_17_env.34 (A55/A56,
+      --  option or flag bound to an env variable): a sensitive entity shows
+      --  only its identity (name(s), description, value placeholder,
+      --  required/optional status) and the [sensitive] marker.  Every other
+      --  annotation (repeatable, delimiter, default, allowed values,
+      --  deprecation) is suppressed, whether or not it happens to carry the
+      --  secret today.  The arity annotation stays: it is the
+      --  required/optional status the statements allow.
+      function Identity_Only return Boolean
+      is (Args.Is_Sensitive (Arg)
+          and then (Arg.all in Args.Environment_Variable'Class
+                    or else Length
+                              (Env.Resolve_Effective_Name
+                                 (Long_Name       => Args.Get_Long_Name (Arg),
+                                  Prefix          => Env_Prefix,
+                                  Env_Name        => Args.Get_Env_Name (Arg),
+                                  Env_Is_Explicit => Args.Is_Env_Explicit (Arg)))
+                            > 0));
    begin
       --  1. Arity annotation
       declare
          Arity_S : constant String_Type :=
            (if Args.Is_Option (Arg)
             then Get_Option_Arity_Description (Args.Get_Arity (Arg), Args.Is_Required (Arg))
-            else Get_Arity_Description (Args.Get_Arity (Arg)));
+            else Arity_Description (Args.Get_Arity (Arg), Context.Styles.Required_Marker, Context.Caps));
          Ann     : Annotation (Annot_Arity);
       begin
          if Length (Arity_S) > 0 then
@@ -311,7 +533,8 @@ is
       --      "(repeatable)"; it is translated at render time (ctxt
       --      "annotation"), like the default-value envelope.
       --      @relation(FUNC-HELP-015)
-      if (Args.Is_Option (Arg) or else Args.Is_Flag (Arg))
+      if not Identity_Only
+        and then (Args.Is_Option (Arg) or else Args.Is_Flag (Arg))
         and then Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable
       then
          declare
@@ -325,7 +548,7 @@ is
       end if;
       --  1c. Delimiters annotation: the raw declared set, quoted and joined
       --      by the renderers (FUNC-HELP-021).
-      if Args.Has_Delimiters (Arg) then
+      if not Identity_Only and then Args.Has_Delimiters (Arg) then
          declare
             Ann : Annotation (Annot_Delimiters);
          begin
@@ -339,9 +562,10 @@ is
       --     the declared default, else the display-only hint
       --     (FUNC-HELP-020).  A counter (Repeatable flag) has no meaningful
       --     default (FUNC-HELP-017).
-      if not Args.Is_Flag (Arg)
-        or else not (Args.Has_Default_Value_Hidden (Arg)
-                     or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
+      if (not Args.Is_Flag (Arg)
+          or else not (Args.Has_Default_Value_Hidden (Arg)
+                       or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable))
+        and then not Identity_Only
       then
          declare
             Def_S : constant String_Type := Args.Get_Default_Display (Arg);
@@ -362,7 +586,7 @@ is
       declare
          Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Arg.all);
       begin
-         if Natural (Args.Allowed_Value_Detail_Vectors.Length (Details)) > 0 then
+         if Natural (Args.Allowed_Value_Detail_Vectors.Length (Details)) > 0 and then not Identity_Only then
             declare
                Ann : Annotation (Annot_Allowed_Values_Detailed);
             begin
@@ -371,7 +595,7 @@ is
                   Annotation_Vectors.Append (E.Annotations, Ann);
                end if;
             end;
-         else
+         elsif not Identity_Only then
             declare
                Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
                Ann       : Annotation (Annot_Allowed_Values);
@@ -411,7 +635,7 @@ is
          end if;
       end;
       --  5. Deprecated annotation
-      if Args.Is_Deprecated (Arg) then
+      if not Identity_Only and then Args.Is_Deprecated (Arg) then
          declare
             Ann : Annotation (Annot_Deprecated);
          begin
@@ -425,25 +649,30 @@ is
       end if;
    end Build_Annotations;
 
-   --  Build the Section_Options content (fully populated group list).
-   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-009) @relation(FUNC-HELP-012)
-   function Build_Options_Section
-     (Root_Cmd : Root.Root_Command_Access; Target_Cmd_Id : Cmd.Command_Id) return Help_Section
-   is
-      type Group_List_Ptr is access Group_List;
+   ---------------------------------------------------------------------------
+   --  Section fillers (in-place construction in the heap IR, llr_12_help.29)
+   ---------------------------------------------------------------------------
 
-      Groups    : Group_List (Max_Groups_Per_Section);
+   --  Fill the Section_Options content (fully populated group list) into
+   --  Sec.Content.Groups.
+   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-009) @relation(FUNC-HELP-012)
+   procedure Fill_Options_Section
+     (Sec           : not null access Help_Section;
+      Root_Cmd      : Root.Root_Command_Access;
+      Target_Cmd_Id : Cmd.Command_Id;
+      Context       : Rendering_Context)
+   is
       Target    : constant Cmd.Command_Id := Target_Cmd_Id;
       Is_Root_C : constant Boolean := Target_Cmd_Id = Root.Get_Command_Id (Root_Cmd);
 
       --  Built-in flag descriptions (§4.6.C, ctxt "builtin-description"):
-      --  msgid = the canonical en-US source from Aclida.Defaults.Config.
-      Builtin_Help_Long    : constant String_Type := To_String_Type ("help");
+      --  msgid = the fixed published literal.
+      Builtin_Help_Long    : constant String_Type := Root.Builtin_Help_Long_Name (Root_Cmd);
       Builtin_Help_Desc    : constant String_Type :=
-        I18n_Calls.Tr (Aclida.Defaults.Config.Builtin_Help_Description.all, "builtin-description");
-      Builtin_Version_Long : constant String_Type := To_String_Type ("version");
+        I18n_Calls.Tr (To_String_Type ("Display this help message and exit"), "builtin-description");
+      Builtin_Version_Long : constant String_Type := Root.Builtin_Version_Long_Name (Root_Cmd);
       Builtin_Version_Desc : constant String_Type :=
-        I18n_Calls.Tr (Aclida.Defaults.Config.Builtin_Version_Description.all, "builtin-description");
+        I18n_Calls.Tr (To_String_Type ("Display version information and exit"), "builtin-description");
 
       --  Conflict-resolved short names, as the parser accepts them
       --  (FUNC-HELP-017, FUNC-PARSE-027).
@@ -483,9 +712,10 @@ is
                   Build_Annotations
                     (A,
                      E,
+                     Context,
                      Root.Get_Env_Prefix (Root_Cmd),
                      Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
-                  Append_Group_Entry (Groups, Category, Description, Priority, E);
+                  Append_Group_Entry (Sec.Content.Groups, Category, Description, Priority, E);
                end;
             end if;
          end;
@@ -501,7 +731,7 @@ is
          Help_E.Right_Column := Builtin_Help_Desc;
          Help_E.Is_Hidden := False;
          Help_E.Is_Deprecated := False;
-         Append_Group_Entry (Groups, Empty_String, Empty_String, 0, Help_E);
+         Append_Group_Entry (Sec.Content.Groups, Empty_String, Empty_String, 0, Help_E);
 
          if Is_Root_C then
             Version_E.Left_Column :=
@@ -515,58 +745,28 @@ is
             Version_E.Right_Column := Builtin_Version_Desc;
             Version_E.Is_Hidden := False;
             Version_E.Is_Deprecated := False;
-            Append_Group_Entry (Groups, Empty_String, Empty_String, 0, Version_E);
+            Append_Group_Entry (Sec.Content.Groups, Empty_String, Empty_String, 0, Version_E);
          end if;
       end;
 
-      declare
-         type Section_Ptr is access Help_Section;
-         Sorted_Groups : constant Group_List := Sort_Groups (Groups);
-         Grps_Ptr      : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
-         Sec_Ptr       : Section_Ptr;
-         Count         : constant Natural := Natural (Group_Vectors.Length (Sorted_Groups));
-      begin
-         for I in 1 .. Count loop
-            Group_Vectors.Append (Grps_Ptr.all, Group_Vectors.Element (Sorted_Groups, I));
-         end loop;
-         Sec_Ptr :=
-           new Help_Section'
-             (Kind        => Section_Options,
-              Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Options.all, "section-title"),
-              Description => Empty_String,
-              Visible     => True,
-              Content     => (Kind => Content_Group_List, Groups => Grps_Ptr.all));
-         return Sec_Ptr.all;
-      end;
-   end Build_Options_Section;
+      Sort_Groups_In_Place (Sec.Content.Groups);
+      Sec.Title := I18n_Calls.Tr (To_String_Type ("Options:"), "section-title");
+   end Fill_Options_Section;
 
-   --  Build the Section_Inherited_Options content: the inheritable options
+   --  Fill the Section_Inherited_Options content: the inheritable options
    --  and flags of the ancestors of Target_Cmd_Id, nearest ancestor first,
    --  those the command or a nearer ancestor declares left out (the parse
    --  binding of FUNC-PARSE-027).  Invisible for the root, when disabled or
    --  when empty.
    --  @relation(FUNC-HELP-018)
-   function Build_Inherited_Options_Section
-     (Root_Cmd : Root.Root_Command_Access; Registry : Cmd.Command_Registry; Target_Cmd_Id : Cmd.Command_Id)
-      return Help_Section
+   procedure Fill_Inherited_Options_Section
+     (Sec           : not null access Help_Section;
+      Root_Cmd      : Root.Root_Command_Access;
+      Registry      : Cmd.Command_Registry;
+      Target_Cmd_Id : Cmd.Command_Id;
+      Context       : Rendering_Context)
    is
-      type Group_List_Ptr is access Group_List;
-      type Section_Ptr is access Help_Section;
-
-      Grps_Ptr : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
-      Found    : Boolean := False;
-
-      function Invisible_Section return Help_Section is
-         Ptr : constant Section_Ptr :=
-           new Help_Section'
-             (Kind        => Section_Inherited_Options,
-              Title       => Empty_String,
-              Description => Empty_String,
-              Visible     => False,
-              Content     => (Kind => Content_Free_Text, Text => Empty_String, Wrap_On_Render => False));
-      begin
-         return Ptr.all;
-      end Invisible_Section;
+      Found : Boolean := False;
 
       --  An option or flag the help lists (positionals and hidden ones are
       --  not).
@@ -614,7 +814,8 @@ is
       Ancestor : Cmd.Command_Id_Extended := Cmd.Get_Parent_Command (Registry, Target_Cmd_Id);
    begin
       if Ancestor = Cmd.No_Command or else not Root.Has_Show_Inherited_Options (Root_Cmd) then
-         return Invisible_Section;
+         Sec.Visible := False;
+         return;
       end if;
 
       while Ancestor /= Cmd.No_Command loop
@@ -637,9 +838,10 @@ is
                      Build_Annotations
                        (A,
                         E,
+                        Context,
                         Root.Get_Env_Prefix (Root_Cmd),
                         Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
-                     Append_Group_Entry (Grps_Ptr.all, Empty_String, Empty_String, 0, E);
+                     Append_Group_Entry (Sec.Content.Groups, Empty_String, Empty_String, 0, E);
                      Found := True;
                   end;
                end if;
@@ -649,30 +851,21 @@ is
       end loop;
 
       if not Found then
-         return Invisible_Section;
+         Sec.Visible := False;
+         return;
       end if;
 
-      declare
-         Sec_Ptr : constant Section_Ptr :=
-           new Help_Section'
-             (Kind        => Section_Inherited_Options,
-              Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Inherited_Options.all, "section-title"),
-              Description => Empty_String,
-              Visible     => True,
-              Content     => (Kind => Content_Group_List, Groups => Grps_Ptr.all));
-      begin
-         return Sec_Ptr.all;
-      end;
-   end Build_Inherited_Options_Section;
+      Sort_Groups_In_Place (Sec.Content.Groups);
+      Sec.Title := I18n_Calls.Tr (To_String_Type ("Inherited Options:"), "section-title");
+   end Fill_Inherited_Options_Section;
 
-   function Build_Positional_Arguments_Section
-     (Root_Cmd : Root.Root_Command_Access; Target_Cmd_Id : Cmd.Command_Id) return Help_Section
+   procedure Fill_Positional_Arguments_Section
+     (Sec           : not null access Help_Section;
+      Root_Cmd      : Root.Root_Command_Access;
+      Target_Cmd_Id : Cmd.Command_Id;
+      Context       : Rendering_Context)
    is
-      type Def_List_Ptr is access Definition_List;
-      type Help_Section_Ptr is access Help_Section;
-
-      Entries_Ptr : constant Def_List_Ptr := new Definition_List (Max_Entries_Per_Section);
-      N           : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Target_Cmd_Id);
+      N : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Target_Cmd_Id);
    begin
       for I in 1 .. N loop
          declare
@@ -691,69 +884,61 @@ is
                   Build_Annotations
                     (A,
                      E,
+                     Context,
                      Root.Get_Env_Prefix (Root_Cmd),
                      Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
 
-                  if Natural (Definition_Vectors.Length (Entries_Ptr.all)) < Max_Entries_Per_Section then
-                     Definition_Vectors.Append (Entries_Ptr.all, E);
+                  if Natural (Definition_Vectors.Length (Sec.Content.Entries)) < Max_Entries_Per_Section then
+                     Definition_Vectors.Append (Sec.Content.Entries, E);
                   end if;
                end;
             end if;
          end;
       end loop;
 
-      if Natural (Definition_Vectors.Length (Entries_Ptr.all)) = 0 then
-         return
-           (Kind        => Section_Positional_Arguments,
-            Title       => Empty_String,
-            Description => Empty_String,
-            Visible     => False,
-            Content     => (Kind => Content_Free_Text, Text => Empty_String, Wrap_On_Render => False));
+      if Natural (Definition_Vectors.Length (Sec.Content.Entries)) = 0 then
+         Sec.Visible := False;
+         return;
       end if;
 
-      declare
-         Sec_Ptr : constant Help_Section_Ptr :=
-           new Help_Section'
-             (Kind        => Section_Positional_Arguments,
-              Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Arguments.all, "section-title"),
-              Description => Empty_String,
-              Visible     => True,
-              Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));
-      begin
-         return Sec_Ptr.all;
-      end;
-   end Build_Positional_Arguments_Section;
+      Sec.Title := I18n_Calls.Tr (To_String_Type ("Arguments:"), "section-title");
+   end Fill_Positional_Arguments_Section;
 
-   --  Build the section for a given kind from command data.
-   --  Returns a section record; Visible = False when kind not applicable.
-   function Build_Section
+   --  The content shape a section kind is built with (the seed Begin_Section
+   --  switches to before the filler runs, ADR-0036 decision P4).
+   function Content_Kind_For (Kind : Section_Kind) return Section_Content_Kind is
+   begin
+      case Kind is
+         when Section_Positional_Arguments | Section_Examples | Section_Exit_Codes | Section_Topics             =>
+            return Content_Definition_List;
+
+         when Section_Options | Section_Inherited_Options | Section_Subcommands | Section_Environment_Variables =>
+            return Content_Group_List;
+
+         when others                                                                                            =>
+            return Content_Free_Text;
+      end case;
+   end Content_Kind_For;
+
+   --  Fill the section at Sec (already created with the right content shape)
+   --  for Kind.  Sets Sec.Visible := False when the section does not apply.
+   procedure Fill_Section
      (Kind     : Section_Kind;
+      Sec      : not null access Help_Section;
       Root_Cmd : Root.Root_Command_Access;
       The_Cmd  : Cmd.Command;
       Cmd_Id   : Cmd.Command_Id;
       Registry : Cmd.Command_Registry;
       Path_Str : String;
-      Is_Root  : Boolean) return Help_Section
-   is
-      type Help_Section_Ptr is access Help_Section;
-
-      function Invisible_Section return Help_Section is
-         Ptr : constant Help_Section_Ptr :=
-           new Help_Section'
-             (Kind        => Kind,
-              Title       => Empty_String,
-              Description => Empty_String,
-              Visible     => False,
-              Content     => (Kind => Content_Free_Text, Text => Empty_String, Wrap_On_Render => False));
-      begin
-         return Ptr.all;
-      end Invisible_Section;
+      Is_Root  : Boolean;
+      Context  : Rendering_Context) is
    begin
       case Kind is
 
          when Section_Header                =>
             if not Is_Root then
-               return Invisible_Section;
+               Sec.Visible := False;
+               return;
             end if;
             declare
                --  Deno-style header (§4.2.1 Pass A revision):
@@ -769,13 +954,13 @@ is
                --  (ctxt "app-text").
                Desc_S  : constant String_Type := I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text");
                Authors : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
-               Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+               Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                LF_S    : constant String_Type := To_String_Type ([1 => ASCII.LF]);
                Space_S : constant String_Type := To_String_Type (" ");
                Text    : String_Type := Empty_String;
             begin
                --  Line 1: <name>[: <short description>]
-               Text := Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Name_S, Caps);
+               Text := Aclida.Style.Render (Context.Styles.Command_Name, Name_S, Caps);
                if Length (Desc_S) > 0 then
                   Text := Text & To_String_Type (": ") & Desc_S;
                end if;
@@ -786,11 +971,11 @@ is
                     Text
                     & LF_S
                     & Aclida.Style.Render
-                        (Aclida.Defaults.Help_Styles.Section_Header,
+                        (Context.Styles.Section_Header,
                          I18n_Calls.Tr (To_String_Type ("version:"), "header-label"),
                          Caps)
                     & Space_S
-                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Number_Value, Ver_S, Caps);
+                    & Aclida.Style.Render (Context.Styles.Number_Value, Ver_S, Caps);
                end if;
 
                --  Line 3: authors: <A, B, C>
@@ -808,7 +993,7 @@ is
                        Text
                        & LF_S
                        & Aclida.Style.Render
-                           (Aclida.Defaults.Help_Styles.Section_Header,
+                           (Context.Styles.Section_Header,
                             I18n_Calls.Tr (To_String_Type ("authors:"), "header-label"),
                             Caps)
                        & Space_S
@@ -816,12 +1001,8 @@ is
                   end;
                end if;
 
-               return
-                 (Kind        => Section_Header,
-                  Title       => Empty_String,
-                  Description => Empty_String,
-                  Visible     => True,
-                  Content     => (Kind => Content_Free_Text, Text => Text, Wrap_On_Render => True));
+               Sec.Content.Text := Text;
+               Sec.Content.Wrap_On_Render := True;
             end;
 
          when Section_Usage                 =>
@@ -829,7 +1010,7 @@ is
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
                Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
                Name_Str         : constant String_Type := Root.Get_Name (Root_Cmd);
-               Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+               Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                Path_Or_Name     : constant String_Type :=
                  (if Path_Str'Length > 0 then To_String_Type (Path_Str) else Name_Str);
                --  §4.6.B: usage prefix (ctxt "usage-prefix") and usage tags
@@ -840,36 +1021,30 @@ is
                --  style (D4 canonical-template rule).
                Prefix           : constant String_Type :=
                  Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Section_Header,
-                    I18n_Calls.Tr (To_String_Type ("Usage:"), "usage-prefix"),
-                    Caps)
+                   (Context.Styles.Usage_Prefix, I18n_Calls.Tr (To_String_Type ("Usage:"), "usage-prefix"), Caps)
                  & To_String_Type (" ")
-                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Path_Or_Name, Caps);
+                 & Aclida.Style.Render (Context.Styles.Command_Name, Path_Or_Name, Caps);
                Open_Br          : constant String_Type :=
-                 Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
+                 Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
                Close_Br         : constant String_Type :=
-                 Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
+                 Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
                Opts_Tag         : constant String_Type :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
                     Aclida.Style.Render
-                      (Aclida.Defaults.Help_Styles.Literal,
-                       I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"),
-                       Caps)
+                      (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"), Caps)
                   else
                     Open_Br
-                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("OPTIONS"), Caps)
+                    & Aclida.Style.Render (Context.Styles.Literal, To_String_Type ("OPTIONS"), Caps)
                     & Close_Br);
                Cmd_Tag          : constant String_Type :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
                     Aclida.Style.Render
-                      (Aclida.Defaults.Help_Styles.Literal,
-                       I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"),
-                       Caps)
+                      (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"), Caps)
                   else
                     Open_Br
-                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
+                    & Aclida.Style.Render (Context.Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
                     & Close_Br);
                N                : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
                Usage_Text       : String_Type := Empty_String;
@@ -900,12 +1075,12 @@ is
                         Close   : constant String_Type := Slice (S, Len, Len);
                      begin
                         return
-                          Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Open, Caps)
-                          & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Content, Caps)
-                          & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Close, Caps);
+                          Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Open, Caps)
+                          & Aclida.Style.Render (Context.Styles.Placeholder, Content, Caps)
+                          & Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Close, Caps);
                      end;
                   else
-                     return Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, S, Caps);
+                     return Aclida.Style.Render (Context.Styles.Placeholder, S, Caps);
                   end if;
                end Style_Positional;
             begin
@@ -927,12 +1102,8 @@ is
                   end loop;
                end if;
 
-               return
-                 (Kind        => Section_Usage,
-                  Title       => Empty_String,
-                  Description => Empty_String,
-                  Visible     => True,
-                  Content     => (Kind => Content_Free_Text, Text => Usage_Text, Wrap_On_Render => False));
+               Sec.Content.Text := Usage_Text;
+               Sec.Content.Wrap_On_Render := False;
             end;
 
          when Section_Description           =>
@@ -953,8 +1124,7 @@ is
                --  (KI-034).  @relation(FUNC-DIAG-012)
                if Cmd.Is_Deprecated (The_Cmd) then
                   declare
-                     Label   : constant String_Type :=
-                       I18n_Calls.Tr (Aclida.Defaults.Config.Deprecated_Label.all, "annotation");
+                     Label   : constant String_Type := I18n_Calls.Tr (To_String_Type ("DEPRECATED"), "annotation");
                      Message : constant String_Type :=
                        I18n_Calls.Tr (Cmd.Get_Deprecation_Message (The_Cmd), "app-text");
                      Inner   : constant String_Type :=
@@ -970,94 +1140,61 @@ is
                   end;
                end if;
                if Length (Desc) = 0 then
-                  return Invisible_Section;
+                  Sec.Visible := False;
+                  return;
                end if;
-               return
-                 (Kind        => Section_Description,
-                  Title       => Empty_String,
-                  Description => Empty_String,
-                  Visible     => True,
-                  Content     => (Kind => Content_Free_Text, Text => Desc, Wrap_On_Render => True));
+               Sec.Content.Text := Desc;
+               Sec.Content.Wrap_On_Render := True;
             end;
 
          when Section_Positional_Arguments  =>
             if not Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id) then
-               return Invisible_Section;
+               Sec.Visible := False;
+               return;
             end if;
-            declare
-               type Help_Section_Ptr is access Help_Section;
-               Sec_Ptr : constant Help_Section_Ptr :=
-                 new Help_Section'(Build_Positional_Arguments_Section (Root_Cmd, Cmd_Id));
-            begin
-               return Sec_Ptr.all;
-            end;
+            Fill_Positional_Arguments_Section (Sec, Root_Cmd, Cmd_Id, Context);
 
          when Section_Options               =>
             --  Fully populated options section (§4.2.2 Pass A).
-            declare
-               type Help_Section_Ptr is access Help_Section;
-               Sid     : constant Cmd.Command_Id := Cmd_Id;
-               Sec_Ptr : constant Help_Section_Ptr := new Help_Section'(Build_Options_Section (Root_Cmd, Sid));
-            begin
-               return Sec_Ptr.all;
-            end;
+            Fill_Options_Section (Sec, Root_Cmd, Cmd_Id, Context);
 
          when Section_Inherited_Options     =>
-            declare
-               Sec_Ptr : constant Help_Section_Ptr :=
-                 new Help_Section'(Build_Inherited_Options_Section (Root_Cmd, Registry, Cmd_Id));
-            begin
-               return Sec_Ptr.all;
-            end;
+            Fill_Inherited_Options_Section (Sec, Root_Cmd, Registry, Cmd_Id, Context);
 
          when Section_Examples              =>
             --  Usage examples: command line verbatim, description as
             --  application text (§4.6.J).  @relation(FUNC-HELP-019)
             declare
-               type Def_List_Ptr is access Definition_List;
-               Examples    : constant Example_Vector := Root.Get_Examples (Root_Cmd, Cmd_Id);
-               Entries_Ptr : constant Def_List_Ptr := new Definition_List (Max_Entries_Per_Section);
+               N : constant Natural := Root.Example_Count (Root_Cmd, Cmd_Id);
             begin
-               if Example_Count (Examples) = 0 then
-                  return Invisible_Section;
+               if N = 0 then
+                  Sec.Visible := False;
+                  return;
                end if;
-               for I in 1 .. Example_Count (Examples) loop
+               for I in 1 .. N loop
                   declare
-                     Ex : constant Example_Entry := Example_Vectors.Element (Examples, I);
+                     Ex : constant Example_Entry := Root.Example_At (Root_Cmd, Cmd_Id, I);
                      E  : Definition_Entry;
                   begin
                      E.Left_Column := Ex.Command;
                      E.Right_Column := I18n_Calls.Tr (Ex.Description, "app-text");
                      E.Is_Hidden := False;
                      E.Is_Deprecated := False;
-                     if Natural (Definition_Vectors.Length (Entries_Ptr.all)) < Max_Entries_Per_Section then
-                        Definition_Vectors.Append (Entries_Ptr.all, E);
+                     if Natural (Definition_Vectors.Length (Sec.Content.Entries)) < Max_Entries_Per_Section then
+                        Definition_Vectors.Append (Sec.Content.Entries, E);
                      end if;
                   end;
                end loop;
-               declare
-                  Sec_Ptr : constant Help_Section_Ptr :=
-                    new Help_Section'
-                      (Kind        => Section_Examples,
-                       Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Examples.all, "section-title"),
-                       Description => Empty_String,
-                       Visible     => True,
-                       Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));
-               begin
-                  return Sec_Ptr.all;
-               end;
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Examples:"), "section-title");
             end;
 
          when Section_Subcommands           =>
             if not Cmd.Has_Subcommands (The_Cmd) then
-               return Invisible_Section;
+               Sec.Visible := False;
+               return;
             end if;
             declare
-               type Group_List_Ptr is access Group_List;
-
-               Sub_N      : constant Natural := Cmd.Subcommand_Count (The_Cmd);
-               Raw_Groups : Group_List (Max_Groups_Per_Section);
-               Grps_Ptr   : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
+               Sub_N : constant Natural := Cmd.Subcommand_Count (The_Cmd);
             begin
                for J in 1 .. Sub_N loop
                   declare
@@ -1098,52 +1235,33 @@ is
                                  end if;
                               end;
                            end if;
-                           Append_Group_Entry (Raw_Groups, Category, Description, Priority, E);
+                           Append_Group_Entry (Sec.Content.Groups, Category, Description, Priority, E);
                         end;
                      end if;
                   end;
                end loop;
 
-               declare
-                  type Help_Section_Ptr is access Help_Section;
-                  Sorted : constant Group_List := Sort_Groups (Raw_Groups);
-                  Count  : constant Natural := Natural (Group_Vectors.Length (Sorted));
-               begin
-                  for I in 1 .. Count loop
-                     Group_Vectors.Append (Grps_Ptr.all, Group_Vectors.Element (Sorted, I));
-                  end loop;
-
-                  declare
-                     Sec_Ptr : constant Help_Section_Ptr :=
-                       new Help_Section'
-                         (Kind        => Section_Subcommands,
-                          Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Commands.all, "section-title"),
-                          Description => Empty_String,
-                          Visible     => True,
-                          Content     => (Kind => Content_Group_List, Groups => Grps_Ptr.all));
-                  begin
-                     return Sec_Ptr.all;
-                  end;
-               end;
+               Sort_Groups_In_Place (Sec.Content.Groups);
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Commands:"), "section-title");
             end;
 
          when Section_Epilogue              =>
             if not Is_Root then
-               return Invisible_Section;
+               Sec.Visible := False;
+               return;
             end if;
             declare
                --  §4.6.J: epilogue is application-owned text (app-text).
                Epi : constant String_Type := I18n_Calls.Tr (Root.Get_Epilogue (Root_Cmd), "app-text");
             begin
                if Length (Epi) = 0 then
-                  return Invisible_Section;
+                  Sec.Visible := False;
+                  return;
                end if;
-               return
-                 (Kind        => Section_Epilogue,
-                  Title       => Empty_String,
-                  Description => Empty_String,
-                  Visible     => True,
-                  Content     => (Kind => Content_Free_Text, Text => Epi, Wrap_On_Render => True));
+               Sec.Content.Text := Epi;
+               --  llr_12_help.15: the epilogue is wrapped to the help width,
+               --  like the header and the long description.
+               Sec.Content.Wrap_On_Render := True;
             end;
 
          when Section_Environment_Variables =>
@@ -1152,20 +1270,24 @@ is
             --  Pass 2: Standalone env entities from Add_Environment_Variable.
             --  @relation(FUNC-ENV-010)
             if not Root.Get_Env_Section_In_Help (Root_Cmd) then
-               return Invisible_Section;
+               Sec.Visible := False;
+               return;
             end if;
             declare
-               type Group_List_Ptr is access Group_List;
-               N_Custom   : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
-               N_Entities : constant Natural := Root.Get_Env_Entity_Count (Root_Cmd);
-               Env_Prefix : constant String_Type := Root.Get_Env_Prefix (Root_Cmd);
-               Raw_Groups : Group_List (Max_Groups_Per_Section);
-               Grps_Ptr   : constant Group_List_Ptr := new Group_List (Max_Groups_Per_Section);
+               N_Custom     : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
+               N_Entities   : constant Natural := Root.Get_Env_Entity_Count (Root_Cmd);
+               Env_Prefix   : constant String_Type := Root.Get_Env_Prefix (Root_Cmd);
+               --  Whether pass 1 created the reserved option-bound category:
+               --  when it exists it is the first group and stays first
+               --  (llr_17_env.22).
+               Has_Reserved : Boolean := False;
             begin
                --  Pass 1: CLI args/options that carry an explicit or derivable env name.
                --  Only shown when Show_Option_Env_In_Env_Section is enabled — these
                --  names already appear via [env: NAME] in the Options section.
-               if Root.Get_Show_Option_Env_In_Env_Section (Root_Cmd) then
+               if Root.Get_Show_Option_Env_In_Env_Section (Root_Cmd)
+                 and then not Root.Is_Option_Env_Category_Hidden (Root_Cmd)
+               then
                   for I in 1 .. N_Custom loop
                      declare
                         A         : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
@@ -1184,7 +1306,7 @@ is
                            declare
                               E : Definition_Entry;
                            begin
-                              E.Left_Column := Effective;
+                              E.Left_Column := Build_Env_Left_Column (A, Effective);
                               --  Identifier-like: "--" + flag name is NOT
                               --  translatable (tech-spec §3.2 / §4.6.J).
                               E.Right_Column := To_String_Type ("--") & Args.Get_Long_Name (A);
@@ -1193,16 +1315,17 @@ is
                               --  Pseudo-category title copied into the group
                               --  (§4.6.J: Section_Group.Title, ctxt "app-text").
                               Append_Group_Entry
-                                (Raw_Groups,
+                                (Sec.Content.Groups,
                                  I18n_Calls.Tr (To_String_Type ("Options"), "app-text"),
                                  Empty_String,
-                                 0,
+                                 Root.Get_Option_Env_Category_Display_Priority (Root_Cmd),
                                  E);
                            end;
                         end if;
                      end;
                   end loop;
                end if;
+               Has_Reserved := Natural (Group_Vectors.Length (Sec.Content.Groups)) > 0;
 
                --  Pass 2: Standalone env entities registered via
                --  Add_Environment_Variable that are in scope on this
@@ -1245,13 +1368,13 @@ is
                               E           : Definition_Entry;
                            begin
                               if not Args.Is_Hidden (A) then
-                                 E.Left_Column := Args.Get_Env_Name (A);
+                                 E.Left_Column := Build_Env_Left_Column (A, Args.Get_Env_Name (A));
                                  --  §4.6.J: env-var descriptions (app-text).
                                  E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
                                  E.Is_Hidden := False;
                                  E.Is_Deprecated := False;
-                                 Build_Annotations (A, E, Hide_Env_Name => True);
-                                 Append_Group_Entry (Raw_Groups, Category, Description, 0, E);
+                                 Build_Annotations (A, E, Context, Hide_Env_Name => True);
+                                 Append_Group_Entry (Sec.Content.Groups, Category, Description, 0, E);
                               end if;
                            end;
                         end if;
@@ -1259,31 +1382,15 @@ is
                   end loop;
                end;
 
-               if Natural (Group_Vectors.Length (Raw_Groups)) = 0 then
-                  return Invisible_Section;
+               if Natural (Group_Vectors.Length (Sec.Content.Groups)) = 0 then
+                  Sec.Visible := False;
+                  return;
                end if;
 
-               declare
-                  type Help_Section_Ptr2 is access Help_Section;
-                  Sorted : constant Group_List := Sort_Groups (Raw_Groups);
-                  Count  : constant Natural := Natural (Group_Vectors.Length (Sorted));
-               begin
-                  for I in 1 .. Count loop
-                     Group_Vectors.Append (Grps_Ptr.all, Group_Vectors.Element (Sorted, I));
-                  end loop;
-
-                  declare
-                     Sec_Ptr : constant Help_Section_Ptr2 :=
-                       new Help_Section'
-                         (Kind        => Section_Environment_Variables,
-                          Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Environment.all, "section-title"),
-                          Description => Empty_String,
-                          Visible     => True,
-                          Content     => (Kind => Content_Group_List, Groups => Grps_Ptr.all));
-                  begin
-                     return Sec_Ptr.all;
-                  end;
-               end;
+               Sort_Groups_In_Place
+                 (Sec.Content.Groups,
+                  Pin_First => Has_Reserved and then Root.Is_Option_Env_Category_Pinned_First (Root_Cmd));
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Environment variables:"), "section-title");
             end;
 
          when Section_Exit_Codes            =>
@@ -1297,14 +1404,12 @@ is
             --  regardless of declaration order (deterministic output);
             --  duplicates cannot occur (Add_Exit_Code replacement semantics).
             declare
-               type Help_Section_PtrX is access Help_Section;
-               type Def_List_PtrX is access Definition_List;
-               Count       : constant Natural := Cmd.Get_Exit_Code_Count (The_Cmd);
-               Sorted      : Cmd.Exit_Code_Entry_Array (1 .. Cmd.Max_Exit_Codes);
-               Entries_Ptr : constant Def_List_PtrX := new Definition_List (Max_Entries_Per_Section);
+               Count  : constant Natural := Cmd.Get_Exit_Code_Count (The_Cmd);
+               Sorted : Cmd.Exit_Code_Entry_Array (1 .. Cmd.Max_Exit_Codes);
             begin
                if Count = 0 then
-                  return Invisible_Section;
+                  Sec.Visible := False;
+                  return;
                end if;
 
                --  Insertion-sort the declared entries ascending by Code.
@@ -1322,7 +1427,7 @@ is
                end loop;
 
                for Idx in 1 .. Count loop
-                  exit when Natural (Definition_Vectors.Length (Entries_Ptr.all)) >= Max_Entries_Per_Section;
+                  exit when Natural (Definition_Vectors.Length (Sec.Content.Entries)) >= Max_Entries_Per_Section;
                   declare
                      E        : Definition_Entry;
                      --  Decimal image without the leading space 'Image adds.
@@ -1336,39 +1441,26 @@ is
                      E.Right_Column := I18n_Calls.Tr (Sorted (Idx).Description, "app-text");
                      E.Is_Hidden := False;
                      E.Is_Deprecated := False;
-                     Definition_Vectors.Append (Entries_Ptr.all, E);
+                     Definition_Vectors.Append (Sec.Content.Entries, E);
                   end;
                end loop;
 
-               declare
-                  Sec_Ptr : constant Help_Section_PtrX :=
-                    new Help_Section'
-                      (Kind        => Section_Exit_Codes,
-                       Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Exit_Status.all, "section-title"),
-                       Description => Empty_String,
-                       Visible     => True,
-                       Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));
-               begin
-                  return Sec_Ptr.all;
-               end;
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Exit status:"), "section-title");
             end;
 
          when Section_Topics                =>
             --  Declared help-only entries  @relation(REQ-TOPIC-005)
             --  Opt-in surface: populated ONLY when at least one non-hidden
-            --  Mode_Topic child exists; omitted otherwise (Invisible_Section),
+            --  Mode_Topic child exists; omitted otherwise (invisible),
             --  keeping every existing help output byte-identical — the exact
             --  exit-codes emptiness rule.  Entries follow registration order
             --  (definition list: name -> short description), mirroring the
             --  Subcommands listing order @relation(REQ-TOPIC-001).
             declare
-               type Help_Section_PtrT is access Help_Section;
-               type Def_List_PtrT is access Definition_List;
-               Sub_N       : constant Natural := Cmd.Subcommand_Count (The_Cmd);
-               Entries_Ptr : constant Def_List_PtrT := new Definition_List (Max_Entries_Per_Section);
+               Sub_N : constant Natural := Cmd.Subcommand_Count (The_Cmd);
             begin
                for J in 1 .. Sub_N loop
-                  exit when Natural (Definition_Vectors.Length (Entries_Ptr.all)) >= Max_Entries_Per_Section;
+                  exit when Natural (Definition_Vectors.Length (Sec.Content.Entries)) >= Max_Entries_Per_Section;
                   declare
                      Sid : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, J);
                      Sc  : constant Cmd.Command := Cmd.Get_Command (Registry, Sid);
@@ -1380,34 +1472,25 @@ is
                         E.Right_Column := I18n_Calls.Tr (Cmd.Get_Description (Sc), "app-text");
                         E.Is_Hidden := False;
                         E.Is_Deprecated := False;
-                        Definition_Vectors.Append (Entries_Ptr.all, E);
+                        Definition_Vectors.Append (Sec.Content.Entries, E);
                      end if;
                   end;
                end loop;
 
-               if Natural (Definition_Vectors.Length (Entries_Ptr.all)) = 0 then
-                  return Invisible_Section;
+               if Natural (Definition_Vectors.Length (Sec.Content.Entries)) = 0 then
+                  Sec.Visible := False;
+                  return;
                end if;
 
-               declare
-                  Sec_Ptr : constant Help_Section_PtrT :=
-                    new Help_Section'
-                      (Kind        => Section_Topics,
-                       Title       => I18n_Calls.Tr (Aclida.Defaults.Config.Title_Topics.all, "section-title"),
-                       --  @relation(REQ-TOPIC-006)
-                       Description => Empty_String,
-                       Visible     => True,
-                       Content     => (Kind => Content_Definition_List, Entries => Entries_Ptr.all));
-               begin
-                  return Sec_Ptr.all;
-               end;
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Topics:"), "section-title");
+            --  @relation(REQ-TOPIC-006)
             end;
 
          when others                        =>
-            return Invisible_Section;
+            Sec.Visible := False;
 
       end case;
-   end Build_Section;
+   end Fill_Section;
 
    ---------------------------------------------------------------------------
    --  Default section emit order when no custom order is set.
@@ -1434,63 +1517,171 @@ is
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
-   function Build_Help_Document
-     (Root_Cmd   : Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+   procedure Build_Help_Document
+     (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.CLI.Help.Help_Document
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width;
+      Document   : in out Aclida.CLI.Help.Help_Document)
    is
       pragma Unreferenced (Use_Path);
+   begin
+      Build_Help_Document_With_Capabilities (Root_Cmd, Command_Id, Path, Width, Termicap.Capabilities.Get, Document);
+   end Build_Help_Document;
 
-      type Help_Document_Ptr is access Help_Document;
-      type Command_Registry_Ptr is access Cmd.Command_Registry;
-      type Command_Ptr is access Cmd.Command;
-      Doc_Ptr  : constant Help_Document_Ptr := new Help_Document;
-      Reg_Ptr  : constant Command_Registry_Ptr := new Cmd.Command_Registry'(Root.Get_Registry (Root_Cmd));
-      Cmd_Ptr  : constant Command_Ptr := new Cmd.Command'(Cmd.Get_Command (Reg_Ptr.all, Command_Id));
-      Doc      : Help_Document renames Doc_Ptr.all;
-      Registry : Cmd.Command_Registry renames Reg_Ptr.all;
-      The_Cmd  : Cmd.Command renames Cmd_Ptr.all;
-      Is_Root  : constant Boolean := Cmd.Is_Root_Command (The_Cmd);
+   procedure Build_Help_Document_With_Capabilities
+     (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path;
+      Width      : Positive;
+      Caps       : Termicap.Capabilities.Terminal_Capabilities;
+      Document   : in out Aclida.CLI.Help.Help_Document)
+   is
+      --  The registry and command copies the builder needs live behind one
+      --  heap allocation so one release pair covers both (A5/P6).
+      type Builder_Copies is record
+         Registry : Cmd.Command_Registry;
+         Command  : Cmd.Command;
+      end record;
+      type Builder_Copies_Ptr is access Builder_Copies;
+      procedure Free_Copies is new Ada.Unchecked_Deallocation (Builder_Copies, Builder_Copies_Ptr);
 
-      Path_Str : constant String := As_UTF_8 (Root.Get_Path_String (Root_Cmd, Path));
-
-      Use_Custom_Order : constant Boolean := Root.Has_Section_Order (Root_Cmd);
-
-      procedure Add_Section (Kind : Section_Kind) is
-         type Help_Section_Ptr is access Help_Section;
-         Ptr : constant Help_Section_Ptr :=
-           new Help_Section'(Build_Section (Kind, Root_Cmd, The_Cmd, Command_Id, Registry, Path_Str, Is_Root));
-      begin
-         if Root.Is_Section_Hidden (Root_Cmd, Kind) then
-            Ptr.Visible := False;
-         end if;
-         if Ptr.Visible then
-            Append_Sec (Doc, Ptr.all);
-         end if;
-      end Add_Section;
+      Copies : Builder_Copies_Ptr := null;
 
    begin
-      Doc.Width := Width;
-      Doc.App_Name := Root.Get_Name (Root_Cmd);
-
-      if Use_Custom_Order then
-         declare
-            Order_Raw : constant Aclida.CLI.Commands.Root_Command.Section_Order_Array :=
-              Root.Get_Section_Order_Array (Root_Cmd);
-         begin
-            for Kind of Order_Raw loop
-               Add_Section (Kind);
-            end loop;
-         end;
-      else
-         for Kind of Default_Order loop
-            Add_Section (Kind);
-         end loop;
+      --  Own the IR on the heap: release any previous document, allocate a
+      --  fresh one, then fill it.  The handle never carries the IR by value
+      --  (Track 2 / A22).
+      if Document.IR /= null then
+         Aclida.CLI.Help.Free (Document);
       end if;
+      Document.IR := new Help_Document_IR;
+      Aclida.CLI.Help.Note_Document_Allocated;
 
-      return Doc;
-   end Build_Help_Document;
+      --  P9: snapshot layout, palette and capabilities before any section is
+      --  filled, because the fillers style while building.
+      Document.IR.Layout := Root.Get_Help_Layout (Root_Cmd);
+      Document.IR.Styles := Root.Get_Help_Styles (Root_Cmd);
+      Document.IR.Caps := Caps;
+
+      begin
+         --  Build the registry copy in place in the allocated record (an
+         --  aggregate in an allocator, not an assignment) so vss does not
+         --  materialise a ~9 MB Registry temporary on the stack.
+         Copies := new Builder_Copies'(Registry => Root.Get_Registry (Root_Cmd), Command => <>);
+         Note_Builder_Allocated;
+         Copies.Command := Cmd.Get_Command (Copies.Registry, Command_Id);
+
+         declare
+            Registry : Cmd.Command_Registry renames Copies.Registry;
+            The_Cmd  : Cmd.Command renames Copies.Command;
+            Is_Root  : constant Boolean := Cmd.Is_Root_Command (The_Cmd);
+            Path_Str : constant String := As_UTF_8 (Root.Get_Path_String (Root_Cmd, Path));
+
+            Use_Custom_Order : constant Boolean := Root.Has_Section_Order (Root_Cmd);
+         begin
+            declare
+               IR : Help_Document_IR renames Document.IR.all;
+
+               --  Append a blank section of Kind / Content to IR.Sections and
+               --  return a reference to it, so the filler writes it in place
+               --  (ADR-0036 decision P4/P5).
+               function Begin_Section
+                 (Kind : Section_Kind; Content : Section_Content_Kind) return not null access Help_Section is
+               begin
+                  Section_Vectors.Append (IR.Sections, IR.Seed_Section);
+                  declare
+                     S : constant not null access Help_Section :=
+                       Section_Vectors.Reference (IR.Sections'Access, Section_Vectors.Last_Index (IR.Sections));
+                  begin
+                     S.Kind := Kind;
+                     S.Title := Empty_String;
+                     S.Description := Empty_String;
+                     S.Visible := True;
+                     case Content is
+                        when Content_Definition_List =>
+                           S.Content := IR.Seed_Entries;
+
+                        when Content_Group_List      =>
+                           S.Content := IR.Seed_Groups;
+
+                        when Content_Free_Text       =>
+                           null;
+                     end case;
+                  end;
+                  return Section_Vectors.Reference (IR.Sections'Access, Section_Vectors.Last_Index (IR.Sections));
+               end Begin_Section;
+
+               procedure Drop_Last_Section is
+               begin
+                  Section_Vectors.Delete_Last (IR.Sections);
+               end Drop_Last_Section;
+
+               procedure Add_Section (Kind : Section_Kind) is
+               begin
+                  --  Capacity guard: a section that does not fit is not built
+                  --  (it could not be appended anyway).  Observable output is
+                  --  unchanged.
+                  if Natural (Section_Vectors.Length (IR.Sections)) >= Max_Sections then
+                     return;
+                  end if;
+                  declare
+                     S : constant not null access Help_Section := Begin_Section (Kind, Content_Kind_For (Kind));
+                  begin
+                     Fill_Section
+                       (Kind,
+                        S,
+                        Root_Cmd,
+                        The_Cmd,
+                        Command_Id,
+                        Registry,
+                        Path_Str,
+                        Is_Root,
+                        Aclida.CLI.Help.Context_Of (Document));
+                     --  P13: a hidden section is still built (same i18n
+                     --  call sequence) and then dropped.
+                     if Root.Is_Section_Hidden (Root_Cmd, Kind) or else not S.Visible then
+                        Drop_Last_Section;
+                     end if;
+                  end;
+               end Add_Section;
+            begin
+               Section_Vectors.Clear (IR.Sections);
+               IR.Width := Width;
+               IR.App_Name := Root.Get_Name (Root_Cmd);
+
+               if Use_Custom_Order then
+                  declare
+                     Order_Raw : constant Aclida.CLI.Commands.Root_Command.Section_Order_Array :=
+                       Root.Get_Section_Order_Array (Root_Cmd);
+                  begin
+                     for Kind of Order_Raw loop
+                        Add_Section (Kind);
+                     end loop;
+                  end;
+               else
+                  for Kind of Default_Order loop
+                     Add_Section (Kind);
+                  end loop;
+               end if;
+            end;
+         end;
+      exception
+         when others =>
+            --  Release the registry / command copies on every path; the IR
+            --  handle is released by the caller (Generate_Help).
+            if Copies /= null then
+               Free_Copies (Copies);
+               Note_Builder_Freed;
+               Copies := null;
+            end if;
+            raise;
+      end;
+
+      --  Normal path: release both copies, then the counter observes 0.
+      Free_Copies (Copies);
+      Note_Builder_Freed;
+   end Build_Help_Document_With_Capabilities;
 
 end Aclida.CLI.Help.Builder;

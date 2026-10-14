@@ -40,8 +40,6 @@ package body Aclida_POSIX_Compliance_Tests is
    package SV renames Aclida.Containers.String_Vectors;
 
    use type Tok.Token_Kind;
-   use type AST.AST_Node_Kind;
-   use type Par.Parse_Status;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -92,7 +90,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Short_Option_Separated_Arg (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x a"));
    begin
@@ -102,11 +100,11 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Short_Option_Separated_Arg;
 
    procedure Test_Short_Option_Attached_Arg (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       --  With option definitions: -x requires a value, so -xa = -x with value "a"
       Args   : SV.Vector := SV.Create (10);
-      Defs   : constant Lex.Lexer_Option_Def_Array := (1 => (Short_Name => 'x', Requires_Value => True));
+      Defs   : constant Lex.Lexer_Option_Def_Array := [1 => (Short_Name => 'x', Requires_Value => True)];
       Result : Lex.Tokenize_Result;
    begin
       SV.Append_String (Args, To_String_Type ("-xa"));
@@ -119,7 +117,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Short_Option_Attached_Arg;
 
    procedure Test_Short_Option_Negative_Arg (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       --  POSIX strict order: -x consumes -1 as its argument value
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x -1"));
@@ -132,7 +130,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Short_Option_Negative_Arg;
 
    procedure Test_Short_Option_Attached_Negative (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1 llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x-1"));
    begin
@@ -142,7 +140,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Short_Option_Attached_Negative;
 
    procedure Test_Short_Option_Negative_Float_Arg (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x -2.5"));
    begin
@@ -157,7 +155,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Bundled_Flags (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-abc");
    begin
@@ -168,7 +166,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Bundled_Flags;
 
    procedure Test_Bundled_With_Attached_Value (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -xza = -x flag, -z with attached value "a"
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-xza"));
@@ -179,7 +177,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Bundled_With_Attached_Value;
 
    procedure Test_Bundled_With_Separated_Value (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-xz a"));
    begin
@@ -190,7 +188,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Bundled_With_Separated_Value;
 
    procedure Test_Separate_Then_Bundled (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x -za"));
    begin
@@ -204,7 +202,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Long_Option_Separated_Arg (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--foo a"));
    begin
@@ -214,7 +212,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Separated_Arg;
 
    procedure Test_Long_Option_Equals_Arg (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a");
    begin
@@ -223,7 +221,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Equals_Arg;
 
    procedure Test_Long_Option_Negative_Float (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--foo -2.5"));
    begin
@@ -233,7 +231,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Negative_Float;
 
    procedure Test_Long_Option_Equals_Negative (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=-2.5");
    begin
@@ -244,7 +242,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Equals_Negative;
 
    procedure Test_Long_Option_Empty_Value (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
@@ -259,7 +257,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Long_Option_Prefix_Match (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       --  TODO: Implement when prefix matching is supported
       --  --verb should match --verbose if unambiguous
@@ -270,7 +268,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Prefix_Match;
 
    procedure Test_Long_Option_Ambiguous_Prefix (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  TODO: Test ambiguity detection (--ba between --badger and --bat)
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--ba"));
@@ -279,7 +277,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Ambiguous_Prefix;
 
    procedure Test_Long_Option_Unique_Prefix (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--bad"));
    begin
@@ -288,7 +286,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Unique_Prefix;
 
    procedure Test_Long_Option_Exact_Match_Precedence (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  TODO: When --ba option exists alongside --badger
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--ba=X"));
@@ -301,7 +299,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Numeric_Option_With_Arg (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-1 a"));
    begin
@@ -311,7 +309,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Numeric_Option_With_Arg;
 
    procedure Test_Numeric_Option_Attached_Arg (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-1a"));
    begin
@@ -320,7 +318,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Numeric_Option_Attached_Arg;
 
    procedure Test_Numeric_Option_Negative_Value (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-1-2"));
    begin
@@ -330,13 +328,13 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Numeric_Option_Negative_Value;
 
    procedure Test_Numeric_Bundled_Flags (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       --  -12 is ambiguous without option definitions.
       --  With -1 and -2 defined as flags, they become bundled: -1 -2
       Args   : SV.Vector := SV.Create (10);
       Defs   : constant Lex.Lexer_Option_Def_Array :=
-        ((Short_Name => '1', Requires_Value => False), (Short_Name => '2', Requires_Value => False));
+        [(Short_Name => '1', Requires_Value => False), (Short_Name => '2', Requires_Value => False)];
       Result : Lex.Tokenize_Result;
    begin
       SV.Append_String (Args, To_String_Type ("-12"));
@@ -353,7 +351,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Double_Dash_Forces_Positional (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-- -a -b");
    begin
@@ -364,7 +362,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Double_Dash_Forces_Positional;
 
    procedure Test_Double_Dash_Mid_Command (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("-x -- -y");
    begin
@@ -375,7 +373,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Double_Dash_Mid_Command;
 
    procedure Test_Double_Dash_Alone (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: a lone '--' leaves no operand; llr_8_parse.8 is about the tokens after it
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--");
    begin
@@ -384,7 +382,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Double_Dash_Alone;
 
    procedure Test_Double_Dash_With_Long_Options (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo -- --bar");
    begin
@@ -398,7 +396,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Strict_Order_Consumes_Next (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       --  Critical POSIX test: -n -1 where -n requires arg
       --  getopt behavior: -n consumes "-1" as its value!
@@ -412,7 +410,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Strict_Order_Consumes_Next;
 
    procedure Test_Strict_Order_Option_As_Value (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -s -d where -s requires arg: -s gets "-d" as value
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-s -d"));
@@ -421,7 +419,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Strict_Order_Option_As_Value;
 
    procedure Test_Strict_Order_Mixed (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       --  -a -b c where -a is flag, -b requires arg
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-a -b c"));
@@ -437,7 +435,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Multiple_Values_For_Option (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x a b c"));
    begin
@@ -449,7 +447,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Multiple_Values_For_Option;
 
    procedure Test_Long_Option_Multiple_Values (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--files a b c"));
    begin
@@ -465,7 +463,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Unknown_Short_Option (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       --  Without option definitions, all options are "known" at lexer level
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-z"));
@@ -475,7 +473,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Unknown_Short_Option;
 
    procedure Test_Unknown_Long_Option (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--unknown"));
    begin
@@ -484,7 +482,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Unknown_Long_Option;
 
    procedure Test_Missing_Required_Argument (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -x alone when -x requires argument - error detected by parser
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x"));
@@ -493,7 +491,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Missing_Required_Argument;
 
    procedure Test_Long_Missing_Required_Argument (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--foo"));
    begin
@@ -505,7 +503,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Empty_String_Argument (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
@@ -514,7 +512,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Empty_String_Argument;
 
    procedure Test_Argument_With_Equals (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a=b=c");
    begin
@@ -524,7 +522,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Argument_With_Equals;
 
    procedure Test_Argument_With_Spaces (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--msg=""hello world"""));
    begin
@@ -532,7 +530,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Argument_With_Spaces;
 
    procedure Test_Dash_Prefixed_Argument (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       --  After --, arguments starting with dash are positional
       Result : constant Par.Parse_Result := Parse_OK ("-- -not-option");
@@ -541,7 +539,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Dash_Prefixed_Argument;
 
    procedure Test_Single_Dash_Stdio (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the '-' stdio marker token has no test-verified requirement
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("cat -"));
    begin
@@ -551,7 +549,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Single_Dash_Stdio;
 
    procedure Test_Value_With_Quotes (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name='John Doe'"));
    begin
@@ -559,7 +557,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Value_With_Quotes;
 
    procedure Test_Unicode_In_Values (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--emoji=test123");
    begin
@@ -571,16 +569,16 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Git_Style_Command (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Parse_OK ("--verbose -ofile.txt subcommand --help");
+      Result : constant Par.Parse_Result := Parse_OK ("--verbose -o=file.txt subcommand --help");
    begin
       Assert (AST.Has_Flag (Result.Tree, To_String_Type ("verbose")), "Should have verbose");
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("o")), "Should have -o option");
    end Test_Git_Style_Command;
 
    procedure Test_Find_Style_Command (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-name *.txt -type f"));
    begin
@@ -588,7 +586,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Find_Style_Command;
 
    procedure Test_Tar_Style_Combined (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -xvzf archive.tar.gz = -x -v -z -f archive.tar.gz
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-xvzf archive.tar.gz"));
@@ -597,7 +595,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Tar_Style_Combined;
 
    procedure Test_Curl_Style_Headers (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result :=
         Lex.Tokenize (To_String_Type ("-X POST -H ""Content-Type: application/json"""));
@@ -610,7 +608,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Optional_Argument_Present (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsNargsOptional
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-w 2"));
@@ -619,7 +617,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Optional_Argument_Present;
 
    procedure Test_Optional_Argument_Absent (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-w"));
    begin
@@ -627,7 +625,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Optional_Argument_Absent;
 
    procedure Test_Partial_Match_Badger_Bat (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsDoubleDashPartialMatch
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--bad"));
@@ -636,7 +634,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Partial_Match_Badger_Bat;
 
    procedure Test_Argparse_Numeric_Options (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsNumeric
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-1 a"));
@@ -647,7 +645,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Argparse_Numeric_Options;
 
    procedure Test_Options_With_Choices (T : in out POSIX_Test) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsChoices
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-f a"));

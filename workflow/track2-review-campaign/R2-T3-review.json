@@ -1,0 +1,56 @@
+{
+  "verdict": "SHIPS",
+  "routines": [
+    {
+      "routine": "Test_Option_Default_Applied",
+      "line": 148,
+      "honest": true,
+      "strict": true,
+      "mutation_caught": true,
+      "tag_precise": true
+    },
+    {
+      "routine": "Test_Option_Explicit_Beats_Default",
+      "line": 178,
+      "honest": true,
+      "strict": true,
+      "mutation_caught": true,
+      "tag_precise": true
+    },
+    {
+      "routine": "Test_Positional_Default_Applied",
+      "line": 206,
+      "honest": true,
+      "strict": true,
+      "mutation_caught": true,
+      "tag_precise": true
+    },
+    {
+      "routine": "Test_Positional_Explicit_Beats_Default",
+      "line": 234,
+      "honest": true,
+      "strict": true,
+      "mutation_caught": true,
+      "tag_precise": true
+    },
+    {
+      "routine": "Test_Integer_Option_Default_Applied",
+      "line": 263,
+      "honest": true,
+      "strict": true,
+      "mutation_caught": true,
+      "tag_precise": true
+    },
+    {
+      "routine": "Test_Integer_Option_Explicit_Beats_Default",
+      "line": 287,
+      "honest": true,
+      "strict": true,
+      "mutation_caught": true,
+      "tag_precise": true
+    }
+  ],
+  "scope_ok": true,
+  "findings": [],
+  "summary": "SHIPS. All six routines create a Root_Command with a handler, execute it through Run_Captured (which calls Root.Run), and read only captured Argument_Access handles. Each asserts the expected applied or explicit value; the two string-option tests also assert the claimed Default/CLI source. The absent-value and explicit-value assertions logically catch the respective reported mutations. Every routine carries the precise llr_9_val.8 tag. Set_Up resets all package-level fixture state before each test, and the suite is registered in the aggregate runner. The reviewed diff is limited to the new suite, its runner registration, and the report."
+}
