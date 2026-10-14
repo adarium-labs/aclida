@@ -227,3 +227,21 @@ codes come from bbt. The sibling symlinks next to the worktree point to
   `SHELL` "falls back to the registry listing" while the run prints the
   "cannot find the current shell" error with the list in its `help:` line.
   Fix in an examples pass?
+
+## Review round (light review: Terra SHIPS 1 P2, Sol DO NOT SHIP 1 P1 + 1 P2)
+
+Fix commit: `39e8a47` docs(guide): address W5 light review (SOL-001,
+SOL-002, TERRA-001). Before starting, the untracked `hello_cli/` scaffold
+left at the worktree root by the Sol reviewer was deleted (`git status
+--short` clean); the sibling checkouts were not touched.
+
+| Finding | Change | Evidence |
+|---------|--------|----------|
+| **W5-SOL-001** (P1) `alr with` fails before the siblings exist | Tutorial: new **Step 2** (before `alr with`, now Step 3) gets the copy at `<parent>/aclida` and runs `bash tools/ci/checkout-siblings.sh`; states the `<parent>/{aclida,anystring,functional,radix_literals,termicap,umwi,vss_text}` layout, the prerequisites (`bash`, `git`, HTTPS to GitHub), what the script does (fetch heads/tags, verify the pin is contained in a fetched ref, detached checkout, `HEAD` check, idempotent), its output and exit codes (0 / 1), the six remotes and commits of `tools/ci/siblings.txt` (linked), and the `SIBLINGS_DIR` side effect. Later steps renumbered 4-9. | Script read (`tools/ci/checkout-siblings.sh`). It was **not** run against the shared parent: with `SIBLINGS_DIR` set the script also runs `ln -sfn` into the repository's parent, so `SIBLINGS_DIR=/tmp/w5-sib` from this worktree would have overwritten the shared links. Instead `tools/ci` was copied to `/tmp/w5-sibtest2/aclida` and run there: six `ok … @ <pin>` lines, exit 0. Then `git clone` of this branch into `/tmp/w5-sibtest2/aclida-full`, a fresh `alr init` crate, `alr with aclida_cli --use=…/aclida-full/libs/cli` resolved every pin into `/tmp/w5-sibtest2`, the tutorial sources + `-gnat2022` built (`alr build` exit 0) and ran (`Hello, Alice!`). |
+| **W5-SOL-002** (P2) "every failure returns 2" contradicts `As_Warning` | validate-input.md: type / validator / error / fatal failures block (2, or 64 under sysexits); warning-only runs print `warning:` diagnostics, run the handler, exit status is the handler's (llr_9_val.16); a bbt-checked warning-only output added. | `root_command.adb:7193-7221`: `if Diag.Has_Errors (Diags)` returns `Usage_Code`; `elsif Diag.Length (Diags) > 0` emits the warnings and continues to the handler. Scratch copy `/tmp/w5-snippets/validate_warn` (the how-to program + `Rules.As_Warning (Rel.Conflicts (Staging, Yaml))`): `--staging --yaml` → warning, `deploying on port 8080`, `exit: 0`; bbt 1/1 exact match. |
+| **W5-TERRA-001** (P2) `Make_Topic` profile incomplete | api-command.md: full `Make_Topic (Name; Description := Empty_String; Long_Description := Empty_String) return Command`; the page now states that contract aspects are shown only where they matter. The other profiles of the block (`Make_Command`, `Make_Direct_Command`, `Make_Hybrid_Command`, the five `Add_Subcommand`) were checked and match. | `aclida-cli-command.ads:266-303`. |
+| Optional (reviewer) | Tutorial Step 9: repeated `--times` and `--times=` outputs. | bbt on `/tmp/w5-snippets/hello_cli`: 9/9 scenarios (two added), both exit 2, exact text pasted. |
+
+Gates after the fix: link check `docs/guide/` 15 files, 0 broken links;
+`gmake validate-reqs` exit 0, unchanged (0 errors, the one W-RS3 on
+`llr_1_cmd.17`); diff `docs/guide/` only (3 files).
