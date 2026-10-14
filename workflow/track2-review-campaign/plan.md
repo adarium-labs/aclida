@@ -78,11 +78,11 @@ the Track 1 gate decisions (questions.md). Status per line:
   green — cli 2245 ×5 backends, e2e 161 ×2 TERM, report 82.37 % (baseline ratcheted), flow 300,
   no uncovered statement. Carried: CI never run on a GitHub runner; Linux tracer solve untested;
   Serena / Alire-race tooling notes; weak-test backlog (W3 list) → post-campaign.
-- [ ] W5 — docs (authoring wave, not a review fan-out): guide rewrite from code reality
+- [x] W5 — docs (authoring wave, not a review fan-out): guide rewrite from code reality
   (getting-started, reference, validation how-to), W1 N7 stale package headers, merge the two
   terminal-layout tech-specs, remaining doc drift (W2-RL-006 class), plus the W5-carry queue
-  below. ONE authoring worker + light review (Terra accuracy, Sol tutorial edge cases) — in progress
-- [ ] final — consolidated report + STATUS/CHANGELOG refresh, human merge gate — blocked on W5
+  below. DONE 2026-10-14: authoring (quotidien) + light review (Terra SHIPS, Sol 1 P1 → fix → Terra SHIPS) + W5-D (Mermaid-only, Diátaxis audit; Terra SHIPS, 44/44 rendered); merged `e9635a9` + `cb48c38`, full gate green
+- [ ] final — consolidated report DONE (`TRACK2-FINAL-report.md`, integration 0f86d44); STATUS/CHANGELOG refresh + HUMAN MERGE GATE pending
 
 ## Queues (every carried item has an owner; housekeeping 2026-10-14)
 

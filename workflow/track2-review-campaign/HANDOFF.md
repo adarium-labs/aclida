@@ -503,3 +503,9 @@ Read THIS section first; the earlier sections are history and may lag. `plan.md`
   W5 had neither check → follow-up round W5-D sent to 91d73815 (convert every ASCII diagram in
   docs/ + README to Mermaid; Diátaxis audit table), then a fresh review, a re-merge and the
   docs gate.
+- W5-D Terra 2315446e SHIPS (44/44 Mermaid rendered) → merged `cb48c38`. Full gate on `e9635a9`
+  green (cli 2245 ×5, e2e 161 ×2 TERM, report 82.37 %, flow 300 identical to W4-CLOSE);
+  validate-reqs / trace-check / check-workflow re-run on `cb48c38` unchanged; signoffs current.
+- FINAL REPORT `TRACK2-FINAL-report.md` (integration `0f86d44`, copy here). Track 2 STOPS: the merge
+  to main, the FG queue and the W5 questions Q1-Q10 belong to the human. Note: the integration
+  branch holds an older plan.md / questions.md; bring this run-state branch in at the merge.
