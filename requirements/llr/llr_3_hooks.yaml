@@ -384,9 +384,10 @@ description:
   14:
     text: |-
       When a hook rejection ends the run, the framework shall end the run with a
-      declared hook-rejection exit status that is distinct from the usage-error
-      status and drawn from the ``sysexits(3)`` vocabulary (``EX_CONFIG`` or
-      ``EX_SOFTWARE`` class).
+      declared hook-rejection exit status that is distinct from the
+      usage-error status and selected by the exit-code style in effect
+      (llr_7_exit_codes.6): ``Exit_Hook_Rejected`` (4) under ``Style_None``
+      and ``Style_Plain``, and 78 (``EX_CONFIG``) under ``Style_Sysexits``.
 
       * It applies at every point where a hook rejection ends the run:
         ``On_Initialize`` (``Error``); ``On_Pre_Parse``, ``On_Post_Parse`` and
@@ -417,6 +418,11 @@ description:
         other styles; promoted from llr_3_hooks_backlog.2. Track 2 A8
         (Q11-a): every terminating rejection prints a diagnostic, so the
         hook-rejection exit status is never reached silently.
+        Release-prep batch (human, 2026-10-14), W5-Q3: the text said the
+        status is "drawn from the sysexits(3) vocabulary (EX_CONFIG or
+        EX_SOFTWARE class)" under every style, which contradicted the ruling
+        above and the code (4 under the plain styles); the wording now states
+        the implemented per-style status.  Behaviour unchanged.
   15:
     text: |-
       The framework shall compare two hook registration entries by their full
