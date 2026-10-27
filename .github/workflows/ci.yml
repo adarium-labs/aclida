@@ -62,8 +62,13 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  STRING_TYPE: standard
+# No workflow-level `STRING_TYPE`: the Makefile (`STRING_TYPE ?= standard`),
+# tools/ci/build_all_crates.sh and tools/run_e2e.sh all default to `standard`,
+# while `libs/cli/tests/scripts/run-all-backends.sh` switches backends by
+# writing `STRING_TYPE.set` into the Alire manifests. Exporting it globally
+# made alr refuse every non-default backend ("STRING_TYPE is already defined
+# as 'standard' but new value is 'wide_string'"), so backend-gates built
+# nothing after the first backend.
 
 jobs:
   # --------------------------------------------------------------------------
