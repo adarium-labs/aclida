@@ -61,6 +61,16 @@ if [[ ! -x "$BIN" ]]; then
    exit 1
 fi
 
+# aclida_cli.gpr imports config/aclida_cli_config.gpr, which Alire GENERATES;
+# it is absent from a fresh checkout (`config/` is gitignored), so the
+# extractor fails with "imported project file ... not found" until a build has
+# run in libs/cli. Generate it when missing: this is what `make
+# generate-config` does, and it costs a second (no compilation).
+if [[ ! -f "$CLI_DIR/config/aclida_cli_config.gpr" ]]; then
+   echo "regen_pot.sh: generating $CLI_DIR/config (Alire project config)"
+   ( cd "$CLI_DIR" && alr build --stop-after=generation >/dev/null )
+fi
+
 # Emit into a scratch file, then compare or move it into place.  The
 # scratch file lives next to the target so the final `mv` is atomic.
 SCRATCH="$(mktemp "$CLI_DIR/$POT_REL.XXXXXX")"
