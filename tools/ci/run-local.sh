@@ -6,14 +6,14 @@
 # Why this exists: the workflow has never run on GitHub, and debugging it by
 # pushing is a 20-minute round trip per fix. `act` runs the same YAML in the
 # same kind of container, so a failure here is a failure there — except for
-# the items listed in docs/ci-local.md ("act versus GitHub").
+# the items listed in docs/guide/how-to/run-ci-locally.md ("Act versus GitHub").
 #
 # Usage:
 #   tools/ci/run-local.sh --list                 # job ids and stages, no run
 #   tools/ci/run-local.sh text-io-gates          # one job
 #   tools/ci/run-local.sh text-io-gates requirements ...
 #   tools/ci/run-local.sh all                    # every job act can run
-#   tools/ci/run-local.sh --job e2e --matrix term:dumb
+#   tools/ci/run-local.sh e2e --matrix term:dumb
 #   tools/ci/run-local.sh --keep text-io-gates   # keep the container (debugging)
 #   tools/ci/run-local.sh --arch linux/arm64 requirements
 #
@@ -27,13 +27,16 @@
 #     a file pointing at a host path that does not exist in the container.
 #     The snapshot is one commit of the current tree, so a step that rewrites a
 #     tracked file still shows as `git diff` drift, exactly as on a runner;
-#   * one act invocation per job, so a failure names the job and its log;
+#   * one act invocation per named job (which also runs that job's `needs`),
+#     so a failure names the job and its log; `all` is ONE invocation of the
+#     whole workflow, so the job graph behaves as it does on a runner;
 #   * logs: /tmp/act-logs/<job>[-<variant>].log (full act output), the exit
 #     status of every job is summarised at the end;
 #   * COPY mode (act's default, never --bind): the workflow's side effects
 #     (siblings, Alire state, build trees) stay inside the container;
-#   * `all` runs every job act can model (see docs/ci-local.md) and stops after
-#     the first failure — pass --continue to keep going.
+#   * named jobs run in the order given and stop at the first failure — pass
+#     --continue to keep going; `all` ignores --continue (act's own
+#     `fail-fast` and the needs graph decide what still runs).
 #
 # Environment:
 #   ACT          act binary (default: act from PATH)
@@ -94,8 +97,9 @@ matrix=()
 jobs=()
 extra=()
 
-usage () { sed -n '2,45p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage () { sed -n '2,48p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
+all=0
 while (( $# > 0 )); do
    case "$1" in
       --list)    "$ACT" -l 2>/dev/null | sed -n '/Job ID/,$p'; exit $? ;;
@@ -103,35 +107,41 @@ while (( $# > 0 )); do
       --continue) continue_on_failure=1; shift ;;
       --arch)    ACT_ARCH="$2"; shift 2 ;;
       --image)   ACT_IMAGE="$2"; shift 2 ;;
-      --job)     jobs+=("$2"); shift 2 ;;
       --matrix)  matrix+=(--matrix "$2"); shift 2 ;;
       -h|--help) usage; exit 0 ;;
       --)        shift; extra+=("$@"); break ;;
-      all)       jobs=("${JOBS[@]}"); shift ;;
+      all)       all=1; shift ;;
       -*)        echo "run-local: unknown option $1" >&2; usage >&2; exit 2 ;;
       *)         jobs+=("$1"); shift ;;
    esac
 done
 
 command -v "$ACT" >/dev/null 2>&1 || { echo "run-local: $ACT not found (brew install act)" >&2; exit 2; }
-(( ${#jobs[@]} > 0 )) || { echo "run-local: no job given" >&2; usage >&2; exit 2; }
+(( ${#jobs[@]} > 0 || all == 1 )) || { echo "run-local: no job given" >&2; usage >&2; exit 2; }
 
 mkdir -p "$LOG_DIR"
+
+# act names each container after the workflow and job, and its artifact/cache
+# servers bind a fixed port on the act network, so two invocations collide even
+# with separate staging dirs (the second fails to remove a volume the first
+# still holds). Serialise instead: one run-local.sh at a time, machine-wide.
+# ACT_LOCK overrides the lock path; a run waiting for it says so once.
+LOCK="${ACT_LOCK:-/tmp/act-run.lock}"
+if ! mkdir "$LOCK" 2>/dev/null; then
+   echo "=== waiting for another run-local.sh (lock: $LOCK)"
+   while ! mkdir "$LOCK" 2>/dev/null; do sleep 5; done
+fi
+trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+
+# Staged after the lock: the snapshot directory is shared by every run.
 stage_snapshot || { echo "run-local: staging failed" >&2; exit 2; }
 
-# The artifact and cache servers bind a fixed port on the act bridge network,
-# so a second concurrent run in the same directory would collide. Key both the
-# paths and the ports on the staging directory: runs with distinct ACT_STAGE
-# (and ACT_LOG_DIR) are independent.
-instance="${STAGE//\//_}"
 act_flags=(
    --rm
    --pull=false
    -W "$STAGE/.github/workflows/ci.yml"
-   --artifact-server-path "/tmp/act-artifacts$instance"
-   --artifact-server-port "${ACT_ARTIFACT_PORT:-0}"
-   --cache-server-path "/tmp/act-cache$instance"
-   --cache-server-port "${ACT_CACHE_PORT:-0}"
+   --artifact-server-path /tmp/act-artifacts
+   --cache-server-path /tmp/act-cache
 )
 [[ -n "$ACT_IMAGE" ]] && act_flags+=(-P "ubuntu-latest=$ACT_IMAGE")
 [[ -n "$ACT_ARCH" ]] && act_flags+=(--container-architecture "$ACT_ARCH")
@@ -140,40 +150,53 @@ act_flags=(
 declare -a results=()
 failed=0
 
-for job in "${jobs[@]}"; do
-   # Matrix jobs run once per variant so each has its own log.
-   variants=()
-   if [[ "$job" == "e2e" && ${#matrix[@]} -eq 0 ]]; then
-      variants=(dumb xterm-256color)
+# run_act LABEL JOB [MATRIX...]: one act invocation, logged and timed.
+run_act () {
+   local label="$1" job="$2"
+   shift 2
+   local log="$LOG_DIR/$label.log"
+   echo "=== act: $label  (log: $log)"
+   local cmd=("$ACT" push "${act_flags[@]}" "$@")
+   [[ -n "$job" ]] && cmd+=(-j "$job")
+   cmd+=("${extra[@]}")
+   local start=$SECONDS rc elapsed
+   ( cd "$STAGE" && "${cmd[@]}" ) >"$log" 2>&1
+   rc=$?
+   elapsed=$(( SECONDS - start ))
+   if (( rc == 0 )); then
+      echo "    PASS ($elapsed s)"
+      results+=("PASS  $label  ${elapsed}s")
    else
-      variants=("")
+      echo "    FAIL ($elapsed s, rc=$rc) — last 40 lines:"
+      tail -n 40 "$log" | sed 's/^/    | /'
+      results+=("FAIL  $label  ${elapsed}s  $log")
+      failed=1
    fi
+}
 
-   for variant in "${variants[@]}"; do
-      label="$job${variant:+-$variant}"
-      log="$LOG_DIR/$label.log"
-      echo "=== act: $label  (log: $log)"
-      cmd=("$ACT" push -j "$job" "${act_flags[@]}")
-      [[ -n "$variant" ]] && cmd+=(--matrix "term:$variant")
-      (( ${#matrix[@]} > 0 )) && cmd+=("${matrix[@]}")
-      cmd+=("${extra[@]}")
-      start=$SECONDS
-      ( cd "$STAGE" && "${cmd[@]}" ) >"$log" 2>&1
-      rc=$?
-      elapsed=$(( SECONDS - start ))
-      if (( rc == 0 )); then
-         echo "    PASS ($elapsed s)"
-         results+=("PASS  $label  ${elapsed}s")
-      else
-         echo "    FAIL ($elapsed s, rc=$rc) — last 40 lines:"
-         tail -n 40 "$log" | sed 's/^/    | /'
-         results+=("FAIL  $label  ${elapsed}s  $log")
-         failed=1
+if (( all == 1 )); then
+   # One invocation, so the job graph (needs, stages) runs as it does on a
+   # runner. act still runs every job the workflow defines.
+   run_act workflow ""
+else
+   for job in "${jobs[@]}"; do
+      # `act -j` also runs the job's `needs`, which is what makes a single job
+      # reproducible on its own. The e2e matrix is fanned out per variant so
+      # each variant gets its own log.
+      variants=("")
+      if [[ "$job" == "e2e" && ${#matrix[@]} -eq 0 ]]; then
+         variants=(dumb xterm-256color)
       fi
-      (( rc != 0 && continue_on_failure == 0 )) && break
+      for variant in "${variants[@]}"; do
+         args=()
+         [[ -n "$variant" ]] && args+=(--matrix "term:$variant")
+         (( ${#matrix[@]} > 0 )) && args+=("${matrix[@]}")
+         run_act "$job${variant:+-$variant}" "$job" "${args[@]}"
+         (( failed == 1 && continue_on_failure == 0 )) && break
+      done
+      (( failed == 1 && continue_on_failure == 0 )) && break
    done
-   (( failed == 1 && continue_on_failure == 0 )) && break
-done
+fi
 
 echo
 echo "=== summary"
