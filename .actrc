@@ -1,0 +1,24 @@
+# act configuration for running .github/workflows/ci.yml locally (FG-8).
+#
+# Used by tools/ci/run-local.sh; see docs/guide/how-to/run-ci-locally.md for the
+# act-versus-GitHub table. Nothing here changes the workflow: every entry below
+# only maps a GitHub-side concept onto a local one.
+#
+# * image: catthehacker/ubuntu:act-24.04 mirrors the ubuntu-latest image
+#   (24.04). The `full-*` variants add a larger preinstalled tool set; this
+#   workflow installs everything it needs (Alire, uv, gnatcov, gnatformat,
+#   bbt), so the small image matches the runner more closely.
+# * architecture: GitHub's ubuntu-latest runners are x86_64, so amd64 is what
+#   the workflow is validated against. It is emulated on Apple Silicon (slow:
+#   the GNAT compiles dominate build-crates). arm64 images do exist (Alire
+#   publishes gnat_native aarch64-linux binaries) but would validate a
+#   platform no runner uses.
+# * copy mode is act's default: the working tree is copied into the container,
+#   so `.ci-siblings`, the `ln -sfn` links of tools/ci/checkout-siblings.sh and
+#   every build artifact stay inside the container.
+#
+# The artifact/cache server paths and ports are NOT set here: they are per-run
+# (tools/ci/run-local.sh keys them on ACT_STAGE) so two runs can coexist.
+
+-P ubuntu-latest=catthehacker/ubuntu:act-24.04
+--container-architecture linux/amd64
