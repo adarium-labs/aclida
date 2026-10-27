@@ -137,3 +137,22 @@ description:
       legacy: [NFR-DEP-002]
       priority: should
       status: implemented
+
+  # --- NFR-COMPAT-003 (W5-Q5) ---
+  7:
+    text: |-
+      The framework shall allow a client crate created with ``alr init`` to
+      build against ``aclida_cli`` without adding ``-gnat2022`` to its own
+      compiler switches.
+    parent_req:
+      - hlr_13_nfr.1
+    verification:
+      - method: review
+        justification: "machine evidence is the gmake check-client target (tools/check_client_no_ada2022.sh): it creates a crate with alr init, pins aclida_cli by path, builds it with no -gnat2022 in its GPR and runs --version; this is a shell regression guard, so no Ada --@covers tag can cite the statement"
+    implemented_by:
+      - Aclida.CLI
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "added: aclida_cli exports -gnat2022 through its Alire [environment] ADAFLAGS, which Alire merges into the solution build (human decision 2026-10-27, W5-Q5)"

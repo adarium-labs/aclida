@@ -166,6 +166,8 @@ jobs:
           tools/ci/checkout-siblings.sh
       - name: Run the suite on standard, wide_string, wide_wide_string, vss, uxstring
         run: libs/cli/tests/scripts/run-all-backends.sh
+      - name: Fresh client against aclida_cli without -gnat2022 (W5-Q5)
+        run: tools/check_client_no_ada2022.sh
 
   e2e:
     runs-on: ubuntu-latest

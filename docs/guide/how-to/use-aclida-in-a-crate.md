@@ -74,19 +74,32 @@ alr with aclida_cli --use=<parent>/aclida/libs/cli
 Alire adds `aclida_cli = "~0.1.0-dev"` to `[[depends-on]]` and a path pin
 (written relative to your crate) to `[[pins]]`.
 
-### 3. Select Ada 2022
+`aclida_cli` exports `-gnat2022` through its Alire environment, so the
+generated `.gpr` needs no change.
 
-The Aclida specifications use Ada 2022 syntax; the switches that `alr init`
-generates do not select it. Add `-gnat2022` to the compiler switches of your
-`.gpr`, for example:
+That export is **solution-wide**: it applies to every crate in your build,
+not only to `aclida_cli`. The reason is that aclida cannot carry the mode
+per unit — some of its dependencies (the SPARK containers, `termicap`) use
+Ada 2022 syntax in specs that carry no `pragma Ada_2022`, and gprbuild
+compiles an imported library's sources with the root project's switches.
+Consequences:
 
-```ada
-   package Compiler is
-      for Default_Switches ("Ada") use Your_Crate_Config.Ada_Compiler_Switches & ("-gnat2022");
-   end Compiler;
-```
+* every crate in your solution compiles in Ada 2022 mode;
+* your own Ada 2012 dependencies are now compiled under Ada 2022 rules, so
+  code that is legal only in Ada 2012, or that changes meaning in Ada 2022,
+  may fail to build or behave differently. Ada 2022 also reserves new words
+  — `parallel`, for one. GNAT 15.1.2 currently accepts it as an identifier,
+  but a future GNAT may reject such a dependency.
 
-### 4. Build
+There is no way to switch the export off from your crate: an
+`[environment] ADAFLAGS.append = "-gnat2012"` in your manifest is merged
+alongside aclida's, not instead of it (`ADAFLAGS` becomes
+`-gnat2022:-gnat2012`, which gcc rejects), and adding `-gnat2012` to your
+GPR's `Compiler` switches puts aclida's own specs in 2012 mode, so the build
+fails. If a dependency of yours cannot be compiled in Ada 2022 mode, build
+it in a separate crate that does not depend on `aclida_cli`.
+
+### 3. Build
 
 ```bash
 alr build
@@ -99,8 +112,6 @@ alr build
 * **`checkout-siblings: <name>: cannot fetch from <remote>`** (exit 1). No
   network access to the remote, or the remote moved: check
   `tools/ci/siblings.txt`.
-* **`illegal character, replaced by "("`** in an Aclida specification. The
-  crate does not compile in Ada 2022: see step 3.
 
 ## See Also
 

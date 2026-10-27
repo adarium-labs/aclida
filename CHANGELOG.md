@@ -22,10 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- A crate created with `alr init` builds against `aclida_cli` without adding
+  `-gnat2022`: the library exports it through its Alire environment (W5-Q5)
 - The mutual-exclusion diagnostic uses `cannot be used together`, matching the
   diagnostic style guide
 - Environment-variable type markers in help use the placeholder roles
-- `docs/guides/diagnostic-messages.md` is a contributor rule set
+- `docs/contributing/diagnostic-messages.md` is a contributor rule set
 
 ### Deprecated
 - Nothing yet

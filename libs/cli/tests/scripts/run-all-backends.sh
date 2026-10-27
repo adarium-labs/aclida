@@ -88,28 +88,43 @@ done
 cp "$CLI_MANIFEST"   "$CLI_BACKUP"
 cp "$TESTS_MANIFEST" "$TESTS_BACKUP"
 
+add_environment_export () {
+   # add_environment_export MANIFEST KEY VALUE
+   #
+   # Add KEY.set = "VALUE" to the manifest's [environment] table, appending that
+   # table when the manifest has none. Hand-rolled instead of `sed -i`: GNU sed
+   # wants `sed -i EXPR`, BSD sed wants `sed -i '' EXPR`, and CI (GNU sed) and
+   # macOS (BSD sed) both run this script.
+   local manifest="$1" key="$2" value="$3"
+   local tmp="$manifest.t3-backends.tmp"
+   local header
+   header="$(awk '/^\[environment\][[:space:]]*$/ { print NR; exit }' "$manifest")"
+   if [[ -n "$header" ]]; then
+      # Insert right below the header so the key belongs to that table; a key
+      # added after another table's header would land in the wrong one.
+      awk -v header_line="$header" -v key="$key" -v value="$value" '
+         { print }
+         NR == header_line { printf "%s.set = \"%s\"\n", key, value }
+      ' "$manifest" > "$tmp" || { rm -f "$tmp"; return 1; }
+   else
+      { cat "$manifest"; printf '\n[environment]\n%s.set = "%s"\n' "$key" "$value"; } > "$tmp" \
+         || { rm -f "$tmp"; return 1; }
+   fi
+   mv "$tmp" "$manifest"
+}
+
 pin_cli_manifest () {
    local backend="$1"
    cp "$CLI_BACKUP" "$CLI_MANIFEST"
-   {
-      echo ''
-      echo '[environment]'
-      printf 'STRING_TYPE.set = "%s"\n' "$backend"
-   } >> "$CLI_MANIFEST"
+   #  libs/cli/alire.toml already exports an environment (ADAFLAGS: Ada 2022);
+   #  appending a second [environment] table would be invalid TOML.
+   add_environment_export "$CLI_MANIFEST" STRING_TYPE "$backend"
 }
 
 pin_tests_manifest () {
    local backend="$1"
    cp "$TESTS_BACKUP" "$TESTS_MANIFEST"
-   if grep -q '^NO_COLOR\.set' "$TESTS_MANIFEST"; then
-      sed -i "/^NO_COLOR\.set/a STRING_TYPE.set = \"$backend\"" "$TESTS_MANIFEST"
-   else
-      {
-         echo ''
-         echo '[environment]'
-         printf 'STRING_TYPE.set = "%s"\n' "$backend"
-      } >> "$TESTS_MANIFEST"
-   fi
+   add_environment_export "$TESTS_MANIFEST" STRING_TYPE "$backend"
 }
 
 run_backend () {

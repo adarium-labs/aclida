@@ -7,6 +7,9 @@ licenses = "Apache-2.0 WITH LLVM-exception"
 website = "https://github.com/adarium/aclida"
 tags = ["cli", "command-line", "spark", "framework"]
 
+[environment]
+ADAFLAGS.append = "-gnat2022"
+
 [configuration.variables]
 Max_Tokens = {type = "Integer", first = 1, last = 10000, default = 1000}
 Max_Option_Defs = {type = "Integer", first = 1, last = 1000, default = 100}

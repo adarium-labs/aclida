@@ -72,15 +72,11 @@ aclida_cli = "~0.1.0-dev"
 aclida_cli = { path='<parent>/aclida/libs/cli' }
 ```
 
-The Aclida specifications use Ada 2022 syntax, and the switches that
-`alr init` generates do not select Ada 2022. Add `-gnat2022` to the compiler
-switches in `hello_cli.gpr`:
-
-```ada
-   package Compiler is
-      for Default_Switches ("Ada") use Hello_Cli_Config.Ada_Compiler_Switches & ("-gnat2022");
-   end Compiler;
-```
+`aclida_cli` exports `-gnat2022` through its Alire environment, so the crate
+`alr init` generated builds without any compiler-switch change on your side.
+That export covers your whole solution; see
+[Use Aclida in a crate](../how-to/use-aclida-in-a-crate.md) for its
+consequences and the reason.
 
 ## Step 4: Declare the Arguments as Captured Handles
 
