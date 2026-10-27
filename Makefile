@@ -40,9 +40,16 @@ REQS_ENGINE   := $(CURDIR)/engine/requirements
 REPORT_ENGINE := $(CURDIR)/engine/report
 TRACER_DIR    := $(CURDIR)/engine/ada_tracer
 TRACER        := $(TRACER_DIR)/bin/ada_tracer
-# `uv run --project` keeps the working directory (`--directory` would not).
+# `uv run --project` keeps the caller's working directory, and `reqs` /
+# `vreport` take absolute paths, so both invite the root. The engine DEV
+# tools must not inherit it: pytest's `testpaths`, ruff's file discovery and
+# mypy's `files` are all relative to the cwd, so from the repo root they
+# collect the *other* engine's tests (under the wrong venv) and lint every
+# Python file in the tree. `--directory` runs them where their pyproject is.
 UVR  := $(UV) run --project "$(REQS_ENGINE)" --locked
 UVRP := $(UV) run --project "$(REPORT_ENGINE)" --locked
+DEVR  := $(UVR) --directory "$(REQS_ENGINE)"
+DEVP  := $(UVRP) --directory "$(REPORT_ENGINE)"
 
 # --- Requirements -----------------------------------------------------------
 REQS_DIR     := $(CURDIR)/requirements
@@ -223,15 +230,15 @@ requirements-doc: inventories ## Render the requirements as a document `report` 
 	$(UVR) reqs document --chain "$(TRACE_CHAIN)" --out "$(REQS_DOC)" --source-root "$(CURDIR)"
 
 test-reqs-engine: ## Run the requirements engine's own test suite
-	$(UVR) pytest
+	$(DEVR) pytest
 
 check-python: ## Lint, type-check and format-check the engines
-	$(UVR) ruff check
-	$(UVR) mypy
-	$(UVR) ruff format --check
-	$(UVRP) ruff check
-	$(UVRP) mypy
-	$(UVRP) ruff format --check
+	$(DEVR) ruff check
+	$(DEVR) mypy
+	$(DEVR) ruff format --check
+	$(DEVP) ruff check
+	$(DEVP) mypy
+	$(DEVP) ruff format --check
 
 # ----------------------------------------------------------------------------
 ##@ Code inventory (engine/ada_tracer)
@@ -252,7 +259,7 @@ tracer-update: ## Re-solve the tracer (deliberate; not on any gate path; update 
 	cd "$(TRACER_DIR)" && $(ALR) update
 
 test-tracer: build-tracer ## Run the tracer end-to-end fixture test
-	ADA_TRACER="$(TRACER)" $(UVR) pytest tests/test_ada_tracer.py
+	ADA_TRACER="$(TRACER)" $(DEVR) pytest tests/test_ada_tracer.py
 
 # Alire writes each crate's config/ project on a generation-only build; the
 # tracer loads the project like any other tool and needs it.
@@ -449,4 +456,4 @@ signoff: ## (human) Sign a review item, or list their state (ITEM=<id>, ALL=1, B
 	    $(if $(BY),--by "$(BY)") $(if $(DATE),--date "$(DATE)") $(if $(NOTE),--note "$(NOTE)")
 
 test-report-engine: ## Run the report engine's own test suite
-	$(UVRP) pytest
+	$(DEVP) pytest
