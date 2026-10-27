@@ -13,7 +13,7 @@
 --  1. At registration time, factory functions (Create_Argument / Create_Option /
 --     New_Flag) return access values.  These are captured as library-level
 --     constants in Hello_World_Handler.
---  2. The handles are registered with the Root_Command (Add_Option / Add_Flag).
+--  2. The handles are registered with the Root_Command (Add_Argument / Add_Option / Add_Flag).
 --  3. At run-time the parser populates the objects the handles point to.
 --  4. Inside the handler body, values are read DIRECTLY through the captured
 --     handles — no Ctx.Get_Argument, Ctx.Get_Option, or Ctx.Get_Flag calls.
@@ -91,7 +91,7 @@ begin
    ---------------------------------------------------------------------------
 
    --  Positional argument: [name]
-   Root.Add_Option (App, Handler.Name_Arg);
+   Root.Add_Argument (App, Handler.Name_Arg);
 
    --  Named option: --greeting / -g
    Root.Add_Option (App, Handler.Greeting_Opt);

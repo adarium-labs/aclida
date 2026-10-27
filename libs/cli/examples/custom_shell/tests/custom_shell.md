@@ -22,12 +22,15 @@ prints. A collision or a post-`Run` registration would abort with a failure.
 ## Scenario: completion with no positional lists the built-ins then nu
 
 llr_20_shell.45. `$SHELL` is cleared so detection cannot select a backend; the
-framework falls back to the registry listing, built-ins first and the
-registered backend after them. The scenario mirrors the in-process assertion in
+framework reports `cannot find the current shell` and its `help:` line lists
+the registered backends, built-ins first and the registered backend after
+them. The scenario mirrors the in-process assertion in
 `aclida_shell_backend_tests.adb`; only the names and their order are pinned.
 
 - When I run `sh -c "env -u SHELL ./bin/custom_shell completion"`
-- Then the output contains `bash`
+- Then the output contains `error: cannot find the current shell`
+- And the output contains `write the name of the shell`
+- And the output contains `bash`
 - And the output contains `zsh`
 - And the output contains `fish`
 - And the output contains `powershell`

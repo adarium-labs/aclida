@@ -2,7 +2,7 @@
 #
 # Demonstrates: FUNC-HCAA-001..005 (captured-handle pattern, ADR-0015)
 #
-#   Argument_Access (positional)   - New_Argument -> Handler.Name_Arg
+#   Argument_Access (positional)   - Create_Argument -> Handler.Name_Arg
 #   Argument_Access (named option) - New_Option   -> Handler.Greeting_Opt
 #   Flag_Access     (boolean flag) - New_Flag     -> Handler.Excited_Flag
 #

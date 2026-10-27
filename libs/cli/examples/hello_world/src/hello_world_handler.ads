@@ -13,7 +13,7 @@
 --  1. Call a factory (Strings.Create_Argument / Strings.Create_Option /
 --     New_Flag) at registration time and CAPTURE the returned handle as a
 --     library-level constant.
---  2. Register the handle with the command (Add_Option / Add_Flag).
+--  2. Register the handle with the command (Add_Argument / Add_Option / Add_Flag).
 --  3. Inside the handler body, read parsed state through the CAPTURED HANDLE
 --     — never through Ctx.Get_Argument, Ctx.Get_Option, Ctx.Get_Flag, or
 --       Ctx.Get_Argument_Ref.
