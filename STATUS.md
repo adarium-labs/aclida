@@ -1,28 +1,38 @@
 # Project Status
 
-> Last updated: 2026-10-14
+> Last updated: 2026-10-27
 
-## Track 2 Complete — multi-agent review campaign merged (1e99eef/f6783c9)
+## Release-prep batch merged — W5 and follow-up rounds closed
 
-Tracks 0-2 are merged to main and pushed. Run state (decisions A1-A95, wave
-reports, reviewer JSONs, HANDOFF) ships in `workflow/track2-review-campaign/`.
+Tracks 0-2 are merged to main. The post-campaign queue is now merged too:
+FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
+`llr_1_cmd.17`), W5 Q1-Q4 and FG-9 (`checkout-siblings.sh` links).
 
-- **Campaign**: 5 waves + 4 design episodes (ADR-0036 help contract v2,
-  ADR-0037 config-v2, ADR-0038 shell backends, PROV-SENS), 95 traced human
-  decisions, every fix diff re-reviewed by fresh-context Terra
-- **Final gate (all green)**: 2,245 CLI tests × 5 string backends, 161 e2e × 2
-  TERMs, coverage 82.37 % stmt+mcdc ratcheted, validate-reqs / trace-check /
-  check-workflow / .pot / format clean, 4 sign-offs current, flow SPARK
-  unchanged (KI-039 → Track 3)
-- **Post-campaign queue (release-prep batch)**: FG-5 (`--help`-vs-validation
-  LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3 warning `llr_1_cmd.17`), W5 Q1-Q4
-  (positional `version` shadowing, sensitive-value message style, hook
-  wording, ADR-0038 text), FG-9 (checkout-siblings.sh /tmp links)
-- **Release checklist items**: `-gnat2022` required by client crates;
-  publishing blocked by the six local sibling pins (Alire index or vendoring)
+- **W5-Q1 and follow-ups**: the built-in `help`/`version` sub-commands exist
+  only on a root that declares a sub-command (framework consensus: clap,
+  cobra, commander.js); registration is re-evaluated on every Run. Follow-ups
+  A-D add the per-command built-in `--help` definition, resolve its spelling
+  per level with stable handles, refresh the docgen fixtures and align the
+  mutual-exclusion msgid with the diagnostic style guide.
+- **Toolchain policy**: `tools/toolchain.expected` now holds a per-crate policy
+  (KI-042) instead of one machine-global pin; the whole library family is
+  validated on GNAT 15.1.2 while keeping the GNAT 15 floor.
+- **KI-037**: the help path no longer copies the whole command registry on the
+  stack (internal `Copy_Registry` seam); `tools/stack_limit.sh` raises the
+  limit inside the scripts, so vss runs no longer depend on the caller.
+- **Help rendering**: environment-variable type markers use the placeholder
+  roles, like option placeholders.
+- **Final gate**: 2,961 tests (0 failures), 2,263 AUnit tests on each of the
+  five string backends, 161 e2e (4 skip, 0 FAIL), coverage 82.37 % stmt+mcdc,
+  validate-reqs / trace-check / check-workflow / .pot / format clean.
 
-Next: Track 3 (SPARK prep — KI-039 flow, 44 unproved checks, proof-scope
-widening, X3 check-then-add), release checklist.
+Next: the release checklist — FG-8 local CI is in progress, W5-Q5 (client
+crates no longer needing `-gnat2022`) is being handled, and publishing is
+blocked by the six local sibling pins (Alire index or vendoring, human
+decision pending). Then Track 3 (SPARK prep — KI-039 flow, 44 unproved checks,
+proof-scope widening, X3 check-then-add), which the human wants to start in a
+dedicated session with a proof-caching strategy: incremental gnatprove, reuse
+of VC/session results, and proving only the units being worked on.
 
 ## What Aclida is
 
@@ -51,8 +61,8 @@ Plan: `docs/plans/2026-10-05-pre-release-verification.md`.
 | 0 | Workflow merge (foundry spine) | Merged (ec434a0) |
 | 1 | Docs / ADR / requirements cleanup | Merged (passes 1–4; run state in `workflow/track1-docs-cleanup/`) |
 | — | Code findings that make CI green (X1–X4) | Merged (`workflow/ci-green-code-findings/report.md`) |
-| 2 | Multi-agent code review campaign | Not started |
-| 3 | SPARK prep (surgical scoping) | Not started |
+| 2 | Multi-agent code review campaign | Merged (1e99eef/f6783c9; release-prep batch merged) |
+| 3 | SPARK prep (surgical scoping) | Next — dedicated session with proof caching |
 
 Queued for Track 2 (`workflow/track1-docs-cleanup/plan.md` § Queued for
 Track 2):
@@ -108,6 +118,8 @@ AUnit tests on the `standard` back end, branch `track1-docs-cleanup`:
 ## Known blockers
 
 - **KI-039**: `libs/cli` does not pass GNATprove (`docs/known-issues.md`).
+- **KI-042**: closed — the toolchain policy is per crate and the family is
+  validated on GNAT 15.1.2.
 
 ## Authoritative sources
 

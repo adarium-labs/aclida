@@ -13,18 +13,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requirements specification
 - Architecture Decision Records
 - User guide structure
+- Built-in `help` and `version` sub-commands are registered only on a root
+  that declares a sub-command of its own, matching clap/cobra/commander.js
+- Per-command built-in `--help` definitions on every Run, with stable help and
+  version flag handles and a per-level resolved spelling
+- Per-crate toolchain policy (`tools/toolchain.expected`, KI-042); the whole
+  library family is validated on GNAT 15.1.2
+- `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
-- Nothing yet
+- The mutual-exclusion diagnostic uses `cannot be used together`, matching the
+  diagnostic style guide
+- Environment-variable type markers in help use the placeholder roles
+- `docs/guides/diagnostic-messages.md` is a contributor rule set
 
 ### Deprecated
 - Nothing yet
 
 ### Removed
-- Nothing yet
+- The framework no longer advertises `help` and `version` sub-commands on a
+  leafless root, nor copies the whole command registry in the help path
 
 ### Fixed
-- Nothing yet
+- KI-037: the help path no longer builds a ~9 MB registry copy in its frame;
+  the internal `Copy_Registry` seam fills the heap record in place
+- FG-9: `checkout-siblings.sh` links next to the requested worktree
+- FG-5/FG-6/FG-7: requirement gaps and the W-RS3 warning on `llr_1_cmd.17`
+- Follow-up B: stale `showcase_app`/`doc_producer_demo` docgen fixtures
+- Follow-up C: the mutual-exclusion msgid no longer uses the modal "may"
 
 ### Security
 - Nothing yet
