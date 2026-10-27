@@ -81,6 +81,14 @@ aclida_warn_stack
 FAILED=()
 for crate in "${CRATES[@]}"; do
    echo "=== $crate"
+   #  Each crate's project imports config/<crate>_config.gpr, which Alire
+   #  GENERATES and git ignores: on a fresh checkout gnatprove aborts with
+   #  "imported project file ... not found" before analysing anything. Generate
+   #  it when missing (what `make generate-config` does; no compilation).
+   config="$REPO_ROOT/libs/$crate/config/$(project_of "$crate" | sed 's/\.gpr$/_config.gpr/')"
+   if [ ! -f "$config" ]; then
+      ( cd "$REPO_ROOT/libs/$crate" && alr build --stop-after=generation >/dev/null )
+   fi
    if (cd "$REPO_ROOT/libs/$crate" &&
       alr exec -- gnatprove -P "$(project_of "$crate")" --no-subprojects ${PROVE_ARGS[@]+"${PROVE_ARGS[@]}"}); then
       echo "ok    $crate"
