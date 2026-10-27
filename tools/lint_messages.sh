@@ -2,7 +2,7 @@
 
 # lint_messages.sh
 # Runs the SimpleEnglish linter on the framework msgids (libs/cli/po/aclida_cli.pot).
-# Warning only: prints the hits and exits with 0 (KI-005, docs/guides/diagnostic-messages.md).
+# Warning only: prints the hits and exits with 0 (KI-005, docs/contributing/diagnostic-messages.md).
 
 set -euo pipefail
 

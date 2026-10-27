@@ -267,7 +267,7 @@ description:
       legacy_parent: [FUNC-DIAG-001, FUNC-VAL-002]
   10:
     text: |-
-      The framework shall follow `docs/guides/diagnostic-messages.md` for every
+      The framework shall follow `docs/contributing/diagnostic-messages.md` for every
       framework msgid of a diagnostic, help line, note line and label:
 
       * it starts in lowercase and has no final period;

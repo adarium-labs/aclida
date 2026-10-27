@@ -53,7 +53,7 @@ the real API:
 - "Contract v2 categories": document the help categories as implemented (option / env reserved
   categories, `Set/Get_Option_Env_Category_Display_Priority`, `Set/Is_..._Pinned_First`,
   `Set/Is_..._Hidden`; `docs/tech-specs/category-descriptions.md`, ENV-FIX A54).
-- `docs/guides/diagnostic-messages.md`: check it against the code (sensitive redaction in
+- `docs/contributing/diagnostic-messages.md`: check it against the code (sensitive redaction in
   excerpts with spans kept, KI-041 limits) and fix the drift. Consider moving it under
   `docs/guide/how-to/` if that fits Diátaxis; if you move it, update every link.
 

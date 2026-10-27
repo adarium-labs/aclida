@@ -100,6 +100,8 @@ end Test_Parse_Flag;
 - Update docs for any API changes
 - Add examples for new features
 - Keep ADRs updated for architectural decisions
+- When writing framework diagnostics or msgids, follow the
+  [diagnostic message style guide](docs/contributing/diagnostic-messages.md)
 
 ## Pull Request Process
 

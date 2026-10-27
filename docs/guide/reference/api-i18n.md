@@ -82,7 +82,7 @@ category names, epilogue, exit-code descriptions), `error`, `warning`,
 parameter order is the
 [published message inventory](../../tech-specs/i18n.md) (tech spec,
 section 4.6). The wording rules for framework messages are in the
-[diagnostic message style guide](../../guides/diagnostic-messages.md).
+[diagnostic message style guide](../../contributing/diagnostic-messages.md).
 
 ## Example
 

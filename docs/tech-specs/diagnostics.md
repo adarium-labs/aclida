@@ -3,7 +3,7 @@
 Status: Draft (2026-09-30). Requirements FUNC-DIAG-001..012 (Draft) and the
 S4 amendments (FUNC-PARSE-023/027/028, FUNC-CMD-006, FUNC-HOOK-006,
 FUNC-ENV-004/008, REQ-EXIT-004, FUNC-VAL-003/004). ADR-0030. Style guide
-`docs/guides/diagnostic-messages.md`.
+`docs/contributing/diagnostic-messages.md`.
 
 ## Maintainer decisions (2026-09-30)
 

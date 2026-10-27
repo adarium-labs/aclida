@@ -68,7 +68,7 @@ Docs and Ada comments only; nothing merged, nothing pushed.
   positional and `App :=`; the "borrowed" lists claimed derive macros,
   decorators and signature type inference; the SPARK claim now matches
   KI-039.
-- **guides/diagnostic-messages.md**: new "Sensitive values" section
+- **contributing/diagnostic-messages.md**: new "Sensitive values" section
   (redaction to `***` with spans kept, the three generic msgids, KI-041
   limits). **Not moved**: it is a rule set for contributors who write
   msgids, not user guide content; see question Q6.
@@ -212,7 +212,7 @@ codes come from bbt. The sibling symlinks next to the worktree point to
   compile against `aclida_cli` until it adds `-gnat2022`. Should
   `aclida_cli` make this unnecessary (or should the tutorial stay as is)?
   And when will the crate be publishable without the six sibling path pins?
-- **Q6 — `docs/guides/diagnostic-messages.md`.** Kept in place as a
+- **Q6 — `docs/contributing/diagnostic-messages.md`.** Kept in place as a
   contributor rule set. Move it to `docs/guide/reference/` anyway?
 - **Q7 — `libs/layout`.** It constrains `anystrings ~0.1.0` while
   `aclida_cli` uses `~0.3.0`; its header says `Aclida.Layout - <todo>`; its
@@ -360,7 +360,7 @@ the original files (self-test).
 | `reference/doc-generation.md` (new) | reference | — | man and Markdown metadata tables |
 | `explanation/README.md` | index | planned entries | lists the one explanation page, points to ADRs and architecture |
 | `explanation/design-philosophy.md` | explanation | none (no steps; one illustrative fragment) | none |
-| `docs/guides/diagnostic-messages.md` | not in the user guide | a contributor rule set (how to write framework msgids), not user documentation | left outside `docs/guide/`; it belongs with the contributor documents (next to `CONTRIBUTING.md` / the coding style) — see Q10 |
+| `docs/contributing/diagnostic-messages.md` | not in the user guide | a contributor rule set (how to write framework msgids), not user documentation | left outside `docs/guide/`; it belongs with the contributor documents (next to `CONTRIBUTING.md` / the coding style) — see Q10 |
 
 Programs: every complete program block is byte-identical after the moves
 (`/tmp/w5-ada-blocks.py` over `HEAD` vs the tree: only signature lists and
@@ -377,7 +377,7 @@ short step fragments differ), so no rebuild was needed.
 
 ### Questions (follow-up round)
 
-- **Q10 — `docs/guides/diagnostic-messages.md`.** A contributor rule set;
+- **Q10 — `docs/contributing/diagnostic-messages.md`.** A contributor rule set;
   move it next to `CONTRIBUTING.md` (for example `docs/contributing/`)?
 - **Q11 — remaining drift outside diagrams.** `docs/architecture/03-building-blocks.md`
   still shows code that does not exist ("Fluent API Pattern",

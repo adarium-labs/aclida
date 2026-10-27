@@ -6,7 +6,7 @@ hits point at the msgid, not at a line of the .pot. Placeholders ({0}) count
 as one word. The report is a warning: the exit status is always 0.
 
 Usage: lint_pot.py FILE.pot
-See docs/guides/diagnostic-messages.md, section 8.
+See docs/contributing/diagnostic-messages.md, section 8.
 """
 import pathlib
 import re

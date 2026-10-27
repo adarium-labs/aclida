@@ -78,7 +78,7 @@ No statement deleted and no id shifted, so no `--@covers` retag.
 | `how-to/man-pages.md`, `markdown-docs.md`, `shell-completions.md` | Legacy UIDs (`REQ-MAN-008`, `FUNC-MAN-004`, `REQ-IRJSON-008`, `FUNC-MKDN-*`, `REQ-MKDN-*`) and `.sdoc` links written as live. | EARS ids taken from each statement's `meta.legacy`. Spot-checked: `llr_22_man_pages.4` = FUNC-MAN-004 and `.28` = REQ-MAN-008. The `.sdoc` links now point at `requirements/llr/*.yaml`, with the `.sdoc` labelled lineage only. |
 | `explanation/design-philosophy.md` | "SPARK" claim without the ladder; "Fluent API"; a 3-line `Create(…).Add_Argument(…)` example; "depends only on the standard library"; "error handling uses Ada exceptions"; "borrowed the Applicative pattern". | Ladder wording; captured handles (ADR-0015); example rewritten on `New_Root_Command` + `Add_Option` (as in `hello_world`); dependencies justified by ADRs; Result pattern (ADR-0010); applicative = never built (ADR-0002 superseded). |
 | `explanation/README.md` | "Applicative Pattern" and "Builder Pattern" entries described APIs that do not exist. | Retitled as planned pages: "Why Not an Applicative Parser" and "Root Command Registration". |
-| `docs/guides/diagnostic-messages.md` | ADR-0030/0031 references checked. | No change. |
+| `docs/contributing/diagnostic-messages.md` | ADR-0030/0031 references checked. | No change. |
 
 ### B4. Tech specs (`docs/tech-specs/*.md`, Status line only; sub-agent, reviewed)
 

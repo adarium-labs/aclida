@@ -48,7 +48,7 @@ classify the command line so that each diagnostic can point at its tokens?
   parameters are kept beside the text (ADR-0027, FUNC-I18N-006).
 * **Captured handles.** An application points a diagnostic at an argument
   handle, never at a name or an index (ADR-0015).
-* **One style.** The wording follows `docs/guides/diagnostic-messages.md`.
+* **One style.** The wording follows `docs/contributing/diagnostic-messages.md`.
 
 ## Considered Options
 
@@ -307,7 +307,7 @@ API.
 
 * Decisions: KI-005, KI-006, KI-007, KI-019 (future consumer), KI-023,
   KI-024, KI-026, KI-029, KI-033, KI-034, KI-035 (`docs/improvement-backlog.md`)
-* Style guide: `docs/guides/diagnostic-messages.md`
+* Style guide: `docs/contributing/diagnostic-messages.md`
 * Amends [ADR-0007](0007-lexer-parser-architecture.md) (per-level argv
   classification, token spans), [ADR-0012](0012-posix-short-option-compliance.md)
   (per-level tokenization mode) and

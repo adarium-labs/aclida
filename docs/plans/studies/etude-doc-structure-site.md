@@ -15,7 +15,7 @@ Date : 2026-10-14. Contexte d'entrée : docs réécrites par la W5 depuis le cod
 | `docs/architecture/` | 8 | arc42 : contexte, contraintes, building blocks, runtime, déploiement, complétion + spec formelle | `docs/architecture/01-context.md`, `03-building-blocks.md`, `05-deployment-view.md` |
 | `docs/adr/` | 40 | MADR, ADR-0001 → 0038 | `docs/adr/0005-mono-repo-structure.md`, `0025-multi-format-doc-tool-crate.md` |
 | `docs/tech-specs/` | 43 | Specs par feature | `text-reflow.md`, `styled-output-v2.md`, `help-styles-defaults.md`, `terminal-layout.md` |
-| Racine `docs/` | ~5 | `features.md`, `known-issues.md`, `improvement-backlog.md`, `guides/diagnostic-messages.md`, `AGENTS.md`, `LLM_WORKFLOW.md` | — |
+| Racine `docs/` | ~5 | `features.md`, `known-issues.md`, `improvement-backlog.md`, `contributing/diagnostic-messages.md`, `AGENTS.md`, `LLM_WORKFLOW.md` | — |
 
 ### Contenu par crate — chiffres clés
 

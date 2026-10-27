@@ -116,7 +116,7 @@ rule exists to check a new message against.
 **Decisions.**
 
 * An in-repo *diagnostic message style guide*
-  (`docs/guides/diagnostic-messages.md`) defines the structure: what failed,
+  (`docs/contributing/diagnostic-messages.md`) defines the structure: what failed,
   where, how to fix; option names quoted as typed (`'--section'`); fixed
   terms (option, argument, command, value); one idea per sentence.
 * Format: rustc/clap style. `error: option '--section' cannot be used more
@@ -132,7 +132,7 @@ rule exists to check a new message against.
 **Resolution (2026-10-01, `6ecab13`, `bf46123`, `5d14828`) — fixed;
 requirement FUNC-DIAG-010 (Draft).**
 
-* Guide `docs/guides/diagnostic-messages.md`: structure (message, spans,
+* Guide `docs/contributing/diagnostic-messages.md`: structure (message, spans,
   `help:`, `note:`), rustc format, names as typed with their dashes, fixed
   terms, SimpleEnglish Plain wording, pattern table, translation contexts
   (`error`, `warning`, `help`, `note`, `label`).

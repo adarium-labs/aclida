@@ -786,7 +786,7 @@
   ],
   "priority": "must",
   "status": "implemented",
-  "text": "The framework shall follow `docs/guides/diagnostic-messages.md` for every",
+  "text": "The framework shall follow `docs/contributing/diagnostic-messages.md` for every",
   "backlog": false
  },
  "llr_15_diagnostics.11": {
