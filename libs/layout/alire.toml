@@ -8,7 +8,7 @@ website = "https://github.com/adarium/aclida"
 tags = ["cli", "command-line", "spark", "framework"]
 
 [[depends-on]]
-anystrings = "~0.1.0"
+anystrings = "~0.3.0"
 gnatprove = "^15.1.0"
 sparklib = "^15.1.0"
 aclida_style = "*"
