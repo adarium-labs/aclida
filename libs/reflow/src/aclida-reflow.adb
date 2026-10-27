@@ -9,11 +9,11 @@
 --
 --  SPARK Status: Off (body, Phase 6)
 --
---  Internal organisation (all nested inside this body â no separate .ads/.adb):
---    Ansi_Helper  â CSI/Fe tokeniser, active-style stack, reset detection.
---    Tokeniser    â Word / Whitespace_Run / Ansi_Escape token stream with tab
+--  Internal organisation (all nested inside this body — no separate .ads/.adb):
+--    Ansi_Helper  — CSI/Fe tokeniser, active-style stack, reset detection.
+--    Tokeniser    — Word / Whitespace_Run / Ansi_Escape token stream with tab
 --                   expansion and CRLF normalisation.
---    Greedy_Wrap  â Per-line accumulator, indent application, line assembly.
+--    Greedy_Wrap  — Per-line accumulator, indent application, line assembly.
 
 with Ada.Characters.Latin_1;
 with Umwi;
@@ -61,7 +61,7 @@ package body Aclida.Reflow is
       return W;
    end Visible_Width;
 
-   --  Narrow-only variant for Truncate (FUNC-REFLOW-030, Â§4.4, OQ-3)
+   --  Narrow-only variant for Truncate (FUNC-REFLOW-030, §4.4, OQ-3)
    function Visible_Width_Narrow (Raw_Str : String) return Natural is
    begin
       return Visible_Width (Raw_Str, False);
@@ -138,7 +138,7 @@ package body Aclida.Reflow is
       if Seq (Seq'Last) /= 'm' then
          return False;
       end if;
-      --  ESC[m â empty params â reset
+      --  ESC[m — empty params → reset
       if Seq'Last = Seq'First + 2 then
          return True;
       end if;
@@ -157,7 +157,7 @@ package body Aclida.Reflow is
                Has_Digit := True;
                J := J + 1;
             end loop;
-            --  Empty token or "0â¦" token
+            --  Empty token or "0…" token
             if Is_Zero and then (not Has_Digit or else J > I) then
                return True;
             end if;
@@ -203,8 +203,8 @@ package body Aclida.Reflow is
    --  Expanded (1 .. B_Last_Out) hold the expanded bytes; token Start/Stop
    --  index into Expanded.
    --  Ambiguous_Wide controls whether U+xxxx ambiguous-width chars count as 2.
-   --  Wide (â¥ 2 col) code points are emitted as standalone word tokens so that
-   --  adjacent wide clusters are individually breakable (tech-spec Â§3 / Â§6.5).
+   --  Wide (≥ 2 col) code points are emitted as standalone word tokens so that
+   --  adjacent wide clusters are individually breakable (tech-spec §3 / §6.5).
    procedure Tokenise
      (Raw            : String;
       Tab_Width      : Positive;
@@ -279,7 +279,7 @@ package body Aclida.Reflow is
                         Push (Tk_Ansi, Seq_Start, B_Last);
                         I := J;
                      else
-                        --  Unterminated CSI â roll back and drop ESC.
+                        --  Unterminated CSI — roll back and drop ESC.
                         B_Last := Seq_Start - 1;
                         I := I + 1;
                      end if;
@@ -337,7 +337,7 @@ package body Aclida.Reflow is
                   end;
                   I := I + 2;
                else
-                  --  Stray ESC â drop.
+                  --  Stray ESC — drop.
                   I := I + 1;
                end if;
 
@@ -474,7 +474,7 @@ package body Aclida.Reflow is
    end Tokenise;
 
    ---------------------------------------------------------------------------
-   --  Wrap_Core â single-paragraph greedy wrap.
+   --  Wrap_Core — single-paragraph greedy wrap.
    --  @relation(FUNC-REFLOW-010)
    --  @relation(FUNC-REFLOW-011)
    --  @relation(FUNC-REFLOW-012)
@@ -515,7 +515,7 @@ package body Aclida.Reflow is
 
       --  Pending ANSI sequences that arrived after the last whitespace token
       --  (between the whitespace and the next word). These travel with the next
-      --  word â either staying on the current line or moving to the next.
+      --  word — either staying on the current line or moving to the next.
       Pend_Ansi_Str : String_Type;
 
       --  True if we have at least one word already on the current line
@@ -560,7 +560,7 @@ package body Aclida.Reflow is
       end Current_Indent_Width;
 
       --  Emit the indent for the current line into Result, then replay style
-      --  if needed.  Idempotent per line â guarded by Indent_Emitted.
+      --  if needed.  Idempotent per line — guarded by Indent_Emitted.
       procedure Emit_Indent_And_Replay is
       begin
          if Indent_Emitted then
