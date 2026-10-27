@@ -640,7 +640,7 @@ violations: 0
 | NFR-PERF-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.2` | approved |  |
 | NFR-PERF-003 | Approved | Should | 1:1 | `llr_39_nfr_backlog.3` | approved |  |
 | NFR-COMPAT-001 | Approved | Must | 1:1 | `llr_39_nfr.1` | implemented |  |
-| NFR-COMPAT-002 | Approved | Must | 1:1 | `llr_39_nfr.5` | implemented | amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0); the duplicated no-compiler-specific-package clause dropped in favor of llr_39_nfr.1 (A3 e) |
+| NFR-COMPAT-002 | Approved | Must | 1:1 | `llr_39_nfr.5` | implemented | amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0); the duplicated no-compiler-specific-package clause dropped in favor of llr_39_nfr.1 (A3 e). Human decision 2026-10-27, toolchain alignment: GNAT 15.1.2 is the validated library compiler for the whole family, the GNAT 15 floor is kept, and the machine-wide toolchain selection stays on 15.1.2 |
 | NFR-COMPAT-003 | Approved | Must | 1:1 | `llr_39_nfr_backlog.4` | approved |  |
 | NFR-COMPAT-004 | Approved | Should | retired | Q-R6 (workflow/track1-docs-cleanup/questions.md A1) | — | "Optimized for embedded systems with limited resources" has no measurable target, no embedded build profile and no oracle. A measurable embedded target (for example a binary-size budget) may reintroduce it after the first public release. |
 | NFR-DEP-001 | Approved | Must | 1:1 | `llr_39_nfr.2` | implemented |  |

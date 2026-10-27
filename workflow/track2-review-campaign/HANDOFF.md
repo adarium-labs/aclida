@@ -527,3 +527,42 @@ Read THIS section first; the earlier sections are history and may lag. `plan.md`
   global selection. `gmake doctor` prints the global selection as information only;
   `gmake check-toolchain-libs` / `check-toolchain-tracer` gate `build` and the tracer targets.
   See `docs/known-issues.md` KI-042.
+
+## STATE 2026-10-27 — toolchain alignment: gnat_native 15.1.2 validated family-wide
+
+- The machine-wide toolchain selection STAYS at `gnat_native 15.1.2` — a human decision on
+  2026-10-27, no longer a temporary measure. The repository still does not depend on it.
+- Twelve library-family crates had drifted to 16.1.0 (`libs/aclida_terminal`,
+  `libs/aclida_terminal/tests`, `libs/layout`, `libs/reflow`, `libs/reflow/tests`,
+  `libs/reflow/examples/paragraph_demo`, `libs/style/tests`, and the five
+  `libs/style/examples/*`). They were aligned by deleting each crate's `alire/alire.lock` and
+  re-solving — `alr -n update` does not move a lockfile that pins another compiler — and
+  rebuilding. Lockfiles are gitignored local state; nothing was committed for them.
+- `gnat_native 15.1.2` is now the VALIDATED library compiler: `build_all_crates` (7 crates,
+  debug + release), `gmake test` (2961 tests), the AUnit suite on all five anystrings backends
+  (2263 tests each), `run_e2e.sh --all-backends` (161 ok / 4 skip / 0 FAIL) and the trace,
+  requirement, i18n and format gates all pass. The `.ali` proof reads each file's contents
+  (an `.ali` starts with `V "GNAT Lib v15"`), run from the repository root:
+  `find libs -name '*.ali' -not -path '*/alire/*' -exec grep -l '^V "GNAT Lib v15' {} + | wc -l`
+  → 3874; the same with `v16` → 0; `grep -L '^V "GNAT Lib v1[56]'` → 0 (neither line); plain
+  `find libs -name '*.ali' -not -path '*/alire/*' | wc -l` → 3874 total.
+  Aligning a lagging crate is a repo-relative procedure (back the lockfile up next to itself,
+  delete and re-solve, roll back by restoring the backup), recorded in
+  `tools/toolchain.expected`; the `~/.local/share/alire/builds` cache state is the operator's
+  to clear, never a task's.
+- The alignment exposed KI-037's real defect: 15.1.2 materialises the by-value
+  `Root.Get_Registry` temporary that 16.1.0 elided, so the `vss` suite crashed inside the help
+  path. Fixed by the `fix(help)` commit: an internal copy-out seam
+  (`Aclida.CLI.Commands.Root_Command.Internal.Copy_Registry`) takes the builder's frame from
+  9,108,448 B to 38,576 B. The public `Get_Registry` function is unchanged, so any caller of it
+  still needs a large stack under `vss`. The three 8 MiB stack probes pass on every backend,
+  and `tools/stack_limit.sh` stays.
+- Two traps, recorded as procedure in `tools/toolchain.expected`: deleting the lagging
+  crates' lockfiles (because `alr update` keeps a pinned compiler), with a repo-relative backup
+  and rollback; and Alire's dependency build caches — keyed by dependency hash, not by
+  compiler, so after a switch they can hold mixed `.ali` and a bind fails with
+  `<unit>.ali is incorrectly formatted` or a SIGTRAP. Observed: two bind failures
+  (`a-szuvau.ali` under vss, `umwi-properties.ali` under standard) that cleared on re-running
+  the same target; the cause was not isolated. That cache state lives outside the repository:
+  a task reports it and leaves it alone; clearing it is the operator's call. See
+  `docs/known-issues.md` KI-042.

@@ -15,7 +15,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
-| KI-042 | Toolchain / Alire  | Toolchain policy is per-crate resolution, not the machine-global selection | guarded (`gmake doctor`, `check-toolchain-*`) |
+| KI-042 | Toolchain / Alire  | Toolchain policy is per-crate resolution, not the machine-global selection | guarded (`gmake doctor`, `check-toolchain-*`); GNAT 15.1.2 validated family-wide 2026-10-27 |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -667,3 +667,50 @@ closure consistency is a diagnostic, not a build gate.
 GNAT 15+ compiler (advice in the message). A pinned crate out of policy: restore
 its `gnat = "=15.1.2"` pin and re-solve. The machine-global selection itself is
 the operator's decision — the repository no longer depends on it.
+
+**Alignment (2026-10-27).** Twelve library-family crates had drifted to
+`gnat_native 16.1.0` while the rest of the closure resolved 15.1.2:
+`libs/aclida_terminal`, `libs/aclida_terminal/tests`, `libs/layout`,
+`libs/reflow`, `libs/reflow/tests`, `libs/reflow/examples/paragraph_demo`,
+`libs/style/tests`, and the five `libs/style/examples/*`. They were aligned by
+deleting each crate's `alire/alire.lock` and re-solving, because
+`alr -n update` does not move a lockfile that already pins another compiler.
+Lockfiles live in the gitignored `alire/` directory, so no lockfile change is
+committed. The reproducible procedure — back the lockfile up next to itself,
+delete and re-solve, roll back by restoring the backup — is in
+`tools/toolchain.expected` (closure rule).
+
+Gate results on 15.1.2: `build_all_crates` 7/7 crates (debug + release),
+`gmake test` 2961 tests / 0 failures, `run-all-backends.sh` 2263 tests per
+backend on all five, `run_e2e.sh --all-backends` 161 ok / 4 skip / 0 FAIL, and
+every trace, requirement, i18n and format gate green. The `.ali` proof reads
+each file's contents — an `.ali` starts with the line `V "GNAT Lib v15"` — and
+was run from the repository root:
+
+```text
+find libs -name '*.ali' -not -path '*/alire/*' -exec grep -l '^V "GNAT Lib v15' {} + | wc -l   # 3874
+find libs -name '*.ali' -not -path '*/alire/*' -exec grep -l '^V "GNAT Lib v16' {} + | wc -l   # 0
+find libs -name '*.ali' -not -path '*/alire/*' -exec grep -L '^V "GNAT Lib v1[56]' {} + | wc -l # 0 (neither line)
+find libs -name '*.ali' -not -path '*/alire/*' | wc -l  # 3874 total
+```
+
+So: 3874 objects, 3874 recording v15, 0 recording v16, 0 without either line.
+
+One trap, recorded in `tools/toolchain.expected`: Alire's build directories
+under `~/.local/share/alire/builds` are keyed by dependency hash, not by
+compiler, so after such a switch they can hold `.ali` files from both
+compilers and a bind fails with `... .ali is incorrectly formatted` or a
+SIGTRAP in `register_foreign_thread`. Observed during this alignment: two such
+bind failures (`a-szuvau.ali` under `vss`, `umwi-properties.ali` under
+`standard`) that cleared when the same target was built again, which is
+consistent with a stale mixed-compiler object in that cache. The cause was not
+isolated further. That state is outside the repository: a task reports it and
+leaves the cache alone; the remedy — clearing the affected cache directories —
+is the operator's call.
+
+The machine-wide toolchain selection stays on `gnat_native 15.1.2` by human
+decision (2026-10-27). The repository still does not depend on it: the library
+policy remains the GNAT 15 floor, and the pinned crates keep their exact pins.
+Rollback: copy each `alire/alire.lock.bak-<date>` back over the re-solved
+lockfile and run `alr -n build` in that crate, which re-resolves the former
+compiler and recompiles the closure.

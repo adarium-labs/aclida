@@ -109,7 +109,7 @@ description:
       - hlr_13_nfr.1
     verification:
       - method: review
-        justification: "every libs/*/*.gpr passes -gnat2022; every libs/*/alire.toml that pins the prover pins gnatprove ^15.1.0 (and sparklib ^15.1.0); the toolchain Alire resolves today is GNAT 16.1.0, which satisfies the GNAT 15 floor"
+        justification: "every libs/*/*.gpr passes -gnat2022; every libs/*/alire.toml that pins the prover pins gnatprove ^15.1.0 (and sparklib ^15.1.0); the validated library compiler is GNAT 15.1.2, which satisfies the GNAT 15 floor (2026-10-27 family-wide gate run), and the GNAT 15 floor admits any newer GNAT such as the 16.1.0 CI's library jobs resolve"
     implemented_by:
       - Aclida.CLI
       - Aclida
@@ -117,7 +117,7 @@ description:
       legacy: [NFR-COMPAT-002]
       priority: must
       status: implemented
-      decision: "amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0); the duplicated no-compiler-specific-package clause dropped in favor of llr_39_nfr.1 (A3 e)"
+      decision: "amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0); the duplicated no-compiler-specific-package clause dropped in favor of llr_39_nfr.1 (A3 e). Human decision 2026-10-27, toolchain alignment: GNAT 15.1.2 is the validated library compiler for the whole family, the GNAT 15 floor is kept, and the machine-wide toolchain selection stays on 15.1.2"
 
   # --- NFR-DEP-002 ---
   6:

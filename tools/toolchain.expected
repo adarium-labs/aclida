@@ -12,14 +12,20 @@
 # compiler RANGE, not an exact version.
 #
 #   Floor: GNAT 15 (`gnatprove ^15.1.0` / `sparklib ^15.1.0`; llr_39_nfr.5).
-#   Validated with:
-#     * GNAT 16.1.0 — KI-001 (the `libs/cli` `-fno-tree-loop-vectorize`
-#       workaround) and llr_39_nfr.5 ("the toolchain Alire resolves today is
-#       GNAT 16.1.0, which satisfies the GNAT 15 floor").
-#     * GNAT 15.1.2 — the 2026-10-14/15 gates (the local solution).
-#   CI does not select 15.1.2: the library jobs resolve GNAT 16.1.0
-#   (workflow/track2-review-campaign/W3-census/test_build.log:
-#   `+b gnat 16.1.0 (new,gnat_native,indirect,binary)`).
+#   VALIDATED library compiler: GNAT 15.1.2 (2026-10-27). Every library-family
+#   crate resolves 15.1.2 and the full gate set passed on it: `build_all_crates`
+#   (7 crates, debug + release), `gmake test` (2961 tests), the AUnit suite on
+#   all five anystrings backends (2263 tests each), `run_e2e.sh --all-backends`
+#   (161 ok / 4 skip / 0 FAIL), and the trace / requirement / i18n gates. The
+#   validation found and fixed KI-037's real defect (the by-value
+#   `Get_Registry` temporary, which GNAT 15.1.2 materialises and 16.1.0
+#   elided).
+#   Previously validated with: GNAT 16.1.0 — KI-001 (the `libs/cli`
+#   `-fno-tree-loop-vectorize` workaround). CI's library jobs still resolve
+#   GNAT 16.1.0 (workflow/track2-review-campaign/W3-census/test_build.log:
+#   `+b gnat 16.1.0 (new,gnat_native,indirect,binary)`), which the floor admits.
+#   The machine-wide `alr toolchain --select` stays on 15.1.2 by human decision
+#   (2026-10-27); the repository still never depends on it.
 libs_min_gnat_major=15
 #
 # ---------------------------------------------------------------------------
@@ -47,3 +53,33 @@ pinned_gnat_native=15.1.2
 # build-path prerequisite (`gmake build` -> `--libs libs/cli`) checks only that
 # crate's own policy, because closure consistency is a diagnostic, not a build
 # gate.
+#
+# Aligning a lagging crate (procedure, 2026-10-27).  `alr update` does NOT
+# move a lockfile that already pins another compiler: a crate whose
+# `alire/alire.lock` resolved 16.1.0 keeps it, whatever the global selection.
+# Reproduce the alignment from the repository root with:
+#
+#   1. Back the lockfile up NEXT TO IT.  The `alire/` directory is gitignored,
+#      so the backup is local state and is never committed:
+#        cp libs/<crate>/alire/alire.lock libs/<crate>/alire/alire.lock.bak-$(date +%F)
+#      Do this for every lagging crate before touching any of them.
+#   2. Delete and re-solve:
+#        rm libs/<crate>/alire/alire.lock
+#        ( cd libs/<crate> && alr -n show --solve )   # writes a fresh lockfile
+#      `gmake check-toolchain-libs` then reports the resolved compiler.
+#   3. Roll back by copying each backup over the re-solved lockfile and letting
+#      Alire re-resolve and rebuild:
+#        cp libs/<crate>/alire/alire.lock.bak-<date> libs/<crate>/alire/alire.lock
+#        ( cd libs/<crate> && alr -n build )
+#      Remove the backups once the alignment is accepted.
+#
+# A mixed-compiler dependency cache can still block the rebuild: Alire's build
+# directories under `~/.local/share/alire/builds` are keyed by dependency hash,
+# not by compiler, so after a switch they may hold `.ali` files from both
+# compilers and a bind fails with `<unit>.ali is incorrectly formatted` or a
+# SIGTRAP in `register_foreign_thread`.  The 2026-10-27 alignment hit two such
+# bind failures (`a-szuvau.ali` under vss, `umwi-properties.ali` under
+# standard); both cleared on a plain re-run of the same target, which points at
+# a stale mixed-compiler object in that cache, though the cause was not
+# isolated.  That state is OUTSIDE the repository: report it and leave the
+# cache alone; clearing the affected directories is the operator's call.
