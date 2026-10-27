@@ -176,6 +176,7 @@ build: check-toolchain-libs ## Build the CLI library (libs/cli) on STRING_TYPE
 # for `alr run`/`alr exec`, but a suite is invoked DIRECTLY here (so the
 # backend directory can be chosen), and a GitHub runner exports CI=true, which
 # termicap maps to Basic_16: 74 help assertions then fail on ANSI escapes.
+# `coverage-test` invokes the same binaries directly and uses this too.
 TEST_COLOR_ENV := NO_COLOR=1 FORCE_COLOR=0 CLICOLOR_FORCE=0
 
 test: ## Build and run every library's AUnit suite on STRING_TYPE
@@ -379,7 +380,7 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	          --projects "$$lib" --no-subprojects --runtime-project "$(GNATCOV_RTS)" \
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)")
 	  exe="bin/$(STRING_TYPE)/$$name"; [ -x "$$crate/$$exe" ] || exe="bin/$$name"
-	  (cd "$$crate" && GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
+	  (cd "$$crate" && $(TEST_COLOR_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
 	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
 	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
 	  # Kept beside the trace now: instrumenting a later crate cleans the
