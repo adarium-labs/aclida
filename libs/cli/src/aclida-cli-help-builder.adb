@@ -20,6 +20,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Environment;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Occurrences;
+with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.Style;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -1566,11 +1567,14 @@ is
       Document.IR.Caps := Caps;
 
       begin
-         --  Build the registry copy in place in the allocated record (an
-         --  aggregate in an allocator, not an assignment) so vss does not
-         --  materialise a ~9 MB Registry temporary on the stack.
-         Copies := new Builder_Copies'(Registry => Root.Get_Registry (Root_Cmd), Command => <>);
+         --  Snapshot the registry into the allocated record through the
+         --  internal copy-out seam: the public Get_Registry returns a
+         --  Command_Registry by value, and GNAT 15.1.2 materialises that
+         --  ~9 MB result in this frame before it reaches the heap object,
+         --  which overflows the 8 MiB stack under vss (KI-037).
+         Copies := new Builder_Copies'(Registry => <>, Command => <>);
          Note_Builder_Allocated;
+         Aclida.CLI.Commands.Root_Command.Internal.Copy_Registry (Root_Cmd, Copies.Registry);
          Copies.Command := Cmd.Get_Command (Copies.Registry, Command_Id);
 
          declare

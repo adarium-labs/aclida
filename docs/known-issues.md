@@ -11,7 +11,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
-| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | worked around (`tools/stack_limit.sh`); real fix pending |
+| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` callers still copy; `tools/stack_limit.sh` kept |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
@@ -371,13 +371,58 @@ required size and the current hard limit and exit non-zero, so a bare
 `STORAGE_ERROR` is never the first symptom. The e2e/backends scripts no longer
 depend on the caller's `ulimit`.
 
-**Real fix (target).** Remove the by-value registry temporary from the help
-path: read `Root.Registry` in place (an accessor returning a reference, as
-`Is_Topic_Command` already does for `Set_Handler`), or have the builder take
-the registry through a handle instead of `Root.Get_Registry`. Independently,
-shrinking `Command_Registry` under `vss` recovers most of the frame: the
-ADR-0031 follow-up (move the parser delimiters out of `Option_Def`) recovers
-about 2.2 MB per registry. Only then can the `ulimit` workaround go away.
+**Fix (2026-10-27) — help/IR path only.** The production help path no longer
+takes a stack copy of the registry.
+`Aclida.CLI.Help.Builder.Build_Help_Document_With_Capabilities` used to fill
+its heap record with `Root.Get_Registry (Root_Cmd)` in an allocator
+aggregate. The function returns `Command_Registry` by value, and under GNAT
+15.1.2 the result is built in a ~9 MB temporary in the builder's frame before
+it reaches the heap object: `-fstack-usage` measured
+`Build_Help_Document_With_Capabilities` at 9,108,448 B. Assigning the result
+to the component instead, or marking `Get_Registry` `pragma Inline`, made no
+difference.
+
+The builder is `Aclida.CLI.Help.Builder`, a *different* package from
+`Aclida.CLI.Commands.Root_Command`, so it cannot read the private `Registry`
+component. The fix is the new **internal** child unit
+`Aclida.CLI.Commands.Root_Command.Internal` (spec + body in
+`libs/cli/src/aclida-cli-commands-root_command-internal.{ads,adb}`,
+`SPARK_Mode => Off`), whose
+`Copy_Registry (Root; Registry : out Command_Registry)` assigns
+`Root.Registry` straight into the destination. The builder now does
+`Copies := new Builder_Copies'(Registry => <>, ...)` followed by
+`Internal.Copy_Registry (Root_Cmd, Copies.Registry)`. That frame measures
+**38,576 B** — a 236× reduction — and the three
+`Aclida_Help_Stack_Probe_Tests` probes (production `--help`, public
+Builder/Renderer handle, custom renderer) pass on every backend inside their
+8 MiB task. The `vss` suite no longer dies in `_platform_memmove` from
+`get_registry`.
+
+**Public API is unchanged.** `function Get_Registry (Root : Root_Command_Access)
+return Command_Registry` keeps its exact profile and behaviour, and its
+callers are untouched.
+
+**The seam is deliberately, visibly internal.** `Aclida.CLI.Commands.Root_Command.Internal`
+is a *public* child unit — a private child would be invisible to
+`Aclida.CLI.Help.Builder` — so applications can `with` it by accident. It is
+therefore labelled framework-internal in its own header ("not part of the
+public API, may change without notice") and is not mentioned in
+`docs/guide/`: the supported surface stays `Aclida.CLI.Commands.Root_Command`,
+and this unit may change or disappear without a deprecation cycle.
+
+**What remains.** Every caller of the public `Get_Registry` still receives a
+full registry copy and therefore still needs a large stack under `vss`: the
+function itself cannot avoid it without a public reference-returning accessor,
+which this change deliberately did not add. `tools/stack_limit.sh` therefore
+stays, and so does the durable reduction (shrinking `Command_Registry` under
+`vss`, about 2.2 MB per registry, the ADR-0031 follow-up).
+
+**Other production callers.** `Get_Registry` has exactly one production call
+site (the help builder, now fixed). The Command IR dump path does not use it:
+`Handle_Dump_Registry` reads `Current_Root.Registry` in place from inside
+`Aclida.CLI.Commands.Root_Command`'s own body and hands
+`Ser.Make_Dump_Input` a `Registry_Holders.Holder` (`Emit`/`Make_Dump_Input`
+frames measure 144 B and 46,224 B under `vss`), so it needs no change.
 
 ---
 
