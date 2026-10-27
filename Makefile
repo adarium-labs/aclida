@@ -170,13 +170,21 @@ build: check-toolchain-libs ## Build the CLI library (libs/cli) on STRING_TYPE
 # that does not select a backend); `alr run` cannot pick between backends. A
 # suite runs from its own crate: the docgen golden fixtures are resolved
 # relative to the working directory.
+#
+# The three colour variables are pinned on the run line because the suites
+# assert plain, colourless help text. The crates' manifests set the same three
+# for `alr run`/`alr exec`, but a suite is invoked DIRECTLY here (so the
+# backend directory can be chosen), and a GitHub runner exports CI=true, which
+# termicap maps to Basic_16: 74 help assertions then fail on ANSI escapes.
+TEST_COLOR_ENV := NO_COLOR=1 FORCE_COLOR=0 CLICOLOR_FORCE=0
+
 test: ## Build and run every library's AUnit suite on STRING_TYPE
 	for crate in $(ALL_TEST_CRATES); do
 	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
 	  echo "== $$crate"
 	  (cd "$$crate" && $(ALR) build)
-	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then (cd "$$crate" && "bin/$(STRING_TYPE)/$$name")
-	  else (cd "$$crate" && "bin/$$name"); fi
+	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then (cd "$$crate" && $(TEST_COLOR_ENV) "bin/$(STRING_TYPE)/$$name")
+	  else (cd "$$crate" && $(TEST_COLOR_ENV) "bin/$$name"); fi
 	done
 	$(MAKE) check-client
 

@@ -156,8 +156,13 @@ run_backend () {
       return 1
    fi
 
+   # The suite asserts plain, colourless help text. The manifests pin the same
+   # three variables for `alr run`/`alr exec`, but the suite is invoked directly
+   # (to select the backend directory), and a GitHub runner exports CI=true,
+   # which termicap maps to Basic_16: without these, 74 help assertions fail on
+   # ANSI escapes.
    local output
-   output="$(cd "$TESTS_DIR" && "$binary" 2>&1)"
+   output="$(cd "$TESTS_DIR" && NO_COLOR=1 FORCE_COLOR=0 CLICOLOR_FORCE=0 "$binary" 2>&1)"
    printf '%s\n' "$output" | tail -6
 
    local failed errors total
