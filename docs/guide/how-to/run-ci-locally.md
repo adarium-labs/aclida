@@ -100,22 +100,27 @@ proven here and are the residual risk of the first real push.
 ## Jobs validated locally (2026-10-28)
 
 All eleven jobs were run under act 0.2.89 on the 24.04 image, amd64
-(emulated). Timings are wall-clock on an Apple M5 Max and include the cold
-toolchain/index downloads that a GitHub cache would serve warm.
+(emulated). Times are wall-clock on an Apple M5 Max and include the cold
+toolchain/index downloads a warm GitHub cache would serve.
 
 | Job | Result | Time | Notes |
 |---|---|---|---|
 | `text-io-gates` | pass | 5 s | — |
 | `requirements` | pass | 91 s | needed the engine-tools fix (`uv run --project` kept the root as cwd) |
 | `build-crates` | pass | 840 s | needed the alr 2.1.1 + GNAT 15.1.2 pin |
-| `unit-tests` | pass | 336 s (warm) | `make test`; needed the CI-marker fix |
-| `backend-gates` | pass | 991 s | five backends × 2263 tests; needed the `STRING_TYPE` and colour fixes |
-| `e2e` | pass | 1708 s (`dumb`), 1712 s (`xterm-256color`) | both matrix variants; needed the CI-marker fix in `tools/run_e2e.sh` |
-| `format-check` | pass | 1225 s | — |
-| `pot-check` | pass | 849 s | needed the generated-config fix in `regen_pot.sh` |
+| `unit-tests` | **fail** | 165 s | red at `libs/common/tests`: the `Long_Long_Float` `Storage_Error` below, now visible thanks to the exit-status wiring |
+| `backend-gates` | **fail** | — | the same defect: the `standard` suite exits 1 |
+| `e2e` | pass | 3840 s (`dumb`), 3420 s (`xterm-256color`) | both matrix variants; needed the CI-marker fix in `tools/run_e2e.sh` |
+| `format-check` | pass | 2744 s | — |
+| `pot-check` | pass | 2581 s | needed the generated-config fix in `regen_pot.sh` |
 | `trace-check` | pass | 824 s | builds the Libadalang tracer |
-| `report` | pass | 1882 s | coverage + report; needed the `Style_Env_Left_Column` coverage exemption |
-| `prove-flow` | pass | 288 s | needed the same generated-config fix in `tools/prove.sh` |
+| `report` | **fail** | — | `coverage-test` stops at `libs/common/tests` on the same defect; the exemption is gone and the env placeholders are covered |
+| `prove-flow` | pass | 2193 s | needed the generated-config fix in `tools/prove.sh` and the loopback artifact server |
+
+Those three red rows are one defect, and the honest result: the workflow was
+green only because the AUnit mains threw their status away. The coverage job
+stops at the first covered crate (`libs/common/tests`) once its suite exits
+non-zero.
 
 ## Known failures left open: `Long_Long_Float` on x86_64
 
