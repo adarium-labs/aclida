@@ -16,6 +16,8 @@ of pages for four needs.
 
 ## How-To Guides
 
+- [Run the CI Workflow Locally](how-to/run-ci-locally.md)
+
 - [Use Aclida in an Alire Crate](how-to/use-aclida-in-a-crate.md)
 - [Validate User Input](how-to/validate-input.md)
 - [Customize Help Output](how-to/customize-help.md)

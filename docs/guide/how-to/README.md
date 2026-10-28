@@ -9,6 +9,11 @@ reader who already knows the basics (see the
 - **[Use Aclida in an Alire Crate](use-aclida-in-a-crate.md)**
   Get the sibling checkouts, pin `aclida_cli`, select Ada 2022
 
+## Project Workflow
+
+- **[Run the CI Workflow Locally](run-ci-locally.md)**
+  Validate `.github/workflows/ci.yml` under `act` before pushing
+
 ## Arguments and Validation
 
 - **[Validate User Input](validate-input.md)**

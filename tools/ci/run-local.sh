@@ -60,7 +60,8 @@ ACT_IMAGE="${ACT_IMAGE:-}"
 ACT_ARCH="${ACT_ARCH:-}"
 
 # Jobs act can run, cheapest first. Every job here is linux-only; a step whose
-# runner act cannot emulate would be skipped by name. See docs/ci-local.md.
+# runner act cannot emulate would be skipped by name. See
+# docs/guide/how-to/run-ci-locally.md.
 JOBS=(text-io-gates requirements build-crates unit-tests backend-gates
       e2e format-check pot-check trace-check report prove-flow)
 
