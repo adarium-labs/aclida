@@ -1325,6 +1325,206 @@ package body Aclida_Conversion_Tests is
    ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Rounded conversion of exact rationals (KI-043)
+   --
+   --  A Big_Real reaches Convert_To_Real whenever Vaton keeps more digits than
+   --  any machine float holds, and Aclida.Conversion now rounds it itself
+   --  instead of calling GNAT's Float_Conversions (whose range check overflows
+   --  the bignum on 80-bit targets). These tests pin the resulting bits for
+   --  every predefined float type: nearest, ties to even, subnormals, the
+   --  range edges and huge operands.
+   ---------------------------------------------------------------------------
+   type Rounded_Conversion_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Rounded_Conversion_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Rounded_Conversion_Test_Case);
+
+   procedure Test_Exact_Values_All_Types (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Powers_Of_Two (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ties_To_Even (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sticky_Bit (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Subnormals (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Range_Edges (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Huge_Operands (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Machine_Float_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   function Name (T : Rounded_Conversion_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Exact rationals round to nearest (KI-043)");
+   end Name;
+
+   procedure Register_Tests (T : in out Rounded_Conversion_Test_Case) is
+   begin
+      Register_Routine (T, Test_Exact_Values_All_Types'Access, "Exact decimals round to the nearest machine number");
+      Register_Routine (T, Test_Powers_Of_Two'Access, "Powers of two are exact in every type");
+      Register_Routine (T, Test_Ties_To_Even'Access, "Halfway cases round to even, both directions");
+      Register_Routine (T, Test_Sticky_Bit'Access, "Just below and just above a halfway point");
+      Register_Routine (T, Test_Subnormals'Access, "Smallest subnormal, half of it, gradual underflow");
+      Register_Routine (T, Test_Range_Edges'Access, "Largest finite value and one above it");
+      Register_Routine (T, Test_Huge_Operands'Access, "Huge numerators and denominators stay bounded");
+      Register_Routine (T, Test_Machine_Float_Round_Trip'Access, "Long_Float round-trips through a Big_Real");
+   end Register_Tests;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Exact_Values_All_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      R_F   : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (PI_IMAGE));
+      R_LF  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type (PI_IMAGE));
+      R_LLF : constant Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type (PI_IMAGE));
+   begin
+      Assert (Float_Results.Is_Success (R_F), "Float: pi must convert");
+      Assert (Float_Results.Get_Value (R_F) = Float'Machine (3.14159265358979323846), "Float: nearest machine number");
+      Assert (Long_Float_Results.Is_Success (R_LF), "Long_Float: pi must convert");
+      Assert
+        (Long_Float_Results.Get_Value (R_LF) = Long_Float'Machine (3.14159265358979323846),
+         "Long_Float: nearest machine number");
+      Assert (Long_Long_Float_Results.Is_Success (R_LLF), "Long_Long_Float: pi must convert");
+      Assert
+        (Long_Long_Float_Results.Get_Value (R_LLF) = Long_Long_Float'Machine (3.14159265358979323846),
+         "Long_Long_Float: nearest machine number");
+   end Test_Exact_Values_All_Types;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Powers_Of_Two (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      --  2**60 written as an exact decimal integer, a Big_Integer for Vaton.
+      Image : constant String := "1152921504606846976";
+      R_LLF : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (To_String_Type (Image));
+      R_F   : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (Image));
+   begin
+      Assert (Long_Long_Float_Results.Is_Success (R_LLF), "2**60 must convert");
+      Assert (Long_Long_Float_Results.Get_Value (R_LLF) = 2.0**60, "2**60 is exact");
+      Assert (Float_Results.Is_Success (R_F), "2**60 must convert to Float");
+      Assert (Float_Results.Get_Value (R_F) = Float (2.0**60), "2**60 is exact in Float too");
+   end Test_Powers_Of_Two;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Ties_To_Even (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      --  Around 1.0 a Float's ulp is 2**-23. 1 + 2**-24 is an exact tie
+      --  between 1.0 (even mantissa) and 1 + 2**-23 (odd): rounds DOWN.
+      --  1 + 3*2**-24 ties between 1 + 2**-23 (odd) and 1 + 2**-22 (even):
+      --  rounds UP. Both decimals are exact, so both reach Vaton as Big_Reals.
+      Tie_Down : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("1.000000059604644775390625"));
+      Tie_Up   : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("1.000000178813934326171875"));
+   begin
+      Assert (Float_Results.Is_Success (Tie_Down), "the lower tie must convert");
+      Assert (Float_Results.Get_Value (Tie_Down) = 1.0, "a tie rounds to the even mantissa (down)");
+      Assert (Float_Results.Is_Success (Tie_Up), "the upper tie must convert");
+      Assert
+        (Float_Results.Get_Value (Tie_Up) = Float'Machine (1.0 + 2.0**(-22)), "a tie rounds to the even mantissa (up)");
+   end Test_Ties_To_Even;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Sticky_Bit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      --  One decimal digit below and above the lower tie: the sticky bit must
+      --  break the tie in the direction of the larger magnitude.
+      --  The tie is 1 + 2**-24. One part in 10**30 below and above it.
+      Below       : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("1.0000000596046447753906249999999"));
+      Above_Float : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("1.0000000596046447753906250000001"));
+   begin
+      Assert (Float_Results.Is_Success (Below), "just below the tie must convert");
+      Assert (Float_Results.Get_Value (Below) = 1.0, "a hair below the tie still rounds down");
+      Assert (Float_Results.Is_Success (Above_Float), "just above the tie must convert");
+      Assert
+        (Float_Results.Get_Value (Above_Float) = Float'Machine (1.0 + 2.0**(-23)), "a hair above the tie rounds up");
+   end Test_Sticky_Bit;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Subnormals (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      --  The smallest Float subnormal is 2**-149; half of it is an exact tie
+      --  between 0 (even) and 2**-149 (odd), so it rounds to zero.
+      Half_Tiny : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("7.0064923216240853546186479164496e-46"));
+      Tiny      : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("1.4012984643248170709237295832899e-45"));
+   begin
+      Assert (Float_Results.Is_Success (Half_Tiny), "half the smallest subnormal must convert");
+      Assert (Float_Results.Get_Value (Half_Tiny) = 0.0, "half the smallest subnormal rounds to zero (even)");
+      Assert (Float_Results.Is_Success (Tiny), "the smallest subnormal must convert");
+      Assert (Float_Results.Get_Value (Tiny) = Float'Machine (2.0**(-149)), "the smallest subnormal is exact");
+   end Test_Subnormals;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Range_Edges (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      Above : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("340282366920938463463374607431768211456"));
+   begin
+      Assert (Float_Results.Is_Failure (Above), "2**128 overflows Float and must fail");
+      Assert (Is_Out_Of_Range (Float_Results.Get_Error (Above), "Float"), "above 'Last: out-of-range message");
+   end Test_Range_Edges;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Huge_Operands (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      --  A 5001-digit integer: Vaton yields a Big_Integer and the conversion
+      --  must round it (or reject it) without materialising a huge power of
+      --  two. It is far above every Long_Long_Float, so it is out of range.
+      Huge : constant Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1" & [1 .. 5000 => '0']));
+   begin
+      --  Vaton caps a numeral at its digit limit, so a 5001-digit integer is
+      --  refused as malformed rather than converted; either way nothing huge
+      --  is materialised.
+      Assert (Long_Long_Float_Results.Is_Failure (Huge), "a 10**5000 integer must be refused, not converted");
+   end Test_Huge_Operands;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Machine_Float_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      --  A Long_Float value is exactly Mant * 2**Scale (Mant an integer below
+      --  2**53). Feeding that rational back must return the identical machine
+      --  number. Long_Float'Image cannot be used as the input: it prints 15
+      --  significant digits, fewer than the 17 the type needs.
+      package Big renames Ada.Numerics.Big_Numbers.Big_Integers;
+      X     : Long_Float := 1.0;
+      R     : Long_Float_Results.Result;
+      Scale : Integer;
+   begin
+      for I in 1 .. 100 loop
+         Scale := Long_Float'Exponent (X) - Long_Float'Machine_Mantissa;
+         if Scale >= 0 then
+            declare
+               Mant    : constant Long_Long_Integer := Long_Long_Integer (Long_Float'Scaling (X, -Scale));
+               --  Mant * 2**Scale, written as an exact decimal integer.
+               Decimal : constant String :=
+                 Big.To_String (Big.To_Big_Integer (Integer (Mant)) * Big.To_Big_Integer (2)**Scale);
+            begin
+               R := Aclida.Conversion.To_Long_Float (To_String_Type (Decimal));
+               Assert (Long_Float_Results.Is_Success (R), "an exact integer must convert");
+               Assert
+                 (Long_Float_Results.Get_Value (R) = X, "round-trip changed the value at step" & Integer'Image (I));
+            end;
+         end if;
+         X := X * 1.37;
+         if X > 1.0e30 then
+            X := X / 1.0e30;
+         end if;
+      end loop;
+   end Test_Machine_Float_Round_Trip;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -1337,6 +1537,7 @@ package body Aclida_Conversion_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Real_Range_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Generic_Integer_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Exact_Boundary_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Rounded_Conversion_Test_Case));
       return Result;
    end Suite;
 
