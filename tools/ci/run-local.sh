@@ -45,6 +45,7 @@
 #   ACT_ARCH     container architecture (default: linux/amd64, .actrc)
 #   ACT_STAGE    staging directory (default: /tmp/act-src)
 #   ACT_LOCK     lock directory, one run at a time (default: /tmp/act-run.lock)
+#   ACT_LOCK_WAIT seconds to wait for a live lock before giving up (default 900)
 #   ACT_LOG_DIR  log directory (default: /tmp/act-logs)
 #
 # Exit codes: 0 every requested job passed; 1 at least one job failed;
@@ -54,16 +55,64 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LOG_DIR="${ACT_LOG_DIR:-/tmp/act-logs}"
-STAGE="${ACT_STAGE:-/tmp/act-src}"
+STAGE="${ACT_STAGE-/tmp/act-src}"
 ACT="${ACT:-act}"
 ACT_IMAGE="${ACT_IMAGE:-}"
 ACT_ARCH="${ACT_ARCH:-}"
 
-# Jobs act can run, cheapest first. Every job here is linux-only; a step whose
-# runner act cannot emulate would be skipped by name. See
-# docs/guide/how-to/run-ci-locally.md.
-JOBS=(text-io-gates requirements build-crates unit-tests backend-gates
-      e2e format-check pot-check trace-check report prove-flow)
+# validate_stage: refuse an ACT_STAGE the driver may not `rm -rf`
+# The stage directory is deleted and re-created on every run, so an override
+# must be a throwaway path: non-empty, inside ${TMPDIR:-/tmp}, and never the
+# filesystem root, $HOME, the repo root or an ancestor of either (a typo in
+# ACT_STAGE would otherwise wipe real data).
+validate_stage () {
+   local raw="$1" tmp resolved root_resolved home_resolved
+   [ -n "$raw" ] || { echo "run-local: ACT_STAGE must not be empty" >&2; return 1; }
+   case "$raw" in
+      /*) : ;;
+      *)  echo "run-local: ACT_STAGE must be an absolute path (got '$raw')" >&2; return 1 ;;
+   esac
+   # The temp roots an override may live under: $TMPDIR (macOS sets it to a
+   # per-user /var/folders path) and /tmp, which is where the default lives.
+   local allowed=0
+   tmp="$(cd "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P)" || tmp=""
+   local dev_tmp
+   dev_tmp="$(cd /tmp 2>/dev/null && pwd -P)" || dev_tmp=""
+   # Create the path first, then ask the OS for its physical form: portable
+   # (macOS realpath has no -m) and it resolves symlinks, so /tmp -> /private/tmp
+   # cannot smuggle a protected path past the checks below.
+   mkdir -p "$raw" 2>/dev/null || {
+      echo "run-local: cannot create ACT_STAGE '$raw'" >&2; return 1; }
+   resolved="$(cd "$raw" && pwd -P)" || {
+      echo "run-local: cannot resolve ACT_STAGE '$raw'" >&2; return 1; }
+   root_resolved="$(cd "$ROOT" && pwd -P)"
+   home_resolved="$(cd "$HOME" 2>/dev/null && pwd -P)"
+
+   [ "$resolved" != "/" ] || { echo "run-local: ACT_STAGE must not be /" >&2; return 1; }
+   [ "$resolved" != "$home_resolved" ] || {
+      echo "run-local: ACT_STAGE must not be \$HOME ($home_resolved)" >&2; return 1; }
+   [ "$resolved" != "$root_resolved" ] || {
+      echo "run-local: ACT_STAGE must not be the repo root ($root_resolved)" >&2; return 1; }
+   # Refuse any ancestor of the repo root or of $HOME (deleting one destroys them).
+   case "$root_resolved/" in
+      "$resolved"/*) [ "$resolved" = "/" ] || {
+         echo "run-local: ACT_STAGE '$resolved' is an ancestor of the repo root" >&2; return 1; } ;;
+   esac
+   case "$home_resolved/" in
+      "$resolved"/*) { echo "run-local: ACT_STAGE '$resolved' is an ancestor of \$HOME" >&2; return 1; } ;;
+   esac
+   # And it must live under a temp directory.
+   for tmp in "$tmp" "$dev_tmp"; do
+      [ -n "$tmp" ] || continue
+      case "$resolved/" in
+         "$tmp"/*) allowed=1; break ;;
+      esac
+   done
+   (( allowed == 1 )) || {
+      echo "run-local: ACT_STAGE must be under a temp directory (${tmp_display:-${TMPDIR:-/tmp}} or /tmp), got '$resolved'" >&2
+      return 1; }
+   STAGE="$resolved"
+}
 
 # stage_snapshot: the working tree as a repository act can copy
 # Copying a Paseo/`git worktree` checkout copies a `.git` FILE that names a
@@ -101,7 +150,7 @@ matrix=()
 jobs=()
 extra=()
 
-usage () { sed -n '2,50p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage () { sed -n '2,52p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 all=0
 while (( $# > 0 )); do
@@ -129,15 +178,56 @@ mkdir -p "$LOG_DIR"
 # servers bind a fixed port on the act network, so two invocations collide even
 # with separate staging dirs (the second fails to remove a volume the first
 # still holds). Serialise instead: one run-local.sh at a time, machine-wide.
-# ACT_LOCK overrides the lock path; a run waiting for it says so once.
+# ACT_LOCK overrides the lock path; ACT_LOCK_WAIT bounds the wait (seconds).
+#
+# The lock directory holds `owner`, the PID that took it. A crashed run
+# (SIGKILL, a rebooted shell) leaves the directory behind; a waiting run takes
+# it over once that PID is gone, instead of blocking forever.
 LOCK="${ACT_LOCK:-/tmp/act-run.lock}"
-if ! mkdir "$LOCK" 2>/dev/null; then
-   echo "=== waiting for another run-local.sh (lock: $LOCK)"
-   while ! mkdir "$LOCK" 2>/dev/null; do sleep 5; done
-fi
-trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+LOCK_WAIT="${ACT_LOCK_WAIT:-900}"
 
-# Staged after the lock: the snapshot directory is shared by every run.
+take_lock () {
+   mkdir "$LOCK" 2>/dev/null || return 1
+   printf '%s\n' "$$" > "$LOCK/owner"
+}
+
+lock_owner_alive () {
+   local pid
+   pid="$(cat "$LOCK/owner" 2>/dev/null || true)"
+   [ -n "$pid" ] || return 1
+   kill -0 "$pid" 2>/dev/null
+}
+
+if ! take_lock; then
+   echo "=== waiting for another run-local.sh (lock: $LOCK)"
+   waited=0
+   while :; do
+      if ! lock_owner_alive; then
+         # No live owner: either a stale lock, or the owner writes `owner` a
+         # moment after mkdir. Only reclaim a lock that has an `owner` file
+         # naming a dead PID.
+         if [ -f "$LOCK/owner" ]; then
+            echo "=== taking over the stale lock left by PID $(cat "$LOCK/owner" 2>/dev/null)"
+            rm -rf "$LOCK"
+            take_lock && break
+         fi
+      fi
+      if (( waited >= LOCK_WAIT )); then
+         echo "run-local: the lock $LOCK is still held after ${LOCK_WAIT}s" >&2
+         echo "  owner: $(cat "$LOCK/owner" 2>/dev/null || echo unknown)" >&2
+         echo "  remove it by hand only when that run is really gone" >&2
+         exit 2
+      fi
+      sleep 5
+      waited=$(( waited + 5 ))
+   done
+fi
+trap 'rm -rf "$LOCK" 2>/dev/null || true' EXIT
+
+# Validate the stage before anything deletes it, then stage under the lock:
+# the snapshot directory is shared by every run.
+validate_stage "$STAGE" || exit 2
+# Staged after the lock.
 stage_snapshot || { echo "run-local: staging failed" >&2; exit 2; }
 
 act_flags=(
