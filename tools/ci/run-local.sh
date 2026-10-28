@@ -29,7 +29,8 @@
 #     tracked file still shows as `git diff` drift, exactly as on a runner;
 #   * one act invocation per named job (which also runs that job's `needs`),
 #     so a failure names the job and its log; `all` is ONE invocation of the
-#     whole workflow, so the job graph behaves as it does on a runner;
+#     whole workflow, so the job graph behaves as it does on a runner (one
+#     job at a time: parallel emulated GNAT builds exhaust the host);
 #   * logs: /tmp/act-logs/<job>[-<variant>].log (full act output), the exit
 #     status of every job is summarised at the end;
 #   * COPY mode (act's default, never --bind): the workflow's side effects
@@ -43,6 +44,8 @@
 #   ACT_IMAGE    runner image override (default: .actrc)
 #   ACT_ARCH     container architecture (default: linux/amd64, .actrc)
 #   ACT_STAGE    staging directory (default: /tmp/act-src)
+#   ACT_LOCK     lock directory, one run at a time (default: /tmp/act-run.lock)
+#   ACT_LOG_DIR  log directory (default: /tmp/act-logs)
 #
 # Exit codes: 0 every requested job passed; 1 at least one job failed;
 # 2 invalid invocation or act missing.
@@ -97,7 +100,7 @@ matrix=()
 jobs=()
 extra=()
 
-usage () { sed -n '2,48p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage () { sed -n '2,50p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 all=0
 while (( $# > 0 )); do
