@@ -177,7 +177,14 @@ run_act () {
 if (( all == 1 )); then
    # One invocation, so the job graph (needs, stages) runs as it does on a
    # runner. act still runs every job the workflow defines.
-   run_act workflow ""
+   #
+   # One job at a time: the runner image is amd64 emulated on Apple Silicon,
+   # and act otherwise starts every ready job at once (--concurrent-jobs
+   # defaults to the host CPU count). Eight parallel GNAT compilations under
+   # emulation exhausted the host and gnat1 died with "Killed signal
+   # terminated program gnat1". GitHub runs these jobs on separate machines;
+   # serialising here gives the same verdict without the contention.
+   run_act workflow "" --concurrent-jobs 1
 else
    for job in "${jobs[@]}"; do
       # `act -j` also runs the job's `needs`, which is what makes a single job

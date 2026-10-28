@@ -93,7 +93,8 @@ proven here and are the residual risk of the first real push.
 | `permissions: contents: read` | not enforced | a step needing a token scope |
 | Artifact upload (report, flow output) | writes to `/tmp/act-artifacts` | the upload API and retention |
 | Matrix `fail-fast: false` | one variant per invocation (`--matrix term:dumb`); `all` runs the real fan-out | — |
-| GitHub-hosted runner CPU/disk/network | local machine, emulated amd64 | timeouts, download flakiness |
+| Job concurrency | `all` runs one job at a time: eight parallel emulated GNAT builds exhausted the host (`gnat1: Killed signal terminated program`) | the runner fleet's parallelism |
+| GitHub-hosted runner CPU/disk/network | local machine, emulated amd64, one job at a time (`all` passes `--concurrent-jobs 1`) | timeouts, download flakiness, the real per-job parallelism |
 | macOS/Windows runners | not modelled | n/a (the workflow is linux-only today) |
 
 ## Jobs validated locally (2026-10-28)
