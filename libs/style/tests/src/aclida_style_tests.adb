@@ -53,7 +53,5 @@ procedure Aclida_Style_Tests is
 
 begin
    Ada.Command_Line.Set_Exit_Status
-     (if Run (Reporter) = AUnit.Success
-      then Ada.Command_Line.Success
-      else Ada.Command_Line.Failure);
+     (if Run (Reporter) = AUnit.Success then Ada.Command_Line.Success else Ada.Command_Line.Failure);
 end Aclida_Style_Tests;

@@ -979,8 +979,7 @@ package body Aclida_Help_Configuration_Tests is
         (Caller.Create
            ("Test_Help_Styles_Command_Name_Reaches_Help", Test_Help_Styles_Command_Name_Reaches_Help'Access));
       S.Add_Test (Caller.Create ("Test_Env_Line_Style_Roles", Test_Env_Line_Style_Roles'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Env_Required_Line_Style_Roles", Test_Env_Required_Line_Style_Roles'Access));
+      S.Add_Test (Caller.Create ("Test_Env_Required_Line_Style_Roles", Test_Env_Required_Line_Style_Roles'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Help_Styles_Required_Marker_Reaches_Help", Test_Help_Styles_Required_Marker_Reaches_Help'Access));

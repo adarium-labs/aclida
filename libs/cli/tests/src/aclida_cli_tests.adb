@@ -231,7 +231,8 @@ procedure Aclida_Cli_Tests is
          Seen := Value;
       end Set;
 
-      function Get return AUnit.Status is (Seen);
+      function Get return AUnit.Status
+      is (Seen);
    end Status_Box;
 
    task Test_Runner_Task
@@ -243,7 +244,5 @@ procedure Aclida_Cli_Tests is
 
 begin
    Ada.Command_Line.Set_Exit_Status
-     (if Status_Box.Get = AUnit.Success
-      then Ada.Command_Line.Success
-      else Ada.Command_Line.Failure);
+     (if Status_Box.Get = AUnit.Success then Ada.Command_Line.Success else Ada.Command_Line.Failure);
 end Aclida_Cli_Tests;
