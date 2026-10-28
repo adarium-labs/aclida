@@ -171,7 +171,11 @@ run_all () {
       log="$TMP_DIR/$(basename "$dir").log"
       # Colour variables unset: output goes to a file (not a terminal), so a
       # scenario sees colour only when it forces it (FORCE_COLOR=... cmd).
+      # The CI markers go too: termicap maps a set CI variable to Basic_16, so
+      # on a GitHub runner every scenario then emitted ANSI escapes and the
+      # exact-match assertions failed on them (TERM=xterm-256color job).
       if (cd "$dir" && env -u FORCE_COLOR -u CLICOLOR_FORCE -u CLICOLOR -u NO_COLOR \
+             -u CI -u GITHUB_ACTIONS -u CONTINUOUS_INTEGRATION \
              "$BBT_BIN" --yes --cleanup --keep_going --exact_match --ignore_blank_lines --exec_dir "$dir" --tmp_dir "$TMP_DIR" "$scen_dir"/*.md >"$log" 2>&1); then
          printf 'ok    %-17s %s\n' "$label" "${scen_dir#"$REPO_ROOT"/}"
       else
