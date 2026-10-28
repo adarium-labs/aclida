@@ -230,6 +230,11 @@ validate_stage "$STAGE" || exit 2
 # Staged after the lock.
 stage_snapshot || { echo "run-local: staging failed" >&2; exit 2; }
 
+# act's artifact and cache servers need their directories to exist: when one is
+# missing, upload-artifact times out against an unreachable twirp endpoint and
+# the job fails on the upload alone. Create them on every run.
+mkdir -p /tmp/act-artifacts /tmp/act-cache
+
 act_flags=(
    --rm
    --pull=false
