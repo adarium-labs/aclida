@@ -234,7 +234,7 @@ is
             Result : Target := 1.0;
          begin
             for Step in 1 .. Mantissa - Smallest_Normal loop
-               Result := Target'Scaling (Result, -1);
+               Result := Result / 2.0;
             end loop;
             return Result;
          end Smallest_Subnormal;
@@ -247,12 +247,20 @@ is
             Rest : Big_Integers.Big_Integer := V;
             Acc  : Target := 0.0;
             Bit  : Integer := P - 1;
+            --  2**Bit as a Target, halved on the way down: plain arithmetic
+            --  only, since GNATprove does not support 'Scaling with a
+            --  non-static argument.
+            Pow  : Target := 1.0;
          begin
+            for K in 1 .. P - 1 loop
+               Pow := Pow * 2.0;
+            end loop;
             while Bit >= 0 loop
                if Rest >= Two**Bit then
-                  Acc := Acc + Target'Scaling (1.0, Bit);
+                  Acc := Acc + Pow;
                   Rest := Rest - Two**Bit;
                end if;
+               Pow := Pow / 2.0;
                Bit := Bit - 1;
             end loop;
             --  Acc IS Mantissa_Value: it is below 2**P <= 2**Mantissa, so it
@@ -397,8 +405,27 @@ is
          --  3.4). As_Fraction yields Mantissa_Value / 2**Precision, so the
          --  binary exponent passed to Compose must lose Precision - 1.
          declare
-            Mag : constant Target := Target'Scaling (As_Fraction (Mantissa_Value, Precision), Compose_Exponent - 1);
+            Scale : constant Integer := Compose_Exponent - 1;
+            Mag   : Target := As_Fraction (Mantissa_Value, Precision);
          begin
+            if Scale >= 0 then
+               for K in 1 .. Scale loop
+                  Mag := Mag * 2.0;
+               end loop;
+            else
+               for K in 1 .. (-Scale) loop
+                  Mag := Mag / 2.0;
+               end loop;
+            end if;
+            if Scale >= 0 then
+               for K in 1 .. Scale loop
+                  Mag := Mag * 2.0;
+               end loop;
+            else
+               for K in 1 .. (-Scale) loop
+                  Mag := Mag / 2.0;
+               end loop;
+            end if;
             Value := (if Negative then -Mag else Mag);
          end;
       end Round_Rational;
