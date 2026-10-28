@@ -107,14 +107,28 @@ toolchain/index downloads that a GitHub cache would serve warm.
 | `text-io-gates` | pass | 5 s | — |
 | `requirements` | pass | 91 s | needed the engine-tools fix (`uv run --project` kept the root as cwd) |
 | `build-crates` | pass | 840 s | needed the alr 2.1.1 + GNAT 15.1.2 pin |
-| `unit-tests` | pass | 1796 s | `make test`; needed the colour pin |
+| `unit-tests` | pass | 336 s (warm) | `make test`; needed the CI-marker fix |
 | `backend-gates` | pass | 991 s | five backends × 2263 tests; needed the `STRING_TYPE` and colour fixes |
-| `e2e` | see below | — | `TERM=dumb` and `TERM=xterm-256color` |
+| `e2e` | pass | 1708 s (`dumb`), 1712 s (`xterm-256color`) | both matrix variants; needed the CI-marker fix in `tools/run_e2e.sh` |
 | `format-check` | pass | 1225 s | — |
 | `pot-check` | pass | 849 s | needed the generated-config fix in `regen_pot.sh` |
 | `trace-check` | pass | 824 s | builds the Libadalang tracer |
-| `report` | see below | — | coverage + verification report |
+| `report` | pass | 1882 s | coverage + report; needed the `Style_Env_Left_Column` coverage exemption |
 | `prove-flow` | pass | 288 s | needed the same generated-config fix in `tools/prove.sh` |
+
+## Known failures left open
+
+- **`libs/common/tests` "Test Big_Real Correctly Rounded" raises STORAGE_ERROR
+  under GNAT on x86_64.** `Aclida.Conversion.To_Long_Long_Float` builds an exact
+  `Big_Real`, and on x86_64 `Long_Long_Float` is 80-bit extended with a
+  64-bit mantissa; GNAT's `Float_Conversions` for that type overflows its own
+  bignum limit (`Bignums.Normalize: big integer limit exceeded`). The suite
+  reports "Unexpected Errors: 1" but still **exits 0**, because every suite
+  main uses `AUnit.Run.Test_Runner`, which discards the run status, so
+  `make test` and `backend-gates` pass. The coverage job surfaces it only in
+  its log. Fixing it needs a decision (replace the conversion path, or pin the
+  test off x87) and an AUnit status wiring in every suite main — out of scope
+  for the CI-parity task; neither makes the workflow red.
 
 ## Troubleshooting
 
