@@ -46,6 +46,7 @@
 #   ACT_STAGE    staging directory (default: /tmp/act-src)
 #   ACT_LOCK     lock directory, one run at a time (default: /tmp/act-run.lock)
 #   ACT_LOCK_WAIT seconds to wait for a live lock before giving up (default 900)
+#   ACT_ARTIFACT_ADDR address act's artifact server binds (default 127.0.0.1)
 #   ACT_LOG_DIR  log directory (default: /tmp/act-logs)
 #
 # Exit codes: 0 every requested job passed; 1 at least one job failed;
@@ -150,7 +151,7 @@ matrix=()
 jobs=()
 extra=()
 
-usage () { sed -n '2,52p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage () { sed -n '2,53p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 all=0
 while (( $# > 0 )); do
@@ -233,6 +234,12 @@ stage_snapshot || { echo "run-local: staging failed" >&2; exit 2; }
 # act's artifact and cache servers need their directories to exist: when one is
 # missing, upload-artifact times out against an unreachable twirp endpoint and
 # the job fails on the upload alone. Create them on every run.
+#
+# --artifact-server-addr 127.0.0.1: act defaults the server to its bridge
+# address (10.2.0.2) while the job containers run with network=host, so the
+# uploader never reaches it ("CreateArtifact ... Request timeout", five
+# retries, then the step fails). Loopback is reachable from a host-network
+# container; verified with a throwaway upload-artifact workflow.
 mkdir -p /tmp/act-artifacts /tmp/act-cache
 
 act_flags=(
@@ -240,6 +247,7 @@ act_flags=(
    --pull=false
    -W "$STAGE/.github/workflows/ci.yml"
    --artifact-server-path /tmp/act-artifacts
+   --artifact-server-addr "${ACT_ARTIFACT_ADDR:-127.0.0.1}"
    --cache-server-path /tmp/act-cache
 )
 [[ -n "$ACT_IMAGE" ]] && act_flags+=(-P "ubuntu-latest=$ACT_IMAGE")
