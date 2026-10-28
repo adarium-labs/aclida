@@ -5,6 +5,8 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Command_Line;
+with AUnit;
 with AUnit.Run;
 with AUnit.Reporter.Text;
 with AUnit.Test_Suites;
@@ -12,6 +14,8 @@ with AUnit.Test_Suites;
 with Aclida_Terminal_Buffer_Tests;
 with Aclida_Terminal_Render_Tests;
 with Aclida_Terminal_Capture_Tests;
+
+use type AUnit.Status;
 
 procedure Aclida_Terminal_Tests is
 
@@ -26,9 +30,16 @@ procedure Aclida_Terminal_Tests is
       return Result;
    end All_Tests;
 
-   procedure Run is new AUnit.Run.Test_Runner (All_Tests);
+   --  Report the AUnit status so a failed assertion or an unexpected error
+   --  (a test raising Storage_Error, say) reaches the process exit code:
+   --  AUnit.Run.Test_Runner discards it and the binary always exits 0, which
+   --  let a red suite pass `gmake test` and CI.
+   function Run is new AUnit.Run.Test_Runner_With_Status (All_Tests);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
 
 begin
-   Run (Reporter);
+   Ada.Command_Line.Set_Exit_Status
+     (if Run (Reporter) = AUnit.Success
+      then Ada.Command_Line.Success
+      else Ada.Command_Line.Failure);
 end Aclida_Terminal_Tests;

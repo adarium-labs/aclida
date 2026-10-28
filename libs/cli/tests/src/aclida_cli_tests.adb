@@ -5,6 +5,8 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Command_Line;
+with AUnit;
 with AUnit.Run;
 with AUnit.Reporter.Text;
 with AUnit.Test_Suites;
@@ -96,6 +98,8 @@ with Aclida_Suggestion_Policy_Tests;
 with Aclida_Error_Styles_Tests;
 with Aclida_Compose_Identity_Tests;
 with Aclida_Static_Default_Value_Tests;
+
+use type AUnit.Status;
 
 procedure Aclida_Cli_Tests is
 
@@ -195,7 +199,10 @@ procedure Aclida_Cli_Tests is
       return Result;
    end All_Tests;
 
-   procedure Run is new AUnit.Run.Test_Runner (All_Tests);
+   --  Report the AUnit status so a failed assertion or an unexpected error
+   --  reaches the process exit code: Test_Runner discards it and the binary
+   --  always exits 0, which let a red suite pass `gmake test` and CI.
+   function Run is new AUnit.Run.Test_Runner_With_Status (All_Tests);
    Reporter : AUnit.Reporter.Text.Text_Reporter;
 
    --  The Root_Command record and the transient Cmd.Command temporaries used
@@ -209,13 +216,34 @@ procedure Aclida_Cli_Tests is
    --  through Make_*_Root. Running the harness on a dedicated task with an
    --  explicit Storage_Size shields the binary from the system rlimit and
    --  keeps the suite green regardless of the chosen backend.
+   --  The run status crosses the task boundary: a task's result is not the
+   --  main program's, and Set_Exit_Status has to be called from the main.
+   protected Status_Box is
+      procedure Set (Value : AUnit.Status);
+      function Get return AUnit.Status;
+   private
+      Seen : AUnit.Status := AUnit.Success;
+   end Status_Box;
+
+   protected body Status_Box is
+      procedure Set (Value : AUnit.Status) is
+      begin
+         Seen := Value;
+      end Set;
+
+      function Get return AUnit.Status is (Seen);
+   end Status_Box;
+
    task Test_Runner_Task
      with Storage_Size => 64 * 1024 * 1024;
    task body Test_Runner_Task is
    begin
-      Run (Reporter);
+      Status_Box.Set (Run (Reporter));
    end Test_Runner_Task;
 
 begin
-   null;
+   Ada.Command_Line.Set_Exit_Status
+     (if Status_Box.Get = AUnit.Success
+      then Ada.Command_Line.Success
+      else Ada.Command_Line.Failure);
 end Aclida_Cli_Tests;
