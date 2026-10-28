@@ -117,19 +117,42 @@ toolchain/index downloads that a GitHub cache would serve warm.
 | `report` | pass | 1882 s | coverage + report; needed the `Style_Env_Left_Column` coverage exemption |
 | `prove-flow` | pass | 288 s | needed the same generated-config fix in `tools/prove.sh` |
 
-## Known failures left open
+## Known failures left open: `Long_Long_Float` on x86_64
 
-- **`libs/common/tests` "Test Big_Real Correctly Rounded" raises STORAGE_ERROR
-  under GNAT on x86_64.** `Aclida.Conversion.To_Long_Long_Float` builds an exact
-  `Big_Real`, and on x86_64 `Long_Long_Float` is 80-bit extended with a
-  64-bit mantissa; GNAT's `Float_Conversions` for that type overflows its own
-  bignum limit (`Bignums.Normalize: big integer limit exceeded`). The suite
-  reports "Unexpected Errors: 1" but still **exits 0**, because every suite
-  main uses `AUnit.Run.Test_Runner`, which discards the run status, so
-  `make test` and `backend-gates` pass. The coverage job surfaces it only in
-  its log. Fixing it needs a decision (replace the conversion path, or pin the
-  test off x87) and an AUnit status wiring in every suite main — out of scope
-  for the CI-parity task; neither makes the workflow red.
+`unit-tests` and `backend-gates` are **red** on linux/x86_64 because
+`libs/common/tests` raises a `Storage_Error`; the AUnit-status wiring (issue
+P0) makes that visible instead of a green job.
+
+```
+ERROR Floating-Point Range and Precision : Test Big_Real Correctly Rounded
+    STORAGE_ERROR
+    Exception Message: Ada.Numerics.Big_Numbers.Big_Integers.Bignums.Normalize: big integer limit exceeded
+    ... Aclida.Conversion.Convert_To_Long_Long_Float.Target_Conversions.To_Big_Real
+        at a-nbnbre.adb:159
+    ... Aclida.Conversion.Convert_To_Long_Long_Float.Convert_Exact
+        at aclida-conversion.adb:160
+Total Tests Run:   90
+Successful Tests:  89
+Failed Assertions: 0
+Unexpected Errors: 1
+```
+
+Cause. On x86_64 `Long_Long_Float` is 80-bit extended (`Machine_Mantissa` =
+64, `'Last` = 1.19e4932). `Convert_Exact` (`libs/common/src/aclida-conversion.adb`)
+range-checks a `Big_Real` against `Target'First .. Target'Last` by converting
+both bounds to `Big_Real`; `Float_Conversions.To_Big_Real (Long_Long_Float'Last)`
+raises `STORAGE_ERROR` (GNAT's bignum holds ~2**7900, the bound needs
+~2**16384). GNAT's own `From_Big_Real` has the same bound conversion in its
+precondition, so catching the first failure only moves it. Small values are
+unaffected (`From_Big_Real (4)` returns 4.0); every `Big_Real` input to
+`To_Long_Long_Float` dies on x86_64 only. Reproduced standalone with
+`gnatmake -gnat2022` against the pinned GNAT 15.1.2 toolchain.
+
+Not fixed here: a correct fix means doing the round-to-nearest itself in
+`Big_Integer` arithmetic (scale by `2**(mantissa-e)`), because the GNAT generic
+cannot be used for this target at all. That is a real piece of numeric code
+with subnormal and tie-breaking cases, not a small obviously-correct change,
+so it is left to a decision. Skipping the test is not an option.
 
 ## Troubleshooting
 
