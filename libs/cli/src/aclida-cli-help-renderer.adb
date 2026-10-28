@@ -868,19 +868,26 @@ is
    --  follows the option/argument convention through Style_Placeholder_Token
    --  (Placeholder_Delimiter brackets, Placeholder content), so the type marker
    --  is not rendered in the name's blue (llr_17_env.21, llr_19_config.13).
-   function Style_Env_Left_Column (Left_Column : String_Type; Context : Rendering_Context) return String_Type is
+   --
+   --  The column always carries its placeholder, because the only producer is
+   --  Aclida.CLI.Help.Builder's Build_Env_Left_Column, which appends
+   --  " <NAME>" or " [TYPE]": the separating space is therefore neither first
+   --  nor last, and no name-only form reaches this function.
+   function Style_Env_Left_Column (Left_Column : String_Type; Context : Rendering_Context) return String_Type
+   with
+     Pre =>
+       (Length (Left_Column) > 2
+        and then Index (Left_Column, To_String_Type (" ")) > 1
+        and then Index (Left_Column, To_String_Type (" ")) < Length (Left_Column))
+   is
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
       Len       : constant Natural := Length (Left_Column);
       Space_Pos : constant Natural := Index (Left_Column, To_String_Type (" "));
    begin
-      if Space_Pos > 1 and then Space_Pos < Len then
-         return
-           Aclida.Style.Render (Context.Styles.Command_Name, Slice (Left_Column, 1, Space_Pos - 1), Caps)
-           & To_String_Type (" ")
-           & Style_Placeholder_Token (Slice (Left_Column, Space_Pos + 1, Len), Context);
-      else
-         return Aclida.Style.Render (Context.Styles.Command_Name, Left_Column, Caps);
-      end if;
+      return
+        Aclida.Style.Render (Context.Styles.Command_Name, Slice (Left_Column, 1, Space_Pos - 1), Caps)
+        & To_String_Type (" ")
+        & Style_Placeholder_Token (Slice (Left_Column, Space_Pos + 1, Len), Context);
    end Style_Env_Left_Column;
 
    ---------------------------------------------------------------------------

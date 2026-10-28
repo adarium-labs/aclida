@@ -581,6 +581,46 @@ package body Aclida_Help_Configuration_Tests is
       end;
    end Test_Env_Line_Style_Roles;
 
+   --  llr_17_env.21: a REQUIRED environment entity renders "NAME <NAME>", so
+   --  the left column always carries its placeholder. The name keeps the
+   --  Command_Name role and the <NAME> placeholder takes Placeholder_Delimiter
+   --  around Placeholder content, exactly like an optional [TYPE] marker
+   --  (llr_19_config.13).
+   procedure Test_Env_Required_Line_Style_Roles (T : in out Help_Configuration_Test) is
+      --@covers llr_17_env.21
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access := New_Probe_Root;
+      S           : Help.Help_Styles := Help.Default_Help_Styles;
+      Name_Marker : constant Sty.Style_Type := Sentinel (201);
+      Br_Marker   : constant Sty.Style_Type := Sentinel (202);
+      Type_Marker : constant Sty.Style_Type := Sentinel (203);
+   begin
+      --  A required standalone entity, alongside the optional APP_SECRET the
+      --  probe root already declares.
+      Root.Add_Environment_Variable
+        (R,
+         String_Args.Create_Environment_Variable
+           (Name => +"APP_TOKEN", Description => +"Token", Arity_In => Ari.Exactly (1)));
+      S.Command_Name := Name_Marker;
+      S.Placeholder_Delimiter := Br_Marker;
+      S.Placeholder := Type_Marker;
+      Root.Set_Help_Styles (R, S);
+      declare
+         Output   : constant String_Type := Render_Caps (R, 80, Colour_Caps);
+         Expected : constant String_Type :=
+           Sty.Render (Name_Marker, +"APP_TOKEN", Colour_Caps)
+           & To_String_Type (" ")
+           & Sty.Render (Br_Marker, +"<", Colour_Caps)
+           & Sty.Render (Type_Marker, +"APP_TOKEN", Colour_Caps)
+           & Sty.Render (Br_Marker, +">", Colour_Caps);
+      begin
+         Assert
+           (Index (Output, Expected) > 0,
+            "llr_17_env.21: a required env entity SHALL render NAME <NAME>, keeping "
+            & "Command_Name on the name and Placeholder_Delimiter/Placeholder on the placeholder");
+      end;
+   end Test_Env_Required_Line_Style_Roles;
+
    procedure Test_Help_Styles_Required_Marker_Reaches_Help (T : in out Help_Configuration_Test) is
       --@covers llr_19_config.13
       pragma Unreferenced (T);
@@ -939,6 +979,8 @@ package body Aclida_Help_Configuration_Tests is
         (Caller.Create
            ("Test_Help_Styles_Command_Name_Reaches_Help", Test_Help_Styles_Command_Name_Reaches_Help'Access));
       S.Add_Test (Caller.Create ("Test_Env_Line_Style_Roles", Test_Env_Line_Style_Roles'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Env_Required_Line_Style_Roles", Test_Env_Required_Line_Style_Roles'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Help_Styles_Required_Marker_Reaches_Help", Test_Help_Styles_Required_Marker_Reaches_Help'Access));
