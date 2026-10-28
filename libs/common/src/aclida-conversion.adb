@@ -400,29 +400,21 @@ is
             end;
          end if;
 
-         --  6. Assemble Mantissa_Value * 2**(Compose_Exponent - 1).
-         --  Target'Compose (F, E) is F * 2**E (measured: Compose (0.85, 2) =
-         --  3.4). As_Fraction yields Mantissa_Value / 2**Precision, so the
-         --  binary exponent passed to Compose must lose Precision - 1.
+         --  6. Assemble Mantissa_Value * 2**(Compose_Exponent - 1) by plain
+         --  arithmetic: As_Fraction gives the mantissa, and the binary scale
+         --  is applied one step at a time.
          declare
             Scale : constant Integer := Compose_Exponent - 1;
             Mag   : Target := As_Fraction (Mantissa_Value, Precision);
          begin
+            --  One doubling (or halving) per binary step: plain arithmetic,
+            --  which GNATprove handles.
             if Scale >= 0 then
                for K in 1 .. Scale loop
                   Mag := Mag * 2.0;
                end loop;
             else
-               for K in 1 .. (-Scale) loop
-                  Mag := Mag / 2.0;
-               end loop;
-            end if;
-            if Scale >= 0 then
-               for K in 1 .. Scale loop
-                  Mag := Mag * 2.0;
-               end loop;
-            else
-               for K in 1 .. (-Scale) loop
+               for K in 1 .. abs Scale loop
                   Mag := Mag / 2.0;
                end loop;
             end if;
