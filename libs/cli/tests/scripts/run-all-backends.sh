@@ -156,13 +156,13 @@ run_backend () {
       return 1
    fi
 
-   # The suite asserts plain, colourless help text. The manifests pin the same
-   # three variables for `alr run`/`alr exec`, but the suite is invoked directly
-   # (to select the backend directory), and a GitHub runner exports CI=true,
-   # which termicap maps to Basic_16: without these, 74 help assertions fail on
-   # ANSI escapes.
+   # The suite asserts plain, colourless help text, so it must see what a
+   # developer's shell shows. A GitHub runner exports CI=true, which termicap
+   # maps to Basic_16: help then comes out coloured and 74 assertions fail on
+   # ANSI escapes. Drop the CI markers instead of forcing NO_COLOR, which would
+   # change which Aclida.Terminal branches (and so which lines) the run covers.
    local output
-   output="$(cd "$TESTS_DIR" && NO_COLOR=1 FORCE_COLOR=0 CLICOLOR_FORCE=0 "$binary" 2>&1)"
+   output="$(cd "$TESTS_DIR" && env -u CI -u GITHUB_ACTIONS -u CONTINUOUS_INTEGRATION "$binary" 2>&1)"
    printf '%s\n' "$output" | tail -6
 
    local failed errors total

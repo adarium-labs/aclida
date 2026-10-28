@@ -171,21 +171,22 @@ build: check-toolchain-libs ## Build the CLI library (libs/cli) on STRING_TYPE
 # suite runs from its own crate: the docgen golden fixtures are resolved
 # relative to the working directory.
 #
-# The three colour variables are pinned on the run line because the suites
-# assert plain, colourless help text. The crates' manifests set the same three
-# for `alr run`/`alr exec`, but a suite is invoked DIRECTLY here (so the
-# backend directory can be chosen), and a GitHub runner exports CI=true, which
-# termicap maps to Basic_16: 74 help assertions then fail on ANSI escapes.
-# `coverage-test` invokes the same binaries directly and uses this too.
-TEST_COLOR_ENV := NO_COLOR=1 FORCE_COLOR=0 CLICOLOR_FORCE=0
+# The suites assert plain, colourless help text, so they must see what a
+# developer's shell shows. A GitHub runner exports CI=true, which termicap maps
+# to Basic_16: help then comes out coloured and 74 assertions fail on ANSI
+# escapes. Drop the CI markers on the run line rather than forcing NO_COLOR:
+# NO_COLOR changes which branches of Aclida.Terminal run, which would shift the
+# measured coverage under the committed ratchet. `coverage-test` invokes the
+# same binaries directly and uses this too.
+TEST_ENV := env -u CI -u GITHUB_ACTIONS -u CONTINUOUS_INTEGRATION
 
 test: ## Build and run every library's AUnit suite on STRING_TYPE
 	for crate in $(ALL_TEST_CRATES); do
 	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
 	  echo "== $$crate"
 	  (cd "$$crate" && $(ALR) build)
-	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then (cd "$$crate" && $(TEST_COLOR_ENV) "bin/$(STRING_TYPE)/$$name")
-	  else (cd "$$crate" && $(TEST_COLOR_ENV) "bin/$$name"); fi
+	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then (cd "$$crate" && $(TEST_ENV) "bin/$(STRING_TYPE)/$$name")
+	  else (cd "$$crate" && $(TEST_ENV) "bin/$$name"); fi
 	done
 	$(MAKE) check-client
 
@@ -380,7 +381,7 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	          --projects "$$lib" --no-subprojects --runtime-project "$(GNATCOV_RTS)" \
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)")
 	  exe="bin/$(STRING_TYPE)/$$name"; [ -x "$$crate/$$exe" ] || exe="bin/$$name"
-	  (cd "$$crate" && $(TEST_COLOR_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
+	  (cd "$$crate" && $(TEST_ENV) GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
 	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
 	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
 	  # Kept beside the trace now: instrumenting a later crate cleans the

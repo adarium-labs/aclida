@@ -17,8 +17,9 @@
 #   so `.ci-siblings`, the `ln -sfn` links of tools/ci/checkout-siblings.sh and
 #   every build artifact stay inside the container.
 #
-# The artifact/cache server paths and ports are NOT set here: they are per-run
-# (tools/ci/run-local.sh keys them on ACT_STAGE) so two runs can coexist.
+# The artifact/cache server paths are NOT set here: run-local.sh passes them,
+# and it also takes a machine-wide lock, because act names containers after the
+# workflow and job (two concurrent runs would fight over the same names).
 
 -P ubuntu-latest=catthehacker/ubuntu:act-24.04
 --container-architecture linux/amd64
