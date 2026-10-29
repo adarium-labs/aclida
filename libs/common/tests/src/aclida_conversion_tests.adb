@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Numerics.Big_Numbers.Big_Integers;
+with Ada.Numerics.Big_Numbers.Big_Reals;
 with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -1616,6 +1617,8 @@ package body Aclida_Conversion_Tests is
           (To_String_Type (Big.To_String (Long_Last - Two**(Long_Float'Machine_Emax - Long_Float'Machine_Mantissa))));
       Long_Above       : constant Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Float (To_String_Type (Big.To_String (Long_Last + One)));
+      package Real renames Ada.Numerics.Big_Numbers.Big_Reals;
+      use type Real.Big_Real;
    begin
       Assert (Float_Results.Is_Success (At_Last), "Float'Last converts");
       Assert (Float_Results.Get_Value (At_Last) = Float'Last, "Float'Last is reproduced exactly");
@@ -1633,6 +1636,102 @@ package body Aclida_Conversion_Tests is
         (Long_Float_Results.Get_Value (Long_Predecessor) = Long_Float'Adjacent (Long_Float'Last, 0.0),
          "Long_Float predecessor is bit exact");
       Assert (Long_Float_Results.Is_Failure (Long_Above), "even one unit above Long_Float'Last is rejected");
+      --  GNAT cannot construct the 16,384-bit extended Last as a
+      --  Big_Real. The same direct cases run for LLF on arm64 (1,024 bits).
+      if Float'Machine_Emax <= 6_432 then
+         declare
+            F_Unit   : constant Big.Big_Integer := Two**(Float'Machine_Emax - Float'Machine_Mantissa);
+            F_Last   : constant Big.Big_Integer := (Two**Float'Machine_Mantissa - One) * F_Unit;
+            Exact    : constant Float_Results.Result := Aclida.Conversion.To_Float (Real.To_Big_Real (F_Last));
+            Previous : constant Float_Results.Result := Aclida.Conversion.To_Float (Real.To_Big_Real (F_Last - F_Unit));
+            Above    : constant Float_Results.Result := Aclida.Conversion.To_Float (Real.To_Big_Real (F_Last + One));
+            Carry    : constant Float_Results.Result :=
+              Aclida.Conversion.To_Float
+                (Real.To_Big_Real (F_Last) + Real.To_Big_Real (F_Unit) / Real.To_Big_Real (Two));
+            Middle   : constant Float_Results.Result :=
+              Aclida.Conversion.To_Float (Real.To_Big_Real (Big.To_Big_Integer (3) * Two**(Float'Machine_Emax - 2)));
+         begin
+            Assert (Float_Results.Is_Success (Exact), "Float: exact Last succeeds");
+            Assert (Float_Results.Get_Value (Exact) = Float'Last, "Float: exact Last bits");
+            Assert (Float_Results.Is_Success (Previous), "Float: predecessor succeeds");
+            Assert (Float_Results.Get_Value (Previous) = Float'Adjacent (Float'Last, 0.0), "Float: predecessor bits");
+            Assert (Float_Results.Is_Failure (Above), "Float: Last + 1 is outside range");
+            Assert (Float_Results.Is_Failure (Carry), "Float: top carry is outside range");
+            Assert (Float_Results.Is_Success (Middle), "Float: middle of top binade succeeds");
+            Assert
+              (Float_Results.Get_Value (Middle) = Float'Scaling (1.5, Float'Machine_Emax - 1),
+               "Float: middle of top binade bits");
+         end;
+      end if;
+      --  GNAT cannot construct the 16,384-bit extended Last as a
+      --  Big_Real. The same direct cases run for LLF on arm64 (1,024 bits).
+      if Long_Float'Machine_Emax <= 6_432 then
+         declare
+            LF_Unit  : constant Big.Big_Integer := Two**(Long_Float'Machine_Emax - Long_Float'Machine_Mantissa);
+            LF_Last  : constant Big.Big_Integer := (Two**Long_Float'Machine_Mantissa - One) * LF_Unit;
+            Exact    : constant Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Float (Real.To_Big_Real (LF_Last));
+            Previous : constant Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Float (Real.To_Big_Real (LF_Last - LF_Unit));
+            Above    : constant Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Float (Real.To_Big_Real (LF_Last + One));
+            Carry    : constant Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Float
+                (Real.To_Big_Real (LF_Last) + Real.To_Big_Real (LF_Unit) / Real.To_Big_Real (Two));
+            Middle   : constant Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Float
+                (Real.To_Big_Real (Big.To_Big_Integer (3) * Two**(Long_Float'Machine_Emax - 2)));
+         begin
+            Assert (Long_Float_Results.Is_Success (Exact), "Long_Float: exact Last succeeds");
+            Assert (Long_Float_Results.Get_Value (Exact) = Long_Float'Last, "Long_Float: exact Last bits");
+            Assert (Long_Float_Results.Is_Success (Previous), "Long_Float: predecessor succeeds");
+            Assert
+              (Long_Float_Results.Get_Value (Previous) = Long_Float'Adjacent (Long_Float'Last, 0.0),
+               "Long_Float: predecessor bits");
+            Assert (Long_Float_Results.Is_Failure (Above), "Long_Float: Last + 1 is outside range");
+            Assert (Long_Float_Results.Is_Failure (Carry), "Long_Float: top carry is outside range");
+            Assert (Long_Float_Results.Is_Success (Middle), "Long_Float: middle of top binade succeeds");
+            Assert
+              (Long_Float_Results.Get_Value (Middle) = Long_Float'Scaling (1.5, Long_Float'Machine_Emax - 1),
+               "Long_Float: middle of top binade bits");
+         end;
+      end if;
+      --  GNAT cannot construct the 16,384-bit extended Last as a
+      --  Big_Real. The same direct cases run for LLF on arm64 (1,024 bits).
+      if Long_Long_Float'Machine_Emax <= 6_432 then
+         declare
+            LLF_Unit : constant Big.Big_Integer :=
+              Two**(Long_Long_Float'Machine_Emax - Long_Long_Float'Machine_Mantissa);
+            LLF_Last : constant Big.Big_Integer := (Two**Long_Long_Float'Machine_Mantissa - One) * LLF_Unit;
+            Exact    : constant Long_Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Long_Float (Real.To_Big_Real (LLF_Last));
+            Previous : constant Long_Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Long_Float (Real.To_Big_Real (LLF_Last - LLF_Unit));
+            Above    : constant Long_Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Long_Float (Real.To_Big_Real (LLF_Last + One));
+            Carry    : constant Long_Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Long_Float
+                (Real.To_Big_Real (LLF_Last) + Real.To_Big_Real (LLF_Unit) / Real.To_Big_Real (Two));
+            Middle   : constant Long_Long_Float_Results.Result :=
+              Aclida.Conversion.To_Long_Long_Float
+                (Real.To_Big_Real (Big.To_Big_Integer (3) * Two**(Long_Long_Float'Machine_Emax - 2)));
+         begin
+            Assert (Long_Long_Float_Results.Is_Success (Exact), "Long_Long_Float: exact Last succeeds");
+            Assert
+              (Long_Long_Float_Results.Get_Value (Exact) = Long_Long_Float'Last, "Long_Long_Float: exact Last bits");
+            Assert (Long_Long_Float_Results.Is_Success (Previous), "Long_Long_Float: predecessor succeeds");
+            Assert
+              (Long_Long_Float_Results.Get_Value (Previous) = Long_Long_Float'Adjacent (Long_Long_Float'Last, 0.0),
+               "Long_Long_Float: predecessor bits");
+            Assert (Long_Long_Float_Results.Is_Failure (Above), "Long_Long_Float: Last + 1 is outside range");
+            Assert (Long_Long_Float_Results.Is_Failure (Carry), "Long_Long_Float: top carry is outside range");
+            Assert (Long_Long_Float_Results.Is_Success (Middle), "Long_Long_Float: middle of top binade succeeds");
+            Assert
+              (Long_Long_Float_Results.Get_Value (Middle)
+               = Long_Long_Float'Scaling (1.5, Long_Long_Float'Machine_Emax - 1),
+               "Long_Long_Float: middle of top binade bits");
+         end;
+      end if;
    end Test_Top_Binade;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

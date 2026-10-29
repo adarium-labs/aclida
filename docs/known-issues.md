@@ -16,6 +16,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
 | KI-042 | Toolchain / Alire  | Toolchain policy is per-crate resolution, not the machine-global selection | guarded (`gmake doctor`, `check-toolchain-*`); GNAT 15.1.2 validated family-wide 2026-10-27 |
+| KI-043 | Exact numeric conversion | GNAT bignum capacity restricts the extended-float input range | bounded conversion and parser guard; extended range remains limited |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -714,3 +715,37 @@ policy remains the GNAT 15 floor, and the pinned crates keep their exact pins.
 Rollback: copy each `alire/alire.lock.bak-<date>` back over the re-solved
 lockfile and run `alr -n build` in that crate, which re-resolves the former
 compiler and recompiles the closure.
+
+---
+
+## KI-043 — GNAT bignum capacity and extended floating inputs
+
+**Verified:** 2026-10-29, GNAT 15.1.2 on native arm64 and act x86_64.
+`System.Generic_Bignums.Normalize`
+sets `Bignum_Limit = 200` and accepts at most 201 32-bit limbs: exactly
+6,432 bits. The boundary probe constructs `2**6431` successfully and observes
+`Storage_Error` constructing `2**6432`; construction happens before conversion.
+Consequently `10**5000` and `2**20000` cannot be valid `Big_Real` fixtures.
+
+The conversion uses integer bit lengths, right division with sticky bits,
+and binary long division. It never constructs an exponent-sized power or
+multiplies a huge denominator by a mantissa. Working integers remain bounded
+by the larger input width or the mantissa plus one bit. The largest power
+constructed for 64-bit-mantissa `Long_Long_Float` has 67 bits.
+
+The public parser checks an allocation budget before `Radix_Literals`:
+mantissa digits plus absolute exponent must not exceed 1,900 for decimal
+input or 1,500 for based/prefixed input. Both numerator and denominator fit
+below the runtime limit, with headroom. Over-budget inputs return the existing
+invalid-number-format result; they never attempt the oversized allocation.
+This is a conservative lexical limit, so long spellings with cancelling
+exponents can also be rejected. The direct `Valid_Big_Real` overloads bypass
+the parser budget.
+
+On x86_64, `Long_Long_Float` has a 64-bit mantissa and a 16,384-bit top binade.
+Its exact `'Last`, predecessor and nearby rationals cannot be constructed as
+GNAT `Big_Real` values. Decimal spellings in that extended range return the
+defined invalid-value error despite fitting the machine float. On arm64,
+`Long_Long_Float` has the same 1,024-bit range as `Long_Float`; direct top-binade
+tests run there. Supporting the full x86_64 exact-input range requires a
+different bignum runtime or an unbounded external exact-number representation.

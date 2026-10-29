@@ -1,5 +1,7 @@
 # FG-8 conversion coverage audit
 
+## Initial coverage fix
+
 The fresh x86_64 `all-coverage` run at `8b6faa3` reports **40** non-exempted
 violations in `aclida-conversion.adb`, rather than the task packet's 28.
 The focused fixed-code run reports **14**, all outside `Round_Rational`.
@@ -66,3 +68,72 @@ Logs are under `/tmp/act-logs/`: `x86-coverage-all-before.log`,
 `native-coverage-all.log`, and `native-check-coverage.log`.
 The x86 baseline and fixed focused results used the same retained act runner
 container and GNATcoverage 26.2.1. The full workflow remains the release gate.
+
+## Bounded-scaling re-review (2026-10-29)
+
+The re-review found exponent-sized powers remaining in the initial fix.
+Exponent comparison now right-divides the larger operand in chunks of at
+most `Machine_Mantissa + 2` bits, retaining a sticky bit. Rounding uses
+binary long division; comparing `R` with `Den - R` avoids doubling a large
+remainder. Exact values above `'Last` are rejected from the unrounded
+quotient and sticky bit. No denominator/mantissa product is constructed.
+This also fixes a reachable capacity failure independent of the extended
+top binade: left-scaling a maximum-width near-one numerator by the mantissa
+width exceeded GNAT's limit, even though both original operands were valid.
+
+For x86_64 Long_Long_Float, every constructed power has at most **67 bits**,
+the rounded mantissa at most **65 bits**, and working integers stay within
+the larger input width (at most **6,432 bits** on this runtime) or that
+mantissa bound. The exponent is never used to materialize a power of two.
+
+Both native arm64 and act x86_64 boundary probes construct `2**6431`
+successfully and observe `Storage_Error` constructing `2**6432` in GNAT's
+runtime. Its limit is 201 32-bit limbs. Thus neither the requested
+`10**5000`/`2**20000` fixtures nor x86_64's 16,384-bit extended `'Last` can
+exist as valid Big_Reals. [KI-043](../known-issues.md#ki-043--gnat-bignum-capacity-and-extended-floating-inputs)
+records this accepted limitation and the public parser's allocation guard.
+
+Direct valid-rational tests use 6,432-bit binary operands and up to 1,901-digit
+decimal operands. Every float type checks ratios rounding exactly to 10,
+1 and 0.5. All three types test exact `'Last`, its predecessor, `'Last + 1`,
+an overflow carry and the middle of the top binade on arm64; Float and
+Long_Float do so on x86_64. The extended x86_64 top binade is skipped before
+fixture construction because it exceeds the measured runtime capacity.
+The maximum-width `2**6431` and its reciprocal additionally exercise large
+positive/negative exact scales in x86_64 Long_Long_Float; arm64 checks the
+defined range failure and gradual underflow instead.
+
+The public string overloads test `1e5000`, `1e-5000`, a 5,000-digit
+mantissa, an overflowing exponent spelling and positive/negative oversized
+based exponents for all three targets. Every case must return the existing
+invalid-number-format result without an exception. Uppercase radix prefixes
+and a hexadecimal `E` digit remain covered as valid values.
+
+The final focused act gates pass: `unit-tests` in 489 seconds and `report`
+in 2,036 seconds. The x86_64 conversion result is **14** violations; native
+common-suite coverage remains **15**. Neither platform leaves an obligation
+in the new parser guard or rational rounding algorithm. The unrestricted
+x86_64 gate measures all 180 expected sources and finds no file grown.
+
+The retained obligations use the final source lines below; they are existing
+debt within the unchanged baseline, rather than new exemptions.
+
+| Platform | Kind | Final lines |
+|---|---|---|
+| Both | Statement not executed | 140, 502, 561, 588, 822, 828, 837 |
+| Both | Decision TRUE absent | 560, 587 |
+| Both | Decision FALSE absent | 794 |
+| Both | MC/DC independent influence pair absent | 564, 591, 783 |
+| x86_64 only | Statement not executed (string LLF range-error return) | 677 |
+| arm64 only | Statement not executed (machine LLF dispatch) | 511, 840 |
+
+Evidence: `/tmp/act-logs/review-native-conversion.xml`,
+`review-focused-conversion-x86.xml`, `bignum-bound.log`,
+`bignum-bound-x86.log`, and the new focused/full act logs.
+
+The parser budget has explicit counter bounds as loop invariants. Focused
+GNATprove runs prove all of its arithmetic checks, the rational denominator
+preconditions and division checks, and the selected mantissa initialization
+checks (`review-guard-proof.log`, `review-round-contract-proof.log`). The
+mantissa is initialized before error returns. The complete unit retains
+other unproved checks; these results are not a blanket AoRTE proof claim.

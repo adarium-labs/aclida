@@ -37,6 +37,15 @@
 --  significant digits than Long_Long_Float keeps (15 on aarch64, 18 on
 --  x86_64): the exact value is range-checked, then rounded to nearest, so
 --  results do not depend on the platform's float types.
+--  GNAT 15's Big_Integer runtime is limited to 6,432 bits (201 32-bit
+--  limbs). Before parsing, this package checks a conservative allocation
+--  budget: mantissa digit count plus absolute exponent <= 1,900 for decimal
+--  input, or <= 1,500 for based/prefixed input. Inputs beyond this budget
+--  return the existing invalid-number-format error, without constructing a
+--  bignum. This includes 1e5000, 1e-5000 and 5,000-digit mantissas.
+--  On x86_64, this restricts accepted exact inputs below the full 80-bit
+--  Long_Long_Float range: its 16,384-bit top binade cannot be represented
+--  as a GNAT Big_Real. See KI-043 in docs/known-issues.md.
 --
 --  See ADR-0008 (Vaton Integration) and ADR-0021 (Radix_Literals front-end)
 --  for the design rationale.
@@ -45,6 +54,8 @@
 --  Fixed_Point types are converted exactly (no Float intermediate) with
 --  range checking against the fixed-point bounds.
 --  Float and Long_Long_Integer conversions have reduced SPARK assurance.
+
+with Ada.Numerics.Big_Numbers.Big_Reals;
 
 with Aclida.Results;
 with Aclida.Errors;
@@ -136,6 +147,16 @@ is
    --  does
    --  Note: SPARK proofs are partial for floating-point
    function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result;
+
+   --  Exact rational entry points. Round to nearest, ties to even, with
+   --  the same target-range contract as the corresponding string overload.
+   --  These do not pass through the numeral parser or its digit limit.
+   function To_Float (Source : Ada.Numerics.Big_Numbers.Big_Reals.Valid_Big_Real) return Float_Results.Result;
+
+   function To_Long_Float (Source : Ada.Numerics.Big_Numbers.Big_Reals.Valid_Big_Real) return Long_Float_Results.Result;
+
+   function To_Long_Long_Float
+     (Source : Ada.Numerics.Big_Numbers.Big_Reals.Valid_Big_Real) return Long_Long_Float_Results.Result;
 
    ---------------------------------------------------------------------------
    --  Generic Integer Conversions (any signed or modular type)

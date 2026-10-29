@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with Ada.Numerics.Big_Numbers.Big_Integers;
-with Ada.Numerics.Big_Numbers.Big_Reals;
 with Ada.Strings.Fixed;
 with Vaton;
 with Radix_Literals;
@@ -44,15 +43,68 @@ is
    --  byte-for-byte on every anystrings backend. Any parse failure
    --  (syntax, overflow, storage) is folded into Vaton.NaN, matching
    --  the pre-existing failure signalling contract.
-   function Parse_String (Source : String_Type) return Vaton.Number is
-      Bytes  : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
-      Parsed : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Bytes);
+   --  Conservative allocation budget, checked before invoking either parser.
+   --  Decimal operands use at most 1,900 digits (< 6,312 bits); based
+   --  operands use at most 1,500 digits at radix <= 16 (< 6,001 bits).
+   --  Counting both signs of the exponent also bounds denominators. This
+   --  leaves headroom below GNAT's measured 6,432-bit Big_Integer limit.
+   function Fits_Parser_Budget (Bytes : String) return Boolean is
+      Prefixed    : constant Boolean :=
+        Ada.Strings.Fixed.Index (Bytes, "0x") > 0
+        or else Ada.Strings.Fixed.Index (Bytes, "0X") > 0
+        or else Ada.Strings.Fixed.Index (Bytes, "0o") > 0
+        or else Ada.Strings.Fixed.Index (Bytes, "0O") > 0
+        or else Ada.Strings.Fixed.Index (Bytes, "0b") > 0
+        or else Ada.Strings.Fixed.Index (Bytes, "0B") > 0;
+      Based       : constant Boolean := Ada.Strings.Fixed.Index (Bytes, "#") > 0;
+      Budget      : constant Natural := (if Based or Prefixed then 1_500 else 1_900);
+      Digit_Count : Natural := 0;
+      Exponent    : Natural := 0;
+      Hashes      : Natural := 0;
+      In_Exponent : Boolean := False;
    begin
-      if Parsed.Status = Radix_Literals.Ok then
-         return Parsed.Value;
-      else
+      for C of Bytes loop
+         pragma Loop_Invariant (Hashes <= 2);
+         pragma Loop_Invariant (Digit_Count <= Budget);
+         pragma Loop_Invariant (Exponent <= Budget);
+         if C = '#' then
+            Hashes := Natural'Min (2, Hashes + 1);
+         elsif not Prefixed and then (not Based or else Hashes = 2) and then (C = 'e' or else C = 'E') then
+            In_Exponent := True;
+         elsif C in '0' .. '9' then
+            if In_Exponent then
+               if Exponent > Budget / 10 then
+                  return False;
+               end if;
+               Exponent := Exponent * 10 + Character'Pos (C) - Character'Pos ('0');
+            else
+               Digit_Count := Digit_Count + 1;
+            end if;
+         elsif (Based or Prefixed) and then (C in 'a' .. 'f' | 'A' .. 'F') then
+            Digit_Count := Digit_Count + 1;
+         end if;
+         if Digit_Count + Exponent > Budget then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Fits_Parser_Budget;
+
+   function Parse_String (Source : String_Type) return Vaton.Number is
+      Bytes : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
+   begin
+      if not Fits_Parser_Budget (Bytes) then
          return (Kind => Vaton.NaN);
       end if;
+      declare
+         Parsed : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Bytes);
+      begin
+         if Parsed.Status = Radix_Literals.Ok then
+            return Parsed.Value;
+         else
+            return (Kind => Vaton.NaN);
+         end if;
+      end;
    end Parse_String;
 
    ---------------------------------------------------------------------------
@@ -182,8 +234,9 @@ is
       --  its range check converts Target'Last to a Big_Real, and on x86_64
       --  Long_Long_Float'Last is 1.19e4932, past the bignum capacity
       --  (STORAGE_ERROR, KI-043). This routine never forms such a value: it
-      --  works from the bit lengths of the operands and keeps every
-      --  intermediate near mantissa width.
+      --  works from operand bit lengths and bounded right-division chunks.
+      --  Working integers stay within the input width or Mantissa + 1 bits;
+      --  every constructed power has at most Mantissa + 3 bits.
       --
       --  Let e be the exponent with 2**e <= |Num/Den| < 2**(e+1). The result
       --  is Mantissa_Value * 2**K with an integral mantissa:
@@ -198,7 +251,8 @@ is
       --  The rounding decision needs only the division remainder: compare
       --  2 * remainder with the divisor (greater rounds up, equal is a tie and
       --  goes to the even mantissa).
-      procedure Round_Rational (Num, Den : Big_Integers.Big_Integer) is
+      procedure Round_Rational (Num, Den : Big_Integers.Big_Integer) with Pre => Den > Big_Integers.To_Big_Integer (0)
+      is
          Mantissa        : constant Natural := Target'Machine_Mantissa;
          Smallest_Normal : constant Integer := Target'Machine_Emin - 1;
          Emax            : constant Integer := Target'Machine_Emax;
@@ -210,17 +264,90 @@ is
 
          Exponent         : Integer;  --  2**Exponent <= |Num/Den| < 2**(Exponent + 1)
          Precision        : Integer;  --  mantissa bits available at this exponent
-         Mantissa_Value   : Big_Integers.Big_Integer;
+         Mantissa_Value   : Big_Integers.Big_Integer := Zero;
          Compose_Exponent : Integer;
 
-         --  Mantissa_Value := round (Scaled / Divisor), ties to even.
-         procedure Divide_And_Round (Scaled, Divisor : Big_Integers.Big_Integer) is
-            Quotient  : Big_Integers.Big_Integer;
-            Remainder : Big_Integers.Big_Integer;
+         --  Compare A with B * 2**Shift without constructing that power.
+         --  Right division discards low chunks, retaining their sticky bit.
+         --  Each divisor has at most Mantissa + 3 bits. The working operands
+         --  only shrink; unlike left scaling, this cannot enlarge huge inputs.
+         function Compare_Scaled (A, B : Big_Integers.Big_Integer; Shift : Integer) return Integer is
+            Reversed   : constant Boolean := Shift < 0;
+            Left       : Big_Integers.Big_Integer := (if Reversed then B else A);
+            Right      : constant Big_Integers.Big_Integer := (if Reversed then A else B);
+            Remaining  : Natural := abs Shift;
+            Sticky     : Boolean := False;
+            Comparison : Integer;
          begin
-            Quotient := Scaled / Divisor;
-            Remainder := Scaled rem Divisor;
-            if Remainder * Two > Divisor or else (Remainder * Two = Divisor and then Quotient rem Two = One) then
+            while Remaining > 0 loop
+               pragma Loop_Variant (Decreases => Remaining);
+               declare
+                  Chunk   : constant Natural := Natural'Min (Remaining, Mantissa + 2);
+                  Divisor : constant Big_Integers.Big_Integer := Two**Chunk;
+               begin
+                  pragma Assert (Chunk <= Mantissa + 2);
+                  Sticky := (Left rem Divisor /= Zero) or else Sticky;
+                  Left := Left / Divisor;
+                  Remaining := Remaining - Chunk;
+               end;
+            end loop;
+            if Left < Right then
+               Comparison := -1;
+            elsif Left > Right then
+               Comparison := 1;
+            elsif Sticky then
+               Comparison := 1;
+            else
+               Comparison := 0;
+            end if;
+            return (if Reversed then -Comparison else Comparison);
+         end Compare_Scaled;
+
+         --  Binary long division. A fractional step uses R versus Den - R
+         --  instead of forming 2*R when that could exceed the input width.
+         --  The quotient on the selected grid has at most Mantissa bits;
+         --  integer division and right shifts never enlarge either input.
+         procedure Divide_And_Round (Scale : Integer) is
+            Quotient        : Big_Integers.Big_Integer := Abs_Num / Den;
+            Remainder       : Big_Integers.Big_Integer := Abs_Num rem Den;
+            Sticky          : Boolean := Remainder /= Zero;
+            Half_Comparison : Integer;
+         begin
+            if Scale > 0 then
+               --  Consume the low integer bits, retaining the final guard
+               --  bit separately from all lower bits and the exact remainder.
+               for Bit in 1 .. Scale - 1 loop
+                  Sticky := (Quotient rem Two /= Zero) or else Sticky;
+                  Quotient := Quotient / Two;
+               end loop;
+               Half_Comparison := (if Quotient rem Two = Zero then -1 elsif Sticky then 1 else 0);
+               Sticky := (Quotient rem Two /= Zero) or else Sticky;
+               Quotient := Quotient / Two;
+            else
+               for Bit in 1 .. -Scale loop
+                  Quotient := Quotient * Two;
+                  if Remainder >= Den - Remainder then
+                     Quotient := Quotient + One;
+                     Remainder := Remainder - (Den - Remainder);
+                  else
+                     Remainder := Remainder + Remainder;
+                  end if;
+               end loop;
+               Sticky := Remainder /= Zero;
+               if Remainder < Den - Remainder then
+                  Half_Comparison := -1;
+               elsif Remainder > Den - Remainder then
+                  Half_Comparison := 1;
+               else
+                  Half_Comparison := 0;
+               end if;
+            end if;
+            --  Enforce the exact-input contract before rounding onto Last.
+            if Exponent = Emax - 1 and then Quotient = Two**Mantissa - One and then Sticky then
+               Status := Out_Of_Range;
+               return;
+            end if;
+            if Half_Comparison > 0 or else (Half_Comparison = 0 and then Quotient rem Two = One) then
                Quotient := Quotient + One;
             end if;
             Mantissa_Value := Quotient;
@@ -279,19 +406,11 @@ is
             return;
          end if;
 
-         --  1. Binary exponent: the bit-length difference is exact or one too
-         --  high, so one comparison settles it.
-         --  Two ** Exponent needs a Natural, so scale the other operand when
-         --  the estimate is negative: 2**E vs 2**(-E) on opposite sides.
+         --  The bit-length difference is exact or one too high. Compare
+         --  using right division, never an exponent-sized power of two.
          Exponent := Bit_Length (Abs_Num) - Bit_Length (Den);
-         if Exponent >= 0 then
-            if Abs_Num < Den * Two**Exponent then
-               Exponent := Exponent - 1;
-            end if;
-         else
-            if Abs_Num * Two**(-Exponent) < Den then
-               Exponent := Exponent - 1;
-            end if;
+         if Compare_Scaled (Abs_Num, Den, Exponent) < 0 then
+            Exponent := Exponent - 1;
          end if;
 
          --  Exponent is a floor logarithm, whereas Machine_Emax is the
@@ -313,7 +432,7 @@ is
                Unit_Scale : constant Natural := Mantissa - Smallest_Normal - 1;
                Smallest   : constant Target := Smallest_Subnormal;
             begin
-               Divide_And_Round (Abs_Num * Two**Unit_Scale, Den);
+               Divide_And_Round (-Integer (Unit_Scale));
                if Mantissa_Value = Zero then
                   Value := (if Negative then -0.0 else 0.0);
                else
@@ -325,10 +444,9 @@ is
 
          --  3. Scale to a Precision-bit mantissa:
          --  Mantissa_Value = round (|Num/Den| * 2**(Precision - 1 - Exponent)).
-         if Precision - 1 - Exponent >= 0 then
-            Divide_And_Round (Abs_Num * Two**(Precision - 1 - Exponent), Den);
-         else
-            Divide_And_Round (Abs_Num, Den * Two**(Exponent - Precision + 1));
+         Divide_And_Round (Exponent - Precision + 1);
+         if Status = Out_Of_Range then
+            return;
          end if;
 
          --  4. A carry out of the mantissa steps into the next binade.
@@ -340,45 +458,9 @@ is
             Compose_Exponent := Compose_Exponent + 1;
          end if;
 
-         --  5. Range. Two checks, both cheap:
-         --    a) the binary exponent must be at most Emax (below, so a value
-         --       whose exponent is above Emax is rejected before anything
-         --       beyond the mantissa width is built);
-         --    b) at the top exponent the rounded mantissa must not exceed
-         --       the top one, 2**Mantissa - 1, which is 'Last. A value above
-         --       'Last rounds to 2**Mantissa and is rejected there, so no
-         --       huge power of two is ever formed (2**(Emax - Mantissa) would
-         --       be 2**16320 for an 80-bit target: KI-043).
-         if Compose_Exponent - 1 > Emax - Mantissa then
-            Status := Out_Of_Range;
-            return;
-         end if;
-
-         --  The contract also rejects a value ABOVE 'Last that would still
-         --  round onto it. At 'Last's own exponent that is decided exactly by
-         --  the scaled quotient: Mantissa_Value is round (|Num/Den| *
-         --  2**(Precision - 1 - Exponent)), so an exact top value has a zero
-         --  remainder while anything above it has one that rounded down to
-         --  the same mantissa. Only the top binade needs the extra test, and
-         --  the comparison below never forms a power of two beyond the
-         --  mantissa width.
-         if Compose_Exponent - 1 = Emax - Mantissa and then Mantissa_Value = Two**Mantissa - One then
-            --  A positive scale cannot be subnormal (Smallest_Normal < 0).
-            --  With full precision, the top scale fixes the input exponent;
-            --  a carry would have produced 2**(Mantissa - 1), not this value.
-            pragma Assert (Precision = Mantissa);
-            pragma Assert (Exponent = Emax - 1);
-            declare
-               Scaled_Den : constant Big_Integers.Big_Integer := Den * Two**Natural (Emax - Mantissa);
-               Exact_Num  : constant Big_Integers.Big_Integer := Mantissa_Value * Scaled_Den;
-            begin
-               --  Exactly 'Last only when the input equals it: no remainder.
-               if Abs_Num > Exact_Num then
-                  Status := Out_Of_Range;
-                  return;
-               end if;
-            end;
-         end if;
+         --  Exact input range was checked before rounding. A normal
+         --  carry can therefore never pass the target's maximum exponent.
+         pragma Assert (Compose_Exponent - 1 <= Emax - Mantissa);
 
          --  6. Assemble Mantissa_Value * 2**(Compose_Exponent - 1) by plain
          --  arithmetic: As_Fraction gives the mantissa, and the binary scale
@@ -598,6 +680,60 @@ is
                    (To_String_Type ("Value out of Long_Long_Float range: '") & Source & To_String_Type ("'")));
       end case;
    end To_Long_Long_Float;
+
+   --  Share result handling across exact targets: an extended target may
+   --  cover every valid runtime Big_Real, while narrower targets can fail.
+   generic
+      type Target is digits <>;
+      type Conversion_Result is private;
+      Target_Name : String;
+      with function Success (Value : Target) return Conversion_Result;
+      with function Failure (Error : Aclida.Errors.String_Error) return Conversion_Result;
+      with procedure Convert (Num : Vaton.Number; Value : out Target; Status : out Real_Conversion_Status);
+   function Convert_Exact_Result (Source : Big_Reals.Valid_Big_Real) return Conversion_Result;
+
+   function Convert_Exact_Result (Source : Big_Reals.Valid_Big_Real) return Conversion_Result is
+      Value  : Target;
+      Status : Real_Conversion_Status;
+   begin
+      Convert ((Kind => Vaton.Big_Real, Big_Real => Source), Value, Status);
+      if Status = Converted then
+         return Success (Value);
+      end if;
+      return Failure (Aclida.Errors.Make_Error (To_String_Type ("Value out of " & Target_Name & " range")));
+   end Convert_Exact_Result;
+
+   function Convert_Exact_Float is new
+     Convert_Exact_Result
+       (Float,
+        Float_Results.Result,
+        "Float",
+        Float_Results.Success,
+        Float_Results.Failure,
+        Convert_To_Float);
+   function To_Float (Source : Big_Reals.Valid_Big_Real) return Float_Results.Result renames Convert_Exact_Float;
+
+   function Convert_Exact_Long_Float is new
+     Convert_Exact_Result
+       (Long_Float,
+        Long_Float_Results.Result,
+        "Long_Float",
+        Long_Float_Results.Success,
+        Long_Float_Results.Failure,
+        Convert_To_Long_Float);
+   function To_Long_Float (Source : Big_Reals.Valid_Big_Real) return Long_Float_Results.Result
+   renames Convert_Exact_Long_Float;
+
+   function Convert_Exact_Long_Long_Float is new
+     Convert_Exact_Result
+       (Long_Long_Float,
+        Long_Long_Float_Results.Result,
+        "Long_Long_Float",
+        Long_Long_Float_Results.Success,
+        Long_Long_Float_Results.Failure,
+        Convert_To_Long_Long_Float);
+   function To_Long_Long_Float (Source : Big_Reals.Valid_Big_Real) return Long_Long_Float_Results.Result
+   renames Convert_Exact_Long_Long_Float;
 
    --  Failure message shared by the generic integer conversions.
    function Integer_Failure_Message (Source : String_Type; Status : Integer_Parse_Status) return String_Type
