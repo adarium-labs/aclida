@@ -122,7 +122,7 @@ green only because the AUnit mains threw their status away. The coverage job
 stops at the first covered crate (`libs/common/tests`) once its suite exits
 non-zero.
 
-## Known failures left open: `Long_Long_Float` on x86_64
+## Earlier `Long_Long_Float` failure on x86_64
 
 `unit-tests` and `backend-gates` are **red** on linux/x86_64 because
 `libs/common/tests` raises a `Storage_Error`; the AUnit-status wiring (issue
@@ -153,11 +153,13 @@ unaffected (`From_Big_Real (4)` returns 4.0); every `Big_Real` input to
 `To_Long_Long_Float` dies on x86_64 only. Reproduced standalone with
 `gnatmake -gnat2022` against the pinned GNAT 15.1.2 toolchain.
 
-Not fixed here: a correct fix means doing the round-to-nearest itself in
-`Big_Integer` arithmetic (scale by `2**(mantissa-e)`), because the GNAT generic
-cannot be used for this target at all. That is a real piece of numeric code
-with subnormal and tie-breaking cases, not a small obviously-correct change,
-so it is left to a decision. Skipping the test is not an option.
+The conversion now rounds the exact rational with `Big_Integer` arithmetic
+instead of GNAT's floating conversion generic. The follow-up
+[coverage audit](../../plans/2026-10-29-conversion-coverage-audit.md) records
+the boundary tests, the corrected subnormal grid, the removed redundant
+decisions and the platform differences. The full x86_64 coverage result is
+14 non-exempted conversion violations, within the unchanged baseline of 15;
+native arm64 has 15. Both unrestricted coverage gates pass.
 
 ## Troubleshooting
 

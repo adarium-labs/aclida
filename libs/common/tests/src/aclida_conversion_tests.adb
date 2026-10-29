@@ -1456,15 +1456,44 @@ package body Aclida_Conversion_Tests is
       pragma Unreferenced (T);
       --  The smallest Float subnormal is 2**-149; half of it is an exact tie
       --  between 0 (even) and 2**-149 (odd), so it rounds to zero.
-      Half_Tiny : constant Float_Results.Result :=
+      package Big renames Ada.Numerics.Big_Numbers.Big_Integers;
+      --  5**150 * 10**(-150) is exactly 2**(-150). The former shortened
+      --  decimal was slightly ABOVE this tie, so its correct result is Tiny.
+      Half_Tiny       : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type (Big.To_String (Big.To_Big_Integer (5)**150) & "e-150"));
+      Just_Above_Half : constant Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("7.0064923216240853546186479164496e-46"));
-      Tiny      : constant Float_Results.Result :=
+      Tiny            : constant Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("1.4012984643248170709237295832899e-45"));
+      Above_Half      : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("1.0000000000000000000000000000001e-45"));
+      Below_Zero      : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("-1.0000000000000000000000000000001e-100"));
+      Below_Half      : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("-1.0000000000000000000000000000001e-45"));
+      Odd_Tie         : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float
+          (To_String_Type (Big.To_String (Big.To_Big_Integer (3) * Big.To_Big_Integer (5)**150) & "e-150"));
+      Even_Tie        : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type (Big.To_String (Big.To_Big_Integer (5)**151) & "e-150"));
    begin
       Assert (Float_Results.Is_Success (Half_Tiny), "half the smallest subnormal must convert");
       Assert (Float_Results.Get_Value (Half_Tiny) = 0.0, "half the smallest subnormal rounds to zero (even)");
+      Assert (Float_Results.Is_Success (Just_Above_Half), "the shortened decimal above half must convert");
+      Assert (Float_Results.Get_Value (Just_Above_Half) = Float'Machine (2.0**(-149)), "just above the tie rounds up");
       Assert (Float_Results.Is_Success (Tiny), "the smallest subnormal must convert");
       Assert (Float_Results.Get_Value (Tiny) = Float'Machine (2.0**(-149)), "the smallest subnormal is exact");
+      Assert (Float_Results.Is_Success (Above_Half), "above half a subnormal must convert");
+      Assert (Float_Results.Get_Value (Above_Half) = Float'Machine (2.0**(-149)), "above half rounds up");
+      Assert (Float_Results.Is_Success (Below_Half), "negative above half a subnormal must convert");
+      Assert (Float_Results.Get_Value (Below_Half) = -Float'Machine (2.0**(-149)), "negative above half rounds down");
+      Assert (Float_Results.Is_Success (Below_Zero), "negative gradual underflow must convert");
+      Assert (Float_Results.Get_Value (Below_Zero) = 0.0, "negative gradual underflow rounds to zero");
+      Assert (Float'Copy_Sign (1.0, Float_Results.Get_Value (Below_Zero)) = -1.0, "underflow keeps its sign");
+      Assert (Float_Results.Is_Success (Odd_Tie), "1.5 subnormal units must convert");
+      Assert (Float_Results.Get_Value (Odd_Tie) = Float'Machine (2.0**(-148)), "an odd subnormal tie rounds up");
+      Assert (Float_Results.Is_Success (Even_Tie), "2.5 subnormal units must convert");
+      Assert (Float_Results.Get_Value (Even_Tie) = Float'Machine (2.0**(-148)), "an even subnormal tie rounds down");
    end Test_Subnormals;
 
    --  @relation(REQ-MAN-006)
@@ -1539,10 +1568,14 @@ package body Aclida_Conversion_Tests is
         Aclida.Conversion.To_Long_Long_Float (To_String_Type ("0.0"));
       Zero_Neg : constant Long_Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Long_Float (To_String_Type ("-0.0"));
+      Big_Zero : constant Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("0." & [1 .. 50 => '0']));
       Tint     : constant Long_Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Long_Float (To_String_Type ("-1.0e-5000"));
    begin
       Assert (Long_Long_Float_Results.Is_Success (Zero_Pos), "0.0 must convert");
+      Assert (Long_Long_Float_Results.Is_Success (Big_Zero), "a many-digit rational zero must convert");
+      Assert (Long_Long_Float_Results.Get_Value (Big_Zero) = 0.0, "a rational zero is exact");
       Assert (Long_Long_Float_Results.Get_Value (Zero_Pos) = 0.0, "0.0 is zero");
       Assert (Long_Long_Float_Results.Is_Success (Zero_Neg), "-0.0 must convert");
       Assert
@@ -1558,20 +1591,48 @@ package body Aclida_Conversion_Tests is
    procedure Test_Top_Binade (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
+      package Big renames Ada.Numerics.Big_Numbers.Big_Integers;
+      Two              : constant Big.Big_Integer := Big.To_Big_Integer (2);
+      One              : constant Big.Big_Integer := Big.To_Big_Integer (1);
+      Float_Last       : constant Big.Big_Integer := (Two**24 - One) * Two**104;
+      Long_Last        : constant Big.Big_Integer :=
+        (Two**Long_Float'Machine_Mantissa - One) * Two**(Long_Float'Machine_Emax - Long_Float'Machine_Mantissa);
       --  Float'Last = (2**24 - 1) * 2**104, written out exactly.
-      At_Last   : constant Float_Results.Result :=
+      At_Last          : constant Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("340282346638528859811704183484516925440"));
       --  Half of Float'Last's ulp above it: carries out of the top binade.
-      Carry     : constant Float_Results.Result :=
+      Carry            : constant Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("340282356779733661637539395458142568448"));
-      Neg_Above : constant Float_Results.Result :=
+      Neg_Above        : constant Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("-340282356779733661637539395458142568448"));
+      Predecessor      : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type (Big.To_String (Float_Last - Two**104)));
+      Just_Above       : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type (Big.To_String (Float_Last + One)));
+      Long_At_Last     : constant Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type (Big.To_String (Long_Last)));
+      Long_Predecessor : constant Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float
+          (To_String_Type (Big.To_String (Long_Last - Two**(Long_Float'Machine_Emax - Long_Float'Machine_Mantissa))));
+      Long_Above       : constant Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type (Big.To_String (Long_Last + One)));
    begin
       Assert (Float_Results.Is_Success (At_Last), "Float'Last converts");
       Assert (Float_Results.Get_Value (At_Last) = Float'Last, "Float'Last is reproduced exactly");
       Assert (Float_Results.Is_Failure (Carry), "a carry out of the top binade is out of range");
       Assert (Is_Out_Of_Range (Float_Results.Get_Error (Carry), "Float"), "carry: out-of-range message");
       Assert (Float_Results.Is_Failure (Neg_Above), "the negative carry is out of range too");
+      Assert (Float_Results.Is_Success (Predecessor), "Float'Last's predecessor converts");
+      Assert
+        (Float_Results.Get_Value (Predecessor) = Float'Adjacent (Float'Last, 0.0), "Float predecessor is bit exact");
+      Assert (Float_Results.Is_Failure (Just_Above), "even one unit above Float'Last is rejected before rounding");
+      Assert (Long_Float_Results.Is_Success (Long_At_Last), "Long_Float'Last converts");
+      Assert (Long_Float_Results.Get_Value (Long_At_Last) = Long_Float'Last, "Long_Float'Last is bit exact");
+      Assert (Long_Float_Results.Is_Success (Long_Predecessor), "Long_Float'Last's predecessor converts");
+      Assert
+        (Long_Float_Results.Get_Value (Long_Predecessor) = Long_Float'Adjacent (Long_Float'Last, 0.0),
+         "Long_Float predecessor is bit exact");
+      Assert (Long_Float_Results.Is_Failure (Long_Above), "even one unit above Long_Float'Last is rejected");
    end Test_Top_Binade;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

@@ -153,8 +153,8 @@ is
    --    * machine-float kinds are range-checked in Long_Long_Float, the
    --      widest predefined float type, then converted directly (round to
    --      nearest, sign of zero kept);
-   --    * Big_Real and Big_Integer values are range-checked exactly, then
-   --      rounded to nearest by Float_Conversions.From_Big_Real.
+   --    * Big_Real and Big_Integer values are rounded exactly from their
+   --      numerator and denominator, with an exact target range check.
    --
    --  Out_Of_Range means outside Target'First .. Target'Last: a value just
    --  above Target'Last is rejected even if it would round onto it.
@@ -188,12 +188,11 @@ is
       --  Let e be the exponent with 2**e <= |Num/Den| < 2**(e+1). The result
       --  is Mantissa_Value * 2**K with an integral mantissa:
       --    * normal: P = Mantissa bits, K = e - P + 1;
-      --    * subnormal: the grid is 2**(Smallest_Normal - Mantissa), so
-      --      P = Mantissa + e - Smallest_Normal + 1 and K = Smallest_Normal -
-      --      Mantissa;
-      --    * P <= 0 puts the value below half the smallest subnormal.
-      --  Target'Compose (F, E) is F * 2**(E - 1) (RM G.2.3), and
-      --  Target'Machine_Emin is one below the smallest normal exponent, hence
+      --    * subnormal: the grid is 2**(Smallest_Normal - Mantissa + 1), so
+      --      P = Mantissa + e - Smallest_Normal and K = Smallest_Normal -
+      --      Mantissa + 1;
+      --    * P <= 0 puts the value below the smallest subnormal.
+      --  Target'Machine_Emin is one above the smallest normal exponent, hence
       --  Smallest_Normal = Emin - 1.
       --
       --  The rounding decision needs only the division remainder: compare
@@ -227,13 +226,13 @@ is
             Mantissa_Value := Quotient;
          end Divide_And_Round;
 
-         --  The smallest subnormal, 2**(Smallest_Normal - Mantissa), built by
+         --  The smallest subnormal, 2**(Smallest_Normal - Mantissa + 1), built by
          --  repeated halving: a static value of that scale warns that it
          --  underflows to 0.0, and -gnatwe makes the warning fatal.
          function Smallest_Subnormal return Target is
             Result : Target := 1.0;
          begin
-            for Step in 1 .. Mantissa - Smallest_Normal loop
+            for Step in 1 .. Mantissa - Smallest_Normal - 1 loop
                Result := Result / 2.0;
             end loop;
             return Result;
@@ -269,8 +268,14 @@ is
             return Acc;
          end As_Fraction;
       begin
+         pragma Assert (Target'Machine_Radix = 2);
+         pragma Assert (Emax > Mantissa);
+         pragma Assert (Smallest_Normal < 0);
          if Abs_Num = Zero then
-            Value := (if Negative then -0.0 else 0.0);
+            --  Big_Integer has no signed zero; machine zeros use the direct
+            --  conversion path, which preserves their sign.
+            pragma Assert (not Negative);
+            Value := 0.0;
             return;
          end if;
 
@@ -289,39 +294,23 @@ is
             end if;
          end if;
 
-         if Exponent > Emax then
+         --  Exponent is a floor logarithm, whereas Machine_Emax is the
+         --  exponent of the normalized fraction: the top binade is Emax - 1.
+         if Exponent >= Emax then
             Status := Out_Of_Range;
             return;
          end if;
 
-         --  Exact upper bound, without a huge power of two: 'Last is
-         --  (2**Mantissa - 1) * 2**(Emax - Mantissa). A value with the same
-         --  binary exponent as 'Last is compared at mantissa width by asking
-         --  whether |Num/Den| * 2**(Mantissa - Exponent) exceeds
-         --  2**Mantissa - 1, i.e. whether the mantissa rounds past the top.
-         if Exponent = Emax then
-            declare
-               Last_Value : constant Big_Integers.Big_Integer := Two**Mantissa - One;
-               Shift      : constant Natural := Natural (Integer'Max (Mantissa - Exponent, 0));
-               Scaled_Num : constant Big_Integers.Big_Integer := Abs_Num * Two**Shift;
-               Scaled_Den : constant Big_Integers.Big_Integer :=
-                 (if Exponent > Mantissa then Den * Two**Natural (Exponent - Mantissa) else Den);
-            begin
-               if Scaled_Num > Last_Value * Scaled_Den then
-                  Status := Out_Of_Range;
-                  return;
-               end if;
-            end;
-         end if;
+         pragma Assert (Exponent < Emax);
 
          --  2. Precision: Mantissa bits, shrinking through the subnormal range.
-         Precision := Integer'Min (Mantissa, Mantissa + Exponent - Smallest_Normal + 1);
+         Precision := Integer'Min (Mantissa, Mantissa + Exponent - Smallest_Normal);
 
          if Precision <= 0 then
-            --  Below half the smallest subnormal: 0, or that subnormal when it
-            --  rounds up (no tie is possible when Precision <= 0).
+            --  Below the smallest subnormal: round on its grid, including
+            --  the exact halfway tie, whose even neighbour is zero.
             declare
-               Unit_Scale : constant Natural := Mantissa - Smallest_Normal;
+               Unit_Scale : constant Natural := Mantissa - Smallest_Normal - 1;
                Smallest   : constant Target := Smallest_Subnormal;
             begin
                Divide_And_Round (Abs_Num * Two**Unit_Scale, Den);
@@ -342,17 +331,11 @@ is
             Divide_And_Round (Abs_Num, Den * Two**(Exponent - Precision + 1));
          end if;
 
-         --  4. A carry out of the mantissa steps into the next binade. At the
-         --  top exponent there is no next binade: 'Last is the largest
-         --  Mantissa-bit value there, so a carry means the input was above
-         --  'Last (the contract rejects it even though it would round onto
-         --  the bound).
+         --  4. A carry out of the mantissa steps into the next binade.
+         --  The range check below also rejects a carry out of Emax - 1.
          Compose_Exponent := Exponent - Precision + 2;
          if Mantissa_Value = Two**Precision then
-            if Exponent = Emax then
-               Status := Out_Of_Range;
-               return;
-            end if;
+            pragma Assert (Exponent < Emax);
             Mantissa_Value := Mantissa_Value / Two;
             Compose_Exponent := Compose_Exponent + 1;
          end if;
@@ -379,21 +362,18 @@ is
          --  the same mantissa. Only the top binade needs the extra test, and
          --  the comparison below never forms a power of two beyond the
          --  mantissa width.
-         if Compose_Exponent - 1 = Emax - Mantissa
-           and then Mantissa_Value = Two**Mantissa - One
-           and then Precision = Mantissa
-         then
+         if Compose_Exponent - 1 = Emax - Mantissa and then Mantissa_Value = Two**Mantissa - One then
+            --  A positive scale cannot be subnormal (Smallest_Normal < 0).
+            --  With full precision, the top scale fixes the input exponent;
+            --  a carry would have produced 2**(Mantissa - 1), not this value.
+            pragma Assert (Precision = Mantissa);
+            pragma Assert (Exponent = Emax - 1);
             declare
-               Scaled_Num : constant Big_Integers.Big_Integer :=
-                 Abs_Num * Two**Natural (Integer'Max (Precision - 1 - Exponent, 0));
-               Scaled_Den : constant Big_Integers.Big_Integer :=
-                 (if Precision - 1 - Exponent >= 0
-                  then Den
-                  else Den * Two**Natural (Integer'Max (Exponent - Precision + 1, 0)));
+               Scaled_Den : constant Big_Integers.Big_Integer := Den * Two**Natural (Emax - Mantissa);
                Exact_Num  : constant Big_Integers.Big_Integer := Mantissa_Value * Scaled_Den;
             begin
                --  Exactly 'Last only when the input equals it: no remainder.
-               if Scaled_Num > Exact_Num then
+               if Abs_Num > Exact_Num then
                   Status := Out_Of_Range;
                   return;
                end if;
