@@ -1352,6 +1352,8 @@ package body Aclida_Conversion_Tests is
    procedure Test_Range_Edges (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Huge_Operands (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Machine_Float_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zero_And_Sign (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Top_Binade (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Rounded_Conversion_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1369,6 +1371,8 @@ package body Aclida_Conversion_Tests is
       Register_Routine (T, Test_Range_Edges'Access, "Largest finite value and one above it");
       Register_Routine (T, Test_Huge_Operands'Access, "Huge numerators and denominators stay bounded");
       Register_Routine (T, Test_Machine_Float_Round_Trip'Access, "Long_Float round-trips through a Big_Real");
+      Register_Routine (T, Test_Zero_And_Sign'Access, "Zero keeps its sign through the rational path");
+      Register_Routine (T, Test_Top_Binade'Access, "Float'Last, and a carry out of the top binade");
    end Register_Tests;
 
    --  @relation(REQ-MAN-006)
@@ -1524,6 +1528,51 @@ package body Aclida_Conversion_Tests is
          end if;
       end loop;
    end Test_Machine_Float_Round_Trip;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Zero_And_Sign (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      --  "0.0" and "-0.0" are exact rationals: the sign of zero survives, and
+      --  a value that rounds to zero keeps the input's sign too.
+      Zero_Pos : constant Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("0.0"));
+      Zero_Neg : constant Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("-0.0"));
+      Tint     : constant Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("-1.0e-5000"));
+   begin
+      Assert (Long_Long_Float_Results.Is_Success (Zero_Pos), "0.0 must convert");
+      Assert (Long_Long_Float_Results.Get_Value (Zero_Pos) = 0.0, "0.0 is zero");
+      Assert (Long_Long_Float_Results.Is_Success (Zero_Neg), "-0.0 must convert");
+      Assert
+        (Long_Long_Float_Results.Get_Value (Zero_Neg) = 0.0
+         and then Long_Long_Float'Copy_Sign (1.0, Long_Long_Float_Results.Get_Value (Zero_Neg)) = -1.0,
+         "-0.0 keeps its sign");
+      Assert
+        (Long_Long_Float_Results.Is_Failure (Tint) or else Long_Long_Float_Results.Get_Value (Tint) = 0.0,
+         "a value below the smallest subnormal converts to zero, never a wild result");
+   end Test_Zero_And_Sign;
+
+   --  @relation(REQ-MAN-006)
+   procedure Test_Top_Binade (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      --  Float'Last = (2**24 - 1) * 2**104, written out exactly.
+      At_Last   : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("340282346638528859811704183484516925440"));
+      --  Half of Float'Last's ulp above it: carries out of the top binade.
+      Carry     : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("340282356779733661637539395458142568448"));
+      Neg_Above : constant Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("-340282356779733661637539395458142568448"));
+   begin
+      Assert (Float_Results.Is_Success (At_Last), "Float'Last converts");
+      Assert (Float_Results.Get_Value (At_Last) = Float'Last, "Float'Last is reproduced exactly");
+      Assert (Float_Results.Is_Failure (Carry), "a carry out of the top binade is out of range");
+      Assert (Is_Out_Of_Range (Float_Results.Get_Error (Carry), "Float"), "carry: out-of-range message");
+      Assert (Float_Results.Is_Failure (Neg_Above), "the negative carry is out of range too");
+   end Test_Top_Binade;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
