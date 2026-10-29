@@ -79,12 +79,14 @@ validate_stage () {
    tmp="$(cd "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P)" || tmp=""
    local dev_tmp
    dev_tmp="$(cd /tmp 2>/dev/null && pwd -P)" || dev_tmp=""
-   # Create the path first, then ask the OS for its physical form: portable
-   # (macOS realpath has no -m) and it resolves symlinks, so /tmp -> /private/tmp
-   # cannot smuggle a protected path past the checks below.
-   mkdir -p "$raw" 2>/dev/null || {
-      echo "run-local: cannot create ACT_STAGE '$raw'" >&2; return 1; }
-   resolved="$(cd "$raw" && pwd -P)" || {
+    # Resolve the existing ancestor before creating anything. Python's realpath
+    # also resolves symlinks when the final path components do not exist.
+    resolved="$(python3 - "$raw" <<'PY'
+import os
+import sys
+print(os.path.realpath(sys.argv[1]))
+PY
+    )" || {
       echo "run-local: cannot resolve ACT_STAGE '$raw'" >&2; return 1; }
    root_resolved="$(cd "$ROOT" && pwd -P)"
    home_resolved="$(cd "$HOME" 2>/dev/null && pwd -P)"
@@ -112,7 +114,9 @@ validate_stage () {
    (( allowed == 1 )) || {
       echo "run-local: ACT_STAGE must be under a temp directory (${tmp_display:-${TMPDIR:-/tmp}} or /tmp), got '$resolved'" >&2
       return 1; }
-   STAGE="$resolved"
+    mkdir -p "$resolved" 2>/dev/null || {
+       echo "run-local: cannot create ACT_STAGE '$raw'" >&2; return 1; }
+    STAGE="$resolved"
 }
 
 # stage_snapshot: the working tree as a repository act can copy
