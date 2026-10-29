@@ -1512,16 +1512,160 @@ package body Aclida_Conversion_Tests is
    procedure Test_Huge_Operands (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
-      --  A 5001-digit integer: Vaton yields a Big_Integer and the conversion
-      --  must round it (or reject it) without materialising a huge power of
-      --  two. It is far above every Long_Long_Float, so it is out of range.
-      Huge : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1" & [1 .. 5000 => '0']));
+      package Big renames Ada.Numerics.Big_Numbers.Big_Integers;
+      package Real renames Ada.Numerics.Big_Numbers.Big_Reals;
+      use type Real.Big_Real;
+      One       : constant Big.Big_Integer := Big.To_Big_Integer (1);
+      type String_Images is array (Positive range <>) of String_Type;
+      --  GNAT limit measured using 2**6431 (success) and 2**6432
+      --  (Storage_Error at construction): 201 32-bit limbs / 6,432 bits.
+      --  The requested 10**5000 and 2**20000 cannot be valid Big_Reals.
+      Binary    : constant Big.Big_Integer := Big.To_Big_Integer (2)**6_431;
+      Decimal   : constant Big.Big_Integer := Big.To_Big_Integer (10)**1_899;
+      Ten       : constant Real.Valid_Big_Real :=
+        Real.To_Big_Real (Decimal * Big.To_Big_Integer (10) + One) / Real.To_Big_Real (Decimal);
+      Near_One  : constant Real.Valid_Big_Real := Real.To_Big_Real (Binary) / Real.To_Big_Real (Binary - One);
+      Near_Half : constant Real.Valid_Big_Real :=
+        Real.To_Big_Real (Binary / Big.To_Big_Integer (2) + One) / Real.To_Big_Real (Binary - One);
    begin
-      --  Vaton caps a numeral at its digit limit, so a 5001-digit integer is
-      --  refused as malformed rather than converted; either way nothing huge
-      --  is materialised.
-      Assert (Long_Long_Float_Results.Is_Failure (Huge), "a 10**5000 integer must be refused, not converted");
+      declare
+         Converted : constant Float_Results.Result := Aclida.Conversion.To_Float (Ten);
+      begin
+         Assert (Float_Results.Is_Success (Converted), "Float: huge Ten ratio succeeds");
+         Assert (Float_Results.Get_Value (Converted) = 10.0, "Float: huge Ten ratio bits");
+      end;
+      declare
+         Converted : constant Float_Results.Result := Aclida.Conversion.To_Float (Near_One);
+      begin
+         Assert (Float_Results.Is_Success (Converted), "Float: huge Near_One ratio succeeds");
+         Assert (Float_Results.Get_Value (Converted) = 1.0, "Float: huge Near_One ratio bits");
+      end;
+      declare
+         Converted : constant Float_Results.Result := Aclida.Conversion.To_Float (Near_Half);
+      begin
+         Assert (Float_Results.Is_Success (Converted), "Float: huge Near_Half ratio succeeds");
+         Assert (Float_Results.Get_Value (Converted) = 0.5, "Float: huge Near_Half ratio bits");
+      end;
+      declare
+         Converted : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (Ten);
+      begin
+         Assert (Long_Float_Results.Is_Success (Converted), "Long_Float: huge Ten ratio succeeds");
+         Assert (Long_Float_Results.Get_Value (Converted) = 10.0, "Long_Float: huge Ten ratio bits");
+      end;
+      declare
+         Converted : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (Near_One);
+      begin
+         Assert (Long_Float_Results.Is_Success (Converted), "Long_Float: huge Near_One ratio succeeds");
+         Assert (Long_Float_Results.Get_Value (Converted) = 1.0, "Long_Float: huge Near_One ratio bits");
+      end;
+      declare
+         Converted : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (Near_Half);
+      begin
+         Assert (Long_Float_Results.Is_Success (Converted), "Long_Float: huge Near_Half ratio succeeds");
+         Assert (Long_Float_Results.Get_Value (Converted) = 0.5, "Long_Float: huge Near_Half ratio bits");
+      end;
+      declare
+         Converted : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Ten);
+      begin
+         Assert (Long_Long_Float_Results.Is_Success (Converted), "Long_Long_Float: huge Ten ratio succeeds");
+         Assert (Long_Long_Float_Results.Get_Value (Converted) = 10.0, "Long_Long_Float: huge Ten ratio bits");
+      end;
+      declare
+         Converted : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Near_One);
+      begin
+         Assert (Long_Long_Float_Results.Is_Success (Converted), "Long_Long_Float: huge Near_One ratio succeeds");
+         Assert (Long_Long_Float_Results.Get_Value (Converted) = 1.0, "Long_Long_Float: huge Near_One ratio bits");
+      end;
+      declare
+         Converted : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Near_Half);
+      begin
+         Assert (Long_Long_Float_Results.Is_Success (Converted), "Long_Long_Float: huge Near_Half ratio succeeds");
+         Assert (Long_Long_Float_Results.Get_Value (Converted) = 0.5, "Long_Long_Float: huge Near_Half ratio bits");
+      end;
+      --  A valid value at the runtime's maximum operand width. Unlike
+      --  the near-one ratios, this also exercises a 6,431-step binary scale.
+      declare
+         Large        : constant Real.Valid_Big_Real := Real.To_Big_Real (Binary);
+         Tiny         : constant Real.Valid_Big_Real := Real.To_Big_Real (One) / Large;
+         Large_Result : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Large);
+         Tiny_Result  : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Tiny);
+         --  Nonstatic so the narrow platform does not diagnose an overflow
+         --  while compiling the extended-platform branch below.
+         Scale        : constant Integer := Big.To_Integer (Big.To_Big_Integer (6_431));
+      begin
+         Assert (Long_Long_Float_Results.Is_Success (Tiny_Result), "maximum-width denominator never raises");
+         if Long_Long_Float'Machine_Emax > Scale then
+            Assert (Long_Long_Float_Results.Is_Success (Large_Result), "extended target accepts 2**6431");
+            Assert
+              (Long_Long_Float_Results.Get_Value (Large_Result) = Long_Long_Float'Scaling (1.0, Scale),
+               "extended large value has exact bits");
+            Assert
+              (Long_Long_Float_Results.Get_Value (Tiny_Result) = Long_Long_Float'Scaling (1.0, -Scale),
+               "extended tiny value has exact bits");
+         else
+            Assert (Long_Long_Float_Results.Is_Failure (Large_Result), "narrow target returns the range error");
+            Assert
+              (Long_Long_Float_Results.Get_Value (Tiny_Result) = 0.0, "narrow target rounds the tiny ratio to zero");
+         end if;
+      end;
+      --  Upper-case radix prefixes exercise the same shared allocation
+      --  guard as decimal inputs, without confusing hexadecimal E digits
+      --  with a decimal exponent.
+      for Image of String_Images'([To_String_Type ("0O1"), To_String_Type ("0B1"), To_String_Type ("0xE9999")]) loop
+         declare
+            Converted : constant Float_Results.Result := Aclida.Conversion.To_Float (Image);
+         begin
+            Assert (Float_Results.Is_Success (Converted), "radix prefix stays accepted by the budget guard");
+            Assert
+              (Float_Results.Get_Value (Converted) = (if Image = To_String_Type ("0xE9999") then 956825.0 else 1.0),
+               "radix prefix retains its exact value");
+         end;
+      end loop;
+      --  Public parsing must reject the allocation before constructing an
+      --  oversized bignum, including exponents whose machine type fits LLF.
+      for Image of
+        String_Images'
+          ([To_String_Type ("1e5000"),
+            To_String_Type ("1e-5000"),
+            To_String_Type ("1.000000000000000000001e2000"),
+            To_String_Type ("1e-2000"),
+            To_String_Type ([1 .. 5_000 => '9']),
+            To_String_Type ("1" & [1 .. 5_000 => '0']),
+            To_String_Type ("1e99999999999999999999"),
+            To_String_Type ("16#1#e5000"),
+            To_String_Type ("2#1#e-99999999999999999999")])
+      loop
+         declare
+            Rejected : constant Float_Results.Result := Aclida.Conversion.To_Float (Image);
+         begin
+            Assert (Float_Results.Is_Failure (Rejected), "Float: oversized input returns an error");
+            Assert
+              (Index (Aclida.Errors.Get_Message (Float_Results.Get_Error (Rejected)), String'("Invalid number format"))
+               > 0,
+               "Float: oversized input has the defined invalid-value diagnostic");
+         end;
+         declare
+            Rejected : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (Image);
+         begin
+            Assert (Long_Float_Results.Is_Failure (Rejected), "Long_Float: oversized input returns an error");
+            Assert
+              (Index
+                 (Aclida.Errors.Get_Message (Long_Float_Results.Get_Error (Rejected)), String'("Invalid number format"))
+               > 0,
+               "Long_Float: oversized input has the defined invalid-value diagnostic");
+         end;
+         declare
+            Rejected : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Image);
+         begin
+            Assert (Long_Long_Float_Results.Is_Failure (Rejected), "Long_Long_Float: oversized input returns an error");
+            Assert
+              (Index
+                 (Aclida.Errors.Get_Message (Long_Long_Float_Results.Get_Error (Rejected)),
+                  String'("Invalid number format"))
+               > 0,
+               "Long_Long_Float: oversized input has the defined invalid-value diagnostic");
+         end;
+      end loop;
    end Test_Huge_Operands;
 
    --  @relation(REQ-MAN-006)
