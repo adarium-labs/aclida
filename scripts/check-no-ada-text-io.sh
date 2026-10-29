@@ -101,6 +101,15 @@ whole_file_allowlist=(
    "libs/docgen/src/aclida_docgen-writer.adb"
 )
 
+# ADR-0019 exception (output transport, llr_39_nfr.10): the platform writer
+# flushes the application's Text_IO buffers before its own raw write, so that
+# a handler's buffered line cannot appear after a framework diagnostic. The
+# file may only WITH Ada.Text_IO and use Flush / Standard_Output /
+# Standard_Error / File_Type -- it never writes framework output through it.
+flush_only_allowlist=(
+   "libs/aclida_terminal/src/aclida-terminal-platform.adb"
+)
+
 # ADR-0019 exception: Float_IO image formatting only.
 float_io_allowlist=(
    "libs/cli/src/aclida-cli-types-constrained-floats.adb"
@@ -152,6 +161,16 @@ if (( ${#files[@]} > 0 )); then
          # Ignore comment-only lines (documentation may name the banned unit).
          if [[ "$trimmed" == --* ]]; then
             continue
+         fi
+
+         if is_in_allowlist "$file" "${flush_only_allowlist[@]}"; then
+            # Flushing only: the with clause, the stream handles and Flush.
+            if [[ "$content" =~ Ada\.Text_IO\.(Flush|Standard_Output|Standard_Error|File_Type) ]]; then
+               continue
+            fi
+            if [[ "$trimmed" =~ ^with[[:space:]]+Ada\.Text_IO[[:space:]]*\;?[[:space:]]*$ ]]; then
+               continue
+            fi
          fi
 
          if is_in_allowlist "$file" "${float_io_allowlist[@]}"; then

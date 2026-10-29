@@ -135,6 +135,12 @@ package Aclida.CLI.Commands.Root_Command is
    Exit_Internal      : constant Exit_Code := Aclida.Defaults.Exit_Internal;
    Exit_Hook_Rejected : constant Exit_Code := Aclida.Defaults.Exit_Hook_Rejected;
 
+   --  The reader of our output closed the pipe (EPIPE). Reported as
+   --  128 + SIGPIPE (13), the status a C tool killed by SIGPIPE leaves
+   --  for `PIPESTATUS[0]`, so `prog | head -1` behaves as users expect
+   --  instead of printing a spurious internal error (llr_39_nfr.8).
+   Exit_Lost_Reader : constant Exit_Code := 141;
+
    ---------------------------------------------------------------------------
    --  Root Command Creation
    ---------------------------------------------------------------------------

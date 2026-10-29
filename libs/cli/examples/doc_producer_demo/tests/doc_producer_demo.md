@@ -20,6 +20,20 @@ example directory). bbt 0.3.0 merges standard error into the output.
 - And the output contains `"title": "doc_producer_demo"`
 - And the output contains `"version": "0.1.0"`
 
+## Scenario: a reader that closes the pipe is not an error
+
+`head` closes the pipe as soon as it has its line. Whether the writer still
+has data pending when that happens depends on the pipe buffer (64 KiB) and on
+scheduling, so this scenario asserts the part that holds every time: the run
+never reports an error and never dies with an unhandled exception. The quiet
+stop itself (status 141) is proven deterministically in
+`libs/cli/tests/src/aclida_lost_reader_tests.adb`, which writes into a pipe
+whose read end is already closed.
+
+- When I run `bash -c "./bin/doc_producer_demo __dump-registry | head -n 1 >/dev/null; echo pipestatus: ${PIPESTATUS[0]}"`
+- Then the output does not contain `error`
+- And the output does not contain `unhandled exception`
+
 ## Scenario: the registry dump mentions aclida-doc, not aclida-man
 
 - When I run `./bin/doc_producer_demo __dump-registry`

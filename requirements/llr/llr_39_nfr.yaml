@@ -156,3 +156,84 @@ description:
       status: implemented
       origin: synthesized
       decision: "added: aclida_cli exports -gnat2022 through its Alire [environment] ADAFLAGS, which Alire merges into the solution build (human decision 2026-10-27, W5-Q5)"
+
+  # --- NFR-COMPAT-004 (output transport, CI fix 2026-10-29) ---
+  8:
+    text: |-
+      When a write to the process's standard output or standard error fails
+      with the ``EPIPE`` errno, the framework shall stop writing to that
+      stream, emit no diagnostic about it, keep every later write on the same
+      stream a no-op, and have the run end with status 141 (128 + ``SIGPIPE``)
+      when the run otherwise succeeded.
+    parent_req:
+      - hlr_13_nfr.1
+    verification: test
+    implemented_by:
+      - Aclida.Terminal
+      - Aclida.Terminal.Platform
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        added: human-approved CI fix 2026-10-29, split from the single
+        transport statement. 141 is the status a C program killed by SIGPIPE
+        leaves in PIPESTATUS[0], so `prog | head -1` behaves as users expect;
+        a run that already reported an error keeps its own status, because
+        only a successful outcome becomes 141.
+  9:
+    text: |-
+      When a write to the process's standard output fails with an errno other
+      than ``EPIPE``, the framework shall print a diagnostic naming the
+      stream and the operating system's error on standard error, stop writing
+      to the failed stream, and have the run end with the failure status (1)
+      when the run otherwise succeeded; when standard error is itself the
+      failed stream no diagnostic can be printed, and the exit status alone
+      reports the failure.
+    parent_req:
+      - hlr_13_nfr.1
+    verification: test
+    implemented_by:
+      - Aclida.Terminal
+      - Aclida.Terminal.Platform
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        added: human-approved CI fix 2026-10-29. A redirected stdout can be a
+        regular file (`app > out.json`), so ENOSPC, EIO or EBADF must not be
+        mistaken for a lost reader: they are reported (`cannot write to
+        'standard output': No space left on device`) and the output is never
+        silently truncated. A run that already failed keeps its more precise
+        status; the diagnostic still names the transport failure. When stderr
+        is the failed stream there is nowhere to print, so the status is the
+        whole report (review finding: `app 2>&-`).
+  10:
+    text: |-
+      The framework shall perform each standard-stream write and capture the
+      errno of its failure in one C call compiled with the terminal crate,
+      looping over partial writes and retrying on interruption, so that the
+      classification never depends on a live errno read after the failure and
+      no numeric errno value is assumed in Ada.
+    parent_req:
+      - hlr_13_nfr.1
+    verification: test
+    implemented_by:
+      - Aclida.Terminal.Platform
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        added: human-approved CI fix 2026-10-29. `errno` is a macro over
+        __errno_location() (glibc) and __error() (macOS), so an Ada import of
+        the variable would be wrong on one of them; a C function is the
+        portable form. Reading it AFTER the Ada exception handler runs was
+        rejected in review: exception unwinding is not specified to preserve
+        errno, and separate calls let strerror clobber the number, so a stale
+        EPIPE could silence ENOSPC. The write and the capture share one call.
+        Keeping it on the C side also keeps GNAT.* and System.OS_* out of the
+        Ada sources (llr_39_nfr.1).

@@ -8,12 +8,13 @@
 --    Workspace-wide terminal-output abstraction. Lets help, error, and
 --    shell-completion producers (and future prompts / progress
 --    consumers) stay in String_Type end-to-end and materialize ANSI
---    escape bytes only at the final Emit boundary, written through
---    String_Types.Text_IO -- the anystrings backend's own Text_IO --
---    never through Ada.Text_IO. Structural fix for the Bucket F bug
---    class (ANSI bytes spliced into String_Type buffers, silently
---    corrupting non-Latin-1 content under the wide_string /
---    wide_wide_string / uxstring backends).
+--    escape bytes only at the final Emit boundary. The standard streams
+--    are written by Aclida.Terminal.Platform: the buffer is encoded once
+--    (String_Types.To_UTF_8) and written with the OS write primitive, in
+--    bounded chunks, so a failed write can report its own errno.
+--    Structural fix for the Bucket F bug class (ANSI bytes spliced into
+--    String_Type buffers, silently corrupting non-Latin-1 content under
+--    the wide_string / wide_wide_string / uxstring backends).
 --
 --  Responsibilities:
 --    * Provide Terminal_Buffer as the canonical styled-content value:
@@ -30,12 +31,13 @@
 --      matches the Sink_Kind, honor NO_COLOR, resolve Color_Mode against
 --      TTY state once per terminal handle.
 --    * Emit Terminal_Buffer values to Stdout, Stderr, or an in-memory
---      Capture sink, ALWAYS through String_Types.Text_IO -- this package
---      never imports Ada.Text_IO. ANSI escape sequences produced by
---      Aclida.Style.Prefix_For / Suffix_For are themselves pure-ASCII
---      String_Type values (representable in every anystrings backend)
---      and are written through the same Text_IO entry point as plain
---      content.
+--      Capture sink. The standard streams go through
+--      Aclida.Terminal.Platform, which flushes the application's Text_IO
+--      buffers, encodes, and writes; the Capture sink stays in memory.
+--      ANSI escape sequences produced by Aclida.Style.Prefix_For /
+--      Suffix_For are themselves pure-ASCII String_Type values
+--      (representable in every anystrings backend) and take the same
+--      path as plain content.
 --
 --  Design Notes:
 --    See ADR-0019 (Terminal Output Abstraction with Deferred-Style
@@ -57,14 +59,20 @@
 --    * Reads environment + queries Termicap: Open (reads NO_COLOR,
 --      calls Termicap.Capabilities.Get with the stream that matches
 --      the Sink_Kind, takes a single snapshot).
---    * Writes via String_Types.Text_IO: Emit, Emit_Line, New_Line,
+--    * Writes via Aclida.Terminal.Platform: Emit, Emit_Line, New_Line,
+--      Flush (which flushes the application's Text_IO streams),
 --      Flush (writes to stdout, stderr, or an in-memory Capture buffer
 --      depending on the handle's Kind). NEVER uses Ada.Text_IO.
 --
 --  Thread Safety:
 --    Terminal_Buffer values are immutable from the caller's view (the
---    pure constructors return new values). A Terminal handle is NOT
---    thread-safe; serialize access externally if shared between tasks.
+--    pure constructors return new values). Standard-stream I/O through
+--    this package (Stdout and Stderr handles) is process-global and NOT
+--    task-safe: the last write error (errno and text) and the flush
+--    outcome live in package state shared by every handle, so separate
+--    handles used from different tasks can overwrite each other's facts.
+--    Serialize all standard-stream output externally. A Capture handle
+--    touches no such state; only the handle itself is not shareable.
 --
 --  SPARK Status:
 --    Spec: SPARK_Mode => On. Spans are stored in
@@ -126,7 +134,7 @@ is
    --  ANSI escapes are materialized only inside Emit (or
    --  Render_To_String_Type for tests), pulled from
    --  Aclida.Style.Prefix_For / Suffix_For at write time and pushed
-   --  straight to String_Types.Text_IO.Put.
+   --  straight to the platform writer.
    type Terminal_Buffer is record
       Text  : String_Types.String_Type;
       Spans : Style_Span_Vectors.Vector;
@@ -254,8 +262,8 @@ is
 
    --  Which sink an Open'd Terminal writes to.
    --
-   --    Stdout  - standard output, written via String_Types.Text_IO.
-   --    Stderr  - standard error, written via String_Types.Text_IO.
+   --    Stdout  - standard output, written via Aclida.Terminal.Platform.
+   --    Stderr  - standard error, written via Aclida.Terminal.Platform.
    --    Capture - in-memory accumulator on top of String_Types (for
    --              tests; no real I/O). Read the captured String_Type
    --              via Captured. The captured value contains exactly
@@ -335,7 +343,7 @@ is
    --  Read the accumulated String_Type from a Capture sink.
    --
    --  The returned value is exactly the sequence of String_Type chunks
-   --  that Emit pushed through String_Types.Text_IO during the lifetime
+   --  that Emit pushed to the sink during the lifetime
    --  of T. If T was opened with Color_Enabled = True (e.g. Color =>
    --  Always), the returned value contains the pure-ASCII ANSI escape
    --  subsequences produced by Aclida.Style.Prefix_For / Suffix_For,
@@ -362,20 +370,20 @@ is
 
    --  Emit B to T. For Stdout and Stderr sinks this is the sole point
    --  at which ANSI escape sequences are pushed to the underlying
-   --  String_Types.Text_IO.
+   --  the platform writer.
    --
    --  Algorithm (T8):
    --    When Color_Enabled in T, Background := Resolve_Background_Mode
    --    (B, T.Caps_Snapshot) once (detection only if an adaptive span
    --    is emitted in color), else Unknown.
    --    For each plain run in B (uncovered range of B.Text), call
-   --    String_Types.Text_IO.Put (Sink, Run_Content).
+   --    Platform.Write_All (Sink, Run_Content) (encoded bytes).
    --    For each styled span in B (only if Color_Enabled in T):
-   --      1. String_Types.Text_IO.Put (Sink,
+   --      1. Platform.Write_All (Sink,
    --           Aclida.Style.Prefix_For (Span.Style, T.Caps_Snapshot,
    --                                    Background));
-   --      2. String_Types.Text_IO.Put (Sink, Span_Content);
-   --      3. String_Types.Text_IO.Put (Sink,
+   --      2. Platform.Write_All (Sink, Span_Content);
+   --      3. Platform.Write_All (Sink,
    --           Aclida.Style.Suffix_For (Span.Style, T.Caps_Snapshot,
    --                                    Background));
    --    When Color_Enabled is False, the styled-span loop reduces to a
@@ -412,13 +420,82 @@ is
    --  @param Count Number of newlines to emit.
    procedure New_Line (T : in out Terminal; Count : Positive := 1);
 
-   --  Flush any buffered output to the sink.
+   --  Flush the application's buffered output to the OS.
    --
-   --  No-op for Capture sinks; flushes the underlying String_Types.
-   --  Text_IO stream for Stdout/Stderr if line-buffering is in effect.
+   --  Aclida itself writes with write(), so it holds no buffer. Ada.Text_IO,
+   --  Ada.Wide_Text_IO and Ada.Wide_Wide_Text_IO do, per stream, and a caller
+   --  that writes through them may want those bytes visible now. This
+   --  procedure pumps all three flavours on both standard streams, whatever
+   --  T is: the sink is a process-wide resource.
    --
-   --  @param T The terminal to flush.
+   --  @param T The terminal whose output should be flushed (unused: the
+   --           flush covers every standard stream).
    procedure Flush (T : in out Terminal);
+
+   --  Whether the consumer of T's stream is gone.
+   --
+   --  A reader that closes early (`prog | head -1`) is normal Unix usage,
+   --  not an error of the program: when the failed write's errno is EPIPE,
+   --  T stops writing, no diagnostic is emitted, and this reports True so
+   --  the caller can end the run quietly (llr_39_nfr.8). Any other errno is
+   --  a real I/O failure and is reported by Write_Failed instead. The state
+   --  belongs to the handle: once set, later writes on T return at once.
+   --
+   --  @param T The terminal handle.
+   --  @return True once a write on T has lost its consumer.
+   function Broken_Pipe (T : Terminal) return Boolean;
+
+   --  Whether a write on T failed for an OS reason other than a lost reader.
+   --
+   --  The errno was neither EPIPE nor classifiable: the output was not
+   --  delivered (a full disk on a redirected stdout, an I/O error, a closed
+   --  descriptor). The run must report it (llr_39_nfr.9) instead of ending
+   --  quietly. The state belongs to the handle, like Broken_Pipe; once set,
+   --  later writes on T return at once.
+   --
+   --  @param T The terminal handle.
+   --  @return True once a write on T failed on a real OS error.
+   function Write_Failed (T : Terminal) return Boolean;
+
+   --  Whether bytes the APPLICATION had buffered were lost on T's stream.
+   --
+   --  The flush that precedes a framework write can itself fail. If the
+   --  stream is gone the following write fails with EPIPE and nothing needs
+   --  reporting, but if the write then succeeds the handler's buffered bytes
+   --  were dropped while the stream still worked: that must not be silent
+   --  (llr_39_nfr.9). This flag is set in exactly that case; the run prints
+   --  the "buffered output" diagnostic for it.
+   --
+   --  @param T The terminal handle.
+   --  @return True when a flush lost application bytes on T.
+   function Buffered_Output_Lost (T : Terminal) return Boolean;
+
+   --  Clear the recorded failure state of T.
+   --
+   --  The state is sticky so a broken stream is not hammered, which is what a
+   --  one-shot CLI wants. A host that runs several commands in one process
+   --  (an embedder, a test suite) starts each run from a clean slate with
+   --  this; a real process never needs it. Nothing is written.
+   --
+   --  @param T The terminal handle.
+   procedure Reset_Failures (T : in out Terminal);
+
+   --  The OS description of that failure, as strerror() gave it.
+   --
+   --  Captured at the failing write (the errno is read there, before any
+   --  other library call can overwrite it), so it stays accurate however
+   --  long the run goes on. Meaningful only while Write_Failed (T) is true.
+   --  Empty when the platform has no errno adapter or the OS has no text.
+   --
+   --  @param T The terminal handle.
+   --  @return The OS message, or "".
+   function Write_Failure_Message (T : Terminal) return String;
+
+   --  The numeric errno of that failure, 0 without an errno adapter.
+   --
+   --  @param T The terminal handle.
+   --  @return The errno value, or 0.
+   function Write_Failure_Number (T : Terminal) return Integer;
 
    --  ================================================================
    --  6. Test-only pure render
@@ -426,7 +503,7 @@ is
 
    --  Render B against a caller-supplied Caps snapshot, returning the
    --  String_Type that Emit would have pushed through
-   --  String_Types.Text_IO to a Stdout / Stderr sink configured under
+   --  the platform writer to a Stdout / Stderr sink configured under
    --  the same Caps (ANSI escapes interleaved when Caps allows color,
    --  plain content otherwise).
    --
@@ -488,6 +565,20 @@ private
       Caps_Snapshot  : Termicap.Capabilities.Terminal_Capabilities;
       Color_Enabled  : Boolean := False;
       Width_Snapshot : Positive := 80;
+      --  A write to this handle saw its reader close the pipe (llr_39_nfr.8).
+      --  Set once, never cleared: later writes on this handle return at once.
+      Lost_Reader    : Boolean := False;
+      --  A flush before a successful write dropped application bytes.
+      Flush_Lost     : Boolean := False;
+      --  A write to this handle failed on an OS error that is not a lost
+      --  reader (llr_39_nfr.9): the run reports it instead of continuing.
+      --  The errno is copied here at the failure point, because any later
+      --  library call may overwrite it: Write_Failure_Message/Number report
+      --  these two fields, not a re-read errno.
+      Write_Failure  : Boolean := False;
+      Error_Number   : Integer := 0;
+      Error_Length   : Natural := 0;
+      Error_Text     : String (1 .. 256) := [others => ' '];
       case Kind is
          when Stdout | Stderr =>
             null;

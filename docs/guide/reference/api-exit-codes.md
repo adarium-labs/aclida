@@ -45,6 +45,30 @@ type Exit_Code_Entry_Array is array (Natural range <>) of Exit_Code_Entry;
 | `3` | `Exit_Internal` | an internal error, under every style |
 | `4` | `Exit_Hook_Rejected` | a hook rejected the run (`78`, `EX_CONFIG`, under `Style_Sysexits`) |
 
+Two further statuses come from the operating system, not from a declaration:
+they describe how the run's output reached (or failed to reach) its
+destination, so they are not listed in the help `Exit status:` section, the
+man page's `EXIT STATUS` section or the Command IR dump, and
+`Add_Exit_Code` is not involved.
+
+| Status | Meaning | When |
+|--------|---------|------|
+| `1` | `Exit_Failure` | a write to stdout or stderr failed for an OS reason other than a closed pipe (a full disk on `app > out.json`, an I/O error, a closed descriptor). A diagnostic naming the stream and the OS error is printed first when stderr still works; a run that already failed keeps its own status |
+| `141` | `128 + SIGPIPE` | the reader of stdout or stderr closed the pipe (`app` piped into `head -1`). That is normal Unix usage: the sink stops writing, nothing is printed about it, and the run ends quietly with the status a C tool killed by `SIGPIPE` would leave in `PIPESTATUS[0]`; a run that already failed keeps its own status |
+
+The framework writes with the OS write primitive, so its own output is never
+buffered; before each such write it flushes the application's `Ada.Text_IO`
+buffers (all three flavours, both streams), so a handler's buffered line
+cannot appear after a framework diagnostic.
+
+The distinction comes from the `errno` of the failed write (`llr_39_nfr.8`,
+`.9`), captured by the small C helper compiled with `aclida_terminal`
+(`src/aclida_terminal_errno.c`) in the same call that performs the write:
+`errno` is a macro over `__errno_location()` / `__error()`, so it is not
+portably importable from Ada, and reading it after the Ada exception handler
+runs would risk a stale value. When standard error is itself the failed
+stream no diagnostic can be printed, and the exit status is the whole report.
+
 A hook rejection ends the run (llr_3_hooks.14) when a hook returns
 `Hook_Error` at `On_Initialize`, `On_Pre_Handler` or `On_Post_Handler`, or
 returns `Hook_Short_Circuit` or `Hook_Error` at `On_Pre_Parse`,

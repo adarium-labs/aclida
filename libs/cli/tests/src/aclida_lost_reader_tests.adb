@@ -1,0 +1,612 @@
+-------------------------------------------------------------------------------
+--  Aclida_Lost_Reader_Tests - Output-sink failure classes (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  llr_39_nfr.8 (EPIPE: a lost reader) and llr_39_nfr.9 (any other errno: a
+--  real write failure). The tests drive the real sinks: the process's stdout
+--  is repointed at a pipe whose read end is closed (EPIPE) or at a closed
+--  descriptor (EBADF), so no fake is injected.
+--
+--  Every case runs through the Fd_Guard controlled type, so fd 1 and the
+--  SIGPIPE disposition are restored even when an assertion fails: a failing
+--  test must not leave the suite writing into a broken pipe.
+
+with Ada.Finalization;
+with Ada.Text_IO;
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with Interfaces.C;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Context;
+with Aclida.CLI.Hooks;
+with Aclida.Containers.String_Vectors;
+with Aclida.Terminal;
+with Aclida.Terminal.Platform;
+with Aclida.Terminal.Platform.Test_Seam;
+
+package body Aclida_Lost_Reader_Tests is
+
+   use type Aclida.Terminal.Sink_Kind;
+   use type Interfaces.C.int;
+   use type Aclida.Terminal.Platform.Flush_Outcome;
+
+   --  The POSIX calls the tests need, imported here rather than in the
+   --  framework: the library keeps its errno access in one C helper and no
+   --  other OS binding.
+   type Fd_Array is array (Interfaces.C.size_t range <>) of aliased Interfaces.C.int;
+
+   function C_Pipe (Fds : out Fd_Array) return Interfaces.C.int;
+   pragma Import (C, C_Pipe, "pipe");
+
+   function C_Close (Fd : Interfaces.C.int) return Interfaces.C.int;
+   pragma Import (C, C_Close, "close");
+
+   function C_Dup (Fd : Interfaces.C.int) return Interfaces.C.int;
+   pragma Import (C, C_Dup, "dup");
+
+   function C_Dup2 (Old_Fd, New_Fd : Interfaces.C.int) return Interfaces.C.int;
+   pragma Import (C, C_Dup2, "dup2");
+
+   --  The SIGPIPE disposition is saved and restored through sigaction, in a
+   --  C shim: `signal` takes and returns a function pointer, which cannot be
+   --  modelled faithfully with an int.
+   Sigaction_Slot_Size : constant := 256;
+
+   type Sigaction_Slot is array (0 .. Sigaction_Slot_Size - 1) of aliased Interfaces.C.char;
+
+   function C_Sigaction_Save
+     (Sig : Interfaces.C.int; Slot : Sigaction_Slot; Size : Interfaces.C.unsigned_long) return Interfaces.C.int;
+   pragma Import (C, C_Sigaction_Save, "aclida_test_sigaction_save");
+
+   function C_Sigaction_Restore (Sig : Interfaces.C.int; Slot : Sigaction_Slot) return Interfaces.C.int;
+   pragma Import (C, C_Sigaction_Restore, "aclida_test_sigaction_restore");
+
+   function C_Signal_Ignore (Sig : Interfaces.C.int) return Interfaces.C.int;
+   pragma Import (C, C_Signal_Ignore, "aclida_test_signal_ignore");
+
+   --  Read what actually reached the pipe, to prove the byte ORDER.
+   function C_Read
+     (Fd : Interfaces.C.int; Buffer : in out Interfaces.C.char_array; Length : Interfaces.C.size_t)
+      return Interfaces.C.int;
+   pragma Import (C, C_Read, "read");
+
+   procedure C_Set_Errno (Number : Interfaces.C.int);
+   pragma Import (C, C_Set_Errno, "aclida_test_set_errno");
+
+   Sigpipe   : constant Interfaces.C.int := 13;
+   Stdout_Fd : constant Interfaces.C.int := 1;
+   Failed    : constant Interfaces.C.int := -1;
+
+   --  Restores fd 1 and the SIGPIPE disposition on every exit path,
+   --  including a failed assertion (which raises AUnit.Assertions).
+   type Fd_Guard is new Ada.Finalization.Limited_Controlled with record
+      Saved_Fd : Interfaces.C.int := Failed;
+      --  The descriptor Saved_Fd is restored onto (stdout unless a case
+      --  redirects stderr).
+      Target   : Interfaces.C.int := Stdout_Fd;
+      Slot     : Sigaction_Slot := [others => Interfaces.C.nul];
+      --  Set by the cases that inspect the pipe instead of closing it.
+      Read_Fd  : Interfaces.C.int := Failed;
+   end record;
+
+   overriding
+   procedure Finalize (G : in out Fd_Guard) is
+      Rc : Interfaces.C.int;
+   begin
+      if G.Saved_Fd /= Failed then
+         Rc := C_Dup2 (G.Saved_Fd, G.Target);
+         Rc := C_Close (G.Saved_Fd);
+      end if;
+      if G.Read_Fd /= Failed then
+         Rc := C_Close (G.Read_Fd);
+      end if;
+      Rc := C_Sigaction_Restore (Sigpipe, G.Slot);
+      pragma Unreferenced (Rc);
+   end Finalize;
+
+   package Root renames Aclida.CLI.Commands.Root_Command;
+
+   --  Run `app --version`, which the framework prints on stdout through the
+   --  real sink: the write fails exactly when stdout is broken.
+   procedure No_Op_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      null;
+   end No_Op_Handler;
+
+   --  An On_Finalize hook that fails: its warning is the LAST framework write
+   --  of the run, which the exit status must still account for.
+   procedure Failing_Finalizer
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Aclida.CLI.Hooks.Hook_Context;
+      Result   : out Aclida.CLI.Hooks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Result := Aclida.CLI.Hooks.Hook_Error;
+   end Failing_Finalizer;
+
+   function Run_Version (Failing_Finalize : Boolean := False) return Root.Exit_Code is
+      App  : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("app"),
+           Description => To_String_Type ("output probe"),
+           Handler     => No_Op_Handler'Access);
+      Argv : Aclida.Containers.String_Vectors.Vector :=
+        Aclida.Containers.String_Vectors.Empty_Vector (Aclida.Containers.String_Vectors.Capacity_Range (1));
+   begin
+      if Failing_Finalize then
+         Root.Register_Global_Hook (App, Aclida.CLI.Hooks.On_Finalize, Failing_Finalizer'Access, Priority => 10);
+      end if;
+      Root.Set_Version (App, To_String_Type ("1.0"));
+      Root.Set_Direct_Mode (App);
+      --  `--version` is a built-in early exit that prints through the run's
+      --  own stdout sink, which is also what the exit mapping inspects.
+      Aclida.Containers.String_Vectors.Append (Argv, To_String_Type ("--version"));
+      return Root.Run (App, Argv);
+   end Run_Version;
+
+   type Lost_Reader_Test is new AUnit.Test_Cases.Test_Case with null record;
+   type Lost_Reader_Test_Access is access all Lost_Reader_Test;
+
+   overriding
+   function Name (Self : Lost_Reader_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (Self : in out Lost_Reader_Test);
+
+   procedure Test_Closed_Pipe_Is_Quiet (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Closed_Descriptor_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Capture_Has_No_Lost_Reader (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fresh_Stdout_Sink_Starts_Healthy (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Cli_Exit_Code_Follows_The_Stream (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Stale_Epipe_Does_Not_Hide_A_Write_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Stale_Other_Error_Does_Not_Hide_A_Lost_Reader (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Application_Bytes_Precede_The_Framework_Write (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Lost_Reader_On_Stdout_Ends_The_Run_With_141 (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Flush_Failure_On_A_Live_Stream_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Closed_Text_IO_Flush_Is_Harmless (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Closed_Wide_Text_IO_Flush_Is_Harmless (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Closed_Wide_Wide_Text_IO_Flush_Is_Harmless (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Finalizer_Warning_On_A_Lost_Stderr_Ends_The_Run_With_141
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (Self : Lost_Reader_Test) return AUnit.Message_String is
+      pragma Unreferenced (Self);
+   begin
+      return AUnit.Format ("Aclida.Terminal output-sink failures (llr_39_nfr.8/.9)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (Self : in out Lost_Reader_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Closed_Pipe_Is_Quiet'Access, AUnit.Format ("EPIPE on stdout: no exception, reported as a lost reader")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Closed_Descriptor_Is_Reported'Access,
+          AUnit.Format ("EBADF on stdout: reported as a write failure, not silenced")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Capture_Has_No_Lost_Reader'Access,
+          AUnit.Format ("a Capture handle has no pipe to lose and keeps its buffer")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Fresh_Stdout_Sink_Starts_Healthy'Access,
+          AUnit.Format ("a fresh Stdout handle reports neither failure")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Cli_Exit_Code_Follows_The_Stream'Access,
+          AUnit.Format ("the run maps a lost reader to 141 and a write failure to a diagnostic")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Stale_Epipe_Does_Not_Hide_A_Write_Failure'Access,
+          AUnit.Format ("a stale EPIPE in errno does not silence an EBADF write failure")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Stale_Other_Error_Does_Not_Hide_A_Lost_Reader'Access,
+          AUnit.Format ("a stale EBADF in errno does not turn EPIPE into a failure")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Application_Bytes_Precede_The_Framework_Write'Access,
+          AUnit.Format ("a buffered application write precedes the framework write (flush)")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Lost_Reader_On_Stdout_Ends_The_Run_With_141'Access,
+          AUnit.Format ("a lost reader on stdout ends the run with 141")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Flush_Failure_On_A_Live_Stream_Is_Reported'Access,
+          AUnit.Format ("a flush that drops bytes on a live stream is reported")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Closed_Text_IO_Flush_Is_Harmless'Access,
+          AUnit.Format ("a closed Ada.Text_IO stream does not break a framework Emit")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Closed_Wide_Text_IO_Flush_Is_Harmless'Access,
+          AUnit.Format ("a closed Ada.Wide_Text_IO stream does not break a framework Emit")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Closed_Wide_Wide_Text_IO_Flush_Is_Harmless'Access,
+          AUnit.Format ("a closed Ada.Wide_Wide_Text_IO stream does not break a framework Emit")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Finalizer_Warning_On_A_Lost_Stderr_Ends_The_Run_With_141'Access,
+          AUnit.Format ("a finalizer warning lost to a closed stderr ends the run with 141")));
+   end Register_Tests;
+
+   --  Point fd 1 at a pipe whose read end is closed: the next write fails
+   --  with EPIPE. SIGPIPE is ignored meanwhile, as in a shell pipeline; under
+   --  the default disposition the write would kill the process instead of
+   --  returning an error.
+   procedure Redirect_Stdout_To_Closed_Pipe (G : in out Fd_Guard; Fd : Interfaces.C.int := Stdout_Fd) is
+      Fds : Fd_Array (0 .. 1);
+      Rc  : Interfaces.C.int;
+   begin
+      G.Target := Fd;
+      Rc := C_Sigaction_Save (Sigpipe, G.Slot, Sigaction_Slot_Size);
+      Assert (Rc = 0, "the test could not save the SIGPIPE disposition");
+      Rc := C_Signal_Ignore (Sigpipe);
+      Assert (Rc = 0, "the test could not ignore SIGPIPE");
+      G.Saved_Fd := C_Dup (Fd);
+      Rc := C_Pipe (Fds);
+      Assert (Rc /= Failed and then G.Saved_Fd /= Failed, "the test could not create its pipe");
+      Rc := C_Close (Fds (0));
+      Assert (Rc /= Failed, "the test could not close the read end");
+      Rc := C_Dup2 (Fds (1), Fd);
+      Assert (Rc /= Failed, "the test could not redirect the descriptor");
+      Rc := C_Close (Fds (1));
+      Assert (Rc /= Failed, "the test could not close the copied write end");
+   end Redirect_Stdout_To_Closed_Pipe;
+
+   --  Point fd 1 at a closed descriptor: the next write fails with EBADF, a
+   --  real I/O error that must NOT be treated as a lost reader.
+   procedure Close_Stdout (G : in out Fd_Guard) is
+      Rc : Interfaces.C.int;
+   begin
+      Rc := C_Sigaction_Save (Sigpipe, G.Slot, Sigaction_Slot_Size);
+      Assert (Rc = 0, "the test could not save the SIGPIPE disposition");
+      Rc := C_Signal_Ignore (Sigpipe);
+      Assert (Rc = 0, "the test could not ignore SIGPIPE");
+      G.Saved_Fd := C_Dup (Stdout_Fd);
+      Assert (G.Saved_Fd /= Failed, "the test could not duplicate stdout");
+      Rc := C_Close (Stdout_Fd);
+      Assert (Rc /= Failed, "the test could not close stdout");
+   end Close_Stdout;
+
+   procedure Test_Closed_Pipe_Is_Quiet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.8
+      pragma Unreferenced (T);
+      Guard : Fd_Guard;
+   begin
+      Redirect_Stdout_To_Closed_Pipe (Guard);
+      declare
+         Term   : Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+         Raised : Boolean := False;
+      begin
+         begin
+            Aclida.Terminal.Emit_Line (Term, Aclida.Terminal.Plain (To_String_Type ("lost reader")));
+         exception
+            when others =>
+               Raised := True;
+         end;
+         Assert (not Raised, "a closed pipe must not raise out of Emit_Line");
+         Assert (Aclida.Terminal.Broken_Pipe (Term), "the handle must report the lost reader");
+         Assert (not Aclida.Terminal.Write_Failed (Term), "EPIPE is not a write failure");
+      end;
+   end Test_Closed_Pipe_Is_Quiet;
+
+   procedure Test_Closed_Descriptor_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.9 llr_39_nfr.10
+      pragma Unreferenced (T);
+      Guard : Fd_Guard;
+   begin
+      Close_Stdout (Guard);
+      declare
+         Term   : Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+         Raised : Boolean := False;
+      begin
+         begin
+            Aclida.Terminal.Emit_Line (Term, Aclida.Terminal.Plain (To_String_Type ("goes nowhere")));
+         exception
+            when others =>
+               Raised := True;
+         end;
+         Assert (not Raised, "a write failure must be recorded, not raised");
+         Assert (Aclida.Terminal.Write_Failed (Term), "an EBADF write is a real failure");
+         Assert (not Aclida.Terminal.Broken_Pipe (Term), "a closed descriptor is not a lost reader");
+         Assert (Aclida.Terminal.Write_Failure_Number (Term) /= 0, "the errno must be captured at the failure point");
+         Assert (Aclida.Terminal.Write_Failure_Message (Term)'Length > 0, "the OS must describe the failure");
+      end;
+   end Test_Closed_Descriptor_Is_Reported;
+
+   procedure Test_Capture_Has_No_Lost_Reader (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.8
+      pragma Unreferenced (T);
+      Term : Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
+   begin
+      Aclida.Terminal.Emit_Line (Term, Aclida.Terminal.Plain (To_String_Type ("kept")));
+      Assert (not Aclida.Terminal.Broken_Pipe (Term), "a Capture handle has no pipe to lose");
+      Assert (not Aclida.Terminal.Write_Failed (Term), "a Capture handle cannot fail to write");
+      Assert (Length (Aclida.Terminal.Captured (Term)) = 5, "the Capture buffer keeps the content");
+   end Test_Capture_Has_No_Lost_Reader;
+
+   procedure Test_Fresh_Stdout_Sink_Starts_Healthy (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.8
+      pragma Unreferenced (T);
+      Term : Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+   begin
+      --  The state belongs to the handle: a fresh one does not inherit a
+      --  failure recorded by an earlier handle.
+      Assert (not Aclida.Terminal.Broken_Pipe (Term), "a fresh Stdout handle reports no lost reader");
+      Assert (not Aclida.Terminal.Write_Failed (Term), "a fresh Stdout handle reports no write failure");
+   end Test_Fresh_Stdout_Sink_Starts_Healthy;
+
+   ------------
+   --  At the Run level: an application whose handler prints a lot, run
+   --  against a closed stdout (EBADF -> diagnostic + 1) and a closed pipe
+   --  (EPIPE -> 141). The streams are process-global, so one case at a time.
+   ------------
+   procedure Test_Cli_Exit_Code_Follows_The_Stream (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.8 llr_39_nfr.9
+      pragma Unreferenced (T);
+   begin
+      --  EBADF on stdout: the diagnostic goes to stderr, which is still
+      --  open, and the run fails.
+      declare
+         Guard : Fd_Guard;
+      begin
+         Close_Stdout (Guard);
+         declare
+            Code : constant Root.Exit_Code := Run_Version;
+         begin
+            Assert
+              (Integer (Code) = Integer (Root.Exit_Failure), "a real output failure fails the run, got" & Code'Image);
+         end;
+      end;
+   end Test_Cli_Exit_Code_Follows_The_Stream;
+
+   --  The errno the process sees before the write must not decide the
+   --  classification: the C writer stores the errno of the failing write()
+   --  itself. Both cases plant the OPPOSITE errno first.
+   procedure Test_Stale_Epipe_Does_Not_Hide_A_Write_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.9
+      pragma Unreferenced (T);
+      Guard : Fd_Guard;
+   begin
+      Close_Stdout (Guard);           --  the real failure will be EBADF
+      C_Set_Errno (32);               --  a stale EPIPE (Linux/macOS value)
+      declare
+         Term : Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+      begin
+         Aclida.Terminal.Emit_Line (Term, Aclida.Terminal.Plain (To_String_Type ("x")));
+         Assert (Aclida.Terminal.Write_Failed (Term), "a stale EPIPE must not turn the EBADF into a quiet stop");
+         Assert (not Aclida.Terminal.Broken_Pipe (Term), "a stale EPIPE must not be reported as a lost reader");
+         Assert
+           (Aclida.Terminal.Write_Failure_Number (Term) /= 32,
+            "the reported errno must be the failing write's, not the stale one");
+         Assert
+           (Aclida.Terminal.Write_Failure_Message (Term)'Length > 0,
+            "the report must carry the OS text of the real failure");
+      end;
+   end Test_Stale_Epipe_Does_Not_Hide_A_Write_Failure;
+
+   procedure Test_Stale_Other_Error_Does_Not_Hide_A_Lost_Reader (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.8
+      pragma Unreferenced (T);
+      Guard : Fd_Guard;
+   begin
+      Redirect_Stdout_To_Closed_Pipe (Guard);   --  the real failure will be EPIPE
+      C_Set_Errno (9);                          --  a stale EBADF
+      declare
+         Term : Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+      begin
+         Aclida.Terminal.Emit_Line (Term, Aclida.Terminal.Plain (To_String_Type ("x")));
+         Assert (Aclida.Terminal.Broken_Pipe (Term), "a stale EBADF must not turn the EPIPE into a reported failure");
+         Assert (not Aclida.Terminal.Write_Failed (Term), "a stale EBADF must not be reported as a write failure");
+      end;
+   end Test_Stale_Other_Error_Does_Not_Hide_A_Lost_Reader;
+
+   --  A handler-like application write: buffered Ada.Text_IO, no newline.
+   --  The framework write that follows must land AFTER it. The read end of
+   --  the pipe is kept this time, so the bytes can be inspected.
+   procedure Test_Application_Bytes_Precede_The_Framework_Write (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.10
+      pragma Unreferenced (T);
+      Guard : Fd_Guard;
+      Fds   : Fd_Array (0 .. 1);
+      Rc    : Interfaces.C.int;
+   begin
+      --  Same shape as the other cases (pipe, stdout redirected), but the
+      --  read end stays open so the bytes can be read back afterwards.
+      Rc := C_Sigaction_Save (Sigpipe, Guard.Slot, Sigaction_Slot_Size);
+      Assert (Rc = 0, "the test could not save the SIGPIPE disposition");
+      Rc := C_Signal_Ignore (Sigpipe);
+      Assert (Rc = 0, "the test could not ignore SIGPIPE");
+      Guard.Saved_Fd := C_Dup (Stdout_Fd);
+      Rc := C_Pipe (Fds);
+      Assert (Rc /= Failed and then Guard.Saved_Fd /= Failed, "the test could not create its pipe");
+      Rc := C_Dup2 (Fds (1), Stdout_Fd);
+      Assert (Rc /= Failed, "the test could not redirect stdout");
+      Rc := C_Close (Fds (1));
+      Assert (Rc /= Failed, "the test could not close the copied write end");
+      Guard.Read_Fd := Fds (0);
+
+      declare
+         Term  : Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+         Bytes : Interfaces.C.char_array (0 .. 1) := [others => Interfaces.C.nul];
+         Got   : Interfaces.C.int;
+      begin
+         --  "A" through Ada.Text_IO, unbuffered only if someone flushes; then
+         --  "B" through the framework.
+         Ada.Text_IO.Put (Ada.Text_IO.Standard_Output, "A");
+         Aclida.Terminal.Emit (Term, Aclida.Terminal.Plain (To_String_Type ("B")));
+         Got := C_Read (Guard.Read_Fd, Bytes, 2);
+         Assert (Got = 2, "the pipe must hold the two bytes, got" & Got'Image);
+         Assert
+           (Character (Bytes (0)) = 'A' and then Character (Bytes (1)) = 'B',
+            "the application's buffered byte must precede the framework's");
+      end;
+   end Test_Application_Bytes_Precede_The_Framework_Write;
+
+   --  llr_39_nfr.8's RUN STATUS: a lost reader on stdout is 141, with no
+   --  exception and nothing on stderr.
+   procedure Test_Lost_Reader_On_Stdout_Ends_The_Run_With_141 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.8
+      pragma Unreferenced (T);
+      Guard : Fd_Guard;
+      Code  : Root.Exit_Code;
+   begin
+      --  Baseline first: with a healthy stdout the dump succeeds, so the 141
+      --  below can only come from the lost reader.
+      declare
+         Base : constant Root.Exit_Code := Run_Version;
+      begin
+         Assert (Integer (Base) = 0, "the baseline --version run must succeed with a healthy stdout, got" & Base'Image);
+      end;
+      Redirect_Stdout_To_Closed_Pipe (Guard);
+      Code := Run_Version;
+      Assert (Integer (Code) = 141, "a lost reader must end the run with 141, got" & Code'Image);
+   end Test_Lost_Reader_On_Stdout_Ends_The_Run_With_141;
+
+   --  A failing flush is only benign when the stream is gone. Here the
+   --  stream is healthy, so the drop must be reported: the write succeeds and
+   --  the sink records the lost buffered bytes.
+   procedure Test_Flush_Failure_On_A_Live_Stream_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.9
+      pragma Unreferenced (T);
+      Guard : Fd_Guard;
+      Fds   : Fd_Array (0 .. 1);
+      Rc    : Interfaces.C.int;
+   begin
+      --  A healthy pipe captures the probe's bytes, so the write succeeds and
+      --  only the forced flush fails: exactly the case that must be reported.
+      Rc := C_Pipe (Fds);
+      Assert (Rc /= Failed, "the test could not create its pipe");
+      Guard.Saved_Fd := C_Dup (Stdout_Fd);
+      Assert (Guard.Saved_Fd /= Failed, "the test could not duplicate stdout");
+      Rc := C_Dup2 (Fds (1), Stdout_Fd);
+      Assert (Rc /= Failed, "the test could not redirect stdout");
+      Rc := C_Close (Fds (1));
+      Assert (Rc /= Failed, "the test could not close the copied write end");
+      Guard.Read_Fd := Fds (0);
+
+      declare
+         Live : Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+      begin
+         Aclida.Terminal.Platform.Test_Seam.Force_Flush_Failure (Aclida.Terminal.Platform.Stream_Fd'First);
+         Aclida.Terminal.Emit (Live, Aclida.Terminal.Plain (To_String_Type ("x")));
+         Assert
+           (Aclida.Terminal.Buffered_Output_Lost (Live), "a flush that drops bytes on a live stream must be recorded");
+         Assert
+           (not Aclida.Terminal.Broken_Pipe (Live) and then not Aclida.Terminal.Write_Failed (Live),
+            "the stream itself worked: the write succeeded");
+         --  Each stream is flushed on its own: stdout's failure says nothing
+         --  about stderr, which must not report fictitious lost output.
+         Assert
+           (Aclida.Terminal.Platform.Flush_Result (Aclida.Terminal.Platform.Stream_Fd'Last)
+            = Aclida.Terminal.Platform.Flush_Ok,
+            "a flush failure on stdout must not mark stderr");
+      end;
+   end Test_Flush_Failure_On_A_Live_Stream_Is_Reported;
+
+   --  A closed application stream raises Status_Error when flushed. The
+   --  framework write on a healthy fd 1 must still succeed with the exact
+   --  bytes and report nothing. An Ada standard file cannot be closed and
+   --  reopened, so Status_Error is injected through the test seam, once per
+   --  Text_IO family (0 = Text_IO, 1 = Wide_Text_IO, 2 = Wide_Wide_Text_IO).
+   procedure Check_Closed_Family_Flush (Family : Natural) is
+      Guard : Fd_Guard;
+      Fds   : Fd_Array (0 .. 1);
+      Rc    : Interfaces.C.int;
+   begin
+      Rc := C_Pipe (Fds);
+      Assert (Rc /= Failed, "the test could not create its pipe");
+      Guard.Saved_Fd := C_Dup (Stdout_Fd);
+      Assert (Guard.Saved_Fd /= Failed, "the test could not duplicate stdout");
+      Rc := C_Dup2 (Fds (1), Stdout_Fd);
+      Assert (Rc /= Failed, "the test could not redirect stdout");
+      Rc := C_Close (Fds (1));
+      Assert (Rc /= Failed, "the test could not close the copied write end");
+      Guard.Read_Fd := Fds (0);
+
+      declare
+         Term  : Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+         Bytes : Interfaces.C.char_array (0 .. 0) := [others => Interfaces.C.nul];
+         Got   : Interfaces.C.int;
+      begin
+         Aclida.Terminal.Platform.Test_Seam.Force_Status_Error (Family, Aclida.Terminal.Platform.Stream_Fd'First);
+         Aclida.Terminal.Emit (Term, Aclida.Terminal.Plain (To_String_Type ("x")));
+         Assert
+           (not Aclida.Terminal.Buffered_Output_Lost (Term)
+            and then not Aclida.Terminal.Broken_Pipe (Term)
+            and then not Aclida.Terminal.Write_Failed (Term),
+            "a closed application stream is not a failure of fd 1");
+         Got := C_Read (Guard.Read_Fd, Bytes, 1);
+         Assert (Got = 1 and then Character (Bytes (0)) = 'x', "the framework byte must reach fd 1");
+      end;
+   end Check_Closed_Family_Flush;
+
+   procedure Test_Closed_Text_IO_Flush_Is_Harmless (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.9
+      pragma Unreferenced (T);
+   begin
+      Check_Closed_Family_Flush (0);
+   end Test_Closed_Text_IO_Flush_Is_Harmless;
+
+   procedure Test_Closed_Wide_Text_IO_Flush_Is_Harmless (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.9
+      pragma Unreferenced (T);
+   begin
+      Check_Closed_Family_Flush (1);
+   end Test_Closed_Wide_Text_IO_Flush_Is_Harmless;
+
+   procedure Test_Closed_Wide_Wide_Text_IO_Flush_Is_Harmless (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.9
+      pragma Unreferenced (T);
+   begin
+      Check_Closed_Family_Flush (2);
+   end Test_Closed_Wide_Wide_Text_IO_Flush_Is_Harmless;
+
+   --  The On_Finalize warning is written AFTER Run_Core: with stderr gone the
+   --  run still reports the lost reader (141) instead of a silent success.
+   procedure Test_Finalizer_Warning_On_A_Lost_Stderr_Ends_The_Run_With_141 (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_39_nfr.8
+      pragma Unreferenced (T);
+      Guard : Fd_Guard;
+      Code  : Root.Exit_Code;
+   begin
+      Redirect_Stdout_To_Closed_Pipe (Guard, Fd => 2);
+      Code := Run_Version (Failing_Finalize => True);
+      Assert (Integer (Code) = 141, "a finalizer warning lost to a closed stderr must give 141, got" & Code'Image);
+   end Test_Finalizer_Warning_On_A_Lost_Stderr_Ends_The_Run_With_141;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+      T   : constant Lost_Reader_Test_Access := new Lost_Reader_Test;
+   begin
+      Ret.Add_Test (T);
+      return Ret;
+   end Suite;
+
+end Aclida_Lost_Reader_Tests;

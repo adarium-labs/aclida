@@ -79,6 +79,7 @@ with Aclida_Declaration_Checks_Tests;
 with Aclida_Radix_Literal_Tests;
 with Aclida_Help_Encoding_Tests;
 with Aclida_Captured_Run_Tests;
+with Aclida_Lost_Reader_Tests;
 with Aclida_Diagnostics_Rendering_Tests;
 with Aclida_Level_Classification_Tests;
 with Aclida_Parse_Diagnostics_Tests;
@@ -177,6 +178,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Radix_Literal_Tests.Suite);
       Result.Add_Test (Aclida_Help_Encoding_Tests.Suite);
       Result.Add_Test (Aclida_Captured_Run_Tests.Suite);
+      Result.Add_Test (Aclida_Lost_Reader_Tests.Suite);
       Result.Add_Test (Aclida_Diagnostics_Rendering_Tests.Suite);
       Result.Add_Test (Aclida_Level_Classification_Tests.Suite);
       Result.Add_Test (Aclida_Parse_Diagnostics_Tests.Suite);

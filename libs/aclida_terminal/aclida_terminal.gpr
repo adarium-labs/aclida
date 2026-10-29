@@ -6,6 +6,10 @@ project Aclida_Terminal is
    for Library_Version use "0.1.0";
 
    for Source_Dirs use ("src");
+   --  src/aclida_terminal_errno.c: the errno accessor (POSIX adapter). Kept
+   --  in C because `errno` is a macro over __error()/__errno_location() on
+   --  the supported systems; see libs/aclida_terminal/README.md.
+   for Languages use ("Ada", "C");
    --  Build artefacts are partitioned per anystrings backend (STRING_TYPE,
    --  plus the environment encoding of the wide backends), like the test
    --  projects: switching backend reuses that backend's objects instead of
@@ -43,6 +47,12 @@ project Aclida_Terminal is
    Coverage_Switches := ("-fprofile-arcs", "-ftest-coverage", "-fprofile-update=atomic");
 
    package Compiler is
+      --  The crate carries one C unit (src/aclida_terminal_errno.c, the write
+      --  and errno helper). Same warning policy in both profiles: the file is
+      --  small and must stay clean, and -Werror keeps a warning from becoming
+      --  a silent regression. Ada switches are unchanged.
+      for Default_Switches ("C") use ("-std=c99", "-Wall", "-Wextra", "-Werror");
+
       case Coverage_Mode is
          when "disabled" =>
             for Default_Switches ("Ada") use Aclida_Terminal_Config.Ada_Compiler_Switches &

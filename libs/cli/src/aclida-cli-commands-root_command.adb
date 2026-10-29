@@ -7592,6 +7592,13 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
       Run_In_Progress := True;
       begin
+         --  Every run starts with healthy standard sinks: the recorded
+         --  lost-reader / write-failure state is sticky within a run (so a
+         --  broken stream is not hammered), but a host that runs several
+         --  commands in one process must not inherit the previous run's
+         --  verdict. A one-shot CLI is unaffected -- nothing ran before it.
+         Term.Reset_Failures (Active_Stdout.all);
+         Term.Reset_Failures (Active_Stderr.all);
          Current_Run :=
            (Initialized     => False,
             Finalized       => False,
@@ -7634,6 +7641,98 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
          end;
          Finalize_Run (Code);
+
+         --  The sink outcome is decided HERE, after the last possible
+         --  framework write: the On_Finalize hooks (and a warning about a
+         --  failed one) write to the same sinks, so a closed stderr during
+         --  finalization still reaches the exit status (llr_39_nfr.8, .9).
+         --  The output stream failed (llr_39_nfr.8, .9). Both streams are
+         --  checked: stdout is the one a pipeline usually closes, but
+         --  stderr can be redirected to the same kind of target.
+         declare
+            Lost_Reader   : constant Boolean :=
+              Term.Broken_Pipe (Active_Stdout.all) or else Term.Broken_Pipe (Active_Stderr.all);
+            Out_Failed    : constant Boolean := Term.Write_Failed (Active_Stdout.all);
+            Err_Failed    : constant Boolean := Term.Write_Failed (Active_Stderr.all);
+            Write_Failed  : constant Boolean := Out_Failed or else Err_Failed;
+            --  Lost application bytes on a stream whose reader then left
+            --  are not a finding: the reader never saw that stream (the
+            --  quiet 141 case of llr_39_nfr.9).
+            Out_Lost      : constant Boolean :=
+              Term.Buffered_Output_Lost (Active_Stdout.all) and then not Term.Broken_Pipe (Active_Stdout.all);
+            Err_Lost      : constant Boolean :=
+              Term.Buffered_Output_Lost (Active_Stderr.all) and then not Term.Broken_Pipe (Active_Stderr.all);
+            Buffered_Lost : constant Boolean := Out_Lost or else Err_Lost;
+            --  The facts belong to the handle that failed, not to the one
+            --  the diagnostic is printed on.
+            Failed_Sink   : constant Terminal_Ptr := (if Out_Failed then Active_Stdout else Active_Stderr);
+         begin
+            if Buffered_Lost then
+               --  The flush before a successful write dropped the
+               --  application's buffered bytes (llr_39_nfr.9): say so,
+               --  naming the stream, so the loss is never silent.
+               declare
+                  Stream : constant String := (if Out_Lost then "standard output" else "standard error");
+               begin
+                  Emit_Diagnostic
+                    (Diag.Error
+                       ("output-buffered-lost",
+                        I18n_Calls.Tr_Text
+                          (Msgid   => "buffered output on '{0}' is lost",
+                           Ctxt    => "error",
+                           Params  => [1 => To_String_Type (Stream)],
+                           Default =>
+                             To_String_Type ("buffered output on '")
+                             & To_String_Type (Stream)
+                             & To_String_Type ("' is lost"))));
+               end;
+               if Integer (Code) = Integer (Exit_Success) then
+                  Code := Exit_Failure;
+               end if;
+            elsif Write_Failed then
+               --  A real I/O error (a full disk, EIO, a closed
+               --  descriptor): the output was not delivered. Say so on
+               --  stderr when that sink still works, and fail with the
+               --  framework's failure status whatever the run reported,
+               --  because a run that produced no output did not succeed.
+               declare
+                  Stream : constant String := (if Out_Failed then "standard output" else "standard error");
+                  Detail : constant String := Term.Write_Failure_Message (Failed_Sink.all);
+                  Number : constant Integer := Term.Write_Failure_Number (Failed_Sink.all);
+               begin
+                  Emit_Diagnostic
+                    (Diag.Error
+                       ("output-error",
+                        I18n_Calls.Tr_Text
+                          (Msgid   => "cannot write to '{0}': {1}",
+                           Ctxt    => "error",
+                           Params  =>
+                             [1 => To_String_Type (Stream),
+                              2 =>
+                                (if Detail'Length > 0
+                                 then To_String_Type (Detail)
+                                 else To_String_Type ("OS error ") & Integer'Image (Number))],
+                           Default =>
+                             To_String_Type ("cannot write to '")
+                             & To_String_Type (Stream)
+                             & String'("': ")
+                             & (if Detail'Length > 0
+                                then To_String_Type (Detail)
+                                else To_String_Type ("OS error ") & Integer'Image (Number)))));
+               end;
+               --  A run that already failed keeps its own (more precise)
+               --  status: the diagnostic tells where the output went.
+               if Integer (Code) = Integer (Exit_Success) then
+                  Code := Exit_Failure;
+               end if;
+            elsif Lost_Reader and then Integer (Code) = Integer (Exit_Success) then
+               --  Only a reader went away (`prog | head -1`): the sink
+               --  stopped without a diagnostic and the run ends quietly
+               --  with 128 + SIGPIPE. A run that already reported an
+               --  error keeps its own status.
+               Code := Exit_Lost_Reader;
+            end if;
+         end;
          Run_In_Progress := False;
          return Code;
       exception

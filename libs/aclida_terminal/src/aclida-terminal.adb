@@ -3,17 +3,19 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 --
 --  Body implementation per ADR-0019 ("Terminal Output Abstraction with
---  Deferred-Style Buffer"). All sink writes go through
---  String_Types.Text_IO -- the anystrings backend's Text_IO. This body
---  must never `with Ada.Text_IO`. ANSI escape bytes are produced via
---  Aclida.Style.Prefix_For / Suffix_For and pushed through the same
---  Text_IO entry point as plain content; they never enter a
---  user-composed Terminal_Buffer.Text.
+--  Deferred-Style Buffer"). The standard streams are written by
+--  Aclida.Terminal.Platform (a C helper), the Capture sink to memory; this
+--  body never uses Ada.Text_IO nor String_Types.Text_IO, so no output sits in
+--  an Ada buffer where a failed write could not report itself. ANSI escape
+--  bytes are produced via Aclida.Style.Prefix_For / Suffix_For and reach the
+--  sink as ordinary content; they never enter a user-composed
+--  Terminal_Buffer.Text.
 
 with Ada.Characters.Latin_1;
 with Ada.Environment_Variables;
-with String_Types.Text_IO;
 with Termicap.Color;
+
+with Aclida.Terminal.Platform;
 
 package body Aclida.Terminal
   with SPARK_Mode => Off
@@ -22,8 +24,23 @@ is
    --  Local aliases for readability.
 
    use String_Types;
-   package STIO renames String_Types.Text_IO;
    use type Termicap.Color.Color_Level;
+
+   --  The sinks this package owns are the process's standard streams (plus
+   --  the in-memory Capture buffer). A failed write to a standard stream has
+   --  two very different meanings (llr_39_nfr.8, .9):
+   --    * EPIPE: the reader is gone (`prog | head -1`). Unix convention: stop
+   --      quietly, no diagnostic, and let the run report 128 + SIGPIPE.
+   --    * any other errno (ENOSPC on `prog > out.json`, EIO, EBADF, ...): the
+   --      output was NOT delivered and the user must be told, so the handle
+   --      records the failure and the caller turns it into a diagnostic plus
+   --      the failure status.
+   --  Standard Ada cannot tell them apart, so the write itself goes through
+   --  Aclida.Terminal.Platform, whose single C call performs the write and
+   --  captures the errno before returning.
+   --
+   --  No exception is raised on either path (AoRTE). The Capture sink writes
+   --  to memory and cannot fail.
 
    ---------------------------------------------------------------------------
    --  Internal helpers
@@ -79,58 +96,104 @@ is
       end case;
    end Resolve_Color_Enabled;
 
-   --  Single-point sink write. Routes Item to stdout, stderr, or the
-   --  Capture buffer based on T.Kind. Never calls Ada.Text_IO -- see
-   --  ADR-0019 anti-pattern #7.
-   procedure Put_To_Sink (T : in out Terminal; Item : String_Types.String_Type) is
-
-      procedure Put_Run (Run : String_Types.String_Type) is
-      begin
-         if T.Kind = Stdout then
-            STIO.Put (STIO.Standard_Output, Run);
-         else
-            STIO.Put (STIO.Standard_Error, Run);
-         end if;
-      end Put_Run;
-
-      procedure Put_LF is
-      begin
-         if T.Kind = Stdout then
-            STIO.New_Line (STIO.Standard_Output);
-         else
-            STIO.New_Line (STIO.Standard_Error);
-         end if;
-      end Put_LF;
-
-      --  Embedded line feeds go out through New_Line: Text_IO tracks the
-      --  column and would otherwise terminate the "unfinished" last line
-      --  once more when the stream is closed at program end, so a stream
-      --  would get one byte more than a Capture sink (FUNC-CMD-022).
-      procedure Put_Lines is
-         Rest : String_Types.String_Type := Item;
-         Pos  : Natural;
-      begin
-         loop
-            Pos := String_Types.Index (Rest, LF_S);
-            exit when Pos = 0;
-            if Pos > 1 then
-               Put_Run (String_Types.Slice (Rest, 1, Pos - 1));
-            end if;
-            Put_LF;
-            Rest := String_Types.Slice (Rest, Pos + 1, String_Types.Length (Rest));
-         end loop;
-         if String_Types.Length (Rest) > 0 then
-            Put_Run (Rest);
-         end if;
-      end Put_Lines;
-
+   --  Record a real (non-EPIPE) write failure together with the facts the
+   --  C writer captured inside the failing call: the number and the text are
+   --  already saved there, so nothing here depends on the live errno.
+   procedure Capture_Write_Failure (T : in out Terminal) is
+      Text : constant String := Platform.OS_Text;
    begin
-      if String_Types.Length (Item) = 0 then
+      T.Write_Failure := True;
+      T.Error_Number := Platform.OS_Error;
+      T.Error_Length := Natural'Min (Text'Length, T.Error_Text'Length);
+      if T.Error_Length > 0 then
+         T.Error_Text (1 .. T.Error_Length) := Text (Text'First .. Text'First + T.Error_Length - 1);
+      end if;
+   end Capture_Write_Failure;
+
+   --  Write already-encoded bytes to the handle's stream through the platform
+   --  writer, which performs the write and captures the errno in the SAME C
+   --  call (see Aclida.Terminal.Platform). Returns True when the stream is
+   --  still usable.
+   --
+   --  A flush that lost application bytes is only benign if the stream is
+   --  gone: then the write fails with EPIPE and nothing needs reporting. When
+   --  the write succeeds despite it, those bytes were dropped on a live
+   --  stream and the loss is recorded for the run to report (llr_39_nfr.9).
+   function Write_Bytes (T : in out Terminal; Bytes : String) return Boolean is
+      Fd : constant Platform.Stream_Fd :=
+        (if T.Kind = Stdout then Platform.Stream_Fd'First else Platform.Stream_Fd'Last);
+      use type Platform.Write_Outcome, Platform.Flush_Outcome;
+   begin
+      case Platform.Write_All (Fd, Bytes) is
+         when Platform.Write_Ok          =>
+            --  The stream still works, so the output goes on whole; the
+            --  application's lost bytes are reported by the run.
+            if Platform.Flush_Result (Fd) = Platform.Flush_Lost_Bytes then
+               T.Flush_Lost := True;
+            end if;
+            return True;
+
+         when Platform.Write_Lost_Reader =>
+            T.Lost_Reader := True;
+            return False;
+
+         when Platform.Write_Error       =>
+            Capture_Write_Failure (T);
+            return False;
+      end case;
+   end Write_Bytes;
+
+   --  Upper bound on one write() to a standard stream. Small enough that a
+   --  large value is not copied whole into a second buffer and that a
+   --  vanished reader is noticed promptly, large enough to stay cheap.
+   Write_Chunk_Size : constant := 4096;
+
+   --  Single-point sink write. Routes Item to stdout, stderr, or the
+   --  Capture buffer based on T.Kind.
+   --
+   --  The standard streams go through the platform writer: the bytes are
+   --  encoded first (String_Types.To_UTF_8, byte-identical to what
+   --  String_Types.Text_IO emits on every backend -- verified for ASCII,
+   --  2-, 3- and 4-byte sequences on all five), then written by one C call
+   --  that captures the errno of a failure before returning. Nothing else
+   --  holds buffered standard-stream output, so the ordering between stdout
+   --  and stderr and between the framework and the application is preserved.
+   --  There is no Ada.Text_IO buffering on this path at all.
+   --
+   --  EPIPE stops the stream quietly (llr_39_nfr.8); any other errno records
+   --  a real write failure (llr_39_nfr.9). Both stop this call, and later
+   --  writes on a failed handle return at once.
+   procedure Put_To_Sink (T : in out Terminal; Item : String_Types.String_Type) is
+   begin
+      if String_Types.Length (Item) = 0 or else T.Lost_Reader or else T.Write_Failure then
          return;
       end if;
       case T.Kind is
          when Stdout | Stderr =>
-            Put_Lines;
+            --  The buffer is already the exact byte sequence to emit
+            --  (embedded LFs included), so it is written as one sequence, in
+            --  bounded chunks: a dump larger than the pipe buffer must reach
+            --  the OS in several writes so a reader that stops early is
+            --  noticed (and so memory is not copied twice for a huge value).
+            --  Chunking keeps the byte order, which is what the goldens and
+            --  the interleaving with other streams depend on.
+            declare
+               Bytes : constant String := String_Types.To_UTF_8 (Item);
+               First : Natural := Bytes'First;
+               Done  : Boolean := False;
+            begin
+               --  The writes read the result of the flush Emit / New_Line ran
+               --  before this call; chunking does not flush again.
+               while not Done and then First <= Bytes'Last loop
+                  declare
+                     Last  : constant Natural := Natural'Min (First + Write_Chunk_Size - 1, Bytes'Last);
+                     Alive : constant Boolean := Write_Bytes (T, Bytes (First .. Last));
+                  begin
+                     Done := not Alive;
+                     First := Last + 1;
+                  end;
+               end loop;
+            end;
 
          when Capture         =>
             T.Buffer := T.Buffer & Item;
@@ -266,11 +329,31 @@ is
       case Kind is
          when Stdout  =>
             return
-              Terminal'(Kind => Stdout, Caps_Snapshot => Caps_Snap, Color_Enabled => Color_On, Width_Snapshot => 80);
+              Terminal'
+                (Kind           => Stdout,
+                 Caps_Snapshot  => Caps_Snap,
+                 Color_Enabled  => Color_On,
+                 Width_Snapshot => 80,
+                 Lost_Reader    => False,
+                 Write_Failure  => False,
+                 Flush_Lost     => False,
+                 Error_Number   => 0,
+                 Error_Length   => 0,
+                 Error_Text     => [others => ' ']);
 
          when Stderr  =>
             return
-              Terminal'(Kind => Stderr, Caps_Snapshot => Caps_Snap, Color_Enabled => Color_On, Width_Snapshot => 80);
+              Terminal'
+                (Kind           => Stderr,
+                 Caps_Snapshot  => Caps_Snap,
+                 Color_Enabled  => Color_On,
+                 Width_Snapshot => 80,
+                 Lost_Reader    => False,
+                 Write_Failure  => False,
+                 Flush_Lost     => False,
+                 Error_Number   => 0,
+                 Error_Length   => 0,
+                 Error_Text     => [others => ' ']);
 
          when Capture =>
             return
@@ -279,6 +362,12 @@ is
                  Caps_Snapshot  => Caps_Snap,
                  Color_Enabled  => Color_On,
                  Width_Snapshot => 80,
+                 Lost_Reader    => False,
+                 Write_Failure  => False,
+                 Flush_Lost     => False,
+                 Error_Number   => 0,
+                 Error_Length   => 0,
+                 Error_Text     => [others => ' '],
                  Buffer         => String_Types.Empty_String);
       end case;
    end Open;
@@ -365,6 +454,13 @@ is
       if T.Color_Enabled then
          Background := Resolve_Background_Mode (B, T.Caps_Snapshot);
       end if;
+      --  ONE flush per Emit, before its first write: the ordering guarantee
+      --  is about the boundary between the application's buffers and the
+      --  framework's raw writes, which neither chunking nor the styled runs
+      --  of Walk_Buffer change. Nothing flushes again until the next Emit.
+      if T.Kind /= Capture and then not T.Lost_Reader and then not T.Write_Failure then
+         Platform.Flush_Application_Streams;
+      end if;
       Walk_Buffer
         (B             => B,
          Caps_Snap     => T.Caps_Snapshot,
@@ -382,27 +478,78 @@ is
    procedure New_Line (T : in out Terminal; Count : Positive := 1) is
    begin
       for I in 1 .. Count loop
+         exit when T.Lost_Reader or else T.Write_Failure;
          case T.Kind is
-            when Stdout  =>
-               STIO.New_Line (STIO.Standard_Output);
+            when Stdout | Stderr =>
+               declare
+                  Alive : Boolean;
+               begin
+                  --  New_Line can loop: flush once, on the first iteration.
+                  if I = 1 then
+                     Platform.Flush_Application_Streams;
+                  end if;
+                  Alive := Write_Bytes (T, String'(1 => Ada.Characters.Latin_1.LF));
+                  exit when not Alive;
+               end;
 
-            when Stderr  =>
-               STIO.New_Line (STIO.Standard_Error);
-
-            when Capture =>
+            when Capture         =>
                T.Buffer := T.Buffer & LF_S;
          end case;
       end loop;
    end New_Line;
 
+   --  Whether a sink write on T hit a closed pipe (llr_39_nfr.8). The run
+   --  turns that into a quiet early exit instead of an error.
+   function Broken_Pipe (T : Terminal) return Boolean is
+   begin
+      return T.Lost_Reader;
+   end Broken_Pipe;
+
+   --  Whether a sink write on T failed for an OS reason other than EPIPE
+   --  (llr_39_nfr.9): the output was not delivered, so the run reports it.
+   function Write_Failed (T : Terminal) return Boolean is
+   begin
+      return T.Write_Failure;
+   end Write_Failed;
+
+   --  The OS text of that failure ("No space left on device"), empty when
+   --  the OS did not describe it or no failure was recorded. Read it as soon
+   --  as Write_Failed is true: it describes the errno of the last failure,
+   --  and any further library call may replace it.
+   function Buffered_Output_Lost (T : Terminal) return Boolean is
+   begin
+      return T.Flush_Lost;
+   end Buffered_Output_Lost;
+
+   function Write_Failure_Message (T : Terminal) return String is
+   begin
+      return T.Error_Text (1 .. T.Error_Length);
+   end Write_Failure_Message;
+
+   function Write_Failure_Number (T : Terminal) return Integer is
+   begin
+      return T.Error_Number;
+   end Write_Failure_Number;
+
+   procedure Reset_Failures (T : in out Terminal) is
+   begin
+      T.Lost_Reader := False;
+      T.Write_Failure := False;
+      T.Flush_Lost := False;
+      T.Error_Number := 0;
+      T.Error_Length := 0;
+   end Reset_Failures;
+
    procedure Flush (T : in out Terminal) is
       pragma Unreferenced (T);
    begin
-      --  v1: no-op. String_Types.Text_IO does not expose Flush in any
-      --  backend. Stdout/Stderr are typically line-buffered for TTYs;
-      --  Capture sinks have nothing to flush. Stream-level flush behaviour
-      --  is implementation-defined and out of scope for v1.
-      null;
+      --  This package writes with write(), so it has nothing of its own to
+      --  flush. What can still be buffered is the APPLICATION's output
+      --  (Ada.Text_IO and its wide variants), so Flush pumps those to the OS:
+      --  a caller that wants its own writes on screen before returning gets
+      --  exactly that. The same flush runs before every framework write, so
+      --  ordering never depends on the caller remembering this call.
+      Platform.Flush_Application_Streams;
    end Flush;
 
    ---------------------------------------------------------------------------

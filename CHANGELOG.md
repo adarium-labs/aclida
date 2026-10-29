@@ -37,6 +37,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leafless root, nor copies the whole command registry in the help path
 
 ### Fixed
+- A reader that closes the output pipe (`prog | head -1`) is a lost reader,
+  not an error: the sink stops writing, prints no diagnostic, and the run
+  exits 141 (128 + SIGPIPE) (llr_39_nfr.8, first GitHub CI run)
+- Any other stdout/stderr write failure (a full disk on `app > out.json`, an
+  I/O error, an EBADF) is reported instead of being mistaken for a lost
+  reader: a diagnostic names the stream and the OS error, and the run fails
+  (llr_39_nfr.9). The standard streams are now written by one C call that
+  also captures the errno of a failure, compiled with `aclida_terminal`
+  (llr_39_nfr.10), so a stale errno can never silence a real error. Before
+  every framework write the application's `Ada.Text_IO` buffers (all three
+  flavours, both streams) are flushed, so a handler's buffered line cannot
+  appear after a framework diagnostic. A flush that loses the application's
+  buffered bytes on a live stream is reported rather than silent
 - KI-037: the help path no longer builds a ~9 MB registry copy in its frame;
   the internal `Copy_Registry` seam fills the heap record in place
 - FG-9: `checkout-siblings.sh` links next to the requested worktree

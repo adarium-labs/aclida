@@ -25,6 +25,10 @@ project Aclida_Cli_Tests is
    end case;
 
    for Source_Dirs use ("src/", "config/");
+   --  src/aclida_test_errno_shim.c: stale-errno injection and a sigaction
+   --  save/restore for the output-sink tests (a function pointer does not fit
+   --  in int). Test-only; no library depends on it.
+   for Languages use ("Ada", "C");
    for Create_Missing_Dirs use "True";
    for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard") & Wide_Env_Output_Suffix;
    for Main use ("aclida_cli_tests.adb");
