@@ -125,10 +125,26 @@ if grep -Rqs -- '-gnat2022' client.gpr config alire.toml; then
    exit 2
 fi
 
-alr_run with aclida_cli --use="$CLI_DIR" >/dev/null 2>&1 || {
+# On Linux, optional system dependencies in the transitive solution can be
+# unavailable (libgnutls/unixodbc via simple_components). An incomplete solve
+# makes `alr -n with` default to No and return SUCCESS without adding anything.
+# Accept the proposed solution explicitly: the build below still has to compile
+# and run the real client, including every dependency its sources actually use.
+alr_run -f with aclida_cli --use="$CLI_DIR" >with.log 2>&1 || {
    echo "check_client_no_ada2022: alr with aclida_cli failed" >&2
+   tail -30 with.log >&2
    exit 2
 }
+# Guard against another successful no-op in the fixture setup.
+if ! awk '
+   /^\[/ { in_deps = ($0 ~ /^\[\[depends-on\]\][[:space:]]*$/) }
+   in_deps && /^[[:space:]]*aclida_cli[[:space:]]*=/ { found = 1 }
+   END { exit !found }
+' alire.toml; then
+   echo "check_client_no_ada2022: alr with did not add aclida_cli" >&2
+   tail -30 with.log >&2
+   exit 2
+fi
 
 cat > src/client.adb <<'ADA'
 with Ada.Command_Line;
@@ -156,6 +172,8 @@ ADA
 
 if ! alr_run build >build.log 2>&1; then
    echo "check_client_no_ada2022: the client failed to build without -gnat2022" >&2
+   alr_run show --solve >&2 || true
+   alr_run printenv >&2 || true
    tail -30 build.log >&2
    exit 1
 fi

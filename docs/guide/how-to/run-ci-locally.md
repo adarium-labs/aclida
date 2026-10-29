@@ -161,6 +161,23 @@ so it is left to a decision. Skipping the test is not an option.
 
 ## Troubleshooting
 
+**Fresh client reports `aclida.ads` / `string_types.ads` not found:** check
+whether `alr with` actually added the dependency. On Linux, solving the
+transitive `simple_components` system dependencies (`libgnutls`, `unixodbc`)
+can time out with an incomplete solution. `alr -n with` then answers its
+confirmation with **No**, prints `No changes applied`, and returns zero.
+The resulting client has no dependencies: `alr show --solve` lists only
+`client`, and `alr printenv` sets `GPR_PROJECT_PATH` to the client directory
+alone. `gprls -v -P client.gpr` consequently lists only client and runtime
+sources. Both missing units belong to `libs/common/src`, imported through
+`aclida_style.gpr`; the relative source directory is not the cause.
+
+This is a real probe setup defect, also possible on GitHub's Linux runners.
+`tools/check_client_no_ada2022.sh` uses `alr -f with` to accept the proposed
+solution, checks that the dependency was recorded, then requires the client
+to build and run. Missing dependencies actually needed by the client still
+fail that build. Build failures now print the solution and environment.
+
 - `image found but platform does not match` — the local image is arm64 but
   `.actrc` asks for amd64. `docker pull --platform linux/amd64
   catthehacker/ubuntu:act-24.04`.
