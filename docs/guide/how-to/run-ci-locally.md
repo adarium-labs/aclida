@@ -16,6 +16,7 @@ you need to know whether a real runner would pass — without pushing.
 
 - **Docker** running (`act` uses the daemon directly).
 - **`act`**: `brew install act` (validated with act 0.2.89).
+- **Python 3** on the host, for resolving `ACT_STAGE` before creating it.
 - **The runner image**: `docker pull --platform linux/amd64 \
   catthehacker/ubuntu:act-24.04` (see "Why amd64" below).
 - **GNU make 4+** on the host: `brew install make`. The workflow's steps call
@@ -33,8 +34,10 @@ tools/ci/run-local.sh build-crates
 ```
 
 The script logs to `/tmp/act-logs/<job>.log` and prints the tail of the log on
-failure. `--list` shows the job ids; `all` runs every job act can model, in
-cost order, stopping at the first failure (`--continue` to keep going).
+failure. `--list` shows the job ids. `all` is one invocation of the whole
+workflow, so the `needs` graph runs as it does on a runner (one job at a time,
+see below); named jobs run in the order given and stop at the first failure
+unless `--continue` is passed.
 
 ### 2. Read the failure, decide what it is
 
@@ -97,69 +100,42 @@ proven here and are the residual risk of the first real push.
 | GitHub-hosted runner CPU/disk/network | local machine, emulated amd64, one job at a time (`all` passes `--concurrent-jobs 1`) | timeouts, download flakiness, the real per-job parallelism |
 | macOS/Windows runners | not modelled | n/a (the workflow is linux-only today) |
 
-## Jobs validated locally (2026-10-28)
+## Jobs validated locally (2026-10-29)
 
-All eleven jobs were run under act 0.2.89 on the 24.04 image, amd64
-(emulated). Times are wall-clock on an Apple M5 Max and include the cold
-toolchain/index downloads a warm GitHub cache would serve.
+All 12 job runs passed under act 0.2.89 on the Ubuntu 24.04 image with
+amd64 emulation on an Apple M5 Max. This includes both e2e matrix variants,
+each exercising all five string backends. Run `all` with `--concurrent-jobs 1`
+as shown above.
 
-| Job | Result | Time | Notes |
-|---|---|---|---|
-| `text-io-gates` | pass | 5 s | — |
-| `requirements` | pass | 91 s | needed the engine-tools fix (`uv run --project` kept the root as cwd) |
-| `build-crates` | pass | 840 s | needed the alr 2.1.1 + GNAT 15.1.2 pin |
-| `unit-tests` | **fail** | 165 s | red at `libs/common/tests`: the `Long_Long_Float` `Storage_Error` below, now visible thanks to the exit-status wiring |
-| `backend-gates` | **fail** | — | the same defect: the `standard` suite exits 1 |
-| `e2e` | pass | 3840 s (`dumb`), 3420 s (`xterm-256color`) | both matrix variants; needed the CI-marker fix in `tools/run_e2e.sh` |
-| `format-check` | pass | 2744 s | — |
-| `pot-check` | pass | 2581 s | needed the generated-config fix in `regen_pot.sh` |
-| `trace-check` | pass | 824 s | builds the Libadalang tracer |
-| `report` | **fail** | — | `coverage-test` stops at `libs/common/tests` on the same defect; the exemption is gone and the env placeholders are covered |
-| `prove-flow` | pass | 2193 s | needed the generated-config fix in `tools/prove.sh` and the loopback artifact server |
+The times below sum each job's top-level step durations (nested
+`setup-alire` composite durations excluded) from this run's act log,
+`/tmp/act-logs/workflow.log`, recorded in `/tmp/act-logs/job-times.json`;
+`backend-gates` and `prove-flow` come from their own re-run logs
+(`backend-gates.log`, `prove-flow.log`). They include setup and cache
+activity, and the re-runs paid a cold Alire install, so a re-run time is not
+comparable with a warm cache hit.
 
-Those three red rows are one defect, and the honest result: the workflow was
-green only because the AUnit mains threw their status away. The coverage job
-stops at the first covered crate (`libs/common/tests`) once its suite exits
-non-zero.
+| Job | Result | Time |
+|---|---|---|
+| `text-io-gates` | pass | 4.5 s |
+| `requirements` | pass | 102.0 s |
+| `build-crates` | pass | 167.7 s |
+| `unit-tests` | pass | 333.1 s |
+| `backend-gates` | pass | 1446.3 s |
+| `e2e (TERM=dumb)` | pass | 2044.4 s |
+| `e2e (TERM=xterm-256color)` | pass | 2051.8 s |
+| `format-check` | pass | 910.1 s |
+| `pot-check` | pass | 635.4 s |
+| `trace-check` | pass | 623.0 s |
+| `report` | pass | 2508.0 s |
+| `prove-flow` | pass | 1145.8 s |
 
-## Earlier `Long_Long_Float` failure on x86_64
-
-`unit-tests` and `backend-gates` are **red** on linux/x86_64 because
-`libs/common/tests` raises a `Storage_Error`; the AUnit-status wiring (issue
-P0) makes that visible instead of a green job.
-
-```
-ERROR Floating-Point Range and Precision : Test Big_Real Correctly Rounded
-    STORAGE_ERROR
-    Exception Message: Ada.Numerics.Big_Numbers.Big_Integers.Bignums.Normalize: big integer limit exceeded
-    ... Aclida.Conversion.Convert_To_Long_Long_Float.Target_Conversions.To_Big_Real
-        at a-nbnbre.adb:159
-    ... Aclida.Conversion.Convert_To_Long_Long_Float.Convert_Exact
-        at aclida-conversion.adb:160
-Total Tests Run:   90
-Successful Tests:  89
-Failed Assertions: 0
-Unexpected Errors: 1
-```
-
-Cause. On x86_64 `Long_Long_Float` is 80-bit extended (`Machine_Mantissa` =
-64, `'Last` = 1.19e4932). `Convert_Exact` (`libs/common/src/aclida-conversion.adb`)
-range-checks a `Big_Real` against `Target'First .. Target'Last` by converting
-both bounds to `Big_Real`; `Float_Conversions.To_Big_Real (Long_Long_Float'Last)`
-raises `STORAGE_ERROR` (GNAT's bignum holds ~2**7900, the bound needs
-~2**16384). GNAT's own `From_Big_Real` has the same bound conversion in its
-precondition, so catching the first failure only moves it. Small values are
-unaffected (`From_Big_Real (4)` returns 4.0); every `Big_Real` input to
-`To_Long_Long_Float` dies on x86_64 only. Reproduced standalone with
-`gnatmake -gnat2022` against the pinned GNAT 15.1.2 toolchain.
-
-The conversion now rounds the exact rational with `Big_Integer` arithmetic
-instead of GNAT's floating conversion generic. The follow-up
-[coverage audit](../../plans/2026-10-29-conversion-coverage-audit.md) records
-the boundary tests, the corrected subnormal grid, the removed redundant
-decisions and the platform differences. The full x86_64 coverage result is
-14 non-exempted conversion violations, within the unchanged baseline of 15;
-native arm64 has 15. Both unrestricted coverage gates pass.
+The full invocation passed 10 of its 12 jobs. `backend-gates` and `prove-flow`
+failed inside "Set up job", cloning `alire-project/setup-alire@v4`
+(`dial tcp: lookup github.com: i/o timeout`, a transient host DNS outage)
+before any workflow step ran; both were re-run one at a time and passed.
+Treat an action-download failure this way: retry the single job with
+`tools/ci/run-local.sh <job>` instead of touching `ci.yml`.
 
 ## Troubleshooting
 
@@ -179,6 +155,14 @@ This is a real probe setup defect, also possible on GitHub's Linux runners.
 solution, checks that the dependency was recorded, then requires the client
 to build and run. Missing dependencies actually needed by the client still
 fail that build. Build failures now print the solution and environment.
+
+**A job fails in `Set up job` while cloning an action:** act resolves every
+`uses:` action from GitHub at run time, so a transient DNS or network failure
+shows up as `Get "https://github.com/.../info/refs?service=git-upload-pack":
+dial tcp: lookup github.com: i/o timeout` and the job never reaches its first
+step. Nothing in `ci.yml` is involved; re-run that job once
+(`tools/ci/run-local.sh <job>`). Both jobs that failed this way in the
+recorded run passed on a re-run.
 
 - `image found but platform does not match` — the local image is arm64 but
   `.actrc` asks for amd64. `docker pull --platform linux/amd64
