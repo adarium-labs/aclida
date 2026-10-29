@@ -85,6 +85,10 @@ invocations collide even with separate staging directories.
 Validated locally by `tools/ci/run-local.sh all`; "GitHub-only" items cannot be
 proven here and are the residual risk of the first real push.
 
+Triggers: the workflow runs on a push or a pull request to `main`, and on
+`workflow_dispatch` — the *Run workflow* button re-runs the current commit by
+hand, which is also the way to exercise a commit that predates a CI change.
+
 | Area | Under `act` | Only a real runner proves |
 |---|---|---|
 | YAML schema, job graph, needs/stages | yes (`act -l`, real run) | — |
