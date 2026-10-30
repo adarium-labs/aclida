@@ -181,11 +181,19 @@ build: check-toolchain-libs ## Build the CLI library (libs/cli) on STRING_TYPE
 # same binaries directly and uses this too.
 TEST_ENV := env -u CI -u GITHUB_ACTIONS -u CONTINUOUS_INTEGRATION
 
+# gprbuild switches every build passes, so a build tree restored from
+# actions/cache is reused exactly when its sources are unchanged. The three
+# switches make gprbuild's up-to-date decision content-based instead of
+# timestamp-based (see docs/guide/reference/ci-caching.md). Override with
+# ACLIDA_CI_BUILD_SWITCHES=""; an empty value keeps gprbuild's default rule.
+ACLIDA_CI_BUILD_SWITCHES ?= -s -m -m2
+CI_GPRBUILD_SWITCHES := $(if $(strip $(ACLIDA_CI_BUILD_SWITCHES)),-- $(ACLIDA_CI_BUILD_SWITCHES))
+
 test: ## Build and run every library's AUnit suite on STRING_TYPE
 	for crate in $(ALL_TEST_CRATES); do
 	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
 	  echo "== $$crate"
-	  (cd "$$crate" && $(ALR) build)
+	  (cd "$$crate" && $(ALR) build $(CI_GPRBUILD_SWITCHES))
 	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then (cd "$$crate" && $(TEST_ENV) "bin/$(STRING_TYPE)/$$name")
 	  else (cd "$$crate" && $(TEST_ENV) "bin/$$name"); fi
 	done

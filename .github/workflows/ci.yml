@@ -36,7 +36,8 @@
 #   * the umwi pin moved to the upstream merge 9b9bd64 (A65), whose tree is
 #     byte-identical to the fork commit b7b0e10 it replaces.
 #
-# Toolchain, pinned in every `setup-alire` step:
+# Toolchain, pinned once below (`env.ALIRE_VERSION`/`env.ALIRE_TOOLCHAIN`) and
+# fed to every `setup-alire` step from there:
 #   * `version: 2.1.1`. The action's default (2.0.2) ships index branch
 #     `stable-1.3.0`, which has no `sparklib` crate and no gnat_native 15.x, so
 #     the crates' `sparklib ^15.1.0` / `gnatprove ^15.1.0` are unsatisfiable:
@@ -47,6 +48,21 @@
 #     library compiler (tools/toolchain.expected) AND the exact compiler the
 #     pinned-solution crates (engine/ada_tracer, tools/i18n_extract) require,
 #     so one selection satisfies the whole closure (the closure rule).
+#
+# Build-tree caching (T3-2). `.github/actions/cache-build` restores and saves
+# one entry per (crate-or-closure, backend), keyed by the toolchain and by the
+# sources that entry compiles. Every CI build passes `-- -s -m -m2` to
+# `alr build` (tools/ci/ci_build_switches.sh) so a restored tree is reused
+# exactly when it is still correct. The entry inventory, the key scheme, the
+# size budget and the invalidation table are in
+# docs/guide/reference/ci-caching.md.
+#
+# Ownership: exactly one job SAVES each entry, from an explicit
+# actions/cache/save@v4 step placed AFTER that job's build — never a post-job
+# save, which runs even when the job failed and would publish a partial tree
+# under the exact key (an exact-key hit is then served forever). Every other
+# job RESTORES (`mode: restore`), which costs nothing when the entry is
+# missing: the job simply builds it.
 name: CI
 
 on:
@@ -62,6 +78,24 @@ permissions:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # The toolchain pin, in one place. setup-alire reads these two; the
+  # cache-build action hashes ALIRE_TOOLCHAIN into every key, so a toolchain
+  # change invalidates every entry instead of restoring a foreign compiler's
+  # objects.
+  ALIRE_VERSION: '2.1.1'
+  ALIRE_TOOLCHAIN: 'gnat_native=15.1.2 gprbuild'
+  # Bump to force a cold run of every cached tree (see the reference page).
+  BUILD_CACHE_VERSION: v1
+  # gprbuild switches for a build that consumes a restored tree:
+  #   -s       recompile when the compiler switches changed, so a tree
+  #            restored from another profile is rebuilt, never linked as is;
+  #   -m -m2   decide by checksum instead of by timestamp, so a checkout's
+  #            fresh mtimes do not invalidate a restored tree.
+  # tools/ci/ci_build_switches.sh defaults to the same three; the Makefile and
+  # the scripts read this variable, so it is the single override point.
+  ACLIDA_CI_BUILD_SWITCHES: '-s -m -m2'
 
 # No workflow-level `STRING_TYPE`: the Makefile (`STRING_TYPE ?= standard`),
 # tools/ci/build_all_crates.sh and tools/run_e2e.sh all default to `standard`,
@@ -103,7 +137,8 @@ jobs:
         run: make check-workflow
 
   # --------------------------------------------------------------------------
-  # Alire jobs. Each restores the sibling checkouts + the Alire cache first.
+  # Alire jobs. Each restores the sibling checkouts + the Alire store first,
+  # then its own build trees.
   # --------------------------------------------------------------------------
 
   build-crates:
@@ -114,8 +149,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -132,8 +168,90 @@ jobs:
         run: |
           export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
           tools/ci/checkout-siblings.sh
+      # One entry for the whole library closure on the standard backend. The
+      # closure is the unit that gprbuild rebuilds anyway (a change in
+      # libs/common recompiles style, aclida_terminal, cli and docgen), and a
+      # per-crate entry would be unrepresentative: `alr build` compiles its
+      # root crate in development and its dependencies in release, so one
+      # obj/<backend> path legitimately holds either profile (see the action
+      # header). obj/sparklib is per-crate but shared; it rides along here.
+      - name: Restore the library closure (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs
+          backend: standard
+          deps: |
+            libs/common
+            libs/style
+            libs/reflow
+            libs/layout
+            libs/aclida_terminal
+            libs/cli
+            libs/docgen
+          exclude: |
+            libs/*/tests/*
+            libs/*/examples/*
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/common/obj/standard
+            libs/common/obj/sparklib
+            libs/style/obj/standard
+            libs/style/lib/standard
+            libs/style/obj/sparklib
+            libs/reflow/obj/standard
+            libs/reflow/lib/standard
+            libs/reflow/obj/sparklib
+            libs/layout/obj/standard
+            libs/layout/lib/standard
+            libs/layout/obj/sparklib
+            libs/aclida_terminal/obj/standard
+            libs/aclida_terminal/lib/standard
+            libs/cli/obj/standard
+            libs/cli/lib/standard
+            libs/cli/obj/sparklib
+            libs/docgen/obj/standard
       - name: Build every library crate in debug and release
         run: tools/ci/build_all_crates.sh
+      - name: Save the library closure (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs
+          backend: standard
+          deps: |
+            libs/common
+            libs/style
+            libs/reflow
+            libs/layout
+            libs/aclida_terminal
+            libs/cli
+            libs/docgen
+          exclude: |
+            libs/*/tests/*
+            libs/*/examples/*
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/common/obj/standard
+            libs/common/obj/sparklib
+            libs/style/obj/standard
+            libs/style/lib/standard
+            libs/style/obj/sparklib
+            libs/reflow/obj/standard
+            libs/reflow/lib/standard
+            libs/reflow/obj/sparklib
+            libs/layout/obj/standard
+            libs/layout/lib/standard
+            libs/layout/obj/sparklib
+            libs/aclida_terminal/obj/standard
+            libs/aclida_terminal/lib/standard
+            libs/cli/obj/standard
+            libs/cli/lib/standard
+            libs/cli/obj/sparklib
+            libs/docgen/obj/standard
+          mode: save
 
   unit-tests:
     runs-on: ubuntu-latest
@@ -143,8 +261,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -161,8 +280,260 @@ jobs:
         run: |
           export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
           tools/ci/checkout-siblings.sh
+      - name: Restore the library closure (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs
+          backend: standard
+          mode: restore
+          deps: |
+            libs/common
+            libs/style
+            libs/reflow
+            libs/layout
+            libs/aclida_terminal
+            libs/cli
+            libs/docgen
+          exclude: |
+            libs/*/tests/*
+            libs/*/examples/*
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/common/obj/standard
+            libs/style/obj/standard
+            libs/style/lib/standard
+            libs/reflow/obj/standard
+            libs/reflow/lib/standard
+            libs/layout/obj/standard
+            libs/layout/lib/standard
+            libs/aclida_terminal/obj/standard
+            libs/aclida_terminal/lib/standard
+            libs/cli/obj/standard
+            libs/cli/lib/standard
+            libs/docgen/obj/standard
+      # The test crates are independent roots (`alr build` in each), so each
+      # gets its own entry, saved by this job and only this job.
+      - name: Restore aclida_common_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/common/tests
+          backend: standard
+          deps: libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/common/tests/obj
+            libs/common/tests/bin
+      - name: Restore aclida_style_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/style/tests
+          backend: standard
+          deps: |
+            libs/style
+            libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/style/tests/obj
+            libs/style/tests/bin
+      - name: Restore aclida_reflow_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/reflow/tests
+          backend: standard
+          deps: |
+            libs/reflow
+            libs/style
+            libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/reflow/tests/obj
+            libs/reflow/tests/bin
+      - name: Restore aclida_layout_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/layout/tests
+          backend: standard
+          deps: |
+            libs/layout
+            libs/style
+            libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/layout/tests/obj
+            libs/layout/tests/bin
+      - name: Restore aclida_terminal_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/aclida_terminal/tests
+          backend: standard
+          deps: |
+            libs/aclida_terminal
+            libs/style
+            libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/aclida_terminal/tests/obj
+            libs/aclida_terminal/tests/bin
+      - name: Restore aclida_docgen_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/docgen/tests
+          backend: standard
+          deps: |
+            libs/docgen
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/docgen/tests/obj
+            libs/docgen/tests/bin
+      # The cli suite's standard-backend tree. This job owns it; backend-gates
+      # owns the other four.
+      - name: Restore aclida_cli_tests tree (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: standard
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/standard
+            libs/cli/tests/bin/standard
       - name: Build and run every AUnit suite
         run: make test
+      - name: Save aclida_common_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/common/tests
+          backend: standard
+          deps: libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/common/tests/obj
+            libs/common/tests/bin
+          mode: save
+      - name: Save aclida_style_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/style/tests
+          backend: standard
+          deps: |
+            libs/style
+            libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/style/tests/obj
+            libs/style/tests/bin
+          mode: save
+      - name: Save aclida_reflow_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/reflow/tests
+          backend: standard
+          deps: |
+            libs/reflow
+            libs/style
+            libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/reflow/tests/obj
+            libs/reflow/tests/bin
+          mode: save
+      - name: Save aclida_layout_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/layout/tests
+          backend: standard
+          deps: |
+            libs/layout
+            libs/style
+            libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/layout/tests/obj
+            libs/layout/tests/bin
+          mode: save
+      - name: Save aclida_terminal_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/aclida_terminal/tests
+          backend: standard
+          deps: |
+            libs/aclida_terminal
+            libs/style
+            libs/common
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/aclida_terminal/tests/obj
+            libs/aclida_terminal/tests/bin
+          mode: save
+      - name: Save aclida_docgen_tests tree
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/docgen/tests
+          backend: standard
+          deps: |
+            libs/docgen
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/docgen/tests/obj
+            libs/docgen/tests/bin
+          mode: save
+      - name: Save aclida_cli_tests tree (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: standard
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/standard
+            libs/cli/tests/bin/standard
+          mode: save
 
   backend-gates:
     runs-on: ubuntu-latest
@@ -172,8 +543,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -190,8 +562,253 @@ jobs:
         run: |
           export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
           tools/ci/checkout-siblings.sh
+      # This job builds all five backends, so it owns the four non-standard
+      # library and suite entries. The standard backend is restore-only here:
+      # build-crates and unit-tests own those trees.
+      #
+      # The wide backends branch their object directory on the environment
+      # encoding (ANYSTRING_WIDE_ENV_ENCODING), so those two entries carry the
+      # encoding in the key. run-all-backends.sh leaves it at utf_8.
+      - name: Restore the library closure (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs
+          backend: standard
+          mode: restore
+          deps: |
+            libs/common
+            libs/style
+            libs/reflow
+            libs/layout
+            libs/aclida_terminal
+            libs/cli
+            libs/docgen
+          exclude: |
+            libs/*/tests/*
+            libs/*/examples/*
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/common/obj/standard
+            libs/style/obj/standard
+            libs/style/lib/standard
+            libs/reflow/obj/standard
+            libs/reflow/lib/standard
+            libs/layout/obj/standard
+            libs/layout/lib/standard
+            libs/aclida_terminal/obj/standard
+            libs/aclida_terminal/lib/standard
+            libs/cli/obj/standard
+            libs/cli/lib/standard
+            libs/docgen/obj/standard
+      - name: Restore aclida_cli_tests tree (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: standard
+          mode: restore
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/standard
+            libs/cli/tests/bin/standard
+      - name: Restore the wide_string trees (utf_8)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: wide_string-utf_8
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/wide_string
+            libs/cli/tests/bin/wide_string
+            libs/cli/obj/wide_string
+            libs/cli/lib/wide_string
+            libs/common/obj/wide_string
+            libs/style/obj/wide_string
+            libs/style/lib/wide_string
+            libs/aclida_terminal/obj/wide_string
+            libs/aclida_terminal/lib/wide_string
+      - name: Restore the wide_wide_string trees (utf_8)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: wide_wide_string-utf_8
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/wide_wide_string
+            libs/cli/tests/bin/wide_wide_string
+            libs/cli/obj/wide_wide_string
+            libs/cli/lib/wide_wide_string
+            libs/common/obj/wide_wide_string
+            libs/style/obj/wide_wide_string
+            libs/style/lib/wide_wide_string
+            libs/aclida_terminal/obj/wide_wide_string
+            libs/aclida_terminal/lib/wide_wide_string
+      - name: Restore the vss trees
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: vss
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/vss
+            libs/cli/tests/bin/vss
+            libs/cli/obj/vss
+            libs/cli/lib/vss
+            libs/common/obj/vss
+            libs/style/obj/vss
+            libs/style/lib/vss
+            libs/aclida_terminal/obj/vss
+            libs/aclida_terminal/lib/vss
+      - name: Restore the uxstring trees
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: uxstring
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/uxstring
+            libs/cli/tests/bin/uxstring
+            libs/cli/obj/uxstring
+            libs/cli/lib/uxstring
+            libs/common/obj/uxstring
+            libs/style/obj/uxstring
+            libs/style/lib/uxstring
+            libs/aclida_terminal/obj/uxstring
+            libs/aclida_terminal/lib/uxstring
       - name: Run the suite on standard, wide_string, wide_wide_string, vss, uxstring
         run: libs/cli/tests/scripts/run-all-backends.sh
+      - name: Save the wide_string trees (utf_8)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: wide_string-utf_8
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/wide_string
+            libs/cli/tests/bin/wide_string
+            libs/cli/obj/wide_string
+            libs/cli/lib/wide_string
+            libs/common/obj/wide_string
+            libs/style/obj/wide_string
+            libs/style/lib/wide_string
+            libs/aclida_terminal/obj/wide_string
+            libs/aclida_terminal/lib/wide_string
+          mode: save
+      - name: Save the wide_wide_string trees (utf_8)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: wide_wide_string-utf_8
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/wide_wide_string
+            libs/cli/tests/bin/wide_wide_string
+            libs/cli/obj/wide_wide_string
+            libs/cli/lib/wide_wide_string
+            libs/common/obj/wide_wide_string
+            libs/style/obj/wide_wide_string
+            libs/style/lib/wide_wide_string
+            libs/aclida_terminal/obj/wide_wide_string
+            libs/aclida_terminal/lib/wide_wide_string
+          mode: save
+      - name: Save the vss trees
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: vss
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/vss
+            libs/cli/tests/bin/vss
+            libs/cli/obj/vss
+            libs/cli/lib/vss
+            libs/common/obj/vss
+            libs/style/obj/vss
+            libs/style/lib/vss
+            libs/aclida_terminal/obj/vss
+            libs/aclida_terminal/lib/vss
+          mode: save
+      - name: Save the uxstring trees
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: uxstring
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/uxstring
+            libs/cli/tests/bin/uxstring
+            libs/cli/obj/uxstring
+            libs/cli/lib/uxstring
+            libs/common/obj/uxstring
+            libs/style/obj/uxstring
+            libs/style/lib/uxstring
+            libs/aclida_terminal/obj/uxstring
+            libs/aclida_terminal/lib/uxstring
+          mode: save
       - name: Fresh client against aclida_cli without -gnat2022 (W5-Q5)
         run: tools/check_client_no_ada2022.sh
 
@@ -207,8 +824,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -227,8 +845,149 @@ jobs:
           tools/ci/checkout-siblings.sh
       - name: Install bbt (the e2e runner)
         run: |
-          alr -n install bbt=0.3.0
-          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+          # One small Ada crate, not worth its own cache entry; pinned here so
+          # a bb release cannot change the runner under the scenarios.
+          tools/ci/ci_tools.sh install bbt
+          echo "$GITHUB_WORKSPACE/.ci-tools/bin" >> "$GITHUB_PATH"
+      # Restore-only: the two variants build the same trees as each other, and
+      # backend-gates owns every backend's entry. The 26 example programs keep
+      # their own obj/<backend> and bin/ (32 crates, ~0.5 MB each per backend)
+      # out of the cache on purpose: they relink in seconds, and caching them
+      # would multiply the entry count by the backend count for little gain.
+      - name: Restore the library closure (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs
+          backend: standard
+          mode: restore
+          deps: |
+            libs/common
+            libs/style
+            libs/reflow
+            libs/layout
+            libs/aclida_terminal
+            libs/cli
+            libs/docgen
+          exclude: |
+            libs/*/tests/*
+            libs/*/examples/*
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/common/obj/standard
+            libs/style/obj/standard
+            libs/style/lib/standard
+            libs/reflow/obj/standard
+            libs/reflow/lib/standard
+            libs/layout/obj/standard
+            libs/layout/lib/standard
+            libs/aclida_terminal/obj/standard
+            libs/aclida_terminal/lib/standard
+            libs/cli/obj/standard
+            libs/cli/lib/standard
+            libs/docgen/obj/standard
+      # The four non-standard backends too: run_e2e builds every example with
+      # the libraries on that backend, and the library compile dominates. The
+      # entries are restore-only here (backend-gates owns them); each also
+      # carries that backend's cli/tests tree, which e2e does not use — the
+      # download is cheaper than rebuilding the libraries four times.
+      - name: Restore the wide_string libraries (utf_8)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: wide_string-utf_8
+          mode: restore
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/wide_string
+            libs/cli/tests/bin/wide_string
+            libs/cli/obj/wide_string
+            libs/cli/lib/wide_string
+            libs/common/obj/wide_string
+            libs/style/obj/wide_string
+            libs/style/lib/wide_string
+            libs/aclida_terminal/obj/wide_string
+            libs/aclida_terminal/lib/wide_string
+      - name: Restore the wide_wide_string libraries (utf_8)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: wide_wide_string-utf_8
+          mode: restore
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/wide_wide_string
+            libs/cli/tests/bin/wide_wide_string
+            libs/cli/obj/wide_wide_string
+            libs/cli/lib/wide_wide_string
+            libs/common/obj/wide_wide_string
+            libs/style/obj/wide_wide_string
+            libs/style/lib/wide_wide_string
+            libs/aclida_terminal/obj/wide_wide_string
+            libs/aclida_terminal/lib/wide_wide_string
+      - name: Restore the vss libraries
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: vss
+          mode: restore
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/vss
+            libs/cli/tests/bin/vss
+            libs/cli/obj/vss
+            libs/cli/lib/vss
+            libs/common/obj/vss
+            libs/style/obj/vss
+            libs/style/lib/vss
+            libs/aclida_terminal/obj/vss
+            libs/aclida_terminal/lib/vss
+      - name: Restore the uxstring libraries
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli/tests
+          backend: uxstring
+          mode: restore
+          deps: |
+            libs/cli
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/tests/obj/uxstring
+            libs/cli/tests/bin/uxstring
+            libs/cli/obj/uxstring
+            libs/cli/lib/uxstring
+            libs/common/obj/uxstring
+            libs/style/obj/uxstring
+            libs/style/lib/uxstring
+            libs/aclida_terminal/obj/uxstring
+            libs/aclida_terminal/lib/uxstring
       - name: Run every scenario on all five backends
         env:
           TERM: ${{ matrix.term }}
@@ -242,8 +1001,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -260,12 +1020,43 @@ jobs:
         run: |
           export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
           tools/ci/checkout-siblings.sh
-      - name: Install gnatformat
+      # gnatformat's closure (Libadalang, Langkit, GPR2) is the single most
+      # expensive build in this workflow and it changes only when a pin or the
+      # toolchain does: the whole install prefix is one entry.
+      - name: Restore the CI tool prefix (gnatformat and its closure)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: tools/ci
+          backend: gnatformat
+          # The prefix holds built binaries, and `.ci-tools/` is git-ignored,
+          # so the sources hash would be empty and every run would share one
+          # key. The pinned version table IS the identity of this entry.
+          extra-sources: |
+            tools/ci/ci_tools.sh
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            .ci-tools
+      - name: Install gnatformat (no-op on a cache hit)
         run: |
-          alr -n install gnatformat
-          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+          tools/ci/ci_tools.sh install gnatformat
+          echo "$GITHUB_WORKSPACE/.ci-tools/bin" >> "$GITHUB_PATH"
       - name: Format (must be a no-op)
         run: make format && git diff --exit-code
+      - name: Save the CI tool prefix (gnatformat and its closure)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: tools/ci
+          backend: gnatformat
+          extra-sources: |
+            tools/ci/ci_tools.sh
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            .ci-tools
+          mode: save
 
   pot-check:
     runs-on: ubuntu-latest
@@ -275,8 +1066,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Libadalang needs libgmp
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
       - name: Cache Alire releases
@@ -295,8 +1087,33 @@ jobs:
         run: |
           export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
           tools/ci/checkout-siblings.sh
+      # The extractor is a Libadalang tool; this is the only job that builds
+      # it, so it owns the entry.
+      - name: Restore the i18n extractor build
+        uses: ./.github/actions/cache-build
+        with:
+          crate: tools/i18n_extract
+          backend: default
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            tools/i18n_extract/obj
+            tools/i18n_extract/bin
       - name: Rebuild the extractor, then diff a fresh emission
         run: tools/i18n_extract/scripts/regen_pot.sh --check
+      - name: Save the i18n extractor build
+        uses: ./.github/actions/cache-build
+        with:
+          crate: tools/i18n_extract
+          backend: default
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            tools/i18n_extract/obj
+            tools/i18n_extract/bin
+          mode: save
 
   trace-check:
     runs-on: ubuntu-latest
@@ -306,8 +1123,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - uses: astral-sh/setup-uv@v6
       - name: Libadalang needs libgmp
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
@@ -323,14 +1141,17 @@ jobs:
           path: .ci-siblings
           key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
           restore-keys: siblings-${{ runner.os }}-
-      - name: Cache the tracer build
-        uses: actions/cache@v4
+      - name: Restore the tracer build
+        uses: ./.github/actions/cache-build
         with:
-          path: |
+          crate: engine/ada_tracer
+          backend: default
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
             engine/ada_tracer/obj
             engine/ada_tracer/bin
-          key: tracer-${{ runner.os }}-${{ hashFiles('engine/ada_tracer/alire.toml', 'engine/ada_tracer/**/*.gpr') }}
-          restore-keys: tracer-${{ runner.os }}-
       - name: Materialise sibling checkouts
         run: |
           export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
@@ -339,6 +1160,18 @@ jobs:
         run: make build-tracer
       - name: Traceability gate
         run: make trace-check
+      - name: Save the tracer build
+        uses: ./.github/actions/cache-build
+        with:
+          crate: engine/ada_tracer
+          backend: default
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            engine/ada_tracer/obj
+            engine/ada_tracer/bin
+          mode: save
 
   report:
     runs-on: ubuntu-latest
@@ -348,8 +1181,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - uses: astral-sh/setup-uv@v6
       - name: Libadalang needs libgmp
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
@@ -365,22 +1199,30 @@ jobs:
           path: .ci-siblings
           key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
           restore-keys: siblings-${{ runner.os }}-
-      - name: Cache the tracer build
-        uses: actions/cache@v4
+      - name: Restore the tracer build
+        uses: ./.github/actions/cache-build
         with:
-          path: |
+          crate: engine/ada_tracer
+          backend: default
+          mode: restore
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
             engine/ada_tracer/obj
             engine/ada_tracer/bin
-          key: tracer-${{ runner.os }}-${{ hashFiles('engine/ada_tracer/alire.toml', 'engine/ada_tracer/**/*.gpr') }}
-          restore-keys: tracer-${{ runner.os }}-
       - name: Materialise sibling checkouts
         run: |
           export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
           tools/ci/checkout-siblings.sh
-      - name: gnatcov (alr install, lands in ~/.alire/bin)
+      - name: gnatcov (prebuilt binary archive, pinned)
         run: |
-          alr -n install gnatcov
-          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+          tools/ci/ci_tools.sh install gnatcov
+          echo "$GITHUB_WORKSPACE/.ci-tools/bin" >> "$GITHUB_PATH"
+      # No build-tree entry here on purpose: `make report` instruments its own
+      # trees under obj/coverage/, so a plain build tree would not help, and
+      # the only reusable piece (obj/gnatcov-rts, the gnatcov runtime) is
+      # ~700 KB — cheaper to regenerate than to key and download.
       - name: Regenerate the evidence, then the verification report
         run: make report
       - name: Coverage gate (the Makefile's `report` does not depend on it yet)
@@ -399,8 +1241,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
         with:
-          version: 2.1.1
-          toolchain: gnat_native=15.1.2 gprbuild
+          version: ${{ env.ALIRE_VERSION }}
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
       - name: Cache Alire releases
         uses: actions/cache@v4
         with:
@@ -417,6 +1260,68 @@ jobs:
         run: |
           export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
           tools/ci/checkout-siblings.sh
+      # The compile tree first: gnatprove reads the ALIs of the closure.
+      - name: Restore the library closure (standard)
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs
+          backend: standard
+          mode: restore
+          deps: |
+            libs/common
+            libs/style
+            libs/aclida_terminal
+            libs/cli
+          exclude: |
+            libs/*/tests/*
+            libs/*/examples/*
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            libs/cli/obj/standard
+            libs/cli/lib/standard
+            libs/style/obj/standard
+            libs/style/lib/standard
+            libs/aclida_terminal/obj/standard
+            libs/aclida_terminal/lib/standard
+            libs/common/obj/standard
+      # Proof artefacts under their own `prove-` namespace, so they never mix
+      # with a compile tree: the whole VC/capture tree (restored even before
+      # it exists — actions/cache tolerates a missing path) and the gnatprove/
+      # dirs of cli plus every first-party crate tools/prove.sh proves first
+      # (its dependency closure: cli reads style, aclida_terminal and common).
+      #
+      # The cache tree is namespaced by the prover and the backend, not flat
+      # per crate: .proof-cache/<gnatprove-version-token>/<STRING_TYPE>/<crate>/
+      # (tools/prove_lib.sh:prove_cache_dir). Saving the whole `.proof-cache`
+      # therefore carries every namespace, and a gnatprove or backend change
+      # simply writes a new one instead of reusing a capture it must not read.
+      #
+      # AFTER the closure, never before: this entry's dirs nest inside
+      # libs/*/obj/standard, so restoring it second guarantees the proof
+      # tree wins over whatever the closure entry happens to contain. The
+      # closure restore above writes nothing; this job owns this entry and
+      # saves it from an explicit step after the flow analysis.
+      - name: Restore the proof artefacts of cli and its proof dependencies
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli
+          backend: standard
+          prefix: prove
+          deps: |
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            .proof-cache
+            libs/cli/obj/standard/gnatprove
+            libs/style/obj/standard/gnatprove
+            libs/aclida_terminal/obj/standard/gnatprove
+            libs/common/obj/standard/gnatprove
       - name: Flow analysis — fail only if the error set grows past the baseline
         run: |
           set +e
@@ -428,6 +1333,26 @@ jobs:
             exit 0
           fi
           tools/ci/check_prove_flow.sh prove-flow.txt tools/proof_baseline/cli.txt cli
+      - name: Save the proof artefacts of cli and its proof dependencies
+        uses: ./.github/actions/cache-build
+        with:
+          crate: libs/cli
+          backend: standard
+          prefix: prove
+          deps: |
+            libs/common
+            libs/style
+            libs/aclida_terminal
+          toolchain: ${{ env.ALIRE_TOOLCHAIN }}
+          alr-version: ${{ env.ALIRE_VERSION }}
+          version: ${{ env.BUILD_CACHE_VERSION }}
+          dirs: |
+            .proof-cache
+            libs/cli/obj/standard/gnatprove
+            libs/style/obj/standard/gnatprove
+            libs/aclida_terminal/obj/standard/gnatprove
+            libs/common/obj/standard/gnatprove
+          mode: save
       - name: Upload the raw flow output
         if: always()
         uses: actions/upload-artifact@v4

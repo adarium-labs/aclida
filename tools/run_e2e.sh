@@ -53,6 +53,13 @@ if ! aclida_require_stack; then
    exit 1
 fi
 
+# CI build switches: a program whose library objects come from a restored
+# cache entry is reused exactly when its sources are unchanged
+# (tools/ci/ci_build_switches.sh).
+# shellcheck source=tools/ci/ci_build_switches.sh
+# shellcheck disable=SC1091
+source "$REPO_ROOT/tools/ci/ci_build_switches.sh"
+
 all_backends=0
 build=1
 filters=()
@@ -153,7 +160,7 @@ build_all () {
       if [[ -d "$dir/bin" && "$(cat "$marker" 2>/dev/null)" != "$backend" ]]; then
          rm -rf "$dir/bin"
       fi
-      if ! (cd "$dir" && alr -q build >"$TMP_DIR/build.log" 2>&1); then
+      if ! (cd "$dir" && alr -q build -- "${ACLIDA_CI_GPRBUILD_SWITCHES[@]}" >"$TMP_DIR/build.log" 2>&1); then
          echo "run_e2e: build failed in ${dir#"$REPO_ROOT"/}" >&2
          tail -20 "$TMP_DIR/build.log" >&2
          return 1

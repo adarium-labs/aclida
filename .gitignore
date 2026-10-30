@@ -64,3 +64,7 @@ coverage.log
 
 # Proof cache: VC results and per-crate captures (tools/prove.sh)
 .proof-cache/
+
+# CI tool install prefix (tools/ci/ci_tools.sh): gnatformat, gnatcov, bbt and
+# the Libadalang/Langkit closure they build. Cached by the workflow.
+.ci-tools/

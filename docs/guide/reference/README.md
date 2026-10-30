@@ -24,3 +24,9 @@ rules, without steps.
 
 - **[Documentation Generation](doc-generation.md)**
   Where each declaration appears in the man and Markdown pages of `aclida-doc`
+
+## CI
+
+- **[CI Build-Tree Caching](ci-caching.md)**
+  What each CI job builds per string backend, the cache-entry key scheme, what
+  a change invalidates, the size budget, and how to force a cold run

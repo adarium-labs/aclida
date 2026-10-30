@@ -43,6 +43,12 @@ REPO_ROOT="$(cd "$CLI_DIR/../.." && pwd)"
 # shellcheck disable=SC1091
 source "$REPO_ROOT/tools/stack_limit.sh"
 aclida_require_stack
+# CI build switches: a build tree restored from the actions/cache entry of
+# this backend is reused exactly when its sources are unchanged
+# (tools/ci/ci_build_switches.sh).
+# shellcheck source=../../../../tools/ci/ci_build_switches.sh
+# shellcheck disable=SC1091
+source "$REPO_ROOT/tools/ci/ci_build_switches.sh"
 
 CLI_MANIFEST="$CLI_DIR/alire.toml"
 TESTS_MANIFEST="$TESTS_DIR/alire.toml"
@@ -140,7 +146,7 @@ run_backend () {
    #  forces the next dependent build to recompile the whole library.
    (
       cd "$TESTS_DIR"
-      alr build
+      alr build -- "${ACLIDA_CI_GPRBUILD_SWITCHES[@]}"
    )
 
    local bin_subdir="$backend"

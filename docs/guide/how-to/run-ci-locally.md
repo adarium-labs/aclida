@@ -70,7 +70,7 @@ container up (`--reuse`) when you need to inspect it.
 | Copy, not bind | `act` default (no `--bind`) | `tools/ci/checkout-siblings.sh` creates `.ci-siblings` and `ln -sfn` links into the checkout's parent; Alire writes `~/.local/share/alire` and per-crate `obj/`/`lib/`. All of it stays in the container. |
 | Image | `catthehacker/ubuntu:act-24.04` | The `full-*` image preinstalls a large tool set; this workflow installs what it needs (Alire, uv, gnatcov, gnatformat, bbt), so the small image matches the runner more closely. |
 | Architecture | `--container-architecture linux/amd64` | GitHub's `ubuntu-latest` is x86_64 and Alire publishes `gnat_native` binaries for x86_64-linux and (15.1.2+) aarch64-linux. Forcing amd64 matches the runner; it is emulated on Apple Silicon (about 3-5x slower than native, most visible in the GNAT compiles). |
-| Caches | `--cache-server-path /tmp/act-cache` | `actions/cache` works within one `act` run but does not persist the way a GitHub cache does. Never treat a cache hit here as evidence about GitHub's cache keys. |
+| Caches | `--cache-server-path /tmp/act-cache` | `actions/cache` works within one `act` run but does not persist the way a GitHub cache does. Never treat a cache hit here as evidence about GitHub's cache keys. The build-tree entries (`docs/guide/reference/ci-caching.md`) have the same caveat: a cold-then-warm pair inside one invocation proves the key and the `-s -m -m2` reuse, not GitHub's eviction or scope rules. |
 | Artifacts | `--artifact-server-path /tmp/act-artifacts` | `actions/upload-artifact` needs a server; the files land there instead of on GitHub. |
 | Secrets | none | The workflow uses no secrets and declares `permissions: contents: read`. |
 
@@ -95,7 +95,7 @@ hand, which is also the way to exercise a commit that predates a CI change.
 | `run:` steps, gate scripts, builds, tests | yes, in Ubuntu 24.04 | exact runner image patch level |
 | `alire-project/setup-alire@v4` (composite) | yes, composite steps run | its `actions/cache` restore and the `runner.arch` it sees |
 | `astral-sh/setup-uv@v6`, `actions/checkout@v4` | yes | — |
-| `actions/cache@v4` key/restore semantics | partial (in-memory cache server) | cache-hit behaviour, key stability across runs, eviction |
+| `actions/cache@v4` key/restore semantics | yes, across invocations: `--cache-server-path /tmp/act-cache` keeps the entries on disk, and the script binds the server to loopback (`--cache-server-addr`) because the default bridge address is unreachable from a host-network container — without that bind, saves fail with `reserveCache failed: Request timeout` and every run looks cold | cache scope rules (per-branch), eviction, the 10 GB limit |
 | Concurrency group, `cancel-in-progress` | no (no queue) | push races |
 | `permissions: contents: read` | not enforced | a step needing a token scope |
 | Artifact upload (report, flow output) | writes to `/tmp/act-artifacts` | the upload API and retention |

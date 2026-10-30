@@ -1,0 +1,281 @@
+name: Cache Ada build trees
+description: >
+  Restore, and (for its owning job) save, one Ada build tree under its own
+  actions/cache entry, keyed by
+  (os, crate-or-closure, backend, toolchain, sources).
+
+# One entry per (crate, backend) — never a shared blob — so a change confined
+# to one backend's job cannot evict or invalidate another backend's entry, and
+# a change to one crate's sources cannot invalidate another crate's entry
+# beyond the crates that actually compile it.
+#
+# The key has two hash components, and they mean different things:
+#
+#   toolchain hash  sha256(tools/toolchain.expected, tools/ci/siblings.txt,
+#                   the setup-alire selection). An entry is NEVER restored
+#                   across a toolchain change: `.ali`/`.o` files record the
+#                   compiler and its switches, so a different compiler must
+#                   build from scratch. The restore-key never crosses it.
+#
+#   sources hash    sha256 of the crate's own sources AND of every first-party
+#                   crate it compiles against. The restore-key stays inside
+#                   crate+backend+toolchain, so a source change misses the
+#                   exact key but still restores the previous tree of the same
+#                   toolchain and backend. gprbuild then recompiles only what
+#                   changed (see the -m -m2 note below).
+#
+# The Alire build PROFILE is deliberately not part of the key. Within a single
+# job the same obj/<backend> path legitimately holds two profiles: `alr build`
+# builds its ROOT crate in development (-Og -g) and every dependency in
+# release (-O3), so `libs/common` is development after its own root build and
+# release after `libs/cli` builds it. Measured on this tree 2026-10-30. The
+# job's last build therefore decides what the saved tree contains, and a key
+# component could only describe it wrongly. `-s` (below) makes gprbuild
+# recompile when the recorded switches differ from the current ones, so a
+# restored tree built for the other profile is rebuilt rather than linked.
+#
+# Why a restored tree is not recompiled wholesale: actions/checkout gives every
+# file the checkout time, while the restored `.ali` files record the mtime each
+# source had when it was compiled. gprbuild's default up-to-date rule compares
+# those timestamps and would rebuild everything. `-m` (do not recompile when
+# timestamps differ but checksums match) and `-m2` (do recompile when
+# timestamps match but checksums differ) replace that rule with a content rule;
+# `-s` adds "rebuild when the compiler switches changed". Every CI build that
+# consumes a restored tree passes `-- -s -m -m2` to `alr build` — see
+# tools/ci/ci_build_switches.sh.
+#
+# Sizes, the 10 GB policy and the invalidation table are in
+# docs/guide/reference/ci-caching.md.
+
+inputs:
+  crate:
+    description: >
+      Cache-entry identity and the directory whose sources are hashed: a crate
+      directory relative to the repository root ("libs/cli", "libs/cli/tests",
+      "engine/ada_tracer"). A closure label ("libs") is allowed for an entry
+      whose paths span several crates; `deps` then lists them all, so their
+      sources still enter the hash.
+    required: true
+  backend:
+    description: >
+      anystrings backend of the cached tree (STRING_TYPE), with the wide
+      encoding folded in where the object layout has one
+      ("wide_string-utf_8"). "default" for a crate with no backend split,
+      "shared" for a tree that is backend-independent (obj/sparklib).
+    required: false
+    default: default
+  dirs:
+    description: >
+      Newline-separated paths to cache, relative to the repository root.
+      Missing paths are tolerated by actions/cache (an entry may cover a tree
+      the job has not created yet).
+    required: true
+  deps:
+    description: >
+      Newline-separated crate directories this crate compiles against (its
+      first-party Alire closure). Their sources enter the sources hash, so a
+      change there invalidates this entry — and only the entries that depend
+      on it.
+    required: false
+    default: ''
+  exclude:
+    description: >
+      Newline-separated git exclude pathspecs (globs allowed), applied as
+      `:(exclude)<path>`: a crate directory that also contains builds this
+      entry does not own, e.g. `libs/*/tests` and `libs/*/examples` when
+      hashing the whole `libs` tree. Ignored on the `find` fallback.
+    required: false
+    default: ''
+  os:
+    description: >
+      The platform token in the key. A literal, deliberately NOT
+      `runner.os`: under act, `runner.os` came back as `Linux` in one job and
+      `linux` in the next, which silently splits one entry in two and turns
+      every cross-job restore into a miss. An input default cannot be an
+      expression either (GitHub rejects it: "expressions are not allowed
+      here"), which is the other reason this is a constant. The workflow is
+      linux-only.
+    required: false
+    default: linux
+  extra-sources:
+    description: >
+      Newline-separated FILES whose content joins the sources hash, for an
+      entry whose identity is not Ada sources. Used by the tool entries: the
+      install prefix holds built binaries (git-ignored, so `git ls-files`
+      sees nothing), and what must invalidate it is the pinned tool
+      versions — the version table in tools/ci/ci_tools.sh.
+    required: false
+    default: ''
+  toolchain:
+    description: >
+      The setup-alire selection this entry was built with, verbatim
+      ("gnat_native=15.1.2 gprbuild"). Passed from the workflow's
+      ALIRE_TOOLCHAIN env so the pin lives in one place.
+    required: true
+  alr-version:
+    description: >
+      The `alr` release setup-alire installs (env.ALIRE_VERSION, "2.1.1").
+      Part of the toolchain hash: an alr change can lay out obj/lib/ and
+      resolve dependencies differently, so its trees must not be reused
+      across one.
+    required: false
+    default: '2.1.1'
+  prefix:
+    description: >
+      Key namespace: "build" for compile trees, "prove" for gnatprove
+      artefacts. Never shared between the two.
+    required: false
+    default: build
+  version:
+    description: >
+      Schema version of the entry. Bump it (or the workflow's
+      BUILD_CACHE_VERSION) to force a cold run for everything.
+    required: false
+    default: v1
+  mode:
+    description: >
+      'restore' (default): consume only.
+      'save': write the entry, from a step placed AFTER the job's build.
+      Both are explicit steps, never a post-job save: actions/cache's post
+      step runs even when the job failed, so a job that dies before its build
+      would publish an empty or partial tree under the exact key — and an
+      exact-key hit is served forever, poisoning every later run (observed:
+      a 12 MB entry shadowing a 431 MB library closure). A step after the
+      build only runs when every earlier step succeeded, so a saved entry
+      always describes a successful build.
+    required: false
+    default: restore
+
+outputs:
+  cache-hit:
+    description: 'true on an exact key hit, false otherwise.'
+    value: ${{ steps.restore.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Hash the toolchain and the source closure
+      id: hashes
+      shell: bash
+      env:
+        CRATE: ${{ inputs.crate }}
+        DEPS: ${{ inputs.deps }}
+        EXCLUDE: ${{ inputs.exclude }}
+        EXTRA_SOURCES: ${{ inputs.extra-sources }}
+        TOOLCHAIN: ${{ inputs.toolchain }}
+        ALR_VERSION: ${{ inputs.alr-version }}
+      run: |
+        set -euo pipefail
+        # Toolchain identity. tools/ci/siblings.txt belongs here, not in the
+        # sources hash: it names the six pinned dependency checkouts, whose
+        # sources are outside this repository.
+        #
+        # The alr release and any TRACKED alire.lock belong here too. No
+        # lockfile is committed today (a lock records one host's binary
+        # origins, so `alire/` is git-ignored), but a project can commit one,
+        # and then a dependency-resolution change must not reuse a tree built
+        # from the previous resolution.
+        {
+          cat tools/toolchain.expected
+          cat tools/ci/siblings.txt
+          printf 'alr=%s\n' "$ALR_VERSION"
+          printf 'gnat=%s\n' "$TOOLCHAIN"
+          git ls-files -z '**/alire.lock' 2>/dev/null \
+            | while IFS= read -r -d '' lock; do
+                printf '%s\n' "$lock"
+                cat "$lock"
+              done
+        } > "$RUNNER_TEMP/toolchain-input"
+        echo "toolchain=$(sha256sum "$RUNNER_TEMP/toolchain-input" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+
+        # Sources: tracked files under the crate plus every crate it compiles
+        # against, filtered to the extensions gprbuild consumes.
+        #
+        # `git ls-files`, not `find`: the tracked set is exactly the sources,
+        # so build output (obj/, lib/, bin/), Alire's generated config/ and
+        # the alire/ state can never leak into the key — a generated file
+        # whose content depends on the build profile would otherwise make the
+        # key differ between the job that saves an entry and the job that
+        # restores it, silently defeating the cache.
+        #
+        # One batched `shasum` over the whole set: per-file invocations cost
+        # ~6 s per entry (measured) against ~0.3 s batched. Its output carries
+        # the path AND the digest, so a rename changes the result as well as
+        # an edit.
+        paths=("$CRATE")
+        while IFS= read -r dir; do
+          # `if`, not `[ … ] && …`: as the last command of a loop body an
+          # unused-as-true test returns 1, and `set -e -o pipefail` then fails
+          # the step (observed: an empty `extra-sources` input).
+          if [ -n "$dir" ]; then paths+=("$dir"); fi
+        done <<< "$DEPS"
+        specs=("${paths[@]}")
+        while IFS= read -r pat; do
+          if [ -n "$pat" ]; then specs+=(":(exclude)$pat"); fi
+        done <<< "$EXCLUDE"
+        emit () {
+          git ls-files -z -- "${specs[@]}" \
+            | tr '\0' '\n' \
+            | grep -E '\.(ads|adb|gpr|c|h)$|(^|/)alire\.toml$' || true
+        }
+        if git rev-parse --git-dir >/dev/null 2>&1; then
+          {
+            emit
+            # Files named explicitly (not a tree walk): the tool-version table
+            # and anything else an entry's identity depends on.
+            while IFS= read -r f; do
+              if [ -f "$f" ]; then printf '%s\n' "$f"; fi
+            done <<< "$EXTRA_SOURCES"
+          } | LC_ALL=C sort -u > "$RUNNER_TEMP/source-paths"
+        else
+          # Not a git checkout (a bare export): fall back to the filesystem,
+          # which cannot tell generated from tracked.
+          {
+            if [ -d "$CRATE" ]; then
+              find "$CRATE" -type f \
+                   \( -name '*.ads' -o -name '*.adb' -o -name '*.gpr' \
+                      -o -name 'alire.toml' -o -name '*.c' -o -name '*.h' \)
+            fi
+            for dir in "${paths[@]:1}"; do
+              [ -d "$dir" ] || continue
+              find "$dir" -type f \
+                   \( -name '*.ads' -o -name '*.adb' -o -name '*.gpr' \
+                      -o -name 'alire.toml' -o -name '*.c' -o -name '*.h' \)
+            done
+          } | LC_ALL=C sort > "$RUNNER_TEMP/source-paths"
+        fi
+        if [ -s "$RUNNER_TEMP/source-paths" ]; then
+          xargs shasum -a 256 < "$RUNNER_TEMP/source-paths" \
+            | shasum -a 256 | cut -d' ' -f1 > "$RUNNER_TEMP/sources-hash"
+        else
+          # Empty set: the digest of no input, so the entry still gets a
+          # stable key instead of the step failing.
+          printf '' | shasum -a 256 | cut -d' ' -f1 > "$RUNNER_TEMP/sources-hash"
+        fi
+        echo "sources=$(cat "$RUNNER_TEMP/sources-hash")" >> "$GITHUB_OUTPUT"
+
+    # Always: a saving job needs the warm start as much as a consumer does.
+    - name: Restore ${{ inputs.crate }} (${{ inputs.backend }})
+      id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ inputs.dirs }}
+        key: >-
+          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ inputs.backend }}-${{ steps.hashes.outputs.toolchain }}-${{ steps.hashes.outputs.sources }}
+        restore-keys: |
+          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ inputs.backend }}-${{ steps.hashes.outputs.toolchain }}-
+
+    # Only for the owning job, and only from a step the workflow places after
+    # its build: a step never runs once an earlier step failed, so a saved
+    # entry always describes a successful build. actions/cache's post-job save
+    # would run on failure too and publish an empty/partial tree under the
+    # exact key, which then wins every later restore.
+    - name: Save ${{ inputs.crate }} (${{ inputs.backend }})
+      id: save
+      if: ${{ inputs.mode == 'save' && steps.restore.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ inputs.dirs }}
+        key: >-
+          ${{ inputs.prefix }}-${{ inputs.os }}-${{ inputs.version }}-${{ inputs.crate }}-${{ inputs.backend }}-${{ steps.hashes.outputs.toolchain }}-${{ steps.hashes.outputs.sources }}

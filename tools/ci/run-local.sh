@@ -47,6 +47,7 @@
 #   ACT_LOCK     lock directory, one run at a time (default: /tmp/act-run.lock)
 #   ACT_LOCK_WAIT seconds to wait for a live lock before giving up (default 900)
 #   ACT_ARTIFACT_ADDR address act's artifact server binds (default 127.0.0.1)
+#   ACT_CACHE_ADDR   address act's cache server binds (default 127.0.0.1)
 #   ACT_LOG_DIR  log directory (default: /tmp/act-logs)
 #
 # Exit codes: 0 every requested job passed; 1 at least one job failed;
@@ -235,15 +236,19 @@ validate_stage "$STAGE" || exit 2
 # Staged after the lock.
 stage_snapshot || { echo "run-local: staging failed" >&2; exit 2; }
 
-# act's artifact and cache servers need their directories to exist: when one is
-# missing, upload-artifact times out against an unreachable twirp endpoint and
-# the job fails on the upload alone. Create them on every run.
+# act's artifact AND cache servers need their directories to exist and a
+# reachable bind address: when one is missing or unreachable, upload-artifact
+# times out against an unreachable twirp endpoint, and actions/cache reports
+# "reserveCache failed: Request timeout" and saves NOTHING (the restore half
+# still misses, so a cold/warm pair silently measures two cold runs).
+# Create the directories on every run.
 #
-# --artifact-server-addr 127.0.0.1: act defaults the server to its bridge
-# address (10.2.0.2) while the job containers run with network=host, so the
-# uploader never reaches it ("CreateArtifact ... Request timeout", five
-# retries, then the step fails). Loopback is reachable from a host-network
-# container; verified with a throwaway upload-artifact workflow.
+# --artifact-server-addr / --cache-server-addr 127.0.0.1: act defaults both
+# servers to its bridge address (10.2.0.2) while the job containers run with
+# network=host, so neither uploader nor cache client reaches them ("Request
+# timeout"). Loopback is reachable from a host-network container; verified
+# with upload-artifact, and on the cache side by a cold/warm pair whose second
+# run reports "Cache restored from key".
 mkdir -p /tmp/act-artifacts /tmp/act-cache
 
 act_flags=(
@@ -253,6 +258,7 @@ act_flags=(
    --artifact-server-path /tmp/act-artifacts
    --artifact-server-addr "${ACT_ARTIFACT_ADDR:-127.0.0.1}"
    --cache-server-path /tmp/act-cache
+   --cache-server-addr "${ACT_CACHE_ADDR:-127.0.0.1}"
 )
 [[ -n "$ACT_IMAGE" ]] && act_flags+=(-P "ubuntu-latest=$ACT_IMAGE")
 [[ -n "$ACT_ARCH" ]] && act_flags+=(--container-architecture "$ACT_ARCH")
