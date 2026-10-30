@@ -4,7 +4,9 @@ with "aunit.gpr";
 
 project Aclida_Terminal_Tests is
 
-   for Source_Dirs use ("src/", "config/");
+   --  support/: the shared test seam, also on aclida_cli_tests' Source_Dirs
+   --  (each coverage crate counts only the sources its own suite executes).
+   for Source_Dirs use ("src/", "config/", "support/");
    for Create_Missing_Dirs use "True";
    for Exec_Dir use "bin";
    for Main use ("aclida_terminal_tests.adb");

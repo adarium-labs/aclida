@@ -10,6 +10,7 @@
 #   libs/*/src/*.ads        → Specification
 #   libs/*/src/*.adb        → Implementation
 #   libs/*/tests/src/*      → Verification
+#   libs/*/tests/support/*  → Verification (shared test seams)
 
 set -euo pipefail
 
@@ -115,15 +116,15 @@ else
 fi
 
 echo "Scanning .ads files (Specification)..."
-extract_relations "$PROJECT_ROOT/libs" "*.ads" "tests/src/" > "$SPEC_FILE" 2>/dev/null || true
+extract_relations "$PROJECT_ROOT/libs" "*.ads" "tests/" > "$SPEC_FILE" 2>/dev/null || true
 
 echo "Scanning .adb files (Implementation)..."
-extract_relations "$PROJECT_ROOT/libs" "*.adb" "tests/src/" > "$IMPL_FILE" 2>/dev/null || true
+extract_relations "$PROJECT_ROOT/libs" "*.adb" "tests/" > "$IMPL_FILE" 2>/dev/null || true
 
 echo "Scanning test files (Verification)..."
 extract_test_relations() {
    for ext in ads adb; do
-      find "$PROJECT_ROOT/libs" -path '*/tests/src/*' -not -path '*/alire/cache/*' -name "*.$ext" -print0 2>/dev/null | while IFS= read -r -d '' file; do
+      find "$PROJECT_ROOT/libs" \( -path '*/tests/src/*' -o -path '*/tests/support/*' \) -not -path '*/alire/cache/*' -name "*.$ext" -print0 2>/dev/null | while IFS= read -r -d '' file; do
          local matches
          matches=$(grep -oE '@relation\([A-Z]+(-[A-Z0-9]+)+\)' "$file" 2>/dev/null || true)
          [[ -z "$matches" ]] && continue

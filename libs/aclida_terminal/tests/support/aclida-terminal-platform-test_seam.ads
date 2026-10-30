@@ -1,11 +1,15 @@
---  Aclida.Terminal.Platform.Test_Seam - Flush-failure injection for the tests
+--  Aclida.Terminal.Platform.Test_Seam - Flush-fault injection for the tests
 --  Copyright (c) 2026 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 --
 --  @summary
---  Test-only seam: compiled by the TEST project (libs/cli/tests/src), not
---  shipped in the aclida_terminal library (same convention as
---  Aclida.CLI.Help.Test_Seam).
+--  Test-only seam: never in a library Source_Dirs, never shipped (same
+--  convention as Aclida.CLI.Help.Test_Seam).
+--
+--  One shared copy in libs/aclida_terminal/tests/support is on the
+--  Source_Dirs of both test projects (aclida_terminal_tests, aclida_cli_tests),
+--  because each coverage crate counts only the sources its own suite
+--  executes: a second copy could drift from this one.
 --
 --  @description
 --  A real failing flush needs an application output buffer whose stream is
@@ -19,7 +23,7 @@ package Aclida.Terminal.Platform.Test_Seam
   with SPARK_Mode => Off
 is
 
-   --  Make the next flush of Fd fail once.
+   --  Make the next flush of Fd fail once with Device_Error.
    --
    --  @param Fd 1 or 2.
    procedure Force_Flush_Failure (Fd : Stream_Fd);

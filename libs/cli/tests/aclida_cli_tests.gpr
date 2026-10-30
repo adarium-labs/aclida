@@ -24,7 +24,10 @@ project Aclida_Cli_Tests is
          null;
    end case;
 
-   for Source_Dirs use ("src/", "config/");
+   --  ../../aclida_terminal/tests/support: one shared copy of the terminal
+   --  platform test seam, used by this suite too (a coverage crate counts
+   --  only the sources its own suite executes, so neither suite can drop it).
+   for Source_Dirs use ("src/", "config/", "../../aclida_terminal/tests/support/");
    --  src/aclida_test_errno_shim.c: stale-errno injection and a sigaction
    --  save/restore for the output-sink tests (a function pointer does not fit
    --  in int). Test-only; no library depends on it.

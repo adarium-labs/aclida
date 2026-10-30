@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # format_code.sh
-# Format every Ada source under libs/<lib>/{src,tests/src,examples/*/src}.
+# Format every Ada source under
+# libs/<lib>/{src,tests/src,tests/support,examples/*/src}.
 #
 # Uses --no-project mode to avoid issues with External_As_List in
 # Alire-generated config files (unsupported by gnatformat).
@@ -97,17 +98,21 @@ for lib_dir in "$REPO_ROOT"/libs/*/; do
     fi
     format_sources "libs/$lib_name/src" "${lib_srcs[@]}"
 
-    # Test sources (only when the directory exists).
-    if [ -d "$lib_dir/tests/src" ]; then
+    # Test sources (only when the directory exists). tests/support/ holds the
+    # shared test seams, on several test projects' Source_Dirs.
+    for test_dir_name in src support; do
+        test_dir="$lib_dir/tests/$test_dir_name"
+        [ -d "$test_dir" ] || continue
         test_srcs=()
-        collect_sources_into test_srcs "$lib_dir/tests/src" \
+        collect_sources_into test_srcs "$test_dir" \
             -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) || exit 1
         if [ ${#test_srcs[@]} -eq 0 ]; then
+            [ "$test_dir_name" = "src" ] || continue
             echo "format_code.sh: no Ada sources under libs/$lib_name/tests/src; aborting." >&2
             exit 1
         fi
-        format_sources "libs/$lib_name/tests/src" "${test_srcs[@]}"
-    fi
+        format_sources "libs/$lib_name/tests/$test_dir_name" "${test_srcs[@]}"
+    done
 
     # Examples (multiple sub-examples with src/ dirs). Skip Alire pin caches.
     # An examples/ directory may be a placeholder with no sources yet
