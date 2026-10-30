@@ -61,3 +61,6 @@ htmlcov/
 .coverage.*
 reports/
 coverage.log
+
+# Proof cache: VC results and per-crate captures (tools/prove.sh)
+.proof-cache/

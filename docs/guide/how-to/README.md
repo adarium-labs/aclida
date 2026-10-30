@@ -32,6 +32,12 @@ reader who already knows the basics (see the
 - **[Generate and Install Shell Completions](shell-completions.md)**
   Scripts for bash, zsh, fish, PowerShell, and shells you register
 
+## SPARK Verification
+
+- **[Prove Incrementally](prove-incrementally.md)**
+  Re-prove one unit, one subprogram, or what changed; reuse cached VCs; read the
+  delta against the committed proof baseline
+
 ## Documentation
 
 - **[Generate Man Pages](man-pages.md)**

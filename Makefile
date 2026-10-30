@@ -100,7 +100,8 @@ STRING_TYPE ?= standard
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
-        prove-report report report-pdf report-gate-coverage signoff test-reqs-engine test-report-engine check-python \
+        prove-report prove-unit prove-subp prove-changed prove-diff prove-baseline-update \
+        report report-pdf report-gate-coverage signoff test-reqs-engine test-report-engine check-python \
         coverage-rts coverage-test coverage-report-xml all-coverage check-coverage \
         coverage-baseline-update
 
@@ -198,6 +199,27 @@ check-client: ## Build a fresh `alr init` client against aclida_cli with no -gna
 
 prove: ## SPARK proofs, each crate on its own sources (tools/prove.sh; PROVE_ARGS)
 	tools/prove.sh $(PROVE_ARGS)
+
+# Incremental proof. The VC cache under .proof-cache/ (PROOF_CACHE_DIR
+# overrides it) and each crate's obj/<backend>/gnatprove make a re-run cheap:
+# only the units that changed are re-analysed, and unchanged VCs replay from
+# the cache. `prove` still proves every crate, unchanged.
+prove-unit: ## Prove one unit (UNIT=<file.ads|adb>; CRATE inferred from the path)
+	@test -n "$(UNIT)" || { echo "prove-unit: set UNIT=<file.ads|adb>" >&2; exit 2; }
+	tools/prove.sh --unit "$(UNIT)" $(CRATE)
+
+prove-subp: ## Prove one subprogram (SUBP=<file:line>; CRATE inferred from the path)
+	@test -n "$(SUBP)" || { echo "prove-subp: set SUBP=<file:line>" >&2; exit 2; }
+	tools/prove.sh --subp "$(SUBP)" $(CRATE)
+
+prove-changed: ## Prove the units that differ from BASE (default origin/main)
+	tools/prove.sh --changed $(BASE)
+
+prove-diff: ## Fail on a finding absent from tools/proof_baseline/ (CRATE narrows)
+	tools/prove_diff.sh $(CRATE)
+
+prove-baseline-update: ## Rewrite tools/proof_baseline/<crate>.txt from the last capture (CRATE narrows)
+	tools/prove_diff.sh --update-baseline $(CRATE)
 
 format: ## Reformat the Ada sources (tools/format_code.sh)
 	tools/format_code.sh

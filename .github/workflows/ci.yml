@@ -23,8 +23,8 @@
 #   * `gmake format` drift check, .pot drift check
 #   * `gmake trace-check`
 #   * `gmake report` then the coverage gate (`gmake check-coverage`)
-#   * `tools/prove.sh cli -- -k --mode=flow` against the committed baseline
-#     (tools/ci/prove_flow_baseline.txt; red by design, KI-039)
+#   * `tools/prove.sh cli -- -k --mode=flow` against the per-crate proof
+#     baseline (tools/proof_baseline/cli.txt; red by design, KI-039)
 #
 # Known gaps, deliberately called out because CI cannot close them here:
 #   * `gmake report` does not depend on `check-coverage` yet (W4-RB owns the
@@ -427,7 +427,7 @@ jobs:
             echo "prove flow: green — libs/cli now passes flow analysis"
             exit 0
           fi
-          tools/ci/check_prove_flow.sh prove-flow.txt
+          tools/ci/check_prove_flow.sh prove-flow.txt tools/proof_baseline/cli.txt cli
       - name: Upload the raw flow output
         if: always()
         uses: actions/upload-artifact@v4
