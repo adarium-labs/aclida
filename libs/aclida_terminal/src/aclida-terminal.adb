@@ -105,9 +105,8 @@ is
       T.Write_Failure := True;
       T.Error_Number := Platform.OS_Error;
       T.Error_Length := Natural'Min (Text'Length, T.Error_Text'Length);
-      if T.Error_Length > 0 then
-         T.Error_Text (1 .. T.Error_Length) := Text (Text'First .. Text'First + T.Error_Length - 1);
-      end if;
+      --  An empty slice assignment is a no-op: no guard for "no text".
+      T.Error_Text (1 .. T.Error_Length) := Text (Text'First .. Text'First + T.Error_Length - 1);
    end Capture_Write_Failure;
 
    --  Write already-encoded bytes to the handle's stream through the platform
@@ -165,7 +164,9 @@ is
    --  writes on a failed handle return at once.
    procedure Put_To_Sink (T : in out Terminal; Item : String_Types.String_Type) is
    begin
-      if String_Types.Length (Item) = 0 or else T.Lost_Reader or else T.Write_Failure then
+      --  No test for an empty Item: the standard-stream loop below writes
+      --  nothing for it and a Capture append is a no-op.
+      if T.Lost_Reader or else T.Write_Failure then
          return;
       end if;
       case T.Kind is

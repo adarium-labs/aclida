@@ -32,14 +32,13 @@ is
       Length : Interfaces.C.int;
    begin
       Length := C_Errno_Text (Interfaces.C.int (Number), Buffer, Interfaces.C.int (Text_Buffer_Size));
-      if Length <= 0 then
-         return "";
-      end if;
       --  Element-wise on purpose: Interfaces.C.To_Ada expects a char_array
       --  with a terminator and raises otherwise, which a bounded copy never
-      --  guarantees.
+      --  guarantees. The helper returns the text length, 0 when there is
+      --  none; the Max keeps the range empty (and the result "") for any
+      --  count that is not positive, so no separate branch is needed.
       declare
-         Text : String (1 .. Natural (Length));
+         Text : String (1 .. Natural'Max (0, Integer (Length)));
       begin
          for I in Text'Range loop
             Text (I) := Character'Val (Interfaces.C.char'Pos (Buffer (Interfaces.C.size_t (I - 1))));
@@ -162,9 +161,8 @@ is
          Text : constant String := Error_Text_Of (Integer (Errno));
       begin
          Saved_Length := Natural'Min (Text'Length, Saved_Text'Length);
-         if Saved_Length > 0 then
-            Saved_Text (1 .. Saved_Length) := Text (Text'First .. Text'First + Saved_Length - 1);
-         end if;
+         --  An empty slice assignment is a no-op: no guard for "no text".
+         Saved_Text (1 .. Saved_Length) := Text (Text'First .. Text'First + Saved_Length - 1);
       end;
 
       return Write_Error;
