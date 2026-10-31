@@ -24,9 +24,26 @@ project Aclida_Common is
    end Compiler;
 
    package Prove is
+      --  A step budget instead of a wall clock: a timeout makes a stored
+      --  failure (and so the VC cache entry, and a CI result) depend on how
+      --  busy the machine was. 11200 is about 3.6x the summed steps of the
+      --  most expensive proved check (3089).
+      --
+      --  --timeout=0 is not redundant. With a --level set and no --timeout,
+      --  gnatprove still arms a time limit derived from the level, and the
+      --  counterexample search keeps its own (10 s) unless --ce-steps
+      --  replaces it; either leaves attempts whose stored result depends on
+      --  the machine, which is exactly what this block is here to avoid.
+      --
+      --  cvc5 then z3: measured to prove every check this crate proves with
+      --  the previous ordering, without the third prover's attempt per
+      --  unproved check. workflow/track3-proof-cache/prover-order.md.
       for Proof_Switches ("Ada") use
         ("--level=2",
-         "--timeout=10",
+         "--steps=11200",
+         "--timeout=0",          --  no wall clock: --steps is the only budget
+         "--ce-steps=2000",      --  the counterexample search gets a step budget
+         "--prover=cvc5,z3",
          "--warnings=continue");
    end Prove;
 

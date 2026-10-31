@@ -57,6 +57,23 @@ project Aclida_Style is
       for Default_Switches ("Ada") use ("-Es");  -- Symbolic traceback
    end Binder;
 
+   --  Same proof budget as aclida_common (which this project compiles as part
+   --  of its own sources): a step budget instead of a wall clock, and the two
+   --  provers that were measured to prove every check of this crate.
+   --  --timeout=0 and --ce-steps matter: a level-derived time limit and the
+   --  counterexample search's own timeout would otherwise survive, and leave
+   --  stored results that depend on the machine.
+   --  See workflow/track3-proof-cache/prover-order.md.
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2",
+         "--steps=11200",
+         "--timeout=0",          --  no wall clock: --steps is the only budget
+         "--ce-steps=2000",      --  the counterexample search gets a step budget
+         "--prover=cvc5,z3",
+         "--warnings=continue");
+   end Prove;
+
    package Format is
       for Width ("Ada") use "120";
       for Charset ("Ada") use "utf-8";
