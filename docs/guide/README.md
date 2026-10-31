@@ -17,7 +17,6 @@ of pages for four needs.
 ## How-To Guides
 
 - [Run the CI Workflow Locally](how-to/run-ci-locally.md)
-
 - [Use Aclida in an Alire Crate](how-to/use-aclida-in-a-crate.md)
 - [Validate User Input](how-to/validate-input.md)
 - [Customize Help Output](how-to/customize-help.md)
@@ -34,6 +33,7 @@ of pages for four needs.
 - [Validation API](reference/api-validation.md)
 - [Internationalization](reference/api-i18n.md)
 - [Documentation Generation](reference/doc-generation.md)
+- [CI Pipeline](reference/ci-pipeline.md): triggers, job sets, minutes, runners
 
 ## Explanation
 

@@ -97,6 +97,7 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 STRING_TYPE ?= standard
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow check-client \
+        ci-local-plan \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -201,9 +202,21 @@ test: ## Build and run every library's AUnit suite on STRING_TYPE
 
 e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS, e.g. --all-backends)
 	tools/run_e2e.sh $(E2E_ARGS)
-
 check-client: ## Build a fresh `alr init` client against aclida_cli with no -gnat2022 (W5-Q5)
 	tools/check_client_no_ada2022.sh
+
+# ----------------------------------------------------------------------------
+##@ CI locally (act)
+# ----------------------------------------------------------------------------
+
+# The trigger policy (tools/ci/ci_plan.sh) decides which jobs an event runs;
+# `ci-local-plan` prints that decision for each event without a container, and
+# the `ci-local-*` run targets replay one event under act.
+ci-local-plan: ## Show which jobs each event selects (tools/ci/ci_plan.sh, no container)
+	@for event in push pull_request workflow_dispatch; do \
+	  echo "== $$event"; \
+	  SKIP_API=1 EVENT=$$event bash tools/ci/ci_plan.sh | sed 's/^/   /'; \
+	done
 
 prove: ## SPARK proofs, each crate on its own sources (tools/prove.sh; PROVE_ARGS)
 	tools/prove.sh $(PROVE_ARGS)

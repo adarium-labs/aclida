@@ -12,12 +12,21 @@
 #   tools/ci/run-local.sh --list                 # job ids and stages, no run
 #   tools/ci/run-local.sh text-io-gates          # one job
 #   tools/ci/run-local.sh text-io-gates requirements ...
-#   tools/ci/run-local.sh all                    # every job act can run
+#   tools/ci/run-local.sh all                    # every job the chosen event runs
 #   tools/ci/run-local.sh e2e --matrix term:dumb
 #   tools/ci/run-local.sh --keep text-io-gates   # keep the container (debugging)
 #   tools/ci/run-local.sh --arch linux/arm64 requirements
+#   tools/ci/run-local.sh --event workflow_dispatch --input full=true all
+#   tools/ci/run-local.sh push-all               # the push subset, in one run
 #
 #   Extra arguments after `--` go to `act` verbatim.
+#
+# Events (--event, default push): the workflow's own trigger policy decides
+# which jobs run, so the event is part of the fixture. `push` runs the push
+# subset; `pull_request` and `--event workflow_dispatch --input full=true` run
+# the full matrix; `--input full=false` runs the subset. `schedule` needs a
+# payload and a token (see docs/guide/reference/ci-pipeline.md) and is dry-run
+# only here. `push-all` is the shortcut for the push subset in ONE act run.
 #
 # Behaviour:
 #   * every job runs against a STAGED snapshot (default /tmp/act-src): the
@@ -155,10 +164,13 @@ continue_on_failure=0
 matrix=()
 jobs=()
 extra=()
+event=push
+event_inputs=()
 
-usage () { sed -n '2,53p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage () { sed -n '2,62p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 all=0
+subset=0
 while (( $# > 0 )); do
    case "$1" in
       --list)    "$ACT" -l 2>/dev/null | sed -n '/Job ID/,$p'; exit $? ;;
@@ -167,13 +179,21 @@ while (( $# > 0 )); do
       --arch)    ACT_ARCH="$2"; shift 2 ;;
       --image)   ACT_IMAGE="$2"; shift 2 ;;
       --matrix)  matrix+=(--matrix "$2"); shift 2 ;;
+      --event)   event="$2"; shift 2 ;;
+      --input)   event_inputs+=(--input "$2"); shift 2 ;;
       -h|--help) usage; exit 0 ;;
       --)        shift; extra+=("$@"); break ;;
       all)       all=1; shift ;;
+      push-all)  all=1; subset=1; shift ;;
       -*)        echo "run-local: unknown option $1" >&2; usage >&2; exit 2 ;;
       *)         jobs+=("$1"); shift ;;
    esac
 done
+
+case "$event" in
+   push|pull_request|schedule|workflow_dispatch) ;;
+   *) echo "run-local: unknown event '$event' (push|pull_request|schedule|workflow_dispatch)" >&2; exit 2 ;;
+esac
 
 command -v "$ACT" >/dev/null 2>&1 || { echo "run-local: $ACT not found (brew install act)" >&2; exit 2; }
 (( ${#jobs[@]} > 0 || all == 1 )) || { echo "run-local: no job given" >&2; usage >&2; exit 2; }
@@ -249,7 +269,17 @@ stage_snapshot || { echo "run-local: staging failed" >&2; exit 2; }
 # timeout"). Loopback is reachable from a host-network container; verified
 # with upload-artifact, and on the cache side by a cold/warm pair whose second
 # run reports "Cache restored from key".
-mkdir -p /tmp/act-artifacts /tmp/act-cache
+#
+# One cache directory per architecture. actions/cache keys carry
+# `runner.os`/`runner.arch` on GitHub; act's server DOES replay whatever the
+# same key was saved with, so an amd64 run followed by an arm64 run restores
+# the amd64 entries — including the `alr` binary setup-alire caches, which then
+# dies with "Dynamic loader not found: /lib64/ld-linux-x86-64.so.2" inside the
+# arm64 container. Suffixing the directory by architecture keeps a local
+# amd64 validation and a local arm64 validation independent, as on GitHub.
+ACT_CACHE_ROOT="/tmp/act-cache"
+[[ -n "$ACT_ARCH" ]] && ACT_CACHE_ROOT+="/${ACT_ARCH//\//-}"
+mkdir -p /tmp/act-artifacts "$ACT_CACHE_ROOT"
 
 act_flags=(
    --rm
@@ -257,7 +287,7 @@ act_flags=(
    -W "$STAGE/.github/workflows/ci.yml"
    --artifact-server-path /tmp/act-artifacts
    --artifact-server-addr "${ACT_ARTIFACT_ADDR:-127.0.0.1}"
-   --cache-server-path /tmp/act-cache
+   --cache-server-path "$ACT_CACHE_ROOT"
    --cache-server-addr "${ACT_CACHE_ADDR:-127.0.0.1}"
 )
 [[ -n "$ACT_IMAGE" ]] && act_flags+=(-P "ubuntu-latest=$ACT_IMAGE")
@@ -272,8 +302,8 @@ run_act () {
    local label="$1" job="$2"
    shift 2
    local log="$LOG_DIR/$label.log"
-   echo "=== act: $label  (log: $log)"
-   local cmd=("$ACT" push "${act_flags[@]}" "$@")
+   echo "=== act: $label ($event)  (log: $log)"
+   local cmd=("$ACT" "$event" "${act_flags[@]}" "${event_inputs[@]}" "$@")
    [[ -n "$job" ]] && cmd+=(-j "$job")
    cmd+=("${extra[@]}")
    local start=$SECONDS rc elapsed
@@ -292,8 +322,9 @@ run_act () {
 }
 
 if (( all == 1 )); then
-   # One invocation, so the job graph (needs, stages) runs as it does on a
-   # runner. act still runs every job the workflow defines.
+   # One invocation, so the job graph (needs, stages, the `if:` scheme) runs as
+   # it does on a runner. The event decides which jobs the workflow selects:
+   # `push` runs the push subset, `pull_request` the full matrix.
    #
    # One job at a time: the runner image is amd64 emulated on Apple Silicon,
    # and act otherwise starts every ready job at once (--concurrent-jobs
@@ -301,7 +332,9 @@ if (( all == 1 )); then
    # emulation exhausted the host and gnat1 died with "Killed signal
    # terminated program gnat1". GitHub runs these jobs on separate machines;
    # serialising here gives the same verdict without the contention.
-   run_act workflow "" --concurrent-jobs 1
+   label=workflow
+   (( subset == 1 )) && label=workflow-push
+   run_act "$label" "" --concurrent-jobs 1
 else
    for job in "${jobs[@]}"; do
       # `act -j` also runs the job's `needs`, which is what makes a single job

@@ -25,6 +25,25 @@ you need to know whether a real runner would pass — without pushing.
 
 ## Steps
 
+### 0. Pick the subset you need
+
+The workflow no longer runs everything on every event: a push runs five jobs,
+a pull request runs the full matrix (see the
+[CI pipeline reference](../reference/ci-pipeline.md)). `act` replays a chosen
+event, so say which one you are validating:
+
+| Goal | Command |
+|---|---|
+| what a push will run | `tools/ci/run-local.sh push-all` |
+| the full matrix | `tools/ci/run-local.sh --event pull_request all` |
+| one job, in the push fixture | `tools/ci/run-local.sh text-io-gates` |
+| one job, in the pull-request fixture | `tools/ci/run-local.sh --event pull_request report` |
+| what each event *would* select, no container | `gmake ci-local-plan` |
+
+`--event` takes `push` (default), `pull_request`, `workflow_dispatch` and
+`schedule`; `--input name=value` passes a `workflow_dispatch` input, so
+`--event workflow_dispatch --input full=false` replays a manual subset run.
+
 ### 1. Run one job
 
 ```bash
@@ -35,9 +54,9 @@ tools/ci/run-local.sh build-crates
 
 The script logs to `/tmp/act-logs/<job>.log` and prints the tail of the log on
 failure. `--list` shows the job ids. `all` is one invocation of the whole
-workflow, so the `needs` graph runs as it does on a runner (one job at a time,
-see below); named jobs run in the order given and stop at the first failure
-unless `--continue` is passed.
+workflow, so the `needs` graph and the plan's `if:` scheme run as they do on a
+runner (one job at a time, see below); named jobs run in the order given and
+stop at the first failure unless `--continue` is passed.
 
 ### 2. Read the failure, decide what it is
 
@@ -85,19 +104,26 @@ invocations collide even with separate staging directories.
 Validated locally by `tools/ci/run-local.sh all`; "GitHub-only" items cannot be
 proven here and are the residual risk of the first real push.
 
-Triggers: the workflow runs on a push or a pull request to `main`, and on
-`workflow_dispatch` — the *Run workflow* button re-runs the current commit by
-hand, which is also the way to exercise a commit that predates a CI change.
+Triggers: see the [CI pipeline reference](../reference/ci-pipeline.md). Two of
+them depend on the plan step's read-only API calls, which `act` cannot make (no
+token): `act push` always takes the "no open pull request" branch, and
+`act schedule` always takes the "branch moved" branch. Validate the decision
+itself with `gmake ci-local-plan`, which runs `tools/ci/ci_plan.sh` without a
+container and without network.
 
 | Area | Under `act` | Only a real runner proves |
 |---|---|---|
 | YAML schema, job graph, needs/stages | yes (`act -l`, real run) | — |
+| The `plan` job's `if:` scheme (`--event`) | yes: `push` selects the subset, `pull_request` the full matrix | the open-PR and nightly-skip API reads |
 | `run:` steps, gate scripts, builds, tests | yes, in Ubuntu 24.04 | exact runner image patch level |
 | `alire-project/setup-alire@v4` (composite) | yes, composite steps run | its `actions/cache` restore and the `runner.arch` it sees |
 | `astral-sh/setup-uv@v6`, `actions/checkout@v4` | yes | — |
+| `runs-on` via `vars.ACLIDA_RUNNER_LABELS` | the variable resolves to `ubuntu-latest` unset; a `self-hosted` label needs `-P` and is not modelled | that a real tagged runner picks the job up |
 | `actions/cache@v4` key/restore semantics | yes, across invocations: `--cache-server-path /tmp/act-cache` keeps the entries on disk, and the script binds the server to loopback (`--cache-server-addr`) because the default bridge address is unreachable from a host-network container — without that bind, saves fail with `reserveCache failed: Request timeout` and every run looks cold | cache scope rules (per-branch), eviction, the 10 GB limit |
-| Concurrency group, `cancel-in-progress` | no (no queue) | push races |
-| `permissions: contents: read` | not enforced | a step needing a token scope |
+| Concurrency group, `cancel-in-progress` | no (no queue) | push races, the nightly's separate group |
+| `permissions:` | not enforced | a step needing a token scope; the `plan` job's `actions: read` |
+| `paths-ignore` | not evaluated (`act` starts the event regardless) | that a doc-only push starts no run |
+| `timeout-minutes` | not enforced | a hung step being killed |
 | Artifact upload (report, flow output) | writes to `/tmp/act-artifacts` | the upload API and retention |
 | Matrix `fail-fast: false` | one variant per invocation (`--matrix term:dumb`); `all` runs the real fan-out | — |
 | Job concurrency | `all` runs one job at a time: eight parallel emulated GNAT builds exhausted the host (`gnat1: Killed signal terminated program`) | the runner fleet's parallelism |

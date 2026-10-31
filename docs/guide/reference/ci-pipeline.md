@@ -1,0 +1,291 @@
+# CI Pipeline
+
+What `.github/workflows/ci.yml` runs, from which event, on which runner, and
+what it costs. The policy lives in one place — `tools/ci/ci_plan.sh` — and the
+workflow only asks it which jobs to run: every job's `if:` is
+`contains(needs.plan.outputs.jobs, ',<id>,')`.
+
+The `plan` job runs on **every** triggering event, including the ones that
+resolve to `mode=none`, so it is the floor of every run's bill. GitHub bills
+each started job at a 1-minute minimum:
+
+| Push | Runs | Billable minutes |
+|---|---|---|
+| doc-only (every path in `paths-ignore`) | nothing — the run never starts | **0** |
+| to a branch with an open pull request | `plan` only | **≥ 1** |
+| any other | `plan` + the five subset jobs | **≥ 6**, ~30 observed |
+
+`plan` is kept as cheap as a job can be: a sparse checkout of `tools/ci` only,
+`fetch-depth: 1`, and `timeout-minutes: 2`. The 1-minute preflight is accepted
+as the price of one place holding the trigger policy (see
+[Decisions](#decisions)). Checked: `tools/ci/ci_plan.sh` resolves all four
+events from a tree containing nothing but `tools/ci` (bash, curl and python3
+are on the runner image).
+
+## Triggers
+
+| Event | Filter | Jobs |
+|---|---|---|
+| `push` | any branch and **only** branches (`branches: ['**']` excludes tags); no run when every changed file is in `paths-ignore` (see below); no jobs when the branch has an open pull request, which runs the full matrix for the same commit | push subset |
+| `pull_request` | `branches: [main]`; same `paths-ignore` | full matrix |
+| `workflow_dispatch` | input `full` (default `true`), input `only` (job ids, optional) | full matrix, or the subset with `full=false`, or just `only` and its dependencies |
+| `schedule` | `0 4 * * 1` (weekly, Monday 04:00 UTC); nothing runs when the default branch has not moved since the last *successful* scheduled run | full matrix |
+
+```mermaid
+flowchart TD
+    E{event} -->|push| P[plan]
+    E -->|pull_request| P
+    E -->|workflow_dispatch| P
+    E -->|schedule weekly| P
+    P -->|mode=none| N[nothing runs]
+    P -->|mode=fast| F[push subset]
+    P -->|mode=full| A[full matrix]
+    F --> F1[text-io-gates]
+    F1 --> F2[build-crates]
+    F2 --> F3[unit-tests]
+    F2 --> F4[prove-flow]
+    F --> F5[requirements]
+    A --> A0[text-io-gates]
+    A0 --> A1[build-crates]
+    A1 --> A2[unit-tests]
+    A1 --> A3[backend-gates]
+    A1 --> A4[e2e dumb + xterm]
+    A1 --> A5[format-check]
+    A1 --> A6[pot-check]
+    A1 --> A7[trace-check]
+    A1 --> A8[report]
+    A1 --> A9[prove-flow]
+    A --> A10[requirements]
+```
+
+The two sets, in dependency order (`tools/ci/ci_plan.sh`):
+
+| Set | Jobs |
+|---|---|
+| push subset | `text-io-gates`, `requirements`, `build-crates`, `unit-tests`, `prove-flow` |
+| full matrix | push subset + `backend-gates`, `e2e` (2 variants), `format-check`, `pot-check`, `trace-check`, `report` |
+
+Both sets are dependency closed: `build-crates` needs `text-io-gates`, and
+everything Alire-based needs `build-crates`. A job never waits on a `needs:`
+that the plan skipped, because the plan never selects a job without its
+dependencies.
+
+### Tags trigger nothing
+
+`on.push` carries `branches: ['**']`. That is what keeps a `git push origin
+vX.Y.Z` from starting the workflow, and it matters for more than cost:
+`paths-ignore` and `paths` filters are **not evaluated for tag pushes**, so
+without the `branches` filter a documentation-only release tag would run the
+whole push subset. A release commit was matrix-tested by the pull request that
+merged it; to re-check one, run *Actions → CI → Run workflow* on the tagged
+commit. The pre-push hook skips tags because of this filter — if `branches`
+were ever dropped, that skip would silently stop being true.
+
+## Why a push is cheap and a pull request is not
+
+GitHub Free bills per minute of runner time; a full matrix from this repository
+costs about 370 billable minutes (Linux multiplier 1×), against a 2,000-minute
+monthly allowance. A push therefore runs only the jobs that catch the
+mistakes a push actually makes: the cheap static gates, the crate build, the
+AUnit suite and the SPARK flow baseline (~29 minutes; the floor is 6, because
+`plan` and each job bill at a 1-minute minimum). Everything slow — the five
+string backends, e2e, format/.pot drift, traceability, coverage — is the pull
+request's job, where it runs once per review instead of once per commit.
+
+Costs below are the observed billable minutes of run `41124901997` (a full
+push, before the per-crate build caches of the caching task landed):
+
+| Job | Billable minutes | Timeout |
+|---|---|---|
+| `text-io-gates` | 1 | 10 |
+| `requirements` | 1 | 20 |
+| `build-crates` | 8 | 40 |
+| `unit-tests` | 17 | 70 |
+| `prove-flow` | 2 | 45 |
+| **push subset** | **≈ 29** | |
+| `backend-gates` (five backends) | 61 | 150 |
+| `e2e (TERM=dumb)` | 49 | 130 |
+| `e2e (TERM=xterm-256color)` | 41 | 130 |
+| `format-check` | 54 | 140 |
+| `pot-check` | 29 | 90 |
+| `trace-check` | 49 | 120 |
+| `report` | 54 | 150 |
+| **full matrix** | **≈ 370** | |
+
+Billable minutes are run `41124901997`, before the per-crate build caches
+(`cache-build`, see [CI Build-Tree Caching](ci-caching.md)); a warm run is
+shorter, and the warm/cold difference is largest in the jobs that compile —
+`build-crates`, `unit-tests`, `backend-gates`, `prove-flow`.
+
+Timeouts are sized for a **cold** run — the case the cache cannot shorten, and
+the one that must never be killed mid-flight. They are deliberately not 1.5×
+the billable figure: 1.5× a warm number can be *below* the cold wall time
+(the flow job is about twenty minutes cold and about two warm). A timeout
+bounds a hang; it is not a performance assertion. GitHub's default is six
+hours, which is why every job sets one.
+
+## Concurrency
+
+```yaml
+concurrency:
+  group: ${{ github.event_name == 'schedule' && 'ci-nightly' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+```
+
+- A push or pull request supersedes the previous run **of the same ref**: the
+  newer commit is the interesting one.
+- The scheduled run gets its own group, `ci-nightly`, and never cancels. It
+  shares `refs/heads/main` with every push to main, and in the shared group the
+  next push would kill it mid-run. A cancelled run saves no `actions/cache`
+  entry, and a cancelled scheduled run is not a *successful* one, so the next
+  week's run would compare against an older `head_sha` and run the full matrix
+  again — for nothing.
+- Two scheduled runs cannot overlap: one fires per week. If one overran, the
+  next would queue in the same group instead of cancelling it.
+
+A cancelled run loses only the `actions/cache` entries it restored, which the
+next run rebuilds. No artifact of a cancelled run feeds anything.
+
+## When the run does nothing
+
+Two events deliberately resolve to `mode=none`, so the run has no job past
+`plan`:
+
+- **push to a branch with an open pull request** — the pull request run tests
+  the same commit with the full matrix; the push run would duplicate five jobs
+  for nothing. One read-only call decides it
+  (`GET /repos/{repo}/pulls?state=open&head=owner:branch`). If the call fails,
+  the answer is "no open pull request", which costs an extra subset run rather
+  than a missed gate.
+- **scheduled run with an unchanged default branch** — the last *successful*
+  scheduled run has the same `head_sha` as the one being started
+  (`GET /repos/{repo}/actions/workflows/ci.yml/runs?event=schedule&status=success&branch=main&per_page=1`).
+  Nothing landed since, so the full matrix already passed on this tree.
+
+Both calls are reads, authorised by the run's own `GITHUB_TOKEN`. The workflow
+default is `permissions: { contents: read }`; the `plan` job widens its own to
+`actions: read` and `pull-requests: read`, which is exactly what the two calls
+need. On a fork's pull request the token is read-only and scoped to the base
+repository anyway, so the worst case is a failed call, and a failed call means
+"run the subset".
+
+A scheduled run that cannot read the API (a permissions regression, an outage)
+runs the full matrix. Skipping one is an optimisation; the pull request gate is
+the one that must never be skipped.
+
+## The minute budget
+
+Three runs cost minutes: the push subset, the pull request matrix and the
+scheduled matrix. Per-run floors are in the table above (a push is never free
+unless `paths-ignore` suppressed the run entirely). On a month with 40 pushes
+and 10 pull requests, the pushes are ≥ 240 and ~1,160 observed minutes, and
+the pull requests are a full matrix each — ~3,700 cold, ~2,200 at the caching
+task's warm estimate. **The cold full matrix does not fit a 2,000-minute month
+at that volume.** What makes it affordable is not the trigger split but what is
+layered under it: per-crate build caches shrink a warm matrix (see
+[CI Build-Tree Caching](ci-caching.md)), and the opt-in self-hosted runner
+removes the bill for what it runs. The split sets the ordering — the cheap gate
+on every push, the expensive one once per review.
+
+## Decisions
+
+Two calls here are policy, not mechanism, and both have a condition under which
+they should change.
+
+### The `plan` preflight costs 1 minute per run — accepted
+
+Every triggering event pays for `plan`, even when it then runs nothing. The
+alternative is the trigger policy duplicated into `if:` conditions on a dozen
+jobs, or a composite action per job — either way the policy stops being one
+readable file with a test (`gmake ci-local-plan`). One minute per push is a
+noise-level cost against the ~30 the subset costs, and it is the only way a
+push can cost nothing at all when an open pull request already covers the
+commit.
+
+### Weekly-if-changed while private; nightly-if-changed once public
+
+**Now (private repository): `0 4 * * 1` — weekly, Monday 04:00 UTC, and only
+when `main` moved since the last successful scheduled run.**
+
+The arithmetic forces it. A *warm* full matrix is ~220 billable minutes at the
+caching task's estimate. A daily scheduled run that never skipped is
+~6,600 minutes a month against a 2,000-minute allowance; even at a 30% skip
+rate it is ~4,600. Weekly is ~950 in the worst case (every Monday moved) and
+0 in the common case (`main` unchanged), which leaves room for the pull
+request matrices that are the actual gate.
+
+The cost of that choice is stated plainly: **a change merged to `main` is
+matrix-tested by the schedule within at most 7 days**, not the same night.
+Earlier coverage is available on demand — open a pull request (the matrix runs
+there) or *Actions → CI → Run workflow* with `full=true`. What the gap delays is
+the slow, drift-shaped gate only: five backends, e2e, format/.pot drift,
+traceability, coverage. The push subset (static gates, crate build, AUnit,
+SPARK flow) still runs on every push to `main`.
+
+**When the repository goes public: switch to nightly-if-changed** — same skip
+logic, one line:
+
+```yaml
+  schedule:
+    - cron: '0 4 * * *'
+```
+
+Why the condition: a public repository gets pull requests from people this
+project has no working relationship with, and those PR matrices are the gate —
+they cannot wait a week. Hosted minutes are also free for public repositories,
+so the quota arithmetic that forces weekly here disappears. Keep the
+"only when `main` moved" check in either case: it is what keeps a quiet week
+from paying for a matrix that would change nothing.
+
+## What `paths-ignore` may and may not hide
+
+`paths-ignore` is only safe for files no gate reads. The list is:
+
+```
+docs/adr/**
+docs/guide/**
+docs/tech-specs/**
+docs/architecture/**
+docs/contributing/**
+docs/plans/**
+docs/toolchain/**
+docs/features.md
+docs/improvement-backlog.md
+docs/known-issues.md
+CHANGELOG.md
+NOTICE.md
+STATUS.md
+README.md
+CONTRIBUTING.md
+```
+
+Deliberately **not** ignored, because a gate reads them:
+
+| Path | Read by |
+|---|---|
+| `docs/requirements/**` | `make validate-reqs` (`migration-check` parses every `.sdoc`) |
+| `docs/requirements-migration-map.md`, `…preamble.md` | `requirements` job: `git diff --exit-code` after re-rendering the map |
+| `requirements/**` (all of it, including `conops.md`, `README.md`) | `validate-reqs`, `trace-check`, `report` |
+| `engine/workflow/tasks/*.md`, `workflow/README.md`, `.claude/**`, `.codex/**`, `.opencode/**` | `make check-workflow` |
+| `libs/*/examples/*/tests/*.md` | `make e2e` (bbt scenarios) |
+| `libs/docgen/tests/e2e/*.md` | the docgen e2e scenario |
+| `libs/*/tests/AGENTS.md` | nothing — but they live inside directories a build touches, and the ignore list stays explicit |
+
+When a new gate starts reading a Markdown file, add that file to the workflow's
+`paths-ignore` exception list in the same change — `paths-ignore` is a list of
+paths, not a pattern for "all Markdown".
+
+## Selecting a subset by hand
+
+*Actions → CI → Run workflow*:
+
+| `full` | `only` | Runs |
+|---|---|---|
+| `true` (default) | empty | the full matrix |
+| `false` | empty | the push subset |
+| `true` | `report` | `report` and its dependencies (`text-io-gates`, `build-crates`) |
+| `false` | `unit-tests` | the subset, restricted to `unit-tests` and its dependencies |
+
+`only` accepts comma- or space-separated job ids; an unknown id fails the
+`plan` job before anything else starts. Locally, `gmake ci-local-plan` prints
+the same decision for each event without a container.

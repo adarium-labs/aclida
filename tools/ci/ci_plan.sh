@@ -1,0 +1,214 @@
+#!/usr/bin/env bash
+# ci_plan.sh — decide what one CI run executes, from the event that started it.
+#
+# The workflow's `plan` job runs this once; every other job's `if:` is a single
+# `contains(needs.plan.outputs.jobs, ',<id>,')`. Keeping the sets here means
+# the trigger policy has one home, is readable in one screen, and can be
+# exercised without `act` or a push (see the table in
+# docs/guide/reference/ci-pipeline.md).
+#
+# Cost floor: the workflow's `plan` job runs on every triggering event, so a
+# run that resolves to `mode=none` still bills the ~1 minute that job takes.
+# A regular push is therefore >= 6 billable minutes (plan + the five subset
+# jobs, each at GitHub's 1-minute minimum; ~30 observed), an existing-PR push
+# >= 1, and a doc-only push 0 (paths-ignore means the run never starts).
+#
+# Inputs (environment):
+#   EVENT           github.event_name: push | pull_request | schedule | workflow_dispatch
+#   SHA             github.sha
+#   DEFAULT_BRANCH  github.event.repository.default_branch
+#   REF_NAME        the branch a push names (github.ref_name); ignored otherwise
+#   REPO            github.repository ("owner/name")
+#   INPUT_FULL      workflow_dispatch input `full` ("true"/"false"/empty)
+#   INPUT_ONLY      workflow_dispatch input `only` (comma- or space-separated ids)
+#   GITHUB_TOKEN    token for the read-only API calls (push/schedule only)
+#   API_URL         GitHub API base (default https://api.github.com)
+#   SKIP_API        1 = make no network call (local dry runs)
+#
+# Outputs ($GITHUB_OUTPUT when set, else `key=value` lines on stdout):
+#   mode    fast | full | none
+#   jobs    the dependency-closed job set, comma-delimited with sentinels:
+#           ",text-io-gates,requirements,..."
+#   reason  one line explaining the decision
+#
+# Exit codes: 0 decided; 2 invalid invocation (unknown event or job id).
+set -euo pipefail
+
+EVENT="${EVENT:?EVENT is not set}"
+SHA="${SHA:-}"
+DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
+REF_NAME="${REF_NAME:-}"
+REPO="${REPO:-}"
+INPUT_FULL="${INPUT_FULL:-true}"
+INPUT_ONLY="${INPUT_ONLY:-}"
+API_URL="${API_URL:-https://api.github.com}"
+SKIP_API="${SKIP_API:-0}"
+
+# The push subset: what a branch push and the pre-push hook run. Dependency
+# closed (build-crates needs text-io-gates; unit-tests and prove-flow need
+# build-crates), so no job is skipped behind a `needs:` that did not run.
+FAST_JOBS=(text-io-gates requirements build-crates unit-tests prove-flow)
+# The full matrix: everything the release gate runs, in dependency order.
+FULL_JOBS=(text-io-gates requirements build-crates unit-tests backend-gates e2e
+           format-check pot-check trace-check report prove-flow)
+
+# needs_of JOB: the jobs it depends on, one per line. Empty for the roots.
+needs_of () {
+   case "$1" in
+      text-io-gates|requirements) ;;
+      build-crates) echo "text-io-gates" ;;
+      unit-tests|backend-gates|e2e|format-check|pot-check|trace-check|report|prove-flow)
+         echo "build-crates" ;;
+      *) return 1 ;;
+   esac
+}
+
+known_job () {
+   local j
+   for j in "${FULL_JOBS[@]}"; do [ "$j" = "$1" ] && return 0; done
+   return 1
+}
+
+# api_get PATH: read-only GET, prints the body. Fails when the call is not
+# possible or does not succeed — every caller treats failure as "no signal".
+api_get () {
+   # Explicit `if`s: `[ ... ] && return 1` as a function's last command makes
+   # the function return 1 when the TEST fails, which is the opposite of the
+   # intent (`api_get` always failed and neither skip could ever fire).
+   if [ "$SKIP_API" = 1 ]; then return 1; fi
+   if [ -z "${GITHUB_TOKEN:-}" ]; then return 1; fi
+   curl -fsS --max-time 20 \
+      -H "Authorization: Bearer $GITHUB_TOKEN" \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
+      "$API_URL$1"
+}
+
+# An open pull request for the branch means the pull_request run owns the gate
+# for that commit, so the push run is pure duplication. Any API trouble answers
+# "no": that costs an extra fast run instead of a missed gate.
+has_open_pull_request () {
+   local branch="$1" owner body
+   [ -n "$REPO" ] && [ -n "$branch" ] || return 1
+   owner="${REPO%%/*}"
+   body="$(api_get "/repos/$REPO/pulls?state=open&head=$owner:$branch" 2>/dev/null)" || return 1
+   python3 -c 'import json,sys
+data = json.load(sys.stdin)
+sys.exit(0 if data else 1)' <<<"$body" 2>/dev/null
+}
+
+# The last successful scheduled run already tested this commit: nothing landed
+# on the default branch since, so the scheduled run has nothing to do.
+scheduled_run_already_green () {   # scheduled_run_already_green WORKFLOW_FILE
+   local wf="$1" body last
+   [ "$EVENT" = schedule ] || return 1
+   [ -n "$SHA" ] && [ -n "$REPO" ] || return 1
+   body="$(api_get "/repos/$REPO/actions/workflows/$wf/runs?event=schedule&status=success&branch=$DEFAULT_BRANCH&per_page=1" 2>/dev/null)" || return 1
+   last="$(python3 -c 'import json,sys
+runs = json.load(sys.stdin).get("workflow_runs") or []
+print(runs[0]["head_sha"] if runs else "")' <<<"$body" 2>/dev/null)" || return 1
+   [ -n "$last" ] && [ "$last" = "$SHA" ]
+}
+
+# expand_only LIST: ids from a dispatch input, closed over their needs.
+# Prints them in canonical order, space-separated.
+expand_only () {
+   local list="$1" id dep
+   local -a todo=() selected=()
+   read -r -a todo <<<"${list//,/ }"
+   while (( ${#todo[@]} > 0 )); do
+      id="${todo[0]}"; todo=("${todo[@]:1}")
+      [ -n "$id" ] || continue
+      known_job "$id" || { echo "ci_plan: unknown job id '$id'" >&2; exit 2; }
+      local seen=0 j
+      for j in "${selected[@]+"${selected[@]}"}"; do
+         [ "$j" = "$id" ] && { seen=1; break; }
+      done
+      (( seen )) && continue
+      selected+=("$id")
+      while IFS= read -r dep; do
+         [ -n "$dep" ] && todo+=("$dep")
+      done < <(needs_of "$id")
+   done
+   for id in "${FULL_JOBS[@]}"; do
+      for j in "${selected[@]}"; do
+         [ "$j" = "$id" ] && { printf '%s ' "$id"; break; }
+      done
+   done
+   return 0
+}
+
+# set_jobs IDS...: canonicalise into `,a,b,` (canonical order, sentinels).
+set_jobs () {
+   local -a chosen=("$@") ordered=()
+   local j c acc=""
+   for j in "${FULL_JOBS[@]}"; do
+      for c in "${chosen[@]}"; do
+         [ "$c" = "$j" ] && { ordered+=("$j"); break; }
+      done
+   done
+   for j in "${ordered[@]}"; do acc+="$j,"; done
+   JOBS=",$acc"
+}
+
+emit () {
+   if [ -n "${GITHUB_OUTPUT:-}" ]; then
+      printf '%s=%s\n' "$1" "$2" >>"$GITHUB_OUTPUT"
+   else
+      printf '%s=%s\n' "$1" "$2"
+   fi
+}
+
+case "$EVENT" in
+   push)
+      if [ -n "$DEFAULT_BRANCH" ] && [ "$REF_NAME" != "$DEFAULT_BRANCH" ] \
+         && has_open_pull_request "$REF_NAME"; then
+         MODE=none
+         REASON="push to $REF_NAME: an open pull request already runs the full matrix for this commit"
+      else
+         MODE=fast
+         REASON="push to ${REF_NAME:-a branch}: the push subset (the full matrix belongs to the pull request)"
+      fi
+      set_jobs "${FAST_JOBS[@]}"
+      ;;
+   pull_request)
+      MODE=full
+      REASON="pull request: the full matrix (every pull request runs on GitHub-hosted runners)"
+      set_jobs "${FULL_JOBS[@]}"
+      ;;
+   schedule)
+      if scheduled_run_already_green ci.yml; then
+         MODE=none
+         REASON="scheduled run: ${DEFAULT_BRANCH} is unchanged since the last successful scheduled run"
+      else
+         MODE=full
+         REASON="scheduled run: ${DEFAULT_BRANCH} moved since the last successful scheduled run"
+      fi
+      set_jobs "${FULL_JOBS[@]}"
+      ;;
+   workflow_dispatch)
+      if [ "$INPUT_FULL" = "false" ]; then
+         MODE=fast
+         REASON="manual run, full=false: the push subset"
+         set_jobs "${FAST_JOBS[@]}"
+      else
+         MODE=full
+         REASON="manual run, full=${INPUT_FULL:-true}: the full matrix"
+         set_jobs "${FULL_JOBS[@]}"
+      fi
+      if [ -n "$INPUT_ONLY" ]; then
+         expanded="$(expand_only "$INPUT_ONLY")"
+         read -r -a picked <<<"$expanded"
+         set_jobs "${picked[@]+"${picked[@]}"}"
+         REASON="$REASON; restricted to ${expanded% }"
+      fi
+      ;;
+   *)
+      echo "ci_plan: unknown event '$EVENT'" >&2
+      exit 2
+      ;;
+esac
+
+emit mode "$MODE"
+emit jobs "$JOBS"
+emit reason "$REASON"

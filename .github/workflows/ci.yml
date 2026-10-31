@@ -63,21 +63,115 @@
 # under the exact key (an exact-key hit is then served forever). Every other
 # job RESTORES (`mode: restore`), which costs nothing when the entry is
 # missing: the job simply builds it.
+#
+# Triggers (the policy lives in tools/ci/ci_plan.sh; the reference page
+# docs/guide/reference/ci-pipeline.md has the trigger-to-jobs table):
+#   * push — the push subset: requirements, text-io-gates, build-crates,
+#     unit-tests, prove-flow (~29 billable minutes, against ~370 for the full
+#     matrix). A push to a branch that has an open pull request resolves to
+#     `mode=none`: that pull request runs the full matrix for the same commit.
+#   * pull_request to main — the full matrix, including fork pull requests.
+#   * workflow_dispatch — the full matrix by default; input `full=false` runs
+#     the push subset, input `only` narrows to the jobs it names plus their
+#     dependencies.
+#   * schedule — the full matrix weekly, skipped when the default branch has
+#     not moved since the last successful scheduled run.
+# Doc-only changes are filtered by `paths-ignore`; every Markdown file a gate
+# reads is deliberately absent from that list (docs/guide/reference/ci-pipeline.md).
+#
 name: CI
 
 on:
   push:
-    branches: [main]
+    # Any BRANCH, and only branches: `branches` is what excludes tags. Without
+    # it a `git push origin vX.Y.Z` starts the workflow, and `paths-ignore` is
+    # not evaluated for tag pushes — a release tag would cost the push subset
+    # for a tree whose commit the pull request already matrix-tested.
+    #
+    # GitHub Actions does not support YAML anchors, so the paths-ignore list
+    # is repeated under pull_request; keep the two in step.
+    branches: ['**']
+    paths-ignore:
+      - 'docs/adr/**'
+      - 'docs/guide/**'
+      - 'docs/tech-specs/**'
+      - 'docs/architecture/**'
+      - 'docs/contributing/**'
+      - 'docs/plans/**'
+      - 'docs/toolchain/**'
+      - 'docs/features.md'
+      - 'docs/improvement-backlog.md'
+      - 'docs/known-issues.md'
+      - 'CHANGELOG.md'
+      - 'NOTICE.md'
+      - 'STATUS.md'
+      - 'README.md'
+      - 'CONTRIBUTING.md'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - 'docs/adr/**'
+      - 'docs/guide/**'
+      - 'docs/tech-specs/**'
+      - 'docs/architecture/**'
+      - 'docs/contributing/**'
+      - 'docs/plans/**'
+      - 'docs/toolchain/**'
+      - 'docs/features.md'
+      - 'docs/improvement-backlog.md'
+      - 'docs/known-issues.md'
+      - 'CHANGELOG.md'
+      - 'NOTICE.md'
+      - 'STATUS.md'
+      - 'README.md'
+      - 'CONTRIBUTING.md'
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run the full matrix (false: only the push subset)'
+        type: boolean
+        default: true
+      only:
+        description: 'Optional job ids, comma- or space-separated (implies full=true unless full=false)'
+        type: string
+        default: ''
+  schedule:
+    # Weekly (Monday 04:00 UTC), and only when the default branch moved since
+    # the last successful scheduled run (the `plan` job decides).
+    #
+    # Decision (docs/guide/reference/ci-pipeline.md § Decisions): a warm full
+    # matrix is ~220 billable minutes against a 2,000-minute monthly allowance,
+    # so a daily scheduled run that never skipped is ~6,600 and cannot exist on
+    # this plan. Weekly is ~950 in the worst case (every Monday moved).
+    #
+    # The gap this buys: a change merged to main is matrix-tested by the
+    # schedule within at most 7 days. Earlier coverage comes from the pull
+    # request (the matrix runs there) or Actions > CI > Run workflow with
+    # full=true. Only the slow drift gate waits; the push subset still runs on
+    # every push to main.
+    #
+    # WHEN THE REPOSITORY GOES PUBLIC, switch to nightly-if-changed — the
+    # skip logic is unchanged, only this line:
+    #     - cron: '0 4 * * *'
+    # Public repositories have free hosted minutes and their pull request
+    # matrices are the gate, which cannot wait a week. Keep the
+    # "only when main moved" check either way.
+    - cron: '0 4 * * 1'
 
+# Minimal by default: checkout and read. The `plan` job widens its own token
+# with `actions: read` and `pull-requests: read`, which are the two scopes its
+# read-only API calls need; no job writes anything through the token.
 permissions:
   contents: read
 
+# A push or a pull request supersedes the previous run of the same ref: the
+# newer commit is the interesting one. The scheduled run gets its own group so
+# a push cannot cancel it mid-run — a cancelled run saves no cache entry, and a
+# cancelled scheduled run is not a successful one, so the next week's run would
+# re-run the full matrix for nothing.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'schedule' && 'ci-nightly' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 env:
   # The toolchain pin, in one place. setup-alire reads these two; the
@@ -97,20 +191,74 @@ env:
   # the scripts read this variable, so it is the single override point.
   ACLIDA_CI_BUILD_SWITCHES: '-s -m -m2'
 
-# No workflow-level `STRING_TYPE`: the Makefile (`STRING_TYPE ?= standard`),
-# tools/ci/build_all_crates.sh and tools/run_e2e.sh all default to `standard`,
-# while `libs/cli/tests/scripts/run-all-backends.sh` switches backends by
-# writing `STRING_TYPE.set` into the Alire manifests. Exporting it globally
-# made alr refuse every non-default backend ("STRING_TYPE is already defined
-# as 'standard' but new value is 'wide_string'"), so backend-gates built
-# nothing after the first backend.
 
 jobs:
+  # --------------------------------------------------------------------------
+  # The plan: which jobs this event runs. One `if:` per job below, all of the
+  # form `contains(needs.plan.outputs.jobs, ',<id>,')`, so the trigger policy
+  # is read here and nowhere else. tools/ci/ci_plan.sh holds the two job sets
+  # and the two read-only API checks.
+  # --------------------------------------------------------------------------
+  plan:
+    name: plan (which jobs this run executes)
+    # Always GitHub-hosted: it runs before any routing, and it decides.
+    #
+    # This job runs on EVERY triggering event, including the two that resolve
+    # to mode=none, so it is the floor of every run's bill:
+    #   * existing-PR push  -> 1 billable minute (this job alone);
+    #   * a regular push    -> at least 6 (this job + five subset jobs, each
+    #                          billed at a 1-minute minimum), ~30 observed;
+    #   * a doc-only push   -> 0: paths-ignore means the run never starts.
+    # Keep it that cheap: a sparse checkout of tools/ci only (ci_plan.sh reads
+    # nothing else — bash, curl and python3 are on the image), one commit of
+    # history, and a 2-minute cap.
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+      reason: ${{ steps.plan.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci
+          fetch-depth: 1
+      - id: plan
+        name: Decide the job set
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          INPUT_FULL: ${{ inputs.full }}
+          INPUT_ONLY: ${{ inputs.only }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash tools/ci/ci_plan.sh
+          {
+            echo "### CI plan"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| event | \`$EVENT\` |"
+            echo "| mode | \`$(sed -n 's/^mode=//p' "$GITHUB_OUTPUT")\` |"
+            echo "| jobs | \`$(sed -n 's/^jobs=//p' "$GITHUB_OUTPUT")\` |"
+            echo "| reason | $(sed -n 's/^reason=//p' "$GITHUB_OUTPUT") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # --------------------------------------------------------------------------
   # Fast, toolchain-free gates.
   # --------------------------------------------------------------------------
   text-io-gates:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',text-io-gates,')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     name: ADR-0019 Text_IO gates
     steps:
       - uses: actions/checkout@v4
@@ -120,7 +268,10 @@ jobs:
         run: bash scripts/check-string-types-text-io.sh
 
   requirements:
+    needs: plan
+    if: contains(needs.plan.outputs.jobs, ',requirements,')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     name: requirements (schema, EARS, trace, lineage) + engines + workflow surface
     steps:
       - uses: actions/checkout@v4
@@ -142,8 +293,10 @@ jobs:
   # --------------------------------------------------------------------------
 
   build-crates:
+    needs: [plan, text-io-gates]
+    if: contains(needs.plan.outputs.jobs, ',build-crates,')
     runs-on: ubuntu-latest
-    needs: text-io-gates
+    timeout-minutes: 40
     name: build every crate (dev + release, standard)
     steps:
       - uses: actions/checkout@v4
@@ -254,8 +407,10 @@ jobs:
           mode: save
 
   unit-tests:
+    needs: [plan, build-crates]
+    if: contains(needs.plan.outputs.jobs, ',unit-tests,')
     runs-on: ubuntu-latest
-    needs: build-crates
+    timeout-minutes: 70
     name: AUnit suites (gmake test)
     steps:
       - uses: actions/checkout@v4
@@ -536,8 +691,10 @@ jobs:
           mode: save
 
   backend-gates:
+    needs: [plan, build-crates]
+    if: contains(needs.plan.outputs.jobs, ',backend-gates,')
     runs-on: ubuntu-latest
-    needs: build-crates
+    timeout-minutes: 150
     name: all five backends + probes
     steps:
       - uses: actions/checkout@v4
@@ -813,8 +970,10 @@ jobs:
         run: tools/check_client_no_ada2022.sh
 
   e2e:
+    needs: [plan, build-crates]
+    if: contains(needs.plan.outputs.jobs, ',e2e,')
     runs-on: ubuntu-latest
-    needs: build-crates
+    timeout-minutes: 130
     name: e2e (TERM=${{ matrix.term }})
     strategy:
       fail-fast: false
@@ -994,8 +1153,10 @@ jobs:
         run: tools/run_e2e.sh --all-backends
 
   format-check:
+    needs: [plan, build-crates]
+    if: contains(needs.plan.outputs.jobs, ',format-check,')
     runs-on: ubuntu-latest
-    needs: build-crates
+    timeout-minutes: 140
     name: gnatformat drift check
     steps:
       - uses: actions/checkout@v4
@@ -1059,8 +1220,10 @@ jobs:
           mode: save
 
   pot-check:
+    needs: [plan, build-crates]
+    if: contains(needs.plan.outputs.jobs, ',pot-check,')
     runs-on: ubuntu-latest
-    needs: build-crates
+    timeout-minutes: 90
     name: .pot drift check
     steps:
       - uses: actions/checkout@v4
@@ -1116,8 +1279,10 @@ jobs:
           mode: save
 
   trace-check:
+    needs: [plan, build-crates]
+    if: contains(needs.plan.outputs.jobs, ',trace-check,')
     runs-on: ubuntu-latest
-    needs: build-crates
+    timeout-minutes: 120
     name: traceability gate (CONOPS -> HLR -> LLR -> code/tests)
     steps:
       - uses: actions/checkout@v4
@@ -1174,8 +1339,10 @@ jobs:
           mode: save
 
   report:
+    needs: [plan, build-crates]
+    if: contains(needs.plan.outputs.jobs, ',report,')
     runs-on: ubuntu-latest
-    needs: build-crates
+    timeout-minutes: 150
     name: coverage (gnatcov stmt+mcdc) + report
     steps:
       - uses: actions/checkout@v4
@@ -1234,8 +1401,10 @@ jobs:
           path: reports/report
 
   prove-flow:
+    needs: [plan, build-crates]
+    if: contains(needs.plan.outputs.jobs, ',prove-flow,')
     runs-on: ubuntu-latest
-    needs: build-crates
+    timeout-minutes: 45
     name: "SPARK flow baseline (KI-039: red by design)"
     steps:
       - uses: actions/checkout@v4
