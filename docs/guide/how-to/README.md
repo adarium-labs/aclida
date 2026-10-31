@@ -14,6 +14,10 @@ reader who already knows the basics (see the
 - **[Run the CI Workflow Locally](run-ci-locally.md)**
   Validate `.github/workflows/ci.yml` under `act` before pushing
 
+- **[Run CI on a Self-Hosted Runner](self-hosted-runner.md)**
+  An ephemeral, disposable ARM64 runner on your own machine; the routing
+  variable, the teardown, and the public-repository warning
+
 ## Arguments and Validation
 
 - **[Validate User Input](validate-input.md)**

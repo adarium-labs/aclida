@@ -79,6 +79,12 @@
 # Doc-only changes are filtered by `paths-ignore`; every Markdown file a gate
 # reads is deliberately absent from that list (docs/guide/reference/ci-pipeline.md).
 #
+# Runner routing: `ACLIDA_RUNNER_LABELS` (a repository variable holding a JSON
+# array) selects the runner. Unset, every job stays on `ubuntu-latest` and
+# behaviour is unchanged. Every pull request — fork or not — stays on
+# `ubuntu-latest`: a self-hosted runner must never execute a pull request's
+# code. See docs/guide/how-to/self-hosted-runner.md.
+#
 name: CI
 
 on:
@@ -237,6 +243,7 @@ jobs:
           REPO: ${{ github.repository }}
           INPUT_FULL: ${{ inputs.full }}
           INPUT_ONLY: ${{ inputs.only }}
+          RUNNER_LABELS: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           bash tools/ci/ci_plan.sh
@@ -249,6 +256,7 @@ jobs:
             echo "| mode | \`$(sed -n 's/^mode=//p' "$GITHUB_OUTPUT")\` |"
             echo "| jobs | \`$(sed -n 's/^jobs=//p' "$GITHUB_OUTPUT")\` |"
             echo "| reason | $(sed -n 's/^reason=//p' "$GITHUB_OUTPUT") |"
+            echo "| runner | \`$RUNNER_LABELS\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # --------------------------------------------------------------------------
@@ -257,7 +265,7 @@ jobs:
   text-io-gates:
     needs: plan
     if: contains(needs.plan.outputs.jobs, ',text-io-gates,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 10
     name: ADR-0019 Text_IO gates
     steps:
@@ -270,7 +278,7 @@ jobs:
   requirements:
     needs: plan
     if: contains(needs.plan.outputs.jobs, ',requirements,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 20
     name: requirements (schema, EARS, trace, lineage) + engines + workflow surface
     steps:
@@ -295,7 +303,7 @@ jobs:
   build-crates:
     needs: [plan, text-io-gates]
     if: contains(needs.plan.outputs.jobs, ',build-crates,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 40
     name: build every crate (dev + release, standard)
     steps:
@@ -409,7 +417,7 @@ jobs:
   unit-tests:
     needs: [plan, build-crates]
     if: contains(needs.plan.outputs.jobs, ',unit-tests,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 70
     name: AUnit suites (gmake test)
     steps:
@@ -693,7 +701,7 @@ jobs:
   backend-gates:
     needs: [plan, build-crates]
     if: contains(needs.plan.outputs.jobs, ',backend-gates,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 150
     name: all five backends + probes
     steps:
@@ -972,7 +980,7 @@ jobs:
   e2e:
     needs: [plan, build-crates]
     if: contains(needs.plan.outputs.jobs, ',e2e,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 130
     name: e2e (TERM=${{ matrix.term }})
     strategy:
@@ -1155,7 +1163,7 @@ jobs:
   format-check:
     needs: [plan, build-crates]
     if: contains(needs.plan.outputs.jobs, ',format-check,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 140
     name: gnatformat drift check
     steps:
@@ -1222,7 +1230,7 @@ jobs:
   pot-check:
     needs: [plan, build-crates]
     if: contains(needs.plan.outputs.jobs, ',pot-check,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 90
     name: .pot drift check
     steps:
@@ -1281,7 +1289,7 @@ jobs:
   trace-check:
     needs: [plan, build-crates]
     if: contains(needs.plan.outputs.jobs, ',trace-check,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 120
     name: traceability gate (CONOPS -> HLR -> LLR -> code/tests)
     steps:
@@ -1341,7 +1349,7 @@ jobs:
   report:
     needs: [plan, build-crates]
     if: contains(needs.plan.outputs.jobs, ',report,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 150
     name: coverage (gnatcov stmt+mcdc) + report
     steps:
@@ -1403,7 +1411,7 @@ jobs:
   prove-flow:
     needs: [plan, build-crates]
     if: contains(needs.plan.outputs.jobs, ',prove-flow,')
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 45
     name: "SPARK flow baseline (KI-039: red by design)"
     steps:

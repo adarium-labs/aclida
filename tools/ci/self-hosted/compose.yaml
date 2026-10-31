@@ -1,0 +1,64 @@
+# Ephemeral, self-hosted GitHub Actions runner for Aclida CI.
+#
+# Driven by tools/ci/self-hosted/runner.sh — do not `docker compose up` this
+# file directly: the driver owns registration, the restart loop, the log tail
+# and the removal.
+#
+# Docker context: `docker --context orbstack compose ...` (the driver does).
+# The image is linux/arm64, built from Dockerfile.
+#
+# Resource limits keep the Mac usable: the host has 18 CPUs and ~16 GB, the
+# runner gets 8 CPUs and 10 GB. Raise them under `deploy.resources.limits` if a
+# job is starved (`backend-gates` is the heaviest).
+name: aclida-ci-runner
+
+services:
+  runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: aclida-ci-runner:latest
+    platform: linux/arm64
+    restart: "no"          # the driver restarts it with a fresh registration
+    init: true
+    stop_grace_period: 30s
+    environment:
+      # Null-valued: compose passes the host's value through, so the token is
+      # never written into a compose file, a .env or an env_file. The driver
+      # exports it for the lifetime of one container only.
+      RUNNER_TOKEN:
+      RUNNER_URL: ${RUNNER_URL:-https://github.com/adarium-labs/aclida}
+      RUNNER_NAME: ${RUNNER_NAME:-aclida-arm64}
+      RUNNER_LABELS: ${RUNNER_LABELS:-self-hosted,linux,arm64,aclida}
+      # Actions and crates are fetched from the internet; an inherited proxy
+      # setting from the host shell must not reach them.
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      NO_PROXY: ""
+    deploy:
+      resources:
+        limits:
+          cpus: "8"
+          memory: 10g
+        reservations:
+          cpus: "2"
+          memory: 2g
+    volumes:
+      # Warm caches. The Alire toolchain (gnat_native 15.1.2 + gprbuild) is a
+      # ~700 MB download per job otherwise; uv caches the engine wheels. All
+      # of these are safe across jobs: Alire re-solves from the manifests and
+      # uv keys by lockfile.
+      - alire-data:/home/runner/.local/share/alire
+      - alire-config:/home/runner/.config/alire
+      - alire-cache:/home/runner/.cache/alire
+      - uv-cache:/home/runner/.cache/uv
+      # The workspace persists so a re-run reuses the checkout directory; every
+      # job still starts from a fresh clone/fetch made by actions/checkout.
+      - work:/home/runner/_work
+
+volumes:
+  alire-data:
+  alire-config:
+  alire-cache:
+  uv-cache:
+  work:

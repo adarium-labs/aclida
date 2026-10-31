@@ -275,6 +275,60 @@ When a new gate starts reading a Markdown file, add that file to the workflow's
 `paths-ignore` exception list in the same change — `paths-ignore` is a list of
 paths, not a pattern for "all Markdown".
 
+## Runners
+
+`runs-on` is routed by one repository variable, so the default (unset) is
+GitHub-hosted runners and nothing changes:
+
+```yaml
+runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
+```
+
+- `ACLIDA_RUNNER_LABELS` unset → `["ubuntu-latest"]`.
+- set to `["self-hosted","linux","arm64","aclida"]` → the local runner (see
+  [Run the CI Workflow on a Self-Hosted Runner](../how-to/self-hosted-runner.md)).
+- **every** pull request — same repository or fork — gets `ubuntu-latest`. A
+  `pull_request` event runs a branch's code that has not been reviewed or
+  merged, and a self-hosted runner on a developer machine is not where
+  unreviewed code should execute. The `plan` job is hosted for the same
+  reason: it runs before any routing decision exists.
+- the expression is repeated per job rather than read from a `plan` output:
+  GitHub accepts `needs.plan.outputs.labels` in `runs-on`, but act 0.2.89
+  cannot evaluate a `fromJSON` of a needs output there (`Error while
+  evaluating runs-on: Invalid JSON`), which would make the job graph
+  unvalidatable locally. One grep finds every copy; `plan` prints the resolved
+  labels in its summary, so a wrong variable shows up before the first job
+  starts.
+
+**Before the repository becomes public, unset the variable and remove the
+runner.** A public repository accepts pull requests from anyone; the routing
+keeps them hosted, but the safe state is no self-hosted runner at all. The
+teardown is in the [self-hosted runner guide](../how-to/self-hosted-runner.md).
+
+## arm64 (the self-hosted runner's architecture)
+
+Measured under act (`--arch linux/arm64`) on the catthehacker Ubuntu 24.04
+arm64 image, running the real jobs from this workflow:
+
+| Tool | aarch64-linux | Evidence |
+|---|---|---|
+| `alr` 2.1.1 | yes | `setup-alire` downloads `alr-2.1.1-bin-aarch64-linux.zip` |
+| `gnat_native=15.1.2` | yes | Alire index has an `aarch64` binary origin (GNAT 15.1.0 build) |
+| `gprbuild` (26.0.1) | yes | installed by the toolchain selection |
+| `gnatcov` 26.2.1 | yes | `alr install gnatcov` deploys `gnatcov-aarch64-linux` |
+| `gnatprove` 16.1.0 | yes | binary origin `gnatprove-aarch64-linux` |
+| `bbt` 0.3.0 | yes | builds from source (Ada only, links with `alr` in ~1 min) |
+| `gnatformat` 26.0.0 | yes, slowly | no binary: compiles AdaSAT, gnatcoll, Libadalang, Langkit and GPR2 from source (~9 min of the install step, before any cache) |
+
+Both measured jobs pass on arm64: `build-crates` in 663 s and `unit-tests` in
+329 s (native arm64, warm act cache, cold per-crate build trees), against
+858 s for the whole five-job push subset on emulated amd64. Every job can run
+on the arm64 runner. The job to watch is `e2e`: bbt spawns the example
+binaries and compares terminal output, and the `TERM=xterm-256color` variant
+asserts escape sequences that a different terminfo/`termicap` matrix can render
+differently. Keep `e2e` on a hosted x86_64 runner (a job-level `runs-on:
+ubuntu-latest` override) if the arm64 run ever disagrees with it.
+
 ## Selecting a subset by hand
 
 *Actions → CI → Run workflow*:
