@@ -97,7 +97,7 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 STRING_TYPE ?= standard
 
 .PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow check-client \
-        ci-local-plan \
+        ci-local-fast ci-local-full ci-local-plan \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -212,6 +212,24 @@ check-client: ## Build a fresh `alr init` client against aclida_cli with no -gna
 # The trigger policy (tools/ci/ci_plan.sh) decides which jobs an event runs;
 # `ci-local-plan` prints that decision for each event without a container, and
 # the `ci-local-*` run targets replay one event under act.
+#
+# `ci-local-fast` is the gate a pre-push hook runs: the five jobs GitHub runs
+# on a `push` (~29 billable minutes there), in ONE act invocation so the job
+# graph behaves as it does on a runner. `ci-local-full` is the pull request's
+# full matrix and takes hours under amd64 emulation.
+#
+# ACT_EVENT selects the fixture event for `ci-local-fast`: `push` (default) or
+# `workflow_dispatch`; ACT_INPUTS passes its inputs (`ACT_INPUTS=full=false`).
+CI_ACT := tools/ci/run-local.sh
+ACT_EVENT ?= push
+ACT_INPUTS ?=
+
+ci-local-fast: ## Run the push subset (what a push costs on GitHub) under act
+	$(CI_ACT) --event $(ACT_EVENT)$(if $(ACT_INPUTS), $(foreach i,$(ACT_INPUTS),--input $(i))) push-all
+
+ci-local-full: ## Run the full matrix under act (slow: every backend, e2e, coverage)
+	$(CI_ACT) --event pull_request all
+
 ci-local-plan: ## Show which jobs each event selects (tools/ci/ci_plan.sh, no container)
 	@for event in push pull_request workflow_dispatch; do \
 	  echo "== $$event"; \
