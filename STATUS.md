@@ -29,10 +29,13 @@ FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
 Next: the release checklist — FG-8 local CI is in progress, W5-Q5 is closed
 (a client crate no longer adds `-gnat2022`; `gmake check-client` guards it),
 and publishing is blocked by the six local sibling pins (Alire index or
-vendoring, human decision pending). Then Track 3 (SPARK prep — KI-039 flow, 44 unproved checks,
-proof-scope widening, X3 check-then-add), which the human wants to start in a
-dedicated session with a proof-caching strategy: incremental gnatprove, reuse
-of VC/session results, and proving only the units being worked on.
+vendoring, human decision pending). Then Track 3 (SPARK prep), ordered and costed
+in `docs/plans/2026-10-31-track3-spark-prep.md`: KI-039 gives `libs/cli`
+3 150 SPARK errors and 164 unproved checks, `common` and `style` 69 unproved
+check diagnostics each (per `tools/proof_baseline/`), plus proof-scope
+widening, X3 and the API debt. The proof-caching strategy it was waiting for
+is in place: `tools/prove.sh` keeps VCs across runs, and `tools/prove_diff.sh`
+turns a re-run into a delta against the committed baseline.
 
 ## What Aclida is
 

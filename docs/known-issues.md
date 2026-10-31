@@ -501,13 +501,29 @@ failures, and `gnatprove.out` keeps stale per-unit results):
    types)", reproducible with `-u vss-implementation-referrers.ads`), and
    gnat2why overflows the 8 MB stack on the UCD tables (`ulimit -s 65520`
    works around the latter).
-2. `libs/cli` itself (`--no-subprojects`, first batch only): about 600
-   legality errors in SPARK_Mode On units: `aclida-cli-execution` (450,
-   records with access-to-subprogram components "whose primitive equality is
-   not in SPARK"), `-prerequisites` (38, limited views), `-command` (27),
-   `-hooks` (24), `-context` (17), `-help` (fixed 2026-10-10, below),
-   `-help-renderer`, `-parsing-parser` (calls SPARK_Mode Off functions),
-   `-parsing-lexer` (box aggregate).
+2. `libs/cli` itself. **Measured 2026-10-31** (baseline
+   `tools/proof_baseline/cli.txt`, grown since the count above was written):
+   **3 150 legality/flow errors** and **164 unproved checks**. Their shape
+   matters more than the total. `tools/ci/partition_cli_errors.py` assigns each
+   SPARK_Mode violation and instantiation error to an **association** tier
+   (co-occurrence, not causation); it exits non-zero only if a diagnostic
+   matches no tier:
+
+   | Family | Count |
+   |---|---|
+   | record component type whose primitive equality is not in SPARK (access-to-subprogram in a record: `Handler_Procedure`, `Middleware_Procedure`, `Next_Procedure`, the hook procedures, `Predicate_Function`) | 1 047 |
+   | `violation of aspect SPARK_Mode` — **1 197** are *associated* with the carrier types below, **4** with the parsing seam X3 addresses | 1 201 |
+   | `instantiation error at spark-containers-…` — **612** associated with the carrier types, 4 with constrained-type generics, 2 unresolved | 618 |
+   | limited views (`limited with` in `-prerequisites`, `-help-renderer`) | 28 |
+   | remainder (modular `Range_Shifted`, container `Model` aggregates, lexer box aggregate, `SPARK_Mode` Off callees) | 256 |
+
+   **Up to 2 856 of the 3 150 errors are *associated* with those carrier
+   types** (1 047 direct + 1 197 SPARK_Mode + 612 instantiation). This is an
+   upper bound from co-occurrence, **not** a causal count: making a type legal
+   does not necessarily remove every diagnostic whose unit names it. The plan's
+   T3-3a step measures the real FIXED set with one carrier before the rest is
+   scoped. Per unit, the largest are `aclida-cli-execution.ads` (684),
+   `-command.ads` (547), `-prerequisites.ads` (538), `-hooks.ads` (447).
 
 Point 1 is settled (2026-10-04): proof is scoped to the Aclida projects.
 `tools/prove.sh` proves each crate on its own sources (`--no-subprojects`,
@@ -517,7 +533,9 @@ contracts, never proved. `aclida_terminal`, `style`, `common`, `reflow`,
 
 Point 2 is deferred by decision (2026-10-04): `tools/prove.sh cli` stays
 red until each unit gets either a real SPARK port or an explicit,
-documented SPARK_Mode Off boundary. A CI proof step is still missing
+documented SPARK_Mode Off boundary. The ordered work list, with the measured
+cost of each item and the proof-cache tooling it should use, is
+`docs/plans/2026-10-31-track3-spark-prep.md`. A CI proof step is still missing
 (docs/improvement-backlog.md).
 
 `-help` (2026-10-10, help-extension-contract-v2 prove task): the three
