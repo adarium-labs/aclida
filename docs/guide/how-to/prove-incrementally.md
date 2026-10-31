@@ -120,6 +120,24 @@ The tool refuses to rewrite a capture without gnatprove's completion marker,
 and the line-number stripping means an ordinary refactor should produce no diff
 at all — while an added occurrence of a known diagnostic does.
 
+## Find the expensive checks
+
+```bash
+gmake prove-stats                       # every crate, top 10 by time and steps
+gmake prove-stats CRATE=common TOP=20
+tools/prove_stats.py libs/common/obj/standard/gnatprove --format csv
+```
+
+`gmake prove-stats` runs `tools/prove.sh` with `--report=statistics`
+(incremental: a warm tree answers from the cache, it never forces `--clean`)
+and then reads the per-unit `.spark` JSON, which breaks every check down by
+prover attempt, time and steps.
+The text report's "most difficult proved checks" section lists only proved
+checks and merges the attempts; the `.spark` files also cover the ones that
+failed, which is what a prover-set change affects. A check's cost is the sum of
+its attempts — a split check runs its provers once per branch, and each branch
+costs wall time — so a check stopped by the timeout shows that timeout.
+
 ## The CI gate
 
 Job `prove-flow` runs `tools/prove.sh cli -- -k --mode=flow` and feeds the

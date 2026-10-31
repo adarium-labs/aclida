@@ -100,7 +100,7 @@ STRING_TYPE ?= standard
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
-        prove-report prove-unit prove-subp prove-changed prove-diff prove-baseline-update \
+        prove-report prove-unit prove-subp prove-changed prove-diff prove-baseline-update prove-stats \
         report report-pdf report-gate-coverage signoff test-reqs-engine test-report-engine check-python \
         coverage-rts coverage-test coverage-report-xml all-coverage check-coverage \
         coverage-baseline-update
@@ -220,6 +220,45 @@ prove-diff: ## Fail on a finding absent from tools/proof_baseline/ (CRATE narrow
 
 prove-baseline-update: ## Rewrite tools/proof_baseline/<crate>.txt from the last capture (CRATE narrows)
 	tools/prove_diff.sh --update-baseline $(CRATE)
+
+# Which checks cost the most, from the .spark files of a proof run. Incremental
+# on purpose: it runs `tools/prove.sh` with --report=statistics, so a warm
+# tree answers from the cache instead of re-proving. TOP= narrows the lists.
+#
+# The proof run must SUCCEED for the numbers to be published: .spark files are
+# per unit and a failed or partial run leaves a mixture of this run's and an
+# earlier run's, which would silently pass for current. A non-zero exit, or a
+# run that rewrote no .spark at all, is reported and the target fails.
+#  Every crate tools/prove.sh proves, in dependency order (tools/prove_lib.sh
+#  holds the same list; keep the two in step).
+ALL_PROVE_CRATES ?= common style reflow layout aclida_terminal cli docgen
+PROVE_STATS_TOP ?= 10
+#  TOP= is the knob the help advertises; PROVE_STATS_TOP= is the long form.
+ifneq ($(TOP),)
+PROVE_STATS_TOP := $(TOP)
+endif
+prove-stats: ## Most expensive SPARK checks, time and steps (CRATE= narrows; TOP= list size)
+	@for crate in $(or $(CRATE),$(ALL_PROVE_CRATES)); do \
+	   echo "=== $$crate"; \
+	   dir=$$(find "libs/$$crate/obj" -type d -name gnatprove -not -path '*/sparklib/*' 2>/dev/null | head -1); \
+	   test -n "$$dir" || { echo "prove-stats: no proof directory for $$crate" >&2; exit 1; }; \
+	   marker=$$(mktemp); \
+	   tools/prove.sh "$$crate" -- --report=statistics >/dev/null 2>&1; \
+	   rc=$$?; \
+	   if [ "$$rc" -ne 0 ]; then \
+	      echo "prove-stats: tools/prove.sh $$crate exited $$rc — refusing to rank" >&2; \
+	      echo "  its .spark files would be a mix of this run and an earlier one" >&2; \
+	      rm -f "$$marker"; exit 1; \
+	   fi; \
+	   fresh=0; \
+	   for f in "$$dir"/*.spark; do [ -f "$$f" ] && [ "$$f" -nt "$$marker" ] && fresh=1; done; \
+	   rm -f "$$marker"; \
+	   if [ "$$fresh" -ne 1 ]; then \
+	      echo "prove-stats: nothing was analysed in $$crate — refusing to rank stale data" >&2; \
+	      exit 1; \
+	   fi; \
+	   python3 tools/prove_stats.py --top $(PROVE_STATS_TOP) "$$dir" || exit $$?; \
+	done
 
 format: ## Reformat the Ada sources (tools/format_code.sh)
 	tools/format_code.sh
