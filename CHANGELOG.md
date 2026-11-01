@@ -29,14 +29,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Environment-variable type markers in help use the placeholder roles
 - `docs/contributing/diagnostic-messages.md` is a contributor rule set
 
+- Every string conversion (integers, modular, floats, fixed-point) reads its
+  numeral through `Radix_Literals.Parse_Exact` and rounds or range-checks the
+  exact value, and no conversion raises on caller data (`llr_9_val.28`,
+  `llr_9_val.29`). Observable changes:
+  - A value beyond the float range is `Value out of Float range` (or `Value out
+    of range or not an integer` for integers), where a huge exponent was
+    `Invalid number format` (the old 1,900-digit budget). `1e5000` and
+    `16#1#E6432` are out of range; a significand beyond 10**1900 is still an
+    invalid number.
+  - A literal below half the smallest subnormal converts to a zero, whatever its
+    exponent: `1e-2000` is `0.0`, where it failed with the budget error.
+  - `-0` converts to a negative zero for Float and Long_Float, as `-0.0` already
+    did.
+  - Long_Float results of decimals with an exponent are the correctly rounded
+    value of the numeral: `-2.25e10` was `-2.24999997440000E+10` (computed through
+    a single-precision intermediate) and is now `-2.25e10`.
+  - Based real literals (`16#F.8#E1`) stay rejected, and the integer rule is
+    unchanged: `1e3`, `1.0` and `7e0` are not integer literals.
+  - This needs radix_literals bfa1007 or later (`Parse_Exact`).
+
 ### Deprecated
 - Nothing yet
 
 ### Removed
 - The framework no longer advertises `help` and `version` sub-commands on a
   leafless root, nor copies the whole command registry in the help path
+- **BREAKING CHANGE:** `Aclida.Conversion` no longer exposes the
+  `Long_Long_Float` conversion API: `To_Long_Long_Float` (from a `String_Type`
+  and from a `Valid_Big_Real`) and `Long_Long_Float_Results`. Use `To_Float` or
+  `To_Long_Float`. The 80-bit `Long_Long_Float` of x86_64 is outside GNATprove's
+  float model (KI-044), so the public float surface is `Float` and `Long_Float`
+  only (`llr_9_val.27`).
 
 ### Fixed
+- A string conversion no longer raises `CONSTRAINT_ERROR` from the Vaton
+  float conversion: `showcase_app tag svc-x --ratio 8e39` now prints
+  `error: value '8e39' is not a number in the range 0 .. 1` and exits 2.
+- `To_Long_Float` of a decimal with an exponent no longer loses precision in a
+  single-precision intermediate (see *Changed*).
 - A reader that closes the output pipe (`prog | head -1`) is a lost reader,
   not an error: the sink stops writing, prints no diagnostic, and the run
   exits 141 (128 + SIGPIPE) (llr_39_nfr.8, first GitHub CI run)

@@ -434,7 +434,6 @@ package body Aclida_Conversion_Tests is
 
    package Float_Results renames Aclida.Conversion.Float_Results;
    package Long_Float_Results renames Aclida.Conversion.Long_Float_Results;
-   package Long_Long_Float_Results renames Aclida.Conversion.Long_Long_Float_Results;
 
    --  21 significant digits: more than any Long_Long_Float keeps (15 on
    --  aarch64, 18 on x86_64), so Vaton returns a Big_Real on every platform.
@@ -488,21 +487,16 @@ package body Aclida_Conversion_Tests is
    --  conversion of the exact decimal value must land on the same machine
    --  number for each target.
    procedure Test_Big_Real_Correctly_Rounded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.27
       pragma Unreferenced (T);
-      R_F   : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (PI_IMAGE));
-      R_LF  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type (PI_IMAGE));
-      R_LLF : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type (PI_IMAGE));
+      R_F  : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (PI_IMAGE));
+      R_LF : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type (PI_IMAGE));
    begin
       Assert (Float_Results.Is_Success (R_F), "Float: 21-digit numeral must convert");
       Assert (Float_Results.Get_Value (R_F) = 3.14159265358979323846, "Float: nearest machine number expected");
       Assert (Long_Float_Results.Is_Success (R_LF), "Long_Float: 21-digit numeral must convert");
       Assert
         (Long_Float_Results.Get_Value (R_LF) = 3.14159265358979323846, "Long_Float: nearest machine number expected");
-      Assert (Long_Long_Float_Results.Is_Success (R_LLF), "Long_Long_Float: 21-digit numeral must convert");
-      Assert
-        (Long_Long_Float_Results.Get_Value (R_LLF) = 3.14159265358979323846,
-         "Long_Long_Float: nearest machine number expected");
    end Test_Big_Real_Correctly_Rounded;
 
    --  Vaton sizes integers by digit count (4 bits per digit): 19 digits
@@ -549,8 +543,6 @@ package body Aclida_Conversion_Tests is
         Aclida.Conversion.To_Long_Float (To_String_Type (ABOVE_FLOAT_LAST_IMAGE));
       LF_Above : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("1.5e400"));
       LF_Below : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("-1.5e400"));
-      LLF_Huge : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1.5e400"));
    begin
       Assert (Float_Results.Is_Success (At_Last), "Float'Last itself must convert");
       Assert (Float_Results.Get_Value (At_Last) = Float'Last, "Float'Last must be exact");
@@ -563,45 +555,30 @@ package body Aclida_Conversion_Tests is
         (Is_Out_Of_Range (Long_Float_Results.Get_Error (LF_Above), "Long_Float"),
          "1.5e400: out-of-range message expected");
       Assert (Long_Float_Results.Is_Failure (LF_Below), "-1.5e400 must fail for Long_Float");
-
-      --  Long_Long_Float is a 64-bit double on aarch64, an 80-bit extended
-      --  (where 1.5e400 fits) on x86_64.
-      if Long_Long_Float'Machine_Emax <= Long_Float'Machine_Emax then
-         Assert (Long_Long_Float_Results.Is_Failure (LLF_Huge), "1.5e400 must fail for a 64-bit Long_Long_Float");
-         Assert
-           (Is_Out_Of_Range (Long_Long_Float_Results.Get_Error (LLF_Huge), "Long_Long_Float"),
-            "1.5e400: out-of-range message expected");
-      else
-         Assert (Long_Long_Float_Results.Is_Success (LLF_Huge), "1.5e400 fits an extended Long_Long_Float");
-      end if;
    end Test_Exact_Value_Range;
 
    --  Kinds narrower than the target convert without any range failure.
    procedure Test_Widening_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      From_Float : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("2.5"));
-      From_Long  : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("3000000000"));
+      From_Float : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("2.5"));
+      From_Long  : constant Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type ("3000000000"));
       From_Int   : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("42"));
       Long_To_F  : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type ("3000000000"));
-      Large      : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1.5e300"));
+      Large      : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("1.5e300"));
    begin
-      Assert (Long_Long_Float_Results.Get_Value (From_Float) = 2.5, "Float kind widens exactly");
-      Assert (Long_Long_Float_Results.Get_Value (From_Long) = 3.0e9, "Long_Integer kind widens exactly");
+      Assert (Long_Float_Results.Get_Value (From_Float) = 2.5, "Float kind widens exactly");
+      Assert (Long_Float_Results.Get_Value (From_Long) = 3.0e9, "Long_Integer kind widens exactly");
       Assert (Long_Float_Results.Get_Value (From_Int) = 42.0, "Integer kind converts exactly");
       Assert (Float_Results.Get_Value (Long_To_F) = 3.0e9, "Long_Integer kind converts to Float");
-      Assert (Long_Long_Float_Results.Is_Success (Large), "1.5e300 fits Long_Long_Float");
-      Assert
-        (abs (Long_Long_Float_Results.Get_Value (Large) / 1.5e300 - 1.0) < 1.0e-12, "1.5e300 must keep its magnitude");
+      Assert (Long_Float_Results.Is_Success (Large), "1.5e300 fits Long_Float");
+      Assert (abs (Long_Float_Results.Get_Value (Large) / 1.5e300 - 1.0) < 1.0e-12, "1.5e300 must keep its magnitude");
    end Test_Widening_Kinds;
 
    procedure Test_Invalid_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R_F   : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type ("abc"));
-      R_LF  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("1.2.3"));
-      R_LLF : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (To_String_Type (""));
+      R_F  : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type ("abc"));
+      R_LF : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("1.2.3"));
 
       function Is_Invalid_Format (Error : Aclida.Errors.String_Error) return Boolean
       is (Index (Aclida.Errors.Get_Message (Error), String'("Invalid number format")) > 0);
@@ -610,24 +587,16 @@ package body Aclida_Conversion_Tests is
       Assert (Is_Invalid_Format (Float_Results.Get_Error (R_F)), "Float: invalid-format message expected");
       Assert (Long_Float_Results.Is_Failure (R_LF), "Long_Float: malformed number must fail");
       Assert (Is_Invalid_Format (Long_Float_Results.Get_Error (R_LF)), "Long_Float: invalid-format message expected");
-      Assert (Long_Long_Float_Results.Is_Failure (R_LLF), "Long_Long_Float: empty input must fail");
-      Assert
-        (Is_Invalid_Format (Long_Long_Float_Results.Get_Error (R_LLF)),
-         "Long_Long_Float: invalid-format message expected");
    end Test_Invalid_Format;
 
    procedure Test_Negative_Zero_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      R_F   : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type ("-0.0"));
-      R_LF  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("-0.0"));
-      R_LLF : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (To_String_Type ("-0.0"));
+      R_F  : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type ("-0.0"));
+      R_LF : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("-0.0"));
    begin
       Assert (Float'Copy_Sign (1.0, Float_Results.Get_Value (R_F)) = -1.0, "Float: -0.0 keeps its sign");
       Assert
         (Long_Float'Copy_Sign (1.0, Long_Float_Results.Get_Value (R_LF)) = -1.0, "Long_Float: -0.0 keeps its sign");
-      Assert
-        (Long_Long_Float'Copy_Sign (1.0, Long_Long_Float_Results.Get_Value (R_LLF)) = -1.0,
-         "Long_Long_Float: -0.0 keeps its sign");
    end Test_Negative_Zero_Preserved;
 
    --  Vaton returns 1 for an explicit zero exponent; Radix_Literals drops it.
@@ -819,7 +788,7 @@ package body Aclida_Conversion_Tests is
 
    --  Uppercase base-16 digits of a non-negative Big_Integer, no prefix.
    --  Big_Integers.To_String (Base => 16) yields the Ada-based image
-   --  "16#…#", so the "16#" prefix and the trailing "#" are stripped.
+   --  "16#â¦#", so the "16#" prefix and the trailing "#" are stripped.
    function Base_16_Digits (Value : Big_Integers.Big_Integer) return String is
       Raw : constant String := Ada.Strings.Fixed.Trim (Big_Integers.To_String (Value, Base => 16), Ada.Strings.Both);
    begin
@@ -1250,40 +1219,30 @@ package body Aclida_Conversion_Tests is
    procedure Test_Float_Fixed_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
-      F_Trimmed   : constant Aclida.Conversion.Float_Results.Result :=
+      F_Trimmed  : constant Aclida.Conversion.Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type (" 1.5 "));
-      F_Plain     : constant Aclida.Conversion.Float_Results.Result :=
+      F_Plain    : constant Aclida.Conversion.Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("1.5"));
-      F_Spaces    : constant Aclida.Conversion.Float_Results.Result :=
+      F_Spaces   : constant Aclida.Conversion.Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("   "));
-      F_Empty     : constant Aclida.Conversion.Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (""));
-      F_Inner     : constant Aclida.Conversion.Float_Results.Result :=
+      F_Empty    : constant Aclida.Conversion.Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (""));
+      F_Inner    : constant Aclida.Conversion.Float_Results.Result :=
         Aclida.Conversion.To_Float (To_String_Type ("1 .5"));
-      LF_Trimmed  : constant Aclida.Conversion.Long_Float_Results.Result :=
+      LF_Trimmed : constant Aclida.Conversion.Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Float (To_String_Type (" 1.5 "));
-      LF_Plain    : constant Aclida.Conversion.Long_Float_Results.Result :=
+      LF_Plain   : constant Aclida.Conversion.Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Float (To_String_Type ("1.5"));
-      LF_Spaces   : constant Aclida.Conversion.Long_Float_Results.Result :=
+      LF_Spaces  : constant Aclida.Conversion.Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Float (To_String_Type ("   "));
-      LF_Empty    : constant Aclida.Conversion.Long_Float_Results.Result :=
+      LF_Empty   : constant Aclida.Conversion.Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Float (To_String_Type (""));
-      LF_Inner    : constant Aclida.Conversion.Long_Float_Results.Result :=
+      LF_Inner   : constant Aclida.Conversion.Long_Float_Results.Result :=
         Aclida.Conversion.To_Long_Float (To_String_Type ("1 .5"));
-      LLF_Trimmed : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type (" 1.5 "));
-      LLF_Plain   : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1.5"));
-      LLF_Spaces  : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("   "));
-      LLF_Empty   : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type (""));
-      LLF_Inner   : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1 .5"));
-      FX_Trimmed  : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type (" 1.5 "));
-      FX_Plain    : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("1.5"));
-      FX_Spaces   : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("   "));
-      FX_Empty    : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type (""));
-      FX_Inner    : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("1 .5"));
+      FX_Trimmed : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type (" 1.5 "));
+      FX_Plain   : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("1.5"));
+      FX_Spaces  : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("   "));
+      FX_Empty   : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type (""));
+      FX_Inner   : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("1 .5"));
    begin
       Assert (Aclida.Conversion.Float_Results.Is_Success (F_Trimmed), "To_Float trims surrounding spaces");
       Assert
@@ -1301,18 +1260,6 @@ package body Aclida_Conversion_Tests is
       Assert (Aclida.Conversion.Long_Float_Results.Is_Failure (LF_Spaces), "To_Long_Float of spaces fails");
       Assert (Aclida.Conversion.Long_Float_Results.Is_Failure (LF_Empty), "To_Long_Float of empty fails");
       Assert (Aclida.Conversion.Long_Float_Results.Is_Failure (LF_Inner), "To_Long_Float of inner space fails");
-
-      Assert
-        (Aclida.Conversion.Long_Long_Float_Results.Is_Success (LLF_Trimmed),
-         "To_Long_Long_Float trims surrounding spaces");
-      Assert
-        (Aclida.Conversion.Long_Long_Float_Results.Get_Value (LLF_Trimmed)
-         = Aclida.Conversion.Long_Long_Float_Results.Get_Value (LLF_Plain),
-         "To_Long_Long_Float ' 1.5 ' equals '1.5'");
-      Assert (Aclida.Conversion.Long_Long_Float_Results.Is_Failure (LLF_Spaces), "To_Long_Long_Float of spaces fails");
-      Assert (Aclida.Conversion.Long_Long_Float_Results.Is_Failure (LLF_Empty), "To_Long_Long_Float of empty fails");
-      Assert
-        (Aclida.Conversion.Long_Long_Float_Results.Is_Failure (LLF_Inner), "To_Long_Long_Float of inner space fails");
 
       Assert (Deci_Conv.Fixed_Results.Is_Success (FX_Trimmed), "To_Fixed trims surrounding spaces");
       Assert
@@ -1355,6 +1302,7 @@ package body Aclida_Conversion_Tests is
    procedure Test_Machine_Float_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Zero_And_Sign (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Top_Binade (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Literal_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Rounded_Conversion_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1374,16 +1322,15 @@ package body Aclida_Conversion_Tests is
       Register_Routine (T, Test_Machine_Float_Round_Trip'Access, "Long_Float round-trips through a Big_Real");
       Register_Routine (T, Test_Zero_And_Sign'Access, "Zero keeps its sign through the rational path");
       Register_Routine (T, Test_Top_Binade'Access, "Float'Last, and a carry out of the top binade");
+      Register_Routine (T, Test_Literal_Boundaries'Access, "Literals convert from their exact value at every boundary");
    end Register_Tests;
 
    --  @relation(REQ-MAN-006)
    procedure Test_Exact_Values_All_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
-      R_F   : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (PI_IMAGE));
-      R_LF  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type (PI_IMAGE));
-      R_LLF : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type (PI_IMAGE));
+      R_F  : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (PI_IMAGE));
+      R_LF : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type (PI_IMAGE));
    begin
       Assert (Float_Results.Is_Success (R_F), "Float: pi must convert");
       Assert (Float_Results.Get_Value (R_F) = Float'Machine (3.14159265358979323846), "Float: nearest machine number");
@@ -1391,10 +1338,6 @@ package body Aclida_Conversion_Tests is
       Assert
         (Long_Float_Results.Get_Value (R_LF) = Long_Float'Machine (3.14159265358979323846),
          "Long_Float: nearest machine number");
-      Assert (Long_Long_Float_Results.Is_Success (R_LLF), "Long_Long_Float: pi must convert");
-      Assert
-        (Long_Long_Float_Results.Get_Value (R_LLF) = Long_Long_Float'Machine (3.14159265358979323846),
-         "Long_Long_Float: nearest machine number");
    end Test_Exact_Values_All_Types;
 
    --  @relation(REQ-MAN-006)
@@ -1403,11 +1346,8 @@ package body Aclida_Conversion_Tests is
       pragma Unreferenced (T);
       --  2**60 written as an exact decimal integer, a Big_Integer for Vaton.
       Image : constant String := "1152921504606846976";
-      R_LLF : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (To_String_Type (Image));
       R_F   : constant Float_Results.Result := Aclida.Conversion.To_Float (To_String_Type (Image));
    begin
-      Assert (Long_Long_Float_Results.Is_Success (R_LLF), "2**60 must convert");
-      Assert (Long_Long_Float_Results.Get_Value (R_LLF) = 2.0**60, "2**60 is exact");
       Assert (Float_Results.Is_Success (R_F), "2**60 must convert to Float");
       Assert (Float_Results.Get_Value (R_F) = Float (2.0**60), "2**60 is exact in Float too");
    end Test_Powers_Of_Two;
@@ -1564,49 +1504,17 @@ package body Aclida_Conversion_Tests is
          Assert (Long_Float_Results.Is_Success (Converted), "Long_Float: huge Near_Half ratio succeeds");
          Assert (Long_Float_Results.Get_Value (Converted) = 0.5, "Long_Float: huge Near_Half ratio bits");
       end;
-      declare
-         Converted : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Ten);
-      begin
-         Assert (Long_Long_Float_Results.Is_Success (Converted), "Long_Long_Float: huge Ten ratio succeeds");
-         Assert (Long_Long_Float_Results.Get_Value (Converted) = 10.0, "Long_Long_Float: huge Ten ratio bits");
-      end;
-      declare
-         Converted : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Near_One);
-      begin
-         Assert (Long_Long_Float_Results.Is_Success (Converted), "Long_Long_Float: huge Near_One ratio succeeds");
-         Assert (Long_Long_Float_Results.Get_Value (Converted) = 1.0, "Long_Long_Float: huge Near_One ratio bits");
-      end;
-      declare
-         Converted : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Near_Half);
-      begin
-         Assert (Long_Long_Float_Results.Is_Success (Converted), "Long_Long_Float: huge Near_Half ratio succeeds");
-         Assert (Long_Long_Float_Results.Get_Value (Converted) = 0.5, "Long_Long_Float: huge Near_Half ratio bits");
-      end;
       --  A valid value at the runtime's maximum operand width. Unlike
       --  the near-one ratios, this also exercises a 6,431-step binary scale.
       declare
          Large        : constant Real.Valid_Big_Real := Real.To_Big_Real (Binary);
          Tiny         : constant Real.Valid_Big_Real := Real.To_Big_Real (One) / Large;
-         Large_Result : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Large);
-         Tiny_Result  : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Tiny);
-         --  Nonstatic so the narrow platform does not diagnose an overflow
-         --  while compiling the extended-platform branch below.
-         Scale        : constant Integer := Big.To_Integer (Big.To_Big_Integer (6_431));
+         Large_Result : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (Large);
+         Tiny_Result  : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (Tiny);
       begin
-         Assert (Long_Long_Float_Results.Is_Success (Tiny_Result), "maximum-width denominator never raises");
-         if Long_Long_Float'Machine_Emax > Scale then
-            Assert (Long_Long_Float_Results.Is_Success (Large_Result), "extended target accepts 2**6431");
-            Assert
-              (Long_Long_Float_Results.Get_Value (Large_Result) = Long_Long_Float'Scaling (1.0, Scale),
-               "extended large value has exact bits");
-            Assert
-              (Long_Long_Float_Results.Get_Value (Tiny_Result) = Long_Long_Float'Scaling (1.0, -Scale),
-               "extended tiny value has exact bits");
-         else
-            Assert (Long_Long_Float_Results.Is_Failure (Large_Result), "narrow target returns the range error");
-            Assert
-              (Long_Long_Float_Results.Get_Value (Tiny_Result) = 0.0, "narrow target rounds the tiny ratio to zero");
-         end if;
+         Assert (Long_Float_Results.Is_Success (Tiny_Result), "maximum-width denominator never raises");
+         Assert (Long_Float_Results.Is_Failure (Large_Result), "narrow target returns the range error");
+         Assert (Long_Float_Results.Get_Value (Tiny_Result) = 0.0, "narrow target rounds the tiny ratio to zero");
       end;
       --  Upper-case radix prefixes exercise the same shared allocation
       --  guard as decimal inputs, without confusing hexadecimal E digits
@@ -1621,18 +1529,12 @@ package body Aclida_Conversion_Tests is
                "radix prefix retains its exact value");
          end;
       end loop;
-      --  Public parsing must reject the allocation before constructing an
-      --  oversized bignum, including exponents whose machine type fits LLF.
+      --  A significand beyond 10**1900, or a based negative exponent, is not a
+      --  literal Parse_Exact accepts: Invalid_Format, with no bignum built.
       for Image of
         String_Images'
-          ([To_String_Type ("1e5000"),
-            To_String_Type ("1e-5000"),
-            To_String_Type ("1.000000000000000000001e2000"),
-            To_String_Type ("1e-2000"),
-            To_String_Type ([1 .. 5_000 => '9']),
+          ([To_String_Type ([1 .. 5_000 => '9']),
             To_String_Type ("1" & [1 .. 5_000 => '0']),
-            To_String_Type ("1e99999999999999999999"),
-            To_String_Type ("16#1#e5000"),
             To_String_Type ("2#1#e-99999999999999999999")])
       loop
          declare
@@ -1654,17 +1556,44 @@ package body Aclida_Conversion_Tests is
                > 0,
                "Long_Float: oversized input has the defined invalid-value diagnostic");
          end;
+      end loop;
+
+      --  An exponent of any size is read exactly: a huge one is out of range,
+      --  a tiny one rounds to zero (the value is below half of the smallest
+      --  subnormal).
+      for Image of
+        String_Images'
+          ([To_String_Type ("1e5000"),
+            To_String_Type ("1.000000000000000000001e2000"),
+            To_String_Type ("1e99999999999999999999"),
+            To_String_Type ("16#1#e5000")])
+      loop
          declare
-            Rejected : constant Long_Long_Float_Results.Result := Aclida.Conversion.To_Long_Long_Float (Image);
+            Rejected : constant Float_Results.Result := Aclida.Conversion.To_Float (Image);
          begin
-            Assert (Long_Long_Float_Results.Is_Failure (Rejected), "Long_Long_Float: oversized input returns an error");
+            Assert (Float_Results.Is_Failure (Rejected), "Float: huge exponent is out of range");
             Assert
-              (Index
-                 (Aclida.Errors.Get_Message (Long_Long_Float_Results.Get_Error (Rejected)),
-                  String'("Invalid number format"))
+              (Index (Aclida.Errors.Get_Message (Float_Results.Get_Error (Rejected)), String'("out of Float range"))
                > 0,
-               "Long_Long_Float: oversized input has the defined invalid-value diagnostic");
+               "Float: huge exponent has the out-of-range diagnostic");
          end;
+         Assert
+           (Aclida.Conversion.Long_Float_Results.Is_Failure (Aclida.Conversion.To_Long_Float (Image)),
+            "Long_Float: huge exponent is out of range");
+         Assert
+           (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure (Aclida.Conversion.To_Long_Long_Integer (Image)),
+            "Long_Long_Integer: huge exponent is out of range");
+      end loop;
+      for Image of String_Images'([To_String_Type ("1e-5000"), To_String_Type ("1e-2000")]) loop
+         declare
+            Tiny : constant Float_Results.Result := Aclida.Conversion.To_Float (Image);
+         begin
+            Assert (Float_Results.Is_Success (Tiny), "Float: tiny exponent converts");
+            Assert (Float_Results.Get_Value (Tiny) = 0.0, "Float: tiny exponent rounds to zero");
+         end;
+         Assert
+           (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (Image)) = 0.0,
+            "Long_Float: tiny exponent rounds to zero");
       end loop;
    end Test_Huge_Operands;
 
@@ -1709,26 +1638,23 @@ package body Aclida_Conversion_Tests is
       pragma Unreferenced (T);
       --  "0.0" and "-0.0" are exact rationals: the sign of zero survives, and
       --  a value that rounds to zero keeps the input's sign too.
-      Zero_Pos : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("0.0"));
-      Zero_Neg : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("-0.0"));
-      Big_Zero : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("0." & [1 .. 50 => '0']));
-      Tint     : constant Long_Long_Float_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("-1.0e-5000"));
+      Zero_Pos : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("0.0"));
+      Zero_Neg : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("-0.0"));
+      Big_Zero : constant Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type ("0." & [1 .. 50 => '0']));
+      Tint     : constant Long_Float_Results.Result := Aclida.Conversion.To_Long_Float (To_String_Type ("-1.0e-5000"));
    begin
-      Assert (Long_Long_Float_Results.Is_Success (Zero_Pos), "0.0 must convert");
-      Assert (Long_Long_Float_Results.Is_Success (Big_Zero), "a many-digit rational zero must convert");
-      Assert (Long_Long_Float_Results.Get_Value (Big_Zero) = 0.0, "a rational zero is exact");
-      Assert (Long_Long_Float_Results.Get_Value (Zero_Pos) = 0.0, "0.0 is zero");
-      Assert (Long_Long_Float_Results.Is_Success (Zero_Neg), "-0.0 must convert");
+      Assert (Long_Float_Results.Is_Success (Zero_Pos), "0.0 must convert");
+      Assert (Long_Float_Results.Is_Success (Big_Zero), "a many-digit rational zero must convert");
+      Assert (Long_Float_Results.Get_Value (Big_Zero) = 0.0, "a rational zero is exact");
+      Assert (Long_Float_Results.Get_Value (Zero_Pos) = 0.0, "0.0 is zero");
+      Assert (Long_Float_Results.Is_Success (Zero_Neg), "-0.0 must convert");
       Assert
-        (Long_Long_Float_Results.Get_Value (Zero_Neg) = 0.0
-         and then Long_Long_Float'Copy_Sign (1.0, Long_Long_Float_Results.Get_Value (Zero_Neg)) = -1.0,
+        (Long_Float_Results.Get_Value (Zero_Neg) = 0.0
+         and then Long_Float'Copy_Sign (1.0, Long_Float_Results.Get_Value (Zero_Neg)) = -1.0,
          "-0.0 keeps its sign");
       Assert
-        (Long_Long_Float_Results.Is_Failure (Tint) or else Long_Long_Float_Results.Get_Value (Tint) = 0.0,
+        (Long_Float_Results.Is_Failure (Tint) or else Long_Float_Results.Get_Value (Tint) = 0.0,
          "a value below the smallest subnormal converts to zero, never a wild result");
    end Test_Zero_And_Sign;
 
@@ -1780,8 +1706,7 @@ package body Aclida_Conversion_Tests is
         (Long_Float_Results.Get_Value (Long_Predecessor) = Long_Float'Adjacent (Long_Float'Last, 0.0),
          "Long_Float predecessor is bit exact");
       Assert (Long_Float_Results.Is_Failure (Long_Above), "even one unit above Long_Float'Last is rejected");
-      --  GNAT cannot construct the 16,384-bit extended Last as a
-      --  Big_Real. The same direct cases run for LLF on arm64 (1,024 bits).
+      --  The exact cases need a Big_Real of at most 6,432 bits (KI-043).
       if Float'Machine_Emax <= 6_432 then
          declare
             F_Unit   : constant Big.Big_Integer := Two**(Float'Machine_Emax - Float'Machine_Mantissa);
@@ -1807,8 +1732,7 @@ package body Aclida_Conversion_Tests is
                "Float: middle of top binade bits");
          end;
       end if;
-      --  GNAT cannot construct the 16,384-bit extended Last as a
-      --  Big_Real. The same direct cases run for LLF on arm64 (1,024 bits).
+      --  The exact cases need a Big_Real of at most 6,432 bits (KI-043).
       if Long_Float'Machine_Emax <= 6_432 then
          declare
             LF_Unit  : constant Big.Big_Integer := Two**(Long_Float'Machine_Emax - Long_Float'Machine_Mantissa);
@@ -1840,43 +1764,113 @@ package body Aclida_Conversion_Tests is
                "Long_Float: middle of top binade bits");
          end;
       end if;
-      --  GNAT cannot construct the 16,384-bit extended Last as a
-      --  Big_Real. The same direct cases run for LLF on arm64 (1,024 bits).
-      if Long_Long_Float'Machine_Emax <= 6_432 then
-         declare
-            LLF_Unit : constant Big.Big_Integer :=
-              Two**(Long_Long_Float'Machine_Emax - Long_Long_Float'Machine_Mantissa);
-            LLF_Last : constant Big.Big_Integer := (Two**Long_Long_Float'Machine_Mantissa - One) * LLF_Unit;
-            Exact    : constant Long_Long_Float_Results.Result :=
-              Aclida.Conversion.To_Long_Long_Float (Real.To_Big_Real (LLF_Last));
-            Previous : constant Long_Long_Float_Results.Result :=
-              Aclida.Conversion.To_Long_Long_Float (Real.To_Big_Real (LLF_Last - LLF_Unit));
-            Above    : constant Long_Long_Float_Results.Result :=
-              Aclida.Conversion.To_Long_Long_Float (Real.To_Big_Real (LLF_Last + One));
-            Carry    : constant Long_Long_Float_Results.Result :=
-              Aclida.Conversion.To_Long_Long_Float
-                (Real.To_Big_Real (LLF_Last) + Real.To_Big_Real (LLF_Unit) / Real.To_Big_Real (Two));
-            Middle   : constant Long_Long_Float_Results.Result :=
-              Aclida.Conversion.To_Long_Long_Float
-                (Real.To_Big_Real (Big.To_Big_Integer (3) * Two**(Long_Long_Float'Machine_Emax - 2)));
-         begin
-            Assert (Long_Long_Float_Results.Is_Success (Exact), "Long_Long_Float: exact Last succeeds");
-            Assert
-              (Long_Long_Float_Results.Get_Value (Exact) = Long_Long_Float'Last, "Long_Long_Float: exact Last bits");
-            Assert (Long_Long_Float_Results.Is_Success (Previous), "Long_Long_Float: predecessor succeeds");
-            Assert
-              (Long_Long_Float_Results.Get_Value (Previous) = Long_Long_Float'Adjacent (Long_Long_Float'Last, 0.0),
-               "Long_Long_Float: predecessor bits");
-            Assert (Long_Long_Float_Results.Is_Failure (Above), "Long_Long_Float: Last + 1 is outside range");
-            Assert (Long_Long_Float_Results.Is_Failure (Carry), "Long_Long_Float: top carry is outside range");
-            Assert (Long_Long_Float_Results.Is_Success (Middle), "Long_Long_Float: middle of top binade succeeds");
-            Assert
-              (Long_Long_Float_Results.Get_Value (Middle)
-               = Long_Long_Float'Scaling (1.5, Long_Long_Float'Machine_Emax - 1),
-               "Long_Long_Float: middle of top binade bits");
-         end;
-      end if;
    end Test_Top_Binade;
+
+   procedure Test_Literal_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Max_Long : constant String := "1.7976931348623157e308";
+   begin
+      --  8e39 is above Float'Last and inside Long_Float; 9.9943E+36 and 3.4e38 are inside Float.
+      Assert (Float_Results.Is_Failure (Aclida.Conversion.To_Float (To_String_Type ("8e39"))), "8e39 is above Float");
+      Assert
+        (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (To_String_Type ("8e39"))) = 8.0e39,
+         "8e39 converts to Long_Float");
+      Assert
+        (Float_Results.Get_Value (Aclida.Conversion.To_Float (To_String_Type ("9.9943E+36"))) = 9.9943E+36,
+         "9.9943E+36 converts to Float");
+      Assert
+        (Float_Results.Get_Value (Aclida.Conversion.To_Float (To_String_Type ("3.4e38"))) = 3.4e38,
+         "3.4e38 converts to Float");
+
+      --  The 17-digit decimal of Long_Float'Last rounds onto it; a value above
+      --  Long_Float'Last is out of range even where it would round onto it.
+      Assert
+        (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (To_String_Type (Max_Long))) = Long_Float'Last,
+         "Long_Float'Last decimal rounds onto Long_Float'Last");
+      Assert
+        (Long_Float_Results.Is_Failure (Aclida.Conversion.To_Long_Float (To_String_Type ("1.7976931348623158e308"))),
+         "a value above Long_Float'Last is out of range");
+      Assert
+        (Long_Float_Results.Is_Failure (Aclida.Conversion.To_Long_Float (To_String_Type ("1e309"))),
+         "1e309 is out of Long_Float range");
+
+      --  Half of the smallest subnormal rounds to zero; just above it, up.
+      Assert
+        (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (To_String_Type ("4.9406564584124654e-324")))
+         = Long_Float'Adjacent (0.0, 1.0),
+         "the smallest subnormal converts");
+      Assert
+        (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (To_String_Type ("2.4703282292062327e-324")))
+         = 0.0,
+         "just below half the smallest subnormal rounds to zero");
+      Assert
+        (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (To_String_Type ("2.4703282292062328e-324")))
+         = Long_Float'Adjacent (0.0, 1.0),
+         "just above half the smallest subnormal rounds up");
+      Assert
+        (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (To_String_Type ("1e-400"))) = 0.0,
+         "1e-400 rounds to zero");
+
+      --  The sign of a zero numeral is kept, however many digits it has.
+      Assert
+        (Long_Float'Copy_Sign
+           (1.0,
+            Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (To_String_Type ("-0.00000000000000000"))))
+         = -1.0,
+         "a 17-digit negative zero keeps its sign");
+      Assert
+        (Float'Copy_Sign (1.0, Float_Results.Get_Value (Aclida.Conversion.To_Float (To_String_Type ("-0")))) = -1.0,
+         "-0 keeps its sign");
+
+      --  A numeral of 16 to 19 significant digits is rounded from its exact value.
+      Assert
+        (Long_Float_Results.Get_Value (Aclida.Conversion.To_Long_Float (To_String_Type ("0.1234567890123456789")))
+         = 0.1234567890123456789,
+         "a 19-digit numeral rounds to the nearest Long_Float");
+
+      --  Integer literals: a decimal point or any exponent is not an integer,
+      --  while a based literal with its exponent is one.
+      Assert
+        (Aclida.Conversion.Integer_Results.Is_Failure (Aclida.Conversion.To_Integer (To_String_Type ("7e0"))),
+         "7e0 is not an integer literal");
+      Assert
+        (Aclida.Conversion.Integer_Results.Is_Failure (Aclida.Conversion.To_Integer (To_String_Type ("1e3"))),
+         "1e3 is not an integer literal");
+      Assert
+        (Aclida.Conversion.Integer_Results.Get_Value (Aclida.Conversion.To_Integer (To_String_Type ("16#FF#E2")))
+         = 65280,
+         "16#FF#E2 is 65280");
+
+      --  Based reals (16#F.8#E1) are out of the literal grammar: a syntax error,
+      --  as before, never a raise.
+      Assert
+        (Float_Results.Is_Failure (Aclida.Conversion.To_Float (To_String_Type ("16#F.8#E1"))),
+         "a based real is rejected by To_Float");
+      Assert
+        (Long_Float_Results.Is_Failure (Aclida.Conversion.To_Long_Float (To_String_Type ("16#F.F#E2"))),
+         "a based real is rejected by To_Long_Float");
+      Assert
+        (Aclida.Conversion.Integer_Results.Is_Failure (Aclida.Conversion.To_Integer (To_String_Type ("16#F.F#E2"))),
+         "a based real is not an integer");
+
+      --  Exponents of any size never raise: a huge one is out of range, a tiny
+      --  one is a zero.
+      Assert
+        (Float_Results.Is_Failure (Aclida.Conversion.To_Float (To_String_Type ("16#1#E6432"))),
+         "a based value of 2**6432 is out of Float range");
+      Assert
+        (Float_Results.Get_Value (Aclida.Conversion.To_Float (To_String_Type ("1e-99999999999999999999"))) = 0.0,
+         "a tiny exponent of twenty digits rounds to zero");
+      Assert
+        (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure
+           (Aclida.Conversion.To_Long_Long_Integer (To_String_Type ("1e99999999999999999999"))),
+         "a huge exponent is out of Long_Long_Integer range");
+
+      --  A numeral that raised a constraint error before the exact path.
+      Assert
+        (Long_Float_Results.Is_Success (Aclida.Conversion.To_Long_Float (To_String_Type ("309744890815637586.86e-20"))),
+         "a 20-digit significand with a negative exponent converts");
+   end Test_Literal_Boundaries;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

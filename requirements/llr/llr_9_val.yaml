@@ -659,3 +659,58 @@ description:
       priority: must
       status: implemented
       decision: "split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors"
+
+  27:
+    text: |-
+      The conversion package shall provide the floating-point entry points
+      ``To_Float`` and ``To_Long_Float``, each from a ``String_Type`` and from a
+      ``Valid_Big_Real``, returning Success with the value rounded to nearest,
+      ties to even, onto ``Float`` or ``Long_Float`` respectively, or Failure
+      when a ``String_Type`` source is not a number or the value lies outside
+      the target's ``First .. Last`` range; no other floating-point type is
+      exposed.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.Conversion
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "human decision 2026-10-31: Long_Long_Float proof is platform-dependent (x87 80-bit on x86_64, GNATprove float model does not cover it); the conversion API exposes Float and Long_Float only"
+
+  28:
+    text: |-
+      The conversion package shall read every numeral of a ``String_Type``
+      through ``Radix_Literals.Parse_Exact`` and return a Failure, without
+      raising a run-time error, for any input the caller supplies: a syntax
+      error, a value outside the target range, or a literal beyond the digit
+      limits of ``Parse_Exact``.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.Conversion
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data"
+
+  29:
+    text: |-
+      The conversion package shall give, for a numeral, the exact value rounded
+      to the nearest representable target value with ties to even, keeping the
+      sign of a zero numeral so that ``-0`` and ``-0.0`` convert to a negative
+      zero.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.Conversion
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data"

@@ -16,7 +16,8 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
 | KI-042 | Toolchain / Alire  | Toolchain policy is per-crate resolution, not the machine-global selection | guarded (`gmake doctor`, `check-toolchain-*`); GNAT 15.1.2 validated family-wide 2026-10-27 |
-| KI-043 | Exact numeric conversion | GNAT bignum capacity restricts the extended-float input range | bounded conversion and parser guard; extended range remains limited |
+| KI-043 | Exact numeric conversion | GNAT bignum capacity restricts the extended-float input range | bounded: exact conversion through `Radix_Literals.Parse_Exact`, decimal powers at most 10**1900, bit lengths capped at 8,000 |
+| KI-044 | SPARK / float model | GNATprove does not model the x86_64 80-bit `Long_Long_Float` | fixed: no conversion uses `Long_Long_Float`; the public API exposes `Float` and `Long_Float` only |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -767,3 +768,29 @@ defined invalid-value error despite fitting the machine float. On arm64,
 `Long_Long_Float` has the same 1,024-bit range as `Long_Float`; direct top-binade
 tests run there. Supporting the full x86_64 exact-input range requires a
 different bignum runtime or an unbounded external exact-number representation.
+
+**Update (2026-11-01).** Every string conversion now reads its numeral through
+`Radix_Literals.Parse_Exact`, which returns the exact significand, radix and
+scale, so no Vaton value is rounded on the way. Magnitudes are checked before
+any power is formed: a non-negative exponent beyond the target's range is
+`Out_Of_Range` without forming `10**S`, and a negative exponent whose value is
+below half the smallest subnormal is a signed zero without forming `10**K`. A
+decimal power of ten is formed only up to `10**1900` (6,311 bits, below the
+6,432-bit capacity); a literal that needs a larger one is `Invalid_Format`. A
+bit length is computed over at most 8,000 halvings. The significand of a parsed
+literal is below `10**1900`, so every bignum stays within the capacity.
+
+## KI-044 — `Long_Long_Float` values are not provable on x86_64
+
+**Status:** fixed. No conversion reads or produces a `Long_Long_Float`:
+`Aclida.Conversion` lost its `Long_Long_Float` API (`llr_9_val.27`, CHANGELOG
+*Removed*), and every string conversion now rounds the exact value of the
+numeral (`Radix_Literals.Parse_Exact`, `llr_9_val.28` and `llr_9_val.29`).
+GNATprove's float model covers IEEE binary32 and binary64, which are `Float`
+and `Long_Float` on both x86_64 and aarch64, so the conversion proofs are
+platform-neutral.
+
+**History.** The earlier conversion path widened a Vaton `Long_Long_Float` value
+(80-bit extended on x86_64) to `Float` or `Long_Float`; GNATprove could not
+prove the range checks on that path, and the `Long_Long_Float` postconditions of
+the generic `Functional.Result` instance were unprovable for the same reason.

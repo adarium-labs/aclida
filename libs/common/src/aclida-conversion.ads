@@ -13,10 +13,11 @@
 --  conversion. All conversions return Result types that indicate success
 --  or failure without raising exceptions.
 --
---  Parsing is delegated to the Radix_Literals library, which layers a
---  radix-aware front-end (0x/0o/0b prefixes and Ada-style based literals
---  such as 16#FF# or 16#FF#E2) on top of Vaton's verified decimal engine.
---  Every conversion function therefore accepts:
+--  Parsing is delegated to Radix_Literals.Parse_Exact, which returns the exact
+--  value of a numeral as a significand, a radix and a scale: the value is
+--  significand * radix**scale, with no rounding. Every conversion works on
+--  that exact value, so no result depends on the platform's float types, and
+--  no conversion raises on caller data. Every conversion function accepts:
 --    - Decimal integers and floats:  "-1_000", "3.14", "1.5e2"
 --    - Hexadecimal (C-style):        "0xDEAD_BEEF", "0xFF"
 --    - Octal   (C-style):            "0o377"
@@ -25,34 +26,27 @@
 --    - Ada based with exponent:      "16#FF#E2"  (= 65280)
 --
 --  Underscore separators are permitted inside any digit run. A leading
---  '+' or '-' is accepted on every path.
+--  '+' or '-' is accepted on every path, and "-0" and "-0.0" keep their sign.
 --
---  Vaton still provides SPARK-proven AoRTE (Absence of Run-Time Errors) for:
---    - Integer, Long_Integer conversions (fully proven)
---    - Float, Long_Float, Long_Long_Float conversions (partial proofs)
---    - Long_Long_Integer conversions (partial proofs)
+--  Integer conversions accept a decimal literal with neither a decimal point
+--  nor an exponent ("1e3", "1.0" and "7e0" are not integers), and every based
+--  literal. A value outside the target range, or a non-integer, is a Failure.
 --
---  Floating-point targets accept every kind Vaton returns, including the
---  Big_Real / Big_Integer it falls back to when a numeral has more
---  significant digits than Long_Long_Float keeps (15 on aarch64, 18 on
---  x86_64): the exact value is range-checked, then rounded to nearest, so
---  results do not depend on the platform's float types.
---  GNAT 15's Big_Integer runtime is limited to 6,432 bits (201 32-bit
---  limbs). Before parsing, this package checks a conservative allocation
---  budget: mantissa digit count plus absolute exponent <= 1,900 for decimal
---  input, or <= 1,500 for based/prefixed input. Inputs beyond this budget
---  return the existing invalid-number-format error, without constructing a
---  bignum. This includes 1e5000, 1e-5000 and 5,000-digit mantissas.
---  On x86_64, this restricts accepted exact inputs below the full 80-bit
---  Long_Long_Float range: its 16,384-bit top binade cannot be represented
---  as a GNAT Big_Real. See KI-043 in docs/known-issues.md.
+--  Floating-point conversions round the exact value to nearest, ties to even.
+--  A value above the target's 'Last is Out_Of_Range even when it would round
+--  onto 'Last. A value below half the smallest subnormal converts to a zero
+--  carrying the sign of the numeral. An exponent of any size is read exactly:
+--  a huge exponent is Out_Of_Range, a tiny one is a zero. A decimal literal
+--  whose denominator would be a power of ten beyond 10**1900 is Invalid_Format,
+--  and so is a significand beyond 10**1900 (GNAT's Big_Integer capacity,
+--  KI-043).
 --
 --  See ADR-0008 (Vaton Integration) and ADR-0021 (Radix_Literals front-end)
 --  for the design rationale.
 --
 --  @note
---  Fixed_Point types are converted exactly (no Float intermediate) with
---  range checking against the fixed-point bounds.
+--  Fixed_Point types are converted exactly (through Big_Real, no Float
+--  intermediate) with range checking against the fixed-point bounds.
 --  Float and Long_Long_Integer conversions have reduced SPARK assurance.
 
 with Ada.Numerics.Big_Numbers.Big_Reals;
@@ -89,11 +83,6 @@ is
    --  Note: SPARK proofs are partial for Long_Float
    package Long_Float_Results is new
      Aclida.Results (Success_Type => Long_Float, Error_Type => Aclida.Errors.String_Error);
-
-   --  Result type for Standard.Long_Long_Float conversions
-   --  Note: SPARK proofs are partial for Long_Long_Float
-   package Long_Long_Float_Results is new
-     Aclida.Results (Success_Type => Long_Long_Float, Error_Type => Aclida.Errors.String_Error);
 
    ---------------------------------------------------------------------------
    --  Integer Conversion Functions
@@ -140,23 +129,12 @@ is
    --  Note: SPARK proofs are partial for floating-point
    function To_Long_Float (Source : String_Type) return Long_Float_Results.Result;
 
-   --  Converts a String_Type to Standard.Long_Long_Float
-   --  Returns Success with the value rounded to nearest, or Failure when
-   --  Source is not a number or lies outside Long_Long_Float'First ..
-   --  Long_Long_Float'Last.  Ignores leading and trailing spaces, as T'Value
-   --  does
-   --  Note: SPARK proofs are partial for floating-point
-   function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result;
-
    --  Exact rational entry points. Round to nearest, ties to even, with
    --  the same target-range contract as the corresponding string overload.
    --  These do not pass through the numeral parser or its digit limit.
    function To_Float (Source : Ada.Numerics.Big_Numbers.Big_Reals.Valid_Big_Real) return Float_Results.Result;
 
    function To_Long_Float (Source : Ada.Numerics.Big_Numbers.Big_Reals.Valid_Big_Real) return Long_Float_Results.Result;
-
-   function To_Long_Long_Float
-     (Source : Ada.Numerics.Big_Numbers.Big_Reals.Valid_Big_Real) return Long_Long_Float_Results.Result;
 
    ---------------------------------------------------------------------------
    --  Generic Integer Conversions (any signed or modular type)

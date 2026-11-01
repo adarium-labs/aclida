@@ -79,6 +79,48 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Huge_Literal_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Literal_Rounds_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   procedure Test_Huge_Literal_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.28
+      pragma Unreferenced (T);
+      Temp_Opt     : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Parse_Failed : Boolean := False;
+   begin
+      --  8e39 is above Float'Last: the conversion fails and the constraint
+      --  reports the out-of-range value; no run-time error escapes the parser.
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("8e39"));
+      exception
+         when Constraint_Error =>
+            Parse_Failed := True;
+      end;
+      Assert (Parse_Failed, "8e39 must fail the Float constraint");
+   end Test_Huge_Literal_Rejected;
+
+   procedure Test_Literal_Rounds_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.29
+      pragma Unreferenced (T);
+      Long_Opt  : constant Temp_Args.Argument_Access :=
+        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Plain_Opt : constant Temp_Args.Argument_Access :=
+        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Zero_Opt  : constant Temp_Args.Argument_Access :=
+        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+   begin
+      --  A 17-digit numeral is rounded from its exact value: it converts to the
+      --  same Temperature as the short numeral it equals.
+      Aclida.CLI.Arguments.Add_Value_From_String (Long_Opt.all, To_String_Type ("36.60000000000000001"));
+      Aclida.CLI.Arguments.Add_Value_From_String (Plain_Opt.all, To_String_Type ("36.6"));
+      Assert
+        (Temp_Args.Get_Value (Long_Opt) = Temp_Args.Get_Value (Plain_Opt),
+         "a 17-digit numeral rounds to the same Temperature as 36.6");
+
+      --  A negative zero numeral keeps its sign.
+      Aclida.CLI.Arguments.Add_Value_From_String (Zero_Opt.all, To_String_Type ("-0.0"));
+      Assert (Temperature'Copy_Sign (1.0, Temp_Args.Get_Value (Zero_Opt)) = -1.0, "-0.0 keeps its sign");
+   end Test_Literal_Rounds_Exactly;
 
    overriding
    function Name (T : Temp_Test_Case) return AUnit.Message_String is
@@ -108,6 +150,10 @@ package body Aclida_Types_Constrained_Floats_Tests is
         (T, (Test_Create_Argument_Default_Collection'Access, AUnit.Format ("Create argument with default collection")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_Default_Collection'Access, AUnit.Format ("Create option with default collection")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Huge_Literal_Rejected'Access, AUnit.Format ("Parse an exponent beyond Float range")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Literal_Rounds_Exactly'Access, AUnit.Format ("Parse a 17-digit numeral and a negative zero")));
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -143,8 +189,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Temp (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: conversion of a valid literal through the constrained float package is not governed by a
-      --  test-verified LLR
+      --@covers llr_9_val.27
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
@@ -154,8 +199,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Parse_Valid_Temp;
 
    procedure Test_Parse_Negative_Temp (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: conversion of a valid literal through the constrained float package is not governed by a
-      --  test-verified LLR
+      --@covers llr_9_val.27
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin

@@ -214,6 +214,12 @@ read the value, so no verbose trace appears.
 - And the output contains `  |                  ^^^`
 - And the output contains `exit: 2`
 
+## Scenario: a ratio beyond the exact range is a normal diagnostic
+
+- When I run `sh -c "./bin/showcase_app tag svc-x --ratio 8e39 --checksum 0x1; echo exit: $?"`
+- Then the output contains `error: value '8e39' is not a number in the range 0 .. 1`
+- And the output contains `exit: 2`
+
 ## Scenario: remove several packages
 
 - When I run `./bin/showcase_app remove pkg1 pkg2 pkg3 --force`

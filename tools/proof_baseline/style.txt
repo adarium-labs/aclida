@@ -4,29 +4,12 @@ style|aclida-containers-string_vectors.adb|check|medium|precondition might fail 
 style|aclida-containers-string_vectors.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-containers-string_vectors.ads:N should mention Container in a precondition]
 style|aclida-conversion.adb|check|medium|assertion might fail, in instantiation at aclida-conversion.adb:N
 style|aclida-conversion.adb|check|medium|assertion might fail, in instantiation at aclida-conversion.adb:N
-style|aclida-conversion.adb|check|medium|assertion might fail, in instantiation at aclida-conversion.adb:N
-style|aclida-conversion.adb|check|medium|float overflow check might fail, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point addition must be bounded] [possible fix: loop at line N should mention Acc and Pow in a loop invariant]
 style|aclida-conversion.adb|check|medium|float overflow check might fail, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point addition must be bounded] [possible fix: loop at line N should mention Acc and Pow in a loop invariant]
 style|aclida-conversion.adb|check|medium|float overflow check might fail, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point addition must be bounded] [possible fix: loop at line N should mention Acc and Pow in a loop invariant]
 style|aclida-conversion.adb|check|medium|float overflow check might fail, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point multiplication must be bounded] [possible fix: loop at line N should mention Pow in a loop invariant]
 style|aclida-conversion.adb|check|medium|float overflow check might fail, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point multiplication must be bounded] [possible fix: loop at line N should mention Pow in a loop invariant]
-style|aclida-conversion.adb|check|medium|float overflow check might fail, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point multiplication must be bounded] [possible fix: loop at line N should mention Pow in a loop invariant]
 style|aclida-conversion.adb|check|medium|float overflow check might fail, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point multiplication must be bounded] [possible fix: loop at line N should mention Mag in a loop invariant]
 style|aclida-conversion.adb|check|medium|float overflow check might fail, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point multiplication must be bounded] [possible fix: loop at line N should mention Mag in a loop invariant]
-style|aclida-conversion.adb|check|medium|float overflow check might fail, in instantiation at aclida-conversion.adb:N [reason for check: result of floating-point multiplication must be bounded] [possible fix: loop at line N should mention Mag in a loop invariant]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "As_Fraction" could be incorrect, loop might be nonterminating, in instantiation at aclida-conversion.adb:N [possible fix: add loop variant in the loop body]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "As_Fraction" could be incorrect, loop might be nonterminating, in instantiation at aclida-conversion.adb:N [possible fix: add loop variant in the loop body]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "As_Fraction" could be incorrect, loop might be nonterminating, in instantiation at aclida-conversion.adb:N [possible fix: add loop variant in the loop body]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "Bit_Length" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "Convert_Exact_Float" could be incorrect, call to "Convert_To_Float" might be nonterminating, in instantiation at aclida-conversion.adb:N [possible fix: annotate "Convert_To_Float" with aspect Always_Terminates]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "Convert_Exact_Long_Float" could be incorrect, call to "Convert_To_Long_Float" might be nonterminating, in instantiation at aclida-conversion.adb:N [possible fix: annotate "Convert_To_Long_Float" with aspect Always_Terminates]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "Convert_Exact_Long_Long_Float" could be incorrect, call to "Convert_To_Long_Long_Float" might be nonterminating, in instantiation at aclida-conversion.adb:N [possible fix: annotate "Convert_To_Long_Long_Float" with aspect Always_Terminates]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "To_Float" could be incorrect, call to "Convert_To_Float" might be nonterminating [possible fix: annotate "Convert_To_Float" with aspect Always_Terminates]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "To_Long_Float" could be incorrect, call to "Convert_To_Long_Float" might be nonterminating [possible fix: annotate "Convert_To_Long_Float" with aspect Always_Terminates]
-style|aclida-conversion.adb|check|medium|implicit aspect Always_Terminates on "To_Long_Long_Float" could be incorrect, call to "Convert_To_Long_Long_Float" might be nonterminating [possible fix: annotate "Convert_To_Long_Long_Float" with aspect Always_Terminates]
-style|aclida-conversion.adb|check|medium|overflow check might fail, cannot prove upper bound for Count + 1, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-style|aclida-conversion.adb|check|medium|overflow check might fail, cannot prove upper bound for Count + 1, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-style|aclida-conversion.adb|check|medium|overflow check might fail, cannot prove upper bound for Count + 1, in call inlined at aclida-conversion.adb:N, in instantiation at aclida-conversion.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
 style|aclida-conversion.adb|check|medium|precondition might fail
 style|aclida-conversion.adb|check|medium|precondition might fail
 style|aclida-conversion.adb|check|medium|precondition might fail
@@ -39,10 +22,6 @@ style|aclida-conversion.adb|check|medium|precondition might fail
 style|aclida-conversion.adb|check|medium|precondition might fail
 style|aclida-conversion.adb|check|medium|precondition might fail
 style|aclida-conversion.adb|check|medium|precondition might fail
-style|aclida-conversion.adb|check|medium|precondition might fail
-style|aclida-conversion.adb|check|medium|precondition might fail
-style|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
-style|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
 style|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
 style|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
 style|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
@@ -57,8 +36,6 @@ style|aclida-conversion.adb|check|medium|precondition might fail [possible fix: 
 style|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Source in a precondition]
 style|aclida-errors.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-errors.ads:N should mention Context in a precondition]
 style|aclida-errors.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-errors.ads:N should mention Error in a precondition]
-style|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-style|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
 style|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
 style|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
 style|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
