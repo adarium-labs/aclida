@@ -5,6 +5,8 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Exceptions;
+with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
@@ -85,18 +87,36 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Huge_Literal_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.28
       pragma Unreferenced (T);
-      Temp_Opt     : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
-      Parse_Failed : Boolean := False;
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
+      Huge_Opt : constant Temp_Args.Argument_Access :=
+        Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
-      --  8e39 is above Float'Last: the conversion fails and the constraint
-      --  reports the out-of-range value; no run-time error escapes the parser.
+      --  8e39 is above Float'Last but well inside Long_Float: the conversion
+      --  succeeds and the Temperature constraint reports the range, with the
+      --  value quoted. Only that diagnostic is accepted: a different
+      --  Constraint_Error (or a raise from the numeral reader) fails the test.
       begin
          Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("8e39"));
+         Assert (False, "8e39 must fail the Temperature constraint");
       exception
-         when Constraint_Error =>
-            Parse_Failed := True;
+         when Error : Constraint_Error =>
+            Assert
+              (Ada.Exceptions.Exception_Message (Error)
+               = "value '8e39' is not in the range " & As_UTF_8 (Temp_Args.Range_Description),
+               "8e39 is reported as out of range: " & Ada.Exceptions.Exception_Message (Error));
       end;
-      Assert (Parse_Failed, "8e39 must fail the Float constraint");
+
+      --  1e999 is beyond Long_Float: the numeral reader returns a Failure and
+      --  the option reports the value it was given, as a diagnostic.
+      begin
+         Aclida.CLI.Arguments.Add_Value_From_String (Huge_Opt.all, To_String_Type ("1e999"));
+         Assert (False, "1e999 must fail the Temperature constraint");
+      exception
+         when Error : Constraint_Error =>
+            Assert
+              (Ada.Strings.Fixed.Index (Ada.Exceptions.Exception_Message (Error), "value '1e999' is not") = 1,
+               "1e999 is reported with the value quoted: " & Ada.Exceptions.Exception_Message (Error));
+      end;
    end Test_Huge_Literal_Rejected;
 
    procedure Test_Literal_Rounds_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class) is

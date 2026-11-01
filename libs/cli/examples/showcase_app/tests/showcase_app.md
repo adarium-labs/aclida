@@ -179,6 +179,19 @@ read the value, so no verbose trace appears.
 - And the output does not contain `install: package`
 - And the output contains `exit: 2`
 
+## Scenario: a float option beyond the range is a normal diagnostic
+
+`--timeout` is a floating-point option (0.1 .. 3600). A value far above the
+range and one far below it are range errors, not run-time errors.
+
+- When I run `sh -c "./bin/showcase_app install ada --timeout 8e39; echo exit: $?"`
+- Then the output contains `error: value '8e39' is not in the range 0.1 .. 3600`
+- And the output contains `exit: 2`
+- And the output does not contain `Constraint_Error`
+- When I run `sh -c "./bin/showcase_app install ada --timeout 1e-999; echo exit: $?"`
+- Then the output contains `error: value '1e-999' is not in the range 0.1 .. 3600`
+- And the output contains `exit: 2`
+
 ## Scenario: tag with a checksum, a ratio and a format
 
 - When I run `./bin/showcase_app tag svc-backend --ratio 0.75 --checksum 0xCAFEBABE`

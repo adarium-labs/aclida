@@ -35,18 +35,31 @@
 --  Floating-point conversions round the exact value to nearest, ties to even.
 --  A value above the target's 'Last is Out_Of_Range even when it would round
 --  onto 'Last. A value below half the smallest subnormal converts to a zero
---  carrying the sign of the numeral. An exponent of any size is read exactly:
---  a huge exponent is Out_Of_Range, a tiny one is a zero. A decimal literal
---  whose denominator would be a power of ten beyond 10**1900 is Invalid_Format,
---  and so is a significand beyond 10**1900 (GNAT's Big_Integer capacity,
---  KI-043).
+--  carrying the sign of the numeral. Fixed-point conversions round the exact
+--  value to the nearest multiple of the type's Small, ties away from zero,
+--  and fail when the exact value, before rounding, is outside 'First .. 'Last.
+--
+--  Limits, all of them Failures (none raises). The numeral reader accepts a
+--  significand of at most 1,900 digits (below 10**1900, 6,311 bits) and an
+--  exponent written with at most 1,900 digits; beyond either, the numeral is
+--  Invalid_Format, however small or large its value. Within those limits the
+--  exponent is read exactly: a huge one is Out_Of_Range, a tiny one a zero.
+--  Every operand stays below 6,400 bits, under GNAT's Big_Integer capacity
+--  (KI-043): a decimal denominator is kept as 5**K with the 2**K in a binary
+--  exponent, so every decimal literal in range converts. A conversion whose
+--  exact operands would still exceed that budget, which only a fixed-point
+--  type whose Small has a numerator or a denominator of more than 512 bits
+--  can cause, is a Failure saying the value is "too precise to convert
+--  exactly", distinct from Invalid_Format (llr_9_val.31).
 --
 --  See ADR-0008 (Vaton Integration) and ADR-0021 (Radix_Literals front-end)
 --  for the design rationale.
 --
 --  @note
---  Fixed_Point types are converted exactly (through Big_Real, no Float
---  intermediate) with range checking against the fixed-point bounds.
+--  Fixed_Point types are converted exactly (bounded Big_Integer arithmetic on
+--  the mantissa, no Float and no Big_Real intermediate) with range checking
+--  against the fixed-point bounds. GNAT accepts a Small from 2.0**(-127) to
+--  2.0**127 in these generics.
 --  Float and Long_Long_Integer conversions have reduced SPARK assurance.
 
 with Ada.Numerics.Big_Numbers.Big_Reals;

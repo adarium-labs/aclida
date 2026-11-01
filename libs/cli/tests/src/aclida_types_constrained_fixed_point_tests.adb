@@ -5,8 +5,10 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
+with Aclida.Conversion;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
@@ -434,9 +436,224 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
+   --  Test Case: Bounded fixed-point conversion (llr_9_val.30, llr_9_val.31)
+   --
+   --  Aclida.Conversion.Fixed_Point_Conversion, which every fixed-point option
+   --  uses, on inputs that once exhausted the bignum, and on the rounding rule.
+   ---------------------------------------------------------------------------
+   type Huge_Delta_Fixed is delta 1.0e37 range -1.0e38 .. 1.0e38;
+   package Huge_Delta_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Huge_Delta_Fixed);
+
+   type Tiny_Range_Fixed is delta 2.0**(-127) range -0.125 .. 0.0;
+   package Tiny_Range_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Tiny_Range_Fixed);
+
+   --  The smallest Small the SPARK generics accept (2.0**(-127)).
+   type Wide_Small_Fixed is delta 2.0**(-127) range -(2.0**(-66)) .. 2.0**(-66);
+   package Wide_Small_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Wide_Small_Fixed);
+
+   type Whole_Fixed is delta 1.0 range -(2.0**60) .. 2.0**60 - 1.0;
+   package Whole_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Whole_Fixed);
+
+   --  A Small of 3.0**(-70) = 2**-110.9: its odd denominator has 111 bits, so
+   --  a 1,900-digit numeral makes the dividend exceed the 6,400-bit budget.
+   type Odd_Denominator_Fixed is delta 1.0e-30 range -256.0 .. 256.0;
+   for Odd_Denominator_Fixed'Small use 1.0 / 3.0**70;
+   package Odd_Denominator_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Odd_Denominator_Fixed);
+
+   type Positive_Fixed is delta 0.5 range 1.0 .. 2.0;
+   package Positive_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Positive_Fixed);
+
+   --  A Small of 5 * 10**160 + 1 over 10**161: its denominator has more than
+   --  the 512 bits that are read, so every numeral is reported as too precise.
+   type Beyond_Budget_Fixed is delta 1.0 range -1.0 .. 1.0;
+   for Beyond_Budget_Fixed'Small use 0.5 + 1.0E-161;
+   package Beyond_Budget_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Beyond_Budget_Fixed);
+
+   type Bounded_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Bounded_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Bounded_Test_Case);
+
+   procedure Test_Range_Comparison_Bounded (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Rounding_Bounded (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Wide_Small (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Rounding_Rule (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Too_Precise (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Range_Edges (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Too_Precise_Dividend (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Bounded_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Bounded Fixed-Point Conversion Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Bounded_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Range_Comparison_Bounded'Access, AUnit.Format ("A 1,900-digit input is range-checked")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Rounding_Bounded'Access, AUnit.Format ("A 1,900-digit input with e-1900 is rounded")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Wide_Small'Access, AUnit.Format ("Small = 2**-127 converts")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Rounding_Rule'Access, AUnit.Format ("Nearest, ties away from zero")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Too_Precise'Access, AUnit.Format ("A Small beyond the working bits is too precise")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Range_Edges'Access, AUnit.Format ("Range edges, signs and zero")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Too_Precise_Dividend'Access, AUnit.Format ("1,900 digits over a 111-bit odd denominator")));
+   end Register_Tests;
+
+   procedure Test_Range_Comparison_Bounded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.30
+      pragma Unreferenced (T);
+      Nines  : constant String := "0." & [1 .. 1_899 => '9'];
+      Result : constant Huge_Delta_Conv.Fixed_Results.Result := Huge_Delta_Conv.To_Fixed (To_String_Type (Nines));
+   begin
+      --  0.99...9 is far below half of Small (2**122): it rounds to zero.
+      Assert (Huge_Delta_Conv.Fixed_Results.Is_Success (Result), "0.999... converts, without a Storage_Error");
+      Assert (Huge_Delta_Conv.Fixed_Results.Get_Value (Result) = 0.0, "0.999... rounds to zero for Small = 2**122");
+      Assert
+        (Huge_Delta_Conv.Fixed_Results.Is_Failure (Huge_Delta_Conv.To_Fixed (To_String_Type ("1.0e39"))),
+         "1.0e39 is above the range");
+   end Test_Range_Comparison_Bounded;
+
+   procedure Test_Rounding_Bounded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.30
+      pragma Unreferenced (T);
+      Ones   : constant String := "-" & [1 .. 1_900 => '1'] & "e-1900";
+      Result : constant Tiny_Range_Conv.Fixed_Results.Result := Tiny_Range_Conv.To_Fixed (To_String_Type (Ones));
+   begin
+      Assert (Tiny_Range_Conv.Fixed_Results.Is_Success (Result), "-0.111... converts, without a Storage_Error");
+      Assert
+        (abs (Long_Float (Tiny_Range_Conv.Fixed_Results.Get_Value (Result)) + 1.0 / 9.0) < 1.0e-15,
+         "-0.111... is about -1/9");
+      Assert
+        (Tiny_Range_Conv.Fixed_Results.Is_Failure (Tiny_Range_Conv.To_Fixed (To_String_Type ("0.5"))),
+         "0.5 is above the range -0.125 .. 0.0");
+   end Test_Rounding_Bounded;
+
+   procedure Test_Wide_Small (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.30
+      pragma Unreferenced (T);
+      Result : constant Wide_Small_Conv.Fixed_Results.Result := Wide_Small_Conv.To_Fixed (To_String_Type ("1.0e-20"));
+   begin
+      Assert (Wide_Small_Conv.Fixed_Results.Is_Success (Result), "1.0e-20 converts for Small = 2**-127");
+      Assert
+        (abs (Long_Float (Wide_Small_Conv.Fixed_Results.Get_Value (Result)) - 1.0e-20) < 1.0e-30,
+         "1.0e-20 is kept to Small");
+      Assert
+        (Wide_Small_Conv.Fixed_Results.Is_Failure (Wide_Small_Conv.To_Fixed (To_String_Type ("1.0e-19"))),
+         "1.0e-19 is above the range");
+      Assert
+        (Wide_Small_Conv.Fixed_Results.Get_Value (Wide_Small_Conv.To_Fixed (To_String_Type ("0"))) = 0.0, "0 converts");
+   end Test_Wide_Small;
+
+   procedure Test_Rounding_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.30
+      pragma Unreferenced (T);
+      use Whole_Conv.Fixed_Results;
+   begin
+      Assert (Get_Value (Whole_Conv.To_Fixed (To_String_Type ("0.5"))) = 1.0, "0.5 rounds to 1.0");
+      Assert (Get_Value (Whole_Conv.To_Fixed (To_String_Type ("-0.5"))) = -1.0, "-0.5 rounds to -1.0");
+      Assert (Get_Value (Whole_Conv.To_Fixed (To_String_Type ("2.5"))) = 3.0, "2.5 rounds to 3.0");
+      Assert (Get_Value (Whole_Conv.To_Fixed (To_String_Type ("2.4999"))) = 2.0, "2.4999 rounds to 2.0");
+      Assert (Get_Value (Whole_Conv.To_Fixed (To_String_Type ("-2.5"))) = -3.0, "-2.5 rounds to -3.0");
+      Assert (Get_Value (Whole_Conv.To_Fixed (To_String_Type ("0.4999"))) = 0.0, "0.4999 rounds to 0.0");
+   end Test_Rounding_Rule;
+
+   procedure Test_Range_Edges (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.30
+      pragma Unreferenced (T);
+      use Whole_Conv.Fixed_Results;
+
+      function Whole_Ok (Image : String) return Boolean
+      is (Is_Success (Whole_Conv.To_Fixed (To_String_Type (Image))));
+
+      function Pos_Ok (Image : String) return Boolean
+      is (Positive_Conv.Fixed_Results.Is_Success (Positive_Conv.To_Fixed (To_String_Type (Image))));
+
+      function Tiny_Ok (Image : String) return Boolean
+      is (Tiny_Range_Conv.Fixed_Results.Is_Success (Tiny_Range_Conv.To_Fixed (To_String_Type (Image))));
+
+      function Huge_Ok (Image : String) return Boolean
+      is (Huge_Delta_Conv.Fixed_Results.Is_Success (Huge_Delta_Conv.To_Fixed (To_String_Type (Image))));
+   begin
+      --  Whole_Fixed spans -2**60 .. 2**60 - 1 (Small = 1.0).
+      Assert (Whole_Ok ("-1152921504606846976"), "-2**60 is in range");
+      Assert (not Whole_Ok ("-1152921504606846977"), "-2**60 - 1 is out of range");
+      Assert (Whole_Ok ("1152921504606846975"), "2**60 - 1 is in range");
+      Assert (not Whole_Ok ("1152921504606846976"), "2**60 is out of range");
+      Assert (Whole_Ok ("-0") and then Whole_Ok ("-0.0"), "a negative zero is zero");
+      Assert (Get_Value (Whole_Conv.To_Fixed (To_String_Type ("-1.5"))) = -2.0, "-1.5 rounds to -2.0");
+      Assert (not Whole_Ok ("1" & [1 .. 100 => '0'] & "e-1"), "1 followed by 100 zeros, e-1, is above the range");
+      Assert (not Whole_Ok ("-1" & [1 .. 100 => '0'] & "e-1"), "and so is its negative");
+
+      --  Positive_Fixed spans 1.0 .. 2.0 (Small = 0.5): neither zero nor a negative is in range.
+      Assert (Pos_Ok ("1.5") and then Pos_Ok ("1.9") and then Pos_Ok ("1.0") and then Pos_Ok ("2.0"), "1.0 .. 2.0");
+      Assert (not Pos_Ok ("0.7") and then not Pos_Ok ("0") and then not Pos_Ok ("2.5"), "outside 1.0 .. 2.0");
+      Assert (not Pos_Ok ("-1") and then not Pos_Ok ("-1.5"), "a negative is outside 1.0 .. 2.0");
+
+      --  Tiny_Range_Fixed spans -0.125 .. 0.0.
+      Assert (Tiny_Ok ("-0.125") and then Tiny_Ok ("0") and then Tiny_Ok ("-0.0625"), "-0.125 .. 0.0");
+      Assert (not Tiny_Ok ("-0.1250000001") and then not Tiny_Ok ("-0.2"), "below -0.125");
+      Assert (not Tiny_Ok ("0.0000001") and then not Tiny_Ok ("1"), "above 0.0");
+
+      --  Huge_Delta_Fixed has Small = 2**122: a small value rounds to zero, a huge one is out of range.
+      Assert (Huge_Ok ("5") and then Huge_Ok ("-5") and then Huge_Ok ("1e30"), "small values round to zero");
+      Assert (not Huge_Ok ("1e60") and then not Huge_Ok ("-1e60"), "1e60 is out of range");
+   end Test_Range_Edges;
+
+   procedure Test_Too_Precise_Dividend (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.31
+      pragma Unreferenced (T);
+      Long  : constant Odd_Denominator_Conv.Fixed_Results.Result :=
+        Odd_Denominator_Conv.To_Fixed (To_String_Type ([1 .. 1_900 => '9'] & "e-1900"));
+      Short : constant Odd_Denominator_Conv.Fixed_Results.Result :=
+        Odd_Denominator_Conv.To_Fixed (To_String_Type ("0.5"));
+   begin
+      Assert (Odd_Denominator_Conv.Fixed_Results.Is_Failure (Long), "1,900 digits over a 111-bit denominator");
+      Assert
+        (Ada.Strings.Fixed.Index
+           (As_UTF_8 (Aclida.Errors.Get_Message (Odd_Denominator_Conv.Fixed_Results.Get_Error (Long))),
+            "too precise")
+         > 0,
+         "the Failure says the value is too precise");
+      Assert (Odd_Denominator_Conv.Fixed_Results.Is_Success (Short), "0.5 converts for the same Small");
+      Assert
+        (abs (Long_Float (Odd_Denominator_Conv.Fixed_Results.Get_Value (Short)) - 0.5) < 1.0e-30,
+         "0.5 is kept to Small");
+   end Test_Too_Precise_Dividend;
+
+   procedure Test_Too_Precise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.31
+      pragma Unreferenced (T);
+      Result  : constant Beyond_Budget_Conv.Fixed_Results.Result :=
+        Beyond_Budget_Conv.To_Fixed (To_String_Type ("0.5"));
+      Message : constant String :=
+        As_UTF_8 (Aclida.Errors.Get_Message (Beyond_Budget_Conv.Fixed_Results.Get_Error (Result)));
+   begin
+      Assert (Beyond_Budget_Conv.Fixed_Results.Is_Failure (Result), "a Small beyond 512 bits is a Failure");
+      Assert (Ada.Strings.Fixed.Index (Message, "too precise") > 0, "the Failure says the value is too precise");
+      Assert
+        (Ada.Strings.Fixed.Index
+           (As_UTF_8
+              (Aclida.Errors.Get_Message
+                 (Whole_Conv.Fixed_Results.Get_Error (Whole_Conv.To_Fixed (To_String_Type ("1x"))))),
+            "too precise")
+         = 0,
+         "a malformed numeral is not reported as too precise");
+   end Test_Too_Precise;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Bounded_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Currency_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Duration_Test_Case));

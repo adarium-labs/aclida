@@ -75,6 +75,23 @@ Chosen option: "Use Vaton library for formally verified conversion", because it 
 * Bad, because significant development effort
 * Bad, because risk of subtle bugs
 
+## Superseded in part (2026-11-01)
+
+The call path described under *Integration Details* (`Parse_String`, then a
+dispatch on `Vaton.Number_Kind`) no longer exists. `Aclida.Conversion` reads
+every numeral through `Radix_Literals.Parse_Exact`, which returns the exact
+value `Significand * Radix ** Scale` without building a `Vaton.Number`, and
+converts that value with its own bounded `Big_Integer` arithmetic: integers by
+an exact range test, `Float` and `Long_Float` by a correctly rounded division
+(ties to even), fixed-point types by division by `Small` (ties away from
+zero). Vaton rounded a numeral through the platform's `Long_Long_Float` and
+raised on some exponents, which broke AoRTE and made the results platform
+dependent (80-bit x87 versus binary64). `aclida-conversion.adb` no longer
+`with`s `Vaton`; `libs/common` does not depend on it directly, it comes in
+through `radix_literals`. The decision to use Vaton for digit-run construction
+still holds inside `radix_literals` (ADR-0021); the rest of this record is kept
+as written, as history.
+
 ## Integration Details
 
 Vaton provides:

@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 735 (hlr 117, llr 618)
-status: approved=43, draft=4, implemented=688
+statements: 737 (hlr 117, llr 620)
+status: approved=43, draft=4, implemented=690
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -898,7 +898,9 @@ violations: 0
 | `llr_8_parse.52` | implemented | Track 2 release-prep batch (human, 2026-10-14), FG-5 / R2c-F F-004: the in-run help dispatch (root_command Step 7.5) already precedes the surplus-positional, repeated-occurrence and argument-validation steps; this statement makes that user-visible precedence test-verified (Test_AC11_Help_Wins_Over_Repeat, Test_Req_AC7_Help_Wins) |
 | `llr_9_val.27` | implemented | human decision 2026-10-31: Long_Long_Float proof is platform-dependent (x87 80-bit on x86_64, GNATprove float model does not cover it); the conversion API exposes Float and Long_Float only |
 | `llr_9_val.28` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data |
-| `llr_9_val.29` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data |
+| `llr_9_val.29` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. Scoped to floating point on 2026-11-01 (review of e892e56): the fixed-point rounding rule is llr_9_val.30 |
+| `llr_9_val.30` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. The fixed-point rule is the one GNAT's Big_Reals.Fixed_Conversions already applied (ties away from zero), kept when the path moved to bounded Big_Integer arithmetic (review of e892e56) |
+| `llr_9_val.31` | implemented | human decision 2026-11-01: conversions never raise on caller data (Big_Integer capacity is 6,432 bits, KI-043); a literal the bounded arithmetic cannot convert is reported honestly, not as a malformed numeral (review of e892e56) |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |

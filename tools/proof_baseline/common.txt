@@ -17,22 +17,12 @@ common|aclida-conversion.adb|check|medium|precondition might fail
 common|aclida-conversion.adb|check|medium|precondition might fail
 common|aclida-conversion.adb|check|medium|precondition might fail
 common|aclida-conversion.adb|check|medium|precondition might fail
-common|aclida-conversion.adb|check|medium|precondition might fail
-common|aclida-conversion.adb|check|medium|precondition might fail
-common|aclida-conversion.adb|check|medium|precondition might fail
-common|aclida-conversion.adb|check|medium|precondition might fail
-common|aclida-conversion.adb|check|medium|precondition might fail
 common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
 common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
 common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
 common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
 common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
 common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
-common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
-common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
-common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
-common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-conversion.ads:N should mention Source in a precondition]
-common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Source in a precondition]
 common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Source in a precondition]
 common|aclida-errors.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-errors.ads:N should mention Context in a precondition]
 common|aclida-errors.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-errors.ads:N should mention Error in a precondition]

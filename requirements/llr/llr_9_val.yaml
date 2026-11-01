@@ -700,10 +700,10 @@ description:
 
   29:
     text: |-
-      The conversion package shall give, for a numeral, the exact value rounded
-      to the nearest representable target value with ties to even, keeping the
-      sign of a zero numeral so that ``-0`` and ``-0.0`` convert to a negative
-      zero.
+      The conversion package shall give, for a numeral converted to ``Float`` or
+      ``Long_Float``, the exact value rounded to the nearest representable
+      target value with ties to even, keeping the sign of a zero numeral so that
+      ``-0`` and ``-0.0`` convert to a negative zero.
     parent_req:
       - hlr_3_cli_validation.1
     verification: test
@@ -713,4 +713,39 @@ description:
       origin: synthesized
       priority: must
       status: implemented
-      decision: "human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data"
+      decision: "human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. Scoped to floating point on 2026-11-01 (review of e892e56): the fixed-point rounding rule is llr_9_val.30"
+
+  30:
+    text: |-
+      The conversion package shall return, for a numeral converted to a
+      fixed-point type, Success with the exact value divided by the type's
+      ``Small`` and rounded to the nearest integer with ties away from zero when
+      that exact value, before rounding, lies within the type's
+      ``First .. Last``, and Failure otherwise.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.Conversion
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. The fixed-point rule is the one GNAT's Big_Reals.Fixed_Conversions already applied (ties away from zero), kept when the path moved to bounded Big_Integer arithmetic (review of e892e56)"
+
+  31:
+    text: |-
+      If the exact conversion of a numeral that lies within the target range
+      needs an operand of more than 6,400 bits, then the conversion package
+      shall return a Failure stating that the value is too precise to convert
+      exactly, distinct from the Failure for an invalid format.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.Conversion
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "human decision 2026-11-01: conversions never raise on caller data (Big_Integer capacity is 6,432 bits, KI-043); a literal the bounded arithmetic cannot convert is reported honestly, not as a malformed numeral (review of e892e56)"

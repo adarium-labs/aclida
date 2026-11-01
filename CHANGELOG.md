@@ -36,10 +36,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A value beyond the float range is `Value out of Float range` (or `Value out
     of range or not an integer` for integers), where a huge exponent was
     `Invalid number format` (the old 1,900-digit budget). `1e5000` and
-    `16#1#E6432` are out of range; a significand beyond 10**1900 is still an
-    invalid number.
+    `16#1#E6432` are out of range. The numeral reader still bounds its input:
+    a significand beyond 10**1900 or an exponent written with more than 1,900
+    digits is `Invalid number format`, whatever the value.
   - A literal below half the smallest subnormal converts to a zero, whatever its
-    exponent: `1e-2000` is `0.0`, where it failed with the budget error.
+    exponent up to that digit limit: `1e-2000` is `0.0`, where it failed with the
+    budget error; `1e-99999999999999999999` is `0.0` too.
+  - A decimal significand of up to 1,900 digits converts with any exponent that
+    keeps the value in range, `1` repeated 1,900 times with `e-1901` included
+    (about 0.0111): the denominator is kept as `5**K`, with the `2**K` in the
+    binary exponent, so it stays below the 6,400-bit working budget. A fixed-point
+    type converts through the same bounded arithmetic. What is left over is
+    reported as `Value too precise to convert exactly` (`llr_9_val.31`), never as
+    an invalid format: only a `Small` whose numerator or denominator has more
+    than 512 bits, or an operand beyond 6,400 bits, reaches it.
+  - Fixed-point conversion rounds to the nearest multiple of `Small`, ties away
+    from zero, after checking the exact value against `First .. Last`
+    (`llr_9_val.30`); `llr_9_val.29` (ties to even) now covers `Float` and
+    `Long_Float` only.
   - `-0` converts to a negative zero for Float and Long_Float, as `-0.0` already
     did.
   - Long_Float results of decimals with an exponent are the correctly rounded
@@ -63,6 +77,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only (`llr_9_val.27`).
 
 ### Fixed
+- Fixed-point conversion no longer exhausts the `Big_Integer` capacity
+  (`STORAGE_ERROR`) on a 1,900-digit input: the range test and the rounding no
+  longer go through `Big_Reals` or GNAT's `Fixed_Conversions`, whose ordering and
+  `From_Big_Real` cross-multiply their operands, and a `Small` beyond 128 bits no
+  longer needs GNAT's `Long_Float` fallback.
+- `To_Float` and `To_Long_Float` of a 1,900-digit significand with an exponent
+  of `e-1901` and below convert (they were `Invalid number format`).
 - A string conversion no longer raises `CONSTRAINT_ERROR` from the Vaton
   float conversion: `showcase_app tag svc-x --ratio 8e39` now prints
   `error: value '8e39' is not a number in the range 0 .. 1` and exits 2.
