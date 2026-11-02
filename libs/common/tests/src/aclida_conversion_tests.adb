@@ -2061,8 +2061,7 @@ package body Aclida_Conversion_Tests is
       Assert (not Whole_Ok ("1152921504606846976"), "2**60 is out of range");
       Assert (Whole_Ok ("-0") and then Whole_Ok ("-0.0"), "a negative zero is zero");
       Assert (Get_Value (Whole_Fixed_Conv.To_Fixed (To_String_Type ("-1.5"))) = -2.0, "-1.5 rounds to -2.0");
-      Assert
-        (not Whole_Ok ("1" & [1 .. 100 => '0'] & "e-1"), "1 followed by 100 zeros, e-1, is above the range");
+      Assert (not Whole_Ok ("1" & [1 .. 100 => '0'] & "e-1"), "1 followed by 100 zeros, e-1, is above the range");
       Assert (not Whole_Ok ("-1" & [1 .. 100 => '0'] & "e-1"), "and so is its negative");
 
       --  Positive_Fixed spans 1.0 .. 2.0 (Small = 0.5): neither zero nor a negative is in range.
@@ -2117,16 +2116,14 @@ package body Aclida_Conversion_Tests is
          "a zero Big_Real converts to 0.0");
       --  A radix of 4 to 7 reaches the integer power guard.
       Assert
-        (Aclida.Conversion.Integer_Results.Get_Value (Aclida.Conversion.To_Integer (To_String_Type ("5#12#E2")))
-         = 175,
+        (Aclida.Conversion.Integer_Results.Get_Value (Aclida.Conversion.To_Integer (To_String_Type ("5#12#E2"))) = 175,
          "5#12#E2 is 175");
       --  Rejected integer images: a malformed one, an upper-case exponent, a fraction.
       Assert
         (Aclida.Conversion.Integer_Results.Is_Failure (Aclida.Conversion.To_Integer (To_String_Type ("abc"))),
          "abc is not an Integer");
       Assert
-        (Aclida.Conversion.Long_Integer_Results.Is_Failure
-           (Aclida.Conversion.To_Long_Integer (To_String_Type ("abc"))),
+        (Aclida.Conversion.Long_Integer_Results.Is_Failure (Aclida.Conversion.To_Long_Integer (To_String_Type ("abc"))),
          "abc is not a Long_Integer");
       Assert
         (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure
@@ -2143,9 +2140,9 @@ package body Aclida_Conversion_Tests is
    procedure Test_Too_Precise_Dividend (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.31
       pragma Unreferenced (T);
-      Long   : constant Odd_Denominator_Conv.Fixed_Results.Result :=
+      Long  : constant Odd_Denominator_Conv.Fixed_Results.Result :=
         Odd_Denominator_Conv.To_Fixed (To_String_Type ([1 .. 1_900 => '9'] & "e-1900"));
-      Short  : constant Odd_Denominator_Conv.Fixed_Results.Result :=
+      Short : constant Odd_Denominator_Conv.Fixed_Results.Result :=
         Odd_Denominator_Conv.To_Fixed (To_String_Type ("0.5"));
    begin
       Assert (Odd_Denominator_Conv.Fixed_Results.Is_Failure (Long), "1,900 digits over a 111-bit denominator");

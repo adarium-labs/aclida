@@ -620,8 +620,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Assert (Odd_Denominator_Conv.Fixed_Results.Is_Failure (Long), "1,900 digits over a 111-bit denominator");
       Assert
         (Ada.Strings.Fixed.Index
-           (As_UTF_8 (Aclida.Errors.Get_Message (Odd_Denominator_Conv.Fixed_Results.Get_Error (Long))),
-            "too precise")
+           (As_UTF_8 (Aclida.Errors.Get_Message (Odd_Denominator_Conv.Fixed_Results.Get_Error (Long))), "too precise")
          > 0,
          "the Failure says the value is too precise");
       Assert (Odd_Denominator_Conv.Fixed_Results.Is_Success (Short), "0.5 converts for the same Small");

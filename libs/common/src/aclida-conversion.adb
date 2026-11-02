@@ -1215,7 +1215,7 @@ is
             if Integer'Max
                  (Bit_Length (Num) + Den_Odd_Bits + Integer'Max (Net, 0),
                   Bit_Length (Den) + Num_Odd_Bits + Integer'Max (-Net, 0))
-               > WORK_BITS
+              > WORK_BITS
             then
                Status := Too_Precise;
                return;
