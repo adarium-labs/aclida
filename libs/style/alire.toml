@@ -14,7 +14,7 @@ gnatprove = "^15.1.0"
 sparklib = "^15.1.0"
 distance = "~0.1.0"
 vaton = "~0.1.0"
-radix_literals = "~0.1.0"
+radix_literals = "~0.1.1"
 termicap = "^1.0.0"
 umwi = "~0.1.0"
 

@@ -53,7 +53,7 @@ pulling a new `siblings.txt`. The pins at the time of writing:
 |---------|--------|--------|
 | `anystring` | `https://github.com/adarium-labs/anystring.git` | `648d2cf` |
 | `umwi` | `https://github.com/mosteo/umwi.git` | `9b9bd64` |
-| `radix_literals` | `https://github.com/adarium-labs/radix_literals.git` | `026e1ba` |
+| `radix_literals` | `https://github.com/adarium-labs/radix_literals.git` | `7fcdeb1` |
 | `termicap` | `https://github.com/adarium-labs/termicap.git` | `2883ec6` |
 | `functional` | `https://github.com/abitofhelp/functional.git` | `9795914` |
 | `vss_text` | `https://github.com/AdaCore/vss-text.git` | `7dd4c48` |

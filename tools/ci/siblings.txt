@@ -20,10 +20,14 @@
 # 9b9bd64^{tree}` == `b7b0e10^{tree}` == 985a054ccb227039ec59b28d6db279af8e1af61e),
 # so the project builds exactly the same files.
 #
+# The radix_literals pin is the tag v0.1.1 (7fcdeb1), the first release with
+# `Parse_Exact`, which Aclida.Conversion reads every numeral through
+# (libs/common and libs/style require `~0.1.1`).
+#
 # name|remote|commit
 anystring|https://github.com/adarium-labs/anystring.git|648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66
 umwi|https://github.com/mosteo/umwi.git|9b9bd64ddf6692fe91eed3961d289f635e171705
-radix_literals|https://github.com/adarium-labs/radix_literals.git|026e1badcaa44b0be0641a2d683deacb98f4149f
+radix_literals|https://github.com/adarium-labs/radix_literals.git|7fcdeb1e5f81acda27cd79aa1a64c53510afaa33
 termicap|https://github.com/adarium-labs/termicap.git|2883ec6f3ba8fb2b5a9bf8d7c9ef3e9eebaa620d
 functional|https://github.com/abitofhelp/functional.git|9795914f8c0c3ad82921ddf2f589b8d5413a2014
 vss_text|https://github.com/AdaCore/vss-text.git|7dd4c487cac67b822104f65160c97aa252055c96

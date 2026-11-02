@@ -15,7 +15,7 @@ anystrings = "~0.1.0"
 functional = "^4.0.0"
 gnatprove = "^15.1.0"
 sparklib = "^15.1.0"
-radix_literals = "~0.1.0"
+radix_literals = "~0.1.1"
 
 [[pins]]
 
