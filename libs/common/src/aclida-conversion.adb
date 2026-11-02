@@ -346,14 +346,21 @@ is
       --  Bits of the power, plus those of the significand it multiplies when
       --  the scale is positive (the denominator Odd**K stands alone).
       --  Structural-coverage exemption (deactivated code). Steps is small
-      --  whenever the literal is Inside: for a positive scale the literal is
-      --  below 2**High (High at most 642), so S is below 215; a negative
-      --  scale occurs only for a decimal literal (the exponent of a based
-      --  literal is never negative: radix_literals.ads, Unexpected_Exponent,
-      --  lines 40-43), whose Odd part is 5, so K stays below 2,100 and 5**K
-      --  below 4,900 bits. The size bound is therefore never exceeded with
-      --  the literals Parse_Exact produces today. It is kept so that
-      --  absence of run-time errors does not depend on that output shape: if
+      --  whenever the literal is Inside, for every caller. A negative scale
+      --  occurs only for a decimal literal (the exponent of a based literal
+      --  is never negative: radix_literals.ads, Unexpected_Exponent, lines
+      --  40-43), whose Odd part is 5, so 5**K has 2.33 K bits, and the
+      --  significand has at most 6,311 bits (below 10**1900):
+      --    * Long_Float (Low = -1,075): K < (6,311 + 1,075) * 1000 / 3321, so
+      --      K <= 2,224 and 5**K has at most 5,165 bits; a positive scale
+      --      has S <= 341 (High = 1,024);
+      --    * Float (Low = -150): K <= 1,945 (4,516 bits); S <= 42 (High = 128);
+      --    * a fixed-point type (High at most 642, Low at least -514): K <=
+      --      2,055 (4,772 bits); S <= 214.
+      --  The belt trips from K = 2,757 (6,400 bits), which would need a
+      --  significand of more than 8,000 bits, above what Parse_Exact returns
+      --  and above the BIT_CAP of Bit_Length. It is kept so that absence of
+      --  run-time errors does not depend on that output shape: if
       --  radix_literals ever returns a negative scale for an odd radix, this
       --  returns Too_Precise instead of forming a power beyond the bignum
       --  capacity (KI-043).
@@ -750,8 +757,12 @@ is
    --  Integer Conversion Functions
    ---------------------------------------------------------------------------
 
-   --  Every Failure text of a string conversion: a fixed prefix, the caller's
-   --  text, and a closing quote. Joined in one place, from a Failure_Kind.
+   --  The Failure texts of the generic integer conversions (through
+   --  Integer_Failure_Message) and of the real conversions (through
+   --  Real_Failure_Message): a fixed prefix, the caller's text, and a closing
+   --  quote, joined in one place from a Failure_Kind. To_Integer,
+   --  To_Long_Integer and To_Long_Long_Integer build theirs inline, with their
+   --  own wording.
    type Failure_Kind is
      (Invalid_Integer,
       Integer_Range,

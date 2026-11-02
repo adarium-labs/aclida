@@ -788,7 +788,7 @@ package body Aclida_Conversion_Tests is
 
    --  Uppercase base-16 digits of a non-negative Big_Integer, no prefix.
    --  Big_Integers.To_String (Base => 16) yields the Ada-based image
-   --  "16#â¦#", so the "16#" prefix and the trailing "#" are stripped.
+   --  "16#…#", so the "16#" prefix and the trailing "#" are stripped.
    function Base_16_Digits (Value : Big_Integers.Big_Integer) return String is
       Raw : constant String := Ada.Strings.Fixed.Trim (Big_Integers.To_String (Value, Base => 16), Ada.Strings.Both);
    begin

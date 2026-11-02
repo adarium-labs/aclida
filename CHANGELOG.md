@@ -61,7 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     a single-precision intermediate) and is now `-2.25e10`.
   - Based real literals (`16#F.8#E1`) stay rejected, and the integer rule is
     unchanged: `1e3`, `1.0` and `7e0` are not integer literals.
-  - This needs radix_literals bfa1007 or later (`Parse_Exact`).
+  - This needs radix_literals 0.1.1 (tag v0.1.1, 7fcdeb1), the first release with
+    `Parse_Exact`.
 
 ### Deprecated
 - Nothing yet
@@ -69,7 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - The framework no longer advertises `help` and `version` sub-commands on a
   leafless root, nor copies the whole command registry in the help path
-- **BREAKING CHANGE:** `Aclida.Conversion` no longer exposes the
+- `Aclida.Conversion` no longer exposes the
   `Long_Long_Float` conversion API: `To_Long_Long_Float` (from a `String_Type`
   and from a `Valid_Big_Real`) and `Long_Long_Float_Results`. Use `To_Float` or
   `To_Long_Float`. The 80-bit `Long_Long_Float` of x86_64 is outside GNATprove's
