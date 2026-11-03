@@ -375,6 +375,11 @@ is
          return False;
       end if;
       for I in 1 .. L_Count loop
+         pragma
+           Loop_Invariant
+             (for all J in 1 .. I - 1 =>
+                AVD.Element (Left, J).Label = AVD.Element (Right, J).Label
+                and then AVD.Element (Left, J).Description = AVD.Element (Right, J).Description);
          declare
             L : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Left, I);
             R : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Right, I);

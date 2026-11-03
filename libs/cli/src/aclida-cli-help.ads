@@ -199,7 +199,20 @@ is
    end record;
 
    --  Element-by-element comparison of two detail vectors (Label + Description).
-   function Details_Equal (Left, Right : Aclida.CLI.Arguments.Allowed_Value_Details) return Boolean;
+   --  The Post is the logical characterisation: the formal-vector instance
+   --  below needs "=" on Annotation to be an equivalence relation, and that
+   --  property is carried through this function.
+   function Details_Equal (Left, Right : Aclida.CLI.Arguments.Allowed_Value_Details) return Boolean
+   with
+     Post =>
+       Details_Equal'Result
+       = (Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Length (Left)
+          = Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Length (Right)
+          and then (for all I in 1 .. Natural (Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Length (Left)) =>
+                      Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Left, I).Label
+                      = Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Right, I).Label
+                      and then Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Left, I).Description
+                               = Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors.Element (Right, I).Description));
 
    function Annotations_Equal (Left, Right : Annotation) return Boolean
    is (Left.Kind = Right.Kind
