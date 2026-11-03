@@ -78,3 +78,4 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0038](0038-application-registered-shell-backends.md) | Application-Registered Completion Shell Backends behind an Abstract Interface and a Per-Root Registry | proposed |
 | [0039](0039-in-house-damerau-levenshtein.md) | In-house Bounded Damerau-Levenshtein Distance for Typo Suggestions | accepted |
 | [0040](0040-carrier-boundary-for-spark-legality.md) | Carrier Boundary: SPARK Units Store Handler Indices, a SPARK_Mode Off Package Owns the Access Values | accepted |
+| [0041](0041-value-conversion-failure-as-result.md) | Value Conversion Reports Failure as a Result, Not an Exception (X3) | accepted |

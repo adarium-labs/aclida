@@ -265,6 +265,8 @@ graph LR
 
 ### T3-2 — X3: exceptions out of the conversion path (option 2)
 
+- Decision (2026-11-03): see ADR-0041 (option 1, result-returning conversion; supersedes the option-2 recommendation below).
+
 - **Goal**: make the value-conversion error channel a value, so the parsing
   path can be SPARK. `workflow/ci-green-code-findings/x3-exception-error-channel.md`
   records the facts (68 call sites, ~60 `raise` sites, 8 catch boundaries) and
