@@ -84,8 +84,9 @@ project Aclida_CLI is
          "--warnings=continue");
 
       --  The help facade reads its vectors through the 12 MB heap IR and
-      --  prove_stats measures its checks at 13888 to 23537 steps, above the
-      --  crate budget: only these two files get 30000.
+      --  prove_stats measures its checks at 13888 to 23537 summed steps over
+      --  their attempts. At 11200 the Group_Count sub-goal stays unproved and
+      --  at 30000 it proves: only these two files get 30000.
       for Proof_Switches ("aclida-cli-help.adb") use ("--steps=30000");
       for Proof_Switches ("aclida-cli-help.ads") use ("--steps=30000");
    end Prove;

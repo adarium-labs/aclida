@@ -349,13 +349,17 @@ heap-path checks of Aclida.CLI.Help on its first attempt. Chosen:
 The crate keeps `--steps=11200` like `common` and `style`. Only the two help
 files get more. At 11200 the help facade left 4 findings in the cli crate,
 among them `Group_Count`'s postcondition with a different sub-goal than the
-baseline's (`prove-diff`: 1 NEW). `prove_stats.py --top` on run D shows why:
-those checks need 13 888 to 23 537 steps (`aclida-cli-help.ads` Group_Count
+baseline's (`prove-diff`: 1 NEW). `prove_stats.py --top` on run D lists those
+checks at 13 888 to 23 537 steps (`aclida-cli-help.ads` Group_Count
 postcondition 23 537; `aclida-cli-help.adb` Entry_At 13 888; the Group_Title
-and Entry_Count postconditions 13 2xx), above the budget; they read their
-vectors through the 12 MB heap IR. The help unit alone, unmodified, at
-`--steps=30000`: 2 findings (the Group_Title and Entry_Count postconditions,
-both with the baseline's text), Group_Count and Entry_At proved.
+and Entry_Count postconditions 13 2xx). These are **summed** steps over all
+attempts of a check, not a per-attempt figure, so they do not by themselves
+prove that 11 200 is too small; they only show these checks are the expensive
+ones (they read their vectors through the 12 MB heap IR). The choice of 30 000
+rests on the experiment: the help unit alone, unmodified, at 11 200 leaves the
+Group_Count sub-goal unproved (1 NEW), and at `--steps=30000` it proves it,
+leaving 2 findings (the Group_Title and Entry_Count postconditions, both with
+the baseline's text), with Group_Count and Entry_At proved.
 
 Applied in `libs/cli/aclida_cli.gpr`: `package Prove` carries `--level=2
 --steps=11200 --timeout=0 --ce-steps=2000 --prover=altergo,cvc5,z3

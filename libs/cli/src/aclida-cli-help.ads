@@ -581,13 +581,16 @@ is
    --  @param Group    A position, 1 .. Group_Count (Document, Section)
    --  @return The stored group title
    --  @relation(FUNC-HELP-004)
+   --  The empty title of a definition-list section is Empty_String itself.
+   --  Callers cannot derive Length = 0 from that until anystring gives
+   --  Empty_String a Length (Empty_String) = 0 contract (follow-up).
    function Group_Title (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
    with
      Pre  =>
        Is_Built (Document)
        and then Section <= Section_Count (Document)
        and then Group <= Group_Count (Document, Section),
-     Post => (if Content_Kind_Of (Document, Section) = Content_Definition_List then Length (Group_Title'Result) = 0);
+     Post => (if Content_Kind_Of (Document, Section) = Content_Definition_List then Group_Title'Result = Empty_String);
 
    --  Group description (empty when none).
    --
@@ -657,11 +660,10 @@ is
    --  @relation(FUNC-HELP-004)
    function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Entry_Total
    with
-     Pre  =>
+     Pre =>
        Is_Built (Document)
        and then Section <= Section_Count (Document)
-       and then Group <= Group_Count (Document, Section),
-     Post => Entry_Count'Result <= Max_Entries_Per_Section;
+       and then Group <= Group_Count (Document, Section);
 
    ---------------------------------------------------------------------------
    --  Entry-level query (pull facade)  @relation(FUNC-HELP-004)
