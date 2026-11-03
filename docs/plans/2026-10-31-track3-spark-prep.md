@@ -311,6 +311,223 @@ graph LR
 - **Outcome used by**: T3-3's scope and estimate (its acceptance becomes "the
   measured FIXED deltas"), and the ordering in § 7 if the ratio moves.
 
+#### Measured (T3-3a), 2026-11-03
+
+**Result: a valid, measured FIXED set — and it is not "the carriers", it is one
+root.** Making the *predicate* carrier index-based removes **3 062 of 3 150**
+errors (97 %); making `Handler_Procedure`, the most referenced carrier, index-based
+removes only **299 (net 247)**, and nothing at all once the predicate is fixed.
+The 2 856 association ceiling counted a cascade, not independent causes.
+
+**Correction of the first write-up (`120136a`).** It reported a flow-phase
+*abort* and discarded its 3 057 FIXED as an artifact. Both claims are wrong:
+
+- `gnatprove: error during analysis of data and information flow` is printed by
+  the **pristine** baseline too (`/tmp/t33a2-before.txt:3158`) and by every
+  capture in which a unit has a SPARK legality error. It is the exit message of
+  a run with errors, not an abort marker. Phase 3 completes (`Summary logged in …` is printed, and the
+  flow summary tables below grow).
+- The collapse is real. `Predicate_Function` is the component of
+  `Prerequisite_Definition`, whose vector sits in `Command`, which sits in
+  `Execution_Context`. Its access-type equality is the root of the
+  "record component type whose primitive equality is not in SPARK" chain
+  (family A), and every unit mentioning those types re-reports it (families B and
+  C). The earlier spike did remove the root; it only looked broken because it
+  declared its slot table as SPARK-On body state (`Require_Predicate with output
+  global "Predicate_Count" ... [E0005]`, `/tmp/t33a-exp-c.txt`).
+  The failed first attempt is otherwise as recorded: the opaque-private shape (a) as
+  first written does not compile (`premature use of type with private component`
+  at the `Prerequisite_Vectors` instantiation).
+
+Verification that the freed units are analysed, not skipped
+(`gnatprove.out` of each flow run, `grep "skipped for this unit"` and the summary
+table):
+
+| Run | units skipped "error during checking of SPARK_Mode" | flow Data Dependencies | Termination | Total checks |
+|---|---:|---:|---:|---:|
+| baseline `425cf64` | 15 | 137 | 473 | 1 259 |
+| E2 (predicate) | 11 | 263 | 811 | 1 739 |
+| E12 (predicate + handler) | 10 | 263 | 811 | 1 740 |
+
+**Baseline** (unchanged code, base `425cf64`) — `tools/prove.sh cli -- -k --mode=flow`,
+18 s wall (warm VC cache), 3 150 errors, 0 unproved; its normalised multiset equals
+`tools/proof_baseline/cli.txt` (checked by the previous coder with
+`tools/prove_findings.sh`). Families/tiers by `tools/ci/partition_cli_errors.py`:
+A 1 047 direct; B 667 `assoc_carrier` / 530 `assoc_rejected_type` / 4 `x3_seam`;
+C 498 / 114 / 4 `constrained_generic` / 2 `unresolved`; D 28; E 256.
+
+**Design of the spikes (shape b, flow-analysable).** Two new package pairs per
+carrier, all on the scratch branches only:
+
+- `Aclida.CLI.Handler_Table` (spec `SPARK_Mode`, `Abstract_State => (Table)`,
+  body `SPARK_Mode => Off`): `type Handler_Id is range 0 .. 1024`,
+  `Invoke (Id, Context)` with `Global => (Input => Table)`. SPARK units
+  (`Execution`) store and pass only `Handler_Id`; `Chain_State.Handler`,
+  `Handler_Entry.Handler`, `Get_Handler`, `Run_Middleware_Stage` changed type.
+- `Aclida.CLI.Handler_Registration` (whole package `SPARK_Mode => Off`): owns
+  `Handler_Procedure` and the slot array of access values; `Register` (dedupes,
+  returns the id) and `Call`. `Execution.Attach_Handler (…; Handler_Procedure)`
+  survives as a `SPARK_Mode => Off` overload that registers then calls the
+  index overload; `Root_Command` (no `SPARK_Mode`) only re-points its
+  `Handler` parameters at `Handler_Registration.Handler_Procedure`.
+- The predicate carrier got the same pair (`Predicate_Table`,
+  `Predicate_Registration`); both use `limited with Aclida.CLI.Context` because
+  `Prerequisites` cannot with `Context` without a cycle.
+
+This avoids the earlier abort-looking failure (SPARK-On body state of an
+access type). `Register` is an Off-package function that SPARK code never
+calls, so no output global crosses into SPARK; `Invoke`'s `Global => Input`
+is the only declared effect (soundness gap: a registered handler can mutate
+anything its closure reaches, the contract says nothing — the same gap
+`Execute_Command` already has).
+
+| Run | Branch / SHA | Change | findings | FIXED | NEW | flow wall |
+|---|---|---|---:|---:|---:|---:|
+| baseline | `425cf64` | — | 3 150 | — | — | 18 s |
+| E1 handler only | `70c52bd` (on `scratch/t3-3a-carrier-spike`) | shape (b) | 2 903 | 299 | 52 | 15 s |
+| E2 predicate only | `43ae421` | shape (b) | 107 | 3 062 | 19 | 45 s |
+| E12 predicate + handler | `9fb5834` | shape (b) | 107 | 3 062 | 19 | 46 s |
+| E12a, same, `Handler_Id` private with SPARK full view (shape a′) | `spike-e12a` tip | opaque handle | 107 | 3 062 | 19 | 43 s |
+
+E12 and E12a produce an **identical** multiset of findings (`diff` of the
+normalised `after.keys`): the opaque-handle variant costs 17 extra lines
+(`To_Index` / `From_Index`) and changes no diagnostic. Cold-vs-warm cache
+explains the 15 s vs 45 s: E1 re-used cached units, E2 and E12 add new units.
+
+**E2 (predicate) by family and tier**, tiers computed on the pristine sources so
+they do not move with the spike (`/tmp/t33a/classify.py`, scratch, reproduces the
+baseline partition):
+
+| Family / tier | before | after | FIXED | NEW |
+|---|---:|---:|---:|---:|
+| A direct | 1 047 | 0 | 1 047 | 0 |
+| B `assoc_carrier` | 667 | 17 | 650 | 0 |
+| B `assoc_rejected_type` | 530 | 0 | 530 | 0 |
+| B `x3_seam` | 4 | 4 | 0 | 0 |
+| C `assoc_carrier` | 498 | 14 | 484 | 0 |
+| C `assoc_rejected_type` | 114 | 0 | 114 | 0 |
+| C `constrained_generic` / `unresolved` | 4 / 2 | 4 / 2 | 0 | 0 |
+| D direct | 28 | 12 | 18 | 2 |
+| E direct | 256 | 54 | 219 | 17 |
+| **Total** | **3 150** | **107** | **3 062** | **19** |
+
+**E1 (handler only) by family and tier:**
+
+| Family / tier | before | after | FIXED | NEW |
+|---|---:|---:|---:|---:|
+| A direct | 1 047 | 958 | 105 | 16 |
+| B `assoc_carrier` | 667 | 582 | 93 | 8 |
+| B `assoc_rejected_type` | 530 | 532 | 0 | 2 |
+| B `unresolved` | 0 | 2 | 0 | 2 |
+| B `x3_seam` | 4 | 4 | 0 | 0 |
+| C `assoc_carrier` | 498 | 417 | 92 | 11 |
+| C `assoc_rejected_type` / `constrained_generic` / `unresolved` | 114 / 4 / 2 | 114 / 4 / 2 | 0 | 0 |
+| D direct | 28 | 30 | 0 | 2 |
+| E direct | 256 | 258 | 9 | 11 |
+| **Total** | **3 150** | **2 903** | **299** | **52** |
+
+**Shape of FIXED.** E2: whole message families (A and the two `assoc_rejected_type`
+tiers go to zero), not scattered entries. E1: 277 of its 299 FIXED are in
+`aclida-cli-execution.ads` (the `Handler_Vectors` instantiation messages) and 22
+in `execution.adb`; nothing in `Command`/`Context` moves, because the
+predicate keeps them illegal.
+
+**NEW entries — E2 (19, all attributable):**
+
+- 12 × `aclida-cli-hooks.ads`: `equality on access types is not allowed in SPARK`
+  (lines 273–275, `Hook_Procedure` family): unmasked by the fix; the **next carrier**.
+- 2 × `aclida-cli-execution.adb`: `access to subprogram with global effects is not
+  allowed in SPARK` (the `Execute_Next_In_Chain'Access` middleware continuation)
+  and `"Evaluate_All" is not allowed in SPARK`.
+- 3 × `aclida-cli-command.adb` medium `implicit aspect Always_Terminates on
+  "Has_Exit_Code" / "Has_Circular_Dependency" / "Resolve_Command" could be
+  incorrect, loop might be nonterminating`: genuine flow findings now reachable
+  (the 3 "unproved checks").
+- 2 × `aclida-cli-predicate_table.ads`: `limited view of type "Execution_Context"
+  … not yet supported` + `consider restructuring code to avoid "limited with"` —
+  spike artifact (the same limited-view error already stands at
+  `aclida-cli-prerequisites.ads:57`).
+
+**NEW entries — E1 (52):** 32 × `aclida-cli-prerequisites.ads` and 12 ×
+`aclida-cli-execution.adb`, 2 each in `context.ads` / `command.ads`:
+messages already in the baseline whose *multiplicity* rose (each re-analysis of
+the now-visible units repeats them; text unchanged, no new rule), plus 4 ×
+`aclida-cli-handler_table.ads` (the spike's own `Execution_Context` parameter,
+illegal for the same inherited reason as every other `Execution_Context` use).
+They are not attributed individually; the E1 net is −247.
+
+**What remains after the root is fixed (E2 floor, 107).** `hooks.ads` (12
+access-equality, `Hook_Procedure`), `Unbounded_Vectors` instantiations over
+access elements in `root_command` and `completion-shells-arguments` (dozens of messages),
+`help-renderer` (`Live_Merged_Lists` output global, E0005; a
+`Root_Command_Access` limited view), `parsing-parser` (three SPARK-Off message
+functions called from SPARK) and `parsing-lexer` (box notation), the four
+`x3_seam`/`constrained_generic` entries, the prerequisites limited views. The
+next carriers are `Hook_Procedure`, `Middleware_Procedure`/`Next_Procedure` and
+the object access types held by `Unbounded_Vectors`; the handler is not
+among the blockers of the first layer.
+
+**Cost.**
+
+| Spike | Files | + / − lines |
+|---|---:|---:|
+| E1 handler (`425cf64..70c52bd` on the E1 branch) | 8 (4 new, 4 edited) | 144 / 36 |
+| E2 predicate (`425cf64..43ae421`) | 6 (4 new, 2 edited) | 98 / 9 |
+| E12 both (`425cf64..9fb5834`) | 14 | 242 / 45 |
+| E12a opaque handle | 14 | 259 / 45 |
+
+`libs/cli/tests` and the examples were not updated: `Get_Handler (…) =
+Simple_Handler'Access` in `aclida_execution_tests.adb` and the
+`Predicate`-field tests no longer compile on the scratch branches. A shipping
+version also needs `Handler_Count`-style capacity (the table caps at 1 024
+distinct handlers and fails with `Constraint_Error` on overflow, an AoRTE hole to close), an
+`Initializes`/`Part_Of` story for the `Table` abstract state (flow warns "no
+subprogram exists that can initialize abstract state"), and the `docgen`
+crate's `Command_Handlers` call sites.
+
+**What this means for T3-3.**
+
+1. Scope T3-3 from the **root**, not from the 2 856 ceiling. Fix order by
+   measurement: the predicate in `Prerequisite_Definition` first (3 062);
+   then re-measure, because the floor shows `Hook_Procedure` and
+   `Middleware_Procedure` as the next layer.
+2. Option (b), a handler/predicate registry with index handles, is **feasible
+   and flow-analysable** with SPARK code storing only an id: both carriers
+   completed Phase 3 with no abort and no output-global hole. It costs about
+   100 lines and two package pairs per carrier family, and shifts the access
+   values behind an Off body whose `Global` contract is trusted, not proved.
+3. Option (a), an Off boundary with a narrow typed interface, *is* the same
+   design here: a private `Handler_Id` whose full view is SPARK (E12a)
+   yields the identical finding set, so (a) and (b) differ only in API
+   opacity, not in what the prover sees. The variant that does not work is the
+   one that tries to hide the *access type itself* in a private part under a
+   record that instantiates `SPARK.Containers.Formal.Vectors`
+   (`premature use of type with private component`).
+4. The question for the human is therefore not (a) vs (b) but whether the
+   public API may take `Handler => Foo'Access` through an Off overload and
+   store ids (ADR-0015 precedent), or must expose ids to users.
+
+**Commands** (every number above comes from these; scratch branches `spike-e2`,
+`spike-e12`, `spike-e12a` and the E1 commit `70c52bd` hold the code):
+
+```bash
+tools/prove.sh cli -- -k --mode=flow > /tmp/t33a2-before.txt 2>&1     # baseline, 425cf64
+git checkout 70c52bd && tools/prove.sh cli -- -k --mode=flow > /tmp/t33a2-hb1.txt 2>&1   # E1
+git checkout spike-e2   && tools/prove.sh cli -- -k --mode=flow > /tmp/t33a2-e2.txt  2>&1 # E2
+git checkout spike-e12  && tools/prove.sh cli -- -k --mode=flow > /tmp/t33a2-e12.txt 2>&1 # E12
+git checkout spike-e12a && tools/prove.sh cli -- -k --mode=flow > /tmp/t33a2-e12a.txt 2>&1 # E12a
+# skip counts and flow totals: gnatprove.out copied after each run (grep "skipped for this unit")
+python3 -I classify.py <425cf64 libs/cli/src> <425cf64 tools/ci/partition_cli_errors.py> \
+    /tmp/t33a2-before.txt /tmp/t33a2-before.txt /tmp/t33a2-<run>.txt <out>
+```
+
+`classify.py` is a scratch script (`/tmp/t33a/classify.py`) computing the
+`tools/prove_findings.sh` normalisation (basename | severity | detail with
+positions erased) as multisets, tiers from the pristine sources.
+`tools/prove_diff.sh cli` cannot give the FIXED list: the committed baseline is
+`-k` (`mode=full`), the capture is `--mode=flow`, and it suppresses FIXED on a
+signature mismatch.
+
 ### T3-3 — Legality A: access-to-subprogram in SPARK-mode-On records
 
 - **Goal**: make the carrier types (or the boundaries that hold them) SPARK
