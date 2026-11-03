@@ -1,13 +1,5 @@
 #mode=full
 #args=-k
-cli|aclida-cli-arity.adb|check|medium|array index check might fail [reason for check: value must be a valid index into the array] [possible fix: add precondition (Index in 1 .. 256) to subprogram at aclida-cli-arity.ads:N]
-cli|aclida-cli-arity.adb|check|medium|implicit aspect Always_Terminates on "Split_By_Char" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
-cli|aclida-cli-arity.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-arity.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-arity.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-arity.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-arity.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-arity.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Result in a loop invariant]
 cli|aclida-cli-command-options.ads|error|error|"Command_Registry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
 cli|aclida-cli-command-options.ads|error|error|"Command_Registry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
 cli|aclida-cli-command-options.ads|error|error|"Command_Registry" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
@@ -2162,61 +2154,6 @@ cli|aclida-cli-help-renderer.ads|error|error|launch "gnatprove --explain=E0005" 
 cli|aclida-cli-help-renderer.ads|error|error|limited view of type "Root_Command_Access" coming from limited with is not yet supported
 cli|aclida-cli-help-renderer.ads|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-help-renderer.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|discriminant check might fail
-cli|aclida-cli-help.adb|check|medium|loop invariant might not be preserved by an arbitrary iteration, cannot prove Kind_Of (Document, J) /= Kind [possible fix: precondition of subprogram at aclida-cli-help.ads:N should mention Kind]
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail
-cli|aclida-cli-help.adb|check|medium|precondition might fail, cannot prove Section <= Section_Count (Document)
-cli|aclida-cli-help.adb|check|medium|range check might fail, cannot prove upper bound for I [reason for check: input value must fit in parameter type]
-cli|aclida-cli-help.adb|check|medium|range check might fail, cannot prove upper bound for J [reason for check: input value must fit in parameter type]
-cli|aclida-cli-help.adb|check|medium|refined postcondition might fail
-cli|aclida-cli-help.adb|check|medium|refined postcondition might fail
-cli|aclida-cli-help.ads|check|medium|postcondition might fail [possible explanation: validity of the postcondition of Entry_Count should be implied by its refined postcondition]
-cli|aclida-cli-help.ads|check|medium|postcondition might fail [possible explanation: validity of the postcondition of Section_Count should be implied by its refined postcondition]
-cli|aclida-cli-help.ads|check|medium|postcondition might fail, cannot prove Find_Section'Result <= Section_Count (Document)
-cli|aclida-cli-help.ads|check|medium|postcondition might fail, cannot prove Group_Count'Result = 0 [possible explanation: validity of the postcondition of Group_Count should be implied by its refined postcondition]
-cli|aclida-cli-help.ads|check|medium|postcondition might fail, cannot prove Length (Group_Title'Result) = 0
-cli|aclida-cli-help.ads|check|medium|range check might fail, cannot prove lower bound for Find_Section'Result [reason for check: input value must fit in parameter type]
 cli|aclida-cli-hooks.ads|error|error|"<" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
 cli|aclida-cli-hooks.ads|error|error|"<" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
 cli|aclida-cli-hooks.ads|error|error|"<=" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
@@ -2664,9 +2601,6 @@ cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at spark-con
 cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
 cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
 cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
-cli|aclida-cli-parsing-ast.adb|check|medium|overflow check might fail, cannot prove upper bound for Tree.Argument_Count + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-ast.adb|check|medium|overflow check might fail, cannot prove upper bound for Tree.Flag_Count + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|aclida-cli-parsing-ast.adb|check|medium|overflow check might fail, cannot prove upper bound for Tree.Option_Count + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
 cli|aclida-cli-parsing-lexer.adb|error|error|box notation without default or relaxed initialization is not allowed in SPARK (SPARK RM 4.3(1))
 cli|aclida-cli-parsing-lexer.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-parsing-parser.adb|error|error|"Missing_Value_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
@@ -3216,32 +3150,3 @@ cli|aclida-cli-prerequisites.ads|error|error|violation of aspect SPARK_Mode at s
 cli|aclida-cli-prerequisites.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
 cli|aclida-cli-prerequisites.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
 cli|aclida-cli-prerequisites.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
-cli|aclida-cli-value_providers.adb|check|medium|precondition might fail
-cli|aclida-cli-value_providers.adb|check|medium|precondition might fail
-cli|aclida-cli-value_providers.adb|check|medium|precondition might fail
-cli|aclida-cli-value_providers.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-value_providers.ads:N should mention Values in a precondition]
-cli|aclida-cli-value_providers.ads|check|medium|overflow check might fail, cannot prove upper bound for Length (Path) + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
-cli|aclida-cli-value_providers.ads|check|medium|overflow check might fail, cannot prove upper bound for Length (Values)'Old + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
-cli|aclida-cli-value_providers.ads|check|medium|postcondition might fail
-cli|aclida-cli-value_providers.ads|check|medium|postcondition might fail [possible fix: you should consider adding a postcondition to function Length or turning it into an expression function]
-cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-completion-shells-registry.ads:N
-cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-completion-shells-registry.ads:N
-cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-types.ads:N
-cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-types.ads:N
-cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-validation.ads:N
-cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-validation.ads:N
-cli|spark-containers-parameter_checks.ads|check|medium|in inlined expression function body at aclida-cli-help.ads:N
-cli|spark-containers-parameter_checks.ads|check|medium|in inlined expression function body at aclida-cli-help.ads:N
-cli|spark-containers-parameter_checks.ads|check|medium|in inlined expression function body at aclida-cli-help.ads:N
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, cannot prove Details_Equal (Left.Details, Right.Details), in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-help.ads:N
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, cannot prove Details_Equal (Left.Details, Right.Details), in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-help.ads:N
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, cannot prove Details_Equal (Left.Details, Right.Details), in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-help.ads:N
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:N, in instantiation at aclida-cli-completion-shells-registry.ads:N [possible fix: you should consider adding a postcondition to operator "=" or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:N, in instantiation at aclida-cli-completion-shells-registry.ads:N [possible fix: you should consider adding a postcondition to operator "=" or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:N, in instantiation at aclida-cli-completion-shells-registry.ads:N [possible fix: you should consider adding a postcondition to operator "=" or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-ast.ads:N [possible fix: you should consider adding a postcondition to function Nodes_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-ast.ads:N [possible fix: you should consider adding a postcondition to function Nodes_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-ast.ads:N [possible fix: you should consider adding a postcondition to function Nodes_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-ast.ads:N [possible fix: you should consider adding a postcondition to function Unknown_Params_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-ast.ads:N [possible fix: you should consider adding a postcondition to function Unknown_Params_Equal or turning it into an expression function]
-cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-ast.ads:N [possible fix: you should consider adding a postcondition to function Unknown_Params_Equal or turning it into an expression function]

@@ -26,13 +26,3 @@ common|aclida-conversion.adb|check|medium|precondition might fail [possible fix:
 common|aclida-conversion.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Source in a precondition]
 common|aclida-errors.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-errors.ads:N should mention Context in a precondition]
 common|aclida-errors.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-errors.ads:N should mention Error in a precondition]
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
-common|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-conversion.ads:N
