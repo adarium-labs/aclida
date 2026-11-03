@@ -49,13 +49,13 @@ Chosen option: **A and B together, as one design**, because the measurements sho
 The decided shape:
 
 1. **Public API keeps `Foo'Access`.** The access types become `not null` access-to-subprogram types, so a null handler is impossible by construction. An Off overload of the attach and register operations takes the access value, registers it, and stores the resulting index in the SPARK records. The index overloads are the ones the SPARK units use.
-2. **The access table lives in a `SPARK_Mode => Off` package and is unbounded.** It is a standard Ada container with no capacity limit and no `Constraint_Error` from the table itself. Its narrow interface is `Register` (returns an index) and `Invoke` / `Evaluate` (take an index). The interface carries a `Global` contract that is **admitted, not proved**: reviewed and tested, and documented as the trust boundary of the proof.
+2. **The access table lives in a `SPARK_Mode => Off` package and is unbounded.** It is a standard Ada container with no capacity limit and no `Constraint_Error` from the table itself. Its narrow interface is `Register` (returns an index) and `Invoke` / `Evaluate` (take an index). The interface carries a `Global` contract that is **admitted, not proved**: reviewed and tested, and documented as the trust boundary of the proof. The table is held in a **protected object** (decided 2026-11-03), so `Register`, lookup and `Invoke` / `Evaluate` are safe to call from several tasks and users get no new ordering constraint.
 3. **T3-3 proceeds layer by layer from the root, not from the association ceiling.** Order: `Predicate_Function` first, then `Hook_Procedure`, then the middleware procedures (`Middleware_Procedure`, `Next_Procedure`, `Evaluate_All`). After each layer, re-run `tools/prove.sh cli -- -k --mode=flow` and compare the findings as a multiset with the previous run: the FIXED and NEW counts are recorded per layer, and any NEW finding stops the layer.
 
 ```mermaid
 flowchart TD
   U["User code<br/>Handler =&gt; Foo'Access"] --> API["Public API (SPARK_Mode On)<br/>Attach_Handler, not null access types"]
-  API -->|"Off overload: Register"| REG["Access table (SPARK_Mode Off)<br/>unbounded container of access values<br/>Global contract admitted, not proved"]
+  API -->|"Off overload: Register"| REG["Access table (SPARK_Mode Off)<br/>unbounded container of access values in a protected object<br/>Global contract admitted, not proved"]
   REG -->|"index: private Handler_Id"| REC["SPARK records store indices only<br/>Command, Execution_Context, Hook_Entry, Middleware_Entry"]
   REC -->|"index overload"| DISP["Dispatch: Invoke(Id, Context) / Evaluate(Id)"]
   DISP -->|"look up index"| REG
@@ -91,7 +91,7 @@ The T3-3a spike noted that the `Table` abstract state has no `Initializes` contr
 
 * A part of the design is trusted, not proved: the Off package bodies and the admitted `Global` contract. The proof claim is therefore "the SPARK units are AoRTE and flow-clean given the admitted contract", not "the whole library is proved".
 * Handler identity changes from the access value to an index inside the records. Code that compares stored handlers (`Get_Handler (...) = Simple_Handler'Access`) must compare the handler through the table, not the record field.
-* The table is package state. It is not task-safe: registration must happen before tasks use the framework (typically during setup). The package header must say so, and this is a constraint on users that the current API does not have.
+* The table is package state shared by the whole program instead of living in each command record. It is wrapped in a protected object (human decision, 2026-11-03), so it stays task-safe without asking users to register before starting tasks; the cost is one lock per registration and per dispatch lookup, and a handler must not re-enter the table's protected operations from inside its own call (the lookup returns the access value and the call happens outside the protected action).
 * Spike consequences still open: `libs/cli/tests` and the examples do not compile against the spike branches and must be updated in T3-3; the `docgen` crate's `Command_Handlers` call sites change too.
 
 ## Pros and Cons of the Options
