@@ -879,33 +879,6 @@ cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error a
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|parameter of Model function must allow for of iteration in SPARK
-cli|aclida-cli-completion-shells-backend.adb|check|medium|implicit aspect Always_Terminates on "Generate_Install_Instructions" could be incorrect, dispatching call to "Display_Name" might be nonterminating [possible explanation: call could hide recursive calls]
-cli|aclida-cli-completion-shells-backend.adb|check|medium|implicit aspect Always_Terminates on "Generate_Install_Instructions" could be incorrect, dispatching call to "Usage_Example" might be nonterminating [possible explanation: call could hide recursive calls]
-cli|aclida-cli-completion-shells-backend.adb|check|medium|implicit aspect Always_Terminates on "Is_Version_Supported" could be incorrect, dispatching call to "Minimum_Version" might be nonterminating [possible explanation: call could hide recursive calls]
-cli|aclida-cli-completion-shells-backend.adb|check|medium|implicit aspect Always_Terminates on "Matches_Name" could be incorrect, dispatching call to "Aliases" might be nonterminating [possible explanation: call could hide recursive calls]
-cli|aclida-cli-completion-shells-backend.adb|check|medium|implicit aspect Always_Terminates on "Matches_Name" could be incorrect, dispatching call to "Name" might be nonterminating [possible explanation: call could hide recursive calls]
-cli|aclida-cli-completion-shells-backend.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-backend.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-backend.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-backend.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-backend.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-backend.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-backend.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-completion-shells-backend.ads:N should mention App_Name in a precondition]
-cli|aclida-cli-completion-shells-backend.ads|check|medium|contract of function might not be feasible
-cli|aclida-cli-completion-shells-backend.ads|check|medium|contract of function might not be feasible
-cli|aclida-cli-completion-shells-backend.ads|check|medium|contract of function might not be feasible
-cli|aclida-cli-completion-shells-backend.ads|check|medium|contract of function might not be feasible
-cli|aclida-cli-completion-shells-registry.adb|check|medium|discriminant check might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-completion-shells-registry.adb|check|medium|discriminant check might fail [possible fix: loop at line N should mention Result in a loop invariant]
-cli|aclida-cli-completion-shells-registry.adb|check|medium|discriminant check might fail [possible fix: subprogram at aclida-cli-completion-shells-registry.ads:N should mention Result'Constrained or Result.Is_Ok in a precondition]
-cli|aclida-cli-completion-shells-registry.adb|check|medium|implicit aspect Always_Terminates on "Find" could be incorrect, dispatching call to "Matches_Name" might be nonterminating [possible explanation: call could hide recursive calls]
-cli|aclida-cli-completion-shells-registry.adb|check|medium|null exclusion check might fail
-cli|aclida-cli-completion-shells-registry.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-registry.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-registry.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-registry.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-registry.adb|check|medium|precondition might fail
-cli|aclida-cli-completion-shells-registry.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-completion-shells-registry.ads:N should mention Registry in a precondition]
 cli|aclida-cli-context.adb|error|error|"Depth" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
 cli|aclida-cli-context.adb|error|error|"Depth" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
 cli|aclida-cli-context.adb|error|error|"Depth" is not allowed in SPARK (due to record component type whose primitive equality is not in SPARK)
@@ -3243,10 +3216,6 @@ cli|aclida-cli-prerequisites.ads|error|error|violation of aspect SPARK_Mode at s
 cli|aclida-cli-prerequisites.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
 cli|aclida-cli-prerequisites.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
 cli|aclida-cli-prerequisites.ads|error|error|violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:N, instance at spark-containers-formal-vectors.ads:N, instance at line N
-cli|aclida-cli-suggestions.adb|check|medium|array index check might fail [reason for check: result of subtraction must be a valid index into the array]
-cli|aclida-cli-suggestions.adb|check|medium|array index check might fail [reason for check: value must be a valid index into the array]
-cli|aclida-cli-suggestions.adb|check|medium|overflow check might fail, cannot prove lower bound for I - 1 [reason for check: result of subtraction must fit in a 32-bits machine integer]
-cli|aclida-cli-suggestions.adb|check|medium|overflow check might fail, cannot prove lower bound for Insert_Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
 cli|aclida-cli-value_providers.adb|check|medium|precondition might fail
 cli|aclida-cli-value_providers.adb|check|medium|precondition might fail
 cli|aclida-cli-value_providers.adb|check|medium|precondition might fail
@@ -3261,44 +3230,6 @@ cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at
 cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-types.ads:N
 cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-validation.ads:N
 cli|aclida-results.adb|check|medium|precondition might fail, in instantiation at aclida-cli-validation.ads:N
-cli|distance-textual-damerau_levenshtein.adb|check|medium|array index check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of subtraction must be a valid index into the array]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|array index check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of subtraction must be a valid index into the array]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|array index check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of subtraction must be a valid index into the array]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|array index check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: value must be a valid index into the array]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|array index check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: value must be a valid index into the array]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|array index check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: value must be a valid index into the array]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|array index check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: value must be a valid index into the array]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|array index check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: value must be a valid index into the array]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|length check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: array must be of the appropriate length]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|length check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: array must be of the appropriate length]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|length check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: source and destination arrays for the assignment must have the same length]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|length check might fail, in instantiation at aclida-cli-suggestions.adb:N [reason for check: source and destination arrays for the assignment must have the same length]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|loop invariant might fail in first iteration, cannot prove Curr_Row (K) <= I_Pos + J_Pos, in instantiation at aclida-cli-suggestions.adb:N
-cli|distance-textual-damerau_levenshtein.adb|check|medium|loop invariant might fail in first iteration, cannot prove Prev_Prev_Row (K) <= Max_Length, in instantiation at aclida-cli-suggestions.adb:N
-cli|distance-textual-damerau_levenshtein.adb|check|medium|loop invariant might fail in first iteration, cannot prove Prev_Prev_Row (K) <= Max_Length, in instantiation at aclida-cli-suggestions.adb:N
-cli|distance-textual-damerau_levenshtein.adb|check|medium|loop invariant might fail in first iteration, cannot prove Prev_Row (K) <= Max_Length, in instantiation at aclida-cli-suggestions.adb:N
-cli|distance-textual-damerau_levenshtein.adb|check|medium|loop invariant might fail in first iteration, cannot prove Prev_Row (K) <= Max_Length, in instantiation at aclida-cli-suggestions.adb:N
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for Curr_Row (J_Pos - 1) + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for I - Left'First + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for I - Left'First, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of subtraction must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for I_Pos + J_Pos, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for Index_Type'Pos (Left'First) + I_Pos - 2, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of subtraction must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for Index_Type'Pos (Left'First) + I_Pos, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for Index_Type'Pos (Right'First) + J_Pos - 2, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of subtraction must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for Index_Type'Pos (Right'First) + J_Pos, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for J - Right'First + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for J - Right'First, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of subtraction must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for Prev_Prev_Row (J_Pos - 2) + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for Prev_Row (J_Pos - 1) + Cost, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|overflow check might fail, cannot prove lower bound for Prev_Row (J_Pos) + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must fit in a 32-bits machine integer]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|range check might fail, cannot prove lower bound for Curr_Row (J_Pos - 1) + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: default component value must fit in the type]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|range check might fail, cannot prove lower bound for I - Left'First + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must be convertible to the target type of the conversion]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|range check might fail, cannot prove lower bound for J - Right'First + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: result of addition must be convertible to the target type of the conversion]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|range check might fail, cannot prove lower bound for Natural'Min (Natural'Min (Deletion, Insertion), Substitution), in instantiation at aclida-cli-suggestions.adb:N [reason for check: default component value must fit in the type]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|range check might fail, cannot prove lower bound for Prev_Prev_Row (J_Pos - 2) + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: default component value must fit in the type]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|range check might fail, cannot prove lower bound for Prev_Row (J_Pos - 1) + Cost, in instantiation at aclida-cli-suggestions.adb:N [reason for check: default component value must fit in the type]
-cli|distance-textual-damerau_levenshtein.adb|check|medium|range check might fail, cannot prove lower bound for Prev_Row (J_Pos) + 1, in instantiation at aclida-cli-suggestions.adb:N [reason for check: default component value must fit in the type]
-cli|distance-textual-damerau_levenshtein.ads|check|medium|postcondition might fail, in instantiation at aclida-cli-suggestions.adb:N
 cli|spark-containers-parameter_checks.ads|check|medium|in inlined expression function body at aclida-cli-help.ads:N
 cli|spark-containers-parameter_checks.ads|check|medium|in inlined expression function body at aclida-cli-help.ads:N
 cli|spark-containers-parameter_checks.ads|check|medium|in inlined expression function body at aclida-cli-help.ads:N
