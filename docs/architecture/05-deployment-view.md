@@ -43,7 +43,6 @@ flowchart TD
         Vaton["vaton"]
         Radix["radix_literals"]
         Functional["functional"]
-        Distance["distance"]
     end
     Meta --> Cli
     Meta -.->|"future"| Prompts
@@ -52,7 +51,6 @@ flowchart TD
     Cli --> Style
     Cli --> Terminal
     Cli --> Termicap
-    Cli --> Distance
     Cli --> Functional
     Terminal --> Style
     Terminal --> Termicap
@@ -62,7 +60,6 @@ flowchart TD
     Layout --> Style
     Style --> Termicap
     Style --> Umwi
-    Style --> Distance
     Style --> Vaton
     Style --> Radix
     Style --> Functional

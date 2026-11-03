@@ -9,6 +9,7 @@ with AUnit.Test_Cases;
 with AUnit.Assertions;       use AUnit.Assertions;
 with String_Types;           use String_Types;
 with Aclida.CLI.Suggestions; use Aclida.CLI.Suggestions;
+with Aclida.CLI.Damerau_Levenshtein;
 
 package body Aclida_Suggestions_Tests is
 
@@ -389,6 +390,67 @@ package body Aclida_Suggestions_Tests is
    end Test_Best_Suggestion_Empty;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Length cap (llr_19_config.15)
+   ---------------------------------------------------------------------------
+   type Length_Cap_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Length_Cap_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Length_Cap_Test_Case);
+
+   procedure Test_Over_Cap_Input_Gets_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Over_Cap_Valid_Name_Is_Not_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  One code point more than the cap of the in-house distance.
+   Over_Cap_Length : constant Positive := Aclida.CLI.Damerau_Levenshtein.Max_Text_Length + 1;
+
+   overriding
+   function Name (T : Length_Cap_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Suggestion Length Cap Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Length_Cap_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Over_Cap_Input_Gets_No_Suggestion'Access, AUnit.Format ("a 257-code-point input gets no suggestion")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Over_Cap_Valid_Name_Is_Not_Suggested'Access,
+          AUnit.Format ("a 257-code-point valid name is never suggested")));
+   end Register_Tests;
+
+   procedure Test_Over_Cap_Input_Gets_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_19_config.15
+      pragma Unreferenced (T);
+      Long_Input : constant String_Type := To_String_Type ([1 .. Over_Cap_Length => 'a']);
+      Valid      : constant String_Array := [1 => +"abc", 2 => +"status"];
+   begin
+      Assert (Suggest_Command (Long_Input, Valid)'Length = 0, "over-cap command input must get no suggestion");
+      Assert (Suggest_Option (Long_Input, Valid)'Length = 0, "over-cap option input must get no suggestion");
+      Assert (Edit_Distance (Long_Input, +"abc") = Natural'Last, "Edit_Distance over the cap must return Natural'Last");
+      Assert
+        (Edit_Distance_Case_Insensitive (Long_Input, +"abc") = Natural'Last,
+         "case-insensitive Edit_Distance over the cap must return Natural'Last");
+   end Test_Over_Cap_Input_Gets_No_Suggestion;
+
+   procedure Test_Over_Cap_Valid_Name_Is_Not_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_19_config.15
+      pragma Unreferenced (T);
+      Long_Name : constant String_Type := To_String_Type ([1 .. Over_Cap_Length => 'a']);
+      Valid     : constant String_Array := [1 => Long_Name];
+   begin
+      Assert (Suggest_Command (+"a", Valid)'Length = 0, "an over-cap valid name must never be suggested");
+      Assert (Suggest_Option (+"a", Valid)'Length = 0, "an over-cap valid option must never be suggested");
+      Assert (Edit_Distance (+"a", Long_Name) = Natural'Last, "distance to an over-cap name must be Natural'Last");
+   end Test_Over_Cap_Valid_Name_Is_Not_Suggested;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -399,6 +461,7 @@ package body Aclida_Suggestions_Tests is
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Command_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Option_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Utility_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Length_Cap_Test_Case));
       return Result;
    end Suite;
 

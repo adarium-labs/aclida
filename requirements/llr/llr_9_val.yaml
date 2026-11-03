@@ -123,8 +123,8 @@ description:
   5:
     text: |-
       When a user enters an unknown command or an unknown flag or option, the
-      framework shall suggest the closest valid names using the Levenshtein
-      edit distance, matching case-insensitively and keeping only candidates
+      framework shall suggest the closest valid names using the Damerau-Levenshtein
+      (optimal string alignment) edit distance, matching case-insensitively and keeping only candidates
       whose distance does not exceed a limit derived from the input length (a
       third of its length in code points, at least 1 and at most the maximum
       distance of the root command's suggestion policy, 3 by default,
@@ -142,7 +142,7 @@ description:
       - Aclida.CLI.Suggestions.Suggest_Option
       - Aclida.CLI.Commands.Root_Command
     meta:
-      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the fixed upper bound 3 and the implicit count 3 become the root's Suggestion_Policy (defaults unchanged); verification promoted to test (Test_Suggestion_Policy_Distance_Reaches_Report, Test_Suggestion_Policy_Count_Reaches_Report)."
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the fixed upper bound 3 and the implicit count 3 become the root's Suggestion_Policy (defaults unchanged); verification promoted to test (Test_Suggestion_Policy_Distance_Reaches_Report, Test_Suggestion_Policy_Count_Reaches_Report). Clarified 2026-11-03 (human decision: in-house Damerau-Levenshtein replaces the distance crate): the distance is optimal string alignment; the word Levenshtein is corrected, the output is unchanged for in-cap inputs."
       legacy: [FUNC-VAL-004]
       priority: should
       status: approved

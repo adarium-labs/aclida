@@ -182,11 +182,11 @@ description:
       The framework shall produce clear diagnostic messages that name the
       offending command or argument and support custom messages, suggesting,
       for a mistyped command or option, the closest valid names using
-      Levenshtein distance as help lines.
+      Damerau-Levenshtein (optimal string alignment) distance as help lines.
     source:
       - CONOPS §4.1
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups FUNC-VAL-004, FUNC-VAL-005"
+      decision: "umbrella: groups FUNC-VAL-004, FUNC-VAL-005; wording clarified 2026-11-03 (human decision: in-house Damerau-Levenshtein replaces the distance crate): the distance is optimal string alignment, not plain Levenshtein"

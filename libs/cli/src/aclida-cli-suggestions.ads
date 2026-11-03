@@ -9,8 +9,8 @@
 --  Provides "did-you-mean" suggestions for misspelled commands and options.
 --
 --  @description
---  This package implements typo correction suggestions using Levenshtein
---  edit distance. When a user enters an unknown command or option, this
+--  This package implements typo correction suggestions using the
+--  Damerau-Levenshtein (optimal string alignment) edit distance. When a user enters an unknown command or option, this
 --  module finds close matches from the valid set and suggests corrections.
 --
 --  Per the root command's Suggestion_Policy, candidates are kept when their
@@ -18,7 +18,7 @@
 --  distance and at most the policy's maximum count is returned.
 --
 --  Requirements Coverage:
---    - FUNC-VAL-004: Typo correction using Levenshtein distance @relation(FUNC-VAL-004)
+--    - FUNC-VAL-004: Typo correction using Damerau-Levenshtein distance @relation(FUNC-VAL-004)
 --
 --  Usage example:
 --    Valid_Commands : constant String_Array := ("commit", "status", "push");
@@ -78,7 +78,7 @@ is
    --  Core Functions
    ---------------------------------------------------------------------------
 
-   --  Calculate Levenshtein edit distance between two strings.
+   --  Calculate Damerau-Levenshtein (optimal string alignment) edit distance between two strings.
    --  Inputs longer than Suggestion_Distance'Last are rejected by the
    --  length pre-filter before any distance is computed.
    --  @param Left First string

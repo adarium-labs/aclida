@@ -76,3 +76,4 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0036](0036-help-extension-pull-facade.md) | Help Extension Contract as a Pull Facade over the Owning Document Handle | accepted |
 | [0037](0037-retire-global-defaults-config.md) | Retire the Global `Aclida.Defaults.Config` and `Help_Styles`: Texts through the i18n Seam, Tunables and Palettes per Root | accepted |
 | [0038](0038-application-registered-shell-backends.md) | Application-Registered Completion Shell Backends behind an Abstract Interface and a Per-Root Registry | proposed |
+| [0039](0039-in-house-damerau-levenshtein.md) | In-house Bounded Damerau-Levenshtein Distance for Typo Suggestions | accepted |

@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- Typo suggestions use `Aclida.CLI.Damerau_Levenshtein`, an in-house SPARK
+  optimal string alignment distance, in place of the vendored `distance` crate
+  (removed from the dependencies). Output is unchanged for inputs up to 256
+  code points; a longer name gets no suggestion (`llr_19_config.15`)
 - A crate created with `alr init` builds against `aclida_cli` without adding
   `-gnat2022`: the library exports it through its Alire environment (W5-Q5)
 - The mutual-exclusion diagnostic uses `cannot be used together`, matching the

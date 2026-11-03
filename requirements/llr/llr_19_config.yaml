@@ -241,7 +241,8 @@ description:
       handlers and prerequisites, and the maximum input length of the
       suggestion edit-distance computation, `Max_Suggestion_Input_Length`
       (`Integer`, range 16 .. 4096, default 256), which is the length bound of
-      the distance instantiation in `Aclida.CLI.Suggestions`.
+      the in-house distance `Aclida.CLI.Damerau_Levenshtein` used by
+      `Aclida.CLI.Suggestions`.
     parent_req:
       - hlr_6_cli_env_config.4
     verification:
@@ -250,6 +251,7 @@ description:
     implemented_by:
       - Aclida_Cli_Config
       - Aclida.CLI.Suggestions
+      - Aclida.CLI.Damerau_Levenshtein
     meta:
       legacy: [FUNC-CONF-040]
       priority: must
@@ -351,3 +353,22 @@ description:
       status: approved
       origin: synthesized
       decision: "synthesized (Track 2 A29 / A33, ADR-0037, config-v2 design-gate answer A6): the standalone error formatter has no root, so its three Help_Styles roles (Error_Message, Argument_Name, Suggestion_Valid renamed Suggestion) plus Command_Name become an explicit parameter with a default instead of a global read; default output is byte-identical."
+
+  15:
+    text: |-
+      When an unknown command or option name is checked for suggestions, the
+      framework shall compute its edit distance as the optimal string alignment
+      distance over the Unicode code points of both names, giving no suggestion
+      for a name longer than `Max_Suggestion_Input_Length` code points, whose
+      distance is then not computed.
+    parent_req:
+      - hlr_3_cli_validation.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Damerau_Levenshtein.Optimal_String_Alignment
+      - Aclida.CLI.Suggestions.Edit_Distance_Case_Insensitive
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "added (human decision 2026-11-03, replace the distance crate with an in-house proved Damerau-Levenshtein): the vendored distance crate instantiated on user input is replaced by Aclida.CLI.Damerau_Levenshtein, a proved optimal string alignment distance whose rows are bounded by the cap; the cap bounds the input of that computation, so llr_19_config.10 keeps its capacity meaning and the suggestion output for in-cap inputs is unchanged."
