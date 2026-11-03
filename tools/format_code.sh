@@ -39,6 +39,21 @@ TOOLCHAIN_DIR="${ACLIDA_FORMAT_TOOLCHAIN:-$REPO_ROOT/libs/cli}"
 # Format settings (must match `package Format` in the .gpr files).
 FORMAT_OPTS="--no-project -w 120 --charset utf-8"
 
+# gnatformat: $GNATFORMAT override, else PATH, else ~/.alire/bin (`alr install
+# gnatformat`). Resolved before the `cd` below so a relative override still works.
+GNATFORMAT_BIN="${GNATFORMAT:-}"
+if [[ -z "$GNATFORMAT_BIN" ]]; then
+    if command -v gnatformat >/dev/null 2>&1; then
+        GNATFORMAT_BIN="$(command -v gnatformat)"
+    elif [[ -x "$HOME/.alire/bin/gnatformat" ]]; then
+        GNATFORMAT_BIN="$HOME/.alire/bin/gnatformat"
+    fi
+fi
+if [[ -z "$GNATFORMAT_BIN" || ! -x "$GNATFORMAT_BIN" ]]; then
+    echo "format_code.sh: gnatformat not found (set GNATFORMAT, or run: alr install gnatformat)" >&2
+    exit 2
+fi
+
 cd "$TOOLCHAIN_DIR"
 
 echo "=== Code Formatter ==="
@@ -80,7 +95,7 @@ format_sources () {
     local sources=("$@")
     [ ${#sources[@]} -eq 0 ] && return 0
     echo "Formatting $label..."
-    alr exec -- gnatformat $FORMAT_OPTS "${sources[@]}"
+    alr exec -- "$GNATFORMAT_BIN" $FORMAT_OPTS "${sources[@]}"
 }
 
 # Discover every libs/<lib>/ directory at depth 1.

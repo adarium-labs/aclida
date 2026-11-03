@@ -27,6 +27,10 @@ unexport OS
 
 ALR := alr -n
 UV  := uv
+# `alr install` and deno's installer put their binaries outside the PATH of
+# non-login shells (~/.alire/bin, ~/.deno/bin); resolve them like GNATCOV does.
+GNATFORMAT ?= $(or $(shell command -v gnatformat 2>/dev/null),$(HOME)/.alire/bin/gnatformat)
+DENO       ?= $(or $(shell command -v deno 2>/dev/null),$(HOME)/.deno/bin/deno)
 
 # The per-crate toolchain policies (tools/toolchain.expected).
 # `gmake check-toolchain-libs` / `check-toolchain-tracer` (prerequisites of
@@ -121,13 +125,23 @@ help: ## List the public targets, by section
 doctor: ## Probe the toolchain; non-zero on any missing piece
 	@rc=0
 	if ! bash tools/check_toolchain.sh --expected-file "$(TOOLCHAIN_EXPECTED)" --global --all; then rc=1; fi
-	for t in alr uv gnatformat deno; do
+	for t in alr uv; do
 	  if command -v $$t >/dev/null 2>&1; then
 	    printf '  %-12s OK       %s\n' "$$t" "$$($$t --version 2>/dev/null | head -1)"
 	  else
 	    printf '  %-12s MISSING\n' "$$t"; rc=1
 	  fi
 	done
+	if [ -x "$(GNATFORMAT)" ]; then
+	  printf '  %-12s OK       %s\n' gnatformat "$$("$(GNATFORMAT)" --version 2>/dev/null | head -1)"
+	else
+	  printf '  %-12s MISSING  (alr install gnatformat; ~/.alire/bin)\n' gnatformat; rc=1
+	fi
+	if [ -x "$(DENO)" ]; then
+	  printf '  %-12s OK       %s\n' deno "$$("$(DENO)" --version 2>/dev/null | head -1)"
+	else
+	  printf '  %-12s MISSING  (deno installer; ~/.deno/bin)\n' deno; rc=1
+	fi
 	printf '  %-12s OK       %s\n' "gmake" "$(MAKE_VERSION)"
 	if (cd libs/cli && $(ALR) exec -- gnatprove --version >/dev/null 2>&1); then
 	  printf '  %-12s OK       %s\n' gnatprove "$$(cd libs/cli && $(ALR) exec -- gnatprove --version 2>/dev/null | head -1)"
@@ -300,7 +314,7 @@ prove-stats: ## Most expensive SPARK checks, time and steps (CRATE= narrows; TOP
 	done
 
 format: ## Reformat the Ada sources (tools/format_code.sh)
-	tools/format_code.sh
+	GNATFORMAT="$(GNATFORMAT)" tools/format_code.sh
 
 # ----------------------------------------------------------------------------
 ##@ Requirements and traceability (engine/requirements)
