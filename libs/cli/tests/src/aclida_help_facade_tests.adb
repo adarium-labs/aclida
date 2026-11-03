@@ -735,9 +735,14 @@ package body Aclida_Help_Facade_Tests is
       Build_Doc (R, Doc);
       for S in 1 .. Help.Section_Count (Doc) loop
          for G in 1 .. Help.Group_Count (Doc, S) loop
-            Assert
-              (Help.Entry_Count (Doc, S, G) <= Help.Max_Entries_Per_Section,
-               "Entry_Count is bounded by Max_Entries_Per_Section");
+            declare
+               --  A plain Natural, not Help.Entry_Total: the subtype already
+               --  carries the bound, which would make the comparison
+               --  statically true.
+               Count : constant Natural := Help.Entry_Count (Doc, S, G);
+            begin
+               Assert (Count <= Help.Max_Entries_Per_Section, "Entry_Count is bounded by Max_Entries_Per_Section");
+            end;
             for I in 1 .. Help.Entry_Count (Doc, S, G) loop
                declare
                   E : constant Help.Definition_Entry := Help.Entry_At (Doc, S, G, I);

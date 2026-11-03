@@ -282,6 +282,11 @@ is
    subtype Group_Index is Positive range 1 .. Max_Groups_Per_Section;  --  position of a group in a section
    subtype Entry_Index is Positive range 1 .. Max_Entries_Per_Section; --  position of an entry in a group
 
+   --  Number of entries of a group: the configuration bound is carried by the
+   --  subtype, so that it holds of every result without a postcondition
+   --  conjunct that the provers would have to derive from the heap IR.
+   subtype Entry_Total is Natural range 0 .. Max_Entries_Per_Section;
+
    ---------------------------------------------------------------------------
    --  Help Document Handle (opaque)  @relation(FUNC-HELP-001)
    --
@@ -650,7 +655,7 @@ is
    --  @param Group    A position, 1 .. Group_Count (Document, Section)
    --  @return The number of entries in the group
    --  @relation(FUNC-HELP-004)
-   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Entry_Total
    with
      Pre  =>
        Is_Built (Document)

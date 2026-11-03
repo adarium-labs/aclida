@@ -297,7 +297,19 @@ is
       end case;
    end Is_Overflow_Group;
 
-   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   --  Length of an entry list with the configuration bound, stated on a plain
+   --  parameter: the same fact about a vector reached through the heap IR is
+   --  far costlier for the provers (the IR is twelve megabytes of context in
+   --  every verification condition).
+   function Entries_Length (Entries : Definition_Vectors.Vector) return Natural
+   is (Natural (Definition_Vectors.Length (Entries)))
+   with
+     Pre  => Definition_Vectors.Capacity (Entries) = Max_Entries_Per_Section,
+     Post =>
+       Entries_Length'Result = Natural (Definition_Vectors.Length (Entries))
+       and then Entries_Length'Result <= Max_Entries_Per_Section;
+
+   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Entry_Total
    with
      Refined_Post =>
        Entry_Count'Result
@@ -322,14 +334,14 @@ is
             return 0;
 
          when Content_Definition_List =>
-            return Natural (Definition_Vectors.Length (Sec.Content.Entries));
+            return Entries_Length (Sec.Content.Entries);
 
          when Content_Group_List      =>
             declare
                Grp : constant not null access constant Section_Group :=
                  Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
             begin
-               return Natural (Definition_Vectors.Length (Grp.Entries));
+               return Entries_Length (Grp.Entries);
             end;
       end case;
    end Entry_Count;
