@@ -256,12 +256,17 @@ private
    --  The explicit SPARK-visible "=" below is what makes the formal vector
    --  legal over this element type.
    type Shell_Backend_Handle is record
-      Ptr : Nullable_Shell_Backend_Access;
+      Ptr  : Nullable_Shell_Backend_Access;
+      --  1-based registration slot of the handle in its registry.
+      Slot : Positive;
    end record;
 
+   --  Two handles are equal when they hold the same slot: an equivalence
+   --  relation the provers see through (comparing the access values would
+   --  not be SPARK).
    overriding
    function "=" (Left, Right : Shell_Backend_Handle) return Boolean
-   with Global => null;
+   is (Left.Slot = Right.Slot);
 
    package Shell_Backend_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Shell_Backend_Handle);

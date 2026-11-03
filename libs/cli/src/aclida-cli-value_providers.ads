@@ -110,11 +110,14 @@ is
    --  Returns a new path with Segment appended after the existing segments.
    --  Used by the framework to build the declared scope incrementally.
    --
+   --  **Preconditions:**
+   --    - Length (Path) < Natural'Last (the path is not full)
+   --
    --  **Postconditions:**
    --    - Length (result) = Length (Path) + 1
    --  @relation(FUNC-SHELL-003-A)
    function Append_Segment (Path : Command_Path; Segment : String_Type) return Command_Path
-   with Post => Length (Append_Segment'Result) = Length (Path) + 1;
+   with Pre => Length (Path) < Natural'Last, Post => Length (Append_Segment'Result) = Length (Path) + 1;
 
    ---------------------------------------------------------------------------
    --  Value_Vector - Ordered Multi-Value Container
@@ -144,11 +147,14 @@ is
 
    --  Appends Value to the end of the vector, preserving order.
    --
+   --  **Preconditions:**
+   --    - Length (Values) < Natural'Last (the vector is not full)
+   --
    --  **Postconditions:**
    --    - Length (Values) = Length (Values)'Old + 1
    --  @relation(FUNC-SHELL-003-A)
    procedure Append (Values : in out Value_Vector; Value : String_Type)
-   with Post => Length (Values) = Length (Values)'Old + 1;
+   with Pre => Length (Values) < Natural'Last, Post => Length (Values) = Length (Values)'Old + 1;
 
    ---------------------------------------------------------------------------
    --  Lookup_Result - Four-State Lookup Outcome
@@ -352,5 +358,19 @@ private
    end record;
 
    type Value_Provider is abstract tagged limited null record;
+
+   --  Completed here, as expression functions, so that the provers see
+   --  through them (the vectors are the formal unbounded ones).
+   function Empty_Path return Command_Path
+   is (Segments => Segment_Vectors.Empty_Vector);
+
+   function Length (Path : Command_Path) return Natural
+   is (Natural (Segment_Vectors.Length (Path.Segments)));
+
+   function Empty_Values return Value_Vector
+   is (Items => Segment_Vectors.Empty_Vector);
+
+   function Length (Values : Value_Vector) return Natural
+   is (Natural (Segment_Vectors.Length (Values.Items)));
 
 end Aclida.CLI.Value_Providers;

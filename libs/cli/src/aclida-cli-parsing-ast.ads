@@ -73,7 +73,11 @@ is
    --  Loc and Is_Positional are NOT compared, so it differs from the
    --  predefined "=".
    --  @relation(FUNC-PARSE-007)
-   function Unknown_Params_Equal (Left, Right : Unknown_Parameter) return Boolean;
+   function Unknown_Params_Equal (Left, Right : Unknown_Parameter) return Boolean
+   is (Left.Name = Right.Name
+       and then Left.Value = Right.Value
+       and then Left.Is_Long = Right.Is_Long
+       and then Left.Position = Right.Position);
 
    --  Bounded vector of unknown parameters
    --  @relation(FUNC-PARSE-007)
@@ -287,7 +291,25 @@ is
    --  including Parsed_Option.Is_Continuation / Position and
    --  Parsed_Flag.Position.
    --  @relation(FUNC-PARSE-024)
-   function Nodes_Equal (Left, Right : AST_Node) return Boolean;
+   function Nodes_Equal (Left, Right : AST_Node) return Boolean
+   is (Left.Kind = Right.Kind
+       and then (case Left.Kind is
+                   when Node_Option   =>
+                     Left.Option_Data.Name = Right.Option_Data.Name
+                     and then Left.Option_Data.Value = Right.Option_Data.Value
+                     and then Left.Option_Data.Is_Long = Right.Option_Data.Is_Long
+                     and then Left.Option_Data.Has_Value = Right.Option_Data.Has_Value
+                     and then Left.Option_Data.Is_Continuation = Right.Option_Data.Is_Continuation
+                     and then Left.Option_Data.Position = Right.Option_Data.Position,
+                   when Node_Flag     =>
+                     Left.Flag_Data.Name = Right.Flag_Data.Name
+                     and then Left.Flag_Data.Is_Long = Right.Flag_Data.Is_Long
+                     and then Left.Flag_Data.Present = Right.Flag_Data.Present
+                     and then Left.Flag_Data.Position = Right.Flag_Data.Position,
+                   when Node_Argument =>
+                     Left.Arg_Data.Position = Right.Arg_Data.Position
+                     and then Left.Arg_Data.Value = Right.Arg_Data.Value,
+                   when others        => True));
 
    --  Create an option node
    function Make_Option_Node (Opt : Parsed_Option) return AST_Node
@@ -361,12 +383,18 @@ is
    --  Parse Tree (Root Container)
    ---------------------------------------------------------------------------
 
-   --  The complete parse result containing all parsed elements.
+   --  Number of nodes of one kind: never more than the node capacity.
+   subtype Node_Total is Natural range 0 .. Max_Nodes;
+
+   --  The complete parse result containing all parsed elements.  Every
+   --  option, flag and positional counted is a node of the tree, so the three
+   --  counts together never exceed the node count (the predicate), and an
+   --  Add_* below the node capacity cannot overflow a count.
    type Parse_Tree is record
       Nodes            : AST_Vector (Max_Nodes);  --  All AST nodes
-      Argument_Count   : Natural;                  --  Number of positional args
-      Option_Count     : Natural;                  --  Number of options
-      Flag_Count       : Natural;                  --  Number of flags
+      Argument_Count   : Node_Total := 0;         --  Number of positional args
+      Option_Count     : Node_Total := 0;         --  Number of options
+      Flag_Count       : Node_Total := 0;         --  Number of flags
       Has_Delimiter    : Boolean;                  --  True if -- was present
       --  Argument_Count when the FIRST -- was seen; meaningful only when
       --  Has_Delimiter (0 otherwise). @relation(FUNC-PARSE-006)
@@ -375,7 +403,11 @@ is
       Has_Stdio        : Boolean;                  --  True if - was present
       --  Unknown parameters collected in Collector mode @relation(FUNC-PARSE-007)
       Unknown_Params   : Unknown_Parameter_Vector (MAX_UNKNOWN_PARAMETERS);
-   end record;
+   end record
+   with
+     Dynamic_Predicate =>
+       Parse_Tree.Argument_Count + Parse_Tree.Option_Count + Parse_Tree.Flag_Count
+       <= Natural (Length (Parse_Tree.Nodes));
 
    --  Create an empty parse tree
    function Empty_Tree return Parse_Tree

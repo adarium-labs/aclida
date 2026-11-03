@@ -82,6 +82,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     unchanged: `1e3`, `1.0` and `7e0` are not integer literals.
   - This needs radix_literals 0.1.1 (tag v0.1.1, 7fcdeb1), the first release with
     `Parse_Exact`.
+- The parse tree, the value providers, the shell backend registry and
+  `Aclida.Results` are proved free of the T3-1 packet D run-time and
+  equality-contract checks (34 baseline findings). Observable changes:
+  - `Value_Providers.Append` and `Append_Segment` require a vector that is not
+    full (`Length < Natural'Last`).
+  - `Aclida.Results` constructors and predicates (`Success`, `Failure`, `Ok`,
+    `Err`, `Is_Success`, `Is_Failure`, `Is_Ok`, `Is_Err`) are expression
+    functions over the discriminant of `Functional.Result`, no longer renamings.
+  - The registry handle carries its registration slot, which is what its
+    equality compares.
 
 ### Deprecated
 - Nothing yet

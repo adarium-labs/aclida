@@ -83,41 +83,6 @@ is
    end Make_Argument;
 
    ---------------------------------------------------------------------------
-   --  AST Node Equality
-   ---------------------------------------------------------------------------
-
-   function Nodes_Equal (Left, Right : AST_Node) return Boolean is
-   begin
-      if Left.Kind /= Right.Kind then
-         return False;
-      end if;
-
-      case Left.Kind is
-         when Node_Option                                     =>
-            return
-              Left.Option_Data.Name = Right.Option_Data.Name
-              and then Left.Option_Data.Value = Right.Option_Data.Value
-              and then Left.Option_Data.Is_Long = Right.Option_Data.Is_Long
-              and then Left.Option_Data.Has_Value = Right.Option_Data.Has_Value
-              and then Left.Option_Data.Is_Continuation = Right.Option_Data.Is_Continuation
-              and then Left.Option_Data.Position = Right.Option_Data.Position;
-
-         when Node_Flag                                       =>
-            return
-              Left.Flag_Data.Name = Right.Flag_Data.Name
-              and then Left.Flag_Data.Is_Long = Right.Flag_Data.Is_Long
-              and then Left.Flag_Data.Present = Right.Flag_Data.Present
-              and then Left.Flag_Data.Position = Right.Flag_Data.Position;
-
-         when Node_Argument                                   =>
-            return Left.Arg_Data.Position = Right.Arg_Data.Position and then Left.Arg_Data.Value = Right.Arg_Data.Value;
-
-         when Node_Stdio | Node_Delimiter | Node_Variadic_Sep =>
-            return True;  --  Same kind is sufficient
-      end case;
-   end Nodes_Equal;
-
-   ---------------------------------------------------------------------------
    --  Parse Tree Implementation
    ---------------------------------------------------------------------------
 
@@ -148,9 +113,11 @@ is
    end Add_Flag;
 
    procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type; Loc : Source_Loc := No_Loc) is
+      Position : constant Node_Total := Tree.Argument_Count + 1;
    begin
-      Tree.Argument_Count := Tree.Argument_Count + 1;
-      Append (Tree.Nodes, Make_Argument_Node (Make_Argument (Tree.Argument_Count, Value, Loc)));
+      --  The node first, then its count: the count never exceeds the nodes.
+      Append (Tree.Nodes, Make_Argument_Node (Make_Argument (Position, Value, Loc)));
+      Tree.Argument_Count := Position;
    end Add_Argument;
 
    procedure Mark_Stdio (Tree : in out Parse_Tree) is
@@ -254,15 +221,6 @@ is
    ---------------------------------------------------------------------------
    --  Unknown Parameter Operations (FUNC-PARSE-007) @relation(FUNC-PARSE-007)
    ---------------------------------------------------------------------------
-
-   function Unknown_Params_Equal (Left, Right : Unknown_Parameter) return Boolean is
-   begin
-      return
-        Left.Name = Right.Name
-        and then Left.Value = Right.Value
-        and then Left.Is_Long = Right.Is_Long
-        and then Left.Position = Right.Position;
-   end Unknown_Params_Equal;
 
    procedure Add_Unknown (Tree : in out Parse_Tree; Param : Unknown_Parameter) is
    begin

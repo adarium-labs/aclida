@@ -50,31 +50,45 @@ package Aclida.Results with SPARK_Mode is
    --  Constructors
    ---------------------------------------------------------------------------
 
+   --  The constructors and predicates below are expression functions over the
+   --  discriminant of Impl.Result.  Functional.Result states its
+   --  preconditions on that discriminant (R.Is_Ok) but its Is_Ok function is
+   --  opaque to the provers, so a renaming of it would leave every Get_Value
+   --  and Unwrap with an unprovable precondition.
+
    --  Creates a successful result containing the given value
-   function Success (Value : Success_Type) return Result renames Impl.Ok;
+   function Success (Value : Success_Type) return Result
+   is (Is_Ok => True, Ok_Value => Value);
 
    --  Creates a failure result containing the given error
-   function Failure (Error : Error_Type) return Result renames Impl.New_Error;
+   function Failure (Error : Error_Type) return Result
+   is (Is_Ok => False, Error_Value => Error);
 
    --  Alternative names following Rust/Haskell conventions
-   function Ok (Value : Success_Type) return Result renames Impl.Ok;
+   function Ok (Value : Success_Type) return Result
+   is (Is_Ok => True, Ok_Value => Value);
 
-   function Err (Error : Error_Type) return Result renames Impl.New_Error;
+   function Err (Error : Error_Type) return Result
+   is (Is_Ok => False, Error_Value => Error);
 
    ---------------------------------------------------------------------------
    --  Predicates
    ---------------------------------------------------------------------------
 
    --  Returns True if the result is a success
-   function Is_Success (R : Result) return Boolean renames Impl.Is_Ok;
+   function Is_Success (R : Result) return Boolean
+   is (R.Is_Ok);
 
    --  Returns True if the result is a failure
-   function Is_Failure (R : Result) return Boolean renames Impl.Is_Error;
+   function Is_Failure (R : Result) return Boolean
+   is (not R.Is_Ok);
 
    --  Alternative names following Rust/Haskell conventions
-   function Is_Ok (R : Result) return Boolean renames Impl.Is_Ok;
+   function Is_Ok (R : Result) return Boolean
+   is (R.Is_Ok);
 
-   function Is_Err (R : Result) return Boolean renames Impl.Is_Error;
+   function Is_Err (R : Result) return Boolean
+   is (not R.Is_Ok);
 
    ---------------------------------------------------------------------------
    --  Extractors

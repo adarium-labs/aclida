@@ -21,16 +21,6 @@ is
    --  Command_Path
    ---------------------------------------------------------------------------
 
-   function Empty_Path return Command_Path is
-   begin
-      return (Segments => Segment_Vectors.Empty_Vector);
-   end Empty_Path;
-
-   function Length (Path : Command_Path) return Natural is
-   begin
-      return Natural (Segment_Vectors.Length (Path.Segments));
-   end Length;
-
    function Segment (Path : Command_Path; Index : Positive) return String_Type is
    begin
       return Segment_Vectors.Element (Path.Segments, Segment_Vectors.Extended_Index (Index));
@@ -46,16 +36,6 @@ is
    ---------------------------------------------------------------------------
    --  Value_Vector
    ---------------------------------------------------------------------------
-
-   function Empty_Values return Value_Vector is
-   begin
-      return (Items => Segment_Vectors.Empty_Vector);
-   end Empty_Values;
-
-   function Length (Values : Value_Vector) return Natural is
-   begin
-      return Natural (Segment_Vectors.Length (Values.Items));
-   end Length;
 
    function Element (Values : Value_Vector; Index : Positive) return String_Type is
    begin
