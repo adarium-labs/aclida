@@ -170,19 +170,28 @@ the durable decision record (feature review F3/F4).
 
 ## Known proof limitations
 
-The feature's targeted `gnatprove` run leaves the checks below unproved (medium
-level; `gmake prove` on `libs/cli` is separately red by the pre-existing
-KI-039). None is a runtime defect for a contract-respecting caller; each names
-the contract that would discharge it.
+Resolved by the human decision of 2026-11-03 (developer-data contracts for
+shell completion, `llr_20_shell.32`, `.51`, `.52`, `.53`). The backend and registry
+units are proved free of run-time errors; five postcondition checks in the
+`Aclida.Results` and formal-container instantiations remain, per the last row
+of the table (they belong to other packets). The points below record how each
+earlier limitation was discharged.
 
-| Unproved check (`workflow/shell-backends/prove.md` §3) | Contract that would discharge it |
+| Earlier limitation | Resolution |
 |---|---|
-| `Generate_Install_Instructions` — 0/7 `precondition might fail` (the anystrings `&` preconditions, `…shells-backend.adb:162-168`) | explicit maximum-length preconditions on each concatenated `String_Type` operand (or a length-bound lemma tying `Display_Name`/`App_Name`/`Usage_Example` to the anystrings `&` precondition). |
-| `Element` — 0/2 (container `Element` precondition; handle null-exclusion) | a SPARK type invariant / element predicate stating every stored `Shell_Backend_Handle` is non-null and preserved by `Append` (the naive attempt only moves the obligation into `Register`), or a SPARK-legal non-null store. |
-| `Register` — 4/12 (variant `Result_Type` discriminant check; anystrings `To_Lower`/`&` preconditions in the collision message; container `Append` precondition) | a discriminant/initialization contract on the `out Result` parameter, maximum-length preconditions for the collision-message concatenations, and the container capacity/bounds contract. |
-| `Registry_Results.Get_Error` / `Get_Value` — 0/1 each | the `Aclida.Results` generic's own contracts (outside this feature). |
-| container equivalence lemmas — `spark-containers-parameter_checks.ads:32/37/42` `postcondition might fail` | a SPARK-visible `"="` for `Shell_Backend_Handle` (its body is `SPARK_Mode => Off` because access equality is not in SPARK), or reflexivity/symmetry/transitivity lemmas for the element predicate. |
-| termination hints on `Matches_Name`, `Is_Version_Supported`, `Generate_Install_Instructions` (dispatching calls to the abstract primitives) and on `Find` (dispatching `Matches_Name`) | `Always_Terminates` on the abstract primitives (an interface aspect) or on every concrete override. |
+| `Generate_Install_Instructions` and the collision message: anystrings `&` preconditions | The developer-provided data is bounded by documented class-wide contracts: names, aliases and display names by `Max_Name_Length` (256), usage examples and the application name by `Max_Text_Length` (4096). The collision message lower-cases the name character by character, because a whole-string `To_Lower` carries no length contract. |
+| `Element`: handle null-exclusion | A ghost predicate `Is_Valid` (every stored handle is non-null) is a precondition of the registry operations and a postcondition of `Register`. A `Type_Invariant` was not usable: SPARK rejects it on a tagged type and on a private type designated by an access type, so the registry is now an untagged private type. |
+| `Register`: `Result` discriminant check; container `Append` precondition | `Register` requires `Result` not constrained, and fails with a "registry is full" result at `Max_Registered_Backends` (64), which discharges the `Append` precondition. |
+| Termination of dispatching calls (`Matches_Name`, `Is_Version_Supported`, `Generate_Install_Instructions`, `Find`) | An implicit `Always_Terminates` obligation on a function that dispatches cannot be discharged for an unknown overriding, and an explicit aspect would bind every overriding backend, Non-SPARK ones included. Tested on GNATprove 15.1: `Always_Terminates` on an abstract function is rejected with `incorrect placement of aspect "Always_Terminates"`, and a function calling a procedure that has the aspect is still flagged. These four operations are therefore procedures with an output parameter: a procedure without the aspect carries no termination obligation. |
+| Feasibility of the abstract identity and descriptor functions | GNATprove cannot establish the feasibility of a postcondition on an abstract function, nor of an unconstrained array result. `Name`, `Display_Name`, `Usage_Example` and the four descriptor arrays are concrete with an empty default that a backend overrides. |
+| `Register` growth contract | `Register` requires `Length (Registry) <= Max_Registered_Backends` and ensures the length grows by one on success and is unchanged on failure. The result is built as a record aggregate: the renamed `Success`/`Failure` constructors do not expose their discriminant to the proof of that postcondition. |
+| Empty name or alias | `Register` rejects an empty canonical name or alias (`llr_20_shell.53`): the identity primitives now default to the empty value, which would otherwise match the empty selector value. |
+| `Registry_Results.Get_Error` / `Get_Value`; container equivalence lemmas | Unchanged: they belong to `Aclida.Results` and to the formal-container instantiation, outside this decision. |
+
+Global, termination and class-wide contracts declared on the interface bind
+only overriders that are themselves in `SPARK_Mode => On`; a custom Non-SPARK
+backend must honour them by convention (the bounds are also checked at run
+time when assertions are enabled).
 
 ## Links
 

@@ -8204,9 +8204,10 @@ package body Aclida.CLI.Commands.Root_Command is
          --  registry-derived listing, so the selected value resolves to a
          --  registered backend here.
          declare
-            Selected : constant Shell_Backend.Nullable_Shell_Backend_Access :=
-              Shell_Registry.Find (Current_Root.Shell_Backends, Args.Get_Value (Running_Builtins.Completion_Shell_Arg));
+            Selected : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
+            Shell_Registry.Find
+              (Current_Root.Shell_Backends, Args.Get_Value (Running_Builtins.Completion_Shell_Arg), Selected);
             if Selected = null then
                --  Defensive: the parser rejects unknown shells before the
                --  handler runs; keep the diagnostic registry-derived.
@@ -8359,8 +8360,8 @@ package body Aclida.CLI.Commands.Root_Command is
             Selected   : Shell_Backend.Nullable_Shell_Backend_Access;
          begin
             if String_Types.Environment.Env_Exists (Shell_Name) then
-               Selected :=
-                 Shell_Registry.Find (Current_Root.Shell_Backends, String_Types.Environment.Get_Env (Shell_Name));
+               Shell_Registry.Find
+                 (Current_Root.Shell_Backends, String_Types.Environment.Get_Env (Shell_Name), Selected);
             end if;
 
             if Selected = null and then Shell_Registry.Length (Current_Root.Shell_Backends) > 0 then

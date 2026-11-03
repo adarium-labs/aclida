@@ -71,9 +71,9 @@ is
    begin
       for K of Probe_Priority loop
          declare
-            B : constant Nullable_Shell_Backend_Access :=
-              Aclida.CLI.Completion.Shells.Registry.Find (Registry.all, Kind_Name (K));
+            B : Nullable_Shell_Backend_Access;
          begin
+            Aclida.CLI.Completion.Shells.Registry.Find (Registry.all, Kind_Name (K), B);
             if B /= null then
                Backend_Vectors.Append (Result, (Ptr => B));
             end if;
@@ -117,8 +117,10 @@ is
 
       --  Apply the backend's own version gate to a raw identification.
       function Qualified (B : Shell_Backend_Access; Version : String_Type) return Shell_Detection is
+         Supported : Boolean;
       begin
-         if B.Is_Version_Supported (Version) then
+         B.Is_Version_Supported (Version, Supported);
+         if Supported then
             return (Status => Detected, Backend => B, Version => Version, Shell_Name => Empty_String);
          else
             return (Status => Unsupported_Version, Backend => B, Version => Version, Shell_Name => Empty_String);

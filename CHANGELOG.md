@@ -26,6 +26,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   optimal string alignment distance, in place of the vendored `distance` crate
   (removed from the dependencies). Output is unchanged for inputs up to 256
   code points; a longer name gets no suggestion (`llr_19_config.15`)
+- The shell-completion backend and registry are proved free of run-time errors
+  (`llr_20_shell.32`, `llr_20_shell.51`, `llr_20_shell.52`). Observable changes:
+  - A shell backend's name, aliases and display name are at most
+    `Max_Name_Length` (256) characters, and its usage example and the
+    application name at most `Max_Text_Length` (4096).
+  - A registry holds at most `Max_Registered_Backends` (64) backends; a
+    registration past that limit fails with `shell backend registry is full`.
+  - `Matches_Name`, `Is_Version_Supported` and `Generate_Install_Instructions`
+    on a backend, and `Registry.Find`, are procedures that return their result
+    through a final output parameter.
+  - `Name`, `Display_Name`, `Usage_Example` and the four detection-variable
+    functions of a backend are no longer abstract: each has an empty default
+    that a backend overrides.
+  - `Shell_Backend_Registry` is an untagged private type, and its operations
+    require `Is_Valid`.
 - A crate created with `alr init` builds against `aclida_cli` without adding
   `-gnat2022`: the library exports it through its Alire environment (W5-Q5)
 - The mutual-exclusion diagnostic uses `cannot be used together`, matching the

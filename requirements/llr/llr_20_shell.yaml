@@ -879,10 +879,14 @@ description:
         `Reload_Hint` and `Unsupported_Message`.
 
       Every name, alias, script, formatted-output, probe and install-path
-      value crossed by the contract is a `String_Type`, and the convenience
-      totals `Matches_Name`, `Aliases`, `Is_Version_Supported`,
-      `Generate_Install_Instructions`, `Reload_Hint` and
-      `Unsupported_Message` are implemented from the abstract primitives.
+      value crossed by the contract is a `String_Type`; the convenience totals
+      `Matches_Name`, `Is_Version_Supported` and
+      `Generate_Install_Instructions` are procedures reporting through an
+      output parameter, `Aliases`, `Reload_Hint` and `Unsupported_Message` are
+      functions, and all are implemented from the primitives, which give
+      `Name`, `Display_Name`, `Usage_Example`, `Aliases` and the four
+      detection descriptor arrays an empty default that a concrete backend
+      overrides.
     parent_req:
       - hlr_7_cli_shell.3
     verification: test
@@ -894,7 +898,7 @@ description:
       legacy: [FUNC-SHELL-009]
       priority: could
       status: implemented
-      decision: "split: the interface contract is one behaviour of the extensible backend architecture; the registry, its policies and the integration points are the others (llr_20_shell.39-49)"
+      decision: "split: the interface contract is one behaviour of the extensible backend architecture; the registry, its policies and the integration points are the others (llr_20_shell.39-49). Amended (human decision 2026-11-03: developer-data contracts for shell completion): a function that dispatches carries an implicit Always_Terminates obligation GNATprove cannot discharge, and an abstract function cannot carry a provable bound, so the dispatching derived operations become procedures and the bounded identity primitives and the descriptor arrays become concrete with an empty default."
 
   33:
     text: |-
@@ -1311,3 +1315,62 @@ description:
       priority: must
       status: implemented
       decision: "A80/A82 (human, 2026-10-12): split from llr_20_shell.14 — help/log masking is review-only; the diagnostic and sensitive Failed-payload clauses stay test-verified in .14"
+
+  51:
+    text: |-
+      The framework shall bound the developer-provided data of a shell backend
+      by documented limits stated as class-wide contracts of the backend
+      primitives: a canonical name, an alias and a display name of at most
+      `Max_Name_Length` characters, and a usage example and the application
+      name handed to the generators of at most `Max_Text_Length` characters,
+      with no bound on any end-user input.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Backend
+      - Aclida.CLI.Completion.Shells.Backend.Max_Name_Length
+      - Aclida.CLI.Completion.Shells.Backend.Max_Text_Length
+      - Aclida.CLI.Completion.Shells.Registry.Register
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-03: developer-data contracts for shell completion — the names, aliases, display name, usage example and application name are developer-provided, so bounding them lets GNATprove show the concatenations of the install instructions and of the collision message free of run-time errors. Verified by test; the class-wide contracts are discharged by GNATprove, but the trace chain's PROOF layer anchors only plain Post aspects, not Post'Class."
+
+  52:
+    text: |-
+      If registering a shell backend would make the registry hold more than
+      `Max_Registered_Backends` backends, then the framework shall reject the
+      registration with a failure `Aclida.Results.Result_Type` and leave the
+      registry unchanged.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Registry.Register
+      - Aclida.CLI.Completion.Shells.Registry.Max_Registered_Backends
+      - Aclida.CLI.Commands.Root_Command.Register_Shell_Backend
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-03: developer-data contracts for shell completion — the number of registered backends is developer-provided and now bounded, which is what lets Register append to the formal vector without a precondition on the caller."
+
+  53:
+    text: |-
+      If a shell backend's canonical name or one of its aliases is empty, then
+      the framework shall reject the registration with a failure
+      `Aclida.Results.Result_Type` naming the empty value and leave the
+      registry unchanged.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Registry.Register
+      - Aclida.CLI.Commands.Root_Command.Register_Shell_Backend
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-03: developer-data contracts for shell completion — Name is no longer abstract and defaults to the empty name, so an empty name or alias must be refused or it would match the empty selector value and list an empty candidate."

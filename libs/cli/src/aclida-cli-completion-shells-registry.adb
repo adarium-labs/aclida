@@ -111,67 +111,198 @@ package body Aclida.CLI.Completion.Shells.Registry is
    --  Registry storage
    ---------------------------------------------------------------------------
 
+   --  Working bound of the join helper below: far above any bounded developer
+   --  string yet far below Natural'Last.
+   Max_Joined_Length : constant := 1_000_000;
+
+   --  Lower-case copy of a developer-provided name, built character by
+   --  character so that its length is known exactly (a whole-string To_Lower
+   --  carries no length contract).
+   function Lowered (Source : String_Type) return String_Type
+   with SPARK_Mode => On, Pre => Length (Source) <= Max_Name_Length, Post => Length (Lowered'Result) = Length (Source)
+   is
+      Result : String_Type := To_String_Type ("");
+   begin
+      for Index in 1 .. Length (Source) loop
+         pragma Loop_Invariant (Length (Result) = Index - 1);
+         Result := Result & To_Lower (Element (Source, Index));
+      end loop;
+      return Result;
+   end Lowered;
+
+   --  Concatenation whose result length is stated exactly, so the collision
+   --  message is a chain of small linear-arithmetic obligations.
+   function Join (Left, Right : String_Type) return String_Type
+   is (Left & Right)
+   with
+     SPARK_Mode => On,
+     Pre        => Length (Left) <= Max_Joined_Length and then Length (Right) <= Max_Joined_Length,
+     Post       => Length (Join'Result) = Length (Left) + Length (Right);
+
+   --  The "already registered" failure naming a developer-provided value.
+   function Collision_Error (Value : String_Type) return Aclida.Errors.String_Error
+   with SPARK_Mode => On, Pre => Length (Value) <= Max_Name_Length
+   is
+      Prefix : constant String_Type := To_String_Type ("shell backend name '");
+      Suffix : constant String_Type := To_String_Type ("' is already registered");
+   begin
+      return Aclida.Errors.Make_Error (Join (Join (Prefix, Lowered (Value)), Suffix));
+   end Collision_Error;
+
+   --  Why a candidate backend is refused, if it is.
+   type Rejection_Reason is (Accepted, Registry_Full, Empty_Name, Empty_Alias, Name_Collision);
+
+   --  Read-only admission walk (llr_20_shell.43, .52, .53): Reason is
+   --  Registry_Full at the capacity, Empty_Name or
+   --  Empty_Alias when Candidate_Name or one of Candidate_Aliases is empty,
+   --  Name_Collision when one matches, case-insensitively, a registered
+   --  backend (Colliding then holds the first such value), else Accepted.
+   procedure Find_Collision
+     (Registry          : Shell_Backend_Registry;
+      Candidate_Name    : String_Type;
+      Candidate_Aliases : Shell_Name_Array;
+      Reason            : out Rejection_Reason;
+      Colliding         : out String_Type)
+   with
+     SPARK_Mode         => On,
+     Extensions_Visible => True,
+     Pre                =>
+       Is_Valid (Registry)
+       and then Length (Registry) <= Max_Registered_Backends
+       and then Length (Candidate_Name) <= Max_Name_Length
+       and then (for all Index in Candidate_Aliases'Range => Length (Candidate_Aliases (Index)) <= Max_Name_Length),
+     Post               =>
+       Length (Colliding) <= Max_Name_Length
+       and then (if Reason = Accepted then Length (Registry) < Max_Registered_Backends)
+   is
+      Matched : Boolean;
+   begin
+      Colliding := To_String_Type ("");
+      if Length (Registry) >= Max_Registered_Backends then
+         Reason := Registry_Full;
+         return;
+      end if;
+      if Length (Candidate_Name) = 0 then
+         Reason := Empty_Name;
+         return;
+      end if;
+      for Index in Candidate_Aliases'Range loop
+         if Length (Candidate_Aliases (Index)) = 0 then
+            Reason := Empty_Alias;
+            return;
+         end if;
+      end loop;
+
+      Reason := Name_Collision;
+      for I in 1 .. Length (Registry) loop
+         declare
+            Existing : constant Shell_Backend_Access := Element (Registry, I);
+         begin
+            Existing.Matches_Name (Candidate_Name, Matched);
+            if Matched then
+               Colliding := Candidate_Name;
+               return;
+            end if;
+
+            for Index in Candidate_Aliases'Range loop
+               Existing.Matches_Name (Candidate_Aliases (Index), Matched);
+               if Matched then
+                  Colliding := Candidate_Aliases (Index);
+                  return;
+               end if;
+            end loop;
+         end;
+      end loop;
+      Reason := Accepted;
+   end Find_Collision;
+
+   pragma Unevaluated_Use_Of_Old (Allow);
+
+   --  The only mutation of the store: the appended handle is non-null (it is
+   --  a Shell_Backend_Access), which is what keeps Is_Valid.
+   procedure Append_Handle (Registry : in out Shell_Backend_Registry; Backend : Shell_Backend_Access)
+   with
+     SPARK_Mode => On,
+     Pre        => Is_Valid (Registry) and then Length (Registry) < Max_Registered_Backends,
+     Post       => Is_Valid (Registry) and then Length (Registry) = Length (Registry)'Old + 1
+   is
+   begin
+      Shell_Backend_Vectors.Append (Registry.Backends, (Ptr => Backend));
+   end Append_Handle;
+
+   --  The failure reported for a refused candidate.
+   function Rejection_Error (Reason : Rejection_Reason; Colliding : String_Type) return Aclida.Errors.String_Error
+   with SPARK_Mode => On, Pre => Length (Colliding) <= Max_Name_Length
+   is
+   begin
+      case Reason is
+         when Registry_Full             =>
+            return Aclida.Errors.Make_Error (To_String_Type ("shell backend registry is full"));
+
+         when Empty_Name                =>
+            return Aclida.Errors.Make_Error (To_String_Type ("shell backend name must not be empty"));
+
+         when Empty_Alias               =>
+            return Aclida.Errors.Make_Error (To_String_Type ("shell backend alias must not be empty"));
+
+         when Name_Collision | Accepted =>
+            return Collision_Error (Colliding);
+      end case;
+   end Rejection_Error;
+
    procedure Register
      (Registry : in out Shell_Backend_Registry; Backend : Shell_Backend_Access; Result : out Result_Type)
    with SPARK_Mode => On
    is
       Candidate_Name    : constant String_Type := Backend.Name;
       Candidate_Aliases : constant Shell_Name_Array := Backend.Aliases;
+      Reason            : Rejection_Reason;
+      Colliding         : String_Type;
    begin
-      --  Fail-fast, case-insensitive collision walk over canonical names and
-      --  aliases in one namespace (llr_20_shell.43); the registry is left
-      --  unchanged and the failure names the colliding value.
-      for I in 1 .. Length (Registry) loop
-         declare
-            Existing : constant Shell_Backend_Access := Element (Registry, I);
-         begin
-            if Existing.Matches_Name (Candidate_Name) then
-               Result :=
-                 Registry_Results.Failure
-                   (Aclida.Errors.Make_Error
-                      (To_String_Type ("shell backend name '")
-                       & To_Lower (Candidate_Name)
-                       & To_String_Type ("' is already registered")));
-               return;
-            end if;
-
-            for Alias of Candidate_Aliases loop
-               if Existing.Matches_Name (Alias) then
-                  Result :=
-                    Registry_Results.Failure
-                      (Aclida.Errors.Make_Error
-                         (To_String_Type ("shell backend name '")
-                          & To_Lower (Alias)
-                          & To_String_Type ("' is already registered")));
-                  return;
-               end if;
-            end loop;
-         end;
-      end loop;
-
-      Shell_Backend_Vectors.Append (Registry.Backends, (Ptr => Backend));
-      Result := Registry_Results.Success (True);
+      --  Fail-fast: the registry is left unchanged and the failure names the
+      --  colliding value (llr_20_shell.43), the full registry (.52), or the
+      --  empty name or alias, which would match the empty selector value and
+      --  list an empty candidate (.53).
+      Find_Collision (Registry, Candidate_Name, Candidate_Aliases, Reason, Colliding);
+      --  Built as aggregates: the discriminant is then known to the proof of
+      --  the postcondition, which the renamed constructors do not expose.
+      if Reason = Accepted then
+         Append_Handle (Registry, Backend);
+         Result := (Is_Ok => True, Ok_Value => True);
+      else
+         Result := (Is_Ok => False, Error_Value => Rejection_Error (Reason, Colliding));
+      end if;
    end Register;
 
    ---------------------------------------------------------------------------
    --  Lookup and listing
    ---------------------------------------------------------------------------
 
-   function Find (Registry : Shell_Backend_Registry; Name : String_Type) return Nullable_Shell_Backend_Access
+   procedure Find (Registry : Shell_Backend_Registry; Name : String_Type; Backend : out Nullable_Shell_Backend_Access)
    with SPARK_Mode => On
    is
+      Matched : Boolean;
    begin
       for I in 1 .. Length (Registry) loop
          declare
             B : constant Shell_Backend_Access := Element (Registry, I);
          begin
-            if B.Matches_Name (Name) then
-               return B;
+            B.Matches_Name (Name, Matched);
+            if Matched then
+               Backend := B;
+               return;
             end if;
          end;
       end loop;
-      return null;
+      Backend := null;
    end Find;
+
+   function Is_Registered (Registry : Shell_Backend_Registry; Name : String_Type) return Boolean is
+      Found : Nullable_Shell_Backend_Access;
+   begin
+      Find (Registry, Name, Found);
+      return Found /= null;
+   end Is_Registered;
 
    function Length (Registry : Shell_Backend_Registry) return Natural
    is (Natural (Shell_Backend_Vectors.Length (Registry.Backends)))
@@ -206,7 +337,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
    overriding
    function Rejection_Message (Argument_Instance : Shell_Selector_Argument; Value : String_Type) return String_Type is
    begin
-      if Find (Argument_Instance.Registry_Handle.all, Value) /= null then
+      if Is_Registered (Argument_Instance.Registry_Handle.all, Value) then
          return Empty_String;
       end if;
 
@@ -227,7 +358,7 @@ package body Aclida.CLI.Completion.Shells.Registry is
    begin
       --  Total conversion (A68): store an accepted value, ignore a rejected
       --  one; the parser has already emitted the diagnostic.
-      if Find (Arg.Registry_Handle.all, Value) /= null then
+      if Is_Registered (Arg.Registry_Handle.all, Value) then
          Args.Add_Value_From_String (Args.Argument (Arg), Value);
       end if;
    end Add_Value_From_String;

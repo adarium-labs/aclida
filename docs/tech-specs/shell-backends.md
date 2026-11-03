@@ -417,10 +417,15 @@ this changes neither its proof status nor its container discipline.
 * No bounded buffer is fed by caller data. The detection wrapper's fixed `Max_Probe_Names := 32`
   (`…-detect.adb:17`) is replaced by iteration over the registry, so a registry of any size is
   handled without a cap or an overflow branch.
-* `Length`/`Element` carry `Pre => Index <= Length (Registry)`; `Find` is total.
+* `Length`/`Element` carry `Pre => Is_Valid (Registry) and Index <= Length (Registry)`; `Find` is
+  total.
 
-**Contracts callers can prove.** `Matches_Name` and the derived totals get `Post` clauses
-bounded by the primitive's result; `Element` gets its `Pre`/`Post`. The `ads` task states them.
+**Contracts callers can prove.** Amended 2026-11-03 (human decision: developer-data contracts for
+shell completion): the developer-provided data is bounded by class-wide contracts (`Max_Name_Length`
+for names, aliases and display names; `Max_Text_Length` for the usage example and the application
+name), the registry holds at most `Max_Registered_Backends` backends and `Register` fails when it
+is full, and the four operations that dispatch (`Matches_Name`, `Is_Version_Supported`,
+`Generate_Install_Instructions`, `Registry.Find`) are procedures with an output parameter.
 
 ---
 

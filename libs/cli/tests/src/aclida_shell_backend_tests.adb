@@ -509,6 +509,136 @@ package body Aclida_Shell_Backend_Tests is
    end Resolve_Install_Path;
 
    ---------------------------------------------------------------------------
+   --  Registry-capacity and default-primitive fixtures
+   ---------------------------------------------------------------------------
+
+   --  A backend whose canonical name carries its number, so that a registry
+   --  can be filled to its capacity with distinct names (llr_20_shell.52).
+   type Numbered_Backend is new Toy_Backend with record
+      Number : Natural := 0;
+   end record;
+
+   overriding
+   function Name (Self : Numbered_Backend) return String_Type;
+   overriding
+   function Aliases (Self : Numbered_Backend) return Shells.Shell_Name_Array;
+
+   overriding
+   function Name (Self : Numbered_Backend) return String_Type is
+   begin
+      return +("numbered" & Natural'Image (Self.Number));
+   end Name;
+
+   overriding
+   function Aliases (Self : Numbered_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return [1 .. 0 => Empty_String];
+   end Aliases;
+
+   --  A named backend declaring one empty alias (llr_20_shell.53).
+   type Empty_Alias_Backend is new Toy_Backend with null record;
+
+   overriding
+   function Name (Self : Empty_Alias_Backend) return String_Type;
+   overriding
+   function Aliases (Self : Empty_Alias_Backend) return Shells.Shell_Name_Array;
+
+   overriding
+   function Name (Self : Empty_Alias_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"emptyalias";
+   end Name;
+
+   overriding
+   function Aliases (Self : Empty_Alias_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return [1 => Empty_String];
+   end Aliases;
+
+   --  A backend that overrides only the abstract contract, so every
+   --  defaulted identity and descriptor primitive is the Backend default
+   --  (llr_20_shell.32, .51).
+   type Defaults_Backend is new Backend.Shell_Backend with null record;
+
+   overriding
+   function Description (Self : Defaults_Backend) return String_Type;
+   overriding
+   function Minimum_Version (Self : Defaults_Backend) return String_Type;
+   overriding
+   function Generate_Script (Self : Defaults_Backend; App_Name : String_Type) return String_Type;
+   overriding
+   function Format_Output (Self : Defaults_Backend; Result : Completion.Completion_Result) return String_Type;
+   overriding
+   function Detection_Priority (Self : Defaults_Backend) return Natural;
+   overriding
+   function Is_Install_Supported (Self : Defaults_Backend) return Boolean;
+   overriding
+   function Resolve_Install_Path
+     (Self            : Defaults_Backend;
+      App_Name        : String_Type;
+      Home            : String_Type;
+      XDG_Data_Home   : String_Type;
+      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
+
+   overriding
+   function Description (Self : Defaults_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return Empty_String;
+   end Description;
+
+   overriding
+   function Minimum_Version (Self : Defaults_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return Empty_String;
+   end Minimum_Version;
+
+   overriding
+   function Generate_Script (Self : Defaults_Backend; App_Name : String_Type) return String_Type is
+      pragma Unreferenced (Self, App_Name);
+   begin
+      return Empty_String;
+   end Generate_Script;
+
+   overriding
+   function Format_Output (Self : Defaults_Backend; Result : Completion.Completion_Result) return String_Type is
+      pragma Unreferenced (Self, Result);
+   begin
+      return Empty_String;
+   end Format_Output;
+
+   overriding
+   function Detection_Priority (Self : Defaults_Backend) return Natural is
+      pragma Unreferenced (Self);
+   begin
+      return 99;
+   end Detection_Priority;
+
+   overriding
+   function Is_Install_Supported (Self : Defaults_Backend) return Boolean is
+      pragma Unreferenced (Self);
+   begin
+      return False;
+   end Is_Install_Supported;
+
+   overriding
+   function Resolve_Install_Path
+     (Self            : Defaults_Backend;
+      App_Name        : String_Type;
+      Home            : String_Type;
+      XDG_Data_Home   : String_Type;
+      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
+   is
+      pragma Unreferenced (Self, App_Name, Home, XDG_Data_Home, XDG_Config_Home);
+   begin
+      return (Status => Backend.Unsupported, Path => Empty_String);
+   end Resolve_Install_Path;
+
+   ---------------------------------------------------------------------------
    --  Library-level instances and handles
    ---------------------------------------------------------------------------
 
@@ -520,6 +650,13 @@ package body Aclida_Shell_Backend_Tests is
    Unsupported_Object : aliased Unsupported_Toy_Backend;
    Silent_Object      : aliased Silent_Backend;
    Naked_Object       : aliased Naked_Backend;
+   Defaults_Object    : aliased Defaults_Backend;
+   Empty_Alias_Object : aliased Empty_Alias_Backend;
+
+   --  One more than the registry capacity, so the capacity test can fill the
+   --  registry and then attempt one registration too many.
+   Capacity_Objects : array (1 .. Registry.Max_Registered_Backends + 1) of aliased Numbered_Backend :=
+     [for Index in 1 .. Registry.Max_Registered_Backends + 1 => (Toy_Backend with Number => Index)];
 
    Toy_Ptr : constant Backend.Shell_Backend_Access := Toy_Object'Access;
 
@@ -673,6 +810,14 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Version_Gate_Edges (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.32
    procedure Test_Default_Aliases_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.51
+   procedure Test_Backend_Developer_Data_Within_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.32
+   procedure Test_Backend_Primitive_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.52
+   procedure Test_Register_Over_Capacity_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.53
+   procedure Test_Register_Empty_Name_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.41
    procedure Test_Builtin_Delegation_Primitives (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.47
@@ -725,6 +870,10 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Builtin_Detection_Byte_Identical'Access, "Built-in detection byte-identical (.41)");
       Add (Test_Version_Gate_Edges'Access, "Backend: version-gate edges (.32)");
       Add (Test_Default_Aliases_Empty'Access, "Backend: default Aliases is empty (.32)");
+      Add (Test_Backend_Developer_Data_Within_Bounds'Access, "Backend: developer data within documented bounds (.51)");
+      Add (Test_Backend_Primitive_Defaults'Access, "Backend: defaulted primitives are empty (.32)");
+      Add (Test_Register_Empty_Name_Fails'Access, "Register rejects an empty name or alias (.53)");
+      Add (Test_Register_Over_Capacity_Fails'Access, "Register past the capacity fails, registry unchanged (.52)");
       Add (Test_Builtin_Delegation_Primitives'Access, "Built-in delegation primitives (.41)");
       Add
         (Test_Selector_Detailed_Values_Empty_Descriptions'Access,
@@ -762,6 +911,38 @@ package body Aclida_Shell_Backend_Tests is
       Assert (To_Latin_1 (Resolved.Path) = "/toy/myapp", "Resolved install path must be the toy path");
    end Test_Backend_Dispatching_Primitives;
 
+   --  Function-style views of the procedure forms of the derived operations,
+   --  so the assertions below stay expressions.
+   function Matches (B : Backend.Shell_Backend_Access; Value : String_Type) return Boolean is
+      Matched : Boolean;
+   begin
+      B.Matches_Name (Value, Matched);
+      return Matched;
+   end Matches;
+
+   function Version_Ok (B : Backend.Shell_Backend_Access; Version : String_Type) return Boolean is
+      Supported : Boolean;
+   begin
+      B.Is_Version_Supported (Version, Supported);
+      return Supported;
+   end Version_Ok;
+
+   function Install_Text (B : Backend.Shell_Backend_Access; App_Name : String_Type) return String_Type is
+      Text : String_Type;
+   begin
+      B.Generate_Install_Instructions (App_Name, Text);
+      return Text;
+   end Install_Text;
+
+   function Find_Handle
+     (Reg : Registry.Shell_Backend_Registry; Value : String_Type) return Backend.Nullable_Shell_Backend_Access
+   is
+      Backend_Found : Backend.Nullable_Shell_Backend_Access;
+   begin
+      Registry.Find (Reg, Value, Backend_Found);
+      return Backend_Found;
+   end Find_Handle;
+
    procedure Test_Backend_Convenience_Totals (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.32
       pragma Unreferenced (T);
@@ -769,13 +950,13 @@ package body Aclida_Shell_Backend_Tests is
    begin
       Assert (Aliasless.Aliases'Length = 0, "Aliases must default to an empty array");
       Assert (Toy_Ptr.Aliases'Length = 1, "Aliases must expose the declared alias");
-      Assert (Toy_Ptr.Is_Version_Supported (+"0.1"), "Is_Version_Supported must accept the minimum version");
-      Assert (not Toy_Ptr.Is_Version_Supported (+"0.0"), "Is_Version_Supported must reject a lower version");
-      Assert (Toy_Ptr.Is_Version_Supported (+""), "Is_Version_Supported must accept an empty version");
+      Assert (Version_Ok (Toy_Ptr, +"0.1"), "Is_Version_Supported must accept the minimum version");
+      Assert (not Version_Ok (Toy_Ptr, +"0.0"), "Is_Version_Supported must reject a lower version");
+      Assert (Version_Ok (Toy_Ptr, +""), "Is_Version_Supported must accept an empty version");
       Assert (Is_Empty (Toy_Ptr.Reload_Hint), "Reload_Hint must default to Empty_String");
       Assert (Is_Empty (Toy_Ptr.Unsupported_Message (+"myapp")), "Unsupported_Message must default to Empty_String");
       Assert
-        (not Is_Empty (Toy_Ptr.Generate_Install_Instructions (+"myapp")),
+        (not Is_Empty (Install_Text (Toy_Ptr, +"myapp")),
          "Generate_Install_Instructions must have a non-empty default");
    end Test_Backend_Convenience_Totals;
 
@@ -784,14 +965,13 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       Backend_Class : constant Backend.Shell_Backend_Access := Toy_Ptr;
    begin
-      Assert (Backend_Class.Matches_Name (+"toy"), "Matches_Name must accept the canonical name");
-      Assert (Backend_Class.Matches_Name (+"TOY"), "Matches_Name must be case-insensitive");
-      Assert (Backend_Class.Matches_Name (+"t"), "Matches_Name must accept an alias");
-      Assert (Backend_Class.Matches_Name (+"T"), "Matches_Name must match aliases case-insensitively");
-      Assert (not Backend_Class.Matches_Name (+"bash"), "Matches_Name must reject an unrelated name");
-      Assert (not Backend_Class.Matches_Name (+"toy2"), "Matches_Name must reject a prefix-extended name");
-      Assert
-        (not Backend_Class.Matches_Name (+"notoy"), "Matches_Name must reject an unrelated name with a shared prefix");
+      Assert (Matches (Backend_Class, +"toy"), "Matches_Name must accept the canonical name");
+      Assert (Matches (Backend_Class, +"TOY"), "Matches_Name must be case-insensitive");
+      Assert (Matches (Backend_Class, +"t"), "Matches_Name must accept an alias");
+      Assert (Matches (Backend_Class, +"T"), "Matches_Name must match aliases case-insensitively");
+      Assert (not Matches (Backend_Class, +"bash"), "Matches_Name must reject an unrelated name");
+      Assert (not Matches (Backend_Class, +"toy2"), "Matches_Name must reject a prefix-extended name");
+      Assert (not Matches (Backend_Class, +"notoy"), "Matches_Name must reject an unrelated name with a shared prefix");
    end Test_Matches_Name_Case_Insensitive;
 
    ---------------------------------------------------------------------------
@@ -847,7 +1027,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert
         (Registry.Element (Reg.all, 1) = Toy_Ptr,
          "The registry must store the caller's access value, not a copy of the backend");
-      Assert (Registry.Find (Reg.all, +"toy") = Toy_Ptr, "Find must return the exact registered handle");
+      Assert (Find_Handle (Reg.all, +"toy") = Toy_Ptr, "Find must return the exact registered handle");
    end Test_Registry_Holds_Non_Owning_Handle;
 
    procedure Test_Root_Register_Shell_Backend_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1452,9 +1632,81 @@ package body Aclida_Shell_Backend_Tests is
       Naked : constant Backend.Shell_Backend_Access := Naked_Object'Access;
    begin
       Assert (Naked.Aliases'Length = 0, "A backend declaring no alias must inherit an empty alias array");
-      Assert (Naked.Matches_Name (+"naked"), "The default Matches_Name must accept the canonical name");
-      Assert (not Naked.Matches_Name (+"other"), "The default Matches_Name must reject a different name");
+      Assert (Matches (Naked, +"naked"), "The default Matches_Name must accept the canonical name");
+      Assert (not Matches (Naked, +"other"), "The default Matches_Name must reject a different name");
    end Test_Default_Aliases_Empty;
+
+   procedure Test_Backend_Developer_Data_Within_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.51
+      pragma Unreferenced (T);
+
+      procedure Check (B : Backend.Shell_Backend_Access) is
+      begin
+         Assert (Length (B.Name) <= Backend.Max_Name_Length, "A name must stay within Max_Name_Length");
+         Assert (Length (B.Display_Name) <= Backend.Max_Name_Length, "A display name must stay within Max_Name_Length");
+         Assert
+           (Length (B.Usage_Example (+"myapp")) <= Backend.Max_Text_Length,
+            "A usage example must stay within Max_Text_Length");
+         for Alias of B.Aliases loop
+            Assert (Length (Alias) <= Backend.Max_Name_Length, "An alias must stay within Max_Name_Length");
+         end loop;
+      end Check;
+   begin
+      for K in Shells.Shell_Kind loop
+         Check (Builtins.Backend (K));
+      end loop;
+      Check (Toy_Ptr);
+   end Test_Backend_Developer_Data_Within_Bounds;
+
+   procedure Test_Backend_Primitive_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.32
+      pragma Unreferenced (T);
+      Plain : constant Backend.Shell_Backend_Access := Defaults_Object'Access;
+   begin
+      Assert (Is_Empty (Plain.Name), "The default Name is empty");
+      Assert (Is_Empty (Plain.Display_Name), "The default Display_Name is empty");
+      Assert (Is_Empty (Plain.Usage_Example (+"myapp")), "The default Usage_Example is empty");
+      Assert (Plain.Aliases'Length = 0, "The default Aliases is empty");
+      Assert (Plain.Version_Env_Vars'Length = 0, "The default Version_Env_Vars is empty");
+      Assert (Plain.Edition_Env_Vars'Length = 0, "The default Edition_Env_Vars is empty");
+      Assert (Plain.Hint_Env_Vars'Length = 0, "The default Hint_Env_Vars is empty");
+      Assert (Plain.Shell_Name_Suffixes'Length = 0, "The default Shell_Name_Suffixes is empty");
+      Assert
+        (To_Latin_1 (Install_Text (Plain, +"myapp")) = "To enable  completions for myapp:" & ASCII.LF & "  ",
+         "The default install instructions are the header around the empty display name and example");
+   end Test_Backend_Primitive_Defaults;
+
+   procedure Test_Register_Empty_Name_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.53
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
+      R   : Registry.Result_Type;
+   begin
+      Registry.Register (Reg.all, Defaults_Object'Access, R);
+      Assert (Reg_Results.Is_Failure (R), "A backend with the empty default name must be rejected");
+      Registry.Register (Reg.all, Empty_Alias_Object'Access, R);
+      Assert (Reg_Results.Is_Failure (R), "A backend with an empty alias must be rejected");
+      Assert (Registry.Length (Reg.all) = 0, "A rejected registration must leave the registry unchanged");
+   end Test_Register_Empty_Name_Fails;
+
+   procedure Test_Register_Over_Capacity_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.52
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
+      R   : Registry.Result_Type;
+   begin
+      for Index in 1 .. Registry.Max_Registered_Backends loop
+         Registry.Register (Reg.all, Capacity_Objects (Index)'Access, R);
+         Assert (Reg_Results.Is_Success (R), "A registration within the capacity must succeed");
+      end loop;
+      Assert (Registry.Length (Reg.all) = Registry.Max_Registered_Backends, "The registry must be full");
+
+      Registry.Register (Reg.all, Capacity_Objects (Registry.Max_Registered_Backends + 1)'Access, R);
+      Assert (Reg_Results.Is_Failure (R), "A registration past the capacity must fail");
+      Assert
+        (Registry.Length (Reg.all) = Registry.Max_Registered_Backends,
+         "A rejected registration must leave the registry unchanged");
+   end Test_Register_Over_Capacity_Fails;
 
    ---------------------------------------------------------------------------
    --  Built-in delegation
@@ -1475,8 +1727,7 @@ package body Aclida_Shell_Backend_Tests is
            (Builtins.Backend (K).Minimum_Version = Shells.Minimum_Version (K),
             "The built-in minimum version must delegate to the catalog");
          Assert
-           (Builtins.Backend (K).Generate_Install_Instructions (+"myapp")
-            = Shells.Generate_Install_Instructions (K, +"myapp"),
+           (Install_Text (Builtins.Backend (K), +"myapp") = Shells.Generate_Install_Instructions (K, +"myapp"),
             "The built-in install instructions must delegate to the catalog");
          Assert
            (Builtins.Backend (K).Unsupported_Message (+"myapp") = Install.Unsupported_Message (K, +"myapp"),

@@ -45,10 +45,27 @@
 --    install façade so that Backend carries its own install vocabulary
 --    (ADR-0038, plan P5).
 --
---    The abstract primitives have no bodies to prove; Matches_Name, the
---    convenience totals and Version_Meets_Minimum are total and side-effect
---    free (Global => null).  Concrete built-in bodies that touch script
---    formatting stay Non-SPARK.
+--    Developer-provided data is bounded by documented contracts: the
+--    canonical name, aliases and display name by Max_Name_Length, the usage
+--    example and the application name by Max_Text_Length.  The bounds are
+--    class-wide postconditions of the identity primitives (and a class-wide
+--    precondition on App_Name), which is what lets the derived operations and
+--    the registry concatenate them without a run-time error.  End-user input is
+--    never bounded by a contract.
+--
+--    The identity and descriptor primitives that carry a bound are concrete
+--    with a neutral default (an empty value): GNATprove cannot establish the
+--    feasibility of a postcondition on an abstract function, and an unbounded
+--    array result is infeasible even without one.  A concrete backend
+--    overrides them.  The derived operations that call a primitive through
+--    dispatching (Matches_Name, Is_Version_Supported,
+--    Generate_Install_Instructions) are procedures: a function that dispatches
+--    carries an implicit Always_Terminates obligation GNATprove cannot discharge
+--    for an unknown overriding, whereas a procedure carries none.
+--
+--    Matches_Name, the other derived operations and Version_Meets_Minimum are
+--    total and side-effect free (Global => null).  Concrete built-in bodies that
+--    touch script formatting stay Non-SPARK.
 --
 --  Requirements Coverage:
 --    - FUNC-SHELL-009: extensible shell backend interface @relation(FUNC-SHELL-009)
@@ -85,6 +102,17 @@ is
    --  Moved here from Aclida.CLI.Completion.Install (ADR-0038).
    --  @relation(FUNC-SHELL-009)
    type Install_Status is (Supported, Unsupported, Undeterminable);
+
+   --  Documented upper bound on the length of a backend's canonical name, of
+   --  each alias and of its display name.  Developer-provided data only.
+   --  @relation(FUNC-SHELL-009)
+   Max_Name_Length : constant := 256;
+
+   --  Documented upper bound on the length of a backend's usage example and of
+   --  the application name handed to the generators.  Developer-provided data
+   --  only.
+   --  @relation(FUNC-SHELL-009)
+   Max_Text_Length : constant := 4_096;
 
    --  Outcome of resolving a backend install target path.  Moved here from
    --  Aclida.CLI.Completion.Install (ADR-0038).
@@ -128,19 +156,29 @@ is
    ---------------------------------------------------------------------------
 
    --  Canonical lower-case shell name ("bash", "powershell"), used in help
-   --  text, error messages, registry keys and shell selection.
+   --  text, error messages, registry keys and shell selection.  A backend
+   --  must override it: the default is the empty name.
+   --
+   --  **Postconditions:**
+   --    - Length (Result) <= Max_Name_Length
    --
    --  @param Self The backend instance (dispatching).
    --  @return The canonical shell name.
    --  @relation(FUNC-SHELL-009)
-   function Name (Self : Shell_Backend) return String_Type is abstract;
+   function Name (Self : Shell_Backend) return String_Type
+   with Post'Class => Length (Name'Result) <= Max_Name_Length;
 
-   --  Human-facing shell name ("Bash", "PowerShell") for example headers.
+   --  Human-facing shell name ("Bash", "PowerShell") for example headers.  A
+   --  backend should override it: the default is the empty name.
+   --
+   --  **Postconditions:**
+   --    - Length (Result) <= Max_Name_Length
    --
    --  @param Self The backend instance (dispatching).
    --  @return The display name.
    --  @relation(FUNC-SHELL-009)
-   function Display_Name (Self : Shell_Backend) return String_Type is abstract;
+   function Display_Name (Self : Shell_Backend) return String_Type
+   with Post'Class => Length (Display_Name'Result) <= Max_Name_Length;
 
    --  Short description ("Bash completion script") used in the supported-shell
    --  listing, the IR per-value descriptions and completion results.
@@ -151,30 +189,44 @@ is
    function Description (Self : Shell_Backend) return String_Type is abstract;
 
    --  One-line install/usage example rendered under "Examples:" in the
-   --  completion usage text, for the given application name.
+   --  completion usage text, for the given application name.  A backend
+   --  should override it: the default is the empty example.
+   --
+   --  **Preconditions:**
+   --    - Length (App_Name) <= Max_Text_Length
+   --
+   --  **Postconditions:**
+   --    - Length (Result) <= Max_Text_Length
    --
    --  @param Self     The backend instance (dispatching).
    --  @param App_Name The application binary name.
    --  @return The usage example.
    --  @relation(FUNC-SHELL-009)
-   function Usage_Example (Self : Shell_Backend; App_Name : String_Type) return String_Type is abstract;
+   function Usage_Example (Self : Shell_Backend; App_Name : String_Type) return String_Type
+   with
+     Pre'Class  => Length (App_Name) <= Max_Text_Length,
+     Post'Class => Length (Usage_Example'Result) <= Max_Text_Length;
 
    --  Additional accepted names for this backend, excluding the canonical
    --  Name (empty array when the backend has no alias).
    --
+   --  **Postconditions:**
+   --    - every alias is at most Max_Name_Length long
+   --
    --  @param Self The backend instance (dispatching).
    --  @return The alias names, in author-declared order.
    --  @relation(FUNC-SHELL-009)
-   function Aliases (Self : Shell_Backend) return Shell_Name_Array;
+   function Aliases (Self : Shell_Backend) return Shell_Name_Array
+   with Post'Class => (for all Index in Aliases'Result'Range => Length (Aliases'Result (Index)) <= Max_Name_Length);
 
-   --  True when Value matches the canonical Name or any alias of this
+   --  Report whether Value matches the canonical Name or any alias of this
    --  backend, case-insensitively.
    --
-   --  @param Self  The backend instance (dispatching).
-   --  @param Value The candidate shell name.
-   --  @return True on a case-insensitive match.
+   --  @param Self    The backend instance (dispatching).
+   --  @param Value   The candidate shell name.
+   --  @param Matched Output: True on a case-insensitive match.
    --  @relation(FUNC-SHELL-009)
-   function Matches_Name (Self : Shell_Backend; Value : String_Type) return Boolean
+   procedure Matches_Name (Self : Shell_Backend; Value : String_Type; Matched : out Boolean)
    with Global => null, Extensions_Visible => True;
 
    ---------------------------------------------------------------------------
@@ -189,16 +241,16 @@ is
    --  @relation(FUNC-SHELL-009)
    function Minimum_Version (Self : Shell_Backend) return String_Type is abstract;
 
-   --  True when Version meets this backend's Minimum_Version.  Only the
+   --  Report whether Version meets this backend's Minimum_Version.  Only the
    --  leading "major[.minor]" digit run is compared, so decorated values such
    --  as "5.2.15(1)-release" are accepted; an empty version (no version
    --  available from the environment) is treated as supported.
    --
-   --  @param Self    The backend instance (dispatching).
-   --  @param Version The observed shell version.
-   --  @return True when the version is not below the minimum.
+   --  @param Self      The backend instance (dispatching).
+   --  @param Version   The observed shell version.
+   --  @param Supported Output: True when the version is not below the minimum.
    --  @relation(FUNC-SHELL-009)
-   function Is_Version_Supported (Self : Shell_Backend; Version : String_Type) return Boolean
+   procedure Is_Version_Supported (Self : Shell_Backend; Version : String_Type; Supported : out Boolean)
    with Global => null, Extensions_Visible => True;
 
    --  Shared "major[.minor]" comparison used by the default
@@ -239,12 +291,16 @@ is
    --  Generate installation instructions for this backend: shown when the
    --  user runs "myapp completion" without a shell argument.
    --
-   --  @param Self     The backend instance (dispatching).
-   --  @param App_Name The application binary name.
-   --  @return Multi-line instruction text.
+   --  **Preconditions:**
+   --    - Length (App_Name) <= Max_Text_Length
+   --
+   --  @param Self         The backend instance (dispatching).
+   --  @param App_Name     The application binary name.
+   --  @param Instructions Output: multi-line instruction text.
    --  @relation(FUNC-SHELL-009)
-   function Generate_Install_Instructions (Self : Shell_Backend; App_Name : String_Type) return String_Type
-   with Extensions_Visible => True;
+   procedure Generate_Install_Instructions
+     (Self : Shell_Backend; App_Name : String_Type; Instructions : out String_Type)
+   with Pre'Class => Length (App_Name) <= Max_Text_Length, Global => null, Extensions_Visible => True;
 
    ---------------------------------------------------------------------------
    --  Detection Descriptors
@@ -257,7 +313,7 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return The version variables.
    --  @relation(FUNC-SHELL-009)
-   function Version_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is abstract;
+   function Version_Env_Vars (Self : Shell_Backend) return Shell_Name_Array;
 
    --  Environment variables whose presence alone identifies this backend
    --  (e.g. an edition marker), without version info; these outrank the
@@ -266,7 +322,7 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return The edition variables.
    --  @relation(FUNC-SHELL-009)
-   function Edition_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is abstract;
+   function Edition_Env_Vars (Self : Shell_Backend) return Shell_Name_Array;
 
    --  Environment variables serving as a last-resort weak identity for this
    --  backend.
@@ -274,7 +330,7 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return The weak hint variables.
    --  @relation(FUNC-SHELL-009)
-   function Hint_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is abstract;
+   function Hint_Env_Vars (Self : Shell_Backend) return Shell_Name_Array;
 
    --  Basename endings of $SHELL (case-insensitive, ".exe" stripped) that
    --  identify this backend.
@@ -282,7 +338,7 @@ is
    --  @param Self The backend instance (dispatching).
    --  @return The accepted $SHELL basename endings.
    --  @relation(FUNC-SHELL-009)
-   function Shell_Name_Suffixes (Self : Shell_Backend) return Shell_Name_Array is abstract;
+   function Shell_Name_Suffixes (Self : Shell_Backend) return Shell_Name_Array;
 
    --  Relative detection priority: among backends that advertise version
    --  variables, the lower number is probed first.  The four built-ins keep

@@ -29,6 +29,12 @@
 --      from the registry.
 --
 --  Design Notes:
+--    The registry holds at most Max_Registered_Backends backends: Register
+--    reports a failure instead of growing past it, so the bound is part of the
+--    contract and never an overflow.  Together with the non-null invariant of
+--    the store this makes Register, Find, Length and Element free of run-time
+--    errors for any developer-provided backend within the Backend bounds.
+--
 --    There is deliberately NO removal or replacement operation (llr_20_shell.40,
 --    ADR-0038 Q1): a collision fails fast and leaves the registry unchanged.
 --
@@ -83,6 +89,9 @@ is
 
    use Aclida.CLI.Completion.Shells.Backend;
 
+   --  Length (Registry)'Old appears in Register's postcondition.
+   pragma Unevaluated_Use_Of_Old (Allow);
+
    ---------------------------------------------------------------------------
    --  Registry Type
    ---------------------------------------------------------------------------
@@ -91,7 +100,20 @@ is
    --  registry holds only non-owning references and preserves registration
    --  order.
    --  @relation(FUNC-SHELL-009)
-   type Shell_Backend_Registry is tagged private;
+   type Shell_Backend_Registry is private with Default_Initial_Condition => Is_Valid (Shell_Backend_Registry);
+
+   --  Ghost validity predicate: every stored handle is non-null.  Register
+   --  appends only a Shell_Backend_Access, so a registry built through this
+   --  API is always valid; the predicate is what lets Element return the
+   --  not-null subtype without a run-time check.
+   --  @relation(FUNC-SHELL-009)
+   function Is_Valid (Registry : Shell_Backend_Registry) return Boolean
+   with Ghost, Global => null;
+
+   --  Documented upper bound on the number of backends one registry holds
+   --  (the four built-ins included).  Developer-provided data only.
+   --  @relation(FUNC-SHELL-009)
+   Max_Registered_Backends : constant := 64;
 
    --  Non-owning handle to a registry, stored by the selector argument and
    --  passed to the detector.  The caller owns the registry (it lives inside
@@ -118,13 +140,25 @@ is
 
    --  Append Backend to the registry and report the outcome.
    --
-   --  Registration fails fast when Backend's canonical name or one of its
-   --  aliases collides, case-insensitively, with the canonical name or an
-   --  alias of a backend already registered; on failure the registry is left
+   --  Registration fails when the canonical name or an alias is empty, when
+   --  the registry already holds Max_Registered_Backends backends, and fails
+   --  fast when Backend's canonical name or one of its aliases collides,
+   --  case-insensitively, with the canonical name or an alias of a backend
+   --  already registered; on failure the registry is left
    --  unchanged and Result names the colliding value.  On success the backend
    --  is appended in registration order and Result is a success carrying True.
    --
    --  There is no removal or replacement operation (llr_20_shell.40).
+   --
+   --  **Preconditions:**
+   --    - Is_Valid (Registry)
+   --    - Length (Registry) <= Max_Registered_Backends
+   --    - Result is not a constrained object (a discriminated Result_Type
+   --      declared without an initial value satisfies this)
+   --
+   --  **Postconditions:**
+   --    - Is_Valid (Registry)
+   --    - Length (Registry) grows by one on success and is unchanged on failure
    --
    --  @param Registry The registry receiving the backend.
    --  @param Backend  The caller-owned backend to append.
@@ -132,22 +166,31 @@ is
    --  @relation(FUNC-SHELL-009)
    procedure Register
      (Registry : in out Shell_Backend_Registry; Backend : Shell_Backend_Access; Result : out Result_Type)
-   with Extensions_Visible => True;
+   with
+     Pre  => Is_Valid (Registry) and then Length (Registry) <= Max_Registered_Backends and then not Result'Constrained,
+     Post =>
+       Is_Valid (Registry)
+       and then (if Result.Is_Ok
+                 then Length (Registry) = Length (Registry)'Old + 1
+                 else Length (Registry) = Length (Registry)'Old);
 
    ---------------------------------------------------------------------------
    --  Lookup and Listing
    ---------------------------------------------------------------------------
 
-   --  Return the first backend whose canonical name or aliases match Name
-   --  case-insensitively, or null when no registered backend matches.  Total:
-   --  an unknown name is not an error.
+   --  Find the first backend whose canonical name or aliases match Name
+   --  case-insensitively; Backend is null when no registered backend matches.
+   --  Total: an unknown name is not an error.
+   --
+   --  **Preconditions:**
+   --    - Is_Valid (Registry)
    --
    --  @param Registry The registry to search.
    --  @param Name     The candidate shell name.
-   --  @return The matching backend, or null.
+   --  @param Backend  Output: the matching backend, or null.
    --  @relation(FUNC-SHELL-009)
-   function Find (Registry : Shell_Backend_Registry; Name : String_Type) return Nullable_Shell_Backend_Access
-   with Extensions_Visible => True;
+   procedure Find (Registry : Shell_Backend_Registry; Name : String_Type; Backend : out Nullable_Shell_Backend_Access)
+   with Pre => Is_Valid (Registry), Extensions_Visible => True;
 
    --  Return the number of registered backends.
    --
@@ -160,6 +203,7 @@ is
    --  Return the Index-th registered backend, in registration order (1-based).
    --
    --  **Preconditions:**
+   --    - Is_Valid (Registry)
    --    - Index <= Length (Registry)
    --
    --  @param Registry The registry to index.
@@ -167,7 +211,7 @@ is
    --  @return The backend registered at Index.
    --  @relation(FUNC-SHELL-009)
    function Element (Registry : Shell_Backend_Registry; Index : Positive) return Shell_Backend_Access
-   with Pre'Class => Index <= Length (Registry);
+   with Pre => Is_Valid (Registry) and then Index <= Length (Registry);
 
    ---------------------------------------------------------------------------
    --  Registry-Aware Selector
@@ -222,8 +266,14 @@ private
    package Shell_Backend_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Shell_Backend_Handle);
 
-   type Shell_Backend_Registry is tagged record
+   type Shell_Backend_Registry is record
       Backends : Shell_Backend_Vectors.Vector;
    end record;
+
+   function Is_Valid (Registry : Shell_Backend_Registry) return Boolean
+   is (for all Index in
+         Shell_Backend_Vectors.First_Index (Registry.Backends)
+         .. Shell_Backend_Vectors.Last_Index (Registry.Backends) =>
+         Shell_Backend_Vectors.Element (Registry.Backends, Index).Ptr /= null);
 
 end Aclida.CLI.Completion.Shells.Registry;

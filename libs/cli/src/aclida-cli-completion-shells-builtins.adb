@@ -51,8 +51,7 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    is (Aclida.CLI.Completion.Shells.Minimum_Version (Self.Kind));
 
    overriding
-   function Is_Version_Supported (Self : Builtin_Backend; Version : String_Type) return Boolean
-   is (Aclida.CLI.Completion.Shells.Is_Version_Supported (Self.Kind, Version));
+   procedure Is_Version_Supported (Self : Builtin_Backend; Version : String_Type; Supported : out Boolean);
 
    ---------------------------------------------------------------------------
    --  Generation and Formatting
@@ -67,8 +66,8 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    is (Aclida.CLI.Completion.Shells.Format_Output (Self.Kind, Result));
 
    overriding
-   function Generate_Install_Instructions (Self : Builtin_Backend; App_Name : String_Type) return String_Type
-   is (Aclida.CLI.Completion.Shells.Generate_Install_Instructions (Self.Kind, App_Name));
+   procedure Generate_Install_Instructions
+     (Self : Builtin_Backend; App_Name : String_Type; Instructions : out String_Type);
 
    ---------------------------------------------------------------------------
    --  Detection Descriptors
@@ -122,6 +121,23 @@ package body Aclida.CLI.Completion.Shells.Builtins is
    overriding
    function Unsupported_Message (Self : Builtin_Backend; App_Name : String_Type) return String_Type
    is (Aclida.CLI.Completion.Install.Unsupported_Message (Self.Kind, App_Name));
+
+   ---------------------------------------------------------------------------
+   --  Procedure bodies (declared above, completed after the last primitive)
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Is_Version_Supported (Self : Builtin_Backend; Version : String_Type; Supported : out Boolean) is
+   begin
+      Supported := Aclida.CLI.Completion.Shells.Is_Version_Supported (Self.Kind, Version);
+   end Is_Version_Supported;
+
+   overriding
+   procedure Generate_Install_Instructions
+     (Self : Builtin_Backend; App_Name : String_Type; Instructions : out String_Type) is
+   begin
+      Instructions := Aclida.CLI.Completion.Shells.Generate_Install_Instructions (Self.Kind, App_Name);
+   end Generate_Install_Instructions;
 
    ---------------------------------------------------------------------------
    --  Library-level instances (immutable, framework-owned)
