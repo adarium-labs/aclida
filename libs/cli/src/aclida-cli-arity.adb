@@ -396,8 +396,23 @@ is
    function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List is
       Result    : Value_List;
       Input_Len : constant Natural := Length (Input);
+      --  Seg_Open: a non-delimiter code unit has been seen since the last
+      --  delimiter, so the current field is non-empty and starts at Seg_Start.
+      --  Tracking it with a flag instead of Seg_Start := Pos + 1 keeps every
+      --  index within Input_Len, so no index arithmetic can overflow.
+      Seg_Open  : Boolean := False;
       Seg_Start : Positive := 1;
-      Pos       : Positive;
+
+      --  Keep the field while the list has room; past Max_Values report the
+      --  truncation instead (llr_8_parse.54).
+      procedure Add_Field (Value : String_Type) is
+      begin
+         if Result.Count < Max_Values then
+            Append (Result, Value);
+         else
+            Result.Truncated := True;
+         end if;
+      end Add_Field;
    begin
       --  An empty raw value is one empty value (FUNC-PARSE-030 /
       --  llr_8_parse.49): whether it is acceptable is for the argument's
@@ -407,24 +422,26 @@ is
          return Result;
       end if;
 
-      Pos := 1;
-      while Pos <= Input_Len loop
+      for Pos in 1 .. Input_Len loop
+         pragma Loop_Invariant (Seg_Start <= Input_Len);
          if Element (Input, Pos) = Delimiter then
-            if Pos > Seg_Start then
-               Append (Result, Slice (Input, Seg_Start, Pos - 1));
+            if Seg_Open then
+               Add_Field (Slice (Input, Seg_Start, Pos - 1));
+               Seg_Open := False;
             else
-               Append (Result, Empty_String);
+               Add_Field (Empty_String);
             end if;
-            Seg_Start := Pos + 1;
+         elsif not Seg_Open then
+            Seg_Start := Pos;
+            Seg_Open := True;
          end if;
-         Pos := Pos + 1;
       end loop;
 
       --  Add final segment
-      if Seg_Start <= Input_Len then
-         Append (Result, Slice (Input, Seg_Start, Input_Len));
-      elsif Seg_Start = Input_Len + 1 and then Element (Input, Input_Len) = Delimiter then
-         Append (Result, Empty_String);
+      if Seg_Open then
+         Add_Field (Slice (Input, Seg_Start, Input_Len));
+      elsif Element (Input, Input_Len) = Delimiter then
+         Add_Field (Empty_String);
       end if;
 
       return Result;

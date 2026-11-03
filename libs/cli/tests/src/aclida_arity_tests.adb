@@ -9,6 +9,7 @@
 --    @relation(FUNC-PARSE-014) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
 
 with Ada.Assertions;
+with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
@@ -508,6 +509,9 @@ package body Aclida_Arity_Tests is
    procedure Test_Empty_Segments (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Raw_Counts_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Split_Capacity_Minus_One (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Split_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Split_Capacity_Plus_One (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Delimiter_Test_Case) return AUnit.Message_String is
@@ -529,7 +533,45 @@ package body Aclida_Arity_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Input'Access, AUnit.Format ("Empty input is one empty value")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Empty_Raw_Counts_One_Value'Access, AUnit.Format ("Empty raw value counts as one value (030)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Split_Capacity_Minus_One'Access, AUnit.Format ("Split: Max_Values - 1 fields are kept")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Split_Capacity'Access, AUnit.Format ("Split: Max_Values fields are kept")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Split_Capacity_Plus_One'Access, AUnit.Format ("Split: Max_Values + 1 fields are reported truncated")));
    end Register_Tests;
+
+   --  Count comma-separated fields, "a,a,...,a".
+   function Fields (Count : Positive) return String_Type
+   is (To_String_Type ("a" & Ada.Strings.Fixed."*" (Count - 1, ",a")));
+
+   procedure Test_Split_Capacity_Minus_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.54
+      pragma Unreferenced (T);
+      Result : constant Value_List := Split_By_Delimiter (Fields (Max_Values - 1), Comma_Delimiter);
+   begin
+      Assert (Value_Count (Result) = Max_Values - 1, "every field is kept");
+      Assert (not Result.Truncated, "nothing is truncated");
+   end Test_Split_Capacity_Minus_One;
+
+   procedure Test_Split_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.54
+      pragma Unreferenced (T);
+      Result : constant Value_List := Split_By_Delimiter (Fields (Max_Values), Comma_Delimiter);
+   begin
+      Assert (Value_Count (Result) = Max_Values, "every field is kept");
+      Assert (not Result.Truncated, "nothing is truncated");
+   end Test_Split_Capacity;
+
+   procedure Test_Split_Capacity_Plus_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.54
+      pragma Unreferenced (T);
+      Result : constant Value_List := Split_By_Delimiter (Fields (Max_Values + 1), Comma_Delimiter);
+   begin
+      Assert (Value_Count (Result) = Max_Values, "the first Max_Values fields are kept");
+      Assert (Result.Truncated, "the loss is reported");
+   end Test_Split_Capacity_Plus_One;
 
    procedure Test_Comma_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.18

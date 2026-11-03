@@ -18,6 +18,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-042 | Toolchain / Alire  | Toolchain policy is per-crate resolution, not the machine-global selection | guarded (`gmake doctor`, `check-toolchain-*`); GNAT 15.1.2 validated family-wide 2026-10-27 |
 | KI-043 | Exact numeric conversion | GNAT bignum capacity restricts the extended-float input range | bounded: exact conversion through `Radix_Literals.Parse_Exact`, decimal powers at most 10**1900, bit lengths capped at 8,000 |
 | KI-044 | SPARK / float model | GNATprove does not model the x86_64 80-bit `Long_Long_Float` | fixed: no conversion uses `Long_Long_Float`; the public API exposes `Float` and `Long_Float` only |
+| KI-045 | Parsing / capacities | Fixed capacities reachable from the command line are checked usage errors | bounded until T3-3 (unbounded containers) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -794,3 +795,24 @@ platform-neutral.
 (80-bit extended on x86_64) to `Float` or `Long_Float`; GNATprove could not
 prove the range checks on that path, and the `Long_Long_Float` postconditions of
 the generic `Functional.Result` instance were unprovable for the same reason.
+
+---
+
+## KI-045 — Fixed capacities reachable from the command line
+
+**Status:** bounded, by design, until T3-3 (unbounded containers).
+
+Human decision 2026-11-03: the capacities stay bounded and configurable
+(`libs/cli/alire.toml`, `[configuration.variables]`); every bounded append is
+checked beforehand and an overflow is a clean usage error, never a run-time
+error (`llr_8_parse.50`, `llr_8_parse.53`, `llr_8_parse.54`).
+
+| Capacity | Configuration key | Default | Reached by | Overflow |
+|----------|-------------------|---------|------------|----------|
+| Tokens of one command line | `Max_Tokens` | 1000 | argv size | usage error "too many command-line arguments (limit 1000)" |
+| Parse-tree nodes | `Max_Tokens` + 4 | 1004 | argv size | cannot exceed the token bound |
+| Collected unknown parameters | fixed (`MAX_UNKNOWN_PARAMETERS`) | 64 | unknown options, surplus operands | usage error "too many unknown parameters (limit 64)" |
+| Mirrored option occurrences of the execution context | `Max_Extended_Options` (the former `Max_Options_Context` key is gone) | 64 | repeated options, flags and every field of a delimited value | usage error "too many options and values at '--x' (limit 64)" |
+| Fields of a delimited value in `Arity.Split_By_Delimiter` | `Max_Values` (fixed, 256) | 256 | application code calling the public splitter | `Value_List.Truncated` |
+
+To be lifted with T3-3: replace these formal containers by unbounded ones.

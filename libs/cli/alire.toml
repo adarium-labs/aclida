@@ -30,7 +30,6 @@ Max_Chain_Validators = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Collected_Errors = {type = "Integer", first = 1, last = 128, default = 32}
 Max_Metadata = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Exit_Codes = {type = "Integer", first = 1, last = 64, default = 24}
-Max_Options_Context = {type = "Integer", first = 1, last = 256, default = 64}
 Max_Hooks = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Middleware = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Handlers = {type = "Integer", first = 1, last = 1024, default = 256}

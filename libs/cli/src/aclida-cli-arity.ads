@@ -312,10 +312,17 @@ is
    --  Array of values after parsing/splitting
    type Value_Array is array (Positive range <>) of String_Type;
 
-   --  Fixed-size value list with count
+   --  Number of values held by a Value_List: never more than the capacity,
+   --  so Count is a valid index of Values for every object (SPARK range check).
+   subtype Value_Total is Natural range 0 .. Max_Values;
+
+   --  Fixed-size value list with count.  Truncated is set by the splitters
+   --  when the input held more than Max_Values fields: the first Max_Values
+   --  are kept and the loss is reported, never silent (llr_8_parse.54).
    type Value_List is record
-      Values : Value_Array (1 .. Max_Values);
-      Count  : Natural := 0;
+      Values    : Value_Array (1 .. Max_Values);
+      Count     : Value_Total := 0;
+      Truncated : Boolean := False;
    end record;
 
    --  Empty value list constant
@@ -424,6 +431,6 @@ is
 
 private
 
-   Empty_Value_List : constant Value_List := (Values => [others => Empty_String], Count => 0);
+   Empty_Value_List : constant Value_List := (Values => [others => Empty_String], Count => 0, Truncated => False);
 
 end Aclida.CLI.Arity;

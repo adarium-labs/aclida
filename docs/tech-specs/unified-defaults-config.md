@@ -161,7 +161,6 @@ The complete inventory follows the domain grouping of the original design.
 - `Default_Max_Chain_Validators : Positive := 16`
 - `Default_Max_Collected_Errors : Positive := 32`
 - `Default_Max_Metadata : Positive := 16`
-- `Default_Max_Options_Context : Positive := 64`
 - `Default_Max_Hooks : Positive := 16`
 - `Default_Max_Middleware : Positive := 16`
 - `Default_Max_Handlers : Positive := 256`
@@ -342,7 +341,6 @@ Max_Examples = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Chain_Validators = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Collected_Errors = {type = "Integer", first = 1, last = 128, default = 32}
 Max_Metadata = {type = "Integer", first = 1, last = 64, default = 16}
-Max_Options_Context = {type = "Integer", first = 1, last = 256, default = 64}
 Max_Hooks = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Middleware = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Handlers = {type = "Integer", first = 1, last = 1024, default = 256}

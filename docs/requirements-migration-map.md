@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 741 (hlr 117, llr 624)
-status: approved=44, draft=4, implemented=693
+statements: 743 (hlr 117, llr 626)
+status: approved=44, draft=4, implemented=695
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -900,6 +900,8 @@ violations: 0
 | `llr_8_parse.50` | implemented | W1 triage B1-B3 / ruling R-1: a capacity overflow is a defined, checked usage error (lexer Status_Error, parser Error_Too_Many_Arguments), never a run-time error |
 | `llr_8_parse.51` | implemented | W1 triage B8 / ruling R-2 / A1 (4): a flag given an attached value is a usage error, not boolean syntax; --name=value stays valid for options declared with a value |
 | `llr_8_parse.52` | implemented | Track 2 release-prep batch (human, 2026-10-14), FG-5 / R2c-F F-004: the in-run help dispatch (root_command Step 7.5) already precedes the surplus-positional, repeated-occurrence and argument-validation steps; this statement makes that user-visible precedence test-verified (Test_AC11_Help_Wins_Over_Repeat, Test_Req_AC7_Help_Wins) |
+| `llr_8_parse.53` | implemented | Human decision 2026-11-03 (AoRTE defect, options_demo past 64 option occurrences): keep the capacities bounded and configurable, check before every bounded append so that overflow is a clean usage error and the Add_Option precondition is proved at its call site; unbounded containers come with T3-3 (KI-045) |
+| `llr_8_parse.54` | implemented | Human decision 2026-11-03: a capacity is never bounded silently; Split_By_Delimiter is the public splitting API and its fixed-capacity Value_List now carries an explicit Truncated indicator (KI-045) |
 | `llr_9_val.27` | implemented | human decision 2026-10-31: Long_Long_Float proof is platform-dependent (x87 80-bit on x86_64, GNATprove float model does not cover it); the conversion API exposes Float and Long_Float only |
 | `llr_9_val.28` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data |
 | `llr_9_val.29` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. Scoped to floating point on 2026-11-01 (review of e892e56): the fixed-point rounding rule is llr_9_val.30 |

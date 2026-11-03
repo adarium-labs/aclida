@@ -119,8 +119,12 @@ is
    --  Maximum metadata entries
    Max_Metadata : constant := Aclida_Cli_Config.Max_Metadata;
 
-   --  Maximum number of parsed options (retained for level-aware FUNC-PARSE-005 APIs)
-   Max_Options : constant := Aclida_Cli_Config.Max_Options_Context;
+   --  Maximum number of parsed options: the capacity of the Options vector
+   --  (Max_Extended_Options crate configuration), so the precondition of
+   --  Add_Option is exactly the precondition of the vector append.  The
+   --  root command refuses a command line past it with a usage error
+   --  (llr_8_parse.53).  To be lifted with T3-3 (KI-045).
+   Max_Options : constant := Opt.Max_Extended_Options;
 
    ---------------------------------------------------------------------------
    --  Metadata Entry Type

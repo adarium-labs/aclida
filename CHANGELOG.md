@@ -97,6 +97,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only (`llr_9_val.27`).
 
 ### Fixed
+
+- A command line that holds more option, flag and value occurrences than the
+  execution context mirrors (`Max_Extended_Options`, 64 by default) ends the run
+  with a usage error naming the occurrence and the limit instead of failing a
+  precondition (`llr_8_parse.53`, KI-045). The `Max_Options_Context` crate
+  configuration key is gone: the context capacity is `Max_Extended_Options`.
+- `Arity.Split_By_Delimiter` reports a value with more than `Max_Values` fields
+  through `Value_List.Truncated` instead of failing a precondition
+  (`llr_8_parse.54`).
 - Fixed-point conversion no longer exhausts the `Big_Integer` capacity
   (`STORAGE_ERROR`) on a 1,900-digit input: the range test and the rounding no
   longer go through `Big_Reals` or GNAT's `Fixed_Conversions`, whose ordering and

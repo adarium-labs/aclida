@@ -268,3 +268,31 @@ FUNC-HELP-020 AC1 (`[default: <hint>]`). The second run flattens the help
 - Then the output contains `(values separated by ',')`
 - And the output contains `(values separated by ',' or ';')`
 - And the output contains `[default: number of CPUs]`
+
+## Scenario: delimited fields past the context capacity are a usage error
+
+llr_8_parse.53: every field of a delimited value is mirrored into the execution
+context, which holds `Max_Extended_Options` (64) entries. One field past it
+ends the run with the usage-error status and a diagnostic naming the limit,
+never a run-time error.
+
+- When I run `sh -c "./bin/options_demo --include=$(seq -s, 1 65) -i c; echo exit: $?"`
+- Then the output contains `error: too many options and values at`
+- And the output contains `(limit 64)`
+- And the output contains `exit: 2`
+- And the output does not contain `Assertion`
+- And the output does not contain `=== Options Demo Output ===`
+
+## Scenario: repeated options past the context capacity are a usage error
+
+- When I run `sh -c "./bin/options_demo $(yes -- '-i x' | head -n 70 | tr '\n' ' ') c; echo exit: $?"`
+- Then the output contains `error: too many options and values at`
+- And the output contains `(limit 64)`
+- And the output contains `exit: 2`
+- And the output does not contain `Assertion`
+
+## Scenario: exactly the context capacity is accepted
+
+- When I run `sh -c "./bin/options_demo --include=$(seq -s, 1 63) -i c; echo exit: $?"`
+- Then the output contains `exit: 0`
+- And the output does not contain `too many options and values`

@@ -141,7 +141,7 @@ and access `Defaults.Default_Terminal_Width`, `Defaults.Exit_Success`, etc.  The
 - `Default_Max_String_Length : Natural := 256`
 
 **Re-exported capacity constants (canonical declarations remain in original packages):**
-- `Default_Max_Chain_Validators`, `Default_Max_Collected_Errors`, `Default_Max_Metadata`, `Default_Max_Options_Context`, `Default_Max_Hooks`, `Default_Max_Middleware`, `Default_Max_Handlers`
+- `Default_Max_Chain_Validators`, `Default_Max_Collected_Errors`, `Default_Max_Metadata`, `Default_Max_Hooks`, `Default_Max_Middleware`, `Default_Max_Handlers`
 
 **Override record:** `Error_Defaults` / `Default_Error_Config`
 

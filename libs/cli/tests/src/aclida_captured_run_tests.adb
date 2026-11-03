@@ -717,6 +717,91 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Collector_Out_Of_Scope_Overflow_Is_Usage_Error;
 
+   --  Run a root command with a repeatable --tag option given Count times.
+   --  Every occurrence is mirrored into the execution context, whose capacity
+   --  is Aclida.CLI.Context.Max_Options (llr_8_parse.53).
+   function Run_Tag_Occurrences (Count : Natural) return Captured_Run is
+      App  : constant Root.Root_Command_Access := New_App;
+      Args : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2 * Count + 1));
+   begin
+      Root.Add_Option
+        (App,
+         Occ.String_Args.Create_Option
+           (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
+      for I in 1 .. Count loop
+         Str_Vec.Append (Args, +"--tag");
+         Str_Vec.Append (Args, +"v");
+      end loop;
+      return Run_Captured (App, Args);
+   end Run_Tag_Occurrences;
+
+   --  One occurrence below the context capacity is accepted.
+   --  @relation(FUNC-PARSE-005)
+   procedure Test_Context_Capacity_Minus_One_Succeeds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.53
+      pragma Unreferenced (T);
+      R : constant Captured_Run := Run_Tag_Occurrences (Aclida.CLI.Context.Max_Options - 1);
+   begin
+      Assert (R.Code = Root.Exit_Success, "capacity - 1 is valid; stderr: " & R.Stderr);
+      Assert (Occ.Root_Ran, "the root handler must run below the capacity");
+   end Test_Context_Capacity_Minus_One_Succeeds;
+
+   --  Exactly the context capacity is accepted.
+   --  @relation(FUNC-PARSE-005)
+   procedure Test_Context_Capacity_Succeeds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.53
+      pragma Unreferenced (T);
+      R : constant Captured_Run := Run_Tag_Occurrences (Aclida.CLI.Context.Max_Options);
+   begin
+      Assert (R.Code = Root.Exit_Success, "exactly the capacity is valid; stderr: " & R.Stderr);
+      Assert (Occ.Root_Ran, "the root handler must run at the capacity");
+   end Test_Context_Capacity_Succeeds;
+
+   --  One occurrence past the context capacity is a usage error naming the
+   --  occurrence and the limit, and no handler runs (llr_8_parse.53).
+   --  @relation(FUNC-PARSE-005)
+   procedure Test_Context_Capacity_Plus_One_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.53
+      pragma Unreferenced (T);
+      Limit : constant String := Natural'Image (Aclida.CLI.Context.Max_Options);
+      R     : constant Captured_Run := Run_Tag_Occurrences (Aclida.CLI.Context.Max_Options + 1);
+   begin
+      Assert (R.Code = Root.Exit_Usage_Error, "past the capacity is a usage error; stderr: " & R.Stderr);
+      Assert (Has (R.Stderr, "too many options and values at"), "stderr names the failure; got: " & R.Stderr);
+      Assert (Has (R.Stderr, "--tag"), "stderr names the occurrence; got: " & R.Stderr);
+      Assert (Has (R.Stderr, "(limit" & Limit & ")"), "stderr names the limit; got: " & R.Stderr);
+      Assert (not Occ.Root_Ran, "no handler may run on a context overflow");
+   end Test_Context_Capacity_Plus_One_Is_Usage_Error;
+
+   --  Every field of a delimited value is one occurrence: a variadic option
+   --  with more fields than the capacity fails the same way.
+   --  @relation(FUNC-PARSE-015)
+   procedure Test_Context_Capacity_Delimited_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.53
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Count   : constant Natural := Aclida.CLI.Context.Max_Options + 1;
+      Argv    : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2));
+      List    : constant String := "a" & Ada.Strings.Fixed."*" (Count - 1, ",a");
+      Include : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name   => +"include",
+           Description => +"Patterns",
+           Arity_In    => Args.One_Plus,
+           Delimiters  => ",",
+           Occurrences => Args.Repeatable);
+   begin
+      Root.Add_Option (App, Include);
+      Str_Vec.Append (Argv, +("--include=" & List));
+      declare
+         R : constant Captured_Run := Run_Captured (App, Argv);
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "too many fields is a usage error; stderr: " & R.Stderr);
+         Assert (Has (R.Stderr, "too many options and values at"), "stderr names the failure; got: " & R.Stderr);
+         Assert (not Occ.Root_Ran, "no handler may run on a context overflow");
+      end;
+   end Test_Context_Capacity_Delimited_Fields;
+
    --  Exactly the collector capacity of surplus operands is still accepted and
    --  fully collected (llr_8_parse.50).
    --  @relation(FUNC-PARSE-023)
@@ -1368,6 +1453,20 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Collector_Surplus_At_Capacity_Succeeds'Access,
           AUnit.Format ("050: 64 surplus operands fill the collector exactly")));
+      Add_Routine
+        (T,
+         (Test_Context_Capacity_Minus_One_Succeeds'Access,
+          AUnit.Format ("053: one occurrence below the context capacity is accepted")));
+      Add_Routine
+        (T, (Test_Context_Capacity_Succeeds'Access, AUnit.Format ("053: exactly the context capacity is accepted")));
+      Add_Routine
+        (T,
+         (Test_Context_Capacity_Plus_One_Is_Usage_Error'Access,
+          AUnit.Format ("053: one occurrence past the context capacity is a usage error")));
+      Add_Routine
+        (T,
+         (Test_Context_Capacity_Delimited_Fields'Access,
+          AUnit.Format ("053: delimited fields past the context capacity are a usage error")));
       Add_Routine
         (T,
          (Test_Flag_Attached_Value_Is_Usage_Error'Access,

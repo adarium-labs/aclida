@@ -4596,9 +4596,11 @@ package body Aclida.CLI.Commands.Root_Command is
       Node_Target         : Node_Target_Array;
       Occurrence_Log      : out Occurrence_Log_Type;
       First_Repeat_Node   : out Natural;
-      First_Of_Repeat     : out Natural) is
+      First_Of_Repeat     : out Natural;
+      Context_Overflow    : out String_Type) is
    begin
       Occurrence_Log.Last := 0;
+      Context_Overflow := Empty_String;
       First_Repeat_Node := 0;
       First_Of_Repeat := 0;
 
@@ -4767,18 +4769,30 @@ package body Aclida.CLI.Commands.Root_Command is
          Open_Entry         : Natural := 0;
 
          --  Context mirror of one bound (or built-in) node
+         --  The context holds at most Ctx.Max_Options mirrors: the first
+         --  occurrence past that capacity is recorded in Context_Overflow
+         --  (by its spelling Label) and mirrored nowhere, so the caller ends
+         --  the run with a usage error before Add_Option could fail
+         --  (llr_8_parse.53).
          procedure Mirror
            (Short        : Character_Type;
             Long         : String_Type;
             Value        : String_Type;
             Is_Flag_Node : Boolean;
-            Origin_Id    : Cmd.Command_Id_Extended)
+            Origin_Id    : Cmd.Command_Id_Extended;
+            Label        : String_Type)
          is
             Ext_Opt : Opt.Extended_Option :=
               (if Is_Flag_Node
                then Opt.Make_Flag (Short => Short, Long => Long, Description => Empty_String)
                else Opt.Make_Option (Short => Short, Long => Long, Description => Empty_String));
          begin
+            if Ctx.Option_Count (Context) >= Ctx.Max_Options then
+               if Is_Empty (Context_Overflow) then
+                  Context_Overflow := Label;
+               end if;
+               return;
+            end if;
             Opt.Set_Present (Ext_Opt);
             if not Is_Flag_Node then
                Opt.Add_Value (Ext_Opt, Value);
@@ -4793,6 +4807,9 @@ package body Aclida.CLI.Commands.Root_Command is
          procedure Bind_One_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
+            if not Is_Empty (Context_Overflow) then
+               return;
+            end if;
             if Open_Entry > 0 then
                Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
             end if;
@@ -4877,7 +4894,8 @@ package body Aclida.CLI.Commands.Root_Command is
                Args.Get_Name (Reg_Arg),
                Value,
                Is_Flag_Node => False,
-               Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id);
+               Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id,
+               Label        => Display_Name (Reg_Arg));
          end Bind_One_Value;
 
          --  Bind one option value node onto the handle of Custom_Args (J):
@@ -4936,10 +4954,12 @@ package body Aclida.CLI.Commands.Root_Command is
                Args.Get_Name (Reg_Arg),
                Empty_String,
                Is_Flag_Node => True,
-               Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id);
+               Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id,
+               Label        => Display_Name (Reg_Arg));
          end Bind_Flag;
       begin
          for I in AST.First_Index (Parse_Tree.Nodes) .. AST.Last_Index (Parse_Tree.Nodes) loop
+            exit when not Is_Empty (Context_Overflow);
             declare
                Node   : constant AST.AST_Node := AST.Element (Parse_Tree.Nodes, I);
                Target : constant Natural := Node_Target (I);
@@ -4968,7 +4988,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            AST.Get_Name (Node.Flag_Data),
                            Empty_String,
                            Is_Flag_Node => True,
-                           Origin_Id    => Cmd.No_Command);
+                           Origin_Id    => Cmd.No_Command,
+                           Label        => To_String_Type ("--") & AST.Get_Name (Node.Flag_Data));
                      end if;
 
                   elsif Target in 1 .. Root_Cmd.Custom_Args.Count then
@@ -6610,6 +6631,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Option occurrences and the first Single repeat
                      --  (FUNC-PARSE-024 / FUNC-PARSE-025)
                      Occurrence_Log      : Occurrence_Log_Type;
+                     Context_Overflow    : String_Type := Empty_String;
                      First_Repeat_Node   : Natural;
                      First_Of_Repeat     : Natural;
 
@@ -6673,7 +6695,36 @@ package body Aclida.CLI.Commands.Root_Command is
                         Node_Target,
                         Occurrence_Log,
                         First_Repeat_Node,
-                        First_Of_Repeat);
+                        First_Of_Repeat,
+                        Context_Overflow);
+
+                     --  A command line that mirrors more occurrences than the
+                     --  context holds is a checked usage failure naming the
+                     --  limit and the first occurrence past it; nothing runs
+                     --  (llr_8_parse.53).
+                     if not Is_Empty (Context_Overflow) then
+                        declare
+                           D : Diag.Diagnostic :=
+                             Diag.Error
+                               ("parse-error",
+                                I18n_Calls.Tr_Text
+                                  (Msgid   => "too many options and values at '{0}' (limit {1})",
+                                   Ctxt    => "error",
+                                   Params  => [1 => Context_Overflow, 2 => Image (Ctx.Max_Options)],
+                                   Default =>
+                                     To_String_Type ("too many options and values at ")
+                                     & Quoted (Context_Overflow)
+                                     & To_String_Type (" (limit ")
+                                     & Image (Ctx.Max_Options)
+                                     & To_String_Type (")")));
+                        begin
+                           Fire_Error_Hooks
+                             (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                           Add_Shortcut_Note (D);
+                           Emit_Diagnostic (D);
+                        end;
+                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                     end if;
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
