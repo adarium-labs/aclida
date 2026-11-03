@@ -530,6 +530,8 @@ signature mismatch.
 
 ### T3-3 — Legality A: access-to-subprogram in SPARK-mode-On records
 
+**Decision (2026-11-03): see ADR-0040.** Public API keeps `Foo'Access` (access types become `not null`); an Off package owns the unbounded access table and the SPARK records store indices; T3-3 proceeds layer by layer from the root (predicate, then hooks, then middleware), each layer re-measured by FIXED/NEW multiset. The association ceiling below is superseded by the T3-3a measurements, which are unchanged.
+
 - **Goal**: make the carrier types (or the boundaries that hold them) SPARK
   legal. The association data says the ceiling is **up to 2 856 of the 3 150
   errors (91 %)**; the acceptance for this item is **not** that number but the
