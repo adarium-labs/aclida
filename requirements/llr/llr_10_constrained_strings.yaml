@@ -268,7 +268,8 @@ description:
       roadmap classification for ``CONSTRAINED-STRINGS``; the body may
       selectively opt out of SPARK where current container, dispatching or
       string operations prevent proof, while the public spec still exposes clear
-      contracts and avoids exception-based validation semantics.
+      contracts and reports a rejected value as a failure result, never as an
+      exception (ADR-0041).
     parent_req:
       - hlr_3_cli_validation.2
     verification:

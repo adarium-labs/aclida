@@ -14,6 +14,8 @@ with Aclida.CLI.Arguments;
 with Aclida.Errors;
 with String_Types;          use String_Types;
 
+with Aclida_Value_Support;
+
 package body Aclida_Types_Constrained_Modular_Tests is
 
    use Aclida.CLI.Types;
@@ -147,7 +149,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("1000000"));
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("1000000"));
       Assert (Hash_Args.Has_Value (Hash_Opt), "Should have a value after successful parse");
       Assert (Hash_Args.Get_Value (Hash_Opt) = 1000000, "Parsed value should be 1000000");
    end Test_Parse_Valid_Hash;
@@ -159,57 +161,42 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
       --  Maximum value for 32-bit: 4294967295
-      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("4294967295"));
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("4294967295"));
       Assert (Hash_Args.Get_Value (Hash_Opt) = 4294967295, "Parsed value should be 4294967295");
    end Test_Parse_Large_Hash;
 
    procedure Test_Parse_Invalid_Hash_Negative (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Hash_Opt     : constant Hash_Args.Argument_Access :=
-        Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
-      Parse_Failed : Boolean := False;
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("-1"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '-1' should fail (modular types are unsigned)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, To_String_Type ("-1"))
+         = "value '-1' is not an integer in the range 0 .. 4294967295",
+         "Parsing '-1' should fail (modular types are unsigned)");
    end Test_Parse_Invalid_Hash_Negative;
 
    procedure Test_Parse_Invalid_Hash_Too_Large (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Hash_Opt     : constant Hash_Args.Argument_Access :=
-        Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
-      Parse_Failed : Boolean := False;
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
       --  Exceeds 32-bit max: 4294967296
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("4294967296"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '4294967296' should fail (exceeds modulus)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, To_String_Type ("4294967296"))
+         = "value '4294967296' is not an integer in the range 0 .. 4294967295",
+         "Parsing '4294967296' should fail (exceeds modulus)");
    end Test_Parse_Invalid_Hash_Too_Large;
 
    procedure Test_Parse_Invalid_Hash_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Hash_Opt     : constant Hash_Args.Argument_Access :=
-        Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
-      Parse_Failed : Boolean := False;
+      Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("abcd"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing 'abcd' should fail (not a decimal number)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Hash_Opt.all'Access, To_String_Type ("abcd"))
+         = "value 'abcd' is not an integer in the range 0 .. 4294967295",
+         "Parsing 'abcd' should fail (not a decimal number)");
    end Test_Parse_Invalid_Hash_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -217,9 +204,9 @@ package body Aclida_Types_Constrained_Modular_Tests is
       pragma Unreferenced (T);
       Hash_Opt : constant Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("100"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("200"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Hash_Opt.all, To_String_Type ("300"));
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("100"));
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("200"));
+      Aclida_Value_Support.Add_Accepted (Hash_Opt.all, To_String_Type ("300"));
 
       Assert (Hash_Args.Value_Count (Hash_Opt) = 3, "Should have 3 values");
       Assert (Hash_Args.Get_Value_At (Hash_Opt, 1) = 100, "First value should be 100");
@@ -343,7 +330,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
-      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("100"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("100"));
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Byte_Opt)),
          "Byte 100 should pass reserved validation");
@@ -357,7 +344,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
       Result   : Validation_Result;
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
-      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("255"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("255"));
       Result := Aclida.CLI.Arguments.Validate (Byte_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Byte 255 should fail reserved validation");
       Assert
@@ -399,36 +386,26 @@ package body Aclida_Types_Constrained_Modular_Tests is
    procedure Test_Byte_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Byte_Opt     : constant Byte_Args.Argument_Access :=
-        Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
-      Parse_Failed : Boolean;
+      Byte_Opt : constant Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
    begin
       --  Valid byte values
-      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("0"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("0"));
       Assert (Byte_Args.Has_Value (Byte_Opt), "Parsing '0' should succeed");
 
-      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("255"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("128"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("255"));
+      Aclida_Value_Support.Add_Accepted (Byte_Opt.all, To_String_Type ("128"));
 
       --  Out of range
       Aclida.CLI.Arguments.Reset (Byte_Opt.all);
-      Parse_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("256"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '256' should fail (exceeds byte range)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Byte_Opt.all'Access, To_String_Type ("256"))
+         = "value '256' is not an integer in the range 0 .. 255",
+         "Parsing '256' should fail (exceeds byte range)");
 
-      Parse_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("-1"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '-1' should fail (negative)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Byte_Opt.all'Access, To_String_Type ("-1"))
+         = "value '-1' is not an integer in the range 0 .. 255",
+         "Parsing '-1' should fail (negative)");
    end Test_Byte_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is

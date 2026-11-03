@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 743 (hlr 117, llr 626)
-status: approved=44, draft=4, implemented=695
+statements: 745 (hlr 117, llr 628)
+status: approved=44, draft=4, implemented=697
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -896,7 +896,7 @@ violations: 0
 | `llr_3_hooks.15` | implemented | synthesized: Track 2 review remediation, human answer A7 (N6 / opus:F24) — Hooks_Equal ignored the hook access field, so two registrations with different procedures at the same priority, command and point compared equal.  The full comparison is the one Is_Global_Hook_Registered_In_Vector already performs. |
 | `llr_3_hooks.16` | implemented | synthesized: Track 2 release-prep batch (human, 2026-10-14), FG-6 / RRA3-F1 — the W2-RA2 fix (Q11-b / T5, A8) added the total-capacity term to the six Execution registration preconditions and both terms to the two Root_Command ones, but no statement stated them and the total-capacity test also passed on the baseline (the inner Register_Hook_In_Vector precondition already raised).  The test now checks, for each of the eight subprograms and each term, that the failed precondition is the public one (its spec file in the assertion message). |
 | `llr_7_exit_codes.16` | implemented | synthesized: Track 2 review remediation, human answer A1 (2) — reserve the framework-class codes so an application declaration can no longer shadow them (RR0-F1 and UC-F1). Follow-up human answer A3 (R0-3, RR02-F1/F3): after resolution the resolved leaf command's installed style selects the framework's usage and hook-rejection codes (the root's before resolution; no inheritance), and a full table reports Rejected_Capacity instead of violating the declaration procedure's contract. 70 (EX_SOFTWARE) is not emitted by the framework (internal errors stay 3) and therefore stays declarable. |
-| `llr_7_exit_codes.17` | implemented | synthesized: Track 2 review remediation, human answer A1 (3) — the previous ``when others`` turned every exception into a silent generic ``Exit_Internal``. Narrow the expected (X3 value-conversion) ``Constraint_Error`` to the controlled exit and let any other exception be printed with its identity and propagate (Track 3 removes the exception path later). |
+| `llr_7_exit_codes.17` | implemented | amended: human decision 2026-11-03, ADR-0041 — value conversion reports failure as a result, so no ``Constraint_Error`` is expected at ``Run_Core``; every exception is a defect and is printed with its identity and propagates (the previous Track 2 A1 narrowing, which kept a ``Constraint_Error`` branch for the X3 channel, is withdrawn). |
 | `llr_8_parse.50` | implemented | W1 triage B1-B3 / ruling R-1: a capacity overflow is a defined, checked usage error (lexer Status_Error, parser Error_Too_Many_Arguments), never a run-time error |
 | `llr_8_parse.51` | implemented | W1 triage B8 / ruling R-2 / A1 (4): a flag given an attached value is a usage error, not boolean syntax; --name=value stays valid for options declared with a value |
 | `llr_8_parse.52` | implemented | Track 2 release-prep batch (human, 2026-10-14), FG-5 / R2c-F F-004: the in-run help dispatch (root_command Step 7.5) already precedes the surplus-positional, repeated-occurrence and argument-validation steps; this statement makes that user-visible precedence test-verified (Test_AC11_Help_Wins_Over_Repeat, Test_Req_AC7_Help_Wins) |
@@ -907,6 +907,8 @@ violations: 0
 | `llr_9_val.29` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. Scoped to floating point on 2026-11-01 (review of e892e56): the fixed-point rounding rule is llr_9_val.30 |
 | `llr_9_val.30` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. The fixed-point rule is the one GNAT's Big_Reals.Fixed_Conversions already applied (ties away from zero), kept when the path moved to bounded Big_Integer arithmetic (review of e892e56) |
 | `llr_9_val.31` | implemented | human decision 2026-11-01: conversions never raise on caller data (Big_Integer capacity is 6,432 bits, KI-043); a literal the bounded arithmetic cannot convert is reported honestly, not as a malformed numeral (review of e892e56) |
+| `llr_9_val.32` | implemented | human decision 2026-11-03, ADR-0041: value conversion reports failure as a result; this extends the 2026-11-01 no-raise rule from Radix_Literals to every constrained family and to the primitive Add_Value_From_String |
+| `llr_9_val.33` | implemented | human decision 2026-11-03, ADR-0041: user validators return a result and never raise to reject a value; an escaping exception propagates (no catch-all at the validation, conversion or Off-package boundary); traced to CONOPS §7.1 |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |

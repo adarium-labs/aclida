@@ -844,7 +844,8 @@ private
    function Is_Set (Arg : access Fixed_Argument) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Fixed_Argument; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Fixed_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Fixed_Argument);
@@ -882,7 +883,8 @@ private
    function Is_Set (Arg : access Fixed_Option) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Fixed_Option; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Fixed_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Fixed_Option);
@@ -920,7 +922,10 @@ private
    function Is_Set (Arg : access Fixed_Point_Environment_Variable) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Fixed_Point_Environment_Variable; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg     : in out Fixed_Point_Environment_Variable;
+      Value   : String_Type;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Fixed_Point_Environment_Variable);

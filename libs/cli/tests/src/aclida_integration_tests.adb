@@ -54,6 +54,8 @@ with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Errors; use Aclida.CLI.Errors;
 with Aclida.CLI.Suggestions;
 
+with Aclida_Value_Support;
+
 package body Aclida_Integration_Tests is
 
    use type Ada.Containers.Count_Type;
@@ -342,7 +344,7 @@ package body Aclida_Integration_Tests is
              (Long_Name   => To_String_Type ("verbose"),
               Short_Name  => Character_Type'Val (0),
               Description => To_String_Type ("Verbose output"));
-         Args.Add_Value_From_String (Shared_Verbose_Flag.all, To_String_Type ("true"));
+         Aclida_Value_Support.Add_Accepted (Shared_Verbose_Flag.all, To_String_Type ("true"));
 
          Ext_Opt := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
          Opt.Set_Present (Ext_Opt);
@@ -390,7 +392,7 @@ package body Aclida_Integration_Tests is
          --  Use captured handle to simulate parser writing the argument value
          Shared_File_Arg :=
            String_Args.Create_Argument (Name => To_String_Type ("file"), Description => To_String_Type ("Input file"));
-         Args.Add_Value_From_String (Shared_File_Arg.all, To_String_Type ("input.txt"));
+         Aclida_Value_Support.Add_Accepted (Shared_File_Arg.all, To_String_Type ("input.txt"));
 
          Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Arg_Checking_Handler'Access);
 

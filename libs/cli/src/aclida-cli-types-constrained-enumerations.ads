@@ -952,7 +952,8 @@ private
    function Is_Set (Arg : access Enum_Argument) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Enum_Argument; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Enum_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Enum_Argument);
@@ -1001,7 +1002,8 @@ private
    function Is_Set (Arg : access Enum_Option) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Enum_Option; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Enum_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Enum_Option);
@@ -1050,7 +1052,10 @@ private
    function Is_Set (Arg : access Enumeration_Environment_Variable) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Enumeration_Environment_Variable; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg     : in out Enumeration_Environment_Variable;
+      Value   : String_Type;
+      Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Enumeration_Environment_Variable);

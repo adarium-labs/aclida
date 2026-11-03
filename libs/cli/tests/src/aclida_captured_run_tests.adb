@@ -956,23 +956,6 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Collector_Surplus_At_Capacity_Succeeds;
 
-   --  A handler raising the expected (X3 value-conversion) Constraint_Error
-   --  keeps its message in the internal-error diagnostic and the controlled
-   --  Exit_Internal exit (llr_7_exit_codes.17).
-   procedure Test_Constraint_Error_Reports_Its_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.17
-      pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := New_App;
-   begin
-      Root.Set_Handler (App, Raising_Constraint_Handler'Access);
-      declare
-         R : constant Captured_Run := Run_Captured (App, "");
-      begin
-         Assert (R.Code = Root.Exit_Internal, "a leaked Constraint_Error exits 3, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "boom from handler"), "stderr carries the exception message; got: " & R.Stderr);
-      end;
-   end Test_Constraint_Error_Reports_Its_Message;
-
    --  Any other exception names the exception on stderr, runs On_Finalize
    --  exactly once, restores the injected sinks, and propagates out of Run
    --  (llr_7_exit_codes.17).
@@ -1057,21 +1040,29 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Failing_Finalizer_Normal_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_3_hooks.8
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := New_App;
+      App        : constant Root.Root_Command_Access := New_App;
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
    begin
       Finalize_Calls := 0;
       Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
-      declare
-         R : constant Captured_Run := Run_Captured (App, "");
       begin
-         Assert
-           (Finalize_Calls = 1,
-            "On_Finalize runs exactly once on the normal path, got" & Natural'Image (Finalize_Calls));
-         Assert
-           (R.Code = Root.Exit_Internal,
-            "the raising finalizer keeps the controlled Exit_Internal, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "finalizer boom"), "stderr carries the finalizer failure; got: " & R.Stderr);
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         begin
+            Assert (False, "Run must propagate the defect, returned" & Code'Image);
+         end;
+      exception
+         when Constraint_Error =>
+            Propagated := True;
       end;
+      Assert (Propagated, "a finalizer defect on the normal path propagates out of Run (llr_7_exit_codes.17)");
+      Assert
+        (Finalize_Calls = 1, "On_Finalize runs exactly once on the normal path, got" & Natural'Image (Finalize_Calls));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
+         "stderr carries the finalizer failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Failing_Finalizer_Normal_Path;
 
    --  A subcommand-scoped On_Finalize hook runs exactly once on the success
@@ -1117,18 +1108,27 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Subcommand_Finalize_Constraint_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_3_hooks.8
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := New_App;
-      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Constraint_Handler'Access);
+      App        : constant Root.Root_Command_Access := New_App;
+      Sub        : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Constraint_Handler'Access);
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
    begin
       Finalize_Calls := 0;
       Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
-      declare
-         R : constant Captured_Run := Run_Captured (App, "sub");
       begin
-         Assert (R.Code = Root.Exit_Internal, "handler Constraint_Error exits 3; stderr: " & R.Stderr);
-         Assert
-           (Finalize_Calls = 1, "sub-scoped On_Finalize on Constraint_Error, got" & Natural'Image (Finalize_Calls));
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
+         begin
+            Assert (False, "Run must propagate the handler defect, returned" & Code'Image);
+         end;
+      exception
+         when Constraint_Error =>
+            Propagated := True;
       end;
+      Assert (Propagated, "a handler defect propagates out of Run (llr_7_exit_codes.17)");
+      Assert
+        (Finalize_Calls = 1, "sub-scoped On_Finalize runs on the defect path, got" & Natural'Image (Finalize_Calls));
    end Test_Subcommand_Finalize_Constraint_Error;
 
    --  A subcommand-scoped On_Finalize hook runs exactly once on the handler
@@ -1319,12 +1319,18 @@ package body Aclida_Captured_Run_Tests is
       Outer_Finalize_Error := Empty_String;
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
-      declare
-         R : constant Captured_Run := Run_Captured (App, "outer --output outer-value");
       begin
-         Assert (R.Code = Root.Exit_Internal, "outer Constraint_Error exits 3, got" & R.Code'Image);
+         begin
+            declare
+               R : constant Captured_Run := Run_Captured (App, "outer --output outer-value");
+            begin
+               Assert (False, "the outer Constraint_Error must propagate, returned" & R.Code'Image);
+            end;
+         exception
+            when Constraint_Error =>
+               null;
+         end;
          Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
-         Assert (Has (R.Stderr, "nested Run is not supported"), "the nested Run must fail loudly; stderr: " & R.Stderr);
          Assert
            (Inner_Finalize_Calls = 0,
             "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
@@ -1617,10 +1623,6 @@ package body Aclida_Captured_Run_Tests is
           AUnit.Format ("051: a flag given an attached value is a usage error naming the flag")));
       Add_Routine
         (T,
-         (Test_Constraint_Error_Reports_Its_Message'Access,
-          AUnit.Format ("017: a leaked Constraint_Error exits 3 carrying its message")));
-      Add_Routine
-        (T,
          (Test_Other_Exception_Propagates_After_Finalize'Access,
           AUnit.Format ("017: any other exception names itself, finalizes, and propagates")));
       Add_Routine
@@ -1642,7 +1644,7 @@ package body Aclida_Captured_Run_Tests is
       Add_Routine
         (T,
          (Test_Subcommand_Finalize_Constraint_Error'Access,
-          AUnit.Format ("008: a subcommand-scoped finalizer runs on a Constraint_Error")));
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on a handler defect")));
       Add_Routine
         (T,
          (Test_Subcommand_Finalize_Program_Error'Access,

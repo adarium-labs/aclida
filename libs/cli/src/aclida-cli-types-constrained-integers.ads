@@ -903,7 +903,8 @@ private
    function Is_Set (Arg : access Integer_Argument) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Integer_Argument; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Integer_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Integer_Argument);
@@ -941,7 +942,8 @@ private
    function Is_Set (Arg : access Integer_Option) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Integer_Option; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Integer_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Integer_Option);
@@ -979,7 +981,8 @@ private
    function Is_Set (Arg : access Integer_Environment_Variable) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Integer_Environment_Variable; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Integer_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Integer_Environment_Variable);

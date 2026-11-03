@@ -298,9 +298,11 @@ package body Aclida.CLI.Arguments is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Argument_Instance : in out Argument; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Argument_Instance : in out Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       String_Type_Vectors.Append (Argument_Instance.Values, Value);
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding
@@ -572,7 +574,9 @@ package body Aclida.CLI.Arguments is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Flag_Instance : in out Flag; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Flag_Instance : in out Flag; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       pragma Unreferenced (Value);
    begin
       --  For flags, adding a value means the flag was specified.
@@ -580,6 +584,7 @@ package body Aclida.CLI.Arguments is
       Flag_Instance.Set := True;
       Flag_Instance.Value := True;
       Flag_Instance.Occurrence_Count := Flag_Instance.Occurrence_Count + 1;
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding

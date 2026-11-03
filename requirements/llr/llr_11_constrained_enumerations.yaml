@@ -85,7 +85,8 @@ description:
   3:
     text: |-
       The framework shall perform alias resolution as part of the
-      ``Add_Value_From_String`` / ``Parse_Results`` conversion step, so that
+      ``Add_Value_From_String`` / ``Parse_Results`` conversion step, which returns the
+      outcome of the conversion (ADR-0041), so that
       registered validators and range constraints receive the resolved typed
       value and not the raw alias string, composing aliases correctly with the
       rest of the ADR-0009 validation pipeline.

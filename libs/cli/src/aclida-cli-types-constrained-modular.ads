@@ -837,7 +837,8 @@ private
    function Is_Set (Arg : access Modular_Argument) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Modular_Argument; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Modular_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Modular_Argument);
@@ -875,7 +876,8 @@ private
    function Is_Set (Arg : access Modular_Option) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Modular_Option; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Modular_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Modular_Option);
@@ -913,7 +915,8 @@ private
    function Is_Set (Arg : access Modular_Environment_Variable) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Modular_Environment_Variable; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Modular_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Arg : in out Modular_Environment_Variable);

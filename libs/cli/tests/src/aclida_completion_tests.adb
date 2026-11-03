@@ -36,6 +36,8 @@ with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arity;
 
+with Aclida_Value_Support;
+
 package body Aclida_Completion_Tests is
 
    package UB renames Ada.Strings.Unbounded;
@@ -3350,7 +3352,7 @@ package body Aclida_Completion_Tests is
       Assert (not Args.Is_Set (Arg), "A fresh shell argument must be unset");
       Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"pwsh")), "pwsh must be accepted by the selector");
 
-      Args.Add_Value_From_String (Arg.all, +"pwsh");
+      Aclida_Value_Support.Add_Accepted (Arg.all, +"pwsh");
       Assert (Args.Is_Set (Arg), "pwsh must set the selector argument");
       Assert (To_Latin_1 (Args.Get_Value (Arg)) = "pwsh", "The accepted alias must be stored verbatim");
    end Test_Typed_Shell_Argument_Parses;
@@ -3383,7 +3385,9 @@ package body Aclida_Completion_Tests is
         (Contains (To_Latin_1 (Message), "'powershell'/'pwsh'"),
          "The rejection must show the registry aliases next to canonical names");
 
-      Args.Add_Value_From_String (Arg.all, +"notashell123");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, +"notashell123") = To_Latin_1 (Message),
+         "Add_Value_From_String reports the same rejection as Rejection_Message");
       Assert (not Args.Is_Set (Arg), "A rejected value must not set the selector");
    end Test_Typed_Shell_Argument_Rejects_Unknown;
 

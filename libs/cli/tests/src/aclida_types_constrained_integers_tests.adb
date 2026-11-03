@@ -14,6 +14,8 @@ with Aclida.CLI.Arguments;
 with Aclida.Errors;
 with String_Types;          use String_Types;
 
+with Aclida_Value_Support;
+
 package body Aclida_Types_Constrained_Integers_Tests is
 
    use Aclida.CLI.Types;
@@ -149,7 +151,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("443"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("443"));
       Assert (Port_Args.Has_Value (Port_Opt), "Should have a value after successful parse");
       Assert (Port_Args.Get_Value (Port_Opt) = 443, "Parsed value should be 443");
    end Test_Parse_Valid_Port;
@@ -157,33 +159,25 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Parse_Invalid_Port_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Port_Opt     : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Parse_Failed : Boolean := False;
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("70000"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '70000' should fail (out of range)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Port_Opt.all'Access, To_String_Type ("70000"))
+         = "value '70000' is not an integer in the range 0 .. 65535",
+         "Parsing '70000' should fail (out of range)");
+      --  ADR-0041 (llr_9_val.32): a rejected value leaves the argument unchanged
+      Assert (not Aclida.CLI.Arguments.Is_Set (Port_Opt), "a rejected value must not be stored");
    end Test_Parse_Invalid_Port_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Port_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Port_Opt     : constant Port_Args.Argument_Access :=
-        Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Parse_Failed : Boolean := False;
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("abc"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing 'abc' should fail (not a number)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Port_Opt.all'Access, To_String_Type ("abc"))
+         = "value 'abc' is not an integer in the range 0 .. 65535",
+         "Parsing 'abc' should fail (not a number)");
    end Test_Parse_Invalid_Port_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -192,9 +186,9 @@ package body Aclida_Types_Constrained_Integers_Tests is
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("443"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8080"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("80"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("443"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8080"));
 
       Assert (Port_Args.Value_Count (Port_Opt) = 3, "Should have 3 values");
       Assert (Port_Args.Get_Value_At (Port_Opt, 1) = 80, "First value should be 80");
@@ -296,6 +290,8 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Register_Tests (T : in out Validator_Test_Case);
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Validator_Exception_Propagates (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Rejected_Value_Leaves_Argument_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Type_Validator (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -312,6 +308,14 @@ package body Aclida_Types_Constrained_Integers_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Custom_Validator_Success'Access, AUnit.Format ("Custom validator passes valid value")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Rejected_Value_Leaves_Argument_Unchanged'Access,
+          AUnit.Format ("llr_9_val.32: a rejected value leaves the argument unchanged")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Validator_Exception_Propagates'Access,
+          AUnit.Format ("llr_9_val.33: an exception escaping a validator propagates")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Custom_Validator_Failure'Access, AUnit.Format ("Custom validator rejects invalid value")));
       AUnit.Test_Cases.Add_Routine
@@ -337,13 +341,58 @@ package body Aclida_Types_Constrained_Integers_Tests is
       return Validation_Success;
    end Validate_Not_Dev_Port;
 
+   procedure Test_Rejected_Value_Leaves_Argument_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.32
+      pragma Unreferenced (T);
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Outcome  : Aclida.CLI.Types.Validation_Result;
+   begin
+      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8080"), Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Ok (Outcome), "8080 is accepted");
+      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("70000"), Outcome);
+      Assert (Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome), "70000 is rejected by the outcome, not raised");
+      Assert
+        (As_UTF_8 (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome)))
+         = "value '70000' is not an integer in the range 0 .. 65535",
+         "the failure carries the translated diagnostic");
+      Assert (Port_Args.Get_Value (Port_Opt) = 8080, "a rejected value must not replace the stored value");
+      Assert (Port_Args.Value_Count (Port_Opt) = 1, "a rejected value must not be appended");
+   end Test_Rejected_Value_Leaves_Argument_Unchanged;
+
+   function Validate_Defect (Value : Port_Number) return Validation_Result is
+   begin
+      if Value > 0 then
+         raise Program_Error with "validator defect";
+      end if;
+      return Validation_Success;
+   end Validate_Defect;
+
+   procedure Test_Validator_Exception_Propagates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33
+      pragma Unreferenced (T);
+      Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Raised   : Boolean := False;
+   begin
+      Port_Args.Add_Validator (Port_Opt, Validate_Defect'Access);
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8443"));
+      begin
+         Assert
+           (Aclida.CLI.Types.Validation_Results.Is_Ok (Aclida.CLI.Arguments.Validate (Port_Opt)),
+            "unreached: the validator raises");
+      exception
+         when Program_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "an exception escaping a user validator propagates, it is not a validation failure");
+   end Test_Validator_Exception_Propagates;
+
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8443"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8443"));
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
          "Eligible port should pass non-privileged validation");
@@ -357,7 +406,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Result   : Validation_Result;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("80"));
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail non-privileged validation");
       Assert
@@ -379,7 +428,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Port_Args.Add_Validator (Port_Opt, Validate_Not_Dev_Port'Access);
 
       --  Test port 80 - should fail first validator
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("80"));
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail first validator");
       Assert
@@ -391,7 +440,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Reset and test port 8080 - should pass first, fail second
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8080"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8080"));
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 8080 should fail second validator");
       Assert
@@ -403,7 +452,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Reset and test port 9000 - should pass both
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("9000"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("9000"));
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
          "Port 9000 should pass both validators");
@@ -419,7 +468,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
       Port_Args.Set_Type_Validator (Port_Opt, Validate_Non_Privileged'Access);
 
       --  Test port 80 - should fail type validator
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("80"));
       Result := Aclida.CLI.Arguments.Validate (Port_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail type-level validator");
       Assert
@@ -431,7 +480,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Reset and test port 3000 - should pass type validator
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
-      Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("3000"));
+      Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("3000"));
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
          "Port 3000 should pass type-level validator");
@@ -469,30 +518,25 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Test_Negative_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Temp_Opt     : Temp_Args.Argument_Access :=
+      Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
           (Long_Name   => To_String_Type ("temperature"),
            Short_Name  => 't',
            Description => To_String_Type ("Temperature in Celsius"));
-      Parse_Failed : Boolean;
    begin
       --  Parse negative value
-      Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("-20"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("-20"));
       Assert (Temp_Args.Get_Value (Temp_Opt) = -20, "Value should be -20");
 
       --  Parse at lower bound
-      Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("-40"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("-40"));
       Assert (Temp_Args.Get_Value_At (Temp_Opt, 2) = -40, "Second value should be -40");
 
       --  Parse below lower bound should fail
-      Parse_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("-50"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '-50' should fail (out of range)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("-50"))
+         = "value '-50' is not an integer in the range -40 .. 85",
+         "Parsing '-50' should fail (out of range)");
    end Test_Negative_Values;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is

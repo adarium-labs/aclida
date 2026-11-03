@@ -35,6 +35,8 @@ with Aclida.Errors;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 
+with Aclida_Value_Support;
+
 package body Aclida_Shell_Backend_Tests is
 
    package Args renames Aclida.CLI.Arguments;
@@ -1189,7 +1191,7 @@ package body Aclida_Shell_Backend_Tests is
       Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"PWSH")), "Alias matching must be case-insensitive");
       Assert (not Args.Is_Set (Arg), "A fresh selector must be unset");
 
-      Args.Add_Value_From_String (Arg.all, +"BASH");
+      Aclida_Value_Support.Add_Accepted (Arg.all, +"BASH");
       Assert (Args.Is_Set (Arg), "An accepted value must set the selector");
    end Test_Selector_Accepts_Canonical_And_Alias;
 
@@ -1240,7 +1242,10 @@ package body Aclida_Shell_Backend_Tests is
 
       --  A68: the selector's conversion is total; calling it with a rejected
       --  value must not raise, and must not store anything.
-      Args.Add_Value_From_String (Arg.all, +"csh");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Arg.all'Access, +"csh")
+         = "value 'csh' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
+         "a rejected value is reported as a failure outcome");
       Assert (not Args.Is_Set (Arg), "A rejected value must not be stored");
    end Test_Selector_Rejection_Message_Non_Raising;
 

@@ -875,7 +875,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  (Levenshtein distance <= Sug.Max_Distance) is found among canonical
    --  I18N-LOCALIZATION (§4.6.Y, ctxt "error", D4): the enumeration
    --  conversion-failure messages are routed through the seam (they
-   --  surface via the run path's Constraint_Error handlers); identity
+   --  surface through the failure outcome (ADR-0041); identity
    --  composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -926,17 +926,18 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Enum_Argument; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Enum_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
-
+      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Format_Invalid_Value_Error (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
+         return;
       end if;
 
-      --  Store typed value
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
 
@@ -1019,17 +1020,18 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Enum_Option; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Enum_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
-
+      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Format_Invalid_Value_Error (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
+         return;
       end if;
 
-      --  Store typed value
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
 
@@ -1338,13 +1340,20 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Enumeration_Environment_Variable; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg     : in out Enumeration_Environment_Variable;
+      Value   : String_Type;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
       if not Parse_Enum_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Format_Invalid_Value_Error (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Format_Invalid_Value_Error (Value));
+         return;
       end if;
+
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding

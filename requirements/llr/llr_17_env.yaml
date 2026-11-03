@@ -568,9 +568,10 @@ description:
         under llr_17_env.12 and llr_17_env.13;
       * invoking `Add_Value_From_String` to convert and validate the value
         through the same constrained-type pipeline as a CLI-bound value — its
-        range constraints, bounds checks and custom validators — so that the
-        same raw string yields the same typed outcome, with no parallel
-        conversion code path;
+        range constraints, bounds checks and custom validators — and inspecting
+        the returned `Validation_Result`, so that the same raw string yields the
+        same typed outcome, with no parallel conversion code path and no
+        exception used to report a rejected value (ADR-0041);
       * calling `Set_Value_Source` to record `Environment`, `Default` or
         `Unset`;
       * enforcing arity through `Validate`;

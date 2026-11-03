@@ -16,6 +16,8 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Strings;
 
+with Aclida_Value_Support;
+
 package body Aclida_Arguments_Tests is
 
    package Args renames Aclida.CLI.Arguments;
@@ -117,9 +119,9 @@ package body Aclida_Arguments_Tests is
         String_Args.Create_Argument (Name => To_String_Type ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       --  Add multiple values
-      Args.Add_Value_From_String (Arg.all, To_String_Type ("value1"));
-      Args.Add_Value_From_String (Arg.all, To_String_Type ("value2"));
-      Args.Add_Value_From_String (Arg.all, To_String_Type ("value3"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("value1"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("value2"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("value3"));
 
       declare
          Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Arg);
@@ -142,13 +144,13 @@ package body Aclida_Arguments_Tests is
       Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
 
       --  Simulate flag being set multiple times
-      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
       Assert (Args.Get_Flag_Count (Flag) = 1, "Flag count should be 1 after first set");
 
-      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
       Assert (Args.Get_Flag_Count (Flag) = 2, "Flag count should be 2 after second set");
 
-      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
       Assert (Args.Get_Flag_Count (Flag) = 3, "Flag count should be 3 after third set");
    end Test_Get_Flag_Count;
 
@@ -191,10 +193,10 @@ package body Aclida_Arguments_Tests is
       Assert (not Args.Is_Set (Arg), "Argument should not be set initially");
       Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
 
-      Args.Add_Value_From_String (Arg.all, To_String_Type ("value"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("value"));
       Assert (Args.Is_Set (Arg), "Argument should be set after adding value");
 
-      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
       Assert (Args.Is_Set (Flag), "Flag should be set after adding value");
    end Test_Is_Set;
 
@@ -244,16 +246,16 @@ package body Aclida_Arguments_Tests is
       Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
 
       --  Simulate -v (first occurrence)
-      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
       Assert (Args.Get_Flag_Count (Flag) = 1, "Count should be 1 after -v");
       Assert (Args.Is_Set (Flag), "Flag should be set after first occurrence");
 
       --  Simulate -vv (second occurrence)
-      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
       Assert (Args.Get_Flag_Count (Flag) = 2, "Count should be 2 after -vv");
 
       --  Simulate -vvv (third occurrence)
-      Args.Add_Value_From_String (Flag.all, Empty_String);
+      Aclida_Value_Support.Add_Accepted (Flag.all, Empty_String);
       Assert (Args.Get_Flag_Count (Flag) = 3, "Count should be 3 after -vvv");
 
       --  Reset should clear the count

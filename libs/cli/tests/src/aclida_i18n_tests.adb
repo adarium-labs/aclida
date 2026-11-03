@@ -26,7 +26,6 @@
 --  path), and the "unconditional failure" Typed_Rules sentinel (must stay
 --  untranslated).
 
-with Ada.Exceptions;
 with Ada.Strings.Fixed;
 
 with AUnit.Assertions;
@@ -58,6 +57,8 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
+
+with Aclida_Value_Support;
 
 package body Aclida_I18n_Tests is
 
@@ -317,17 +318,13 @@ package body Aclida_I18n_Tests is
       end if;
    end Validation_Result_Message;
 
-   --  Add Value to the typed argument and return the Constraint_Error
-   --  message the attempt raised ("" when the value was accepted).  The
-   --  local handler result is a fresh definite string, so no fixed-size
-   --  buffer is needed in the tests.
+   --  Add Value to the typed argument and return the diagnostic of the
+   --  rejected conversion ("" when the value was accepted). The rejection is
+   --  the failure outcome of Add_Value_From_String (ADR-0041), not an
+   --  exception.
    function Add_Value_Raised_Message (Arg : Args.Argument_Access; Value : String) return String is
    begin
-      Args.Add_Value_From_String (Arg.all, To_String_Type (Value));
-      return "";
-   exception
-      when E : Constraint_Error =>
-         return Ada.Exceptions.Exception_Message (E);
+      return Aclida_Value_Support.Rejection_Message (Arg, To_String_Type (Value));
    end Add_Value_Raised_Message;
 
    --  Validate the typed argument and return its failure message ("" when it
@@ -1617,7 +1614,7 @@ package body Aclida_I18n_Tests is
       Message : constant String := Add_Value_Raised_Message (Arg, "abc");
    begin
       I18n.Deactivate;
-      Assert (Message'Length > 0, "Parsing 'abc' into a 1 .. 10 integer shall raise Constraint_Error");
+      Assert (Message'Length > 0, "Parsing 'abc' into a 1 .. 10 integer shall be reported as a rejection");
       Assert
         (Message = "value 'abc' is not an integer in the range 1 .. 10",
          String'("Integer invalid-value identity golden mismatch, got '") & Message & String'("'"));
@@ -1634,7 +1631,7 @@ package body Aclida_I18n_Tests is
       Message : constant String := Add_Value_Raised_Message (Arg, "stat");
    begin
       I18n.Deactivate;
-      Assert (Message'Length > 0, "Parsing 'stat' into a Start/Stop enumeration shall raise Constraint_Error");
+      Assert (Message'Length > 0, "Parsing 'stat' into a Start/Stop enumeration shall be reported as a rejection");
       Assert
         (Message = "value 'stat' is not one of the allowed values: 'start', 'stop'",
          String'("Enumeration suggestion identity golden mismatch, got '") & Message & String'("'"));
@@ -1650,7 +1647,7 @@ package body Aclida_I18n_Tests is
       Message : constant String := Add_Value_Raised_Message (Arg, "zzz");
    begin
       I18n.Deactivate;
-      Assert (Message'Length > 0, "Parsing 'zzz' into a Start/Stop enumeration shall raise Constraint_Error");
+      Assert (Message'Length > 0, "Parsing 'zzz' into a Start/Stop enumeration shall be reported as a rejection");
       Assert
         (Message = "value 'zzz' is not one of the allowed values: 'start', 'stop'",
          String'("Enumeration valid-values identity golden mismatch, got '") & Message & String'("'"));
@@ -1672,7 +1669,7 @@ package body Aclida_I18n_Tests is
       Format_Args.Value_Vectors.Append (Allowed, To_String_Type ("a"));
       Format_Args.Value_Vectors.Append (Allowed, To_String_Type ("b"));
       Format_Args.Allow_Values (Arg, Allowed);
-      Args.Add_Value_From_String (Arg.all, To_String_Type ("x"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("x"));
       declare
          Message : constant String := Validate_Failure_Message (Arg);
       begin
@@ -1695,7 +1692,7 @@ package body Aclida_I18n_Tests is
       Message : constant String := Add_Value_Raised_Message (Arg, "99.0");
    begin
       I18n.Deactivate;
-      Assert (Message'Length > 0, "Parsing '99.0' into a 0.0 .. 10.0 float shall raise Constraint_Error");
+      Assert (Message'Length > 0, "Parsing '99.0' into a 0.0 .. 10.0 float shall be reported as a rejection");
       declare
          --  NOTE: the value is quoted without escapes (KI-029) and the
          --  range uses the decimal notation, without trailing zeros.

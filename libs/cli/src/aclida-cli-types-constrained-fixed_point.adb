@@ -25,7 +25,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
 
    --  I18N-LOCALIZATION (§4.6.W, ctxt "error", D4): the conversion-failure
    --  message is routed through the seam BEFORE the raise (the composed
-   --  text surfaces via the run path's Constraint_Error handlers).  Slot 1
+   --  text surfaces through the failure outcome (ADR-0041).  Slot 1
    --  carries the raw input, slot 2 the range of T.
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -638,18 +638,18 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Fixed_Argument; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Fixed_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
-
-      --  Check if conversion succeeded
+      --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Fixed_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
+         return;
       end if;
 
-      --  Store typed value
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
    end Add_Value_From_String;
 
@@ -718,16 +718,18 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Fixed_Option; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Fixed_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
-
+      --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Fixed_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
+         return;
       end if;
 
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
    end Add_Value_From_String;
 
@@ -1061,13 +1063,20 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Fixed_Point_Environment_Variable; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg     : in out Fixed_Point_Environment_Variable;
+      Value   : String_Type;
+      Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
    begin
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Fixed_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Fixed_Message (Value));
+         return;
       end if;
+
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding

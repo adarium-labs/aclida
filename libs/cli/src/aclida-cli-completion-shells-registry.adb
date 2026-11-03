@@ -8,6 +8,7 @@
 --    @relation(FUNC-SHELL-009)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Types;
 with String_Types; use String_Types;
 
 package body Aclida.CLI.Completion.Shells.Registry is
@@ -40,7 +41,8 @@ package body Aclida.CLI.Completion.Shells.Registry is
    function Rejection_Message (Argument_Instance : Shell_Selector_Argument; Value : String_Type) return String_Type;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Shell_Selector_Argument; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Shell_Selector_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    function Get_Allowed_Values_Description (Arg : Shell_Selector_Argument) return String_Type;
@@ -337,12 +339,15 @@ package body Aclida.CLI.Completion.Shells.Registry is
    end Rejection_Message;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Shell_Selector_Argument; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Shell_Selector_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
-      --  Total conversion (A68): store an accepted value, ignore a rejected
-      --  one; the parser has already emitted the diagnostic.
+      --  A rejected value leaves Arg unchanged and returns the registry's
+      --  rejection (ADR-0041); the source boundary appends it.
       if Is_Registered (Arg.Registry_Handle.all, Value) then
-         Args.Add_Value_From_String (Args.Argument (Arg), Value);
+         Args.Add_Value_From_String (Args.Argument (Arg), Value, Outcome);
+      else
+         Outcome := Aclida.CLI.Types.Validation_Failure (Rejection_Message (Arg, Value));
       end if;
    end Add_Value_From_String;
 

@@ -31,8 +31,8 @@ is
    --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4): the constraint-
    --  violation and conversion messages below are routed through the seam.
    --  A constraint violation is returned as a Validation_Failure whose
-   --  message the run path renders (Track 2 A34); a conversion error still
-   --  raises and surfaces via the run path's Constraint_Error handler.
+   --  message the run path renders (Track 2 A34); a conversion error is the
+   --  failure outcome of Add_Value_From_String (ADR-0041), never an exception.
    --  Identity composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -1262,10 +1262,11 @@ is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out String_Argument; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out String_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  Call parent to store string value in base class storage
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
       --  Store typed value (for strings, typed = raw)
       Value_Vectors.Append (Arg.Typed_Values, Value);
    end Add_Value_From_String;
@@ -1357,10 +1358,11 @@ is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out String_Option; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out String_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result) is
    begin
       --  Call parent to store string value in base class storage
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
       --  Store typed value (for strings, typed = raw)
       Value_Vectors.Append (Arg.Typed_Values, Value);
    end Add_Value_From_String;
@@ -2509,9 +2511,12 @@ is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out String_Environment_Variable; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out String_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
    begin
       Value_Vectors.Append (Arg.Typed_Values, Value);
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding

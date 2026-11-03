@@ -32,6 +32,8 @@ with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Validation.Typed_Relationships;
 
+with Aclida_Value_Support;
+
 package body Aclida_Typed_Env_Vars_Tests is
 
    package Args renames Aclida.CLI.Arguments;
@@ -453,7 +455,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"BOUND_PORT");
    begin
-      Args.Add_Value_From_String (Entity.all, +"8080");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"8080");
       Assert (Args.Is_Set (Entity), "Is_Set must be True after Add_Value_From_String with a valid integer string");
    end Test_Add_Value_From_String_Makes_Is_Set_True;
 
@@ -462,7 +464,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"TYPED_PORT");
    begin
-      Args.Add_Value_From_String (Entity.all, +"9090");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"9090");
       Assert (Port_Ints.Has_Value (Entity), "Has_Value must be True after Add_Value_From_String");
       Assert (Port_Ints.Get_Value (Entity) = 9_090, "Get_Value must return 9090 after binding string '9090'");
    end Test_Typed_Value_Available_After_Binding;
@@ -740,7 +742,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"PARSE_TRUE");
    begin
-      Args.Add_Value_From_String (Entity.all, +"true");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"true");
       Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding 'true'");
       Assert (Bool_Enums.Get_Value (Entity) = True, "Get_Value must return True after binding 'true'");
    end Test_Bool_True_Parsed_From_String_True;
@@ -751,7 +753,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Environment_Variable (Name => +"PARSE_ONE", Enable_Numeric => True);
    begin
-      Args.Add_Value_From_String (Entity.all, +"1");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"1");
       Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding '1' with numeric aliases enabled");
       Assert
         (Bool_Enums.Get_Value (Entity) = True,
@@ -764,7 +766,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Environment_Variable (Name => +"PARSE_YES", Enable_Yes_No => True);
    begin
-      Args.Add_Value_From_String (Entity.all, +"yes");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"yes");
       Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding 'yes' with yes-no aliases enabled");
       Assert (Bool_Enums.Get_Value (Entity) = True, "Get_Value must return True after binding 'yes'");
    end Test_Bool_True_Parsed_From_String_Yes;
@@ -775,7 +777,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Environment_Variable (Name => +"PARSE_ZERO", Enable_Numeric => True);
    begin
-      Args.Add_Value_From_String (Entity.all, +"0");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"0");
       Assert (Bool_Enums.Has_Value (Entity), "Has_Value must be True after binding '0' with numeric aliases enabled");
       Assert (Bool_Enums.Get_Value (Entity) = False, "Get_Value must return False after binding '0'");
    end Test_Bool_False_Parsed_From_String_Zero;
@@ -785,16 +787,13 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Environment_Variable (Name => +"NO_NUMERIC", Enable_Numeric => False);
-      Raised : Boolean := False;
    begin
-      begin
-         Args.Add_Value_From_String (Entity.all, +"1");
-      exception
-         when others =>
-            Raised := True;
-      end;
       Assert
-        (not Bool_Enums.Has_Value (Entity) or else Raised,
+        (Aclida_Value_Support.Rejection_Message (Entity, +"1")
+         = "value '1' is not one of the allowed values: 'true'/'yes'/'on', 'false'/'no'/'off'",
+         "When Enable_Numeric => False, '1' is reported as a rejection");
+      Assert
+        (not Bool_Enums.Has_Value (Entity),
          "When Enable_Numeric => False, '1' must not be accepted as a valid Boolean value");
    end Test_Bool_Numeric_Disabled_Does_Not_Accept_One;
 
@@ -842,9 +841,9 @@ package body Aclida_Typed_Env_Vars_Tests is
         Port_Ints.Create_Environment_Variable
           (Name => +"MULTI_PORTS", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
    begin
-      Args.Add_Value_From_String (Entity.all, +"1000");
-      Args.Add_Value_From_String (Entity.all, +"2000");
-      Args.Add_Value_From_String (Entity.all, +"3000");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"1000");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"2000");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"3000");
       Assert (Port_Ints.Value_Count (Entity) = 3, "Value_Count must be 3 after three Add_Value_From_String calls");
       Assert (Port_Ints.Get_Value_At (Entity, 1) = 1_000, "First value must be 1000");
       Assert (Port_Ints.Get_Value_At (Entity, 2) = 2_000, "Second value must be 2000");
@@ -859,8 +858,8 @@ package body Aclida_Typed_Env_Vars_Tests is
         Level_Enums.Create_Environment_Variable
           (Name => +"MULTI_LEVELS", Arity_In => (Kind => Aclida.CLI.Arity.One_Or_More));
    begin
-      Args.Add_Value_From_String (Entity.all, +"info");
-      Args.Add_Value_From_String (Entity.all, +"warn");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"info");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"warn");
       Assert (Level_Enums.Value_Count (Entity) = 2, "Value_Count must be 2 after two Add_Value_From_String calls");
       Assert (Level_Enums.Get_Value_At (Entity, 1) = Info, "First enum value must be Info");
       Assert (Level_Enums.Get_Value_At (Entity, 2) = Warn, "Second enum value must be Warn");

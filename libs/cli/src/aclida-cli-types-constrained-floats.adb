@@ -604,7 +604,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
 
    --  I18N-LOCALIZATION (§4.6.U, ctxt "error", D4): conversion-failure
    --  messages are routed through the seam BEFORE the raise (the text
-   --  surfaces via the run path's Constraint_Error handlers).  The value
+   --  surfaces through the failure outcome (ADR-0041).  The value
    --  is quoted with plain single quotes, without escapes (KI-029).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -646,26 +646,27 @@ package body Aclida.CLI.Types.Constrained.Floats is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Float_Argument; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Float_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       use Aclida.Conversion;
       Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
-
-      --  Check if conversion succeeded
+      --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Float_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
+         return;
       end if;
 
-      --  Get the Long_Float value and check range
       declare
          Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Conv_Result);
       begin
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
-            raise Constraint_Error with As_UTF_8 (Float_Out_Of_Range_Message (Value, Range_Description));
+            Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
+            return;
          end if;
 
+         Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
       end;
    end Add_Value_From_String;
@@ -735,24 +736,27 @@ package body Aclida.CLI.Types.Constrained.Floats is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Float_Option; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Float_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       use Aclida.Conversion;
       Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
-
+      --  A rejected value leaves Arg unchanged (ADR-0041): convert before storing
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Float_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
+         return;
       end if;
 
       declare
          Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Conv_Result);
       begin
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
-            raise Constraint_Error with As_UTF_8 (Float_Out_Of_Range_Message (Value, Range_Description));
+            Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
+            return;
          end if;
 
+         Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
       end;
    end Add_Value_From_String;
@@ -1086,20 +1090,27 @@ package body Aclida.CLI.Types.Constrained.Floats is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Float_Environment_Variable; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Float_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       use Aclida.Conversion;
       Conv_Result : constant Long_Float_Results.Result := To_Long_Float (Value);
    begin
       if Long_Float_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Float_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Float_Message (Value));
+         return;
       end if;
+
       declare
          Float_Value : constant Long_Float := Long_Float_Results.Get_Value (Conv_Result);
       begin
          if Float_Value < Long_Float (T'First) or else Float_Value > Long_Float (T'Last) then
-            raise Constraint_Error with As_UTF_8 (Float_Out_Of_Range_Message (Value, Range_Description));
+            Outcome := Aclida.CLI.Types.Validation_Failure (Float_Out_Of_Range_Message (Value, Range_Description));
+            return;
          end if;
+
          Value_Vectors.Append (Arg.Typed_Values, T (Float_Value));
+         Outcome := Aclida.CLI.Types.Validation_Success;
       end;
    end Add_Value_From_String;
 

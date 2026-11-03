@@ -116,6 +116,14 @@ package body Aclida.CLI.Commands.Root_Command is
       return To_String_Type (Raw);
    end Message_Of;
 
+   --  The translated diagnostic of a rejected value conversion (ADR-0041):
+   --  the failure outcome of Add_Value_From_String carries the message that a
+   --  source boundary appends.
+   function Conversion_Message (Outcome : Aclida.CLI.Types.Validation_Result) return String_Type is
+   begin
+      return Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Outcome));
+   end Conversion_Message;
+
    --  Identity of an unexpected exception for the loud internal-error
    --  diagnostic: the exception name, then its decoded message when present.
    function Exception_Identity_Text (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
@@ -3816,7 +3824,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  a sensitive value is never shown (FUNC-ENV-008, FUNC-ENV-011, KI-028).
    --  @relation(FUNC-ENV-008) @relation(FUNC-DIAG-005)
    function Env_Value_Error
-     (Entity : Args.Argument_Access; Var_Name : String_Type; Occurrence : Ada.Exceptions.Exception_Occurrence)
+     (Entity : Args.Argument_Access; Var_Name : String_Type; Outcome : Aclida.CLI.Types.Validation_Result)
       return Diag.Diagnostic
    is
       D : Diag.Diagnostic;
@@ -3834,7 +3842,7 @@ package body Aclida.CLI.Commands.Root_Command is
                    & Quoted (Var_Name)
                    & To_String_Type (" is not valid")));
       else
-         D := Diag.Error ("invalid-env-value", Message_Of (Occurrence));
+         D := Diag.Error ("invalid-env-value", Conversion_Message (Outcome));
          Add_Accepted_Highlights (D, Entity);
          if String_Types.Environment.Env_Exists (Var_Name) then
             Diag.Add_Highlight (D, String_Types.Environment.Get_Env (Var_Name), Diag.Highlight_Invalid);
@@ -4689,16 +4697,11 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Run_Conversion_Failed (J) := True;
                               end;
                            else
+                              declare
+                                 Outcome : Aclida.CLI.Types.Validation_Result;
                               begin
-                                 Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
-                                 --  Gap B: record that this positional was sourced
-                                 --  from the command line so the precedence chain
-                                 --  (CLI > Environment > Configuration_Provider >
-                                 --  Default) can short-circuit later phases.
-                                 --  @relation(FUNC-SHELL-002-C)
-                                 Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
-                              exception
-                                 when E : Constraint_Error =>
+                                 Args.Add_Value_From_String (Reg_Arg.all, Positional_Value, Outcome);
+                                 if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                                     --  A conversion error, on the value token
                                     --  (FUNC-DIAG-001); no arity error follows it
                                     --  (KI-023).
@@ -4722,7 +4725,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                         (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                                     & To_String_Type (" is not valid")));
                                        else
-                                          D := Diag.Error ("invalid-value", Message_Of (E));
+                                          D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
                                        end if;
                                        Diag.Add_Span
                                          (D,
@@ -4741,6 +4744,14 @@ package body Aclida.CLI.Commands.Root_Command is
                                        Diag.Append (Diags, D);
                                        Run_Conversion_Failed (J) := True;
                                     end;
+                                 else
+                                    --  Gap B: record that this positional was sourced
+                                    --  from the command line so the precedence chain
+                                    --  (CLI > Environment > Configuration_Provider >
+                                    --  Default) can short-circuit later phases.
+                                    --  @relation(FUNC-SHELL-002-C)
+                                    Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+                                 end if;
                               end;
                            end if;
                         end;
@@ -4846,13 +4857,11 @@ package body Aclida.CLI.Commands.Root_Command is
                      Run_Conversion_Failed (J) := True;
                   end;
                else
+                  declare
+                     Outcome : Aclida.CLI.Types.Validation_Result;
                   begin
-                     Args.Add_Value_From_String (Reg_Arg.all, Value);
-                     --  Gap B: this option's value came from the command line.
-                     --  @relation(FUNC-SHELL-002-C)
-                     Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
-                  exception
-                     when E : Constraint_Error =>
+                     Args.Add_Value_From_String (Reg_Arg.all, Value, Outcome);
+                     if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                         --  A conversion error: primary on the value, secondary on
                         --  the option word (FUNC-DIAG-001); no arity error follows
                         --  it (KI-023).
@@ -4874,7 +4883,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                         & Quoted (Sensitive_Source_Label (Reg_Arg, Empty_String, Empty_String))
                                         & To_String_Type (" is not valid")));
                            else
-                              D := Diag.Error ("invalid-value", Message_Of (E));
+                              D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
                            end if;
                            Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                            Diag.Add_Span (D, Span_Of (Value_Loc));
@@ -4882,6 +4891,11 @@ package body Aclida.CLI.Commands.Root_Command is
                            Diag.Append (Diags, D);
                            Run_Conversion_Failed (J) := True;
                         end;
+                     else
+                        --  Gap B: this option's value came from the command line.
+                        --  @relation(FUNC-SHELL-002-C)
+                        Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+                     end if;
                   end;
                end if;
             end;
@@ -4938,10 +4952,11 @@ package body Aclida.CLI.Commands.Root_Command is
          --  @relation(FUNC-HCAA-003) @relation(FUNC-HCAA-004)
          procedure Bind_Flag (J : Positive; Present : Boolean; Word_Loc : Source_Loc) is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+            Outcome : Aclida.CLI.Types.Validation_Result;
          begin
             Run_Locations (J).Append (Arg_Location'(Word => Word_Loc, Value => Aclida.CLI.Parsing.No_Loc));
             if Present then
-               Args.Add_Value_From_String (Reg_Arg.all, Empty_String);
+               Args.Add_Value_From_String (Reg_Arg.all, Empty_String, Outcome);
             else
                Args.Reset (Reg_Arg.all);
                Args.Set_Flag_Value (Args.Flag (Reg_Arg.all), False);
@@ -5121,14 +5136,19 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Reading.Source = Env.Present
                     or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
                   then
+                     declare
+                        Outcome : Aclida.CLI.Types.Validation_Result;
                      begin
                         Args.Add_Value_From_String
-                          (Entity.all, (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")));
-                        Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
-                        Bound := True;
-                     exception
-                        when E : others =>
-                           Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
+                          (Entity.all,
+                           (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")),
+                           Outcome);
+                        if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
+                           Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                        else
+                           Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                           Bound := True;
+                        end if;
                      end;
                   end if;
                end;
@@ -5145,27 +5165,33 @@ package body Aclida.CLI.Commands.Root_Command is
                              Env.Decode_Multi_Value (Reading.Value, ':');
                         begin
                            for J in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
+                              declare
+                                 Outcome : Aclida.CLI.Types.Validation_Result;
                               begin
                                  Args.Add_Value_From_String
                                    (Entity.all,
                                     Args.String_Type_Vectors.Element
-                                      (Values, Args.String_Type_Vectors.Extended_Index (J)));
-                              exception
-                                 when E : others =>
-                                    Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
+                                      (Values, Args.String_Type_Vectors.Extended_Index (J)),
+                                    Outcome);
+                                 if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
+                                    Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                                 end if;
                               end;
                            end loop;
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                            Bound := True;
                         end;
                      else
+                        declare
+                           Outcome : Aclida.CLI.Types.Validation_Result;
                         begin
-                           Args.Add_Value_From_String (Entity.all, Reading.Value);
-                           Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
-                           Bound := True;
-                        exception
-                           when E : others =>
-                              Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
+                           Args.Add_Value_From_String (Entity.all, Reading.Value, Outcome);
+                           if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
+                              Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                           else
+                              Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                              Bound := True;
+                           end if;
                         end;
                      end if;
                   end if;
@@ -5313,13 +5339,14 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             Total := Total + Count;
             for Field of Fields loop
+               declare
+                  Outcome : Aclida.CLI.Types.Validation_Result;
                begin
-                  Args.Add_Value_From_String (Entity.all, Field);
-               exception
-                  when E : others =>
+                  Args.Add_Value_From_String (Entity.all, Field, Outcome);
+                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                      Failed := True;
                      if Length (Env_Var) > 0 then
-                        Diag.Append (Diags, Env_Value_Error (Entity, Env_Var, E));
+                        Diag.Append (Diags, Env_Value_Error (Entity, Env_Var, Outcome));
                      else
                         --  llr_20_shell.14 (A84): an effectively sensitive value
                         --  must not leak through the coercion error either; emit
@@ -5348,12 +5375,13 @@ package body Aclida.CLI.Commands.Root_Command is
                                            & To_String_Type (" is not valid")));
                               end;
                            else
-                              D := Diag.Error ("invalid-value", Message_Of (E));
+                              D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
                            end if;
                            Diag.Add_Note (D, Source_Note);
                            Diag.Append (Diags, D);
                         end;
                      end if;
+                  end if;
                end;
             end loop;
             --  A Repeatable delimited option: each element is one occurrence
@@ -5637,10 +5665,11 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Args.Default_Count (Entity) > 0 then
             for I in 1 .. Args.Default_Count (Entity) loop
+               declare
+                  Outcome : Aclida.CLI.Types.Validation_Result;
                begin
-                  Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I));
-               exception
-                  when E : others =>
+                  Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I), Outcome);
+                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                      Failed := True;
                      --  A declared default that does not convert: a
                      --  developer error, reported with its source.  A84: a
@@ -5661,7 +5690,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                      & Quoted (Display_Name (Entity))
                                      & To_String_Type (" is not valid")));
                         else
-                           D := Diag.Error ("invalid-default", Message_Of (E));
+                           D := Diag.Error ("invalid-default", Conversion_Message (Outcome));
                         end if;
                         Diag.Add_Note
                           (D,
@@ -5673,6 +5702,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                 To_String_Type ("the value is the default of ") & Quoted (Display_Name (Entity))));
                         Diag.Append (Diags, D);
                      end;
+                  end if;
                end;
             end loop;
             Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
@@ -7561,13 +7591,6 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
 
    exception
-      when E : Constraint_Error =>
-         --  The value-conversion channel (X3) leaking past its source
-         --  boundary: the expected exception. Report its own message and
-         --  keep the controlled Exit_Internal path. Track 3 removes the
-         --  exception channel itself.
-         Emit_Diagnostic (Diag.Error ("internal-error", Message_Of (E)));
-         return Exit_Internal;
       when E : others =>
          --  A defect: name the exception and its message, then fail loudly.
          --  Run_With_Argv runs the On_Finalize hooks in its handler for this

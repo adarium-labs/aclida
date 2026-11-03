@@ -16,6 +16,8 @@ with Aclida.CLI.Arguments;
 with Aclida.Errors;
 with String_Types;          use String_Types;
 
+with Aclida_Value_Support;
+
 package body Aclida_Types_Constrained_Fixed_Point_Tests is
 
    use Aclida.CLI.Types;
@@ -147,7 +149,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("99.99"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("99.99"));
       Assert (Currency_Args.Has_Value (Amount_Opt), "Should have a value after successful parse");
       Assert
         (abs (Long_Float (Currency_Args.Get_Value (Amount_Opt)) - 99.99) < 0.02,
@@ -157,44 +159,32 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Parse_Invalid_Currency_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Amount_Opt   : constant Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
-      Parse_Failed : Boolean := False;
    begin
       --  Exceeds maximum
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("2000000.00"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '2000000.00' should fail (out of range)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("2000000.00"))
+         = "value '2000000.00' is not a number in the range " & As_UTF_8 (Currency_Args.Range_Description),
+         "Parsing '2000000.00' should fail (out of range)");
 
       --  Negative (below minimum)
-      Parse_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("-50.00"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '-50.00' should fail (negative)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("-50.00"))
+         = "value '-50.00' is not a number in the range " & As_UTF_8 (Currency_Args.Range_Description),
+         "Parsing '-50.00' should fail (negative)");
    end Test_Parse_Invalid_Currency_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Currency_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Amount_Opt   : constant Currency_Args.Argument_Access :=
+      Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
-      Parse_Failed : Boolean := False;
    begin
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("abc"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing 'abc' should fail (not a number)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Amount_Opt.all'Access, To_String_Type ("abc"))
+         = "value 'abc' is not a number in the range " & As_UTF_8 (Currency_Args.Range_Description),
+         "Parsing 'abc' should fail (not a number)");
    end Test_Parse_Invalid_Currency_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -203,9 +193,9 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Amount_Opt : constant Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("10.50"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("25.00"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("99.99"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("10.50"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("25.00"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("99.99"));
 
       Assert (Currency_Args.Value_Count (Amount_Opt) = 3, "Should have 3 values");
       Assert
@@ -334,7 +324,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
-      Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("5.00"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("5.00"));
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Amount_Opt)),
          "Amount 5.00 should pass min transaction validation");
@@ -349,7 +339,7 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       Result     : Validation_Result;
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
-      Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("0.50"));
+      Aclida_Value_Support.Add_Accepted (Amount_Opt.all, To_String_Type ("0.50"));
       Result := Aclida.CLI.Arguments.Validate (Amount_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Amount 0.50 should fail min transaction validation");
       Assert
@@ -392,37 +382,28 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    procedure Test_Duration_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Dur_Opt      : constant Duration_Args.Argument_Access :=
+      Dur_Opt : constant Duration_Args.Argument_Access :=
         Duration_Args.Create_Option (Long_Name => To_String_Type ("duration"));
-      Parse_Failed : Boolean;
    begin
       --  Valid duration
-      Aclida.CLI.Arguments.Add_Value_From_String (Dur_Opt.all, To_String_Type ("3600.5"));
+      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, To_String_Type ("3600.5"));
       Assert (Duration_Args.Has_Value (Dur_Opt), "Parsing '3600.5' should succeed (1 hour in seconds)");
 
       --  At boundaries
-      Aclida.CLI.Arguments.Add_Value_From_String (Dur_Opt.all, To_String_Type ("0.0"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Dur_Opt.all, To_String_Type ("86400.0"));
+      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, To_String_Type ("0.0"));
+      Aclida_Value_Support.Add_Accepted (Dur_Opt.all, To_String_Type ("86400.0"));
 
       --  Out of range
       Aclida.CLI.Arguments.Reset (Dur_Opt.all);
-      Parse_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Dur_Opt.all, To_String_Type ("100000.0"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '100000.0' should fail (exceeds 24 hours)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Dur_Opt.all'Access, To_String_Type ("100000.0"))
+         = "value '100000.0' is not a number in the range " & As_UTF_8 (Duration_Args.Range_Description),
+         "Parsing '100000.0' should fail (exceeds 24 hours)");
 
-      Parse_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Dur_Opt.all, To_String_Type ("-1.0"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '-1.0' should fail (negative)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Dur_Opt.all'Access, To_String_Type ("-1.0"))
+         = "value '-1.0' is not a number in the range " & As_UTF_8 (Duration_Args.Range_Description),
+         "Parsing '-1.0' should fail (negative)");
    end Test_Duration_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is

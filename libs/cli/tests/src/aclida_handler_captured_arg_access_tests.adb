@@ -21,6 +21,8 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Types.Constrained.Strings;
 
+with Aclida_Value_Support;
+
 package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    package Args renames Aclida.CLI.Arguments;
@@ -182,7 +184,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Assert (not Handle.Is_Set, "Captured argument handle SHALL report Is_Set = False before population");
 
       --  Act: simulate parser populating the argument through the captured handle
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("main.adb"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("main.adb"));
 
       --  Assert
       Assert (Handle.Is_Set, "Captured argument handle SHALL report Is_Set = True after value population");
@@ -201,7 +203,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
    begin
       Assert (not Handle.Is_Set, "Captured option handle SHALL report Is_Set = False before population");
 
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("result.txt"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("result.txt"));
 
       Assert (Handle.Is_Set, "Captured option handle SHALL report Is_Set = True after value population");
       Assert
@@ -222,7 +224,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       Assert (not Handle.Is_Set, "Captured flag handle SHALL report Is_Set = False before being set");
 
       --  Simulate parser activating the flag
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("true"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("true"));
 
       Assert (Handle.Is_Set, "Captured Flag_Access handle SHALL report Is_Set = True after activation");
    end Test_Captured_Flag_Is_Set;
@@ -236,7 +238,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
         String_Args.Create_Argument (To_String_Type ("target"), To_String_Type ("Build target"));
    begin
       --  Populate at "execution time" — same object, same reference
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("release"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("release"));
 
       Assert
         (Handle.Is_Set,
@@ -267,9 +269,9 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
           (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose mode"));
 
       --  Simulate parser populating the handles
-      Args.Add_Value_From_String (Shared_Name_Arg.all, To_String_Type ("myapp"));
-      Args.Add_Value_From_String (Shared_Port_Option.all, To_String_Type ("8080"));
-      Args.Add_Value_From_String (Shared_Verbose_Flag.all, To_String_Type ("true"));
+      Aclida_Value_Support.Add_Accepted (Shared_Name_Arg.all, To_String_Type ("myapp"));
+      Aclida_Value_Support.Add_Accepted (Shared_Port_Option.all, To_String_Type ("8080"));
+      Aclida_Value_Support.Add_Accepted (Shared_Verbose_Flag.all, To_String_Type ("true"));
 
       --  Attach handler to engine and execute
       Exe.Attach_Handler (Engine, Cmd.Command_Id'First, Captured_Handle_Handler'Access);

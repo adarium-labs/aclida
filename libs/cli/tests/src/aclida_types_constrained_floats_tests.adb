@@ -5,8 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Ada.Exceptions;
-with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
@@ -15,6 +13,8 @@ with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Arguments;
 with Aclida.Errors;
 with String_Types;          use String_Types;
+
+with Aclida_Value_Support;
 
 package body Aclida_Types_Constrained_Floats_Tests is
 
@@ -93,30 +93,19 @@ package body Aclida_Types_Constrained_Floats_Tests is
    begin
       --  8e39 is above Float'Last but well inside Long_Float: the conversion
       --  succeeds and the Temperature constraint reports the range, with the
-      --  value quoted. Only that diagnostic is accepted: a different
-      --  Constraint_Error (or a raise from the numeral reader) fails the test.
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("8e39"));
-         Assert (False, "8e39 must fail the Temperature constraint");
-      exception
-         when Error : Constraint_Error =>
-            Assert
-              (Ada.Exceptions.Exception_Message (Error)
-               = "value '8e39' is not in the range " & As_UTF_8 (Temp_Args.Range_Description),
-               "8e39 is reported as out of range: " & Ada.Exceptions.Exception_Message (Error));
-      end;
+      --  value quoted. Only that diagnostic is accepted (ADR-0041: the
+      --  rejection is the failure outcome, not an exception).
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("8e39"))
+         = "value '8e39' is not in the range " & As_UTF_8 (Temp_Args.Range_Description),
+         "8e39 is reported as out of range");
 
       --  1e999 is beyond Long_Float: the numeral reader returns a Failure and
       --  the option reports the value it was given, as a diagnostic.
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Huge_Opt.all, To_String_Type ("1e999"));
-         Assert (False, "1e999 must fail the Temperature constraint");
-      exception
-         when Error : Constraint_Error =>
-            Assert
-              (Ada.Strings.Fixed.Index (Ada.Exceptions.Exception_Message (Error), "value '1e999' is not") = 1,
-               "1e999 is reported with the value quoted: " & Ada.Exceptions.Exception_Message (Error));
-      end;
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Huge_Opt.all'Access, To_String_Type ("1e999"))
+         = "value '1e999' is not a number",
+         "1e999 is reported as not a number, with the value quoted");
    end Test_Huge_Literal_Rejected;
 
    procedure Test_Literal_Rounds_Exactly (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -131,14 +120,14 @@ package body Aclida_Types_Constrained_Floats_Tests is
    begin
       --  A 17-digit numeral is rounded from its exact value: it converts to the
       --  same Temperature as the short numeral it equals.
-      Aclida.CLI.Arguments.Add_Value_From_String (Long_Opt.all, To_String_Type ("36.60000000000000001"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Plain_Opt.all, To_String_Type ("36.6"));
+      Aclida_Value_Support.Add_Accepted (Long_Opt.all, To_String_Type ("36.60000000000000001"));
+      Aclida_Value_Support.Add_Accepted (Plain_Opt.all, To_String_Type ("36.6"));
       Assert
         (Temp_Args.Get_Value (Long_Opt) = Temp_Args.Get_Value (Plain_Opt),
          "a 17-digit numeral rounds to the same Temperature as 36.6");
 
       --  A negative zero numeral keeps its sign.
-      Aclida.CLI.Arguments.Add_Value_From_String (Zero_Opt.all, To_String_Type ("-0.0"));
+      Aclida_Value_Support.Add_Accepted (Zero_Opt.all, To_String_Type ("-0.0"));
       Assert (Temperature'Copy_Sign (1.0, Temp_Args.Get_Value (Zero_Opt)) = -1.0, "-0.0 keeps its sign");
    end Test_Literal_Rounds_Exactly;
 
@@ -213,7 +202,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("36.6"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("36.6"));
       Assert (Temp_Args.Has_Value (Temp_Opt), "Should have a value after successful parse");
       Assert (abs (Temp_Args.Get_Value (Temp_Opt) - 36.6) < 0.001, "Parsed value should be 36.6");
    end Test_Parse_Valid_Temp;
@@ -223,39 +212,31 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("-40.5"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("-40.5"));
       Assert (abs (Temp_Args.Get_Value (Temp_Opt) - (-40.5)) < 0.001, "Parsed value should be -40.5");
    end Test_Parse_Negative_Temp;
 
    procedure Test_Parse_Invalid_Temp_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Temp_Opt     : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
-      Parse_Failed : Boolean := False;
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
       --  Below absolute zero
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("-300.0"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '-300.0' should fail (below absolute zero)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("-300.0"))
+         = "value '-300.0' is not in the range " & As_UTF_8 (Temp_Args.Range_Description),
+         "Parsing '-300.0' should fail (below absolute zero)");
    end Test_Parse_Invalid_Temp_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Temp_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Temp_Opt     : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
-      Parse_Failed : Boolean := False;
+      Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("hot"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing 'hot' should fail (not a number)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Temp_Opt.all'Access, To_String_Type ("hot"))
+         = "value 'hot' is not a number",
+         "Parsing 'hot' should fail (not a number)");
    end Test_Parse_Invalid_Temp_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -263,9 +244,9 @@ package body Aclida_Types_Constrained_Floats_Tests is
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
-      Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("20.0"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("25.5"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Temp_Opt.all, To_String_Type ("30.0"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("20.0"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("25.5"));
+      Aclida_Value_Support.Add_Accepted (Temp_Opt.all, To_String_Type ("30.0"));
 
       Assert (Temp_Args.Value_Count (Temp_Opt) = 3, "Should have 3 values");
       Assert (abs (Temp_Args.Get_Value_At (Temp_Opt, 1) - 20.0) < 0.001, "First value should be 20.0");
@@ -390,7 +371,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
         Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
-      Aclida.CLI.Arguments.Add_Value_From_String (Prob_Opt.all, To_String_Type ("0.5"));
+      Aclida_Value_Support.Add_Accepted (Prob_Opt.all, To_String_Type ("0.5"));
       Assert
         (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Prob_Opt)),
          "Probability 0.5 should pass non-zero validation");
@@ -405,7 +386,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
       Result   : Validation_Result;
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
-      Aclida.CLI.Arguments.Add_Value_From_String (Prob_Opt.all, To_String_Type ("0.0"));
+      Aclida_Value_Support.Add_Accepted (Prob_Opt.all, To_String_Type ("0.0"));
       Result := Aclida.CLI.Arguments.Validate (Prob_Opt);
       Assert (Validation_Results.Is_Failure (Result), "Probability 0.0 should fail non-zero validation");
       Assert
@@ -448,37 +429,27 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Percentage_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Pct_Opt      : constant Pct_Args.Argument_Access :=
-        Pct_Args.Create_Option (Long_Name => To_String_Type ("percent"));
-      Parse_Failed : Boolean;
+      Pct_Opt : constant Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("percent"));
    begin
       --  Valid percentage
-      Aclida.CLI.Arguments.Add_Value_From_String (Pct_Opt.all, To_String_Type ("50.0"));
+      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, To_String_Type ("50.0"));
       Assert (Pct_Args.Has_Value (Pct_Opt), "Parsing '50.0' should succeed");
 
       --  At boundaries
-      Aclida.CLI.Arguments.Add_Value_From_String (Pct_Opt.all, To_String_Type ("0.0"));
-      Aclida.CLI.Arguments.Add_Value_From_String (Pct_Opt.all, To_String_Type ("100.0"));
+      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, To_String_Type ("0.0"));
+      Aclida_Value_Support.Add_Accepted (Pct_Opt.all, To_String_Type ("100.0"));
 
       --  Out of range
       Aclida.CLI.Arguments.Reset (Pct_Opt.all);
-      Parse_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Pct_Opt.all, To_String_Type ("150.0"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '150.0' should fail (out of range)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Pct_Opt.all'Access, To_String_Type ("150.0"))
+         = "value '150.0' is not in the range " & As_UTF_8 (Pct_Args.Range_Description),
+         "Parsing '150.0' should fail (out of range)");
 
-      Parse_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Add_Value_From_String (Pct_Opt.all, To_String_Type ("-10.0"));
-      exception
-         when Constraint_Error =>
-            Parse_Failed := True;
-      end;
-      Assert (Parse_Failed, "Parsing '-10.0' should fail (out of range)");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Pct_Opt.all'Access, To_String_Type ("-10.0"))
+         = "value '-10.0' is not in the range " & As_UTF_8 (Pct_Args.Range_Description),
+         "Parsing '-10.0' should fail (out of range)");
    end Test_Percentage_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is

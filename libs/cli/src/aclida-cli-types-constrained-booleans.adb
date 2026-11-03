@@ -5,8 +5,8 @@ package body Aclida.CLI.Types.Constrained.Booleans
 is
 
    --  I18N-LOCALIZATION (§4.6.X, ctxt "error", D4): the boolean env-var
-   --  conversion-failure message is routed through the seam BEFORE the
-   --  raise (it surfaces via the run path's Constraint_Error handlers);
+   --  conversion-failure message is routed through the seam and returned as
+   --  the failure outcome (ADR-0041; the source boundary appends it);
    --  slot 2 carries the per-entity allowed-values description AS-IS.
    --  Identity composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
@@ -35,7 +35,8 @@ is
    end record;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Boolean_Value_Env_Var; Value : String_Type);
+   procedure Add_Value_From_String
+     (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    --  Help description: emit canonical "true"/"false" grouped with any enabled
    --  alias forms, e.g. "true/yes/1/on, false/no/0/off" when all three alias
@@ -57,7 +58,9 @@ is
    function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Boolean_Value_Env_Var; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Lower      : constant String_Type := To_Lower (Value);
       Translated : String_Type := Value;
    begin
@@ -68,14 +71,13 @@ is
       elsif Arg.On_Off_Enabled and then (Lower = To_String_Type ("on") or else Lower = To_String_Type ("off")) then
          Translated := (if Lower = To_String_Type ("on") then To_String_Type ("true") else To_String_Type ("false"));
       end if;
-      begin
-         Bool_Enums.Add_Value_From_String (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated);
-      exception
-         when Constraint_Error =>
-            --  Replace the parent's canonical-only "Valid values are: ..." with
-            --  one that reflects the per-entity alias groups actually in effect.
-            raise Constraint_Error with As_UTF_8 (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
-      end;
+
+      Bool_Enums.Add_Value_From_String (Bool_Enums.Enumeration_Environment_Variable (Arg), Translated, Outcome);
+      if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
+         --  Replace the parent's canonical-only "Valid values are: ..." with
+         --  one that reflects the per-entity alias groups actually in effect.
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
+      end if;
    end Add_Value_From_String;
 
    --  The forms in effect, "true/yes/1/on, false/no/0/off"; with Quoted,

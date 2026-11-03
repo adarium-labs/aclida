@@ -749,3 +749,46 @@ description:
       priority: must
       status: implemented
       decision: "human decision 2026-11-01: conversions never raise on caller data (Big_Integer capacity is 6,432 bits, KI-043); a literal the bounded arithmetic cannot convert is reported honestly, not as a malformed numeral (review of e892e56)"
+
+  32:
+    text: |-
+      The framework shall convert the string of every constrained value family
+      (integer, float, fixed-point, modular, enumeration, string and boolean)
+      through the same result channel, so that a rejected value is returned as a
+      failure carrying the translated diagnostic, the argument keeps its previous
+      value, and no exception is raised for caller data.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments.Add_Value_From_String
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Floats
+      - Aclida.CLI.Types.Constrained.Fixed_Point
+      - Aclida.CLI.Types.Constrained.Modular
+      - Aclida.CLI.Types.Constrained.Enumerations
+      - Aclida.CLI.Types.Constrained.Strings
+      - Aclida.CLI.Types.Constrained.Booleans
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "human decision 2026-11-03, ADR-0041: value conversion reports failure as a result; this extends the 2026-11-01 no-raise rule from Radix_Literals to every constrained family and to the primitive Add_Value_From_String"
+
+  33:
+    text: |-
+      The framework shall propagate, as a defect and without conversion into a
+      validation failure, any exception that escapes a user validator, the
+      validator contract being that a rejected value is reported by returning a
+      failure result and never by raising an exception.
+    parent_req:
+      - hlr_3_cli_validation.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "human decision 2026-11-03, ADR-0041: user validators return a result and never raise to reject a value; an escaping exception propagates (no catch-all at the validation, conversion or Off-package boundary); traced to CONOPS §7.1"

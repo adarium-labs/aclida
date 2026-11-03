@@ -550,7 +550,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Range_Description;
 
    --  I18N-LOCALIZATION (§4.6.V, ctxt "error", D4): routed BEFORE the raise
-   --  (the text surfaces via the run path's Constraint_Error handlers);
+   --  (the text surfaces through the failure outcome, ADR-0041);
    --  identity composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -585,18 +585,18 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Modular_Argument; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Modular_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
-
-      --  Parse the modular value
+      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Modular_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
+         return;
       end if;
 
-      --  Store typed value
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
 
@@ -665,18 +665,18 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Modular_Option; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Modular_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
-
-      --  Parse the modular value
+      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Modular_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
+         return;
       end if;
 
-      --  Store typed value
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
 
@@ -1011,13 +1011,18 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Modular_Environment_Variable; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Modular_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
       if not Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Modular_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
+         return;
       end if;
+
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding

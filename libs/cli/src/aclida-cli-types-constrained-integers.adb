@@ -588,8 +588,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
    end Range_Description;
 
    --  I18N-LOCALIZATION (§4.6.T, ctxt "error", D4): conversion-failure
-   --  messages are routed through the seam BEFORE the raise — the composed
-   --  text surfaces to users via the run path's Constraint_Error handlers.
+   --  messages are routed through the seam and returned as the failure
+   --  outcome of Add_Value_From_String (ADR-0041); the source boundary appends
+   --  the composed text as the diagnostic.
    --  With no callback the Default composition below is returned
    --  byte-identical (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
@@ -625,18 +626,18 @@ package body Aclida.CLI.Types.Constrained.Integers is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Integer_Argument; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Integer_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value);
-
-      --  Parse the integer
+      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         return;
       end if;
 
-      --  Store typed value
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Argument (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
 
@@ -705,18 +706,18 @@ package body Aclida.CLI.Types.Constrained.Integers is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Integer_Option; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Integer_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
-      --  Call parent to store string value
-      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
-
-      --  Parse the integer
+      --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
       if not Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         return;
       end if;
 
-      --  Store typed value
+      Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value, Outcome);
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
    end Add_Value_From_String;
 
@@ -1052,13 +1053,18 @@ package body Aclida.CLI.Types.Constrained.Integers is
    end Is_Set;
 
    overriding
-   procedure Add_Value_From_String (Arg : in out Integer_Environment_Variable; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Arg : in out Integer_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       Parsed_Value : T;
    begin
       if not Try_Value (Value, Parsed_Value) then
-         raise Constraint_Error with As_UTF_8 (Invalid_Integer_Message (Value));
+         Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Integer_Message (Value));
+         return;
       end if;
+
       Value_Vectors.Append (Arg.Typed_Values, Parsed_Value);
+      Outcome := Aclida.CLI.Types.Validation_Success;
    end Add_Value_From_String;
 
    overriding

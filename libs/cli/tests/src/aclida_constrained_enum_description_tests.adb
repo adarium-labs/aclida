@@ -14,6 +14,8 @@ with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Enumerations;
 
+with Aclida_Value_Support;
+
 package body Aclida_Constrained_Enum_Description_Tests is
 
    package Args renames Aclida.CLI.Arguments;
@@ -239,7 +241,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
 
       --  A registered canonical image still resolves normally, and the parsed
       --  typed value is exactly the value whose description was set.
-      Args.Add_Value_From_String (Entity.all, +"warning");
+      Aclida_Value_Support.Add_Accepted (Entity.all, +"warning");
       Assert (Log_Enums.Has_Value (Entity), "Has_Value must be True after parsing a value that carries a description");
       Assert
         (Log_Enums.Get_Value (Entity) = Warning,
@@ -249,7 +251,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
       declare
          Other : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"other-level");
       begin
-         Args.Add_Value_From_String (Other.all, +"debug");
+         Aclida_Value_Support.Add_Accepted (Other.all, +"debug");
          Assert
            (Log_Enums.Has_Value (Other) and then Log_Enums.Get_Value (Other) = Debug,
             "Parsing a value with no description must still succeed and resolve correctly");

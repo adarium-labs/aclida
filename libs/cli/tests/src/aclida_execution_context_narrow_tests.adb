@@ -32,6 +32,8 @@ with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Containers.String_Vectors;
 
+with Aclida_Value_Support;
+
 package body Aclida_Execution_Context_Narrow_Tests is
 
    package Args renames Aclida.CLI.Arguments;
@@ -93,7 +95,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Assert (not Handle.Is_Set, "Handle SHALL report Is_Set = False before population");
 
       --  Act: simulate parser populating the registered object
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("main.adb"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("main.adb"));
 
       --  Assert: handler can read value through captured handle (no Ctx lookup)
       Assert (Handle.Is_Set, "Captured handle SHALL report Is_Set = True after population");
@@ -116,7 +118,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    begin
       Assert (not Handle.Is_Set, "Option handle SHALL report Is_Set = False before population");
 
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("result.bin"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("result.bin"));
 
       Assert (Handle.Is_Set, "Option handle SHALL report Is_Set = True after population");
       Assert
@@ -141,7 +143,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Assert (not Handle.Is_Set, "Flag handle SHALL report Is_Set = False before activation");
 
       --  Simulate parser activating the flag
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("true"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("true"));
 
       Assert (Handle.Is_Set, "FUNC-ECN-005: flag state SHALL be accessible via captured Flag_Access handle");
    end Test_Flag_State_Via_Captured_Handle;
@@ -334,7 +336,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Expected : constant String := "8080";
    begin
       --  Act: simulate parser population
-      Args.Add_Value_From_String (Handle.all, To_String_Type (Expected));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type (Expected));
 
       --  Assert: value is observable through the captured handle in the handler
       Assert (Handle.Is_Set, "FUNC-ECN-011: captured handle SHALL report Is_Set = True after population");

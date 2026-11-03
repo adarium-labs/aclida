@@ -717,8 +717,15 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-HCAA-002)
    function Is_Set (Argument_Instance : access Abstract_Argument) return Boolean is abstract;
 
-   --  Adds a value from string input (parsing/conversion handled by type)
-   procedure Add_Value_From_String (Argument_Instance : in out Abstract_Argument; Value : String_Type) is abstract;
+   --  Converts and stores a value from string input (conversion handled by
+   --  type). On success the value is stored and Outcome is Ok; on failure
+   --  Argument_Instance is unchanged and Outcome carries the translated
+   --  diagnostic (ADR-0041). Conversion never raises for caller data.
+   procedure Add_Value_From_String
+     (Argument_Instance : in out Abstract_Argument;
+      Value             : String_Type;
+      Outcome           : out Aclida.CLI.Types.Validation_Result)
+   is abstract;
 
    --  Resets the argument to its initial state (clears values)
    procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;
@@ -1445,7 +1452,8 @@ private
    function Is_Set (Argument_Instance : access Argument) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Argument_Instance : in out Argument; Value : String_Type);
+   procedure Add_Value_From_String
+     (Argument_Instance : in out Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Argument_Instance : in out Argument);
@@ -1522,7 +1530,8 @@ private
    function Is_Set (Flag_Instance : access Flag) return Boolean;
 
    overriding
-   procedure Add_Value_From_String (Flag_Instance : in out Flag; Value : String_Type);
+   procedure Add_Value_From_String
+     (Flag_Instance : in out Flag; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    procedure Reset (Flag_Instance : in out Flag);

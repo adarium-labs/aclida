@@ -29,6 +29,8 @@ with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Types.Constrained.Strings;
 
+with Aclida_Value_Support;
+
 package body Aclida_Env_Tests is
 
    use AUnit.Assertions;
@@ -416,9 +418,9 @@ package body Aclida_Env_Tests is
 
       --  Registration is observable only through resolution: every alias
       --  registered for a value must convert back to that same value.
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("rouge"));
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("vert"));
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("bleu"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("rouge"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("vert"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("bleu"));
       Assert (Color_Envs.Value_Count (Handle) = 3, "the three aliases must each bind a value");
       Assert (Color_Envs.Get_Value_At (Handle, 1) = Red, "'rouge' must resolve to Red");
       Assert (Color_Envs.Get_Value_At (Handle, 2) = Green, "'vert' must resolve to Green");
@@ -439,7 +441,7 @@ package body Aclida_Env_Tests is
 
       --  Observable: the duplicate case-variants kept binding to the single
       --  value Red (no rebinding, no conflicting registration).
-      Args.Add_Value_From_String (Handle.all, To_String_Type ("ROUGE"));
+      Aclida_Value_Support.Add_Accepted (Handle.all, To_String_Type ("ROUGE"));
       Assert (Color_Envs.Get_Value (Handle) = Red, "'ROUGE' must resolve to Red after the case-differing no-op");
    end Test_Case_Differing_Alias_Same_Value_Is_No_Op;
 
@@ -454,7 +456,7 @@ package body Aclida_Env_Tests is
    begin
       Color_Envs.Add_Alias_For (Opt, Red, To_String_Type ("rouge"));
       Color_Envs.Add_Validator (Opt, Accept_Red_Only'Access);
-      Args.Add_Value_From_String (Opt.all, To_String_Type ("rouge"));
+      Aclida_Value_Support.Add_Accepted (Opt.all, To_String_Type ("rouge"));
       --  The validator accepts exactly Red; it can only pass if it received the
       --  resolved typed value (a raw alias or a mis-resolved value would fail).
       --  The dispatching Validate now returns a result instead of raising
@@ -486,16 +488,16 @@ package body Aclida_Env_Tests is
       --  Registered on one entity of the instantiation, the alias is shared by
       --  every entity category of that instantiation.
       Color_Envs.Add_Alias_For (Arg, Blue, To_String_Type ("bleu"));
-      Args.Add_Value_From_String (Arg.all, To_String_Type ("bleu"));
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("bleu"));
       Assert (Color_Envs.Get_Value (Arg) = Blue, "the positional argument itself resolves the alias");
-      Args.Add_Value_From_String (Opt.all, To_String_Type ("bleu"));
+      Aclida_Value_Support.Add_Accepted (Opt.all, To_String_Type ("bleu"));
       Assert (Color_Envs.Get_Value (Opt) = Blue, "an option resolves the alias registered on the argument");
-      Args.Add_Value_From_String (Env_Var.all, To_String_Type ("bleu"));
+      Aclida_Value_Support.Add_Accepted (Env_Var.all, To_String_Type ("bleu"));
       Assert (Color_Envs.Get_Value (Env_Var) = Blue, "a standalone env var resolves the shared alias");
 
       --  Boolean environment variables are enumerations instantiations too.
       Bool_Enums.Add_Alias_For (Bool_Var, True, To_String_Type ("enabled"));
-      Args.Add_Value_From_String (Bool_Var.all, To_String_Type ("enabled"));
+      Aclida_Value_Support.Add_Accepted (Bool_Var.all, To_String_Type ("enabled"));
       Assert (Bool_Enums.Get_Value (Bool_Var) = True, "a Boolean env var resolves its alias");
    end Test_Alias_Shared_Across_Entity_Categories;
 

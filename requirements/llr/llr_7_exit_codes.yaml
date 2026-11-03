@@ -389,19 +389,13 @@ description:
         errors stay 3) and therefore stays declarable.
   17:
     text: |-
-      The framework shall keep the run's exception handling on the ``Run_Core``
-      path narrow and honest:
-
-      * a ``Constraint_Error`` that reaches ``Run_Core`` — the value-conversion
-        channel of ``Add_Value_From_String`` leaking past its source boundary —
-        is the expected exception: the framework emits the ``internal-error``
-        diagnostic carrying the exception message, records it as the run's last
-        error, and keeps the controlled ``Exit_Internal`` (3) exit;
-      * any other exception that reaches ``Run_Core`` is a defect: the framework
-        prints the ``internal-error`` diagnostic naming the exception
-        (``Exception_Name`` and ``Exception_Message``) on standard error, runs
-        the ``On_Finalize`` hooks as on every other path, and then re-raises, so
-        the process fails loudly instead of returning a silent generic exit.
+      The framework shall treat every exception that reaches ``Run_Core`` as a
+      defect: the framework prints the ``internal-error`` diagnostic naming the
+      exception (``Exception_Name`` and ``Exception_Message``) on standard error,
+      runs the ``On_Finalize`` hooks as on every other path, and then re-raises,
+      so the process fails loudly instead of returning a silent generic exit.
+      No value-conversion or validation failure on caller data is an exception
+      at this boundary: it is a failure result reported by its source (ADR-0041).
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -412,9 +406,8 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        synthesized: Track 2 review remediation, human answer A1 (3) — the
-        previous ``when others`` turned every exception into a silent generic
-        ``Exit_Internal``. Narrow the expected (X3 value-conversion)
-        ``Constraint_Error`` to the controlled exit and let any other exception
-        be printed with its identity and propagate (Track 3 removes the
-        exception path later).
+        amended: human decision 2026-11-03, ADR-0041 — value conversion reports
+        failure as a result, so no ``Constraint_Error`` is expected at
+        ``Run_Core``; every exception is a defect and is printed with its
+        identity and propagates (the previous Track 2 A1 narrowing, which kept
+        a ``Constraint_Error`` branch for the X3 channel, is withdrawn).

@@ -16,6 +16,7 @@ with AUnit.Test_Cases;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Diagnostics;
@@ -165,7 +166,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
    function Get_Default_Value (Self : access Bad_Default_Option; Index : Positive) return String_Type;
 
    overriding
-   procedure Add_Value_From_String (Self : in out Bad_Default_Option; Value : String_Type);
+   procedure Add_Value_From_String
+     (Self : in out Bad_Default_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result);
 
    overriding
    function Default_Count (Self : access Bad_Default_Option) return Natural is
@@ -182,10 +184,12 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end Get_Default_Value;
 
    overriding
-   procedure Add_Value_From_String (Self : in out Bad_Default_Option; Value : String_Type) is
+   procedure Add_Value_From_String
+     (Self : in out Bad_Default_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
+   is
       pragma Unreferenced (Self, Value);
    begin
-      raise Constraint_Error with "bad default value";
+      Outcome := Aclida.CLI.Types.Validation_Failure (To_String_Type ("bad default value"));
    end Add_Value_From_String;
 
    ---------------------------------------------------------------------------
@@ -226,6 +230,29 @@ package body Aclida_Constraint_Diagnostics_Tests is
    end Tear_Down;
 
    --  FUNC-DIAG-007 AC1: mutual exclusion, primary on the last occurrence
+   --  ADR-0041: a value that fails conversion at the argv source is a usage
+   --  diagnostic carrying the translated message, not an exception (no
+   --  internal-error).
+   procedure Test_Argv_Option_Rejected_Value_Is_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.32 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Root.Add_Option (App, Age);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age 200");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "a rejected argv value exits 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "value '200' is not an integer in the range 0 .. 150") > 0,
+            "the translated diagnostic is printed; stderr: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "internal-error") = 0,
+            "a conversion rejection is not a defect; stderr: " & Run.Stderr);
+      end;
+   end Test_Argv_Option_Rejected_Value_Is_Diagnostic;
+
    procedure Test_Mutually_Exclusive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.3
       pragma Unreferenced (T);
@@ -1576,6 +1603,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Register_Routine
         (T, Test_Collects_Every_Failure'Access, "Every failing rule is reported together (VAL-015, ADR-0030)");
+      Register_Routine
+        (T,
+         Test_Argv_Option_Rejected_Value_Is_Diagnostic'Access,
+         "llr_9_val.32: an argv value rejected by conversion is a usage diagnostic");
       Register_Routine (T, Test_Fatal_Short_Circuits'Access, "A Fatal rule short-circuits (VAL-015 amended)");
       Register_Routine
         (T, Test_Short_Circuit_Conversion_No_Stop'Access, "A short-circuited conversion-failed branch does not stop");

@@ -22,6 +22,8 @@ with Aclida.CLI.Value_Providers;
 
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
+with Aclida_Value_Support;
+
 package body Aclida_Radix_Literal_Tests is
 
    package VP renames Aclida.CLI.Value_Providers;
@@ -199,7 +201,7 @@ package body Aclida_Radix_Literal_Tests is
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := New_Port;
    begin
-      Args.Add_Value_From_String (Opt.all, +" 80 ");
+      Aclida_Value_Support.Add_Accepted (Opt.all, +" 80 ");
       Assert (Port_Args.Get_Value (Opt) = 80, "AC7: ' 80 ' converts to 80");
    end Test_AC7_Surrounding_Spaces;
 
