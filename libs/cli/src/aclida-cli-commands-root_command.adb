@@ -4788,9 +4788,8 @@ package body Aclida.CLI.Commands.Root_Command is
                else Opt.Make_Option (Short => Short, Long => Long, Description => Empty_String));
          begin
             if Ctx.Option_Count (Context) >= Ctx.Max_Options then
-               if Is_Empty (Context_Overflow) then
-                  Context_Overflow := Label;
-               end if;
+               --  The first and only overflow: every binder stops at it.
+               Context_Overflow := Label;
                return;
             end if;
             Opt.Set_Present (Ext_Opt);
@@ -4807,9 +4806,6 @@ package body Aclida.CLI.Commands.Root_Command is
          procedure Bind_One_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
-            if not Is_Empty (Context_Overflow) then
-               return;
-            end if;
             if Open_Entry > 0 then
                Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
             end if;
@@ -4931,6 +4927,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
             for K in 1 .. Args.Implicit_Count (Reg_Arg) loop
+               exit when not Is_Empty (Context_Overflow);
                Bind_One_Value (J, Args.Get_Implicit_Value (Reg_Arg, K), Word_Loc, Word_Loc);
             end loop;
          end Bind_Implicit_Values;

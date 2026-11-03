@@ -60,6 +60,95 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Parse_OK;
 
    ---------------------------------------------------------------------------
+   --  Node and unknown-parameter equality (formal-vector element equality)
+   ---------------------------------------------------------------------------
+
+   function Opt_Node
+     (Name : String := "o"; Value : String := "v"; Long : Boolean := True; Cont : Boolean := False; Pos : Natural := 1)
+      return AST.AST_Node
+   is (AST.Make_Option_Node
+         (AST.Make_Option
+            (To_String_Type (Name),
+             To_String_Type (Value),
+             Is_Long         => Long,
+             Is_Continuation => Cont,
+             Position        => Pos)));
+
+   function Flag_Node
+     (Name : String := "f"; Long : Boolean := True; Present : Boolean := True; Pos : Natural := 1) return AST.AST_Node
+   is (AST.Make_Flag_Node
+         (AST.Make_Flag (To_String_Type (Name), Is_Long => Long, Present => Present, Position => Pos)));
+
+   function Arg_Node (Pos : Positive := 1; Value : String := "a") return AST.AST_Node
+   is (AST.Make_Argument_Node (AST.Make_Argument (Pos, To_String_Type (Value))));
+
+   --  Every comparison of the option variant, each condition both ways.
+   procedure Test_Nodes_Equal_Option (T : in out Parser_Test) is
+      --@covers none: element equality of the formal vector, no requirement of its own
+      pragma Unreferenced (T);
+      Base : constant AST.AST_Node := Opt_Node;
+   begin
+      Assert (AST.Nodes_Equal (Base, Opt_Node), "identical options are equal");
+      Assert (not AST.Nodes_Equal (Base, Opt_Node (Name => "x")), "Name differs");
+      Assert (not AST.Nodes_Equal (Base, Opt_Node (Value => "x")), "Value differs");
+      Assert (not AST.Nodes_Equal (Base, Opt_Node (Long => False)), "Is_Long differs");
+      --  Same name and (empty) value: only Has_Value tells the nodes apart.
+      Assert
+        (not AST.Nodes_Equal
+               (Opt_Node (Value => ""),
+                AST.Make_Option_Node (AST.Make_Option_No_Value (To_String_Type ("o"), Position => 1))),
+         "Has_Value differs");
+      Assert (not AST.Nodes_Equal (Base, Opt_Node (Cont => True)), "Is_Continuation differs");
+      Assert (not AST.Nodes_Equal (Base, Opt_Node (Pos => 2)), "Position differs");
+   end Test_Nodes_Equal_Option;
+
+   procedure Test_Nodes_Equal_Flag_Argument_Markers (T : in out Parser_Test) is
+      --@covers none: element equality of the formal vector, no requirement of its own
+      pragma Unreferenced (T);
+      Base_Flag : constant AST.AST_Node := Flag_Node;
+      Base_Arg  : constant AST.AST_Node := Arg_Node;
+   begin
+      Assert (AST.Nodes_Equal (Base_Flag, Flag_Node), "identical flags are equal");
+      Assert (not AST.Nodes_Equal (Base_Flag, Flag_Node (Name => "x")), "flag Name differs");
+      Assert (not AST.Nodes_Equal (Base_Flag, Flag_Node (Long => False)), "flag Is_Long differs");
+      Assert (not AST.Nodes_Equal (Base_Flag, Flag_Node (Present => False)), "flag Present differs");
+      Assert (not AST.Nodes_Equal (Base_Flag, Flag_Node (Pos => 2)), "flag Position differs");
+
+      Assert (AST.Nodes_Equal (Base_Arg, Arg_Node), "identical arguments are equal");
+      Assert (not AST.Nodes_Equal (Base_Arg, Arg_Node (Pos => 2)), "argument Position differs");
+      Assert (not AST.Nodes_Equal (Base_Arg, Arg_Node (Value => "x")), "argument Value differs");
+
+      Assert (AST.Nodes_Equal (AST.Make_Stdio_Node, AST.Make_Stdio_Node), "stdio markers are equal");
+      Assert (AST.Nodes_Equal (AST.Make_Delimiter_Node, AST.Make_Delimiter_Node), "delimiter markers are equal");
+      Assert
+        (AST.Nodes_Equal (AST.Make_Variadic_Sep_Node, AST.Make_Variadic_Sep_Node), "variadic separators are equal");
+      Assert (not AST.Nodes_Equal (Base_Flag, Base_Arg), "different kinds differ");
+      Assert (not AST.Nodes_Equal (AST.Make_Stdio_Node, AST.Make_Delimiter_Node), "different markers differ");
+   end Test_Nodes_Equal_Flag_Argument_Markers;
+
+   procedure Test_Unknown_Params_Equal (T : in out Parser_Test) is
+      --@covers none: element equality of the formal vector, no requirement of its own
+      pragma Unreferenced (T);
+
+      function Param
+        (Name : String := "n"; Value : String := "v"; Long : Boolean := True; Pos : Natural := 1)
+         return AST.Unknown_Parameter
+      is ((Name     => To_String_Type (Name),
+           Value    => To_String_Type (Value),
+           Is_Long  => Long,
+           Position => Pos,
+           others   => <>));
+
+      Base : constant AST.Unknown_Parameter := Param;
+   begin
+      Assert (AST.Unknown_Params_Equal (Base, Param), "identical parameters are equal");
+      Assert (not AST.Unknown_Params_Equal (Base, Param (Name => "x")), "Name differs");
+      Assert (not AST.Unknown_Params_Equal (Base, Param (Value => "x")), "Value differs");
+      Assert (not AST.Unknown_Params_Equal (Base, Param (Long => False)), "Is_Long differs");
+      Assert (not AST.Unknown_Params_Equal (Base, Param (Pos => 2)), "Position differs");
+   end Test_Unknown_Params_Equal;
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Basic Parsing
    ---------------------------------------------------------------------------
 
@@ -1295,6 +1384,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
            ("012: exact --no-color beats the no- synthesis (both orders)", Test_Exact_No_Prefix_Beats_Negation'Access));
       S.Add_Test
         (Caller.Create ("012: --no-colour still negates colour", Test_No_Prefix_Still_Negates_Counterpart'Access));
+
+      S.Add_Test (Caller.Create ("Nodes_Equal: option variant", Test_Nodes_Equal_Option'Access));
+      S.Add_Test
+        (Caller.Create ("Nodes_Equal: flag, argument and markers", Test_Nodes_Equal_Flag_Argument_Markers'Access));
+      S.Add_Test (Caller.Create ("Unknown_Params_Equal: every field", Test_Unknown_Params_Equal'Access));
 
       return S;
    end Suite;

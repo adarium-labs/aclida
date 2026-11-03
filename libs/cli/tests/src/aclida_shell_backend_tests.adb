@@ -50,6 +50,7 @@ package body Aclida_Shell_Backend_Tests is
    package Shells renames Aclida.CLI.Completion.Shells;
 
    use type Ada.Containers.Count_Type;
+   use type Registry.Shell_Backend_Registry;
    use type Backend.Nullable_Shell_Backend_Access;
    use type Backend.Install_Status;
    use type Detect.Detection_Status;
@@ -753,6 +754,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_New_Root_Registers_Builtins_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.42
    procedure Test_Register_Appends_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Registry_Equality_Compares_Slots (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.42
    procedure Test_Register_Returns_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  llr_20_shell.42
@@ -839,6 +841,7 @@ package body Aclida_Shell_Backend_Tests is
       Add (Test_Matches_Name_Case_Insensitive'Access, "Backend: Matches_Name case-insensitive (.32)");
       Add (Test_New_Root_Registers_Builtins_In_Order'Access, "Root pre-registers the four built-ins (.39)");
       Add (Test_Register_Appends_In_Order'Access, "Register appends in order (.42)");
+      Add (Test_Registry_Equality_Compares_Slots'Access, "Registry equality compares the handle slots");
       Add (Test_Register_Returns_Success'Access, "Register reports success (.42)");
       Add (Test_Registry_Holds_Non_Owning_Handle'Access, "Registry holds a non-owning handle (.42)");
       Add (Test_Root_Register_Shell_Backend_Result'Access, "Root register access overload (.42)");
@@ -989,6 +992,20 @@ package body Aclida_Shell_Backend_Tests is
       Assert (To_Latin_1 (Root.Shell_Backend_At (App, 3).Name) = "fish", "Built-in 3 must be Fish");
       Assert (To_Latin_1 (Root.Shell_Backend_At (App, 4).Name) = "powershell", "Built-in 4 must be PowerShell");
    end Test_New_Root_Registers_Builtins_In_Order;
+
+   --  Two registries built the same way are equal; one with a further backend
+   --  is not: the element equality of the handle vector compares the slots.
+   procedure Test_Registry_Equality_Compares_Slots (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: element equality of the private handle vector, no requirement of its own
+      pragma Unreferenced (T);
+      Left    : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Right   : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored : Registry.Result_Type;
+   begin
+      Assert (Left.all = Right.all, "equal registrations give equal registries");
+      Registry.Register (Right.all, Toy_Ptr, Ignored);
+      Assert (not (Left.all = Right.all), "a further backend makes the registries differ");
+   end Test_Registry_Equality_Compares_Slots;
 
    procedure Test_Register_Appends_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.42

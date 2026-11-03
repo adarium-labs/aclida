@@ -803,6 +803,59 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Context_Capacity_Delimited_Fields;
 
+   --  A node after the one that overflows is not bound: the run still ends in
+   --  the usage error (llr_8_parse.53).
+   --  @relation(FUNC-PARSE-005)
+   procedure Test_Context_Capacity_Plus_Two_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.53
+      pragma Unreferenced (T);
+      R : constant Captured_Run := Run_Tag_Occurrences (Aclida.CLI.Context.Max_Options + 2);
+   begin
+      Assert (R.Code = Root.Exit_Usage_Error, "past the capacity is a usage error; stderr: " & R.Stderr);
+      Assert (Has (R.Stderr, "too many options and values at"), "stderr names the failure; got: " & R.Stderr);
+      Assert (not Occ.Root_Ran, "no handler may run on a context overflow");
+   end Test_Context_Capacity_Plus_Two_Is_Usage_Error;
+
+   --  The implicit values of a bare optional-value option are mirrored one by
+   --  one: the third overflows the context and the fourth is not bound.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Context_Capacity_Implicit_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.53
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Count    : constant Natural := Aclida.CLI.Context.Max_Options - 2;
+      Argv     : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2 * Count + 1));
+      Implicit : Occ.String_Args.Value_Vector := Occ.String_Args.Value_Vectors.Empty_Vector;
+   begin
+      for Value in Character range 'a' .. 'd' loop
+         Occ.String_Args.Value_Vectors.Append (Implicit, +String'(1 => Value));
+      end loop;
+      Root.Add_Option
+        (App,
+         Occ.String_Args.Create_Option
+           (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
+      Root.Add_Option
+        (App,
+         Occ.String_Args.Create_Optional_Value_Option
+           (Long_Name       => +"opt",
+            Description     => +"An optional-value option",
+            Arity_In        => Args.One_Plus,
+            Delimiters      => ",",
+            Implicit_Values => Implicit));
+      for I in 1 .. Count loop
+         Str_Vec.Append (Argv, +"--tag");
+         Str_Vec.Append (Argv, +"v");
+      end loop;
+      Str_Vec.Append (Argv, +"--opt");
+      declare
+         R : constant Captured_Run := Run_Captured (App, Argv);
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "implicit values past the capacity are a usage error; " & R.Stderr);
+         Assert (Has (R.Stderr, "too many options and values at"), "stderr names the failure; got: " & R.Stderr);
+         Assert (not Occ.Root_Ran, "no handler may run on a context overflow");
+      end;
+   end Test_Context_Capacity_Implicit_Values;
+
    --  True on the standard backend (Latin-1 characters), whose indexing is
    --  O(1).  A function, not a static test, so the other backends do not see
    --  unreachable code.
@@ -1538,6 +1591,14 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Context_Capacity_Plus_One_Is_Usage_Error'Access,
           AUnit.Format ("053: one occurrence past the context capacity is a usage error")));
+      Add_Routine
+        (T,
+         (Test_Context_Capacity_Plus_Two_Is_Usage_Error'Access,
+          AUnit.Format ("053: a node after the overflowing one is not bound")));
+      Add_Routine
+        (T,
+         (Test_Context_Capacity_Implicit_Values'Access,
+          AUnit.Format ("053: implicit values past the context capacity are a usage error")));
       Add_Routine
         (T,
          (Test_Context_Capacity_Huge_Value_Is_Fast'Access,
