@@ -5,9 +5,10 @@
 #
 #   * library-family crates (every alire.toml under libs/: the libraries, their
 #     tests, their examples/* and any other, e.g. docgen): a supported compiler
-#     RANGE, floor GNAT 15 (llr_39_nfr.5); 16.1.0 and 15.1.2 are validated.
+#     RANGE, floor GNAT 15 (llr_39_nfr.5); 16.1.0, 15.1.2 and 15.2.1 are validated.
 #   * pinned-solution crates (engine/ada_tracer, tools/i18n_extract): the exact
-#     gnat_native their manifest pins / solution fix (15.1.2).
+#     gnat_native their policy key pins (pinned_gnat_native_<dir name>; the
+#     tracer 15.1.2, i18n_extract 15.2.1, KI-042).
 #
 # The repository must not depend on the operator's machine-global Alire
 # selection (`alr toolchain --select`): this script asks Alire what the crate
@@ -131,9 +132,8 @@ if [[ ! -r "$EXPECTED_FILE" ]]; then
 fi
 
 libs_floor="$(read_expected libs_min_gnat_major)"
-pinned="$(read_expected pinned_gnat_native)"
-if [[ -z "$libs_floor" || -z "$pinned" ]]; then
-   echo "check_toolchain: $EXPECTED_FILE must define libs_min_gnat_major and pinned_gnat_native" >&2
+if [[ -z "$libs_floor" ]]; then
+   echo "check_toolchain: $EXPECTED_FILE must define libs_min_gnat_major" >&2
    exit 2
 fi
 
@@ -220,7 +220,13 @@ check_one () {
       return 1
    fi
 
-   # pinned
+   # pinned: each pinned crate has its own key, pinned_gnat_native_<crate dir name>
+   local key="pinned_gnat_native_$(basename "$dir")" pinned
+   pinned="$(read_expected "$key")"
+   if [[ -z "$pinned" ]]; then
+      printf 'toolchain: FAIL — %s has no %s in %s (KI-042)\n' "$dir" "$key" "$EXPECTED_FILE" >&2
+      return 1
+   fi
    if [[ "$version" == "$pinned" ]]; then
       printf 'toolchain: OK   — %-40s gnat_native %-8s (pinned-solution policy: = %s)\n' \
          "$dir" "$version" "$pinned"

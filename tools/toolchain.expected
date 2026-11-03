@@ -12,20 +12,28 @@
 # compiler RANGE, not an exact version.
 #
 #   Floor: GNAT 15 (`gnatprove ^15.1.0` / `sparklib ^15.1.0`; llr_39_nfr.5).
-#   VALIDATED library compiler: GNAT 15.1.2 (2026-10-27). Every library-family
-#   crate resolves 15.1.2 and the full gate set passed on it: `build_all_crates`
-#   (7 crates, debug + release), `gmake test` (2961 tests), the AUnit suite on
-#   all five anystrings backends (2263 tests each), `run_e2e.sh --all-backends`
-#   (161 ok / 4 skip / 0 FAIL), and the trace / requirement / i18n gates. The
-#   validation found and fixed KI-037's real defect (the by-value
-#   `Get_Registry` temporary, which GNAT 15.1.2 materialises and 16.1.0
-#   elided).
-#   Previously validated with: GNAT 16.1.0 — KI-001 (the `libs/cli`
-#   `-fno-tree-loop-vectorize` workaround). CI's library jobs still resolve
-#   GNAT 16.1.0 (workflow/track2-review-campaign/W3-census/test_build.log:
+#   VALIDATED library compiler: GNAT 15.2.1 (2026-11-03, Linux x86_64). Every
+#   library-family crate resolves 15.2.1 (`gmake check-toolchain-libs`, the
+#   `gmake doctor` listing). Gates run on the libs sources of main 425cf64
+#   (main has since added docs and the regenerated i18n catalogue only):
+#     - `libs/cli/tests/scripts/run-all-backends.sh`: 2319 tests passed and 0
+#       failed assertions on each of standard, wide_string, wide_wide_string,
+#       vss and uxstring (5 backends).
+#     - `bash tools/run_e2e.sh --all-backends`: 161 ok / 4 skip / 0 FAIL.
+#     - `tools/prove.sh -- -k` exits 1 (`failed: cli`); `gmake prove-diff`:
+#       ok, no new finding (cli 3150 findings, equal to the baseline; libs/cli
+#       does not pass GNATprove yet, KI-039).
+#     - `gmake all-coverage check-coverage`: 184 expected sources measured;
+#       83.03% fully covered (22681/27317) at or above the baseline 82.37%.
+#   Previously validated: GNAT 15.1.2 (2026-10-27) with `build_all_crates`,
+#   `gmake test` and the trace / requirement / i18n gates. That validation found
+#   and fixed KI-037's real defect (the by-value `Get_Registry` temporary, which
+#   GNAT 15.1.2 materialises and 16.1.0 elided). GNAT 16.1.0 was validated for
+#   KI-001 (the `libs/cli` `-fno-tree-loop-vectorize` workaround). CI's library
+#   jobs still resolve GNAT 16.1.0 (workflow/track2-review-campaign/W3-census/test_build.log:
 #   `+b gnat 16.1.0 (new,gnat_native,indirect,binary)`), which the floor admits.
-#   The machine-wide `alr toolchain --select` stays on 15.1.2 by human decision
-#   (2026-10-27); the repository still never depends on it.
+#   The machine-wide `alr toolchain` default is 15.2.1 (human decision
+#   2026-11-03); the repository still never depends on it.
 libs_min_gnat_major=15
 #
 # ---------------------------------------------------------------------------
@@ -37,10 +45,19 @@ libs_min_gnat_major=15
 #     not declare its incompatibility with gnat >= 16, so an unpinned solve
 #     could swap the compiler under a green trace gate). `gmake
 #     check-tracer-solution` already checks the fresh solve against every pin.
-#   * tools/i18n_extract: depends on `libadalang ^26.0.0`, whose
-#     libgpr2 / langkit_support / xmlada solution forces gnat 15.1.2 (a solve
-#     constrained to gnat_native=15.2.1 cannot be met).
-pinned_gnat_native=15.1.2
+#   * tools/i18n_extract: depends on `libadalang ^26.0.0`. VALIDATED on
+#     gnat_native 15.2.1 (2026-11-03): its solution resolves 15.2.1 and the
+#     i18n gates pass on it: `tools/i18n_extract/scripts/regen_pot.sh --check`
+#     ("libs/cli/po/aclida_cli.pot is up to date") and
+#     `tools/lint_messages.sh` (0 SimpleEnglish warnings). The catalogue was
+#     regenerated first in its own commit (fix(i18n)). No gettext tool
+#     (`msgfmt`/`msgcmp`) is installed on this host and the Makefile has no
+#     .po check.
+#     The earlier note that libadalang forces 15.1.2 is superseded.
+#   Each pinned crate has its own key, `pinned_gnat_native_<crate directory name>`
+#   (`tools/check_toolchain.sh`).
+pinned_gnat_native_ada_tracer=15.1.2
+pinned_gnat_native_i18n_extract=15.2.1
 #
 # ---------------------------------------------------------------------------
 # Closure rule (checked by `gmake doctor` only): every crate of the library
