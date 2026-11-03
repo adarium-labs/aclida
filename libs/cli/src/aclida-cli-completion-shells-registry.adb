@@ -173,10 +173,9 @@ package body Aclida.CLI.Completion.Shells.Registry is
       return null;
    end Find;
 
-   function Length (Registry : Shell_Backend_Registry) return Natural with SPARK_Mode => On is
-   begin
-      return Natural (Shell_Backend_Vectors.Length (Registry.Backends));
-   end Length;
+   function Length (Registry : Shell_Backend_Registry) return Natural
+   is (Natural (Shell_Backend_Vectors.Length (Registry.Backends)))
+   with SPARK_Mode => On;
 
    function Element (Registry : Shell_Backend_Registry; Index : Positive) return Shell_Backend_Access
    with SPARK_Mode => On
