@@ -19,6 +19,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-043 | Exact numeric conversion | GNAT bignum capacity restricts the extended-float input range | bounded: exact conversion through `Radix_Literals.Parse_Exact`, decimal powers at most 10**1900, bit lengths capped at 8,000 |
 | KI-044 | SPARK / float model | GNATprove does not model the x86_64 80-bit `Long_Long_Float` | fixed: no conversion uses `Long_Long_Float`; the public API exposes `Float` and `Long_Float` only |
 | KI-045 | Parsing / capacities | Fixed capacities reachable from the command line are checked usage errors | bounded until T3-3 (unbounded containers) |
+| KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | open (no workaround; bounded or iterator-based scanning planned) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -817,3 +818,84 @@ error (`llr_8_parse.50`, `llr_8_parse.53`, `llr_8_parse.54`).
 
 The context overflow is reported after the built-in help/version dispatch, so
 `--help` wins over it (`llr_8_parse.52`). To be lifted with T3-3: replace these formal containers by unbounded ones.
+
+## KI-046 — Quadratic splitting of long delimited values on `uxstring`
+
+**Status:** open. No workaround in the framework yet; a denial-of-service
+risk for applications built on the `uxstring` back end when the command line
+is hostile.
+
+**Symptom.** A delimited option value with many fields takes time that grows
+faster than its length on `uxstring`. The value is refused in the end (every
+field counts against the 64-occurrence context limit of KI-045), so the cost
+buys nothing: an attacker-sized argument is still parsed in full first.
+
+**Measured** on 2026-11-03, HEAD `425cf64`, `gnat_native` 15.2.1 (the
+`alr toolchain` default; `alr -n exec -- gnat --version` prints GNAT 15.2.0),
+Linux x86_64. The
+example `libs/cli/examples/options_demo` was built once per back end, with its
+`bin/` and object tree removed before each switch:
+
+```bash
+cd libs/cli/examples/options_demo
+rm -rf bin obj lib config && STRING_TYPE=uxstring alr -q build   # then copy bin/options_demo aside
+rm -rf bin obj lib config && STRING_TYPE=standard  alr -q build  # then copy bin/options_demo aside
+arg=$(seq -s, 1 $N)
+alr -n exec -- ./options_demo_<backend> --include="$arg" -i c
+```
+
+Each run is wall-clock timed around `alr -n exec`, which adds about 0.3 s of
+Alire start-up (the standard N = 1,000 run, which does almost no work, takes
+0.325 s).
+
+| Fields `N` | `uxstring` wall time | `standard` wall time |
+|-----------:|---------------------:|---------------------:|
+| 1,000 | 11.79 s | 0.33 s |
+| 2,000 | 77.76 s | 0.32 s |
+| 4,000 | 362.36 s | 0.41 s |
+| 20,000 | not run (the 4,000 run alone took about 6 minutes) | 0.69 s |
+
+Every run exits with the usage error `too many options and values at
+'--include' (limit 64)`, so the output is the same on both back ends and the
+difference is only the parse cost.
+
+**Scope.** The command-line path for a delimited option value is
+`Aclida.CLI.Commands.Root_Command` `Bind_Option_Value`
+(`libs/cli/src/aclida-cli-commands-root_command.adb`, lines 4901-4919), which
+calls `Aclida.CLI.Arity.Delimited_Field_Count` once and then
+`Delimited_Field` and `Delimited_Field_Span` once per field. The parser calls
+`Delimited_Field_Count` for each option occurrence
+(`aclida-cli-parsing-parser.adb`, lines 713 and 743), and
+`Aclida.CLI.Arguments` calls `Delimited_Field` per field (`aclida-cli-arguments.adb`,
+lines 482-483). `Split_By_Char` (`aclida-cli-arity.adb`) is not on this path; it
+serves only the public `Split_By_Delimiter` and `Parse_And_Validate`.
+
+Each of these functions converts the whole raw value with
+`To_Wide_Wide_String` (`aclida-cli-arity.adb`, lines 508, 528, 542). On the
+`uxstring` back end that conversion is the quadratic step, read in code:
+
+- anystrings `src/strings/uxstring/uxstring_operations.adb` (lines 269-278):
+  `To_Wide_Wide_String` loops `Element (Source, I)` for every `I` in
+  `1 .. Length (Source)`.
+- `Element` is `Get_Unicode` in `uxstrings` 0.9.4 (`src/uxstrings1.adb`, lines
+  433-440), which skips `Index - 1` code points from the start of the string on
+  every call, so one conversion costs time quadratic in the length.
+
+The conversion runs once per count and twice per extracted field, so a value
+with `N` fields costs `O(N^2)` per conversion. The bind loop stops once the
+context overflows (`root_command.adb` line 4912), so only about 64 fields are
+extracted, but each extraction still converts the whole value. The `standard`
+back end converts in linear time, which explains the gap in the table. The
+`Skip` helper body was not read; the walk from the start is inferred from its
+call in `Get_Unicode`.
+
+Other whole-input loops were not audited in this session.
+
+**Follow-up.** Stop converting the whole value per call. Scan the input once
+without character indexing (a cursor that keeps the position, or a single
+`To_Wide_Wide_String` shared by the count and every field), so the cost is
+linear. The
+`Max_Values` truncation (KI-045) already bounds the fields kept; the scan can
+stop once the field count is final, if the rest is not needed for the error.
+Add a regression test that parses a 4,000-field value under the `uxstring`
+back end and asserts the usage error within a fixed budget.
