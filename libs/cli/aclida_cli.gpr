@@ -65,6 +65,31 @@ project Aclida_CLI is
       for Default_Switches ("Ada") use ("-Es");  -- Symbolic traceback
    end Binder;
 
+   package Prove is
+      --  A step budget instead of a wall clock, as in libs/common: a timeout
+      --  makes a stored failure depend on how busy the machine was.
+      --  --timeout=0 and --ce-steps leave --steps as the only budget.
+      --
+      --  altergo first, then cvc5, z3: unlike common and style, cli needs all
+      --  three provers (cvc5,z3 alone leaves 44 more checks unproved) and
+      --  the altergo-first order proves the same set in the least time.
+      --  --steps=11200 crate-wide, as in common and style.
+      --  workflow/track3-proof-cache/prover-order.md, section 8.
+      for Proof_Switches ("Ada") use
+        ("--level=2",
+         "--steps=11200",
+         "--timeout=0",
+         "--ce-steps=2000",
+         "--prover=altergo,cvc5,z3",
+         "--warnings=continue");
+
+      --  The help facade reads its vectors through the 12 MB heap IR and
+      --  prove_stats measures its checks at 13888 to 23537 steps, above the
+      --  crate budget: only these two files get 30000.
+      for Proof_Switches ("aclida-cli-help.adb") use ("--steps=30000");
+      for Proof_Switches ("aclida-cli-help.ads") use ("--steps=30000");
+   end Prove;
+
    package Format is
       for Width ("Ada") use "120";
       for Charset ("Ada") use "utf-8";

@@ -302,6 +302,79 @@ It ranks `proof` only; `flow` checks have no per-check cost to rank (§"Reading
 the counts"), and a configuration that loses one shows up in `prove-diff`, not
 here.
 
+## 8. `cli` — prover order and step budget
+
+`libs/cli` had no `package Prove` (gnatprove's own defaults). Each candidate
+below ran **cold** (its own `PROOF_CACHE_DIR`, `obj/standard/gnatprove` removed
+first) on the same crate with the switches of section 4 on the command line,
+serially. **One cold sample per candidate.** Other agents were proving on the
+machine throughout (load average [1 min] between 12.4 and 22.1 on a 4-core
+host, values in the table), so absolute wall times are upper bounds and the
+ranking of A against D rests on a single, load-confounded pair: D ran at 13.2
+to 17.1 and A at 13.2 to 22.1, so part of the 531 s to 381 s difference may be
+load. The proved sets, diagnostics and step sums do not depend on load and are
+what decide between the prover sets (A and D against B and C). No quiet-window
+second A-versus-D sample was taken.
+
+| Run | Provers | Wall | load[1] before to after | proof_info | proof_not_info | flow_not_info | attempts CVC5 / Z3 / altergo | timed-out attempts | unproved steps |
+|---|---|---|---|---|---|---|---|---|---|
+| A | default (all three) | 531 s | 13.2 to 22.1 | 953 | 37 | 1 | 1459 / 1459 / 1459 | 0 | 355318 |
+| B | `cvc5,z3` | 687 s | 22.1 to 12.4 | 909 | 81 | 1 | 1457 / 1457 / - | 0 | 918808 |
+| C | `z3,cvc5` | 530 s | 12.4 to 13.5 | 909 | 81 | 1 | 1457 / 1457 / - | 0 | 911854 |
+| D | `altergo,cvc5,z3` | **381 s** | 13.2 to 17.1 | 953 | 37 | 1 | 1459 / 1459 / 1459 | 0 | 355407 |
+
+<details><summary>commands</summary>
+
+```bash
+# per candidate: tag in {A-default, B-cvc5z3, C-z3cvc5, D-altergo-cvc5-z3}
+rm -rf /tmp/cbench/cache-$tag libs/cli/obj/standard/gnatprove
+PROOF_CACHE_DIR=/tmp/cbench/cache-$tag tools/prove.sh cli -- -k --report=statistics \
+  --level=2 --steps=11200 --timeout=0 --ce-steps=2000 --warnings=continue [--prover=...]
+python3 tools/prove_stats.py --summary --expect-no-timeouts libs/cli/obj/standard/gnatprove
+```
+
+</details>
+
+Findings: A and D report the identical 38 diagnostics (`diff` of the sorted
+captures is empty); B and C report 82. `cvc5,z3` therefore loses 44 checks that
+the third prover proves, unlike `common` and `style` where dropping altergo
+cost nothing. The order of `cvc5,z3` does not matter (B and C prove the same
+set). Among the orders that keep the full proved set, `altergo,cvc5,z3` was
+fastest (381 s against 531 s), because altergo discharges most of the
+heap-path checks of Aclida.CLI.Help on its first attempt. Chosen:
+`--prover=altergo,cvc5,z3`.
+
+### Step budget
+
+The crate keeps `--steps=11200` like `common` and `style`. Only the two help
+files get more. At 11200 the help facade left 4 findings in the cli crate,
+among them `Group_Count`'s postcondition with a different sub-goal than the
+baseline's (`prove-diff`: 1 NEW). `prove_stats.py --top` on run D shows why:
+those checks need 13 888 to 23 537 steps (`aclida-cli-help.ads` Group_Count
+postcondition 23 537; `aclida-cli-help.adb` Entry_At 13 888; the Group_Title
+and Entry_Count postconditions 13 2xx), above the budget; they read their
+vectors through the 12 MB heap IR. The help unit alone, unmodified, at
+`--steps=30000`: 2 findings (the Group_Title and Entry_Count postconditions,
+both with the baseline's text), Group_Count and Entry_At proved.
+
+Applied in `libs/cli/aclida_cli.gpr`: `package Prove` carries `--level=2
+--steps=11200 --timeout=0 --ce-steps=2000 --prover=altergo,cvc5,z3
+--warnings=continue` for `"Ada"`, plus `for Proof_Switches
+("aclida-cli-help.adb")` and `("aclida-cli-help.ads")` with `--steps=30000`.
+The file-specific switches apply on top of the language ones. Checks reported
+in the help files prove under them (the Group_Count postcondition, reported in
+the `.ads`, takes 36 475 summed steps over its attempts); the checks reported
+in `spark-containers-parameter_checks.ads` (instantiations of the sparklib
+vectors) are unchanged from the baseline.
+
+Whole crate, `tools/prove.sh cli -- -k` with `obj/standard/gnatprove` removed
+(VC cache warm for the unchanged VCs): 89 s, 961 proof_info, 34
+proof_not_info, 0 timed-out attempts (`--expect-no-timeouts` exit 0);
+`gmake prove-diff CRATE=cli`: 0 NEW, 60 FIXED (with the entry-count change of
+the next commit). Among the proved checks, only those of the help files appear
+above 9 000 summed steps in `prove_stats.py --top`; nothing outside them
+needed more than the crate budget.
+
 ## Reproduce
 
 ```bash
