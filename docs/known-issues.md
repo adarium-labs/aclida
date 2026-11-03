@@ -815,4 +815,5 @@ error (`llr_8_parse.50`, `llr_8_parse.53`, `llr_8_parse.54`).
 | Mirrored option occurrences of the execution context | `Max_Extended_Options` (the former `Max_Options_Context` key is gone) | 64 | repeated options, flags and every field of a delimited value | usage error "too many options and values at '--x' (limit 64)" |
 | Fields of a delimited value in `Arity.Split_By_Delimiter` | `Max_Values` (fixed, 256) | 256 | application code calling the public splitter | `Value_List.Truncated` |
 
-To be lifted with T3-3: replace these formal containers by unbounded ones.
+The context overflow is reported after the built-in help/version dispatch, so
+`--help` wins over it (`llr_8_parse.52`). To be lifted with T3-3: replace these formal containers by unbounded ones.

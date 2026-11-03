@@ -4911,6 +4911,9 @@ package body Aclida.CLI.Commands.Root_Command is
                return;
             end if;
             for K in 1 .. Count loop
+               --  Past the capacity nothing more is bound: stop before the
+               --  O(N) field extraction of the remaining fields.
+               exit when not Is_Empty (Context_Overflow);
                Bind_One_Value
                  (J,
                   Ari.Delimited_Field (Value, Delimiters, K),
@@ -6698,34 +6701,6 @@ package body Aclida.CLI.Commands.Root_Command is
                         First_Of_Repeat,
                         Context_Overflow);
 
-                     --  A command line that mirrors more occurrences than the
-                     --  context holds is a checked usage failure naming the
-                     --  limit and the first occurrence past it; nothing runs
-                     --  (llr_8_parse.53).
-                     if not Is_Empty (Context_Overflow) then
-                        declare
-                           D : Diag.Diagnostic :=
-                             Diag.Error
-                               ("parse-error",
-                                I18n_Calls.Tr_Text
-                                  (Msgid   => "too many options and values at '{0}' (limit {1})",
-                                   Ctxt    => "error",
-                                   Params  => [1 => Context_Overflow, 2 => Image (Ctx.Max_Options)],
-                                   Default =>
-                                     To_String_Type ("too many options and values at ")
-                                     & Quoted (Context_Overflow)
-                                     & To_String_Type (" (limit ")
-                                     & Image (Ctx.Max_Options)
-                                     & To_String_Type (")")));
-                        begin
-                           Fire_Error_Hooks
-                             (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
-                           Add_Shortcut_Note (D);
-                           Emit_Diagnostic (D);
-                        end;
-                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
-                     end if;
-
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
                         --  The total collector load is the parser-collected
@@ -6921,6 +6896,35 @@ package body Aclida.CLI.Commands.Root_Command is
                            return Exit_Success;
                         end if;
                      end;
+
+                     --  A command line that mirrors more occurrences than the
+                     --  context holds is a checked usage failure naming the
+                     --  limit and the first occurrence past it; nothing runs
+                     --  (llr_8_parse.53).  After the help dispatch, so --help wins
+                     --  as for the other usage checks (llr_8_parse.52).
+                     if not Is_Empty (Context_Overflow) then
+                        declare
+                           D : Diag.Diagnostic :=
+                             Diag.Error
+                               ("parse-error",
+                                I18n_Calls.Tr_Text
+                                  (Msgid   => "too many options and values at '{0}' (limit {1})",
+                                   Ctxt    => "error",
+                                   Params  => [1 => Context_Overflow, 2 => Image (Ctx.Max_Options)],
+                                   Default =>
+                                     To_String_Type ("too many options and values at ")
+                                     & Quoted (Context_Overflow)
+                                     & To_String_Type (" (limit ")
+                                     & Image (Ctx.Max_Options)
+                                     & To_String_Type (")")));
+                        begin
+                           Fire_Error_Hooks
+                             (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
+                           Add_Shortcut_Note (D);
+                           Emit_Diagnostic (D);
+                        end;
+                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                     end if;
 
                      --  Step 7.5.1: Surplus positional check.  Placed after the
                      --  help/version dispatch so --help wins, and before

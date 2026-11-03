@@ -336,6 +336,8 @@ is
    --  An empty Input yields exactly ONE empty value (FUNC-PARSE-030 /
    --  llr_8_parse.49); a No_Delimiter spec keeps the whole input as one
    --  value, empty included.
+   --  More than Max_Values (256) fields keep the first Max_Values and set
+   --  Value_List.Truncated (llr_8_parse.54).
    --  @param Input The string to split
    --  @param Spec The delimiter specification
    --  @return Value_List containing the split values (never empty)
@@ -343,7 +345,8 @@ is
 
    --  Splits by a single character delimiter (convenience function).
    --  An empty Input yields exactly one empty value (FUNC-PARSE-030 /
-   --  llr_8_parse.49).
+   --  llr_8_parse.49).  More than Max_Values fields keep the first Max_Values
+   --  and set Value_List.Truncated (llr_8_parse.54).
    function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List;
 
    ---------------------------------------------------------------------------

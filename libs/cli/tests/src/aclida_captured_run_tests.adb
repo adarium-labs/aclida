@@ -9,6 +9,7 @@
 --    @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-027)
 --    @relation(FUNC-SHELL-016)
 
+with Ada.Calendar;
 with Ada.Directories;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -802,6 +803,80 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Context_Capacity_Delimited_Fields;
 
+   --  True on the standard backend (Latin-1 characters), whose indexing is
+   --  O(1).  A function, not a static test, so the other backends do not see
+   --  unreachable code.
+   function Has_Constant_Time_Indexing return Boolean
+   is (Character_Type'Pos (Character_Type'Last) = 255);
+
+   --  A huge delimited value is refused after the first fields past the
+   --  capacity, not after extracting every field (each extraction is O(N)):
+   --  20,000 fields end in well under 5 s (the former loop needed 74 s).  Only
+   --  the standard backend, whose indexing is O(1), is timed: an indexed
+   --  backend such as uxstring pays O(N) per character elsewhere in the
+   --  pipeline, so its absolute time says nothing about this loop.  The
+   --  overflow itself is checked on every backend by the tests above.
+   --  llr_8_parse.53.
+   --  @relation(FUNC-PARSE-015)
+   procedure Test_Context_Capacity_Huge_Value_Is_Fast (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.53
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Argv    : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2));
+      List    : constant String := "a" & Ada.Strings.Fixed."*" (19_999, ",a");
+      Include : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option
+          (Long_Name   => +"include",
+           Description => +"Patterns",
+           Arity_In    => Args.One_Plus,
+           Delimiters  => ",",
+           Occurrences => Args.Repeatable);
+      Start   : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+   begin
+      if not Has_Constant_Time_Indexing then
+         return;
+      end if;
+      Root.Add_Option (App, Include);
+      Str_Vec.Append (Argv, +("--include=" & List));
+      declare
+         R : constant Captured_Run := Run_Captured (App, Argv);
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "too many fields is a usage error; stderr: " & R.Stderr);
+         Assert (Ada.Calendar."-" (Ada.Calendar.Clock, Start) < 5.0, "the refusal must not extract every field");
+      end;
+   end Test_Context_Capacity_Huge_Value_Is_Fast;
+
+   --  The help of a sub-command wins over the context overflow report, as
+   --  over the other usage checks (llr_8_parse.52, llr_8_parse.53).
+   --  @relation(FUNC-PARSE-005)
+   procedure Test_Context_Capacity_Help_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.53
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Sub   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Count : constant Natural := Aclida.CLI.Context.Max_Options + 1;
+      Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2 * Count + 2));
+      pragma Unreferenced (Sub);
+   begin
+      Root.Add_Option
+        (App,
+         Occ.String_Args.Create_Option
+           (Long_Name => +"tag", Description => +"A tag", Occurrences => Aclida.CLI.Arguments.Repeatable));
+      for I in 1 .. Count loop
+         Str_Vec.Append (Argv, +"--tag");
+         Str_Vec.Append (Argv, +"v");
+      end loop;
+      Str_Vec.Append (Argv, +"sub");
+      Str_Vec.Append (Argv, +"-h");
+      declare
+         R : constant Captured_Run := Run_Captured (App, Argv);
+      begin
+         Assert (R.Code = Root.Exit_Success, "help wins; stderr: " & R.Stderr);
+         Assert (not Has (R.Stderr, "too many options and values"), "no overflow report; got: " & R.Stderr);
+         Assert (not Occ.Sub_Ran, "no handler may run");
+      end;
+   end Test_Context_Capacity_Help_Wins;
+
    --  Exactly the collector capacity of surplus operands is still accepted and
    --  fully collected (llr_8_parse.50).
    --  @relation(FUNC-PARSE-023)
@@ -1463,6 +1538,14 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Context_Capacity_Plus_One_Is_Usage_Error'Access,
           AUnit.Format ("053: one occurrence past the context capacity is a usage error")));
+      Add_Routine
+        (T,
+         (Test_Context_Capacity_Huge_Value_Is_Fast'Access,
+          AUnit.Format ("053: a huge delimited value is refused without extracting every field")));
+      Add_Routine
+        (T,
+         (Test_Context_Capacity_Help_Wins'Access,
+          AUnit.Format ("053: sub-command help wins over the context overflow")));
       Add_Routine
         (T,
          (Test_Context_Capacity_Delimited_Fields'Access,
