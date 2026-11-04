@@ -76,6 +76,9 @@ package Aclida_CLI_Prerequisites_Tests is
    --  @relation(FUNC-CMD-020)
    procedure Test_Raising_Predicate_Exits_Internal (T : in out Prerequisites_Test);
 
+   --  @relation(FUNC-CMD-020)
+   procedure Test_Raising_Predicate_Run_Reports_Callback_Error (T : in out Prerequisites_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - Failure Reporting (FUNC-CMD-019)
    ---------------------------------------------------------------------------

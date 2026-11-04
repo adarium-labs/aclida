@@ -25,8 +25,11 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Predicate_Handle;
 with Aclida.Defaults;
+with Aclida_Integration_Support;
 
 package body Aclida_CLI_Prerequisites_Tests is
 
@@ -38,6 +41,8 @@ package body Aclida_CLI_Prerequisites_Tests is
    package Ctx renames Aclida.CLI.Context;
    package Exec renames Aclida.CLI.Execution;
    package Pri renames Aclida.CLI.Prerequisites;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Diag renames Aclida.CLI.Diagnostics;
 
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
@@ -609,6 +614,41 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (not Handler_Called, "The handler must not run after a raising predicate");
    end Test_Raising_Predicate_Exits_Internal;
 
+   --  A raising predicate reported by the root command: the run exits with the
+   --  internal-error code, prints the exception name and message, and runs no
+   --  handler. The diagnostic code is "callback-error", not "handler-error"
+   --  (ADR-0042).
+   --  @relation(FUNC-CMD-020)
+   procedure Test_Raising_Predicate_Run_Reports_Callback_Error (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.10
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (To_String_Type ("callapp"), To_String_Type ("Callback fixture"));
+      Net    : Cmd.Command := Cmd.Make_Command (To_String_Type ("net"), To_String_Type ("Network"));
+      Net_Id : Cmd.Command_Id;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Net, Pri.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+      Root.Add_Subcommand (App, Net, Net_Id, Handler => Recording_Handler'Access);
+
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "net");
+      begin
+         Assert
+           (Integer (Run.Code) = Integer (Aclida.Defaults.Exit_Internal),
+            "a raising predicate exits with the internal-error code, got" & Integer'Image (Integer (Run.Code)));
+         Assert
+           (Contains_Text (Run.Stderr, "guard exploded"), "the exception message is printed; stderr: " & Run.Stderr);
+         Assert (not Handler_Called, "the handler must not run after a raising predicate");
+      end;
+
+      Assert
+        (Diag.Code (Root.Callback_Error_Diagnostic (To_String_Type ("guard exploded")))
+         = To_String_Type ("callback-error"),
+         "the raising-predicate diagnostic carries the callback-error code");
+   end Test_Raising_Predicate_Run_Reports_Callback_Error;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Execution Integration (FUNC-CMD-020)
    ---------------------------------------------------------------------------
@@ -786,6 +826,10 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Caller.Create ("Test_Raising_Predicate_Is_Callback_Raised", Test_Raising_Predicate_Is_Callback_Raised'Access));
       S.Add_Test
         (Caller.Create ("Test_Raising_Predicate_Exits_Internal", Test_Raising_Predicate_Exits_Internal'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Raising_Predicate_Run_Reports_Callback_Error",
+            Test_Raising_Predicate_Run_Reports_Callback_Error'Access));
       return S;
    end Suite;
 

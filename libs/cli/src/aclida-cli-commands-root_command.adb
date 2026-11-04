@@ -45,7 +45,6 @@ with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
-with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Parsing;
 with Termicap.Dimensions;
@@ -222,6 +221,11 @@ package body Aclida.CLI.Commands.Root_Command is
       Mark_Redacted_Values (Result);
       return Result;
    end Completed;
+
+   function Callback_Error_Diagnostic (Message : String_Type) return Diag.Diagnostic is
+   begin
+      return Diag.Error ("callback-error", Message);
+   end Callback_Error_Diagnostic;
 
    --  Render one diagnostic on the active stderr sink.  @relation(FUNC-DIAG-002)
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
@@ -7514,7 +7518,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      else
                         --  Handle execution errors
                         case Exec_Result.Status is
-                           when Exec.Exec_No_Handler =>
+                           when Exec.Exec_No_Handler     =>
                               --  A declared topic never reaches dispatch: the
                               --  Step 6.2 bypass returns first (REQ-TOPIC-004).
                               --  If a leak path ever lands here, honour the
@@ -7570,7 +7574,14 @@ package body Aclida.CLI.Commands.Root_Command is
                               end;
                               return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
 
-                           when others               =>
+                           when Exec.Exec_Callback_Error =>
+                              --  A custom prerequisite predicate raised: an internal
+                              --  error naming the exception, with Exit_Internal. The
+                              --  handler never ran (ADR-0042).
+                              Emit_Diagnostic (Callback_Error_Diagnostic (Exec.Error_Message_Of (Exec_Result)));
+                              return Exit_Code (Exec.Exit_Code_Of (Exec_Result));
+
+                           when others                   =>
                               --  A handler, hook or prerequisite error set with
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).

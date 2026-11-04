@@ -208,5 +208,6 @@ description:
         ADR-0040): a predicate is user code, so its exception is caught at
         the dispatch boundary (B-CB-1) and reported as the Callback_Raised
         outcome. It is never folded into a failed prerequisite. The
-        Exec_Callback_Error status carries Exit_Internal (3) and the handler
-        does not run.
+        Exec_Callback_Error status carries Exit_Internal (3), is reported with
+        the diagnostic code callback-error (not handler-error), and the
+        handler does not run.

@@ -91,6 +91,7 @@ with Aclida.CLI.Command.Options;
 with Aclida.CLI.Completion.Shells.Backend;
 with Aclida.CLI.Completion.Shells.Registry;
 with Aclida.CLI.Context;
+with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Help;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Execution;
@@ -140,6 +141,11 @@ package Aclida.CLI.Commands.Root_Command is
    --  for `PIPESTATUS[0]`, so `prog | head -1` behaves as users expect
    --  instead of printing a spurious internal error (llr_39_nfr.8).
    Exit_Lost_Reader : constant Exit_Code := 141;
+
+   --  The diagnostic of a custom prerequisite predicate that raised (ADR-0042):
+   --  an internal error with code "callback-error" that carries the message.
+   --  The exit code is Exit_Internal; the handler never ran.
+   function Callback_Error_Diagnostic (Message : String_Type) return Aclida.CLI.Diagnostics.Diagnostic;
 
    ---------------------------------------------------------------------------
    --  Root Command Creation
