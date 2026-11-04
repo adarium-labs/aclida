@@ -11,19 +11,21 @@ maintainer OK).
 | | errors only | all findings (errors + medium/unproved checks) |
 |---|---|---|
 | in baseline | 3,150 | 3,150 |
-| now | 102 | 147 |
+| now | 102 | 146 |
 | FIXED vs baseline | 3,062 | 3,062 |
-| NEW vs baseline | 14 | 59 (14 errors + 45 checks) |
+| NEW vs baseline | 14 | 58 (14 errors + 44 checks) |
 | kept from baseline | 88 | 88 |
 
-Consistency: 88 kept + 3,062 FIXED = 3,150 baseline; 88 kept + 59 NEW = 147 now.
+Consistency: 88 kept + 3,062 FIXED = 3,150 baseline; 88 kept + 58 NEW = 146 now.
+
+After the `Create_Context` precondition (follow-up), the `context.adb:59` check is gone:
+the previous run had 147 findings and 59 NEW; this run has 146 and 58 NEW.
 
 Compared with the earlier layer-1 table (102 / 3,062 / 14 errors; 59 NEW findings
-of which 17 next-layer and 42 exposed), the error counts are unchanged. The 59
-NEW total is the same number but a different set: 45 medium checks are now
-generated because `Command`, `Command.Options` and `Context` became legal, and
-the Off callback procedure no longer carries an illegal profile. None of the 45
-was reachable before, because the units were illegal.
+of which 17 next-layer and 42 exposed), the error counts are unchanged. The NEW
+set is different: 44 medium checks are now generated because `Command`,
+`Command.Options` and `Context` became legal. None of them was reachable before,
+because the units were illegal.
 
 ## NEW: legality errors (14), all predicted by the carrier study
 
@@ -37,7 +39,7 @@ No SPARK-side *Global* error was raised for `Is_Satisfied` or `Evaluate`.
 GNATprove required no explicit `Global` change beyond the `Callbacks.Evaluate`
 contract itself.
 
-## NEW: medium checks (45), now exposed
+## NEW: medium checks (44), now exposed
 
 Reachability classes used below:
 * **not end-user input**: the value comes from developer-declared commands, options or
@@ -55,30 +57,42 @@ Reachability classes used below:
 | 2 | `command.adb` 645, 651 | overflow check on `I + 1` and `Natural (Length) + 1` | **proof gap**. Lengths are bounded by the vector capacity (`Max_Path_Depth` / the argument vector), far below `Natural'Last`. Argued, not proved. |
 | 4 | `command-options.adb` 428, 443, 512, 537 | precondition on `Append` into a result vector | **proof gap**. The result is a subset of an input with the same capacity; no loop invariant relates the lengths. Not end-user input (declared options). |
 | 2 | `command-options.adb` 460, 508 | precondition on `Element (Options, Index)` | **proof gap**. `Index > 0` is tested first, and `Find_By_Name` returns a valid index. |
-| 1 | `context.adb` 59 | discriminant check, `Ctx.Command_Path := Path` | **API misuse**. `Create_Context` accepts a `Command_Path` of any discriminant; a path whose discriminant differs from `Max_Path_Depth` raises Constraint_Error. Internal callers always pass `Max_Path_Depth` paths, so it is not reachable from argv. Follow-up: a precondition on `Create_Context`. |
-| 1 | `command.ads` 308 (`Make_Topic`, `Get_Description`) | postcondition might fail | **unknown, to verify**. `Make_Topic` stores `Description` by construction and the tests exercise it, but the prover cannot relate the record field to the function. Needs a body review before waiving. |
+| 1 | `context.adb` 59 | discriminant check, `Ctx.Command_Path := Path` | **API misuse, now closed**. `Create_Context` accepted a `Command_Path` of any capacity. Fixed by the precondition `Path.Capacity = Cmd.Max_Path_Depth` in `aclida-cli-context.ads`; every caller passes a path of that capacity (see Follow-up below). |
+| 1 | `command.ads` 308 (`Make_Topic`, `Get_Description`) | postcondition might fail | **proof gap (true, unproved)**. `Make_Topic` = `Make_Command (Name, Description)` followed by assignments to `Long_Description` and `Mode` only. `Make_Command` returns an aggregate with `Description => Description`, and `Get_Description` returns `Cmd.Description`, so the value is `Description`. The prover cannot discharge it because the postcondition uses `"="` on `String_Type` (an anystrings abstract type with no equality axiom across the aggregate), not because the value differs. Not a defect. |
 | 1 | `command.ads` 429 (`Add_Exit_Code`, `Has_Exit_Code`) | postcondition might fail | **proof gap**. `Has_Exit_Code` is a loop, not an expression function; the postcondition follows from the first branch of `Add_Exit_Code`. Expression-function fix proposed. |
-| 1 | `command.ads` 596 (`Add_Subcommand`, `Command_Count`) | postcondition might fail | **unknown, to verify**. The body increments the count and returns the new id; the proof cannot follow the registry update. Needs a body check. |
+| 1 | `command.ads` 596 (`Add_Subcommand`, `Command_Count`) | postcondition might fail | **proof gap (true, unproved)**. `Add_Subcommand` calls `Add_Command` (its contract gives `Command_Count = Old + 1` and `Child_Id = Command_Count`), then `Link_Subcommand`, then `Update_Command`, which is `Command_Vectors.Replace_Element (Registry.Commands, Id, Cmd)`. `Replace_Element` keeps the length, so the count is unchanged, but `Update_Command` has no postcondition, so the prover loses the length fact after the call. Adding `Post => Command_Count (Registry) = Command_Count (Registry)'Old` to `Update_Command` would discharge it. Not a defect. |
 | 6 | `spark-containers-parameter_checks.ads` 42, in instances via `command-options.ads` and `command.ads` | postcondition of a `SPARK.Containers.Formal.Vectors` instance | **proof gap** in the library generic instance, on `"="` of `Extended_Options_Equal` / `Command`. Not an Aclida defect. |
 
-**Summary (45 checks).** Real run-time error on end-user input: **no (0 of 45)**.
-Real API-misuse error: **1** (`context.adb:59`, follow-up). Unknown, to verify before
-waiving: **2** (`command.ads:308`, `command.ads:596`). Proof gaps: **42** (23 + 3 + 1 + 2 + 4 + 2 + 1 + 6 = 42).
+**Summary (44 NEW checks).** Real run-time error on end-user input: **no (0 of 44)**.
+Real defect: **0**. Proof gaps (true, unproved): **44**, as counted in the table (23 + 3 + 1 + 2 + 4 + 2 + 1 + 2 + 6 = 44; includes the two postconditions at `command.ads` 308 and 596). The `context.adb:59` API-misuse check (previously 45) is closed by the precondition and is no longer reported.
+
+## Follow-up: the two postconditions and the Create_Context precondition
+
+* `command.ads:308` and `command.ads:596` were read in their bodies; both are
+  classified above as proof gaps. No defect was found, so nothing was fixed.
+* `context.adb:59` (`Create_Context`): precondition `Path.Capacity = Cmd.Max_Path_Depth`
+  added to `aclida-cli-context.ads`. Callers checked: the two in
+  `aclida-cli-commands-root_command.adb` (6053 via `Fire_Error_Hooks`, whose `Path`
+  defaults to `Empty_Vector (Max_Path_Depth)` and whose other callers pass
+  `Resolution.Path`, a `Command_Path (Max_Path_Depth)`; 6656 via `Resolution.Path`),
+  and the test helpers, which pass paths of the same capacity (the assignment already
+  checked this at run time, and the suite passes).
 
 ## Still open (not waived)
 
-* `command.ads:308`, `command.ads:596`: read the bodies and either fix the
-  postcondition or record a proof of the field update. Not waived here.
-* `context.adb:59`: add a precondition to `Create_Context` (path discriminant =
-  `Max_Path_Depth`), or document it in the tech-spec.
-* The 12 `Hooks_Equal` errors and the `Evaluate_All` / `Chain_State` errors are the
-  M2, T3-5 and M3 legality items, not caused by this change, and they gate
-  the next layers.
+* **ADR-0042 World prototype gate not exercised by layer 1.** The `User_Code.World`
+  In_Out contract on `Callbacks.Evaluate` does not reach a SPARK caller yet:
+  `Pre.Evaluate_All` is illegal in SPARK (`aclida-cli-execution.adb:418`, T3-5), so
+  `Execute_Command` is not analysed through it. The contract exists and is consistent
+  with the Off body, but no proof obligation uses it. The gate stays open until T3-5 is
+  fixed.
+* The 12 `Hooks_Equal` errors (M2) and the `Chain_State` access-to-subprogram error (M3)
+  are not caused by this change and gate later layers.
 
 ## Method
 
 * Counts from `tools/prove_diff.sh cli` (findings keyed without positions), and
   from the `last-run.txt` capture for line numbers.
-* Classification is by reading the code at each line, as above. The 45 medium checks
+* Classification is by reading the code at each line, as above. The 44 medium checks
   were not run as tests, so the "proof gap" verdicts are arguments, not
   demonstrations.
