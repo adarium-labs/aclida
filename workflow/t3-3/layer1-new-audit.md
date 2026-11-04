@@ -1,5 +1,7 @@
 # T3-3 layer 1 (ADR-0042, option E3): audit of the NEW findings
 
+Accepted by the human 2026-11-04 (ADR-0042 gate procedure).
+
 Scope: `tools/prove_diff.sh cli` after `tools/prove.sh cli -- -k` on the handle
 design (Predicate_Handle, Callbacks as an Off procedure with a
 `User_Code.World` In_Out contract, Callback_Raised outcome). Baseline:
