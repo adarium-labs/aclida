@@ -2,12 +2,15 @@
 
 Register of every explicit `SPARK_Mode => Off` boundary that the proof of `libs/cli` relies on. ADR-0003 (Current State) sanctions an explicit, documented `SPARK_Mode => Off` boundary as the way a unit leaves proof. This file is that documentation. Each entry says what is outside proof and what is claimed about it.
 
+Decided in [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md).
+
 ## Rules
 
-* No exception to the ADR-0003 hygiene rule. An Off boundary is not a discharge: no `pragma Assume`, no `pragma Annotate (..., Assume, ...)`, no suppressed check. Its declared contract is a boundary claim, and an entry says so.
+* No exception to the ADR-0003 hygiene rule. An Off boundary is not a discharge: no `pragma Assume`, no `pragma Annotate (..., Assume, ...)`, no suppressed check. Its declared contract is trusted, not proved, and an entry states the trust premise.
 * An entry is added in the same commit as the Off boundary it describes. An Off unit with no entry is a review failure.
+* Every `SPARK_Mode => Off` boundary has a trusted declared contract. That is what ADR-0003 (Current State) sanctions, and it is distinct from the hygiene rule, which stays unviolated: no `pragma Assume`, no `pragma Annotate (..., Assume, ...)`, no suppressed check.
 * An entry is never deleted. When a boundary is ported to SPARK, its status becomes `retired` with the date and the commit.
-* A boundary claim is documented, reviewed and tested. It is not proved. The entry lists what is not claimed, so the claim cannot grow by implication.
+* A boundary's declared contract is trusted, not proved. It is documented, reviewed and tested. The entry states the trust premise and what is not claimed, so the claim cannot grow by implication.
 
 ## Entry format
 
@@ -33,12 +36,13 @@ Each entry has these fields, in this order:
 * **Not claimed**:
   * that the body is analysed, or that the declared `Global` is verified against the callee;
   * that user code terminates;
-  * that user code stays inside `User_Code.World`, which is declared conservatively and not checked;
+  * that callbacks affect only their parameters and `User_Code.World` (the trust premise, ADR-0042 § 2). The premise is trusted, not checked;
   * that user code does not reach library package state other than through its parameters (P-CB, checked, not proved; see ADR-0042 § 2);
-  * that the body cannot raise `Storage_Error` or be aborted while it builds the outcome. Such exceptions propagate (ADR-0042 § 3);
+  * that the body cannot raise `Storage_Error` while it builds the outcome. Such exceptions propagate (ADR-0042 § 3);
+  * that task abort is handled. Abort is not exception propagation: it is not handled, and the run terminates without an outcome (ADR-0042 § 3);
   * the correctness of a callback's result.
 * **Evidence**: planned. A test per family for `Ok` and for `Callback_Raised`, with the exception name and message checked; a review checklist item for any change to the body; the examples and tests audit for handlers that mutate the executing `Root_Command`; the exposed-check audit (`-k`, full mode) at each layer. None of these has been run.
-* **Owner ADR**: ADR-0042.
+* **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md).
 
 ### B-CB-2: E-pull driver
 
@@ -52,4 +56,4 @@ Each entry has these fields, in this order:
   
   The sequencing property holds only if these reports are faithful. The core sees only the reports and cannot check them.
 * **Evidence**: planned. A test per action kind that checks the reported outcome against the callback's real result. Prototype `p1` is proved at level 2 for the core, and the driver is not part of that proof.
-* **Owner ADR**: ADR-0042.
+* **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md).

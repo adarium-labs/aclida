@@ -17,7 +17,7 @@
 * The contract ADR-0040 declared for invocation, `Global => (Input => Table)`, is false: a callback may call `Register`, which writes `Table`. A protected object serializes access to the table but does not make the contract true.
 * A second package-level variable sits on the carrier path, and ADR-0040 does not mention it: `Chain_State` (`libs/cli/src/aclida-cli-execution.adb:244-253` on this branch; the studies cite `:245` at base `9317ea9`). It is the cause of "access to subprogram with global effects is not allowed in SPARK" for middleware, and a task-safety hole.
 
-The question for this ADR: which carrier design makes the carrier records legal, keeps `Handler => Foo'Access` for users, holds no package-level state on the callback path, and declares the effect of user code in a contract that is conservative and true for the effects it names?
+The question for this ADR: which carrier design makes the carrier records legal, keeps `Handler => Foo'Access` for users, holds no package-level state on the callback path, and declares the effect of user code in a contract whose trust premise is stated, not hidden?
 
 ## Decision Drivers
 
@@ -25,7 +25,7 @@ The question for this ADR: which carrier design makes the carrier records legal,
 * **No run-time error by design (AoRTE)**: no capacity limit, no index validity argument that the prover cannot see, no null handler.
 * **No package-level state on the callback path**: no table, no registry, no protected object, no `Chain_State`.
 * **Public API stability**: user code keeps writing `Handler => Foo'Access`.
-* **Honest contracts**: a contract may state only what the proof can use. Effects of user code are declared conservatively. Anything the proof cannot see is written down as a boundary, not as a fact.
+* **Honest contracts**: a contract may state only what the proof can use. Effects of user code are declared in `World`, and the premise about them is stated as trusted. Anything the proof cannot see is written down as a boundary, not as a fact.
 * **No exception to the proof hygiene rule**: no `pragma Assume`, no `Annotate Assume`, no suppressed check (ADR-0003).
 
 ## Causal account
@@ -97,7 +97,7 @@ procedure Evaluate
        Pre    => not Is_Null (H);
 ```
 
-* `User_Code` is a SPARK package that declares `Abstract_State => (World with External)`. `World` stands for everything that user callback code may read or write. The effect is `In_Out` because a callback's effects are unknown, and an over-approximation must include both reads and writes.
+* `User_Code` is a SPARK package that declares `Abstract_State => (World with External)`. The choice between `External` and a non-volatile abstract state is made in the prototype (§ 5). `World` is the abstract model of all state **outside the proved library units**: user program state, I/O, and the process environment. `World` does not absorb arbitrary Ada globals. A library package variable is not part of `World`; § 2 says how the library keeps such variables off the callback path. The effect is `In_Out`, because a callback may read and write `World`.
 * `Callback_Outcome` is a discriminated result: `Ok` (with `Result` valid), or `Callback_Raised` carrying the exception name and message as `String_Type` (ADR-0006).
 * The dispatch is the only place user code is called on the carrier path. Its body is B-CB-1.
 
@@ -123,27 +123,39 @@ flowchart TD
 
 ### 2. The dispatch contract
 
-**What the contract says.** `Global => (In_Out => User_Code.World)` is a conservative declaration: it names every state that user code may touch, and it does not claim that user code touches less. The parameters are the only data passed; Ada typing enforces that the dispatch carries no other data. The precondition `not Is_Null (H)` is a **proof obligation on SPARK callers**: each SPARK caller establishes it at its call site, and GNATprove checks that at each analysed call.
+**The declared contract and its trust premise.** `Global => (In_Out => User_Code.World)` is the declared effect of the boundary body B-CB-1 on `World`. Every `SPARK_Mode => Off` boundary has a trusted declared contract. ADR-0003 (Current State) sanctions an explicit, documented Off boundary, and that is what B-CB-1 is. Trusting a declared contract is distinct from the ADR-0003 hygiene rule (no `pragma Assume`, no `Annotate Assume`, no suppressed check), which this design does not violate.
+
+The trust premise of B-CB-1 is:
+
+> callbacks affect only their parameters and `World`.
+
+The parameters are the only data passed to and returned from the dispatch; Ada typing enforces that the dispatch carries no other data. The precondition `not Is_Null (H)` is a **proof obligation on SPARK callers**: each SPARK caller establishes it at its call site, and GNATprove checks it at each analysed call. It is not part of the trust premise.
 
 **What the contract does not say.**
 
 * No termination contract. A SPARK unit that calls `Evaluate` cannot claim `Always_Terminates` on that call. Units that the Gold targets of ADR-0003 cover (parser termination, validation correctness) therefore keep the dispatch out of their call graph. This is one reason for E-pull (§ 4).
-* No "cannot raise" contract. Exceptions raised by user code are caught by B-CB-1 and returned as `Callback_Raised` (§ 3), so the body does not let user exceptions cross. The exceptions that do cross are those listed in § 3, and they are outside the claim.
-* No claim that user code respects `World`. The body of `Evaluate` is not analysed, and nothing checks that a callback stays inside `World`. This is the boundary's own claim; it is recorded in B-CB-1 as not proved.
+* No "cannot raise" contract. Exceptions raised by user code are caught by B-CB-1 and returned as `Callback_Raised` (§ 3). The exceptions that still cross the boundary are those listed in § 3, and they are outside the claim.
+* Nothing checks the premise. The body of `Evaluate` is not analysed, so the premise is trusted, not proved.
 
-**Library state is a checked property, not a contract.** A callback should reach library state only through its parameters. The contract does not say this, because `World` is not a proved over-approximation of library state: user code can, in principle, call public library operations that write package state. The property the design relies on is:
+**How the premise is minimised.**
 
-> P-CB: on the callback path, library package state is either absent or removed by the layer that introduces this boundary (`Chain_State` is removed by layer 3; the inventory in F1 lists the rest).
+1. The library has no package-level state on the callback path (P-CB, below). Then the only library objects a callback can reach are its parameters, which the premise already covers.
+2. A callback written in SPARK can be checked at an analysed SPARK `'Access` expression (usage note below), so its frame is checked by GNATprove and not trusted.
+3. E-pull (§ 4) removes the call from the proved core. The driver B-CB-2 stays trusted.
 
-P-CB is established by checking, not by GNATprove. It has three parts, and none of them is in force yet:
+**P-CB, per layer.** P-CB(n) is the claim that every library package-level object reachable from the callbacks on layer n's path is either absent or removed by layer n. P-CB is checked, not proved by GNATprove. Its parts are planned, and none is in force yet:
 
 * the inventory of package-level state reachable from the dispatch and from `Chain`, re-run at each layer;
 * the audit of examples and tests for handlers that mutate the executing `Root_Command` (`carrier-options-2026-11.md` §8, "Re-entrancy rule R1");
 * a review checklist item for any change to a dispatch body or a registration site: no registered callback captures an access value or pointer into the executing engine, `Root_Command` or `Chain`.
 
-A failed P-CB check blocks the layer. The `-k` full-mode exposed-check audit is re-run at each layer, not only flow mode.
+A failed P-CB check blocks the layer, except for the known residual of layer 1 described next. The `-k` full-mode exposed-check audit is re-run at each layer, not only flow mode.
 
-**Usage note for registrants.** A callback should read and write only its own parameters, and it should not depend on library state. This is guidance for users, not a premise of any proof.
+**Known residual of layer 1.** `Chain_State` (`libs/cli/src/aclida-cli-execution.adb:244-253`) is reachable from a predicate if the predicate re-enters an execution API. The residual is recorded here. It does not block layer 1. It is removed in layer 3, and it blocks layer 3 until that removal lands.
+
+**Re-entry rule.** A callback must not call library APIs that mutate a run in progress, except through its parameters. Enforcement is the review checklist above and a test showing that re-entry through the public API cannot reach package state after layer 3. Arbitrary future user code cannot be checked against this rule. That is part of the trust premise.
+
+**Usage note for registrants.** A callback should read and write only its own parameters, and it should not depend on library state. A callback written in SPARK, with its `'Access` taken on an analysed SPARK target, has its frame checked by GNATprove. A callback in an Off unit is covered only by the trust premise.
 
 **Propagation.** `User_Code.World` appears in the `Global` contract of every subprogram that calls the dispatch, and so it propagates up the execution chain (prerequisites, then execution). This is a consequence the layer measurements must show (§ 5).
 
@@ -211,7 +223,20 @@ Each layer is applied in order and gated. The gate is the flow-mode multiset com
 
 Until those three hold, the layer does not merge.
 
-**No result is claimed for the design of this ADR.** The historical 102-error figure (E3) was measured without the `User_Code.World` contract. Because that contract propagates to every caller of the dispatch, layer 1 must be re-measured with it, and the result is not known until then. Before measuring, prototype the `World` abstract state: check that GNATprove 15.1 accepts `(World with External)` on `User_Code`, and check whether flow reports that no subprogram can initialize it (ADR-0040 § Trust boundary noted that warning for its own table). Both are open.
+**No result is claimed for the design of this ADR.** The historical 102-error figure (E3) was measured without the `User_Code.World` contract. Because that contract propagates to every caller of the dispatch, layer 1 must be re-measured with it, and the result is not known until then. Before measuring, the `World` prototype compares two options on the same unit set and records which one is used:
+
+1. `World with External` on `User_Code`.
+2. A non-volatile abstract state `World` (the fallback, if External is unsuitable).
+
+For each option the prototype records:
+
+* **Callers that cannot propagate an In_Out global.** Every function that would have to call the dispatch is listed, or the prototype shows there are none. A function cannot carry the In_Out effect (`Evaluate` is therefore a procedure, § 1).
+* **Effects on flow and Depends.** The new flow messages, and the units where they appear. In particular, whether `Depends` must mention `World`.
+* **Volatility and aliasing of parameters.** Whether `Context` or `Result` can alias `World` under each option, and whether the parameters need an aliasing or volatility annotation.
+* **Initialization.** Whether flow reports that no subprogram can initialize `World` (ADR-0040 § Trust boundary noted that warning for its own table).
+* **Declarability.** Whether GNATprove 15.1 accepts the abstract state on a package without a body, as `User_Code` has none.
+
+Both options are open until the prototype is run.
 
 1. **Predicate (the root).** Delete `Predicate_Index` and `Predicate_Index.Table`: 5 files, 241 lines, of which about 180 are the table, the protected object, `Initializes`, `Is_Registered`, deduplication and the forged-index prose. Replace them with `Predicate_Handle` and `Predicate_Handle.Callbacks`: 3 files, about 50 lines (`carrier-options-2026-11.md` §7.1), plus `User_Code` (the abstract state). In `Prerequisites`, `Predicate` becomes a `Predicate_Handle.Handle` in the `Custom_Predicate` variant, and `Require_Predicate` calls the dispatch. Create the boundary entry B-CB-1 in the same commit. Result: to be measured. Record errors and all findings, then run the `-k` full-mode audit. Any NEW finding is handled under the gate rule.
 2. **Hooks (M2).** `Hook_Handle` as in layer 1. Compare handles in `Hooks_Equal`. Fallback: the Off helper of E4 (78 errors, 3 074 FIXED, 2 NEW on the historical shape, `carrier-options-2026-11.md` §3). The hook dispatch carries the same `User_Code.World` contract. The 12 hook findings are expected to clear; to be measured.
@@ -230,21 +255,21 @@ Until those three hold, the layer does not merge.
 
 | # | Residual | How it is handled | Status |
 |---|---|---|---|
-| R1 | User code reaches library state other than through its parameters | Not in any contract and not proved. P-CB is a checked property (§ 2): inventory, examples and tests audit, review checklist. A failed check blocks the layer. | Checks planned, none run |
+| R1 | User code reaches library package state other than through its parameters | Not in any contract and not proved. P-CB is a checked property (§ 2): inventory, examples and tests audit, review checklist. A failed check blocks the layer, except for the layer-1 residual `Chain_State` (removed in layer 3). Future user code cannot be checked against this and is part of the trust premise. | Checks planned, none run |
 | R2 | A callback raises an exception | B-CB-1 catches it and returns `Callback_Raised` (§ 3). Exceptions that are not caught propagate as § 3 says. | Tests per family planned |
 | R3 | A callback does not terminate | Not claimed. The dispatch has no termination contract, so SPARK units that call it cannot claim `Always_Terminates`. E-pull keeps the Gold sequencing units off the dispatch. | Documented |
 | R4 | The boundary bodies (B-CB-1 per family, B-CB-2) are wrong | Each body is a few lines, is listed in the boundary register, and is covered by tests per family (planned). | Tests planned |
 
-Nothing in this table is a proof premise. R1 and R4 are checks; R2 and R3 are stated limits of the boundary.
+The trust premise of § 2 is the only trusted claim about user code. R1 to R4 are the ways it can fail, and each row names the check or the stated limit that covers it.
 
-**Exception to the proof hygiene rule: none.** This ADR does not use `pragma Assume`, `pragma Annotate (..., Assume, ...)`, or a suppressed check. The dispatch is an explicit, documented `SPARK_Mode => Off` boundary, which ADR-0003 (Current State) sanctions. Its body is not analysed, so its declared contract is a boundary claim that is documented, reviewed and tested, and not proved. The boundary register records it as such.
+**Trust and the hygiene rule.** Every `SPARK_Mode => Off` boundary has a trusted declared contract. ADR-0003 (Current State) sanctions an explicit, documented Off boundary, and B-CB-1 and B-CB-2 are such boundaries. That trust is distinct from the ADR-0003 hygiene rule, which this design does not violate: it uses no `pragma Assume`, no `pragma Annotate (..., Assume, ...)`, and no suppressed check. The boundary register (`docs/proof/boundaries.md`) records each trusted contract.
 
 ### 7. Study disagreements and how this ADR words them
 
 | Point | Studies | Wording in this ADR |
 |---|---|---|
-| Whether a "true contract" exists for callbacks | Sonnet: a true contract exists (`carrier-options-2026-11.md` §1.3); Astra: an Off callback cannot truthfully promise purity (`carrier-study-astra-2026-11.md` § Invocation soundness) | The dispatch declares a conservative `In_Out` over `User_Code.World`. It does not claim that user code is pure or that it stays in `World` (§ 2). The cross-validation's adjudication (`carrier-crossval-glm-2026-11.md` § Invocation soundness) is adopted. |
-| `Global => null` on the Off dispatch | Sonnet's annotation (`carrier-options-2026-11.md` §4, E, appendix `e1`); the cross-validation says it is false for I/O handlers | Replaced by `Global => (In_Out => User_Code.World)`, which does not claim that user code has no effects. |
+| Whether a "true contract" exists for callbacks | Sonnet: a true contract exists (`carrier-options-2026-11.md` §1.3); Astra: an Off callback cannot truthfully promise purity (`carrier-study-astra-2026-11.md` § Invocation soundness) | The dispatch declares `In_Out` over `User_Code.World`. The trust premise of § 2 (effects only on parameters and `World`) is trusted, not proved. The dispatch does not claim that user code is pure. The cross-validation's adjudication (`carrier-crossval-glm-2026-11.md` § Invocation soundness) is adopted. |
+| `Global => null` on the Off dispatch | Sonnet's annotation (`carrier-options-2026-11.md` §4, E, appendix `e1`); the cross-validation says it is false for I/O handlers | Replaced by `Global => (In_Out => User_Code.World)`. No claim that user code has no effects is made. |
 | Whether the callback can reach library state | Sonnet §5 says "no"; its own R1 says "yes, through captured pointers" | Checked property P-CB (§ 2), not a contract. R1 is the residual. |
 | Exceptions out of callbacks | Sonnet R2 traps to a status; Astra and ADR-0041 forbid converting a defect into a validation failure | Human ruling 2026-11-04: catch into a distinct `Callback_Raised` outcome, never a validation result (§ 3). |
 | Equality on hooks | Sonnet E4 measured an Off helper; `e1` is a handle-equality prototype only | Handle equality first, with E4 as the measured fallback (§ 1, § 5). |
@@ -327,7 +352,7 @@ Nothing in this table is a proof premise. R1 and R4 are checks; R2 and R3 are st
 
 **What becomes provable.** The predicate root, once re-measured. The proved core's sequencing after E-pull, which is the Gold-level property. Hooks and middleware after their layers, once measured. Each claim is stated per layer, after its gate.
 
-**What stays outside proof.** The dispatch body (B-CB-1) and the driver (B-CB-2), both listed in the boundary register. User code and its effects, which `User_Code.World` declares conservatively and does not verify. Termination of user code (R3). Library state reachable from user code, which P-CB checks but GNATprove does not prove.
+**What stays outside proof.** The dispatch body (B-CB-1) and the driver (B-CB-2), both listed in the boundary register with trusted declared contracts. User code and its effects: the trust premise of § 2 says they touch only parameters and `World`, and nothing checks that. Termination of user code (R3). Library state reachable from user code, which P-CB checks but GNATprove does not prove.
 
 **AoRTE.** `not null` on the public type and `Pre => not Is_Null` on the dispatch. No index, no capacity, no `Constraint_Error` from a table. `Storage_Error` from the existing `Max_*` vectors is unchanged. `Storage_Error` raised while building the outcome of B-CB-1 propagates (§ 3); it is outside the AoRTE claim of the SPARK units.
 
