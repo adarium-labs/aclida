@@ -79,8 +79,9 @@ package Aclida.CLI.Prerequisites with SPARK_Mode is
 
    type Evaluation_Mode is (Evaluate_Normally, Bypass_All);
 
-   type Predicate_Function is access function
-     (Context : Aclida.CLI.Context.Execution_Context) return Boolean;
+   --  Aclida.CLI.Predicate_Handle.Handle: an opaque private type whose full
+   --  view is an access-to-function value, declared in a SPARK_Mode Off
+   --  private part, so the predicate's profile is not analysed (ADR-0042).
 
    type Prerequisite_Definition (Kind : Prerequisite_Kind := Metadata_Key_Present) is record
       Failure_Message : String_Type := Empty_String;
@@ -98,7 +99,7 @@ package Aclida.CLI.Prerequisites with SPARK_Mode is
             Variable_Name   : String_Type;
             Expected_Value  : String_Type;
          when Custom_Predicate =>
-            Predicate        : Predicate_Function;
+            Predicate        : Predicate_Handle.Handle;  --  No_Handle unless registered
             Predicate_Name   : String_Type;
             Spark_Compatible : Boolean := False;
       end case;
@@ -222,7 +223,7 @@ function Require_Environment_Value
    return Prerequisite_Definition;
 
 function Require_Predicate
-  (Predicate        : not null Predicate_Function;
+  (Predicate        : Aclida.CLI.Predicate_Handle.Callbacks.Predicate_Function;  --  not null
    Predicate_Name   : String_Type := Empty_String;
    Message          : String_Type := Empty_String;
    Spark_Compatible : Boolean := False)
@@ -306,6 +307,9 @@ The evaluator generates messages of the form:
 - env present: `command '<path>' requires environment variable '<name>'`
 - env equals: `command '<path>' requires environment variable '<name>' = '<value>'`
 - custom predicate: `command '<path>' failed prerequisite '<predicate-name>'`
+- custom predicate that raises: `command '<path>' failed prerequisite '<predicate-name>' with the exception '<name>': <message>`,
+  reported as an internal error with exit code 3, not as a failed prerequisite
+  (ADR-0042)
 
 If the definition carries `Failure_Message`, that message is used verbatim.
 
@@ -318,7 +322,8 @@ The following remain `SPARK_Mode => On`:
 - prerequisite type definitions;
 - bounded storage and ordering;
 - metadata-based evaluation;
-- custom predicate dispatch contract;
+- custom predicate handle (`Aclida.CLI.Predicate_Handle`), whose full view is
+  in an Off private part;
 - execution ordering and short-circuit logic;
 - bypass-state handling.
 
@@ -341,16 +346,24 @@ code.
 
 ### 5.3 Custom predicate contract
 
-`Require_Predicate` keeps the requirement-mandated boolean profile, but the spec
-imposes the following contract:
+`Require_Predicate` keeps the requirement-mandated boolean profile. The
+predicate is user code (ADR-0042):
 
-- predicates **must be observational only**;
-- they must not mutate captured state, files, environment, or the context;
-- predicates intended for formally analyzed code set `Spark_Compatible => True`
-  and are expected to be declared `with SPARK_Mode => On` by the application.
+- usage note: a predicate should modify only its parameters and return
+  normally. This is guidance for predicate authors, not a premise the proof
+  relies on;
+- `Aclida.CLI.Predicate_Handle.Callbacks.Evaluate` is a procedure whose
+  contract declares `Global => (In_Out => Aclida.CLI.User_Code.World)`, a
+  conservative contract that holds for every user predicate;
+- the dispatch body is SPARK_Mode Off and is the unanalysed boundary B-CB-1
+  (`docs/proof/boundaries.md`, ADR-0042);
+- an exception that a predicate propagates is caught at that boundary and
+  reported as the `Callback_Raised` outcome, which evaluation returns as an
+  internal error (`Exec_Callback_Error`, exit code 3), never as a failed
+  prerequisite. The command handler does not run.
 
-Aclida cannot prove arbitrary user code, but it can keep the framework-side
-execution engine free of side effects.
+Predicates intended for formally analyzed code set `Spark_Compatible => True`
+and are expected to be declared `with SPARK_Mode => On` by the application.
 
 ## 6. Dependencies
 

@@ -22,6 +22,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- Custom prerequisite predicates are carried in an opaque handle
+  (`Aclida.CLI.Predicate_Handle.Handle`) that command records store. The
+  `Predicate_Function` type moved to `Aclida.CLI.Predicate_Handle.Callbacks`;
+  `Require_Predicate (Foo'Access)` callers are unaffected, but a `null`
+  predicate no longer compiles, and a custom prerequisite built by hand without
+  `Require_Predicate` evaluates as not satisfied (`llr_2_cmd_prerequisites.9`,
+  ADR-0042, which supersedes ADR-0040)
+- A custom prerequisite predicate that raises an exception is reported as an
+  internal error with the exception name and message, exit code 3, and the
+  handler does not run. It is no longer folded into a failed prerequisite
+  (`llr_2_cmd_prerequisites.10`, ADR-0042)
 - Typo suggestions use `Aclida.CLI.Damerau_Levenshtein`, an in-house SPARK
   optimal string alignment distance, in place of the vendored `distance` crate
   (removed from the dependencies). Output is unchanged for inputs up to 256

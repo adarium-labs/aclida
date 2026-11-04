@@ -163,3 +163,50 @@ description:
         opus:F24) — the vector equality compared only the kind and the failure
         message, so two different file prerequisites were reported equal.
         Full-payload comparison restores the container's expected semantics.
+  9:
+    text: |-
+      The framework shall carry each custom prerequisite predicate, registered
+      from a not-null access value, in an opaque handle that the prerequisite
+      definition stores, so that a custom prerequisite built without a
+      registered predicate evaluates as not satisfied and calls no predicate.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Predicate_Handle
+      - Aclida.CLI.Predicate_Handle.Callbacks
+      - Aclida.CLI.Prerequisites
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        ADR-0042 (callback carriers, registrant obligation; supersedes
+        ADR-0040): the handle is a private type whose full view is the access
+        value, held in an Off private part, so the predicate's profile is not
+        in any SPARK record. Callers still write Foo'Access; a null predicate
+        no longer compiles. No table, index or package-level state remains.
+  10:
+    text: |-
+      The framework shall report a custom prerequisite predicate that
+      propagates an exception as an internal error that names the exception
+      and carries its message, distinct from a prerequisite that does not
+      hold.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Predicate_Handle.Callbacks
+      - Aclida.CLI.Prerequisites
+      - Aclida.CLI.Execution
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        ADR-0042 (callback carriers, registrant obligation; supersedes
+        ADR-0040): a predicate is user code, so its exception is caught at
+        the dispatch boundary (B-CB-1) and reported as the Callback_Raised
+        outcome. It is never folded into a failed prerequisite. The
+        Exec_Callback_Error status carries Exit_Internal (3) and the handler
+        does not run.
