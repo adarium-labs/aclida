@@ -2,7 +2,8 @@
 
 * Status: accepted (human decision 2026-11-03, T3-2 decision gate)
 * Deciders: the maintainer (human decision, recorded 2026-11-03); the orchestrator's measurements in `workflow/ci-green-code-findings/x3-exception-error-channel.md`, re-measured for this ADR (commands in § Measurements)
-* Date: 2026-11-03
+* Date: 2026-11-03; amended 2026-11-04 (ADR-0042, decision 2)
+* Amended by: ADR-0042 (decision 2: exception policy for user validators and callbacks)
 * Constrained by: CONOPS §7.1 ("never an exception used for control flow"), ADR-0003 (verification ladder, AoRTE on `libs/cli`), ADR-0010 (`Aclida.Results` for parse, validation and conversion failures), ADR-0040 (validators and carriers stored by index; Off packages)
 * Requirements: KI-039 (SPARK legality), CONOPS §7.1; LLR follow-ups listed in § Follow-ups
 
@@ -59,6 +60,8 @@ Validators are user code. Their contract is:
 * An exception that escapes a user validator is a **defect of the user program**. It **propagates**. It is not converted into a validation failure, and no catch-all handler is placed at the boundary (validation, conversion or the Off package of ADR-0040).
 * The contract is documented in the API docs of the validator registration (`Add_Validator`, `Set_Type_Validator`) and in the guide page for validators, with the `Run_Core` behaviour of LLR `llr_7_exit_codes` (an unexpected exception is printed with its identity and re-raised).
 * This is consistent with ADR-0040: validators are carriers stored by index, and the Off package that holds them does not catch exceptions. ADR-0040 is silent on exception propagation; this ADR fixes that rule for validators and does not amend ADR-0040.
+
+> **Amended by ADR-0042 (decision 2).** The rule above that an exception escaping a user validator propagates, with no catch-all at the boundary, is amended for the Off dispatch only. The Off dispatch body of each callback family catches the exception and returns a distinct `Callback_Raised` outcome that carries the exception name and message. It is never a validation failure, and the core maps it to an internal-error diagnostic with exit code 3. Visible behaviour equals propagation: nothing is swallowed. The validator contract is otherwise unchanged (a validator returns a result to reject a value). History above is kept as written; see ADR-0042 § 3.
 
 ### Why not Option 2 and Option 3
 

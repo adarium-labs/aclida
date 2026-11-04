@@ -1,8 +1,9 @@
 # Carrier Boundary: SPARK Units Store Handler Indices, a SPARK_Mode Off Package Owns the Access Values
 
-* Status: accepted (human decision 2026-11-03, T3-3 decision gate)
+* Status: superseded by [ADR-0042](0042-callback-carriers-registrant-obligation.md) (human decision 2026-11-04)
 * Deciders: Project maintainers (human decision); the orchestrator's T3-3a measurements, recorded in `docs/plans/2026-10-31-track3-spark-prep.md` § T3-3a
 * Date: 2026-11-03
+* Superseded by: ADR-0042 (decision 2; sections "Index guarantees" and "Trust boundary"; decisions 1 and 3 carried forward)
 * Constrained by: ADR-0003 (verification ladder, no `pragma Assume`), ADR-0015 (captured handles), ADR-0038 (public handler API surface), ADR-0006 (`String_Type`)
 * Requirements: KI-039 (SPARK legality), KI-045 (fixed capacities, lifted by T3-3)
 
