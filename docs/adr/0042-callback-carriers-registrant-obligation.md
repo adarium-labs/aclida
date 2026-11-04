@@ -5,7 +5,7 @@
 * Date: 2026-11-04
 * Supersedes: ADR-0040 (its decision 2, sections "Index guarantees" and "Trust boundary"; its decisions 1 and 3 are carried forward)
 * Amends: ADR-0041 (decision 2: exception policy for user validators and callbacks)
-* Constrained by: ADR-0003 (verification ladder; no `pragma Assume`), ADR-0010 (result types), ADR-0015 (captured handles; no name or index lookup), ADR-0041 (conversion failure as a result)
+* Constrained by: ADR-0003 (verification ladder; hygiene rule; one recorded exception, ASM-CB-1), ADR-0010 (result types), ADR-0015 (captured handles; no name or index lookup), ADR-0041 (conversion failure as a result)
 * Requirements: KI-039 (SPARK legality), KI-045 (fixed capacities, lifted with T3-3)
 
 ## Context and Problem Statement
@@ -79,13 +79,13 @@ Chosen: **E now, layer by layer in the order predicate, hooks, middleware, handl
 
 For each callback family the design uses one package pair:
 
-* `<Family>_Handle`: SPARK spec. `type Handle is private`, `No_Handle`, `Is_Null`. The private part is `SPARK_Mode => Off`; its full view is the access-to-subprogram value itself, with the cyclic profile hidden there.
+* `<Family>_Handle`: SPARK spec. `type Handle is private`, `No_Handle`, `Is_Null`. The private part is `SPARK_Mode => Off`; its full view is a nullable access-to-subprogram type, with the cyclic profile hidden there. `No_Handle` is the sentinel `null` of that full view, and it is the default value of a handle field.
 * `<Family>_Handle.Callbacks`: `SPARK_Mode => Off`. Declares the public `not null` access type that users write `Foo'Access` against, plus `To_Handle`, `Evaluate` and `Invoke`.
 
 Rules:
 
 * SPARK records store `Handle` values. There is no table, no registry, no index, no protected object and no package variable.
-* A `Handle` is a plain value. Its only source is `To_Handle`, which takes the user's `not null` access value.
+* A `Handle` is a plain value. A non-default handle comes only from `To_Handle`, whose input is the user's `not null` access value, so a registered handle is never null. `No_Handle` is the only null value; it marks an absent callback (for example, a command without a custom predicate). `Is_Null` tests for that absent case, and the dispatch precondition `Pre => not Is_Null (H)` excludes it.
 * The explicit `Chain` replaces `Chain_State`. A `Chain` is created on the stack for each run by `Run_Middleware_Stage`. `Proceed (Next, Context)` replaces `Next (Context)` for middleware authors, with the rely/guarantee postcondition `Next.Activation = Next.Activation'Old` (prototype `m1`, `carrier-options-2026-11.md` appendix A).
 * Handle equality is `=` on the handle. For hooks, the full-payload comparison is kept: priority, command identifier, hook point and handle (prototype `e1`). If the layer gate shows that handle equality is not legal on the real code, the fallback is the measured Off helper (E4).
 * Where a predicate is stored in a formal vector, the handle type is declared in its own package. A test instance in the same package as the record fails with `premature use of type with private component` (the T3-3a failure; reproduced in `carrier-options-2026-11.md` §3, prototype `a1`).
@@ -104,7 +104,7 @@ flowchart TD
 
 ### 2. Invocation contract: a registrant obligation
 
-**Frame model.** SPARK already gives every call through an access-to-subprogram type a frame: the callee has no effects other than on its parameters. SPARK enforces it where the target is `SPARK_Mode => On` (the `'Access` is rejected if the target writes a global), and admits it otherwise. `Pre` and `Post` on the access type are checked at the call and at `'Access` for SPARK targets (`carrier-options-2026-11.md` §2.2, prototype `b4`). `Global` cannot be placed on an access-to-subprogram type (`b1`; `carrier-study-astra-2026-11.md` § Direct callbacks). This ADR adopts the same model for the library's Off dispatch.
+**Frame model.** SPARK gives a call through an access-to-subprogram type a frame: the designated subprogram has no global inputs and no global outputs, only its parameters. The AdaCore SPARK User's Guide says that a subprogram used with the `Access` attribute must have no global inputs and no global outputs (paraphrased from the section, not quoted), so the rule covers reads as well as writes ([SPARK User's Guide, Pointer Support, Ownership, and Dynamic Memory Management, access-to-subprogram section](https://docs.adacore.com/spark2014-docs/html/ug/en/source/access.html); the page is from release 27.0w, and the toolchain here is GNATprove 15.1, so the rule is to be re-checked against that version when the layers are measured). The check is made only at an analysed SPARK `'Access` expression: GNATprove rejects the `'Access` of a `SPARK_Mode => On` target that has global effects (`b4`), and it checks the target's `Pre` and `Post` against the access type's contract at that point. The registration path of this design is `SPARK_Mode => Off`, so there is no analysed `'Access` expression on it. The access type's contract is **admitted** on that path, not checked, unless a demo shows otherwise. `Global` cannot be placed on an access-to-subprogram type (`b1`; `carrier-study-astra-2026-11.md` § Direct callbacks). This ADR adopts the same frame as the obligation for the library's Off dispatch.
 
 **Invoke contract.** `Invoke (H : Handle; Context : in out Execution_Context) with Global => null, Pre => not Is_Null (H)`:
 
@@ -124,9 +124,10 @@ ADR-0041 decision 2 said that an exception escaping a user validator propagates,
 
 * The Off dispatch body of each family catches any exception raised by a callback or a validator (`when E : others`) and returns a `Callback_Raised` outcome. The outcome carries the exception name and message.
 * `Callback_Raised` is a distinct outcome. It is never a validation failure (`Validation_Result` failure), and it is never reported as "invalid value".
-* The proved core receives total results: `Callback_Raised` is a value of the outcome type, so no exception has to cross a SPARK frame.
+* The proved core receives total results for exceptions caught at the callback boundary: `Callback_Raised` is a value of the outcome type, so no such exception has to cross a SPARK frame. Totality is not claimed beyond that boundary (next bullet).
+* Exceptions that are not caught at the callback boundary are not converted, and they propagate unchanged. This covers exceptions raised while building the outcome, the diagnostics, the driver loop of § 4, finalization, and abort. It also covers `Storage_Error` raised in those places. The fallback is the existing `Run_Core` path (LLR `llr_7_exit_codes`), which prints the exception identity and re-raises.
 * The core maps `Callback_Raised` to an internal-error diagnostic and exit code 3. The diagnostic prints the exception name and message.
-* Visible behaviour equals propagation: nothing is swallowed, and the user sees the defect with its identity. The exit code is 3.
+* What an embedding caller sees changes. Before this ADR, an exception from a callback or validator propagated out of the run entry point. After it, a callback or validator failure returns the internal-error result with exit code 3 and the diagnostic as a value; no exception leaves the run entry point for that failure. This differs from propagation: the caller is not interrupted by an exception and must read the result. Exceptions outside the callback boundary still propagate as stated above.
 * The user contract for validators is unchanged: a validator returns a result to reject a value; raising is a defect.
 
 ADR-0041 is amended in place with an "Amended by ADR-0042" line and a note under decision 2. Its history is not rewritten.
@@ -135,7 +136,9 @@ ADR-0041 is amended in place with an "Amended by ADR-0042" line and a note under
 
 The proved core never calls user code. `Next_Action (Machine, Action)` returns one of: evaluate predicate `k`, run the handler, or stop. An Off driver loop executes the action (calling `Callbacks.Evaluate` or `Invoke`) and reports the outcome back with `Report`. The driver is 20 to 40 lines of Off code, and it is the only caller of user code for this sequence (`carrier-options-2026-11.md` §4, Option E, "Variant E-pull"; prototype `p1`, proved at level 2).
 
-Proved property (prototype `p1`): the handler is requested only after every predicate has reported success (`Post => (if Act.Kind = Run_Handler then M.State = Handler and then not M.Rejected and then M.Pos = M.Pred_Count)`).
+Proved property (prototype `p1`): the handler is requested only after every predicate has reported success (`Post => (if Act.Kind = Run_Handler then M.State = Handler and then not M.Rejected and then M.Pos = M.Pred_Count)`). This is conditional on faithful reports.
+
+**Trusted, not proved.** The Off driver and its protocol compliance are trusted. The driver must execute the action the core requested, and it must report the actual outcome of that execution (the real Boolean, or `Callback_Raised`), not a value it chose. The core cannot check this: it sees only the reports. A driver that reports a success it did not observe falsifies the sequencing property. The driver is therefore a reviewed, tested Off body, covered by the review checklist of § 2 and by a test per action kind that checks the reported outcome against the callback's real result.
 
 ```mermaid
 sequenceDiagram
@@ -165,9 +168,17 @@ Spike acceptance: shape (a) is proved at level 2 for the one-shot behaviour (a s
 
 ### 5. Layer plan
 
-Each layer is applied in order and gated. The gate is the flow-mode multiset comparison with the previous run, recording errors and all findings (§ Measurements). **Any NEW finding stops the layer** (as in ADR-0040).
+Each layer is applied in order and gated. The gate is the flow-mode multiset comparison with the previous run, recording errors and all findings (§ Measurements).
 
-1. **Predicate (E3, the root).** Delete `Predicate_Index` and `Predicate_Index.Table`: 5 files, 241 lines, of which about 180 are the table, the protected object, `Initializes`, `Is_Registered`, deduplication and the forged-index prose. Replace them with `Predicate_Handle` and `Predicate_Handle.Callbacks`: 3 files, about 50 lines (`carrier-options-2026-11.md` §7.1). In `Prerequisites`, `Predicate` becomes a `Predicate_Handle.Handle` in the `Custom_Predicate` variant; `Require_Predicate` is `SPARK_Mode => Off`; its body is `Item.Predicate /= No_Predicate and then Callbacks.Evaluate (Item.Predicate, Context)`. Expected gate: 102 errors, 3 062 FIXED, 14 NEW in error counting (`carrier-options-2026-11.md` §3, E3). The finding counts from the other runs are 105 findings and 17 NEW with the Boolean stand-in (`carrier-study-astra-2026-11.md` § Root cause) and 107 findings and 19 NEW for the T3-3a layer-1 run (`carrier-crossval-glm-2026-11.md` § Root cause). Record both counts for E3, then run the `-k` full-mode audit.
+**Gate rule (binding project rule: zero NEW findings per proof gate).** A NEW finding is a regression by default and stops the layer. A NEW finding may be accepted only when all three hold:
+
+1. It is listed in the layer's exposed-check audit with a reachability classification.
+2. The human explicitly accepts it.
+3. The acceptance is recorded by a baseline update in the same branch.
+
+Until those three hold, the layer does not merge.
+
+1. **Predicate (E3, the root).** Delete `Predicate_Index` and `Predicate_Index.Table`: 5 files, 241 lines, of which about 180 are the table, the protected object, `Initializes`, `Is_Registered`, deduplication and the forged-index prose. Replace them with `Predicate_Handle` and `Predicate_Handle.Callbacks`: 3 files, about 50 lines (`carrier-options-2026-11.md` §7.1). In `Prerequisites`, `Predicate` becomes a `Predicate_Handle.Handle` in the `Custom_Predicate` variant; `Require_Predicate` is `SPARK_Mode => Off`; its body is `Item.Predicate /= No_Predicate and then Callbacks.Evaluate (Item.Predicate, Context)`. Expected result: 102 errors, 3 062 FIXED, 14 NEW in error counting (`carrier-options-2026-11.md` §3, E3). The finding counts from the other runs are 105 findings and 17 NEW with the Boolean stand-in (`carrier-study-astra-2026-11.md` § Root cause) and 107 findings and 19 NEW for the T3-3a layer-1 run (`carrier-crossval-glm-2026-11.md` § Root cause). These 14 errors (17 or 19 findings) are **expected exposures**, not accepted ones: they are subject to the gate rule above. Each is to be listed in the exposed-check audit with a reachability classification (`workflow/t3-3/layer1-new-audit.md`), and only the human's acceptance plus a baseline update in the same branch lets layer 1 merge. Record both counts for E3, then run the `-k` full-mode audit.
 2. **Hooks (M2).** `Hook_Handle` as in layer 1. Compare handles in `Hooks_Equal`. Fallback: the Off helper of E4 (78 errors, 3 074 FIXED, 2 NEW, `carrier-options-2026-11.md` §3). Expected: the 12 hook findings clear.
 3. **Middleware (M3).** The explicit `Chain` replaces `Chain_State`; `Middleware_Procedure` takes `Next : in out Chain`. Measure on the real code (prototype `m1` is proved, not measured). The M3 finding in `execution.adb` (`Execute_Next_In_Chain'Access`) clears. The other `execution.adb` finding, `Evaluate_All` (a `limited with` profile at `aclida-cli-prerequisites.ads:153`), is a T3-5 item and is not cleared by this ADR (`carrier-options-2026-11.md` §3, T3-5).
 4. **Handler.** Legal already (`carrier-options-2026-11.md` §4, Option E). Convert for uniformity only if it simplifies the code; no finding requires it.
@@ -189,7 +200,14 @@ Each layer is applied in order and gated. The gate is the flow-mode multiset com
 | R3 | A callback does not terminate | T2, admitted | `Always_Terminates` on the dispatch is assumed, not proved. Documented in the Off body. |
 | R4 | The Off dispatch bodies and the `To_Handle` conversions are wrong | Reviewed | One line per dispatch body and one conversion per family, each reviewed and covered by a test per family. |
 
-The residual trust is a registrant obligation (R1, R3) and a reviewed Off body (R2, R4). No `pragma Assume` is used (ADR-0003).
+The residual trust is a registrant obligation (R1, R3) and a reviewed Off body (R2, R4).
+
+**Assumption record ASM-CB-1 (Off dispatch frame).** The `Global => null` and `Pre => not Is_Null (H)` of `Invoke`, as declared on the Off dispatch body, are a **proof assumption**. GNATprove uses them to discharge the caller's obligations and never verifies that the Off body or the registered callback honours them. Their logical effect is the same as `pragma Assume` at that boundary, which ADR-0003 forbids as a discharge. This ADR accepts the assumption as an exception to the letter of ADR-0003's hygiene rule, by the human decision of 2026-11-04, and records it here.
+
+* Justification: the frame is SPARK's own indirect-call frame (§ 2). The checklist in § 2 and the audit in § 2 are the evidence that supports the assumption. They are not a proof of it.
+* Scope: the Off dispatch bodies of each family and their `Invoke` declarations. It does not cover the bodies of user callbacks, which are outside SPARK.
+* Register: ADR-0003 defines no assumption register; its hygiene rule only requires that unproved checks be reported as proof debt (`docs/plans/2026-10-05-pre-release-verification.md`, Track 3 point 4). This record therefore lives in this ADR until the maintainers define a register. Where that register is to be is an open decision for the human.
+* Re-check: each layer's gate re-lists ASM-CB-1 with the Off bodies it covers.
 
 ### 7. Study disagreements and how this ADR words them
 
@@ -244,7 +262,7 @@ The residual trust is a registrant obligation (R1, R3) and a reviewed Off body (
 
 ### Option E-pull: sans-IO core (chosen as terminal layer)
 
-* Good, because the proved core never calls user code, so no T2 assumption remains for the prerequisite, hook and handler sequence (`p1`).
+* Good, because the proved core never calls user code, so the sequencing property does not depend on any callback frame for the prerequisite, hook and handler sequence (`p1`). The driver and its protocol compliance remain trusted (§ 4).
 * Bad, because middleware nesting is not yet designed (spike S1), and orchestration is a larger change than E.
 
 ## Links
