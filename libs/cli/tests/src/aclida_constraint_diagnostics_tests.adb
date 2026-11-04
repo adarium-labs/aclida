@@ -22,6 +22,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Value_Providers;
 with Aclida.Terminal;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
@@ -44,6 +45,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
    package Integ renames Aclida_Integration_Support;
+   package VP renames Aclida.CLI.Value_Providers;
 
    use type Root.Exit_Code;
 
@@ -1597,6 +1599,99 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_A84_Custom_Invalid_Default;
 
+   ---------------------------------------------------------------------------
+   --  ADR-0041, one test per value source: a value that fails conversion or
+   --  validation is a usage diagnostic with the exact translated message, the
+   --  run ends with the usage status, and nothing is reported as a defect.
+   ---------------------------------------------------------------------------
+
+   Age_Message : constant String := "value '200' is not an integer in the range 0 .. 150";
+
+   procedure Assert_Rejected (Run : Integ.Captured_Run; Message : String; Label : String) is
+   begin
+      Assert (Run.Code = Root.Exit_Usage_Error, Label & ": usage status, got" & Run.Code'Image & "; " & Run.Stderr);
+      Assert
+        (Ada.Strings.Fixed.Index (Run.Stderr, Message) > 0, Label & ": diagnostic '" & Message & "'; " & Run.Stderr);
+      Assert (Ada.Strings.Fixed.Index (Run.Stderr, "internal-error") = 0, Label & ": not a defect; " & Run.Stderr);
+   end Assert_Rejected;
+
+   type Age_Provider is new VP.Value_Provider with record
+      Match_Name : String_Type := Empty_String;
+      Answer     : String_Type := Empty_String;
+   end record;
+
+   overriding
+   function Name (Self : Age_Provider) return String_Type
+   is (+"age-stub");
+
+   overriding
+   function Lookup (Self : Age_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is (if Self.Match_Name = Long_Name then VP.Make_Found (Self.Answer) else VP.Make_Skipped);
+
+   function Not_Seven (Value : Age_Range) return Aclida.CLI.Types.Validation_Result
+   is (if Value = 7
+       then Aclida.CLI.Types.Validation_Failure (+"seven is not accepted")
+       else Aclida.CLI.Types.Validation_Success);
+
+   procedure Test_Source_Positional_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.32 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Argument (App, Age_Args.Create_Argument (Name => +"age", Description => +"age"));
+      Assert_Rejected (Integ.Run_Captured (App, "200"), Age_Message, "positional");
+   end Test_Source_Positional_Rejected;
+
+   procedure Test_Source_Environment_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.32 llr_17_env.16
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Environment_Variable (App, Age_Args.Create_Environment_Variable (Name => +"ACLIDA_T32_AGE"));
+      Integ.Set_Env ("ACLIDA_T32_AGE", "200");
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert_Rejected (Run, Age_Message, "environment");
+         Assert (Ada.Strings.Fixed.Index (Run.Stderr, "ACLIDA_T32_AGE") > 0, "the variable is named; " & Run.Stderr);
+      end;
+   end Test_Source_Environment_Rejected;
+
+   procedure Test_Source_Variadic_Environment_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.32 llr_17_env.16
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Environment_Variable
+        (App, Age_Args.Create_Environment_Variable (Name => +"ACLIDA_T32_AGES", Arity_In => Aclida.CLI.Arity.One_Plus));
+      Integ.Set_Env ("ACLIDA_T32_AGES", "10:200");
+      Assert_Rejected (Integ.Run_Captured (App, ""), Age_Message, "variadic environment");
+   end Test_Source_Variadic_Environment_Rejected;
+
+   procedure Test_Source_Provider_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.32 llr_20_shell.14
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_Plain_App;
+      Provider : aliased Age_Provider;
+   begin
+      Provider.Match_Name := +"age";
+      Provider.Answer := +"200";
+      Root.Add_Option (App, Age_Args.Create_Option (Long_Name => +"age", Description => +"age"));
+      Root.Register_Value_Provider (App, Provider'Unchecked_Access);
+      Assert_Rejected (Integ.Run_Captured (App, ""), Age_Message, "configuration provider");
+   end Test_Source_Provider_Rejected;
+
+   procedure Test_Source_Validator_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Age_Args.Add_Validator (Age, Not_Seven'Access);
+      Root.Add_Option (App, Age);
+      Assert_Rejected (Integ.Run_Captured (App, "--age 7"), "seven is not accepted", "validator");
+   end Test_Source_Validator_Rejected;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -1676,6 +1771,16 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_A91_Bare_Optional_Value_Kept'Access, "A91: bare optional-value occurrence kept");
       Register_Routine
         (T, Test_A84_Custom_Option_Rejection_Masked'Access, "A84: custom Option Rejection_Message masked");
+      Register_Routine
+        (T, Test_Source_Positional_Rejected'Access, "llr_9_val.32: a rejected positional is a usage diagnostic");
+      Register_Routine
+        (T, Test_Source_Environment_Rejected'Access, "llr_9_val.32: a rejected environment value names the variable");
+      Register_Routine
+        (T, Test_Source_Variadic_Environment_Rejected'Access, "llr_9_val.32: a rejected variadic environment element");
+      Register_Routine
+        (T, Test_Source_Provider_Rejected'Access, "llr_9_val.32: a rejected configuration provider value");
+      Register_Routine
+        (T, Test_Source_Validator_Rejected'Access, "llr_9_val.33: a rejecting validator is a diagnostic");
       Register_Routine (T, Test_A84_Custom_Invalid_Default'Access, "A84: custom invalid declared default");
    end Register_Tests;
 

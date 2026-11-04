@@ -120,10 +120,20 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
 
    --  Type-level validator: applied to all instances of this instantiation.
    --  Receives a String_Type value and returns Validation_Result.
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    type Type_Validator_Access is access function (Value : String_Type) return Validation_Result;
 
    --  Instance-level validator: attached to a specific argument or option.
    --  Receives a String_Type value and returns Validation_Result.
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    type Validator_Function is access function (Value : String_Type) return Validation_Result;
 
    ---------------------------------------------------------------------------
@@ -935,6 +945,11 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --
    --  @param Arg       Captured Argument_Access handle
    --  @param Validator Non-null validator function receiving String_Type
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function);
 
    --  Sets the type-level validator applied to all instances of this
@@ -945,6 +960,11 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    --
    --  @param Arg       Captured Argument_Access handle (used as target)
    --  @param Validator Validator function, or null to clear
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access);
 
    ---------------------------------------------------------------------------

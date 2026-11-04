@@ -8,15 +8,6 @@
 package body Aclida.CLI.Types.Numeric_Conversions is
 
    ---------------------------------------------------------------------------
-   --  Value
-   ---------------------------------------------------------------------------
-
-   function Value (S : String_Type) return T is
-   begin
-      return Value_Of (To_Wide_Wide_String (S));
-   end Value;
-
-   ---------------------------------------------------------------------------
    --  Image
    ---------------------------------------------------------------------------
 
@@ -29,18 +20,5 @@ package body Aclida.CLI.Types.Numeric_Conversions is
          return From_Wide_Wide_String (Img);
       end if;
    end Image;
-
-   ---------------------------------------------------------------------------
-   --  Try_Value
-   ---------------------------------------------------------------------------
-
-   function Try_Value (S : String_Type; Result : out T) return Boolean is
-   begin
-      Result := Value_Of (To_Wide_Wide_String (S));
-      return True;
-   exception
-      when Constraint_Error =>
-         return False;
-   end Try_Value;
 
 end Aclida.CLI.Types.Numeric_Conversions;

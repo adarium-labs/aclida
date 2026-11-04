@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.IO_Exceptions;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.I18n.Call_Sites;
@@ -138,16 +139,16 @@ is
 
       return String_Types.Directories.Kind (Path) = String_Types.Directories.Ordinary_File;
    exception
-      when others =>
+      --  The file system refuses the path (malformed name, unreadable
+      --  entry): the prerequisite is not met.  Any other exception is a
+      --  defect and propagates (ADR-0041).
+      when Ada.IO_Exceptions.Name_Error | Ada.IO_Exceptions.Use_Error =>
          return False;
    end Path_Matches;
 
    function Environment_Present (Variable_Name : String_Type) return Boolean is
    begin
       return String_Types.Environment.Env_Exists (Variable_Name);
-   exception
-      when others =>
-         return False;
    end Environment_Present;
 
    function Environment_Equals (Variable_Name, Expected_Value : String_Type) return Boolean is
@@ -155,9 +156,6 @@ is
       return
         String_Types.Environment.Env_Exists (Variable_Name)
         and then String_Types.Environment.Get_Env (Variable_Name) = Expected_Value;
-   exception
-      when others =>
-         return False;
    end Environment_Equals;
 
    function Default_Message (Command_Definition : Cmd.Command; Item : Prerequisite_Definition) return String_Type is

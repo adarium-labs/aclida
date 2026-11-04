@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Wide_Wide_Characters.Handling;
 with AUnit.Test_Cases;
 with AUnit.Assertions;      use AUnit.Assertions;
 with Aclida.CLI.Completion; use Aclida.CLI.Completion;
@@ -37,6 +38,9 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    package Log_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Log_Level);
    package Format_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Output_Format);
    package Comp_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Compression);
+
+   type Letter is ('a', 'B', 'c');
+   package Letter_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Letter);
 
    use type Aclida.CLI.Arguments.Category_Access;
 
@@ -80,6 +84,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Register_Tests (T : in out Log_Test_Case);
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Literal_Spelling_Matches_Attribute (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Valid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -103,6 +108,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_No_Default'Access, AUnit.Format ("Create option without default")));
       AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Literal_Spelling_Matches_Attribute'Access,
+          AUnit.Format ("Literal spelling accepted as T'Wide_Wide_Value does")));
+      AUnit.Test_Cases.Add_Routine
         (T, (Test_Create_Option_With_Default'Access, AUnit.Format ("Create option with default value")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Valid_Enum'Access, AUnit.Format ("Parse valid enumeration")));
       AUnit.Test_Cases.Add_Routine
@@ -121,6 +130,198 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
          (Test_Default_Collection_Preserves_Representations'Access,
           AUnit.Format ("Default collections preserve representation behavior")));
    end Register_Tests;
+
+   --  ADR-0041 differential: the spelling fallback no longer calls
+   --  T'Wide_Wide_Value. Over a corpus, a text the attribute accepts must be
+   --  accepted with the same value; a text it rejects may only be accepted
+   --  through the derived representation (lowercase image, '_' written '-').
+   --  The attribute is the reference here, in test code only.
+   Corpus_Size : constant := 39;
+
+   function Corpus_Entry (Index : Positive) return Wide_Wide_String is
+      Tab : constant Wide_Wide_String := [Wide_Wide_Character'Val (9)];
+      LF  : constant Wide_Wide_String := [Wide_Wide_Character'Val (10)];
+   begin
+      case Index is
+         when 1      =>
+            return "";
+
+         when 2      =>
+            return " ";
+
+         when 3      =>
+            return "json";
+
+         when 4      =>
+            return "JSON";
+
+         when 5      =>
+            return "JsOn";
+
+         when 6      =>
+            return "  json";
+
+         when 7      =>
+            return "json  ";
+
+         when 8      =>
+            return " json ";
+
+         when 9      =>
+            return Tab & "json" & Tab;
+
+         when 10     =>
+            return "json" & LF;
+
+         when 11     =>
+            return "js on";
+
+         when 12     =>
+            return "plain_text";
+
+         when 13     =>
+            return "PLAIN_TEXT";
+
+         when 14     =>
+            return " Plain_Text ";
+
+         when 15     =>
+            return "plain-text";
+
+         when 16     =>
+            return "plain text";
+
+         when 17     =>
+            return "plain__text";
+
+         when 18     =>
+            return "_plain_text";
+
+         when 19     =>
+            return "plain_text_";
+
+         when 20     =>
+            return "1";
+
+         when 21     =>
+            return "0";
+
+         when 22     =>
+            return "+1";
+
+         when 23     =>
+            return "xml!";
+
+         when 24     =>
+            return "'a'";
+
+         when 25     =>
+            return "'A'";
+
+         when 26     =>
+            return "'b'";
+
+         when 27     =>
+            return "'B'";
+
+         when 28     =>
+            return " 'c' ";
+
+         when 29     =>
+            return "a";
+
+         when 30     =>
+            return "B";
+
+         when 31     =>
+            return "''";
+
+         when 32     =>
+            return "'";
+
+         when 33     =>
+            return "''''";
+
+         when 34     =>
+            return "[""41""]";
+
+         when 35     =>
+            return "js" & [Wide_Wide_Character'Val (16#F3#)] & "n";
+
+         when 36     =>
+            return [Wide_Wide_Character'Val (16#1F600#)];
+
+         when 37     =>
+            return "csv" & [Wide_Wide_Character'Val (0)];
+
+         when 38     =>
+            return Tab & LF & "xml";
+
+         when others =>
+            return "'" & [Wide_Wide_Character'Val (16#F3#)] & "'";
+      end case;
+   end Corpus_Entry;
+
+   generic
+      type E is (<>);
+      with package Args is new Aclida.CLI.Types.Constrained.Enumerations (T => E);
+   procedure Compare_With_Attribute (Label : String);
+
+   procedure Compare_With_Attribute (Label : String) is
+      function Lower_Representation (V : E) return Wide_Wide_String is
+         Image : Wide_Wide_String := Ada.Wide_Wide_Characters.Handling.To_Lower (E'Wide_Wide_Image (V));
+      begin
+         for C of Image loop
+            if C = '_' then
+               C := '-';
+            end if;
+         end loop;
+         return Image;
+      end Lower_Representation;
+   begin
+      for Index in 1 .. Corpus_Size loop
+         declare
+            Text         : constant Wide_Wide_String := Corpus_Entry (Index);
+            Where        : constant String := Label & ", corpus entry" & Index'Image;
+            Attribute    : E := E'First;
+            By_Attribute : Boolean := True;
+            By_Rep       : Boolean := False;
+            Option       : constant Args.Argument_Access := Args.Create_Option (Long_Name => To_String_Type ("x"));
+            Message      : constant String :=
+              Aclida_Value_Support.Rejection_Message (Option.all'Access, From_Wide_Wide_String (Text));
+         begin
+            begin
+               Attribute := E'Wide_Wide_Value (Text);
+            exception
+               when Constraint_Error =>
+                  By_Attribute := False;
+            end;
+
+            for V in E loop
+               if Ada.Wide_Wide_Characters.Handling.To_Lower (Text) = Lower_Representation (V) then
+                  By_Rep := True;
+                  Attribute := V;
+               end if;
+            end loop;
+
+            Assert ((Message = "") = (By_Attribute or else By_Rep), Where & ": acceptance differs, message " & Message);
+            if Message = "" then
+               Assert (Args.Get_Value (Option) = Attribute, Where & ": value differs");
+            end if;
+         end;
+      end loop;
+   end Compare_With_Attribute;
+
+   procedure Compare_Format is new Compare_With_Attribute (Output_Format, Format_Args);
+   procedure Compare_Letter is new Compare_With_Attribute (Letter, Letter_Args);
+
+   procedure Test_Literal_Spelling_Matches_Attribute (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.2
+      pragma Unreferenced (T);
+   begin
+      Compare_Format ("Output_Format");
+      Compare_Letter ("Letter");
+   end Test_Literal_Spelling_Matches_Attribute;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a

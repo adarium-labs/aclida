@@ -28,8 +28,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    --  Generic adapter bridging T'Wide_Wide_Image with String_Type (display path).
    --  The parse path uses Aclida.Conversion.To_Long_Float for finer-grained
    --  error reporting and is intentionally left untouched.
-   package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
+   package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
 
    --  A decimal image for messages and help: "0.1", "3600" (no exponent,
    --  no trailing zero); the exponent form from 1.0E15 on.

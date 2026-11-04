@@ -398,6 +398,75 @@ package body Aclida_Completion_Runtime_Tests is
    --  Registration
    ---------------------------------------------------------------------------
 
+   --  ADR-0041: ACLIDA_COMP_CWORD is parsed without an exception.  A value
+   --  that is not a non-negative index inside the word array keeps the
+   --  default cursor (the last word); a valid index moves the cursor.
+   procedure Test_Cword_Parsed_Without_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.28
+      pragma Unreferenced (T);
+      Baseline : constant Captured_Run := Complete ("completion z", Empty_Cursor => False);
+
+      procedure Keeps_Default (Text : String) is
+      begin
+         Set_Env ("ACLIDA_COMP_CWORD", Text);
+         declare
+            R : constant Captured_Run := Complete ("completion z", Empty_Cursor => False);
+         begin
+            Assert (R.Stdout = Baseline.Stdout, "CWORD '" & Text & "' keeps the default cursor: " & R.Stdout);
+            Assert (R.Stderr = Baseline.Stderr, "CWORD '" & Text & "' reports nothing: " & R.Stderr);
+         end;
+      end Keeps_Default;
+   begin
+      Keeps_Default ("abc");
+      Keeps_Default ("-1");
+      Keeps_Default ("99");
+      Keeps_Default ("");
+      Keeps_Default ("2");
+      Set_Env ("ACLIDA_COMP_CWORD", "1");
+      declare
+         R : constant Captured_Run := Complete ("completion z", Empty_Cursor => False);
+      begin
+         Assert (R.Stdout /= Baseline.Stdout, "CWORD '1' moves the cursor: " & R.Stdout);
+      end;
+      Restore_Env;
+   end Test_Cword_Parsed_Without_Exception;
+
+   function Raising_Provider (Incomplete : String_Type) return Comp.Completion_Result;
+
+   function Raising_Provider (Incomplete : String_Type) return Comp.Completion_Result is
+      pragma Unreferenced (Incomplete);
+   begin
+      return raise Program_Error with "provider defect";
+   end Raising_Provider;
+
+   --  ADR-0041, llr_7_exit_codes.17: a defect raised while completing is not
+   --  swallowed; it is reported as internal-error and leaves the run.
+   procedure Test_Completion_Defect_Not_Swallowed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");
+      Escaped : Boolean := False;
+      Argv    : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --name");
+   begin
+      Occ.Str_Vec.Append (Argv, +"");
+      Root.Add_Option
+        (App,
+         Strs.Create_Option
+           (Long_Name => +"name", Description => +"Name", Completion_Provider => Raising_Provider'Access));
+      begin
+         declare
+            R : constant Captured_Run := Run_Captured (App, Argv);
+            pragma Unreferenced (R);
+         begin
+            null;
+         end;
+      exception
+         when Program_Error =>
+            Escaped := True;
+      end;
+      Assert (Escaped, "the provider's Program_Error reaches the caller instead of being swallowed");
+   end Test_Completion_Defect_Not_Swallowed;
+
    overriding
    procedure Register_Tests (T : in out Runtime_Test) is
       use AUnit.Test_Cases;
@@ -415,6 +484,8 @@ package body Aclida_Completion_Runtime_Tests is
       Add (Test_Zsh_Attached_Delimited_Value'Access, "FUNC-SHELL-020: zsh attached and delimited values");
       Add (Test_Bash_Bare_Optional_Value'Access, "FUNC-SHELL-020: bash bare optional-value option");
       Add (Test_Zsh_Bare_Optional_Value'Access, "FUNC-SHELL-020: zsh bare optional-value option");
+      Add (Test_Completion_Defect_Not_Swallowed'Access, "ADR-0041: a defect during completion is not swallowed");
+      Add (Test_Cword_Parsed_Without_Exception'Access, "ADR-0041: ACLIDA_COMP_CWORD parsed without an exception");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

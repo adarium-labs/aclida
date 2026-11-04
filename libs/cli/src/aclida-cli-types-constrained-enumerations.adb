@@ -11,21 +11,15 @@
 --    @relation(FUNC-VAL-010)
 
 with Ada.Containers;
+with Ada.Wide_Wide_Characters.Handling;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.Errors;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 
 package body Aclida.CLI.Types.Constrained.Enumerations is
 
    use type Ada.Containers.Count_Type;
-
-   --  Generic adapter bridging T'Wide_Wide_Value with String_Type. Only the
-   --  parse side is exercised here; enumerations have a custom display path
-   --  via Representation_Of, so Image is unused.
-   package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
    Default_Alias_Capacity : constant := 64;
 
@@ -153,13 +147,51 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       return False;
    end Try_Parse_Representation;
 
+   --  Ada literal spelling, matched without T'Wide_Wide_Value (ADR-0041: a
+   --  rejected value is a result, never an exception). Same acceptance as the
+   --  attribute: leading and trailing blanks ignored (not tabs), identifiers matched
+   --  case-insensitively, character literals exactly.
+   function Try_Literal (Input : String_Type; Parsed_Value : out T) return Boolean is
+      Text  : constant Wide_Wide_String := To_Wide_Wide_String (Input);
+      First : Positive := Text'First;
+      Last  : Natural := Text'Last;
+
+      function Is_Blank (C : Wide_Wide_Character) return Boolean
+      is (C = ' ');
+   begin
+      while First <= Last and then Is_Blank (Text (First)) loop
+         First := First + 1;
+      end loop;
+      while Last >= First and then Is_Blank (Text (Last)) loop
+         Last := Last - 1;
+      end loop;
+
+      for Value in T'First .. T'Last loop
+         declare
+            Image : constant Wide_Wide_String := T'Wide_Wide_Image (Value);
+            Word  : constant Wide_Wide_String := Text (First .. Last);
+         begin
+            if Image'Length = Word'Length
+              and then (if Image (Image'First) = '''
+                        then Image = Word
+                        else Image = Ada.Wide_Wide_Characters.Handling.To_Upper (Word))
+            then
+               Parsed_Value := Value;
+               return True;
+            end if;
+         end;
+      end loop;
+
+      return False;
+   end Try_Literal;
+
    function Parse_Enum_Value (Value : String_Type; Parsed_Value : out T) return Boolean is
    begin
       if Try_Parse_Representation (Value, Parsed_Value) then
          return True;
       end if;
 
-      if Numeric.Try_Value (Value, Parsed_Value) then
+      if Try_Literal (Value, Parsed_Value) then
          return True;
       end if;
 

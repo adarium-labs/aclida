@@ -129,6 +129,11 @@ is
    ---------------------------------------------------------------------------
 
    --  Function type for string validators
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    type String_Validator_Function is access function (Value : String_Type) return Validation_Result;
 
    --  A parameterized validator returned by a factory: it carries its own
@@ -158,6 +163,11 @@ is
    function Create_Chain return Validator_Chain;
 
    --  Adds a string validator to the chain
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : not null String_Validator_Function);
 
    --  Returns the number of validators in the chain
@@ -220,6 +230,11 @@ is
    function Apply (Validator : Parameterized_Validator; Value : String_Type) return Validation_Result;
 
    --  Adds a parameterized validator to the chain
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : Parameterized_Validator);
 
    --  Creates a Max_Length validator with specified maximum.

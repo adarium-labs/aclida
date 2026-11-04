@@ -48,6 +48,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Environment-variable type markers in help use the placeholder roles
 - `docs/contributing/diagnostic-messages.md` is a contributor rule set
 
+- A value that fails conversion is reported as a result, never as an exception,
+  whatever its source (command line, environment variable, configuration
+  provider, default): every constrained family, the boolean variables and the
+  shell selector return the failure with its diagnostic (`llr_9_val.32`). An
+  exception that escapes a user validator is a defect and propagates
+  (`llr_9_val.33`). Enumeration values written as Ada literals and the
+  completion word index are read without an exception; accepted and rejected
+  texts are unchanged. A prerequisite on a path ignores only file-system
+  refusals; any other exception is no longer hidden. A defect raised during
+  TAB completion is reported as `internal-error` (exit 3) instead of being
+  swallowed.
+
 - Every string conversion (integers, modular, floats, fixed-point) reads its
   numeral through `Radix_Literals.Parse_Exact` and rounds or range-checks the
   exact value, and no conversion raises on caller data (`llr_9_val.28`,

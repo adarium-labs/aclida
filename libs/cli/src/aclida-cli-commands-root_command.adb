@@ -35,6 +35,7 @@ with Aclida.CLI.Environment;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
+with Aclida.Conversion;
 with Aclida.Errors;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
@@ -8394,23 +8395,24 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if String_Types.Environment.Env_Exists (Cword_Name) then
                declare
-                  --  Round-trip through UTF-8 for Natural'Value; the CWORD
-                  --  value is always ASCII digits. T4 will replace this with
-                  --  a String_Type-aware parser.
-                  Cword_Str : constant String := As_UTF_8 (String_Types.Environment.Get_Env (Cword_Name));
+                  --  An unparsable or negative value keeps the default cursor
+                  --  (ADR-0041: a rejected value is a result).
+                  Parsed : constant Aclida.Conversion.Integer_Results.Result :=
+                    Aclida.Conversion.To_Integer (String_Types.Environment.Get_Env (Cword_Name));
                begin
-                  declare
-                     Cword_Val : constant Natural := Natural'Value (Cword_Str);
-                  begin
+                  if Aclida.Conversion.Integer_Results.Is_Success (Parsed)
+                    and then Aclida.Conversion.Integer_Results.Get_Value (Parsed) >= 0
+                  then
                      --  CWORD is 0-based (shell convention), convert to
                      --  1-based Ada index into the full word array.
-                     if Cword_Val + 1 in 1 .. Arg_Count + 1 then
-                        Cursor := Cword_Val + 1;
-                     end if;
-                  end;
-               exception
-                  when Constraint_Error =>
-                     null;  --  Invalid value, keep default
+                     declare
+                        Cword_Val : constant Natural := Aclida.Conversion.Integer_Results.Get_Value (Parsed);
+                     begin
+                        if Cword_Val <= Arg_Count then
+                           Cursor := Cword_Val + 1;
+                        end if;
+                     end;
+                  end if;
                end;
             end if;
          end;
@@ -8449,10 +8451,6 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
          end;
       end;
-   exception
-      when others =>
-         --  Never crash during TAB completion — output nothing on failure
-         null;
    end Handle_Complete;
 
    ---------------------------------------------------------------------------

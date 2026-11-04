@@ -86,9 +86,19 @@ package Aclida.CLI.Types.Constrained.Modular is
    ---------------------------------------------------------------------------
 
    --  Type-level validator applied to all values of this type.
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    type Type_Validator_Access is access function (Value : T) return Validation_Result;
 
    --  Instance-level validator function type.
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    type Validator_Function is access function (Value : T) return Validation_Result;
 
    ---------------------------------------------------------------------------
@@ -708,9 +718,19 @@ package Aclida.CLI.Types.Constrained.Modular is
    ---------------------------------------------------------------------------
 
    --  Adds a custom validator to this argument.
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function);
 
    --  Sets the type-level validator.
+   --
+   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
+   --  returning a failure result, never by raising.  An exception that escapes a
+   --  validator is a defect of the user program: it propagates (internal-error,
+   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
    procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access);
 
    ---------------------------------------------------------------------------

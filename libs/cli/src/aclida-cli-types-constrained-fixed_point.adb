@@ -59,8 +59,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    --  Generic adapter bridging T'Wide_Wide_Image with String_Type (display path).
    --  The parse path uses Fixed_Conv.To_Fixed for finer-grained error
    --  reporting and is intentionally left untouched.
-   package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
+   package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
 
    --  Text without its leading blank and, after a point, without its
    --  trailing zeros (nor a trailing point).

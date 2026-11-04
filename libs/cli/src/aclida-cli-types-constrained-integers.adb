@@ -24,9 +24,8 @@ package body Aclida.CLI.Types.Constrained.Integers is
 
    use type Ada.Containers.Count_Type;
 
-   --  Generic adapter bridging T'Wide_Wide_Value / T'Wide_Wide_Image with String_Type.
-   package Numeric is new
-     Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
+   --  Generic adapter bridging T'Wide_Wide_Image with String_Type.
+   package Numeric is new Aclida.CLI.Types.Numeric_Conversions (T => T, Image_Of => T'Wide_Wide_Image);
 
    --  Integer values go through the Radix_Literals front end: decimal,
    --  0x/0o/0b, Ada based literals, exact range check (FUNC-VAL-016).
