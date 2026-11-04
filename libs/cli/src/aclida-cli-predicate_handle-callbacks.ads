@@ -18,12 +18,11 @@
 --
 --    Evaluate is a procedure, not a function: a SPARK function cannot have
 --    an In_Out global, and the call invokes user code. Its contract
---    declares Global => (In_Out => Aclida.CLI.User_Code.World), a
---    conservative contract that holds for every user predicate.
+--    declares Global => (In_Out => Aclida.CLI.User_Code.World).
 --
---    Usage note (not a proof premise): a predicate should modify only its
---    parameters and return normally. The library does not check this; it is
---    stated so that predicate authors know what the contract assumes.
+--    Trusted, not proved (boundary B-CB-1, docs/proof/boundaries.md,
+--    ADR-0042): callbacks affect only their parameters and World. World
+--    excludes library state; the callback's effects are not checked.
 --
 --  External Effects: Whatever the registered predicate does.
 --  Thread Safety:    Pure dispatch; no shared state of its own.

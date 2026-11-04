@@ -308,8 +308,8 @@ The evaluator generates messages of the form:
 - env equals: `command '<path>' requires environment variable '<name>' = '<value>'`
 - custom predicate: `command '<path>' failed prerequisite '<predicate-name>'`
 - custom predicate that raises: `command '<path>' failed prerequisite '<predicate-name>' with the exception '<name>': <message>`,
-  reported as an internal error with exit code 3, not as a failed prerequisite
-  (ADR-0042)
+  reported with diagnostic code `callback-error` as an internal error with exit
+  code 3, not as a failed prerequisite (ADR-0042)
 
 If the definition carries `Failure_Message`, that message is used verbatim.
 
@@ -354,7 +354,9 @@ predicate is user code (ADR-0042):
   relies on;
 - `Aclida.CLI.Predicate_Handle.Callbacks.Evaluate` is a procedure whose
   contract declares `Global => (In_Out => Aclida.CLI.User_Code.World)`, a
-  conservative contract that holds for every user predicate;
+  trusted, not proved (boundary B-CB-1): callbacks affect only their
+  parameters and World, which excludes library state; the callback's effects
+  are not checked;
 - the dispatch body is SPARK_Mode Off and is the unanalysed boundary B-CB-1
   (`docs/proof/boundaries.md`, ADR-0042);
 - an exception that a predicate propagates is caught at that boundary and

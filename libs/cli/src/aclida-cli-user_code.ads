@@ -13,9 +13,11 @@
 --  Design Notes:
 --    The state World is External: the proof does not know what it contains
 --    and does not analyse any body that touches it. A SPARK subprogram that
---    invokes user code declares Global => (In_Out => User_Code.World), a
---    conservative contract that is true for every user callback. It is not
---    a claim that the callback is pure.
+--    invokes user code declares Global => (In_Out => User_Code.World).
+--
+--    Trusted, not proved (boundary B-CB-1, docs/proof/boundaries.md,
+--    ADR-0042): callbacks affect only their parameters and World. World
+--    excludes library state; the callback's effects are not checked.
 --
 --    Boundary B-CB-1 (docs/proof/boundaries.md, ADR-0042): the Off dispatch
 --    body of Aclida.CLI.Predicate_Handle.Callbacks is not analysed; it is
