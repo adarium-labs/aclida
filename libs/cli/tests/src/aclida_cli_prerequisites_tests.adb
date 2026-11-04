@@ -17,6 +17,7 @@ with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
+with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with String_Types; use String_Types;
 
@@ -24,6 +25,8 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Predicate_Handle;
+with Aclida.Defaults;
 
 package body Aclida_CLI_Prerequisites_Tests is
 
@@ -39,7 +42,6 @@ package body Aclida_CLI_Prerequisites_Tests is
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
    use type Pri.Evaluation_Mode;
-   use type Pri.Predicate_Function;
    use type Pri.Prerequisite_Kind;
 
    ---------------------------------------------------------------------------
@@ -112,6 +114,14 @@ package body Aclida_CLI_Prerequisites_Tests is
       Record_Second_Predicate_Call;
       return True;
    end Second_Predicate_Must_Not_Run;
+
+   --  A predicate that propagates an exception: the case the evaluation must
+   --  report as Callback_Raised, not as a plain failed prerequisite (ADR-0042).
+   function Raising_Predicate (Context : Ctx.Execution_Context) return Boolean is
+      pragma Unreferenced (Context);
+   begin
+      return (raise Program_Error with "guard exploded");
+   end Raising_Predicate;
 
    function Spark_Compatible_Guard (Context : Ctx.Execution_Context) return Boolean
    with SPARK_Mode => On;
@@ -315,7 +325,9 @@ package body Aclida_CLI_Prerequisites_Tests is
            Spark_Compatible => False);
    begin
       Assert (Predicate_Prerequisite.Kind = Pri.Custom_Predicate, "Predicate builder should select Custom_Predicate");
-      Assert (Predicate_Prerequisite.Predicate /= null, "Predicate builder should store the predicate access value");
+      Assert
+        (not Aclida.CLI.Predicate_Handle.Is_Null (Predicate_Prerequisite.Predicate),
+         "Predicate builder should store a handle to the predicate");
       Assert
         (Predicate_Prerequisite.Predicate_Name = To_String_Type ("context_ready"),
          "Predicate builder should store the predicate name");
@@ -460,6 +472,35 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (Second_Predicate_Order = 0, "Second predicate should not receive an execution order");
    end Test_Evaluate_All_Short_Circuits_On_Failure;
 
+   --  A Custom_Predicate record built by hand, without Require_Predicate, holds
+   --  No_Handle. It must fail its prerequisite, and no predicate may run
+   --  (ADR-0042).
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Predicate_Record_Without_Registration_Is_Not_Satisfied (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.9
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("probe"), To_String_Type ("Probe unregistered predicate"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Unregistered       : constant Pri.Prerequisite_Definition :=
+        (Kind             => Pri.Custom_Predicate,
+         Failure_Message  => Empty_String,
+         Predicate        => Aclida.CLI.Predicate_Handle.No_Handle,
+         Predicate_Name   => To_String_Type ("unregistered"),
+         Spark_Compatible => False);
+      Result             : Pri.Evaluation_Result;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite (Command_Definition, Unregistered);
+      Context.Command_Definition := Command_Definition;
+
+      Result := Pri.Evaluate_All (Command_Definition, Context);
+
+      Assert (not Pri.Is_Satisfied (Result), "A predicate-less custom record should fail evaluation");
+      Assert (Pri.Failed_Index_Of (Result) = 1, "The predicate-less record should be the reported failure");
+      Assert (First_Predicate_Call_Count = 0, "No predicate should run for the predicate-less record");
+   end Test_Predicate_Record_Without_Registration_Is_Not_Satisfied;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Failure Reporting (FUNC-CMD-019)
    ---------------------------------------------------------------------------
@@ -511,6 +552,62 @@ package body Aclida_CLI_Prerequisites_Tests is
             "Default failure message should mention the failing prerequisite target");
       end;
    end Test_Default_Failure_Message_Is_Informative;
+
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Raising_Predicate_Is_Callback_Raised (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.10
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("probe"), To_String_Type ("Probe raising predicate"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+      Context.Command_Definition := Command_Definition;
+
+      Result := Pri.Evaluate_All (Command_Definition, Context);
+
+      Assert (not Pri.Is_Satisfied (Result), "A raising predicate should not satisfy the chain");
+      Assert (Pri.Is_Callback_Raised (Result), "A raising predicate should be reported as Callback_Raised");
+      Assert
+        (Pri.Exception_Name_Of (Result) = To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
+         "The Callback_Raised outcome should carry the propagated exception name");
+      Assert (Pri.Failed_Index_Of (Result) = 1, "The raising prerequisite should be the reported failure");
+      Assert
+        (Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "guard exploded"),
+         "The Callback_Raised message should carry the exception message");
+   end Test_Raising_Predicate_Is_Callback_Raised;
+
+   --  A raising predicate reaches the caller as an internal error with the
+   --  Exit_Internal code, and the handler does not run (ADR-0042).
+   --  @relation(FUNC-CMD-020)
+   procedure Test_Raising_Predicate_Exits_Internal (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.10
+      pragma Unreferenced (T);
+      Engine             : Exec.Execution_Engine := Exec.Create_Engine;
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("probe"), To_String_Type ("Probe internal"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Exec.Execution_Result;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+      Context.Command_Definition := Command_Definition;
+
+      Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "A raising predicate should report Exec_Callback_Error");
+      Assert
+        (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal),
+         "A raising predicate should exit with the internal-error code");
+      Assert (not Handler_Called, "The handler must not run after a raising predicate");
+   end Test_Raising_Predicate_Exits_Internal;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Execution Integration (FUNC-CMD-020)
@@ -618,8 +715,8 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Predicate_Prerequisite.Kind = Pri.Custom_Predicate,
          "SPARK-compatible predicates should still use the custom predicate kind");
       Assert
-        (Predicate_Prerequisite.Predicate /= null,
-         "SPARK-compatible predicates should retain the predicate access value");
+        (not Aclida.CLI.Predicate_Handle.Is_Null (Predicate_Prerequisite.Predicate),
+         "SPARK-compatible predicates should retain the predicate handle");
       Assert
         (Predicate_Prerequisite.Predicate_Name = To_String_Type ("spark_guard"),
          "SPARK-compatible predicates should retain the predicate name");
@@ -681,6 +778,14 @@ package body Aclida_CLI_Prerequisites_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Spark_Compatible_Predicate_Is_Represented", Test_Spark_Compatible_Predicate_Is_Represented'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Predicate_Record_Without_Registration_Is_Not_Satisfied",
+            Test_Predicate_Record_Without_Registration_Is_Not_Satisfied'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Raising_Predicate_Is_Callback_Raised", Test_Raising_Predicate_Is_Callback_Raised'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Raising_Predicate_Exits_Internal", Test_Raising_Predicate_Exits_Internal'Access));
       return S;
    end Suite;
 

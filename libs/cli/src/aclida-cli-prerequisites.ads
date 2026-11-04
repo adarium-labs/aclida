@@ -30,6 +30,8 @@ limited with Aclida.CLI.Command;
 limited with Aclida.CLI.Context;
 with Aclida_Cli_Config;
 with Ada.Containers;
+with Aclida.CLI.Predicate_Handle;
+with Aclida.CLI.Predicate_Handle.Callbacks;
 with SPARK.Containers.Formal.Vectors;
 with String_Types; use String_Types;
 
@@ -54,8 +56,9 @@ is
 
    type Evaluation_Mode is (Evaluate_Normally, Bypass_All);
 
-   type Predicate_Function is access function (Context : Aclida.CLI.Context.Execution_Context) return Boolean;
-
+   --  Custom predicates are passed as Foo'Access (Predicate_Handle.Callbacks.
+   --  Predicate_Function); the records below store the opaque Predicate_Handle
+   --  value, whose full view is outside the proof (ADR-0042).
    type Prerequisite_Definition (Kind : Prerequisite_Kind := Metadata_Key_Present) is record
       Failure_Message : String_Type := Empty_String;
 
@@ -78,7 +81,7 @@ is
             Environment_Equals_Value : String_Type;
 
          when Custom_Predicate =>
-            Predicate        : Predicate_Function;
+            Predicate        : Aclida.CLI.Predicate_Handle.Handle := Aclida.CLI.Predicate_Handle.No_Handle;
             Predicate_Name   : String_Type;
             Spark_Compatible : Boolean := False;
       end case;
@@ -103,11 +106,17 @@ is
    --  opus:F19): the failure fields exist only when the chain did not succeed,
    --  so a caller can no longer read a stale index or message on success.  The
    --  defaulted discriminant keeps the object mutable.
+   --  A failed chain is either a prerequisite that does not hold (Callback_Raised
+   --  False) or a custom predicate that raised (Callback_Raised True, with the
+   --  exception name). The second is an internal error, not a failed
+   --  prerequisite (ADR-0042); callers must report it as one.
    type Evaluation_Result (Satisfied : Boolean := True) is record
       case Satisfied is
          when False =>
-            Failed_Index  : Natural;
-            Error_Message : String_Type;
+            Failed_Index    : Natural;
+            Error_Message   : String_Type;
+            Callback_Raised : Boolean;
+            Exception_Name  : String_Type;
 
          when True =>
             null;
@@ -124,6 +133,14 @@ is
 
    function Error_Message_Of (Result : Evaluation_Result) return String_Type
    with Pre => not Is_Satisfied (Result);
+
+   --  True when the failure came from a custom predicate that raised.
+   function Is_Callback_Raised (Result : Evaluation_Result) return Boolean
+   is (not Result.Satisfied and then Result.Callback_Raised);
+
+   --  The name of the exception a raising predicate propagated.
+   function Exception_Name_Of (Result : Evaluation_Result) return String_Type
+   with Pre => Is_Callback_Raised (Result);
 
    function Require_Metadata (Key : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition;
 
@@ -143,11 +160,14 @@ is
      (Variable_Name : String_Type; Expected_Value : String_Type; Message : String_Type := Empty_String)
       return Prerequisite_Definition;
 
+   --  Off: the access value is turned into an opaque handle outside the proof
+   --  and the record stores the handle (ADR-0042).
    function Require_Predicate
-     (Predicate        : not null Predicate_Function;
+     (Predicate        : Aclida.CLI.Predicate_Handle.Callbacks.Predicate_Function;
       Predicate_Name   : String_Type := Empty_String;
       Message          : String_Type := Empty_String;
-      Spark_Compatible : Boolean := False) return Prerequisite_Definition;
+      Spark_Compatible : Boolean := False) return Prerequisite_Definition
+   with SPARK_Mode => Off;
 
    function Evaluate_All
      (Command_Definition : Aclida.CLI.Command.Command; Context : Aclida.CLI.Context.Execution_Context)

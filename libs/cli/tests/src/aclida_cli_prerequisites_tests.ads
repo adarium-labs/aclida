@@ -67,6 +67,15 @@ package Aclida_CLI_Prerequisites_Tests is
    --  @relation(FUNC-CMD-018)
    procedure Test_Evaluate_All_Short_Circuits_On_Failure (T : in out Prerequisites_Test);
 
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Predicate_Record_Without_Registration_Is_Not_Satisfied (T : in out Prerequisites_Test);
+
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Raising_Predicate_Is_Callback_Raised (T : in out Prerequisites_Test);
+
+   --  @relation(FUNC-CMD-020)
+   procedure Test_Raising_Predicate_Exits_Internal (T : in out Prerequisites_Test);
+
    ---------------------------------------------------------------------------
    --  Test Cases - Failure Reporting (FUNC-CMD-019)
    ---------------------------------------------------------------------------

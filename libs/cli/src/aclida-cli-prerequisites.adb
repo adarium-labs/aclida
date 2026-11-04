@@ -20,6 +20,9 @@ is
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Cbk renames Aclida.CLI.Predicate_Handle.Callbacks;
+
+   use type Aclida.CLI.Predicate_Handle.Handle;
 
    --  Full-payload equality (Track 2 A7 N6 / opus:F24).  The kind and the
    --  shared failure message are compared first; then every field of the
@@ -66,6 +69,9 @@ is
 
    function Error_Message_Of (Result : Evaluation_Result) return String_Type
    is (Result.Error_Message);
+
+   function Exception_Name_Of (Result : Evaluation_Result) return String_Type
+   is (Result.Exception_Name);
 
    function Require_Metadata (Key : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition
    is
@@ -114,7 +120,7 @@ is
    end Require_Environment_Value;
 
    function Require_Predicate
-     (Predicate        : not null Predicate_Function;
+     (Predicate        : Aclida.CLI.Predicate_Handle.Callbacks.Predicate_Function;
       Predicate_Name   : String_Type := Empty_String;
       Message          : String_Type := Empty_String;
       Spark_Compatible : Boolean := False) return Prerequisite_Definition is
@@ -122,7 +128,7 @@ is
       return
         (Kind             => Custom_Predicate,
          Failure_Message  => Message,
-         Predicate        => Predicate,
+         Predicate        => Aclida.CLI.Predicate_Handle.Callbacks.To_Handle (Predicate),
          Predicate_Name   => Predicate_Name,
          Spark_Compatible => Spark_Compatible);
    end Require_Predicate;
@@ -279,33 +285,98 @@ is
       return Item.Failure_Message;
    end Failure_Message;
 
-   function Is_Satisfied (Item : Prerequisite_Definition; Context : Ctx.Execution_Context) return Boolean is
+   --  Outcome of checking one prerequisite. Raised is kept apart from Failed:
+   --  a custom predicate that raises is an internal error, not a prerequisite
+   --  that does not hold (ADR-0042).
+   type Check_Outcome is (Passed, Failed, Raised);
+
+   --  Check one prerequisite. A record built without Require_Predicate carries
+   --  No_Handle: it fails, and no predicate is called (ADR-0042). For a
+   --  predicate that raises, Exception_Name and Exception_Message carry the
+   --  exception; they are empty otherwise.
+   procedure Check
+     (Item              : Prerequisite_Definition;
+      Context           : Ctx.Execution_Context;
+      Outcome           : out Check_Outcome;
+      Exception_Name    : out String_Type;
+      Exception_Message : out String_Type)
+   is
+      Status : Cbk.Predicate_Status;
    begin
+      Exception_Name := Empty_String;
+      Exception_Message := Empty_String;
+      Outcome := Failed;
+
       case Item.Kind is
          when Metadata_Key_Present         =>
-            return Ctx.Has_Metadata (Context, Item.Metadata_Presence_Key);
+            Outcome := (if Ctx.Has_Metadata (Context, Item.Metadata_Presence_Key) then Passed else Failed);
 
          when Metadata_Key_Equals          =>
-            return
-              Ctx.Has_Metadata (Context, Item.Metadata_Equals_Key)
-              and then Ctx.Get_Metadata (Context, Item.Metadata_Equals_Key) = Item.Metadata_Equals_Value;
+            if Ctx.Has_Metadata (Context, Item.Metadata_Equals_Key)
+              and then Ctx.Get_Metadata (Context, Item.Metadata_Equals_Key) = Item.Metadata_Equals_Value
+            then
+               Outcome := Passed;
+            end if;
 
          when File_Exists                  =>
-            return Path_Matches (Item.Path, Expect_Directory => False);
+            Outcome := (if Path_Matches (Item.Path, Expect_Directory => False) then Passed else Failed);
 
          when Directory_Exists             =>
-            return Path_Matches (Item.Path, Expect_Directory => True);
+            Outcome := (if Path_Matches (Item.Path, Expect_Directory => True) then Passed else Failed);
 
          when Environment_Variable_Present =>
-            return Environment_Present (Item.Environment_Presence_Name);
+            Outcome := (if Environment_Present (Item.Environment_Presence_Name) then Passed else Failed);
 
          when Environment_Variable_Equals  =>
-            return Environment_Equals (Item.Environment_Equals_Name, Item.Environment_Equals_Value);
+            Outcome :=
+              (if Environment_Equals (Item.Environment_Equals_Name, Item.Environment_Equals_Value)
+               then Passed
+               else Failed);
 
          when Custom_Predicate             =>
-            return Item.Predicate /= null and then Item.Predicate (Context);
+            if Aclida.CLI.Predicate_Handle.Is_Null (Item.Predicate) then
+               return;
+            end if;
+
+            Aclida.CLI.Predicate_Handle.Callbacks.Evaluate
+              (Item.Predicate, Context, Status, Exception_Name, Exception_Message);
+
+            case Status is
+               when Aclida.CLI.Predicate_Handle.Callbacks.Holds     =>
+                  Outcome := Passed;
+
+               when Aclida.CLI.Predicate_Handle.Callbacks.Not_Holds =>
+                  Outcome := Failed;
+
+               when Aclida.CLI.Predicate_Handle.Callbacks.Raised    =>
+                  Outcome := Raised;
+            end case;
       end case;
-   end Is_Satisfied;
+   end Check;
+
+   --  The failure message of a predicate that raised: the command, the
+   --  prerequisite, and the exception name and message.
+   function Callback_Message
+     (Command_Definition : Cmd.Command; Item : Prerequisite_Definition; Exception_Name, Exception_Message : String_Type)
+      return String_Type
+   is
+      Command_Name : constant String_Type := Cmd.Get_Name (Command_Definition);
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "the command '{0}' failed the prerequisite '{1}' with the exception '{2}': {3}",
+           Ctxt    => "error",
+           Params  => [Command_Name, Item.Predicate_Name, Exception_Name, Exception_Message],
+           Default =>
+             To_String_Type ("the command '")
+             & Command_Name
+             & To_String_Type ("' failed the prerequisite '")
+             & Item.Predicate_Name
+             & To_String_Type ("' with the exception '")
+             & Exception_Name
+             & To_String_Type ("': ")
+             & Exception_Message);
+   end Callback_Message;
 
    function Evaluate_All (Command_Definition : Cmd.Command; Context : Ctx.Execution_Context) return Evaluation_Result is
       Count : constant Natural := Cmd.Prerequisite_Count (Command_Definition);
@@ -316,14 +387,33 @@ is
 
       for Index in 1 .. Count loop
          declare
-            Item : constant Prerequisite_Definition := Cmd.Get_Prerequisite (Command_Definition, Index);
+            Item              : constant Prerequisite_Definition := Cmd.Get_Prerequisite (Command_Definition, Index);
+            Outcome           : Check_Outcome;
+            Exception_Name    : String_Type;
+            Exception_Message : String_Type;
          begin
-            if not Is_Satisfied (Item, Context) then
-               return
-                 (Satisfied     => False,
-                  Failed_Index  => Index,
-                  Error_Message => Failure_Message (Command_Definition, Item));
-            end if;
+            Check (Item, Context, Outcome, Exception_Name, Exception_Message);
+
+            case Outcome is
+               when Passed =>
+                  null;
+
+               when Failed =>
+                  return
+                    (Satisfied       => False,
+                     Failed_Index    => Index,
+                     Error_Message   => Failure_Message (Command_Definition, Item),
+                     Callback_Raised => False,
+                     Exception_Name  => Empty_String);
+
+               when Raised =>
+                  return
+                    (Satisfied       => False,
+                     Failed_Index    => Index,
+                     Error_Message   => Callback_Message (Command_Definition, Item, Exception_Name, Exception_Message),
+                     Callback_Raised => True,
+                     Exception_Name  => Exception_Name);
+            end case;
          end;
       end loop;
 

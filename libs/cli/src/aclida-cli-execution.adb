@@ -7,6 +7,7 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
+with Aclida.Defaults;
 
 package body Aclida.CLI.Execution
   with SPARK_Mode
@@ -38,6 +39,7 @@ is
             return Result.Success_Exit_Code;
 
          when Exec_Prerequisite_Error
+            | Exec_Callback_Error
             | Exec_Pre_Hook_Error
             | Exec_Handler_Error
             | Exec_Middleware_Error
@@ -427,10 +429,20 @@ is
             Context.Prerequisites.Failed := True;
             Context.Prerequisites.Failure_Message := Failure_Message;
             Ctx.Set_Error (Context, Failure_Message);
-            Result :=
-              (Status          => Exec_Prerequisite_Error,
-               Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-               Error_Msg       => Failure_Message);
+
+            --  A raising predicate is an internal error, not a failed
+            --  prerequisite: it exits with Exit_Internal (ADR-0042).
+            if Pre.Is_Callback_Raised (Evaluation) then
+               Result :=
+                 (Status          => Exec_Callback_Error,
+                  Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
+                  Error_Msg       => Failure_Message);
+            else
+               Result :=
+                 (Status          => Exec_Prerequisite_Error,
+                  Error_Exit_Code => Ctx.Get_Exit_Code (Context),
+                  Error_Msg       => Failure_Message);
+            end if;
             return;
          end;
       end if;

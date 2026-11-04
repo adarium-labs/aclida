@@ -653,6 +653,8 @@ package body Aclida_Execution_Tests is
         [Exec.Exec_Success            => (Status => Exec.Exec_Success, Success_Exit_Code => 0),
          Exec.Exec_Prerequisite_Error =>
            (Status => Exec.Exec_Prerequisite_Error, Error_Exit_Code => 1, Error_Msg => To_String_Type ("prerequisite")),
+         Exec.Exec_Callback_Error     =>
+           (Status => Exec.Exec_Callback_Error, Error_Exit_Code => 6, Error_Msg => To_String_Type ("callback")),
          Exec.Exec_Pre_Hook_Error     =>
            (Status => Exec.Exec_Pre_Hook_Error, Error_Exit_Code => 2, Error_Msg => To_String_Type ("pre hook")),
          Exec.Exec_Pre_Hook_Rejected  =>
@@ -670,6 +672,7 @@ package body Aclida_Execution_Tests is
       function Is_Code_Bearing (Status : Exec.Execution_Status) return Boolean
       is (Status = Exec.Exec_Success
           or else Status = Exec.Exec_Prerequisite_Error
+          or else Status = Exec.Exec_Callback_Error
           or else Status = Exec.Exec_Pre_Hook_Error
           or else Status = Exec.Exec_Handler_Error
           or else Status = Exec.Exec_Middleware_Error

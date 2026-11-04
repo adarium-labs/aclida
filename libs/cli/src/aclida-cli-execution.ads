@@ -276,6 +276,9 @@ is
      (Exec_Success,
       Exec_No_Handler,
       Exec_Prerequisite_Error,
+      --  A custom prerequisite predicate raised: an internal error with the
+      --  Exit_Internal code, never a failed prerequisite (ADR-0042).
+      Exec_Callback_Error,
       Exec_Pre_Hook_Error,
       Exec_Pre_Hook_Rejected,
       Exec_Handler_Error,
@@ -321,6 +324,7 @@ is
    is (Result.Status
        in Exec_Success
         | Exec_Prerequisite_Error
+        | Exec_Callback_Error
         | Exec_Pre_Hook_Error
         | Exec_Handler_Error
         | Exec_Middleware_Error
