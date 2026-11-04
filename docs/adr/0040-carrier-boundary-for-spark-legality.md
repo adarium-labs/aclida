@@ -1,6 +1,6 @@
 # Carrier Boundary: SPARK Units Store Handler Indices, a SPARK_Mode Off Package Owns the Access Values
 
-* Status: superseded by [ADR-0042](0042-callback-carriers-registrant-obligation.md) (human decision 2026-11-04)
+* Status: superseded by [ADR-0042](0042-callback-carriers-documented-off-boundary.md) (human decision 2026-11-04)
 * Deciders: Project maintainers (human decision); the orchestrator's T3-3a measurements, recorded in `docs/plans/2026-10-31-track3-spark-prep.md` § T3-3a
 * Date: 2026-11-03
 * Superseded by: ADR-0042 (decision 2; sections "Index guarantees" and "Trust boundary"; decisions 1 and 3 carried forward)

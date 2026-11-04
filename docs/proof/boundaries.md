@@ -1,0 +1,55 @@
+# Proof boundaries
+
+Register of every explicit `SPARK_Mode => Off` boundary that the proof of `libs/cli` relies on. ADR-0003 (Current State) sanctions an explicit, documented `SPARK_Mode => Off` boundary as the way a unit leaves proof. This file is that documentation. Each entry says what is outside proof and what is claimed about it.
+
+## Rules
+
+* No exception to the ADR-0003 hygiene rule. An Off boundary is not a discharge: no `pragma Assume`, no `pragma Annotate (..., Assume, ...)`, no suppressed check. Its declared contract is a boundary claim, and an entry says so.
+* An entry is added in the same commit as the Off boundary it describes. An Off unit with no entry is a review failure.
+* An entry is never deleted. When a boundary is ported to SPARK, its status becomes `retired` with the date and the commit.
+* A boundary claim is documented, reviewed and tested. It is not proved. The entry lists what is not claimed, so the claim cannot grow by implication.
+
+## Entry format
+
+Each entry has these fields, in this order:
+
+* **ID**: `B-<area>-<n>`.
+* **Unit**: the Ada unit or units, with their path.
+* **Status**: `planned`, `in force` or `retired (date, commit)`.
+* **Why Off**: why the unit cannot be analysed by GNATprove.
+* **Contract shape**: the declared contract of the boundary, as written in the spec.
+* **Not claimed**: what the proof does not rely on, and what is outside the claim.
+* **Evidence**: the tests, reviews and checks that support the boundary claim. Items not yet done are marked as planned.
+* **Owner ADR**: the ADR that decided the boundary.
+
+## Entries
+
+### B-CB-1: callback dispatch body
+
+* **Unit**: the body of `Evaluate` in each `<Family>_Handle.Callbacks` package, first `Aclida.CLI.Predicate_Handle.Callbacks` (`libs/cli/src/aclida-cli-predicate_handle-callbacks.adb`, planned). About five lines per family.
+* **Status**: planned, introduced with layer 1 of ADR-0042.
+* **Why Off**: the body calls an access-to-subprogram value whose target is user code. That target is not analysable, so the body is outside SPARK. The call is the only place user code runs on the carrier path.
+* **Contract shape**: `procedure Evaluate (H : Handle; Context : Execution_Context; Result : out Boolean; Outcome : out Callback_Outcome) with Global => (In_Out => User_Code.World), Pre => not Is_Null (H)`. The body sets `Outcome` to `Ok` with `Result`, or catches any exception (`when E : others`) and sets `Outcome` to `Callback_Raised` with the exception name and message. No `Post` on user behaviour. No termination contract.
+* **Not claimed**:
+  * that the body is analysed, or that the declared `Global` is verified against the callee;
+  * that user code terminates;
+  * that user code stays inside `User_Code.World`, which is declared conservatively and not checked;
+  * that user code does not reach library package state other than through its parameters (P-CB, checked, not proved; see ADR-0042 § 2);
+  * that the body cannot raise `Storage_Error` or be aborted while it builds the outcome. Such exceptions propagate (ADR-0042 § 3);
+  * the correctness of a callback's result.
+* **Evidence**: planned. A test per family for `Ok` and for `Callback_Raised`, with the exception name and message checked; a review checklist item for any change to the body; the examples and tests audit for handlers that mutate the executing `Root_Command`; the exposed-check audit (`-k`, full mode) at each layer. None of these has been run.
+* **Owner ADR**: ADR-0042.
+
+### B-CB-2: E-pull driver
+
+* **Unit**: the Off driver loop of the E-pull layer, not yet written (planned with ADR-0042 § 4).
+* **Status**: planned, introduced with E-pull after spike S1.
+* **Why Off**: the driver calls the callback dispatches (B-CB-1) and runs the user code they reach. It is the only caller of user code for the prerequisite, hook and handler sequence.
+* **Contract shape**: the driver has no contract of its own. The proved core declares `Next_Action` and `Report`. The sequencing property (the handler is requested only after every predicate reports success) is a `Post` of `Next_Action`.
+* **Not claimed**:
+  * that the driver executes the action the core requested;
+  * that the driver reports the actual outcome of that execution (the real Boolean, or `Callback_Raised`), and not a value it chose.
+  
+  The sequencing property holds only if these reports are faithful. The core sees only the reports and cannot check them.
+* **Evidence**: planned. A test per action kind that checks the reported outcome against the callback's real result. Prototype `p1` is proved at level 2 for the core, and the driver is not part of that proof.
+* **Owner ADR**: ADR-0042.

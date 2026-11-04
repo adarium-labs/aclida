@@ -79,4 +79,4 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0039](0039-in-house-damerau-levenshtein.md) | In-house Bounded Damerau-Levenshtein Distance for Typo Suggestions | accepted |
 | [0040](0040-carrier-boundary-for-spark-legality.md) | Carrier Boundary: SPARK Units Store Handler Indices, a SPARK_Mode Off Package Owns the Access Values | superseded |
 | [0041](0041-value-conversion-failure-as-result.md) | Value Conversion Reports Failure as a Result, Not an Exception (X3) | accepted |
-| [0042](0042-callback-carriers-registrant-obligation.md) | Callback Carriers: Registrant Obligation and Opaque Handles, E-pull as the Terminal Layer | accepted |
+| [0042](0042-callback-carriers-documented-off-boundary.md) | Callback Carriers: Opaque Handles, a Documented SPARK_Mode Off Dispatch Boundary, E-pull as the Terminal Layer | accepted |
