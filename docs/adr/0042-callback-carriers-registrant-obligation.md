@@ -5,14 +5,14 @@
 * Date: 2026-11-04
 * Supersedes: ADR-0040 (its decision 2, sections "Index guarantees" and "Trust boundary"; its decisions 1 and 3 are carried forward)
 * Amends: ADR-0041 (decision 2: exception policy for user validators and callbacks)
-* Constrained by: ADR-0003 (verification ladder; hygiene rule; one recorded exception, ASM-CB-1), ADR-0010 (result types), ADR-0015 (captured handles; no name or index lookup), ADR-0041 (conversion failure as a result)
+* Constrained by: ADR-0003 (verification ladder; hygiene rule; one recorded exception, ASM-CB-1, pending human decision), ADR-0010 (result types), ADR-0015 (captured handles; no name or index lookup), ADR-0041 (conversion failure as a result)
 * Requirements: KI-039 (SPARK legality), KI-045 (fixed capacities, lifted with T3-3)
 
 ## Context and Problem Statement
 
 `libs/cli` does not pass SPARK legality: `tools/proof_baseline/cli.txt` holds 3 150 legality and flow findings (KI-039). ADR-0040 attributed the cause to records that store access-to-subprogram values, and decided an index table in a protected object to hold the callbacks. Two independent studies and a cross-validation (§ Links) show that both the causal premise and the need for the table are wrong:
 
-* The root cause is the profile of `Predicate_Function` (`libs/cli/src/aclida-cli-prerequisites.ads:56` on this branch), which names `Aclida.CLI.Context.Execution_Context` through a `limited with` view. Narrowing that profile alone removes 3 062 of the 3 150 findings (§ Causal account).
+* The root cause is the profile of `Predicate_Function` (`libs/cli/src/aclida-cli-prerequisites.ads:57` on this branch), which names `Aclida.CLI.Context.Execution_Context` through a `limited with` view. Narrowing that profile alone removes 3 062 of the 3 150 findings (§ Causal account).
 * The contract ADR-0040 admits for invocation, `Global => (Input => Table)`, is false: a callback may call `Register`, which writes `Table`. A protected object serializes access to the table but does not make the frame true.
 * A second package-level variable sits on the carrier path and ADR-0040 does not mention it: `Chain_State` (`libs/cli/src/aclida-cli-execution.adb:244-253` on this branch; the studies cite `:245` at base `9317ea9`). It is the cause of "access to subprogram with global effects is not allowed in SPARK" for middleware, and a task-safety hole.
 
@@ -33,7 +33,7 @@ Three mechanisms are involved. Earlier documents used "carrier types" for all of
 
 | # | Mechanism | Where (this branch) | Fix |
 |---|---|---|---|
-| M1 | A profile names a type seen only through `limited with`; the cycle is `Context -> Command -> Prerequisites -> Context`, so `Prerequisite_Definition`, `Prerequisite_Vector` and `Command` are illegal | `aclida-cli-prerequisites.ads:56` (`limited with` view of `Execution_Context`) | Hide the profile behind an opaque handle (E), or narrow it (B) |
+| M1 | A profile names a type seen only through `limited with`; the cycle is `Context -> Command -> Prerequisites -> Context`, so `Prerequisite_Definition`, `Prerequisite_Vector` and `Command` are illegal | `aclida-cli-prerequisites.ads:57` (`limited with` view of `Execution_Context`) | Hide the profile behind an opaque handle (E), or narrow it (B) |
 | M2 | `=` on access values inside SPARK expressions | `aclida-cli-hooks.ads:273-275`, 12 findings | Opaque handle equality, or an Off equality helper |
 | M3 | `'Access` of a subprogram with global effects, caused by `Chain_State` | `aclida-cli-execution.adb:244-253`; `Execute_Next_In_Chain'Access` | An explicit `Chain` value per run |
 
@@ -112,7 +112,7 @@ flowchart TD
 * The contract speaks only of parameters. No clause refers to state the library owns (the engine, `Root_Command`, `Chain`, or any table).
 * The entry points that call `Invoke` (`Execute_Command` and above) inherit the same admission. This is stated in their documentation.
 
-**Alias leaks are a verification obligation.** The obligation that no callback can reach library-owned state through a captured pointer is checked, not documented:
+**Alias leaks are a verification obligation.** The obligation that no callback can reach library-owned state through a captured pointer is to be checked, not only documented, by the following (none of them is in force yet):
 
 * Review checklist item: no registered callback captures an access value or pointer into the executing engine, `Root_Command` or `Chain`. The checklist is part of the review of any change to an Off dispatch body or a registration site.
 * An audit of examples and tests for handlers that mutate the executing `Root_Command` (`carrier-options-2026-11.md` §8, "Re-entrancy rule R1"). This audit has not been run.
@@ -125,7 +125,9 @@ ADR-0041 decision 2 said that an exception escaping a user validator propagates,
 * The Off dispatch body of each family catches any exception raised by a callback or a validator (`when E : others`) and returns a `Callback_Raised` outcome. The outcome carries the exception name and message.
 * `Callback_Raised` is a distinct outcome. It is never a validation failure (`Validation_Result` failure), and it is never reported as "invalid value".
 * The proved core receives total results for exceptions caught at the callback boundary: `Callback_Raised` is a value of the outcome type, so no such exception has to cross a SPARK frame. Totality is not claimed beyond that boundary (next bullet).
-* Exceptions that are not caught at the callback boundary are not converted, and they propagate unchanged. This covers exceptions raised while building the outcome, the diagnostics, the driver loop of § 4, finalization, and abort. It also covers `Storage_Error` raised in those places. The fallback is the existing `Run_Core` path (LLR `llr_7_exit_codes`), which prints the exception identity and re-raises.
+* Exceptions that are not caught at the callback boundary are not converted, and they propagate unchanged. This covers exceptions raised while building the outcome, the diagnostics, the driver loop of § 4, and finalization. It also covers `Storage_Error` raised in those places. The fallback is the existing `Run_Core` path (LLR `llr_7_exit_codes`), which prints the exception identity and re-raises.
+* Task abort is not exception propagation and is not handled here. The run is terminated without an outcome.
+* Reporting of `Callback_Raised` is best effort. If building the diagnostic for a `Callback_Raised` itself fails, that failure propagates as stated above.
 * The core maps `Callback_Raised` to an internal-error diagnostic and exit code 3. The diagnostic prints the exception name and message.
 * What an embedding caller sees changes. Before this ADR, an exception from a callback or validator propagated out of the run entry point. After it, a callback or validator failure returns the internal-error result with exit code 3 and the diagnostic as a value; no exception leaves the run entry point for that failure. This differs from propagation: the caller is not interrupted by an exception and must read the result. Exceptions outside the callback boundary still propagate as stated above.
 * The user contract for validators is unchanged: a validator returns a result to reject a value; raising is a defect.
@@ -195,17 +197,22 @@ Until those three hold, the layer does not merge.
 
 | # | Residual | Level | Mitigation |
 |---|---|---|---|
-| R1 | A non-SPARK callback modifies SPARK-visible state other than its parameters (for example, through a captured pointer to the executing `Root_Command`) | T2, admitted | The library owns no such state after `Chain_State` is removed. Review checklist item (§ 2) and the audit of examples and tests. Documented: a handler must not mutate the `Root_Command` that is running it. SPARK-On callbacks are checked at `'Access` (T1). |
+| R1 | A non-SPARK callback modifies SPARK-visible state other than its parameters (for example, through a captured pointer to the executing `Root_Command`) | T2, admitted | The library owns no such state after `Chain_State` is removed. Planned mitigation: the review checklist item and the audit of examples and tests (§ 2; neither is in force yet). Documented: a handler must not mutate the `Root_Command` that is running it. A SPARK-On callback is checked only at an analysed SPARK `'Access` expression; on the Off registration path its contract is admitted (§ 2). |
 | R2 | A callback raises an exception | T2, handled | The Off dispatch catches it and returns `Callback_Raised` (§ 3). Tested per family: the outcome is produced, the diagnostic carries the name and message, the exit code is 3, and no validation error is reported. |
 | R3 | A callback does not terminate | T2, admitted | `Always_Terminates` on the dispatch is assumed, not proved. Documented in the Off body. |
 | R4 | The Off dispatch bodies and the `To_Handle` conversions are wrong | Reviewed | One line per dispatch body and one conversion per family, each reviewed and covered by a test per family. |
 
 The residual trust is a registrant obligation (R1, R3) and a reviewed Off body (R2, R4).
 
-**Assumption record ASM-CB-1 (Off dispatch frame).** The `Global => null` and `Pre => not Is_Null (H)` of `Invoke`, as declared on the Off dispatch body, are a **proof assumption**. GNATprove uses them to discharge the caller's obligations and never verifies that the Off body or the registered callback honours them. Their logical effect is the same as `pragma Assume` at that boundary, which ADR-0003 forbids as a discharge. This ADR accepts the assumption as an exception to the letter of ADR-0003's hygiene rule, by the human decision of 2026-11-04, and records it here.
+**Assumption record ASM-CB-1 (Off dispatch).** Two parts, kept apart:
 
-* Justification: the frame is SPARK's own indirect-call frame (§ 2). The checklist in § 2 and the audit in § 2 are the evidence that supports the assumption. They are not a proof of it.
-* Scope: the Off dispatch bodies of each family and their `Invoke` declarations. It does not cover the bodies of user callbacks, which are outside SPARK.
+* **(a) Precondition `Pre => not Is_Null (H)` of `Invoke`: a proof obligation on the caller.** Each SPARK caller must establish it at its call site. GNATprove generates that check at each analysed call, so it is proved, not assumed. A caller that is itself `SPARK_Mode => Off` cannot be checked; there the guard is a reviewed statement, not a proof.
+* **(b) The admitted frame `Global => null` and the admitted contract of the Off `Invoke` body: the assumption.** GNATprove uses them to discharge the caller's obligations and never verifies that the Off body or the registered callback honours them. Their logical effect is the same as `pragma Assume` at that boundary, which ADR-0003 forbids as a discharge.
+
+**Exception to ADR-0003 hygiene rule: PENDING human decision.** The record is kept here so that the assumption cannot be used without an entry. It is not accepted until the human decides.
+
+* Evidence, to be supported by: the review checklist of § 2 (planned, not yet in force) and the examples and tests audit of § 2 (planned, not run). They are evidence for part (b), not a proof of it.
+* Scope of part (b): the Off dispatch bodies of each family and their `Invoke` declarations. It does not cover the bodies of user callbacks, which are outside SPARK.
 * Register: ADR-0003 defines no assumption register; its hygiene rule only requires that unproved checks be reported as proof debt (`docs/plans/2026-10-05-pre-release-verification.md`, Track 3 point 4). This record therefore lives in this ADR until the maintainers define a register. Where that register is to be is an open decision for the human.
 * Re-check: each layer's gate re-lists ASM-CB-1 with the Off bodies it covers.
 
