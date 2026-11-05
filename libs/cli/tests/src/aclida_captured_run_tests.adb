@@ -1159,6 +1159,46 @@ package body Aclida_Captured_Run_Tests is
          "stderr still reports the finalizer exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Raising_Finalizer_After_Earlier_Error;
 
+   --  P1: a raising On_Finalize hook on an early-success path (--help) still
+   --  turns the run into exit 3: the flag is read after finalization.
+   procedure Test_Raising_Finalizer_On_Help_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--help"), Out_Sink, Err_Sink);
+      Assert
+        (Integer (Code) = Integer (Root.Exit_Internal), "a raising finalizer on --help exits with 3, got" & Code'Image);
+      Assert (Finalize_Calls = 1, "On_Finalize runs once on --help, got" & Natural'Image (Finalize_Calls));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
+         "stderr carries the finalizer exception on --help; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Finalizer_On_Help_Exits_3;
+
+   --  P1: a failed handler (exit 4) with a raising post-handler hook keeps the
+   --  handler's exit code; the hook exception is still printed on stderr.
+   procedure Test_Raising_Post_Hook_After_Failed_Handler_Keeps_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Set_Handler (App, Failing_Handler'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Post_Hook'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = 4, "a failed handler keeps its exit code 4 over a raising post hook, got" & Code'Image);
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
+         "stderr still reports the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Post_Hook_After_Failed_Handler_Keeps_Code;
+
    --  A subcommand-scoped On_Finalize hook runs exactly once on the success
    --  path (RRD-F2 / T4, llr_3_hooks.8).
    procedure Test_Subcommand_Finalize_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1737,6 +1777,13 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Raising_Finalizer_After_Earlier_Error'Access,
           AUnit.Format ("018: a raising finalizer after an earlier error keeps its code")));
+      Add_Routine
+        (T,
+         (Test_Raising_Finalizer_On_Help_Exits_3'Access, AUnit.Format ("018: a raising finalizer on --help exits 3")));
+      Add_Routine
+        (T,
+         (Test_Raising_Post_Hook_After_Failed_Handler_Keeps_Code'Access,
+          AUnit.Format ("018: a raising post hook after a failed handler keeps its code")));
       Add_Routine
         (T,
          (Test_Subcommand_Finalize_Success'Access,

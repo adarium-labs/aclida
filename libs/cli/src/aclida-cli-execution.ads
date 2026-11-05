@@ -296,6 +296,12 @@ is
    --  component name across variants, hence the two distinct code components
    --  (Success_Exit_Code / Error_Exit_Code) and the nested case; the defaulted
    --  discriminant keeps the object mutable for the engine's variant switches.
+   --  Context metadata key under which Execute_Command keeps the message of a
+   --  post-handler hook that raised after the handler had already failed
+   --  (ADR-0042, first failure wins). The handler's status is the result; the
+   --  root command reports this message on standard error and keeps the code.
+   Raised_Hook_Metadata_Key : constant String := "raised-hook-message";
+
    type Execution_Result (Status : Execution_Status := Exec_Success) is record
       case Status is
          when Exec_Success =>

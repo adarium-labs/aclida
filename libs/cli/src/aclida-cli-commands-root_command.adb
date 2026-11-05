@@ -169,10 +169,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Last_Error      : String_Type;
       Argv            : Diag.String_List;
       Path            : Diag.String_List;
-      --  A hook propagated an exception and was caught (ADR-0042, § 3). The
-      --  run exits with Exit_Internal unless it already failed (first failure
-      --  wins, see Run_With_Argv).
-      Hook_Raised     : Boolean;
    end record;
 
    --  The state of the active Run.  Run_With_Argv installs a fresh record on
@@ -186,8 +182,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Finalize_Cmd_Id => Cmd.No_Command,
       Last_Error      => Empty_String,
       Argv            => Diag.String_Lists.Empty_Vector,
-      Path            => Diag.String_Lists.Empty_Vector,
-      Hook_Raised     => False);
+      Path            => Diag.String_Lists.Empty_Vector);
 
    --  The process-wide "run in progress" flag (A15, llr_1_cmd.18): set at the
    --  very start of Run_With_Argv and cleared on every exit.  A nested Run
@@ -245,10 +240,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  § 3, human decision 2026-11-05): report it as the callback-error
    --  internal error on stderr, and mark the run. The original error of the
    --  run, if any, keeps its diagnostic and its exit code (see Run_With_Argv).
-   procedure Report_Raised_Hook (Error_Msg : String_Type) is
+   --  Raised is the run's own flag (Run_With_Argv), passed down: no package
+   --  state is written on the hook path (ADR-0042, P-CB).
+   procedure Report_Raised_Hook (Error_Msg : String_Type; Raised : access Boolean) is
    begin
       Emit_Diagnostic (Callback_Error_Diagnostic (Error_Msg));
-      Current_Run.Hook_Raised := True;
+      Raised.all := True;
    end Report_Raised_Hook;
 
    --  Render every diagnostic of List, sorted by position, on the active
@@ -6026,7 +6023,11 @@ package body Aclida.CLI.Commands.Root_Command is
       return False;
    end Has_Application_Subcommand;
 
-   function Run_Core (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
+   --  Hook_Raised is the run's flag: set when a hook raised and was caught.
+   --  Run_With_Argv owns the flag and applies the first-failure rule.
+   function Run_Core
+     (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector; Hook_Raised : access Boolean) return Exit_Code
+   is
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
       Help_Short    : Character_Type;
@@ -6088,7 +6089,7 @@ package body Aclida.CLI.Commands.Root_Command is
          if Outcome = Hks.Outcome_Error then
             Emit_Hook_Point_Warning (Point, Outcome_Msg);
          elsif Outcome = Hks.Outcome_Callback_Raised then
-            Report_Raised_Hook (Outcome_Msg);
+            Report_Raised_Hook (Outcome_Msg, Hook_Raised);
          end if;
       end Fire_Error_Hooks;
 
@@ -6312,7 +6313,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          elsif Outcome = Hks.Outcome_Callback_Raised then
-            Report_Raised_Hook (Error_Msg);
+            Report_Raised_Hook (Error_Msg, Hook_Raised);
             return Exit_Internal;
          end if;
          Current_Run.Initialized := True;
@@ -6329,7 +6330,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Outcome    => Outcome,
             Error_Msg  => Error_Msg);
          if Outcome = Hks.Outcome_Callback_Raised then
-            Report_Raised_Hook (Error_Msg);
+            Report_Raised_Hook (Error_Msg, Hook_Raised);
             return Exit_Internal;
          elsif Outcome /= Hks.Outcome_Continue then
             Emit_Hook_Rejection (Error_Msg);
@@ -6732,7 +6733,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Error_Msg  => Init_Error_Msg,
                               Scope      => Hks.Exact_Command_Scope);
                            if Init_Outcome = Hks.Outcome_Callback_Raised then
-                              Report_Raised_Hook (Init_Error_Msg);
+                              Report_Raised_Hook (Init_Error_Msg, Hook_Raised);
                               return Exit_Internal;
                            elsif Init_Outcome = Hks.Outcome_Error then
                               Emit_Hook_Rejection (Init_Error_Msg);
@@ -6885,7 +6886,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Outcome    => Outcome,
                            Error_Msg  => Error_Msg);
                         if Outcome = Hks.Outcome_Callback_Raised then
-                           Report_Raised_Hook (Error_Msg);
+                           Report_Raised_Hook (Error_Msg, Hook_Raised);
                            return Exit_Internal;
                         elsif Outcome /= Hks.Outcome_Continue then
                            Emit_Hook_Rejection (Error_Msg);
@@ -7439,7 +7440,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            if Outcome = Hks.Outcome_Error then
                               Emit_Hook_Point_Warning (Hks.On_Validation_Failure, Error_Msg);
                            elsif Outcome = Hks.Outcome_Callback_Raised then
-                              Report_Raised_Hook (Error_Msg);
+                              Report_Raised_Hook (Error_Msg, Hook_Raised);
                            end if;
                         end;
 
@@ -7465,7 +7466,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Error_Msg  => Error_Msg);
 
                         if Outcome = Hks.Outcome_Callback_Raised then
-                           Report_Raised_Hook (Error_Msg);
+                           Report_Raised_Hook (Error_Msg, Hook_Raised);
                            return Exit_Internal;
                         elsif Outcome /= Hks.Outcome_Continue then
                            Emit_Hook_Rejection (Error_Msg);
@@ -7499,7 +7500,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Outcome = Hks.Outcome_Error then
                            Emit_Hook_Point_Warning (Hks.On_Finalize, Error_Msg);
                         elsif Outcome = Hks.Outcome_Callback_Raised then
-                           Report_Raised_Hook (Error_Msg);
+                           Report_Raised_Hook (Error_Msg, Hook_Raised);
                         end if;
                      end;
 
@@ -7622,6 +7623,13 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
                               Emit_Diagnostic (Diag.Error ("handler-error", Exec.Error_Message_Of (Exec_Result)));
+                              --  A post-handler hook raised after the handler failed: its
+                              --  status is kept, its exception is still reported (ADR-0042).
+                              if Ctx.Has_Metadata (Context, To_String_Type (Exec.Raised_Hook_Metadata_Key)) then
+                                 Report_Raised_Hook
+                                   (Ctx.Get_Metadata (Context, To_String_Type (Exec.Raised_Hook_Metadata_Key)),
+                                    Hook_Raised);
+                              end if;
                               --  A pre/post-handler hook Error ends the run
                               --  with the declared hook-rejection status
                               --  (llr_3_hooks.14); a legacy hook that only set
@@ -7654,7 +7662,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  dispatch (FUNC-HOOK-006 amended, KI-025, ADR-0022).
    --  @relation(FUNC-HOOK-006)
    function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
-      Code : Exit_Code;
+      Code        : Exit_Code;
+      --  The run's hook flag (ADR-0042, P-CB): a local of this run, not
+      --  package state. Set by a caught hook exception; read after finalization.
+      Hook_Raised : aliased Boolean := False;
 
       --  The guaranteed teardown (FUNC-HOOK-006): run the On_Finalize hooks
       --  when On_Initialize ran and the run did not fire them already.  It
@@ -7699,7 +7710,7 @@ package body Aclida.CLI.Commands.Root_Command is
                if Outcome = Hks.Outcome_Error then
                   Emit_Hook_Point_Warning (Hks.On_Finalize, Error_Msg);
                elsif Outcome = Hks.Outcome_Callback_Raised then
-                  Report_Raised_Hook (Error_Msg);
+                  Report_Raised_Hook (Error_Msg, Hook_Raised'Access);
                end if;
             end;
          end if;
@@ -7731,16 +7742,9 @@ package body Aclida.CLI.Commands.Root_Command is
             Finalize_Cmd_Id => Cmd.No_Command,
             Last_Error      => Empty_String,
             Argv            => Diag.String_Lists.Empty_Vector,
-            Path            => Diag.String_Lists.Empty_Vector,
-            Hook_Raised     => False);
+            Path            => Diag.String_Lists.Empty_Vector);
          begin
-            Code := Run_Core (Root_Cmd, Raw_Argv);
-            --  First failure wins (ADR-0042, human decision 2026-11-05): a hook
-            --  that raised turns a run that would otherwise succeed into
-            --  Exit_Internal; a run that already failed keeps its own code.
-            if Current_Run.Hook_Raised and then Integer (Code) = Integer (Exit_Success) then
-               Code := Exit_Internal;
-            end if;
+            Code := Run_Core (Root_Cmd, Raw_Argv, Hook_Raised'Access);
          exception
             when E : others =>
                --  A defect on its way out (W2-RD): save the original
@@ -7773,6 +7777,14 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
          end;
          Finalize_Run (Code);
+
+         --  First failure wins (ADR-0042, human decision 2026-11-05): a hook
+         --  that raised -- in the body or in On_Finalize, which runs after the
+         --  body on every success path -- turns a run that would otherwise
+         --  succeed into Exit_Internal. A run that already failed keeps its code.
+         if Hook_Raised and then Integer (Code) = Integer (Exit_Success) then
+            Code := Exit_Internal;
+         end if;
 
          --  The sink outcome is decided HERE, after the last possible
          --  framework write: the On_Finalize hooks (and a warning about a

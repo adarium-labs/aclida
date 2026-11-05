@@ -517,13 +517,21 @@ is
                return;
             end if;
 
-            --  A raising hook is an internal error, not a rejection (ADR-0042).
+            --  A raising hook (ADR-0042, human decision 2026-11-05). When the
+            --  handler already failed, its status is kept (first failure wins)
+            --  and the hook message travels with it; otherwise it is the
+            --  internal error.
             if Outcome = Hks.Outcome_Callback_Raised then
-               Result :=
-                 (Status          => Exec_Callback_Error,
-                  Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
-                  Error_Msg       => Error_Msg);
-               return;
+               if Had_Error then
+                  --  The root command reports it (see Raised_Hook_Metadata_Key).
+                  Ctx.Set_Metadata (Context, To_String_Type (Raised_Hook_Metadata_Key), Error_Msg);
+               else
+                  Result :=
+                    (Status          => Exec_Callback_Error,
+                     Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
+                     Error_Msg       => Error_Msg);
+                  return;
+               end if;
             end if;
          end;
 
