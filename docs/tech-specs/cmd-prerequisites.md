@@ -222,6 +222,7 @@ function Require_Environment_Value
    Message        : String_Type := Empty_String)
    return Prerequisite_Definition;
 
+--  In Aclida.CLI.Prerequisites.Predicates (ADR-0042 amendment, 2026-11-05).
 function Require_Predicate
   (Predicate        : Aclida.CLI.Predicate_Handle.Callbacks.Predicate_Function;  --  not null
    Predicate_Name   : String_Type := Empty_String;
@@ -263,10 +264,12 @@ type Evaluation_Result is record
    Error_Message : String_Type;
 end record;
 
-function Evaluate_All
+--  In Aclida.CLI.Prerequisites.Predicates (ADR-0042 amendment, 2026-11-05).
+procedure Evaluate_All
   (Command_Definition : Aclida.CLI.Command.Command;
-   Context            : Aclida.CLI.Context.Execution_Context)
-   return Evaluation_Result;
+   Context            : Aclida.CLI.Context.Execution_Context;
+   Evaluation         : out Evaluation_Result)
+with Global => (In_Out => Aclida.CLI.User_Code.World);
 ```
 
 Semantics:
@@ -385,7 +388,7 @@ No new Alire dependency is needed.
 Prerequisite failures use the same high-level error path as other execution
 failures:
 
-1. `Evaluate_All` returns an `Evaluation_Result` with `Satisfied = False`.
+1. `Evaluate_All` sets `Evaluation` to an `Evaluation_Result` with `Satisfied = False`.
 2. `Execution.Execute_Command` converts that to `Exec_Prerequisite_Error`.
 3. The context error message is set to the prerequisite failure message.
 4. `Root_Command.Run` prints `Error: <message>` on `stderr` and returns a

@@ -29,10 +29,10 @@ Each entry has these fields, in this order:
 
 ### B-CB-1: callback dispatch body
 
-* **Unit**: the body of `Evaluate` in each `<Family>_Handle.Callbacks` package, first `Aclida.CLI.Predicate_Handle.Callbacks` (`libs/cli/src/aclida-cli-predicate_handle-callbacks.adb`, planned). About five lines per family.
-* **Status**: planned, introduced with layer 1 of ADR-0042.
+* **Unit**: the body of `Evaluate` in `Aclida.CLI.Predicate_Handle.Callbacks`. The spec, `libs/cli/src/aclida-cli-predicate_handle-callbacks.ads`, is `SPARK_Mode` On and declares `Evaluate` with its `Pre` and `Global`. The body, `libs/cli/src/aclida-cli-predicate_handle-callbacks.adb`, is `SPARK_Mode` Off. The callers that need the full `Execution_Context` view are in the child `Aclida.CLI.Prerequisites.Predicates` (`libs/cli/src/aclida-cli-prerequisites-predicates.ads`, body `SPARK_Mode` Off; ADR-0042 amendment of 2026-11-05). About five lines per family.
+* **Status**: in force for the placement since layer 1 (commit `f9c8967`): the spec is On and the body is Off. The evidence items below are still planned.
 * **Why Off**: the body calls an access-to-subprogram value whose target is user code. That target is not analysable, so the body is outside SPARK. The call is the only place user code runs on the carrier path.
-* **Contract shape**: `procedure Evaluate (H : Handle; Context : Execution_Context; Result : out Boolean; Outcome : out Callback_Outcome) with Global => (In_Out => User_Code.World), Pre => not Is_Null (H)`. The body sets `Outcome` to `Ok` with `Result`, or catches any exception (`when E : others`) and sets `Outcome` to `Callback_Raised` with the exception name and message. No `Post` on user behaviour. No termination contract.
+* **Contract shape**: as shipped, `procedure Evaluate (Item : Handle; Context : Execution_Context; Status : out Predicate_Status; Exception_Name : out String_Type; Exception_Message : out String_Type) with Pre => not Is_Null (Item), Global => (In_Out => User_Code.World)`. The body sets `Status` to `Holds` or `Not_Holds`, or catches any exception (`when Error : others`), sets `Status` to `Raised`, and copies the exception name and message. No `Post` on user behaviour. No termination contract. (The ADR § 1 design used `Result` and `Outcome`; the shipped signature is the one above.)
 * **Not claimed**:
   * that the body is analysed, or that the declared `Global` is verified against the callee;
   * that user code terminates;

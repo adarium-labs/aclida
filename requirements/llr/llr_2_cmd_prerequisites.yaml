@@ -182,7 +182,7 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        ADR-0042 (callback carriers, registrant obligation; supersedes
+        ADR-0042 (callback carriers, documented Off boundary; supersedes
         ADR-0040): the handle is a private type whose full view is the access
         value, held in an Off private part, so the predicate's profile is not
         in any SPARK record. Callers still write Foo'Access; a null predicate
@@ -209,7 +209,7 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        ADR-0042 (callback carriers, registrant obligation; supersedes
+        ADR-0042 (callback carriers, documented Off boundary; supersedes
         ADR-0040): a predicate is user code, so its exception is caught at
         the dispatch boundary (B-CB-1) and reported as the Callback_Raised
         outcome. It is never folded into a failed prerequisite. The

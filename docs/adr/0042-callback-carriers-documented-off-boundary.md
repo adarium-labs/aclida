@@ -323,6 +323,27 @@ The trust premise of § 2 is the only trusted claim about user code. R1 to R4 ar
 * Good, because the trusted part is one small driver (B-CB-2) with a stated protocol.
 * Bad, because middleware nesting is not yet designed (spike S1), and orchestration is a larger change than E.
 
+## Amendment (2026-11-05): layer 1 placement
+
+No change of decision. Recorded when the layer 1 SPARK spec was fixed (commit `f9c8967`;
+audit in `workflow/t3-3/layer1-new-audit.md`, section "Layer 1 fix — SPARK spec").
+
+* `Aclida.CLI.Predicate_Handle.Callbacks` is `SPARK_Mode` On: `Evaluate`, its `Pre` and its
+  `Global` are analysed. Its body is `SPARK_Mode` Off (boundary B-CB-1), as § 1 designs.
+  `Predicate_Status` is declared in the SPARK-On parent `Aclida.CLI.Predicate_Handle`.
+* A SPARK-On Callbacks spec needs the full `Execution_Context` view. With that view the spec
+  closed the cycle `Context -> Command -> Prerequisites -> Callbacks -> Context`, which GNAT
+  rejects. The cycle is resolved by moving `Require_Predicate` and `Evaluate_All` to the child
+  package `Aclida.CLI.Prerequisites.Predicates`. The parent `Aclida.CLI.Prerequisites` no longer
+  depends on `Callbacks`, `Context` or `Command`.
+* `Evaluate_All` is a procedure, `(Command_Definition, Context, Evaluation : out
+  Evaluation_Result)`, with `Global => (In_Out => User_Code.World)`. Its effect is the effect of
+  the callback dispatch (B-CB-1).
+* The model of user-code state is model A, `Abstract_State => (World with External)`, the shape
+  already in `user_code.ads`. The prototype study chose it:
+  `docs/plans/studies/world-prototype-2026-11.md` on branch `track3/world-prototype` (not yet on
+  `main`). Its spike shows that the On-spec / Off-body shape is legal and proves.
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)
@@ -335,6 +356,7 @@ The trust premise of § 2 is the only trusted claim about user code. R1 to R4 ar
   * `carrier-study-astra-2026-11.md`: Astra study; causal intervention in § Root cause, invocation soundness in § Invocation soundness, options in § Options and comparison, package state in § Other package-level state on execution paths.
   * `carrier-crossval-glm-2026-11.md`: cross-validation; root cause in § Root cause, invocation doctrine in § Invocation soundness, comparison in § Comparison table, the adopted hybrid in § Recommendation and first step.
 * Plan: `docs/plans/2026-10-31-track3-spark-prep.md` § T3-3a (measurements), § T3-3 (to be updated for the layer order)
+* World model study: `docs/plans/studies/world-prototype-2026-11.md` on branch `track3/world-prototype` (not yet on `main`); model A chosen (see the amendment of 2026-11-05)
 
 ## Follow-ups
 
@@ -360,7 +382,7 @@ The trust premise of § 2 is the only trusted claim about user code. R1 to R4 ar
 
 **Propagation of `World`.** `User_Code.World` enters the `Global` contract of each caller of the dispatch, and so of the execution chain above it. This changes the contracts of prerequisites and execution and must be measured (§ 5).
 
-**API stability.** `Handler => Foo'Access` is unchanged. The public type name moves to the `Callbacks` child; code that names `Prerequisites.Predicate_Function` changes to `Predicate_Handle.Callbacks.Predicate_Function` (or the family equivalent).
+**API stability.** `Handler => Foo'Access` is unchanged. The public type name moves to the `Callbacks` child; code that names `Prerequisites.Predicate_Function` changes to `Predicate_Handle.Callbacks.Predicate_Function` (or the family equivalent). `Require_Predicate` and `Evaluate_All` are in the child `Prerequisites.Predicates` (amendment of 2026-11-05).
 
 **Tests, examples and docgen.** Predicate tests, middleware tests (5 test files) and the `Get_Handler` comparisons change. Docgen call sites change only if a handler is converted (layer 4). Inventory of carrier names: 22 CLI source files, 8 CLI test files, 1 example, 4 docgen source files, 1 docgen test file and 1 docgen script. This is a lexical lower bound, not a change count (`carrier-study-astra-2026-11.md` § Migration and verification plan).
 
