@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 746 (hlr 117, llr 629)
-status: approved=44, draft=4, implemented=698
+statements: 747 (hlr 117, llr 630)
+status: approved=44, draft=4, implemented=699
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -887,8 +887,8 @@ violations: 0
 | `llr_20_shell.53` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — Name is no longer abstract and defaults to the empty name, so an empty name or alias must be refused or it would match the empty selector value and list an empty candidate. |
 | `llr_2_cmd_prerequisites.7` | implemented | synthesized: Track 2 review remediation, human answer A7 (N1 / opus:F19, "error-shape story ... like W1-RD") — the flat evaluation record carried a failure index and message on success too.  The discriminated shape and the guarded accessors make the wrong read unrepresentable; the observable outcomes and messages are unchanged. |
 | `llr_2_cmd_prerequisites.8` | implemented | synthesized: Track 2 review remediation, human answer A7 (N6 / opus:F24) — the vector equality compared only the kind and the failure message, so two different file prerequisites were reported equal. Full-payload comparison restores the container's expected semantics. |
-| `llr_2_cmd_prerequisites.9` | implemented | synthesized: ADR-0042 (callback carriers, registrant obligation; supersedes ADR-0040) — each custom predicate is carried in an opaque handle, a private type whose full view is the access value in an Off private part. A null predicate no longer compiles, and no table, index or package-level state remains. |
-| `llr_2_cmd_prerequisites.10` | implemented | synthesized: ADR-0042 — a predicate that propagates an exception is an internal error (exit 3, handler not run) that names the exception and carries its message, distinct from a prerequisite that does not hold. |
+| `llr_2_cmd_prerequisites.9` | implemented | ADR-0042 (callback carriers, registrant obligation; supersedes ADR-0040): the handle is a private type whose full view is the access value, held in an Off private part, so the predicate's profile is not in any SPARK record. Callers still write Foo'Access; a null predicate no longer compiles. No table, index or package-level state remains. |
+| `llr_2_cmd_prerequisites.10` | implemented | ADR-0042 (callback carriers, registrant obligation; supersedes ADR-0040): a predicate is user code, so its exception is caught at the dispatch boundary (B-CB-1) and reported as the Callback_Raised outcome. It is never folded into a failed prerequisite. The Exec_Callback_Error status carries Exit_Internal (3), is reported with the diagnostic code callback-error (not handler-error), and the handler does not run. |
 | `llr_36_reflow_ansi.8` | implemented | synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4; promoted from llr_36_reflow_ansi_backlog.1 after the merge of fix/ci-green-code-findings (16a53e1), questions.md A3 |
 | `llr_39_nfr.7` | implemented | added: aclida_cli exports -gnat2022 through its Alire [environment] ADAFLAGS, which Alire merges into the solution build (human decision 2026-10-27, W5-Q5) |
 | `llr_39_nfr.8` | implemented | added: human-approved CI fix 2026-10-29, split from the single transport statement. 141 is the status a C program killed by SIGPIPE leaves in PIPESTATUS[0], so `prog / head -1` behaves as users expect; a run that already reported an error keeps its own status, because only a successful outcome becomes 141. |
