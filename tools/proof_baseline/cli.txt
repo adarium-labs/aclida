@@ -83,9 +83,7 @@ cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error a
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|parameter of Model function must allow for of iteration in SPARK
 cli|aclida-cli-execution.adb|error|error|"No_Handler_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
-cli|aclida-cli-execution.adb|error|error|access to subprogram with global effects is not allowed in SPARK
 cli|aclida-cli-execution.adb|error|error|separate subprogram declaration from subprogram body to allow calling it from SPARK code
-cli|aclida-cli-execution.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-execution.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-help-renderer.ads|error|error|consider restructuring code to avoid "limited with"
 cli|aclida-cli-help-renderer.ads|error|error|function "Render" with output global "Live_Merged_Lists" is not allowed in SPARK [E0005]
