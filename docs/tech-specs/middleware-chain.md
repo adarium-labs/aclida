@@ -92,11 +92,16 @@ A raised middleware ends the chain: no further middleware and no handler run. In
 middleware error for the post-handler hooks (human decision 2026-11-05): the status above is fixed from the outcome
 the raising frame restored, then the post-handler hooks run once, then the result is returned. If a post-handler hook
 also raises, `Callback_Message` carries both messages, separated by `; `. The On_Finalize hooks run in the root
-command after the result, as for every status. A post-handler hook that rejects after a raise returns
-`Exec_Post_Hook_Rejected`, carrying the raised middleware in `Callback_Raised`, so the report is not lost.
+command after the result, as for every status. A post-handler hook that rejects (`Outcome_Error`) after a raise does not
+replace the status: the status above is kept, and the rejection message is appended to `Callback_Message` after `; `
+(`execution.adb`, `Execute_Command`, the post-hook outcome branch: `if Mw_Raised then`).
 
-In the pre-prerequisite stage a raise ends the run at once, as a middleware error there does: no predicate, no handler,
-no post-handler hook.
+In the pre-prerequisite stage a raise ends the run at once, and this is the same case as a non-raising middleware error
+there. `Execute_Command` returns right after `Run_Middleware_Stage (..., Stage_Pre_Prerequisites, ...)`: for a raise
+(`if Mw_Raised`), and for an error set without a raise (`if Ctx.Has_Error`, `Exec_Middleware_Error`), in both cases before
+any predicate, handler or post-handler hook. The post-handler hooks are therefore skipped for a pre-stage raise, and the
+behaviour is not changed (`Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook`, with
+`Test_Middleware_Pre_Stage_Error_Skips_Post_Hook` as the reference).
 
 ## Stage behaviour
 

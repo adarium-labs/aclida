@@ -132,13 +132,31 @@ A raising middleware in the handler stage is a middleware error for the post-han
 decided. The status is fixed right after the stage, from the outcome the raising frame restored (the same
 `Middleware_Raised_Result` as before), then the post-handler hooks run once, then the result is returned:
 
-* a rejecting post hook returns `Exec_Post_Hook_Rejected`, carrying the raised middleware in `Callback_Raised`,
-  so the middleware report is still printed;
+* a rejecting post hook (`Outcome_Error`) does **not** replace the raise's status (review finding P1, fixed): the
+  status of the raise, or of an earlier failure, or the non-zero exit code the handler chose, is the run's status;
+  the rejection message is appended to `Callback_Message` after `; `. Before the fix the rejection returned
+  `Exec_Post_Hook_Rejected` and so replaced exit 3 or the handler's code. Tests
+  `Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Exit_3` (exit 3 on a clean run) and
+  `Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Handler_Code` (code 4 kept). **Both failed on dcf065d** (status
+  `Exec_Post_Hook_Rejected`; the second also hit the `Exit_Code_Of` precondition before its status assertion was added);
 * a raising post hook adds its message to the one `Callback_Message`, after `; `;
 * the On_Finalize hooks run in the root command after the result, as for every status.
 
-A raise in the pre-prerequisite stage still ends the run at once (as a middleware error there does): the handler
-and the post hooks never ran.
+### Pre-prerequisite stage: which case applies (review finding P2)
+
+The raise follows the **non-raising middleware error** of that stage, with no change of behaviour. In
+`Execute_Command`, right after `Run_Middleware_Stage (..., Stage_Pre_Prerequisites, ...)`:
+
+* `if Mw_Raised then Result := Middleware_Raised_Result (...); return;` (the raise);
+* `if Ctx.Has_Error (Context) then ... Exec_Middleware_Error; return;` (the error without a raise);
+
+Both return before the predicates, the handler and the post-handler hooks. So a pre-stage raise skips the post-handler
+hooks, exactly as a pre-stage middleware error does. The finalizers still run in the root command, as for every status.
+Tests: `Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook` and, as the reference, `Test_Middleware_Pre_Stage_Error_Skips_Post_Hook`.
+Both pass on dcf065d, so the existing behaviour is characterised, not changed.
+
+The handler-stage raise is the case that runs the post hooks, because a handler-stage middleware error runs them too
+(the branch after `Run_Middleware_Stage (..., Stage_Handler, ...)`).
 
 Tests (`aclida_execution_tests.adb`, `--@covers llr_1_cmd.22`):
 

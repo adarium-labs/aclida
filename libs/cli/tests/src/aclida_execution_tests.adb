@@ -29,6 +29,7 @@ with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
+with Aclida.CLI.Hooks;
 with Aclida.Defaults;
 
 package body Aclida_Execution_Tests is
@@ -316,6 +317,19 @@ package body Aclida_Execution_Tests is
       Append_Log ("handler");
       Ctx.Set_Exit_Code (Context, 4);
    end Exit_Four_Handler;
+
+   --  A named post hook that rejects (Hook_Error without a message): the
+   --  Outcome_Error of the post-handler point.
+   procedure Rejecting_Post_Hook
+     (Context  : in out Ctx.Execution_Context;
+      Hook_Ctx : in out Aclida.CLI.Hooks.Hook_Context;
+      Result   : out Aclida.CLI.Hooks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Log ("post_reject");
+      Result := Aclida.CLI.Hooks.Hook_Types.Hook_Error;
+   end Rejecting_Post_Hook;
 
    procedure Raising_Post_Hook_Engine (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
@@ -1320,6 +1334,86 @@ package body Aclida_Execution_Tests is
          "The raising post hook runs once, after the middleware raise");
    end Test_Middleware_Raise_Then_Post_Hook_Raises;
 
+   --  First failure wins, also against a rejecting post hook: the raise keeps
+   --  its status (exit 3 on a clean run), and the rejection is still reported.
+   procedure Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Exit_3 (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Exec.Register_Hook (Engine, Aclida.CLI.Hooks.On_Post_Handler, Rejecting_Post_Hook'Access, 1);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise keeps its callback error status over the rejection");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
+      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert (Get_Log = "mw_before,handler,mw_raise_after,post_reject", "The rejecting post hook runs once");
+   end Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Exit_3;
+
+   procedure Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Handler_Code (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Exec.Register_Hook (Engine, Aclida.CLI.Hooks.On_Post_Handler, Rejecting_Post_Hook'Access, 1);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The non-zero exit code the handler chose is the run's code.
+      Assert (Result.Status = Exec.Exec_Success, "The handler's non-zero exit code keeps the success status");
+      Assert (Exec.Exit_Code_Of (Result) = 4, "The handler exit code 4 should be kept over the rejection");
+      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert (Get_Log = "mw_before,handler,mw_raise_after,post_reject", "The rejecting post hook runs once");
+   end Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Handler_Code;
+
+   --  Pre-prerequisite stage (execution.adb, Execute_Command, after
+   --  Run_Middleware_Stage): a raise returns at once, as a middleware error
+   --  there does.  Neither skips nor runs the post-handler hooks differently.
+   procedure Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access, Stage => Exec.Stage_Pre_Prerequisites);
+      Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "A raise before the prerequisites is a callback error");
+      Assert (Get_Log = "mw_raise_before", "No handler and no post hook after a pre-stage raise");
+   end Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook;
+
+   --  The same as the pre-stage raise, for a non-raising middleware error: the
+   --  reference that the raise follows.
+   procedure Test_Middleware_Pre_Stage_Error_Skips_Post_Hook (T : in out Execution_Test) is
+      --@covers none: reference behaviour for the pre-stage raise (llr_1_cmd.22); no new requirement
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Middleware_Error'Access, Stage => Exec.Stage_Pre_Prerequisites);
+      Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "A pre-stage middleware error is a middleware error");
+      Assert (Get_Log = "mw_error", "No handler and no post hook after a pre-stage middleware error");
+   end Test_Middleware_Pre_Stage_Error_Skips_Post_Hook;
+
    procedure Test_Middleware_Handler_Exception_Propagates (T : in out Execution_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
@@ -1675,6 +1769,20 @@ package body Aclida_Execution_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Middleware_Raise_Then_Post_Hook_Raises", Test_Middleware_Raise_Then_Post_Hook_Raises'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Exit_3",
+            Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Exit_3'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Handler_Code",
+            Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Handler_Code'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook", Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Pre_Stage_Error_Skips_Post_Hook", Test_Middleware_Pre_Stage_Error_Skips_Post_Hook'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Middleware_Handler_Exception_Propagates", Test_Middleware_Handler_Exception_Propagates'Access));

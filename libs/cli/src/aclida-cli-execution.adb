@@ -468,14 +468,22 @@ is
                Outcome    => Outcome,
                Error_Msg  => Error_Msg);
 
-            --  A rejecting post hook keeps the middleware report, so the
-            --  exception of the raise is still printed.
+            --  A rejecting post hook does not replace a raising middleware's
+            --  status: first failure wins (the raise, an earlier failure or a
+            --  non-zero exit code of the handler).  The rejection is reported
+            --  in the same message.
+            if Outcome = Hks.Outcome_Error and then Mw_Raised then
+               Result := Mw_Result;
+               if Length (Error_Msg) = 0 then
+                  Result.Callback_Message := Mw_Message;
+               else
+                  Result.Callback_Message := Mw_Message & To_String_Type ("; ") & Error_Msg;
+               end if;
+               return;
+            end if;
+
             if Outcome = Hks.Outcome_Error then
-               Result :=
-                 (Status           => Exec_Post_Hook_Rejected,
-                  Error_Msg        => Error_Msg,
-                  Callback_Raised  => Mw_Raised,
-                  Callback_Message => Mw_Message);
+               Result := (Status => Exec_Post_Hook_Rejected, Error_Msg => Error_Msg, others => <>);
                return;
             end if;
 

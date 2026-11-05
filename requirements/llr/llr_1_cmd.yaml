@@ -557,11 +557,16 @@ description:
         handler) keeps its exit code.
       * A raise before the handler is reached is a middleware error for the
         post-handler hooks: they run once, and the handler does not run.
-      * A raise in the pre-prerequisite stage ends the run at once, as a
-        middleware error in that stage does: no predicate, no handler and no
-        post-handler hook run.
+      * A raise in the pre-prerequisite stage ends the run at once, exactly as a
+        non-raising middleware error in that stage does (``Execute_Command``
+        returns before the predicates): no predicate, no handler and no
+        post-handler hook run; the finalizers run as for every status.
       * When a post-handler hook also raises after the middleware did, the
         run reports both exceptions in its one ``callback-error`` message.
+      * A post-handler hook that rejects after the middleware raised does not
+        replace the status of the raise: the status of the raise (or an earlier
+        failure, or a non-zero exit code the handler chose) is the run's status,
+        and the rejection is reported in the same message.
       * The effects of the raising middleware on the exit code, the error state
         and the reported diagnostics are discarded.  When that middleware called
         ``Next`` before it raised, the outcome of the chain below it is kept,
