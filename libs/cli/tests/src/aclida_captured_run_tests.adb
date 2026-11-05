@@ -1065,34 +1065,31 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Collector_Surplus_At_Capacity_Succeeds;
 
-   --  Any other exception names the exception on stderr, runs On_Finalize
-   --  exactly once, restores the injected sinks, and propagates out of Run
-   --  (llr_7_exit_codes.17).
-   procedure Test_Other_Exception_Propagates_After_Finalize (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.17
+   --  A handler exception is caught at the dispatch boundary: it names the
+   --  exception on stderr, exits 3, runs On_Finalize exactly once, restores
+   --  the injected sinks, and does not propagate out of Run (ADR-0042, § 3;
+   --  llr_1_cmd.24, llr_7_exit_codes.17).
+   procedure Test_Handler_Exception_Is_Exit_3_After_Finalize (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.24 llr_7_exit_codes.17
       pragma Unreferenced (T);
-      App        : constant Root.Root_Command_Access := New_App;
-      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Propagated : Boolean := False;
-      Code       : Root.Exit_Code;
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
    begin
       Finalize_Calls := 0;
       Root.Register_Global_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access);
       Root.Set_Handler (App, Raising_Program_Handler'Access);
-      begin
-         Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
-         Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
-      exception
-         when Program_Error =>
-            Propagated := True;
-      end;
-      Assert (Propagated, "Run must propagate Program_Error");
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising handler exits with 3, got" & Code'Image);
       Assert
         (Has (To_UTF_8 (Term.Captured (Err_Sink)), "PROGRAM_ERROR"),
          "stderr names the exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
       Assert
-        (Finalize_Calls = 1, "On_Finalize runs once on the loud failure path, got" & Natural'Image (Finalize_Calls));
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "loud failure"),
+         "stderr carries the exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Finalize_Calls = 1, "On_Finalize runs once after a raising handler, got" & Natural'Image (Finalize_Calls));
       --  The injected sinks are restored: the plain Argv overload writes to
       --  the process streams again and leaves the capture sinks unchanged.
       Root.Set_Handler (App, Occ.Root_Handler'Access);
@@ -1101,47 +1098,37 @@ package body Aclida_Captured_Run_Tests is
       begin
          Code := Root.Run (App, Occ.Argv ("--sink-scope-probe"));
          Assert (Code = Root.Exit_Usage_Error, "plain probe run: Exit_Usage_Error");
-         Assert_Text (To_UTF_8 (Term.Captured (Err_Sink)), Err_Before, "capture sink after the re-raise");
-         Assert_Text (To_UTF_8 (Term.Captured (Out_Sink)), "", "capture stdout after the re-raise");
+         Assert_Text (To_UTF_8 (Term.Captured (Err_Sink)), Err_Before, "capture sink after the handler failure");
+         Assert_Text (To_UTF_8 (Term.Captured (Out_Sink)), "", "capture stdout after the handler failure");
       end;
-   end Test_Other_Exception_Propagates_After_Finalize;
+   end Test_Handler_Exception_Is_Exit_3_After_Finalize;
 
-   --  A failing On_Finalize hook during the loud re-raise of a handler
-   --  Program_Error must not replace it: the original exception propagates,
-   --  the finalizer failure is printed, and the hook ran exactly once
-   --  (RRD-F1, llr_3_hooks.8 / llr_7_exit_codes.17).
-   procedure Test_Failing_Finalizer_Keeps_Original_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.8 llr_7_exit_codes.17
+   --  A failing On_Finalize hook after a raising handler: the handler's
+   --  callback error keeps exit 3, the finalizer failure is printed too, no
+   --  exception leaves Run, and the hook ran exactly once (RRD-F1,
+   --  llr_3_hooks.8, llr_1_cmd.24).
+   procedure Test_Failing_Finalizer_After_Raising_Handler (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8 llr_1_cmd.24
       pragma Unreferenced (T);
-      App        : constant Root.Root_Command_Access := New_App;
-      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Propagated : Boolean := False;
-      Replaced   : Boolean := False;
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
    begin
       Finalize_Calls := 0;
       Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
       Root.Set_Handler (App, Raising_Program_Handler'Access);
-      begin
-         declare
-            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
-         begin
-            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
-         end;
-      exception
-         when Program_Error =>
-            Propagated := True;
-         when others =>
-            Replaced := True;
-      end;
-      Assert (Propagated, "the original Program_Error must survive a failing finalizer");
-      Assert (not Replaced, "no other exception may replace the original");
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "the callback error keeps exit 3, got" & Code'Image);
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "loud failure"),
+         "stderr names the handler failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
       Assert
         (Finalize_Calls = 1, "On_Finalize runs exactly once with a failing hook, got" & Natural'Image (Finalize_Calls));
       Assert
         (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
          "stderr names the finalizer failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
-   end Test_Failing_Finalizer_Keeps_Original_Exception;
+   end Test_Failing_Finalizer_After_Raising_Handler;
 
    --  A raising On_Finalize hook on the normal (handler success) path is
    --  caught at the dispatch boundary: the run exits with the callback-error
@@ -1501,31 +1488,25 @@ package body Aclida_Captured_Run_Tests is
    end Test_Subcommand_Finalize_Validation_Error;
 
    --  A subcommand-scoped On_Finalize hook runs exactly once on a handler
-   --  Constraint_Error (RRD-F2 / T4, llr_3_hooks.8).
+   --  Constraint_Error, which is caught at the dispatch boundary: exit 3, no
+   --  propagation (RRD-F2 / T4, llr_3_hooks.8, llr_1_cmd.24).
    procedure Test_Subcommand_Finalize_Constraint_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.8
+      --@covers llr_3_hooks.8 llr_1_cmd.24
       pragma Unreferenced (T);
-      App        : constant Root.Root_Command_Access := New_App;
-      Sub        : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Constraint_Handler'Access);
-      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Propagated : Boolean := False;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub      : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Constraint_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
    begin
       Finalize_Calls := 0;
       Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
-      begin
-         declare
-            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
-         begin
-            Assert (False, "Run must propagate the handler defect, returned" & Code'Image);
-         end;
-      exception
-         when Constraint_Error =>
-            Propagated := True;
-      end;
-      Assert (Propagated, "a handler defect propagates out of Run (llr_7_exit_codes.17)");
+      Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
       Assert
-        (Finalize_Calls = 1, "sub-scoped On_Finalize runs on the defect path, got" & Natural'Image (Finalize_Calls));
+        (Integer (Code) = Integer (Root.Exit_Internal), "a handler Constraint_Error exits with 3, got" & Code'Image);
+      Assert
+        (Finalize_Calls = 1,
+         "sub-scoped On_Finalize runs on the handler failure path, got" & Natural'Image (Finalize_Calls));
    end Test_Subcommand_Finalize_Constraint_Error;
 
    --  A subcommand-scoped On_Finalize hook runs exactly once on the handler
@@ -1533,26 +1514,19 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Subcommand_Finalize_Program_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_3_hooks.8
       pragma Unreferenced (T);
-      App        : constant Root.Root_Command_Access := New_App;
-      Sub        : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Program_Handler'Access);
-      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Propagated : Boolean := False;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub      : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Program_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
    begin
       Finalize_Calls := 0;
       Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
-      begin
-         declare
-            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
-         begin
-            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
-         end;
-      exception
-         when Program_Error =>
-            Propagated := True;
-      end;
-      Assert (Propagated, "Program_Error must propagate");
-      Assert (Finalize_Calls = 1, "sub-scoped On_Finalize on the re-raise path, got" & Natural'Image (Finalize_Calls));
+      Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a handler Program_Error exits with 3, got" & Code'Image);
+      Assert
+        (Finalize_Calls = 1,
+         "sub-scoped On_Finalize runs once after a raising handler, got" & Natural'Image (Finalize_Calls));
    end Test_Subcommand_Finalize_Program_Error;
 
    --  A nested Run from a handler is detected and rejected loudly (A15,
@@ -1562,13 +1536,13 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Nested_Run_From_Handler_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.18 llr_3_hooks.8
       pragma Unreferenced (T);
-      App        : constant Root.Root_Command_Access := New_App;
-      Outer      : constant Cmd.Command_Id := Occ.Add_Sub (App, "outer", Handler_Calls_Run'Access);
-      Inner      : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
-      Opt        : constant Args.Argument_Access := New_Output;
-      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Propagated : Boolean := False;
+      App      : constant Root.Root_Command_Access := New_App;
+      Outer    : constant Cmd.Command_Id := Occ.Add_Sub (App, "outer", Handler_Calls_Run'Access);
+      Inner    : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt      : constant Args.Argument_Access := New_Output;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
    begin
       Outer_Value_Handle := Opt;
       Root.Add_Option (App, Outer, Opt);
@@ -1580,18 +1554,8 @@ package body Aclida_Captured_Run_Tests is
       Outer_Read_After := Empty_String;
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
-      begin
-         declare
-            Code : constant Root.Exit_Code :=
-              Root.Run (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
-         begin
-            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
-         end;
-      exception
-         when Program_Error =>
-            Propagated := True;
-      end;
-      Assert (Propagated, "the outer Program_Error must propagate");
+      Code := Root.Run (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "the outer Program_Error exits with 3, got" & Code'Image);
       Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
       Assert
         (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
@@ -1717,15 +1681,13 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
       begin
+         declare
+            R : constant Captured_Run := Run_Captured (App, "outer --output outer-value");
          begin
-            declare
-               R : constant Captured_Run := Run_Captured (App, "outer --output outer-value");
-            begin
-               Assert (False, "the outer Constraint_Error must propagate, returned" & R.Code'Image);
-            end;
-         exception
-            when Constraint_Error =>
-               null;
+            Assert (R.Code = Root.Exit_Internal, "the outer Constraint_Error exits with 3, got" & R.Code'Image);
+            Assert
+              (Has (R.Stderr, "outer constraint boom"),
+               "the outer callback error is reported on stderr; got: " & R.Stderr);
          end;
          Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
          Assert
@@ -1734,10 +1696,13 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Outer_Finalize_Calls = 1,
             "the outer fallback finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
-         Assert (Outer_Finalize_Had_Error, "the outer finalizer sees the outer error, not the inner run's");
+         --  The handler's own error is discarded before the finalizers run
+         --  (ADR-0042, layer 4), so the finalizer context carries no error; the
+         --  callback error is reported on stderr instead.
+         Assert (not Outer_Finalize_Had_Error, "the discarded handler error is not seen by the finalizer");
          Assert
-           (Has (As_UTF_8 (Outer_Finalize_Error), "outer constraint boom"),
-            "the outer last error is intact; got: " & As_UTF_8 (Outer_Finalize_Error));
+           (Outer_Finalize_Error = Empty_String,
+            "the finalizer's last error is empty; got: " & As_UTF_8 (Outer_Finalize_Error));
          Assert
            (Outer_Read_After = To_String_Type ("outer-value"),
             "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
@@ -1877,10 +1842,10 @@ package body Aclida_Captured_Run_Tests is
          declare
             Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
          begin
-            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+            Assert (False, "a failing report of a handler failure must propagate, returned" & Code'Image);
          end;
       exception
-         when Program_Error =>
+         when Constraint_Error =>
             Propagated := True;
          when others =>
             Replaced := True;
@@ -1891,8 +1856,10 @@ package body Aclida_Captured_Run_Tests is
       Raising_Translation_At := 0;
       Aclida.CLI.I18n.Deactivate;
       Root.Clear_Translation_Function (App);
-      Assert (Propagated, "the original Program_Error must survive a failing failure report");
-      Assert (not Replaced, "a failing failure report must not replace the original exception");
+      --  ADR-0042, § 3: the report of a caught exception is best effort; a
+      --  failure while building that report propagates, unconverted.
+      Assert (Propagated, "the failing translation of the handler report propagates");
+      Assert (not Replaced, "no other exception may escape the failing report");
    end Test_Failure_Report_Raise_Keeps_Original;
 
    --  A flag declared without a value given an attached value from the same
@@ -2020,12 +1987,12 @@ package body Aclida_Captured_Run_Tests is
           AUnit.Format ("051: a flag given an attached value is a usage error naming the flag")));
       Add_Routine
         (T,
-         (Test_Other_Exception_Propagates_After_Finalize'Access,
-          AUnit.Format ("017: any other exception names itself, finalizes, and propagates")));
+         (Test_Handler_Exception_Is_Exit_3_After_Finalize'Access,
+          AUnit.Format ("1.24: a raising handler names itself, exits 3, finalizes once, does not propagate")));
       Add_Routine
         (T,
-         (Test_Failing_Finalizer_Keeps_Original_Exception'Access,
-          AUnit.Format ("017: a failing finalizer never replaces the original exception")));
+         (Test_Failing_Finalizer_After_Raising_Handler'Access,
+          AUnit.Format ("1.24: a failing finalizer after a raising handler keeps exit 3 and is printed")));
       Add_Routine
         (T,
          (Test_Failing_Finalizer_Normal_Path'Access,

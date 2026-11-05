@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- An exception raised by a command handler no longer propagates out of `Run`. It is
+  caught and reported as the `callback-error` internal error with the exception name and
+  message, exit code 3, as for a hook, a middleware or a custom prerequisite predicate. A
+  run that already failed keeps its exit code, the handler's own effects (exit code,
+  error state, reported diagnostics) are discarded, and the post-handler hooks and the
+  finalizers still run (`llr_1_cmd.24`, `llr_1_cmd.22`, `llr_7_exit_codes.17`, ADR-0042 § 3).
+  The handler is stored as an opaque `Aclida.CLI.Handler_Handle.Handle`, and
+  `Handler_Procedure` is a subtype of `Aclida.CLI.Handler_Handle.Callbacks.Handler_Callback`;
+  `Get_Handler` returns the handle. A handler is still passed as `Foo'Access`
 - Middleware is carried in opaque handles (`Aclida.CLI.Middleware_Chain.Handle`), and
   the middleware chain position is an explicit `Aclida.CLI.Middleware_Chain.Chain` value
   passed to each middleware, replacing the package variable `Chain_State`. A middleware

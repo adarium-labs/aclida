@@ -26,6 +26,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
+with Aclida.Defaults;
 with Aclida.CLI.Completion.Shells.Zsh_Backend;
 with Aclida.CLI.Types.Constrained.Enumerations;
 
@@ -439,32 +440,28 @@ package body Aclida_Completion_Runtime_Tests is
       return raise Program_Error with "provider defect";
    end Raising_Provider;
 
-   --  ADR-0041, llr_7_exit_codes.17: a defect raised while completing is not
-   --  swallowed; it is reported as internal-error and leaves the run.
+   --  ADR-0041, llr_7_exit_codes.17, amended by ADR-0042 § 3 (llr_1_cmd.24): a
+   --  defect raised while completing runs inside the built-in __complete
+   --  handler, so it is not swallowed: it is caught at the dispatch boundary
+   --  and reported as callback-error with exit code 3, and nothing leaves Run.
    procedure Test_Completion_Defect_Not_Swallowed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.17
+      --@covers llr_7_exit_codes.17 llr_1_cmd.24
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");
-      Escaped : Boolean := False;
-      Argv    : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --name");
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");
+      Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --name");
    begin
       Occ.Str_Vec.Append (Argv, +"");
       Root.Add_Option
         (App,
          Strs.Create_Option
            (Long_Name => +"name", Description => +"Name", Completion_Provider => Raising_Provider'Access));
+      declare
+         R : constant Captured_Run := Run_Captured (App, Argv);
       begin
-         declare
-            R : constant Captured_Run := Run_Captured (App, Argv);
-            pragma Unreferenced (R);
-         begin
-            null;
-         end;
-      exception
-         when Program_Error =>
-            Escaped := True;
+         Assert
+           (Integer (R.Code) = Integer (Aclida.Defaults.Exit_Internal),
+            "the provider's Program_Error exits with 3 instead of being swallowed, got" & R.Code'Image);
       end;
-      Assert (Escaped, "the provider's Program_Error reaches the caller instead of being swallowed");
    end Test_Completion_Defect_Not_Swallowed;
 
    overriding

@@ -14,6 +14,8 @@ with SPARK.Containers.Formal.Vectors;
 with String_Types; use String_Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
+with Aclida.CLI.Handler_Handle;
+with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Middleware_Chain.Callbacks;
 with Aclida_Cli_Config;
@@ -28,6 +30,7 @@ is
    use type Aclida.CLI.Hooks.Hook_Outcome;
    use type Aclida.CLI.Hooks.Legacy_Pre_Run_Hook;
    use type Aclida.CLI.Hooks.Legacy_Post_Run_Hook;
+   use type Aclida.CLI.Handler_Handle.Callbacks.Handler_Callback;
 
    package Ctx renames Aclida.CLI.Context;
    package Cmd renames Aclida.CLI.Command;
@@ -47,7 +50,10 @@ is
    --  Handler Type
    ---------------------------------------------------------------------------
 
-   type Handler_Procedure is access procedure (Context : in out Ctx.Execution_Context);
+   --  A command handler is passed as Foo'Access. The registry stores it as an
+   --  opaque Handler_Handle.Handle (ADR-0042, layer 4); its dispatch is the Off
+   --  boundary B-CB-1, and a handler that raises is caught there.
+   subtype Handler_Procedure is Handler_Handle.Callbacks.Handler_Callback;
    subtype Command_Handler is Handler_Procedure;
 
    ---------------------------------------------------------------------------
@@ -109,7 +115,7 @@ is
    ---------------------------------------------------------------------------
 
    type Handler_Entry is record
-      Handler    : Handler_Procedure;
+      Handler    : Handler_Handle.Handle;
       Command_Id : Cmd.Command_Id;
    end record;
 
@@ -158,7 +164,8 @@ is
      Post => Handler_Count (Engine) >= Handler_Count (Engine)'Old;
 
    function Has_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Boolean;
-   function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Procedure;
+   --  The opaque handle of the handler, or Handler_Handle.No_Handle.
+   function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Handle.Handle;
 
    ---------------------------------------------------------------------------
    --  Hook Registration
@@ -371,7 +378,7 @@ private
      (Engine     : Execution_Engine;
       Command_Id : Cmd.Command_Id;
       Stage      : Middleware_Stage;
-      Handler    : Handler_Procedure;
+      Handler    : Handler_Handle.Handle;
       Context    : in out Ctx.Execution_Context;
       Raised     : out Boolean;
       Message    : out String_Type);

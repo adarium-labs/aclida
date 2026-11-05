@@ -344,7 +344,7 @@ msgctxt "error"
 msgid "never"
 msgstr ""
 
-#: src/aclida-cli-execution.adb:33
+#: src/aclida-cli-execution.adb:32
 msgctxt "error"
 msgid "no handler is registered for the command"
 msgstr ""
@@ -492,6 +492,11 @@ msgstr ""
 #: src/aclida-cli-commands-root_command.adb:8294 src/aclida-cli-commands-root_command.adb:8366
 msgctxt "error"
 msgid "the current shell '{0}' is not supported"
+msgstr ""
+
+#: src/aclida-cli-middleware_chain-callbacks.adb:57
+msgctxt "error"
+msgid "the handler of the command '{0}' raised the exception '{1}': {2}"
 msgstr ""
 
 #: src/aclida-cli-hooks.adb:259

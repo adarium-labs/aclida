@@ -571,8 +571,9 @@ description:
         and the reported diagnostics are discarded.  When that middleware called
         ``Next`` before it raised, the outcome of the chain below it is kept,
         and only the effects made after that ``Next`` returned are discarded.
-      * An exception that the handler propagates is not a middleware failure:
-        it reaches the caller unchanged.
+      * An exception that the handler raises is not a middleware failure: it is
+        the handler's own ``callback-error`` (llr_1_cmd.24), and it reaches the
+        middleware as the outcome of its ``Next``.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -593,6 +594,9 @@ description:
         is kept; its own later effects are discarded.  Known limit: effects the
         middleware made before its Next survive a raise after that Next, because
         they precede the inner outcome in the same state.
+        human decision 2026-11-05, ADR-0042 §3 applied to the handler (layer 4):
+        the handler's exception is the inner outcome (llr_1_cmd.24), so the
+        clause on propagation is replaced.
   23:
     text: |-
       When a middleware does not call ``Next``, the framework shall not run the
@@ -610,3 +614,43 @@ description:
       decision: >-
         ADR-0042, layer 3: the short-circuit that llr_1_cmd.17 and the
         chain-as-value design keep unchanged (llr_1_cmd.20 covers a second call).
+  24:
+    text: |-
+      When a command handler raises an exception, the framework shall report it as
+      the ``callback-error`` internal error with exit code 3, without propagating
+      it out of ``Run``, run the post-handler hooks and the finalizers of the run
+      once, and report the exception name and message on standard error.
+
+      * First failure wins: a run that would otherwise exit 0 exits 3; a run that
+        already failed (an error, or a non-zero exit code chosen before the
+        handler's raise, by a middleware or a hook that ran before the handler)
+        keeps its exit code.
+      * The effects of the raising handler on the exit code, the error state and
+        the reported diagnostics are discarded, as for a raising middleware or
+        hook: a handler that set exit code 4 and then raised exits 3.
+      * A middleware that wraps the handler sees the handler's failure as the
+        outcome of its ``Next``: ``Next`` returns normally, and the middleware
+        continues; every such middleware runs its code after ``Next``.
+      * A raise in the handler does not run the handler again, and a handler that
+        is not reached (a pre hook or a middleware that ended the run first)
+        does not run at all.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Handler_Handle.Callbacks.Invoke
+      - Aclida.CLI.Middleware_Chain.Callbacks.Proceed
+      - Aclida.CLI.Execution.Execute_Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-05, ADR-0042 §3 applied to the handler (layer 4):
+        the handler is the terminal step of the chain, so its exception takes the
+        same policy as a middleware exception (llr_1_cmd.22) and as a hook
+        exception (llr_3_hooks.18). The exception that a handler propagated
+        before layer 4 (llr_7_exit_codes.17, the re-raise) no longer reaches
+        Run_Core. Effects of the raising handler are discarded by the same
+        snapshot and restore as for hooks.

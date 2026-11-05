@@ -29,6 +29,8 @@ with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
+with Aclida.CLI.Handler_Handle;
+with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.Hooks;
 with Aclida.Defaults;
 
@@ -38,12 +40,13 @@ package body Aclida_Execution_Tests is
 
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
+   package Handler_Handle renames Aclida.CLI.Handler_Handle;
+   use type Handler_Handle.Handle;
    package Ctx renames Aclida.CLI.Context;
    package Exec renames Aclida.CLI.Execution;
 
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
-   use type Exec.Handler_Procedure;
 
    ---------------------------------------------------------------------------
    --  Test State Tracking
@@ -345,6 +348,22 @@ package body Aclida_Execution_Tests is
       raise Program_Error with "handler boom";
    end Raising_Handler;
 
+   --  Chooses exit code 4, then raises: the effect is discarded (layer 4).
+   procedure Exit_Four_Then_Raise_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Log ("handler_raise");
+      Ctx.Set_Exit_Code (Context, 4);
+      raise Program_Error with "handler boom";
+   end Exit_Four_Then_Raise_Handler;
+
+   --  Reports an error diagnostic, then raises: the report is discarded.
+   procedure Report_Then_Raise_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Log ("handler_raise");
+      Ctx.Report (Context, Aclida.CLI.Diagnostics.Error ("test-report", To_String_Type ("reported")));
+      raise Program_Error with "handler boom";
+   end Report_Then_Raise_Handler;
+
    ---------------------------------------------------------------------------
    --  Helper Functions
    ---------------------------------------------------------------------------
@@ -595,7 +614,9 @@ package body Aclida_Execution_Tests is
 
       Assert (Exec.Handler_Count (Engine) = 1, "Should have 1 handler");
       Assert (Exec.Has_Handler (Engine, 1), "Should have handler for command 1");
-      Assert (Exec.Get_Handler (Engine, 1) = Simple_Handler'Access, "Handler should match");
+      Assert
+        (Exec.Get_Handler (Engine, 1) = Handler_Handle.Callbacks.To_Handle (Simple_Handler'Access),
+         "Handler should match");
    end Test_Attach_Handler;
 
    procedure Test_Handler_Replacement (T : in out Execution_Test) is
@@ -604,10 +625,14 @@ package body Aclida_Execution_Tests is
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
    begin
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
-      Assert (Exec.Get_Handler (Engine, 1) = Simple_Handler'Access, "First handler should be Simple_Handler");
+      Assert
+        (Exec.Get_Handler (Engine, 1) = Handler_Handle.Callbacks.To_Handle (Simple_Handler'Access),
+         "First handler should be Simple_Handler");
 
       Exec.Attach_Handler (Engine, 1, Error_Handler'Access);
-      Assert (Exec.Get_Handler (Engine, 1) = Error_Handler'Access, "Handler should be replaced");
+      Assert
+        (Exec.Get_Handler (Engine, 1) = Handler_Handle.Callbacks.To_Handle (Error_Handler'Access),
+         "Handler should be replaced");
       Assert (Exec.Handler_Count (Engine) = 1, "Count should still be 1");
    end Test_Handler_Replacement;
 
@@ -1414,26 +1439,101 @@ package body Aclida_Execution_Tests is
       Assert (Get_Log = "mw_error", "No handler and no post hook after a pre-stage middleware error");
    end Test_Middleware_Pre_Stage_Error_Skips_Post_Hook;
 
-   procedure Test_Middleware_Handler_Exception_Propagates (T : in out Execution_Test) is
-      --@covers llr_1_cmd.22
+   --  A raising handler under a middleware: the handler's failure is the
+   --  inner outcome, Next returns normally, the middleware's code after Next
+   --  runs, and the run reports the callback error (ADR-0042, layer 4).
+   procedure Test_Middleware_Handler_Exception_Is_Callback_Error (T : in out Execution_Test) is
+      --@covers llr_1_cmd.24
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_A'Access);
-      begin
-         Exec.Execute (Engine, Context);
-         Assert (False, "A handler exception must reach the caller, not be taken as a middleware failure");
-      exception
-         when Program_Error =>
-            null;
-      end;
+      Result := Exec.Execute_Command (Engine, Context);
 
-      --  The middleware's own code after Next does not run.
-      Assert (Get_Log = "mw_a_before,handler_raise", "The handler exception bypasses the middleware after Next");
-   end Test_Middleware_Handler_Exception_Propagates;
+      Assert (Result.Status = Exec.Exec_Callback_Error, "A raising handler is a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
+      Assert (Result.Callback_Raised, "The handler exception should be reported");
+      --  The middleware's own code after Next runs.
+      Assert (Get_Log = "mw_a_before,handler_raise,mw_a_after", "The middleware continues after the handler failure");
+   end Test_Middleware_Handler_Exception_Is_Callback_Error;
+
+   --  A handler that set exit code 4 and then raised: its effect is discarded,
+   --  so the run has no earlier failure and exits 3 (ADR-0042, § 3).
+   procedure Test_Handler_Raise_After_Exit_Code_Is_3 (T : in out Execution_Test) is
+      --@covers llr_1_cmd.24
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Exit_Four_Then_Raise_Handler'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3, not 4");
+   end Test_Handler_Raise_After_Exit_Code_Is_3;
+
+   --  Two middlewares around a raising handler: both continue after Next and
+   --  the run exits 3.
+   procedure Test_Handler_Raise_Under_Two_Middlewares (T : in out Execution_Test) is
+      --@covers llr_1_cmd.24
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Middleware_A'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Middleware_B'Access, Priority => 200);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error under two middlewares");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
+      Assert
+        (Get_Log = "mw_a_before,mw_b_before,handler_raise,mw_b_after,mw_a_after",
+         "Both middlewares continue after Next, the handler ran once");
+   end Test_Handler_Raise_Under_Two_Middlewares;
+
+   --  The post-handler hook runs once after a raising handler.
+   procedure Test_Handler_Raise_Runs_Post_Hook_Once (T : in out Execution_Test) is
+      --@covers llr_1_cmd.24
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error");
+      Assert (Get_Log = "handler_raise,post1", "The post hook runs exactly once after the raising handler");
+   end Test_Handler_Raise_Runs_Post_Hook_Once;
+
+   --  A handler that reported an error and then raised: the report is
+   --  discarded, so no reported diagnostic is left for the run.
+   procedure Test_Handler_Raise_Discards_Report (T : in out Execution_Test) is
+      --@covers llr_1_cmd.24
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Report_Then_Raise_Handler'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
+      Assert (Aclida.CLI.Diagnostics.Length (Aclida.CLI.Diagnostics.Reported) = 0, "The handler's report is discarded");
+   end Test_Handler_Raise_Discards_Report;
 
    procedure Test_Middleware_Short_Circuit_No_Next (T : in out Execution_Test) is
       --@covers llr_1_cmd.23
@@ -1785,7 +1885,15 @@ package body Aclida_Execution_Tests is
            ("Test_Middleware_Pre_Stage_Error_Skips_Post_Hook", Test_Middleware_Pre_Stage_Error_Skips_Post_Hook'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Middleware_Handler_Exception_Propagates", Test_Middleware_Handler_Exception_Propagates'Access));
+           ("Test_Middleware_Handler_Exception_Is_Callback_Error",
+            Test_Middleware_Handler_Exception_Is_Callback_Error'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Handler_Raise_After_Exit_Code_Is_3", Test_Handler_Raise_After_Exit_Code_Is_3'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Handler_Raise_Under_Two_Middlewares", Test_Handler_Raise_Under_Two_Middlewares'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Handler_Raise_Runs_Post_Hook_Once", Test_Handler_Raise_Runs_Post_Hook_Once'Access));
+      S.Add_Test (Caller.Create ("Test_Handler_Raise_Discards_Report", Test_Handler_Raise_Discards_Report'Access));
       S.Add_Test
         (Caller.Create ("Test_Middleware_Short_Circuit_No_Next", Test_Middleware_Short_Circuit_No_Next'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Chain_Is_Per_Run", Test_Middleware_Chain_Is_Per_Run'Access));

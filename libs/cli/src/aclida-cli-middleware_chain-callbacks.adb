@@ -46,15 +46,52 @@ is
              & Exception_Message);
    end Middleware_Raised_Text;
 
-   --  The handler is the last step. An exception it propagates is recorded
-   --  before it goes on, so no middleware frame below takes it as its own.
+   --  The message of a handler that raised: the command, and the exception
+   --  name and message (ADR-0042, layer 4).
+   function Handler_Raised_Text
+     (Context : Ctx.Execution_Context; Exception_Name, Exception_Message : String_Type) return String_Type
+   is
+      Command_Name : constant String_Type := Cmd.Get_Name (Context.Command_Definition);
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "the handler of the command '{0}' raised the exception '{1}': {2}",
+           Ctxt    => "error",
+           Params  => [Command_Name, Exception_Name, Exception_Message],
+           Default =>
+             To_String_Type ("the handler of the command '")
+             & Command_Name
+             & To_String_Type ("' raised the exception '")
+             & Exception_Name
+             & To_String_Type ("': ")
+             & Exception_Message);
+   end Handler_Raised_Text;
+
+   --  The handler is the last step. A handler that raises is caught here: its
+   --  effects are discarded and the failure is recorded as the outcome of this
+   --  frame's inner chain, so no exception leaves the run (ADR-0042, § 3).
    procedure Run_Handler (Next : in out Chain; Context : in out Ctx.Execution_Context) is
+      --  The outcome of the run before the handler: a handler that raised
+      --  has its own effects discarded (ADR-0042, § 3), as for hooks.
+      Before_State : constant Ctx.Execution_State := Context.State;
+      Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
    begin
       Handler_Handle.Callbacks.Invoke (Next.Handler, Context);
    exception
-      when others =>
+      when Error : others =>
+         Context.State := Before_State;
+         Diag.Restore_Reported (Before_Diag);
+
+         --  The handler's failure is the outcome of this frame's inner
+         --  chain: Next returns normally, and a middleware around it
+         --  continues (ADR-0042, layer 4).
          Next.Handler_Raised := True;
-         raise;
+         Next.Raised := True;
+         Next.Raised_Message :=
+           Handler_Raised_Text
+             (Context,
+              To_String_Type (Ada.Exceptions.Exception_Name (Error)),
+              To_String_Type (Ada.Exceptions.Exception_Message (Error)));
    end Run_Handler;
 
    --  Run the middleware at Next.Index as the frame Activation + 1. The
@@ -73,11 +110,6 @@ is
       when Error : others =>
          Next.Activation := Frame - 1;
 
-         --  A handler exception from below passes through unchanged.
-         if Next.Handler_Raised then
-            raise;
-         end if;
-
          if Next.Consumed (Frame) then
             Context.State := Next.Checkpoint_State;
             Diag.Restore_Reported (Diag.Diagnostic_List (Next.Checkpoint_Diag));
@@ -86,7 +118,8 @@ is
             Diag.Restore_Reported (Before_Diag);
          end if;
 
-         --  First failure wins: a raise below this frame keeps its message.
+         --  First failure wins: a failure below this frame (a raise or the
+         --  handler's) keeps its message.
          if not Next.Raised then
             Next.Raised_Message :=
               Middleware_Raised_Text

@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
@@ -68,7 +67,8 @@ is
 
    procedure Attach_Handler (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Handler : Handler_Procedure)
    is
-      Entry_Val : constant Handler_Entry := (Handler => Handler, Command_Id => Command_Id);
+      Entry_Val : constant Handler_Entry :=
+        (Handler => Handler_Handle.Callbacks.To_Handle (Handler), Command_Id => Command_Id);
    begin
       for I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) loop
          declare
@@ -99,7 +99,7 @@ is
       return False;
    end Has_Handler;
 
-   function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Procedure is
+   function Get_Handler (Engine : Execution_Engine; Command_Id : Cmd.Command_Id) return Handler_Handle.Handle is
    begin
       for I in 1 .. Natural (Handler_Vectors.Length (Engine.Handlers)) loop
          declare
@@ -111,7 +111,7 @@ is
          end;
       end loop;
 
-      return null;
+      return Handler_Handle.No_Handle;
    end Get_Handler;
 
    procedure Register_Pre_Hook
@@ -278,7 +278,7 @@ is
      (Engine     : Execution_Engine;
       Command_Id : Cmd.Command_Id;
       Stage      : Middleware_Stage;
-      Handler    : Handler_Procedure;
+      Handler    : Handler_Handle.Handle;
       Context    : in out Ctx.Execution_Context;
       Raised     : out Boolean;
       Message    : out String_Type)
@@ -288,12 +288,7 @@ is
       --  middleware owns its own chain (llr_1_cmd.17).
       Stage_Chain : Mw_Chain.Chain;
    begin
-      if Handler = null then
-         Mw_Chain.Init (Stage_Chain, Handler_Handle.No_Handle);
-      else
-         Mw_Chain.Init
-           (Stage_Chain, Handler_Handle.Callbacks.To_Handle (Handler_Handle.Callbacks.Handler_Callback (Handler)));
-      end if;
+      Mw_Chain.Init (Stage_Chain, Handler);
 
       for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
          declare
@@ -320,7 +315,7 @@ is
      (Engine : Execution_Engine; Context : in out Ctx.Execution_Context; Result : out Execution_Result)
    is
       Command_Id           : constant Cmd.Command_Id := Cmd.Command_Id (Ctx.Get_Command_Id (Context));
-      Handler              : constant Handler_Procedure := Get_Handler (Engine, Command_Id);
+      Handler              : constant Handler_Handle.Handle := Get_Handler (Engine, Command_Id);
       Had_Stage_Middleware : constant Boolean :=
         Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler) > 0;
       Evaluation           : Pre.Evaluation_Result;
@@ -328,12 +323,13 @@ is
       Mw_Message           : String_Type;
       Mw_Result            : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
    begin
-      if Handler = null then
+      if Handler_Handle.Is_Null (Handler) then
          Result := (Status => Exec_No_Handler, Error_Msg => No_Handler_Message, others => <>);
          return;
       end if;
 
-      Run_Middleware_Stage (Engine, Command_Id, Stage_Pre_Prerequisites, null, Context, Mw_Raised, Mw_Message);
+      Run_Middleware_Stage
+        (Engine, Command_Id, Stage_Pre_Prerequisites, Handler_Handle.No_Handle, Context, Mw_Raised, Mw_Message);
 
       --  A middleware that raised ends the run at once: the predicates and the
       --  handler do not run (ADR-0042).
@@ -443,8 +439,9 @@ is
 
       Run_Middleware_Stage (Engine, Command_Id, Stage_Handler, Handler, Context, Mw_Raised, Mw_Message);
 
-      --  A middleware that raised ends the chain. Its status is fixed now, from
-      --  the outcome that its frame restored (ADR-0042, nesting rule). The
+      --  A middleware or the handler that raised ends the chain. Its status is
+      --  fixed now, from the outcome that its frame restored (ADR-0042, nesting
+      --  rule; a raising handler has its effects discarded, layer 4). The
       --  post-handler hooks still run, as after a middleware error (human
       --  decision 2026-11-05), and the result is returned after them.
       if Mw_Raised then
