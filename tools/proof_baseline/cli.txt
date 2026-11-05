@@ -82,11 +82,9 @@ cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error a
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|parameter of Model function must allow for of iteration in SPARK
-cli|aclida-cli-execution.adb|error|error|"Evaluate_All" is not allowed in SPARK
 cli|aclida-cli-execution.adb|error|error|"No_Handler_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
 cli|aclida-cli-execution.adb|error|error|access to subprogram with global effects is not allowed in SPARK
 cli|aclida-cli-execution.adb|error|error|separate subprogram declaration from subprogram body to allow calling it from SPARK code
-cli|aclida-cli-execution.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-execution.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-execution.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-help-renderer.ads|error|error|consider restructuring code to avoid "limited with"
@@ -132,14 +130,6 @@ cli|aclida-cli-parsing-parser.adb|error|error|separate subprogram declaration fr
 cli|aclida-cli-parsing-parser.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-parsing-parser.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-parsing-parser.adb|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-prerequisites.ads|error|error|consider restructuring code to avoid "limited with"
-cli|aclida-cli-prerequisites.ads|error|error|consider restructuring code to avoid "limited with"
-cli|aclida-cli-prerequisites.ads|error|error|consider restructuring code to avoid "limited with"
-cli|aclida-cli-prerequisites.ads|error|error|consider restructuring code to avoid "limited with"
-cli|aclida-cli-prerequisites.ads|error|error|limited view of type "Command" coming from limited with is not yet supported
-cli|aclida-cli-prerequisites.ads|error|error|limited view of type "Command" coming from limited with is not yet supported
-cli|aclida-cli-prerequisites.ads|error|error|limited view of type "Execution_Context" coming from limited with is not yet supported
-cli|aclida-cli-prerequisites.ads|error|error|limited view of type "Execution_Context" coming from limited with is not yet supported
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command-options.ads:N [possible fix: you should consider adding a postcondition to function Extended_Options_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command-options.ads:N [possible fix: you should consider adding a postcondition to function Extended_Options_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command-options.ads:N [possible fix: you should consider adding a postcondition to function Extended_Options_Equal or turning it into an expression function]
