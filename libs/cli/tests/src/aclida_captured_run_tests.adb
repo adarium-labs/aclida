@@ -180,6 +180,16 @@ package body Aclida_Captured_Run_Tests is
       raise Constraint_Error with "post boom";
    end Reporting_Raising_Post_Hook;
 
+   --  A post hook that clears the reported list and then raises.
+   procedure Clearing_Raising_Post_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+   begin
+      Diag.Clear_Reported;
+      raise Constraint_Error with "post boom";
+   end Clearing_Raising_Post_Hook;
+
    procedure Five_Raising_Post_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
@@ -1368,6 +1378,28 @@ package body Aclida_Captured_Run_Tests is
       Check (Counting_Handler'Access, Integer (Root.Exit_Internal), "(f) success");
    end Test_Raising_Post_Hook_Reports_Discarded;
 
+   --  (g) A raising hook that cleared the reported list: the handler's
+   --  diagnostic is still emitted, its code kept, and nothing escapes Run.
+   procedure Test_Raising_Post_Hook_Clearing_Reports (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Set_Handler (App, Reporting_Handler'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Clearing_Raising_Post_Hook'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Usage_Error), "(g) the handler's code is kept, got" & Code'Image);
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "reported failure"),
+         "(g) the handler's diagnostic is still emitted; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
+         "(g) the exception is reported; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Post_Hook_Clearing_Reports;
+
    --  Metadata under the former hook-exception key, in any case, is plain
    --  user metadata: no callback-error, exit 0.
    procedure Test_Metadata_Key_Does_Not_Spoof_Hook_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2031,6 +2063,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Raising_Post_Hook_Reports_Discarded'Access,
           AUnit.Format ("018: a raising hook's reported diagnostics are discarded")));
+      Add_Routine
+        (T,
+         (Test_Raising_Post_Hook_Clearing_Reports'Access,
+          AUnit.Format ("018: a raising hook that cleared the reports keeps the handler's diagnostic")));
       Add_Routine
         (T,
          (Test_Metadata_Key_Does_Not_Spoof_Hook_Exception'Access,

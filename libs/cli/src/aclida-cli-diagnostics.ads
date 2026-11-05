@@ -285,13 +285,10 @@ is
 
    procedure Clear_Reported;
 
-   --  Number of diagnostics reported so far in this run.
-   function Reported_Count return Natural;
-
-   --  Drop the diagnostics reported after the first Count (a hook that raised
-   --  has its reports discarded, llr_3_hooks.18).
-   procedure Truncate_Reported (Count : Natural)
-   with Pre => Count <= Reported_Count;
+   --  Replace the reported list by S, a value taken earlier with Reported: a
+   --  hook that raised has its reports discarded (llr_3_hooks.18).  Total:
+   --  whatever the hook did to the list meanwhile (Clear_Reported included).
+   procedure Restore_Reported (S : Diagnostic_List);
 
 private
 

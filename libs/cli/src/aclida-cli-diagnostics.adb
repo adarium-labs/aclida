@@ -268,12 +268,9 @@ package body Aclida.CLI.Diagnostics is
       Clear (Reported_List);
    end Clear_Reported;
 
-   function Reported_Count return Natural
-   is (Length (Reported_List));
-
-   procedure Truncate_Reported (Count : Natural) is
+   procedure Restore_Reported (S : Diagnostic_List) is
    begin
-      Reported_List.Items.Delete_Last (Ada.Containers.Count_Type (Length (Reported_List) - Count));
-   end Truncate_Reported;
+      Reported_List := S;
+   end Restore_Reported;
 
 end Aclida.CLI.Diagnostics;

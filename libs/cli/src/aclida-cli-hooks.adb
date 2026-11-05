@@ -157,7 +157,7 @@ package body Aclida.CLI.Hooks is
       --  The run's outcome (phase, error, exit code) before the hook ran: a
       --  hook that raises has its effects on it discarded (llr_3_hooks.18).
       Outcome_Before  : constant Ctx.Execution_State := Context.State;
-      Reported_Before : constant Natural := Aclida.CLI.Diagnostics.Reported_Count;
+      Reported_Before : constant Aclida.CLI.Diagnostics.Diagnostic_List := Aclida.CLI.Diagnostics.Reported;
    begin
       Raised := False;
       Result := Hook_Continue;
@@ -184,7 +184,7 @@ package body Aclida.CLI.Hooks is
 
       if Raised then
          Context.State := Outcome_Before;
-         Aclida.CLI.Diagnostics.Truncate_Reported (Reported_Before);
+         Aclida.CLI.Diagnostics.Restore_Reported (Reported_Before);
       end if;
    end Invoke_Hook_Entry;
 

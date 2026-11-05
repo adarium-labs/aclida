@@ -74,10 +74,17 @@ hook failure.
   `Set_Error` and then raises cannot replace the handler's code; the decision of "was the
   run successful" is taken on the pre-hook state. A hook that does not raise keeps its
   effects (llr_3_hooks.18).
-- The same dispatch seam also truncates the reported-diagnostics list to its size before the
-  hook (`Diagnostics.Truncate_Reported`), because `Ctx.Report` appends to it: a hook that
-  reports an error and then raises leaves no diagnostic behind. That list is pre-existing
-  package state (F1), not added by layer 2; the snapshot only reads its length and shrinks it.
+- The same dispatch seam also snapshots the reported-diagnostics list (`Diagnostics.Reported`)
+  and puts it back with `Diagnostics.Restore_Reported` when the hook raised, because
+  `Ctx.Report` appends to it and `Clear_Reported` is public: a hook that reports and then
+  raises, or clears the list and then raises, leaves the run's reports as they were. The
+  restore is total (no precondition a hook could falsify). That list is pre-existing package
+  state (F1), not added by layer 2.
+- Public mutators a hook can call that the snapshot does NOT cover, by design: `Set_Metadata`,
+  `Add_Option`, `Add_Unknown_Parameter`, `Set_Command_Name` (context data, not the run's
+  outcome) and the `Prerequisites` component of the context. None of them feeds the exit
+  code or the diagnostic list, so a raise leaves them as the hook set them. Output already
+  written to the sinks cannot be taken back.
 - Audit of the other "did the run succeed" decisions: `Run_With_Argv` overrides only when the
   effective code is `Exit_Success`; `On_Finalize` raises set the same per-run flag and go
   through that override; legacy post hooks run at the same named point; a pre-handler hook
