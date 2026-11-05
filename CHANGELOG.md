@@ -22,10 +22,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
-- `Execution_Result` carries two more components, `Hook_Raised` and `Hook_Message`
-  (default: no hook failure), for a post-handler hook that raised after the handler
-  failed. A record aggregate of `Execution_Result` ends with `others => <>`. The
-  context metadata key `raised-hook-message` is removed
+- Middleware is carried in opaque handles (`Aclida.CLI.Middleware_Chain.Handle`), and
+  the middleware chain position is an explicit `Aclida.CLI.Middleware_Chain.Chain` value
+  passed to each middleware, replacing the package variable `Chain_State`. A middleware
+  takes `Next : in out Chain` (was `Next : Next_Procedure`) and continues the chain with
+  `Proceed (Next, Context)` (was `Next (Context)`); `Next_Procedure` is removed.
+- A middleware that raises is reported as the `callback-error` internal error with exit
+  code 3, as a predicate and a hook already are. A raise after `Next` keeps the outcome of
+  the chain below it, and discards the middleware's own later effects.
+- `Execution_Result` carries two more components, `Callback_Raised` and `Callback_Message`
+  (default: no raised callback), for a hook or a middleware that raised: a post-handler
+  hook after the handler failed, or a middleware before or after the handler. They were
+  named `Hook_Raised` and `Hook_Message` before this change. A record aggregate of
+  `Execution_Result` ends with `others => <>`. The context metadata key
+  `raised-hook-message` is removed
 - Named hooks and the legacy pre/post run hooks are carried in the registry as
   opaque handles (`Aclida.CLI.Hook_Handle.Handle`, `Aclida.CLI.Legacy_Pre_Hook_Handle.Handle`,
   `Aclida.CLI.Legacy_Post_Hook_Handle.Handle`), so the registry's equality is

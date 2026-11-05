@@ -1,0 +1,112 @@
+# Middleware chain: opaque handles and the chain value
+
+Status: implemented (T3-3 layer 3, ADR-0042 amendment of 2026-11-05).
+Requirements: `llr_1_cmd.17`, `llr_1_cmd.20`, `llr_1_cmd.21`, `llr_1_cmd.22`, `llr_1_cmd.23`.
+Owner ADR: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md).
+Trust boundary: B-CB-1 (`docs/proof/boundaries.md`).
+
+## Packages
+
+| Package | Role | SPARK |
+|---|---|---|
+| `Aclida.CLI.Handler_Handle` | opaque `Handle` of a command handler, `No_Handle`, `Is_Null` | spec On, full view Off |
+| `Aclida.CLI.Handler_Handle.Callbacks` | `To_Handle`, `Invoke` (calls the handler) | spec On, body Off |
+| `Aclida.CLI.Middleware_Chain` | opaque `Handle` of a middleware, the limited `Chain` value, `Init`, `Add` | spec and value operations On, full view of `Handle` Off |
+| `Aclida.CLI.Middleware_Chain.Callbacks` | `Middleware_Procedure`, `To_Handle`, `Proceed` (the continuation and the dispatch) | spec On, body Off |
+| `Aclida.CLI.Execution` | `Middleware_Procedure`, `Chain`, `Proceed` (renames), `Run_Middleware_Stage` | On |
+
+There is no package-level state on the chain path. The former package variable `Chain_State`
+(`aclida-cli-execution.adb`) is removed.
+
+## Public API
+
+A middleware is a procedure taking the chain of its run:
+
+```ada
+procedure Audit (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+begin
+   --  before the handler
+   Exec.Proceed (Next, Context);   --  the next middleware, or the handler after the last one
+   --  after the handler
+end Audit;
+
+Exec.Register_Middleware (Engine, Cmd_Id, Audit'Access);
+```
+
+The break from the earlier API is intentional (pre-release, no shim): `Next_Procedure` is removed;
+`Next (Context)` becomes `Proceed (Next, Context)`; the parameter type is `in out Chain`.
+
+## Chain value
+
+`Chain` is a limited record created by `Run_Middleware_Stage` for each stage of each run. It holds:
+
+* `Mws`, the handles of the applicable middleware in registry order (a copy, taken at stage entry);
+* `Count`, `Index`, `Activation`: the number carried, the number entered, and the frame of the middleware
+  running now (`0` at the stage entry point);
+* `Consumed (n)`: set by the first `Proceed` of frame `n`; later calls of that frame are no-ops (`llr_1_cmd.20`);
+* `Finished`, `Raised`, `Raised_Message`, `Handler_Raised`;
+* `Handler`, the handle of the command handler, called after the last middleware;
+* `Checkpoint_State`, `Checkpoint_Diag`: the outcome after the latest completed `Proceed` (see the nesting rule).
+
+A nested run (a run started from a middleware) creates its own chain. A continuation cannot outlive its
+call: the chain is limited and no access value to it is exposed.
+
+## Dispatch
+
+`Proceed (Next, Context)` (Off body):
+
+1. No-op when the chain is finished or raised, or when frame `Activation` already called `Proceed`.
+2. Mark frame `Activation` consumed.
+3. When every middleware is entered: set the phase to handler, call the handler (if any).
+4. Otherwise: advance `Index`, set the phase to middleware, run `Mws (Index)` as frame `Activation + 1`.
+5. Write the checkpoint (the outcome now).
+
+Running a middleware (`Run_Middleware`): snapshot the outcome and the reported diagnostics, call the middleware,
+restore `Activation`. On an exception:
+
+* If the exception came from the handler (`Handler_Raised`), re-raise it unchanged. No middleware takes it.
+* Otherwise, restore: to the checkpoint if the middleware had called `Next`, else to the snapshot.
+  Record the message on the first failure (`Raised_Message`) and set `Raised`. The chain then stops.
+
+## Nesting rule
+
+A middleware that raises after its `Next` returned keeps the outcome of the chain below it. Only its own
+effects after that `Next` are discarded (the checkpoint). Its effects before `Next` are discarded only
+when it never called `Next`. The rule is a consequence of the chain value: a frame's `Proceed` returns after
+every deeper frame, so the checkpoint holds the outcome of the latest completed `Proceed` of that frame.
+
+## Exception policy
+
+Applied at the command result (`Execution_Result`, `Middleware_Raised_Result`), first failure wins:
+
+| State when the middleware raised (after restore) | Status | Exit code |
+|---|---|---|
+| error set | `Exec_Middleware_Error` | the run's code |
+| no error, exit code non-zero | `Exec_Success` | the run's code |
+| no error, exit code 0 | `Exec_Callback_Error` | 3 (`Exit_Internal`) |
+
+In every case `Callback_Raised` is `True` and `Callback_Message` carries the command, the exception name and
+the message. The root command reports the message on standard error, as `callback-error`, once.
+A raised middleware ends the run at once: further middleware, the handler, the predicates and the post-handler
+hooks do not run.
+
+## Stage behaviour
+
+* A middleware that never calls `Next` short-circuits the chain: the handler does not run; the run ends
+  with the outcome of that middleware (`llr_1_cmd.23`).
+* A pre-prerequisite middleware that raises: no predicate and no handler run (`Test_Middleware_Raise_Pre_Stage`).
+* A nested run from a middleware is rejected at the root command, as before (the captured-run integration
+  test). A nested `Execute_Command` on the engine keeps the outer chain intact
+  (`Test_Nested_Middleware_Chains_Independent`).
+
+## Verification
+
+Tests in `libs/cli/tests/src/aclida_execution_tests.adb` (`--@covers` tags on each): raise before and after
+`Next`, with a handler success, a handler error, and a handler non-zero exit code; discard of own effects
+before and after `Next`; report then raise; the rest of the chain stopped; a raise in the pre-prerequisite
+stage; a handler exception propagating unchanged; a chain that does not call `Next`; a run that follows a raised
+run.
+
+Not verified by a test: a stale continuation. It cannot be written in Ada (see *Chain value*).
+
+The proof boundary (`B-CB-1`) and the measured SPARK findings are in `workflow/t3-3/layer3-new-audit.md`.

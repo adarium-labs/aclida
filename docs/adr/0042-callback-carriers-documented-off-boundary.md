@@ -343,6 +343,36 @@ audit in `workflow/t3-3/layer1-new-audit.md`, section "Layer 1 fix — SPARK spe
   already in `user_code.ads`. The prototype study chose it:
   [world-prototype-2026-11.md](../plans/studies/world-prototype-2026-11.md). Its spike shows that the On-spec / Off-body shape is legal and proves.
 
+## Amendment (2026-11-05): layer 3, middleware and the chain value
+
+The middleware carrier follows the layers 1 and 2 shape. Its decisions:
+
+* **The chain is a value.** `Chain_State` is removed: the position of one run is an explicit
+  `Aclida.CLI.Middleware_Chain.Chain`, a limited record local to `Run_Middleware_Stage`. It holds a
+  copy of the applicable middleware handles, the cursor, the activation frame, one consumed flag per
+  frame, the handler handle, the raise state and one checkpoint. A middleware is
+  `procedure (Context : in out Execution_Context; Next : in out Chain)` and continues the chain with
+  `Proceed (Next, Context)`. Prototype `m1` (`carrier-options-2026-11.md`, appendix A) is the shape;
+  it is now implemented and measured in `workflow/t3-3/layer3-new-audit.md`.
+* **The continuation cannot outlive its call.** The chain is limited and no access value to it is
+  exposed, so a middleware cannot copy it or keep a reference. A stale `Next` is therefore not
+  expressible, and no runtime check is needed for it.
+* **Nesting rule (chosen with the proposal of the packet).** A middleware's own raise is caught in its
+  own frame. If it had called `Next`, the outcome is restored to a checkpoint written when that
+  `Next` returned, so the outcome of the chain below is kept and only the middleware's later effects
+  are discarded. If it had not, the outcome is restored to the snapshot taken before it ran. The
+  checkpoint is one slot in the chain: a frame's `Proceed` returns after every deeper frame, so the
+  slot holds the outcome of the latest completed `Proceed` of that frame when the frame raises.
+* **An exception from the handler is not a middleware failure.** It is recorded (`Handler_Raised`),
+  re-raised unchanged, and no middleware frame takes it as its own.
+* **Exception policy.** The policy of § 3 and of the hook amendment applies: a raising middleware is
+  `callback-error`, exit 3, first failure wins, the message on standard error, no further middleware
+  and no handler run (`llr_1_cmd.22`). The result fields `Hook_Raised` / `Hook_Message` are renamed
+  `Callback_Raised` / `Callback_Message`, because they now carry a middleware failure as well.
+* **Residuals.** The `Chain_State` residual of layer 1 (P-CB, predicates re-entering the engine) is
+  removed by this layer, so it no longer blocks layer 3. The other package state on the execution path is
+  listed in `workflow/t3-3/layer3-new-audit.md`; it is not on the callback path of the chain itself.
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)
