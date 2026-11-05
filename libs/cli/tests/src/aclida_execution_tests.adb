@@ -317,6 +317,13 @@ package body Aclida_Execution_Tests is
       Ctx.Set_Exit_Code (Context, 4);
    end Exit_Four_Handler;
 
+   procedure Raising_Post_Hook_Engine (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Log ("post_raise");
+      raise Program_Error with "post boom";
+   end Raising_Post_Hook_Engine;
+
    procedure Raising_Handler (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
@@ -1229,6 +1236,90 @@ package body Aclida_Execution_Tests is
       Assert (Get_Log = "mw_raise_before", "Neither the predicates nor the handler run");
    end Test_Middleware_Raise_Pre_Stage;
 
+   --  A raising middleware is a middleware error for the post-handler hooks
+   --  (human decision 2026-11-05): they run once, then the run reports the
+   --  callback error or keeps the failure of the handler.
+   procedure Test_Middleware_Raise_Runs_Post_Hook (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise with an exit-0 run is a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
+      Assert (Get_Log = "mw_before,handler,mw_raise_after,post1", "The post hook runs exactly once after the raise");
+   end Test_Middleware_Raise_Runs_Post_Hook;
+
+   procedure Test_Middleware_Raise_Before_Handler_Runs_Post_Hook (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  As for a middleware error before the handler: the handler does not
+      --  run, and the post hook runs once.
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise before Next is a callback error");
+      Assert (Get_Log = "mw_raise_before,post1", "The post hook runs once; the handler does not");
+   end Test_Middleware_Raise_Before_Handler_Runs_Post_Hook;
+
+   procedure Test_Middleware_Raise_After_Exit_Code_Runs_Post_Hook (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The non-zero exit code chosen by the handler is kept, and the post
+      --  hook still runs once.
+      Assert (Result.Status = Exec.Exec_Success, "A non-zero exit code is kept with a raise");
+      Assert (Exec.Exit_Code_Of (Result) = 4, "The handler exit code 4 should be kept");
+      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert (Get_Log = "mw_before,handler,mw_raise_after,post1", "The post hook runs exactly once after the raise");
+   end Test_Middleware_Raise_After_Exit_Code_Runs_Post_Hook;
+
+   --  A post hook that raises after the middleware did: the run keeps the
+   --  middleware's status, runs the post hook once, and reports both.
+   procedure Test_Middleware_Raise_Then_Post_Hook_Raises (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Exec.Register_Post_Hook (Engine, 1, Raising_Post_Hook_Engine'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The middleware raise keeps its callback error status");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
+      Assert (Result.Callback_Raised, "The raise should be reported");
+      Assert
+        (Get_Log = "mw_before,handler,mw_raise_after,post_raise",
+         "The raising post hook runs once, after the middleware raise");
+   end Test_Middleware_Raise_Then_Post_Hook_Raises;
+
    procedure Test_Middleware_Handler_Exception_Propagates (T : in out Execution_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
@@ -1572,6 +1663,18 @@ package body Aclida_Execution_Tests is
       S.Add_Test
         (Caller.Create ("Test_Middleware_Raise_Stops_Rest_Of_Chain", Test_Middleware_Raise_Stops_Rest_Of_Chain'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Raise_Pre_Stage", Test_Middleware_Raise_Pre_Stage'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Raise_Runs_Post_Hook", Test_Middleware_Raise_Runs_Post_Hook'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_Before_Handler_Runs_Post_Hook",
+            Test_Middleware_Raise_Before_Handler_Runs_Post_Hook'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_After_Exit_Code_Runs_Post_Hook",
+            Test_Middleware_Raise_After_Exit_Code_Runs_Post_Hook'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_Then_Post_Hook_Raises", Test_Middleware_Raise_Then_Post_Hook_Raises'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Middleware_Handler_Exception_Propagates", Test_Middleware_Handler_Exception_Propagates'Access));

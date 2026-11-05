@@ -126,7 +126,56 @@ restored. Result: 10 of the 12 new tests error out as unexpected errors (every r
 callback error). `Test_Middleware_Handler_Exception_Propagates` and `Test_Middleware_Short_Circuit_No_Next`
 pass on both, as they should: a handler exception propagates on main too, and a short-circuit raises nothing.
 
+## Raise in the handler stage: post hooks run (human decision 2026-11-05)
+
+A raising middleware in the handler stage is a middleware error for the post-handler hooks, as the reviewer
+decided. The status is fixed right after the stage, from the outcome the raising frame restored (the same
+`Middleware_Raised_Result` as before), then the post-handler hooks run once, then the result is returned:
+
+* a rejecting post hook returns `Exec_Post_Hook_Rejected`, carrying the raised middleware in `Callback_Raised`,
+  so the middleware report is still printed;
+* a raising post hook adds its message to the one `Callback_Message`, after `; `;
+* the On_Finalize hooks run in the root command after the result, as for every status.
+
+A raise in the pre-prerequisite stage still ends the run at once (as a middleware error there does): the handler
+and the post hooks never ran.
+
+Tests (`aclida_execution_tests.adb`, `--@covers llr_1_cmd.22`):
+
+* `Test_Middleware_Raise_Runs_Post_Hook`: post hook runs exactly once, exit 3. **Failed on the branch before the
+  change** (the post hook did not run; the assertion on the log).
+* `Test_Middleware_Raise_Before_Handler_Runs_Post_Hook`: the same for a raise before `Next` (handler not run). **Failed
+  before the change.**
+* `Test_Middleware_Raise_After_Exit_Code_Runs_Post_Hook`: handler exit 4 kept, post hook once. **Failed before the
+  change.**
+* `Test_Middleware_Raise_Then_Post_Hook_Raises`: a raising post hook after the raise; the status and the log hold.
+  Written after the change, so it was not seen failing first.
+
+Not covered: the finalizer (On_Finalize) after a middleware raise. The root command exposes no middleware
+registration (only hooks; `Get_Engine` returns a copy), so a root-level test cannot register the middleware. The
+finalizer runs in the root command after every `Execute_Command` result, as the existing finalizer tests show for
+the handler paths. Adding `Root_Command.Register_Global_Middleware` would close this; it is a new public API and
+was not added without a decision.
+
+## Known limit (found in layer 3, kept)
+
+Effects that a middleware makes **before** its `Next` survive when it raises **after** that `Next`. The checkpoint is
+the outcome of the chain below, and the state before `Next` is part of the same state, so the two cannot be told
+apart. Only effects after the last `Next` are discarded. Example: a middleware that sets an error, calls `Next`, then
+raises keeps the error (the run then reports it as a middleware error, not a callback error). The tests
+`..._Handler_Error` and `..._Exit_Code` check the inner outcome is kept; no test pins the pre-`Next` effect, since
+the limit is the design.
+
 ## Gates
 
-See the table in the report of this layer (commit message and the orchestrator summary). Not run through the
-script: `tools/format_code.sh` and `tools/run_e2e.sh`, which the shell policy of this session blocks.
+See the table in the report of this layer. `tools/format_code.sh` and `tools/run_e2e.sh` are blocked by the shell
+allowlist of this session, so they are not run here (see the report). The orchestrator ran both on the final tree:
+format clean, e2e 33 ok, standard tests 2370/2370.
+
+## Known gap — finalizers after a raising middleware (human decision 2026-11-05)
+
+No test checks that `On_Finalize` runs after a raising middleware: `Root_Command` exposes no middleware
+registration (`Get_Engine` returns a copy), so a root-level test cannot register one. Adding
+`Root_Command.Register_Global_Middleware` would close it, but it is a new public API unrelated to the proof work;
+the human decided not to add it in layer 3. The behaviour is covered at the `Execute_Command` level (post-handler
+hooks run, exit 3); the root finalizer path is unchanged.

@@ -326,6 +326,7 @@ is
       Evaluation           : Pre.Evaluation_Result;
       Mw_Raised            : Boolean;
       Mw_Message           : String_Type;
+      Mw_Result            : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
    begin
       if Handler = null then
          Result := (Status => Exec_No_Handler, Error_Msg => No_Handler_Message, others => <>);
@@ -442,12 +443,12 @@ is
 
       Run_Middleware_Stage (Engine, Command_Id, Stage_Handler, Handler, Context, Mw_Raised, Mw_Message);
 
-      --  A middleware that raised ends the run at once. The handler was either
-      --  not reached, or it ran and its outcome is kept by the restore in the
-      --  raising frame (ADR-0042, nesting rule); post-handler hooks do not run.
+      --  A middleware that raised ends the chain. Its status is fixed now, from
+      --  the outcome that its frame restored (ADR-0042, nesting rule). The
+      --  post-handler hooks still run, as after a middleware error (human
+      --  decision 2026-11-05), and the result is returned after them.
       if Mw_Raised then
-         Result := Middleware_Raised_Result (Context, Mw_Message);
-         return;
+         Mw_Result := Middleware_Raised_Result (Context, Mw_Message);
       end if;
 
       declare
@@ -467,8 +468,14 @@ is
                Outcome    => Outcome,
                Error_Msg  => Error_Msg);
 
+            --  A rejecting post hook keeps the middleware report, so the
+            --  exception of the raise is still printed.
             if Outcome = Hks.Outcome_Error then
-               Result := (Status => Exec_Post_Hook_Rejected, Error_Msg => Error_Msg, others => <>);
+               Result :=
+                 (Status           => Exec_Post_Hook_Rejected,
+                  Error_Msg        => Error_Msg,
+                  Callback_Raised  => Mw_Raised,
+                  Callback_Message => Mw_Message);
                return;
             end if;
 
@@ -477,11 +484,12 @@ is
             --  it before any diagnostic-driven return.  When the handler
             --  already failed -- an error, or a non-zero exit code it chose --
             --  its status is kept (first failure wins); otherwise it is the
-            --  internal error.
+            --  internal error.  After a raising middleware the status is the
+            --  one fixed above, so the hook only adds its message.
             if Outcome = Hks.Outcome_Callback_Raised then
                Hook_Raised := True;
                Hook_Text := Error_Msg;
-               if not Had_Error and then Ctx.Get_Exit_Code (Context) = 0 then
+               if not Mw_Raised and then not Had_Error and then Ctx.Get_Exit_Code (Context) = 0 then
                   Result :=
                     (Status           => Exec_Callback_Error,
                      Error_Exit_Code  => Integer (Aclida.Defaults.Exit_Internal),
@@ -492,6 +500,16 @@ is
                end if;
             end if;
          end;
+
+         --  The status fixed for a raising middleware is the result; a raising
+         --  post hook that followed it only adds its message to the report.
+         if Mw_Raised then
+            Result := Mw_Result;
+            if Hook_Raised then
+               Result.Callback_Message := Mw_Message & To_String_Type ("; ") & Hook_Text;
+            end if;
+            return;
+         end if;
 
          if Ctx.Has_Error (Context) and then not Had_Error then
             Result :=

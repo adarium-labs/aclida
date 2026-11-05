@@ -87,14 +87,26 @@ Applied at the command result (`Execution_Result`, `Middleware_Raised_Result`), 
 
 In every case `Callback_Raised` is `True` and `Callback_Message` carries the command, the exception name and
 the message. The root command reports the message on standard error, as `callback-error`, once.
-A raised middleware ends the run at once: further middleware, the handler, the predicates and the post-handler
-hooks do not run.
+
+A raised middleware ends the chain: no further middleware and no handler run. In the handler stage the raise is a
+middleware error for the post-handler hooks (human decision 2026-11-05): the status above is fixed from the outcome
+the raising frame restored, then the post-handler hooks run once, then the result is returned. If a post-handler hook
+also raises, `Callback_Message` carries both messages, separated by `; `. The On_Finalize hooks run in the root
+command after the result, as for every status. A post-handler hook that rejects after a raise returns
+`Exec_Post_Hook_Rejected`, carrying the raised middleware in `Callback_Raised`, so the report is not lost.
+
+In the pre-prerequisite stage a raise ends the run at once, as a middleware error there does: no predicate, no handler,
+no post-handler hook.
 
 ## Stage behaviour
 
 * A middleware that never calls `Next` short-circuits the chain: the handler does not run; the run ends
   with the outcome of that middleware (`llr_1_cmd.23`).
-* A pre-prerequisite middleware that raises: no predicate and no handler run (`Test_Middleware_Raise_Pre_Stage`).
+* A pre-prerequisite middleware that raises: no predicate, no handler and no post-handler hook run
+  (`Test_Middleware_Raise_Pre_Stage`).
+* A handler-stage middleware that raises before or after `Next`: the post-handler hooks run once
+  (`Test_Middleware_Raise_Runs_Post_Hook`, `Test_Middleware_Raise_Before_Handler_Runs_Post_Hook`,
+  `Test_Middleware_Raise_After_Exit_Code_Runs_Post_Hook`).
 * A nested run from a middleware is rejected at the root command, as before (the captured-run integration
   test). A nested `Execute_Command` on the engine keeps the outer chain intact
   (`Test_Nested_Middleware_Chains_Independent`).

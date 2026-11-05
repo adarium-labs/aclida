@@ -548,12 +548,20 @@ description:
     text: |-
       When a middleware raises an exception, the framework shall report it as
       the ``callback-error`` internal error with exit code 3, without propagating
-      it out of ``Run``, and run neither a further middleware nor the handler.
+      it out of ``Run``, run neither a further middleware nor the handler, and
+      still run the post-handler hooks and the finalizers of the run.
       The exception name and message are reported on standard error.
 
       * First failure wins: a run that would otherwise exit 0 exits 3; a run
         that already failed (an error, or a non-zero exit code chosen by the
         handler) keeps its exit code.
+      * A raise before the handler is reached is a middleware error for the
+        post-handler hooks: they run once, and the handler does not run.
+      * A raise in the pre-prerequisite stage ends the run at once, as a
+        middleware error in that stage does: no predicate, no handler and no
+        post-handler hook run.
+      * When a post-handler hook also raises after the middleware did, the
+        run reports both exceptions in its one ``callback-error`` message.
       * The effects of the raising middleware on the exit code, the error state
         and the reported diagnostics are discarded.  When that middleware called
         ``Next`` before it raised, the outcome of the chain below it is kept,
@@ -573,9 +581,13 @@ description:
       origin: synthesized
       decision: >-
         human decision 2026-11-05, ADR-0042 §3 applied to middleware: the
-        hook and predicate exception policy, with the nesting rule chosen for
-        layer 3 (the outcome of the chain below a middleware that called Next
-        is kept; its own later effects are discarded).
+        hook and predicate exception policy.  Human decision 2026-11-05 (layer 3
+        review): a raising middleware is aligned on a middleware error, so the
+        post-handler hooks and the finalizers still run.  The nesting rule chosen
+        for layer 3: the outcome of the chain below a middleware that called Next
+        is kept; its own later effects are discarded.  Known limit: effects the
+        middleware made before its Next survive a raise after that Next, because
+        they precede the inner outcome in the same state.
   23:
     text: |-
       When a middleware does not call ``Next``, the framework shall not run the
