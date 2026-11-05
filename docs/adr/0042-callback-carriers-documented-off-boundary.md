@@ -373,6 +373,33 @@ The middleware carrier follows the layers 1 and 2 shape. Its decisions:
   removed by this layer, so it no longer blocks layer 3. The other package state on the execution path is
   listed in `workflow/t3-3/layer3-new-audit.md`; it is not on the callback path of the chain itself.
 
+## Amendment (2026-11-05): layer 4, the command handler
+
+The command handler follows the shape of the layers before it. Its decisions:
+
+* **The handler is an opaque handle everywhere it is stored.** The registry entry `Handler_Entry`
+  holds an `Aclida.CLI.Handler_Handle.Handle`, `Get_Handler` returns it, and the stage runner receives
+  it. `Handler_Procedure` is now a subtype of `Handler_Handle.Callbacks.Handler_Callback`, so
+  `Foo'Access` is unchanged. There is no package-level state on the path.
+* **A raising handler is caught at the dispatch boundary** (`Run_Handler`, the Off body of
+  `Middleware_Chain.Callbacks`). The handler's effects on the context state and the reported diagnostics
+  are discarded by the same snapshot and restore as for hooks. The failure is recorded as the outcome of
+  the handler's frame: `Next` returns normally, a middleware around the handler continues, and the post-handler
+  hooks and the finalizers run as after a raising middleware. The status is the one of the raise: first
+  failure wins, so a run that already failed (or that carries a non-zero exit code set before the handler ran)
+  keeps it, and a clean run exits 3 with `callback-error`.
+* **Consequence for an embedding caller.** No exception leaves `Run` for a handler failure. This is the
+  same change as for predicates and hooks (§ 3); the root command reports the message on standard error.
+  Examples and tests that relied on a handler exception reaching the caller are rewritten
+  (`llr_1_cmd.24`; `llr_1_cmd.22`; `llr_7_exit_codes.17`).
+* **Residuals.** Exceptions raised while building the outcome, `Storage_Error` from the runtime outside
+  the boundary, and task abort follow § 3 and are not converted. A handler that does not terminate ends
+  the run. A middleware that wraps the handler and sets its own error after `Next` returned keeps that error
+  as the run's status, as for a middleware that raises after a middleware error (the nesting rule of layer 3
+  applies to middleware raises, not to a handler failure that the middleware has already seen).
+* **Requirements.** `llr_1_cmd.24` (new), and amended `llr_1_cmd.22` (the propagation clause),
+  `llr_7_exit_codes.17` (the re-raise now covers defects and user code outside the boundary).
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)
