@@ -376,10 +376,10 @@ description:
       nested ``Run`` or a nested ``Execute_Command``) leaves the outer chain
       undisturbed.
 
-      * Each middleware stage snapshots the chain state on entry and restores it
-        on every exit, normal or exceptional, so a chain nested inside a
-        middleware continues the outer chain with the outer stage's engine,
-        command, cursor and handler.
+      * The chain state of one run is a value local to that run (llr_1_cmd.21),
+        so a chain nested inside a middleware continues the outer chain with
+        the outer run's middleware, cursor and handler, whatever the nested run
+        does.
       * Calling ``Next`` more than once from one middleware is llr_1_cmd.20.
     parent_req:
       - hlr_1_cli_commands.4
@@ -513,3 +513,83 @@ description:
         FG-7 / W-RS3: .17 held three "shall"; its second-Next clause (A12
         option A, sharpened by A15 / RRD3-F3) becomes this statement, the
         same split as A56 (llr_17_env.24).  Behaviour unchanged.
+  21:
+    text: |-
+      The framework shall carry each middleware of a command's chain as an
+      opaque handle, and keep the position of one chain run in an explicit
+      chain value that is passed to every middleware of that run, with no
+      package-level state.
+
+      * A middleware continues the chain only through ``Proceed`` on the chain
+        value it receives as ``Next``; the dispatch of the middleware is the
+        Off boundary B-CB-1.
+      * The chain value is limited and no access value to it is exposed, so a
+        continuation cannot be copied or kept after its middleware returned.
+      * A nested run builds its own chain value, so a run started from a
+        middleware does not disturb the chain of the outer run.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Middleware_Chain
+      - Aclida.CLI.Middleware_Chain.Callbacks.Proceed
+      - Aclida.CLI.Execution.Run_Middleware_Stage
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        ADR-0042, layer 3: the package variable Chain_State is removed (the
+        known residual of layer 1, P-CB: reachable from a predicate that
+        re-enters an execution API).  The continuation becomes an explicit
+        value, as in the carrier study prototype m1
+        (docs/plans/studies/carrier-options-2026-11.md, appendix A).
+  22:
+    text: |-
+      When a middleware raises an exception, the framework shall report it as
+      the ``callback-error`` internal error with exit code 3, without propagating
+      it out of ``Run``, and run neither a further middleware nor the handler.
+      The exception name and message are reported on standard error.
+
+      * First failure wins: a run that would otherwise exit 0 exits 3; a run
+        that already failed (an error, or a non-zero exit code chosen by the
+        handler) keeps its exit code.
+      * The effects of the raising middleware on the exit code, the error state
+        and the reported diagnostics are discarded.  When that middleware called
+        ``Next`` before it raised, the outcome of the chain below it is kept,
+        and only the effects made after that ``Next`` returned are discarded.
+      * An exception that the handler propagates is not a middleware failure:
+        it reaches the caller unchanged.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Middleware_Chain.Callbacks.Proceed
+      - Aclida.CLI.Execution.Execute_Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-05, ADR-0042 §3 applied to middleware: the
+        hook and predicate exception policy, with the nesting rule chosen for
+        layer 3 (the outcome of the chain below a middleware that called Next
+        is kept; its own later effects are discarded).
+  23:
+    text: |-
+      When a middleware does not call ``Next``, the framework shall not run the
+      rest of the chain, so the handler does not run, and the run ends with the
+      outcome of that middleware.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Middleware_Chain.Callbacks.Proceed
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        ADR-0042, layer 3: the short-circuit that llr_1_cmd.17 and the
+        chain-as-value design keep unchanged (llr_1_cmd.20 covers a second call).

@@ -177,13 +177,13 @@ package body Aclida_Integration_Tests is
    end Test_Post_Hook;
 
    --  Middleware that records execution
-   procedure Test_Middleware (Context : in out Ctx.Execution_Context; Next : Exe.Next_Procedure) is
+   procedure Test_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exe.Chain) is
    begin
       Middleware_Called := True;
       Execution_Order_Counter := Execution_Order_Counter + 1;
       Middleware_Order := Execution_Order_Counter;
       --  Call next in chain
-      Next (Context);
+      Exe.Proceed (Next, Context);
    end Test_Middleware;
 
    ---------------------------------------------------------------------------

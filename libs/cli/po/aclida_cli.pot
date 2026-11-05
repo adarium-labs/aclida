@@ -344,7 +344,7 @@ msgctxt "error"
 msgid "never"
 msgstr ""
 
-#: src/aclida-cli-execution.adb:30
+#: src/aclida-cli-execution.adb:33
 msgctxt "error"
 msgid "no handler is registered for the command"
 msgstr ""
@@ -532,6 +532,11 @@ msgstr ""
 #: src/aclida-cli-types-constrained-strings.adb:326
 msgctxt "error"
 msgid "the length of the value is {0}, expected at most {1}"
+msgstr ""
+
+#: src/aclida-cli-middleware_chain-callbacks.adb:36
+msgctxt "error"
+msgid "the middleware of the command '{0}' raised the exception '{1}': {2}"
 msgstr ""
 
 #: src/aclida-cli-errors.adb:393

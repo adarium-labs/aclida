@@ -304,10 +304,10 @@ package body Aclida_Captured_Run_Tests is
    end Mw_Sink_Handler;
 
    --  A middleware that runs the nested Run, then continues the chain.
-   procedure Middleware_Calls_Run (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_Calls_Run (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Call_Nested_Run;
-      Next (Context);
+      Exec.Proceed (Next, Context);
    end Middleware_Calls_Run;
 
    --  The outer handler runs the middleware engine (and thus

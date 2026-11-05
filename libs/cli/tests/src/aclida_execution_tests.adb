@@ -27,7 +27,9 @@ with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;
+with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
+with Aclida.Defaults;
 
 package body Aclida_Execution_Tests is
 
@@ -145,35 +147,35 @@ package body Aclida_Execution_Tests is
    --  Test Middleware
    ---------------------------------------------------------------------------
 
-   procedure Middleware_Log (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_Log (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Log ("mw_before");
-      Next (Context);
+      Exec.Proceed (Next, Context);
       Append_Log ("mw_after");
    end Middleware_Log;
 
-   procedure Middleware_A (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_A (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Log ("mw_a_before");
-      Next (Context);
+      Exec.Proceed (Next, Context);
       Append_Log ("mw_a_after");
    end Middleware_A;
 
-   procedure Middleware_B (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_B (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Log ("mw_b_before");
-      Next (Context);
+      Exec.Proceed (Next, Context);
       Append_Log ("mw_b_after");
    end Middleware_B;
 
-   procedure Middleware_Global (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_Global (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Log ("mw_global_before");
-      Next (Context);
+      Exec.Proceed (Next, Context);
       Append_Log ("mw_global_after");
    end Middleware_Global;
 
-   procedure Middleware_Error (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_Error (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       pragma Unreferenced (Next);
    begin
       Ctx.Set_Error (Context, To_String_Type ("Middleware error"));
@@ -195,28 +197,28 @@ package body Aclida_Execution_Tests is
       Append_Log ("handler");
    end Count_Twice_Handler;
 
-   procedure Middleware_Next_Twice (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_Next_Twice (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Log ("mw_before");
-      Next (Context);
-      Next (Context);
+      Exec.Proceed (Next, Context);
+      Exec.Proceed (Next, Context);
       Append_Log ("mw_after");
    end Middleware_Next_Twice;
 
-   procedure Nested_Inner_Middleware (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Nested_Inner_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Log ("inner_mw_before");
-      Next (Context);
+      Exec.Proceed (Next, Context);
       Append_Log ("inner_mw_after");
    end Nested_Inner_Middleware;
 
-   procedure Outer_Runs_Nested_Chain (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Outer_Runs_Nested_Chain (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       Result : Exec.Execution_Result;
    begin
       Append_Log ("outer_mw_before");
       Exec.Execute_Command (Nested_Mw_Engine, Nested_Mw_Context, Result);
       Append_Log ("outer_mw_nested_done");
-      Next (Context);
+      Exec.Proceed (Next, Context);
       Append_Log ("outer_mw_after");
    end Outer_Runs_Nested_Chain;
 
@@ -239,15 +241,15 @@ package body Aclida_Execution_Tests is
    --  middleware calls Next again after the short-circuit returns.
    Short_Circuit_Handler_Calls : Natural := 0;
 
-   procedure Middleware_A_Next_Twice (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_A_Next_Twice (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Log ("mw_a_before");
-      Next (Context);
-      Next (Context);
+      Exec.Proceed (Next, Context);
+      Exec.Proceed (Next, Context);
       Append_Log ("mw_a_after");
    end Middleware_A_Next_Twice;
 
-   procedure Middleware_B_Short_Circuit (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Middleware_B_Short_Circuit (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       pragma Unreferenced (Context, Next);
    begin
       Append_Log ("mw_b_only");
@@ -259,6 +261,72 @@ package body Aclida_Execution_Tests is
       Short_Circuit_Handler_Calls := Short_Circuit_Handler_Calls + 1;
       Append_Log ("handler");
    end Count_Short_Circuit_Handler;
+
+   --  Raising-middleware fixtures (ADR-0042, layer 3).  A middleware raises
+   --  before or after its Next; the handler variants set the outcome that the
+   --  raise must keep (an error, or a non-zero exit code) or must not change.
+   procedure Raise_Before_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+      pragma Unreferenced (Context, Next);
+   begin
+      Append_Log ("mw_raise_before");
+      raise Program_Error with "middleware boom";
+   end Raise_Before_Next;
+
+   procedure Raise_After_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("mw_before");
+      Exec.Proceed (Next, Context);
+      Append_Log ("mw_raise_after");
+      raise Program_Error with "middleware boom";
+   end Raise_After_Next;
+
+   --  Own effects before Next, then a raise: they must be discarded.
+   procedure Own_Effects_Then_Raise_Before_Next
+     (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain)
+   is
+      pragma Unreferenced (Next);
+   begin
+      Ctx.Set_Exit_Code (Context, 5);
+      Ctx.Set_Error (Context, To_String_Type ("own error before next"));
+      raise Program_Error with "middleware boom";
+   end Own_Effects_Then_Raise_Before_Next;
+
+   --  Own effects after Next, then a raise: the chain below keeps its outcome,
+   --  and these effects are discarded.
+   procedure Own_Effects_Then_Raise_After_Next
+     (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain)
+   is
+   begin
+      Exec.Proceed (Next, Context);
+      Ctx.Set_Error (Context, To_String_Type ("own error after next"));
+      raise Program_Error with "middleware boom";
+   end Own_Effects_Then_Raise_After_Next;
+
+   procedure Report_Then_Raise (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+      pragma Unreferenced (Next);
+   begin
+      Ctx.Report (Context, Aclida.CLI.Diagnostics.Error ("mw-diag", To_String_Type ("middleware reported")));
+      raise Program_Error with "middleware boom";
+   end Report_Then_Raise;
+
+   procedure Failing_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Log ("handler");
+      Ctx.Set_Error (Context, To_String_Type ("handler error"));
+   end Failing_Handler;
+
+   procedure Exit_Four_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Log ("handler");
+      Ctx.Set_Exit_Code (Context, 4);
+   end Exit_Four_Handler;
+
+   procedure Raising_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Log ("handler_raise");
+      raise Program_Error with "handler boom";
+   end Raising_Handler;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -998,6 +1066,236 @@ package body Aclida_Execution_Tests is
       Assert (Get_Log = "mw_error", "Middleware error should stop chain");
    end Test_Middleware_Error;
 
+   procedure Test_Middleware_Raise_Before_Next (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "A raising middleware should be a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
+      Assert (Result.Callback_Raised, "The raise should be flagged for the root command");
+      Assert (Get_Log = "mw_raise_before", "The handler must not run after a raise before Next");
+   end Test_Middleware_Raise_Before_Next;
+
+   procedure Test_Middleware_Raise_After_Next_Handler_Ok (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The handler succeeded with exit 0, so the raise turns the run into 3.
+      Assert (Result.Status = Exec.Exec_Callback_Error, "An exit-0 run becomes a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
+      Assert (Get_Log = "mw_before,handler,mw_raise_after", "The handler runs before the raise");
+   end Test_Middleware_Raise_After_Next_Handler_Ok;
+
+   procedure Test_Middleware_Raise_After_Next_Handler_Error (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The handler's error is the first failure and is kept.
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "The handler error should keep its status");
+      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("handler error"), "The handler error should be kept");
+      Assert (Result.Callback_Raised, "The raise should still be reported");
+      Assert (Get_Log = "mw_before,handler,mw_raise_after", "The handler runs before the raise");
+   end Test_Middleware_Raise_After_Next_Handler_Error;
+
+   procedure Test_Middleware_Raise_After_Next_Handler_Exit_Code (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  A non-zero exit code chosen by the handler is kept.
+      Assert (Result.Status = Exec.Exec_Success, "A non-zero exit code is a success status with a raise");
+      Assert (Exec.Exit_Code_Of (Result) = 4, "The handler exit code should be kept");
+      Assert (Result.Callback_Raised, "The raise should still be reported");
+   end Test_Middleware_Raise_After_Next_Handler_Exit_Code;
+
+   procedure Test_Middleware_Raise_Discards_Own_Effects_Before_Next (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Own_Effects_Then_Raise_Before_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The error and exit 5 set before the raise are discarded: the run is
+      --  the callback error, not a middleware error.
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The own error must be discarded");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3, not 5");
+      Assert (Get_Log = "", "The handler must not run");
+   end Test_Middleware_Raise_Discards_Own_Effects_Before_Next;
+
+   procedure Test_Middleware_Raise_Discards_Own_Effects_After_Next (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Own_Effects_Then_Raise_After_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The handler ran cleanly, so its outcome (success) is kept, and the
+      --  error set after Next is discarded: the raise makes the run exit 3.
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The own error after Next must be discarded");
+      Assert (Get_Log = "handler", "The handler runs before the raise");
+   end Test_Middleware_Raise_Discards_Own_Effects_After_Next;
+
+   procedure Test_Middleware_Report_Then_Raise (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+      Before  : constant Natural := Aclida.CLI.Diagnostics.Length (Aclida.CLI.Diagnostics.Reported);
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Report_Then_Raise'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The diagnostic reported before the raise is discarded with the rest.
+      Assert (Result.Status = Exec.Exec_Callback_Error, "Report then raise is a callback error");
+      Assert
+        (Aclida.CLI.Diagnostics.Length (Aclida.CLI.Diagnostics.Reported) = Before,
+         "The reported diagnostic of the raising middleware must be discarded");
+   end Test_Middleware_Report_Then_Raise;
+
+   procedure Test_Middleware_Raise_Stops_Rest_Of_Chain (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Middleware_A'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access, Priority => 200);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The outer middleware still runs its code after Next returned; the
+      --  handler does not run.
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise in the inner middleware is a callback error");
+      Assert
+        (Get_Log = "mw_a_before,mw_raise_before,mw_a_after",
+         "The outer middleware continues after the raise; the handler does not run");
+   end Test_Middleware_Raise_Stops_Rest_Of_Chain;
+
+   procedure Test_Middleware_Raise_Pre_Stage (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access, Stage => Exec.Stage_Pre_Prerequisites);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "A raise before the prerequisites is a callback error");
+      Assert (Get_Log = "mw_raise_before", "Neither the predicates nor the handler run");
+   end Test_Middleware_Raise_Pre_Stage;
+
+   procedure Test_Middleware_Handler_Exception_Propagates (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Middleware_A'Access);
+      begin
+         Exec.Execute (Engine, Context);
+         Assert (False, "A handler exception must reach the caller, not be taken as a middleware failure");
+      exception
+         when Program_Error =>
+            null;
+      end;
+
+      --  The middleware's own code after Next does not run.
+      Assert (Get_Log = "mw_a_before,handler_raise", "The handler exception bypasses the middleware after Next");
+   end Test_Middleware_Handler_Exception_Propagates;
+
+   procedure Test_Middleware_Short_Circuit_No_Next (T : in out Execution_Test) is
+      --@covers llr_1_cmd.23
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Count_Short_Circuit_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Middleware_B_Short_Circuit'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "A short-circuit without an error is a success");
+      Assert (Get_Log = "mw_b_only", "A middleware that does not call Next stops the chain");
+   end Test_Middleware_Short_Circuit_No_Next;
+
+   procedure Test_Middleware_Chain_Is_Per_Run (T : in out Execution_Test) is
+      --@covers llr_1_cmd.21
+      pragma Unreferenced (T);
+      Raising_Engine : Exec.Execution_Engine := Exec.Create_Engine;
+      Clean_Engine   : Exec.Execution_Engine := Exec.Create_Engine;
+      Context        : Ctx.Execution_Context := Create_Test_Context;
+      Result         : Exec.Execution_Result;
+   begin
+      --  A raise in one run leaves no position or raised flag behind: the
+      --  chain is a value of each run, not package state, so a following run
+      --  on its own engine completes normally.
+      Exec.Attach_Handler (Raising_Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Raising_Engine, 1, Raise_Before_Next'Access);
+      Clear_Log;
+      Result := Exec.Execute_Command (Raising_Engine, Context);
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The first run raises");
+
+      Exec.Attach_Handler (Clean_Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Clean_Engine, 1, Middleware_Log'Access);
+      Context := Create_Test_Context;
+      Clear_Log;
+      Result := Exec.Execute_Command (Clean_Engine, Context);
+      Assert (Exec.Is_Success (Result), "The following run completes normally");
+      Assert (Get_Log = "mw_before,handler,mw_after", "The following run runs its full chain");
+   end Test_Middleware_Chain_Is_Per_Run;
+
    procedure Test_Middleware_Priority (T : in out Execution_Test) is
       --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next
       --  (llr_1_cmd.17, .20)
@@ -1255,6 +1553,36 @@ package body Aclida_Execution_Tests is
       S.Add_Test (Caller.Create ("Test_Middleware_Wrapping", Test_Middleware_Wrapping'Access));
       S.Add_Test (Caller.Create ("Test_Global_Middleware", Test_Global_Middleware'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Error", Test_Middleware_Error'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Raise_Before_Next", Test_Middleware_Raise_Before_Next'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_After_Next_Handler_Ok", Test_Middleware_Raise_After_Next_Handler_Ok'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_After_Next_Handler_Error", Test_Middleware_Raise_After_Next_Handler_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_After_Next_Handler_Exit_Code",
+            Test_Middleware_Raise_After_Next_Handler_Exit_Code'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_Discards_Own_Effects_Before_Next",
+            Test_Middleware_Raise_Discards_Own_Effects_Before_Next'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_Discards_Own_Effects_After_Next",
+            Test_Middleware_Raise_Discards_Own_Effects_After_Next'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Report_Then_Raise", Test_Middleware_Report_Then_Raise'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_Stops_Rest_Of_Chain", Test_Middleware_Raise_Stops_Rest_Of_Chain'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Raise_Pre_Stage", Test_Middleware_Raise_Pre_Stage'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Handler_Exception_Propagates", Test_Middleware_Handler_Exception_Propagates'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Middleware_Short_Circuit_No_Next", Test_Middleware_Short_Circuit_No_Next'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Chain_Is_Per_Run", Test_Middleware_Chain_Is_Per_Run'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Priority", Test_Middleware_Priority'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Next_Called_Twice", Test_Middleware_Next_Called_Twice'Access));
       S.Add_Test

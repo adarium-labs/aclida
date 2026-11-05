@@ -1,0 +1,67 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Middleware_Chain.Callbacks - Middleware dispatch and continuation
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Middleware_Chain.Callbacks
+--
+--  Purpose: Turn a middleware procedure (Foo'Access) into a Handle, and run
+--  the chain: Proceed is the continuation a middleware calls to reach the
+--  next middleware, or the handler after the last one. A middleware that
+--  raises is reported as the Raised status of the chain, never propagated to
+--  the root command (ADR-0042, human decision 2026-11-05).
+--
+--  Design Notes:
+--    The spec is SPARK_Mode On, so SPARK callers can name Proceed. Only the
+--    body is SPARK_Mode Off: the dispatch is outside the proof. This is
+--    boundary B-CB-1 (docs/proof/boundaries.md, ADR-0042).
+--
+--    Nesting rule (ADR-0042, layer 3). A middleware's own raise is caught at
+--    the boundary of its own frame:
+--      * if the middleware called Next, the outcome is restored to the
+--        checkpoint written when that Next returned, so the outcome of the
+--        chain below it is kept, and only the middleware's own effects after
+--        that point are discarded;
+--      * otherwise the outcome is restored to the snapshot taken before the
+--        middleware ran.
+--    An exception the handler propagates is not the middleware's: it is
+--    recorded (Handler_Raised) and re-raised, and no middleware frame takes
+--    it as its own.
+--
+--    Trusted, not proved (boundary B-CB-1): the middleware affects only its
+--    parameters and World, and its effects are not checked.
+--
+--  External Effects: Whatever the registered middleware and handler do.
+--  Thread Safety:    Pure dispatch; each run owns its Chain.
+--  SPARK Status:     Spec analysed; the body is SPARK_Mode Off.
+
+with Aclida.CLI.Context;
+with Aclida.CLI.User_Code;
+
+package Aclida.CLI.Middleware_Chain.Callbacks
+  with SPARK_Mode
+is
+
+   --  The middleware type users pass as Foo'Access. not null: a null
+   --  middleware is not a middleware, so To_Handle never yields No_Handle.
+   type Middleware_Procedure is
+     not null access procedure
+       (Context : in out Aclida.CLI.Context.Execution_Context;
+        Next    : in out Chain);
+
+   --  Turn a middleware into the handle the chain stores.
+   function To_Handle (Middleware : Middleware_Procedure) return Handle;
+
+   --  Advance the chain by one step: call the next middleware, or the handler
+   --  after the last one. The first call of a frame runs the rest of the
+   --  chain; any later call from the same frame is a no-op (llr_1_cmd.20).
+   --  Next.Activation is the same before and after the call.
+   procedure Proceed (Next : in out Chain; Context : in out Aclida.CLI.Context.Execution_Context)
+   with
+     Pre    => Next.Activation < Max_Chain,
+     Post   => Next.Activation = Next.Activation'Old and then Next.Count = Next.Count'Old,
+     Global => (In_Out => Aclida.CLI.User_Code.World);
+
+end Aclida.CLI.Middleware_Chain.Callbacks;

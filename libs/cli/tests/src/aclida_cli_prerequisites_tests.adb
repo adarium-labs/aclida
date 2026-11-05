@@ -149,11 +149,11 @@ package body Aclida_CLI_Prerequisites_Tests is
       Pre_Hook_Called := True;
    end Recording_Pre_Hook;
 
-   procedure Bypass_Prerequisites_Middleware (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Bypass_Prerequisites_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Bypass_Middleware_Called := True;
       Context.Prerequisites.Mode := Pri.Bypass_All;
-      Next (Context);
+      Exec.Proceed (Next, Context);
    end Bypass_Prerequisites_Middleware;
 
    ---------------------------------------------------------------------------

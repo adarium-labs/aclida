@@ -7481,8 +7481,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  handler's status is kept, but the exception is reported
                      --  before any diagnostic-driven return (ADR-0042, first
                      --  failure wins).
-                     if Exec_Result.Hook_Raised then
-                        Report_Raised_Hook (Exec_Result.Hook_Message, Hook_Raised);
+                     if Exec_Result.Callback_Raised then
+                        Report_Raised_Hook (Exec_Result.Callback_Message, Hook_Raised);
                      end if;
 
                      --  On_Finalize hooks (FUNC-HOOK-006)
@@ -7624,7 +7624,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  error naming the exception, with Exit_Internal. The
                               --  handler never ran (ADR-0042).
                               --  A post-handler hook was reported above already.
-                              if not Exec_Result.Hook_Raised then
+                              if not Exec_Result.Callback_Raised then
                                  Emit_Diagnostic (Callback_Error_Diagnostic (Exec.Error_Message_Of (Exec_Result)));
                               end if;
                               return Exit_Code (Exec.Exit_Code_Of (Exec_Result));

@@ -15,6 +15,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.Middleware_Chain.Callbacks;
 with Aclida_Cli_Config;
 
 package Aclida.CLI.Execution
@@ -31,6 +32,8 @@ is
    package Ctx renames Aclida.CLI.Context;
    package Cmd renames Aclida.CLI.Command;
    package Hks renames Aclida.CLI.Hooks;
+   package Mw_Chain renames Aclida.CLI.Middleware_Chain;
+   package Mw_Callbacks renames Aclida.CLI.Middleware_Chain.Callbacks;
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -62,9 +65,15 @@ is
    --  Middleware Types
    ---------------------------------------------------------------------------
 
-   type Next_Procedure is access procedure (Context : in out Ctx.Execution_Context);
+   --  A middleware receives the chain it is in as Next, and continues it with
+   --  Proceed (Next, Context) (ADR-0042, layer 3). The chain is a limited
+   --  value of the run: it cannot be copied or kept after the middleware
+   --  returns.
+   subtype Middleware_Procedure is Mw_Callbacks.Middleware_Procedure;
 
-   type Middleware_Procedure is access procedure (Context : in out Ctx.Execution_Context; Next : Next_Procedure);
+   subtype Chain is Mw_Chain.Chain;
+
+   procedure Proceed (Next : in out Chain; Context : in out Ctx.Execution_Context) renames Mw_Callbacks.Proceed;
 
    --  @relation(FUNC-CMD-020)
    type Middleware_Stage is (Stage_Pre_Prerequisites, Stage_Handler);
@@ -78,7 +87,7 @@ is
    ---------------------------------------------------------------------------
 
    type Middleware_Entry is record
-      Middleware : Middleware_Procedure;
+      Middleware : Mw_Chain.Handle;
       Command_Id : Cmd.Command_Id_Extended;
       Priority   : Natural;
       Stage      : Middleware_Stage := Stage_Handler;
@@ -256,7 +265,7 @@ is
       Priority   : Natural := 100;
       Stage      : Middleware_Stage := Stage_Handler)
    with
-     Pre  => Mw /= null and then Middleware_Count (Engine) < Max_Middleware,
+     Pre  => Middleware_Count (Engine) < Max_Middleware,
      Post => Middleware_Count (Engine) = Middleware_Count (Engine)'Old + 1;
 
    procedure Register_Global_Middleware
@@ -265,7 +274,7 @@ is
       Priority : Natural := 100;
       Stage    : Middleware_Stage := Stage_Handler)
    with
-     Pre  => Mw /= null and then Middleware_Count (Engine) < Max_Middleware,
+     Pre  => Middleware_Count (Engine) < Max_Middleware,
      Post => Middleware_Count (Engine) = Middleware_Count (Engine)'Old + 1;
 
    ---------------------------------------------------------------------------
@@ -296,14 +305,14 @@ is
    --  component name across variants, hence the two distinct code components
    --  (Success_Exit_Code / Error_Exit_Code) and the nested case; the defaulted
    --  discriminant keeps the object mutable for the engine's variant switches.
-   --  Hook_Raised / Hook_Message (every status) carry a post-handler hook that
-   --  raised after the handler had already failed (ADR-0042, first failure
-   --  wins): the handler's status is the result, and the root command reports
-   --  the message on standard error and keeps the code.  Default: no hook
-   --  failure; aggregates end with "others => <>".
+   --  Callback_Raised / Callback_Message (every status) carry a hook or a
+   --  middleware that raised (ADR-0042, first failure wins). A raised hook
+   --  after the handler had already failed keeps the handler's status; the
+   --  root command reports the message on standard error and keeps the code.
+   --  Default: no raised callback; aggregates end with "others => <>".
    type Execution_Result (Status : Execution_Status := Exec_Success) is record
-      Hook_Raised  : Boolean := False;
-      Hook_Message : String_Type := Empty_String;
+      Callback_Raised  : Boolean := False;
+      Callback_Message : String_Type := Empty_String;
       case Status is
          when Exec_Success =>
             Success_Exit_Code : Integer;
@@ -355,11 +364,16 @@ is
 
 private
 
+   --  Run the middleware of one stage, then the handler when Stage is
+   --  Stage_Handler and Handler is not null. Raised is True when a middleware
+   --  raised; Message then carries its message.
    procedure Run_Middleware_Stage
      (Engine     : Execution_Engine;
       Command_Id : Cmd.Command_Id;
       Stage      : Middleware_Stage;
       Handler    : Handler_Procedure;
-      Context    : in out Ctx.Execution_Context);
+      Context    : in out Ctx.Execution_Context;
+      Raised     : out Boolean;
+      Message    : out String_Type);
 
 end Aclida.CLI.Execution;

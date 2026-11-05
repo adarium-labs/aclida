@@ -282,10 +282,10 @@ package body Aclida_CLI_Hooks_Tests is
       Append_Order_Log ("handler");
    end Order_Handler;
 
-   procedure Order_Middleware (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   procedure Order_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Append_Order_Log ("middleware");
-      Next (Context);
+      Exec.Proceed (Next, Context);
    end Order_Middleware;
 
    --  C11 (llr_3_hooks.14): a named hook that returns Hook_Error without

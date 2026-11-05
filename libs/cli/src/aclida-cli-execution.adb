@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
@@ -15,6 +16,8 @@ package body Aclida.CLI.Execution
 is
 
    package Pre renames Aclida.CLI.Prerequisites;
+
+   package Handler_Handle renames Aclida.CLI.Handler_Handle;
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -180,7 +183,10 @@ is
       Stage      : Middleware_Stage := Stage_Handler)
    is
       Entry_Val : constant Middleware_Entry :=
-        (Middleware => Mw, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority, Stage => Stage);
+        (Middleware => Mw_Callbacks.To_Handle (Mw),
+         Command_Id => Cmd.Command_Id_Extended (Command_Id),
+         Priority   => Priority,
+         Stage      => Stage);
    begin
       Insert_Middleware_Entry (Engine, Entry_Val);
    end Register_Middleware;
@@ -192,7 +198,10 @@ is
       Stage    : Middleware_Stage := Stage_Handler)
    is
       Entry_Val : constant Middleware_Entry :=
-        (Middleware => Mw, Command_Id => Cmd.No_Command, Priority => Priority, Stage => Stage);
+        (Middleware => Mw_Callbacks.To_Handle (Mw),
+         Command_Id => Cmd.No_Command,
+         Priority   => Priority,
+         Stage      => Stage);
    begin
       Insert_Middleware_Entry (Engine, Entry_Val);
    end Register_Global_Middleware;
@@ -217,47 +226,6 @@ is
       end if;
    end Insert_Middleware_Entry;
 
-   --  One continuation flag per active middleware invocation (index 0 is the
-   --  stage entry point): the continuation a middleware received is consumed
-   --  by its first Next call, so a second call from the same invocation is a
-   --  no-op even when a downstream middleware short-circuits and the handler
-   --  is never reached (RRD3-F3, A15).
-   type Continuation_Flags is array (Natural range 0 .. Max_Middleware) of Boolean;
-
-   type Middleware_Chain_State is record
-      Engine      : Execution_Engine;
-      Command_Id  : Cmd.Command_Id;
-      Stage       : Middleware_Stage;
-      Handler     : Handler_Procedure;
-      Chain_Index : Natural;
-      Chain_Count : Natural;
-      Finished    : Boolean := False;
-      Consumed    : Continuation_Flags := [others => False];
-      Activation  : Natural := 0;
-   end record;
-
-   --  A15: the storage of the innermost active middleware chain.  It is NOT a
-   --  shared chain: Run_Middleware_Stage snapshots it on entry and restores it
-   --  on every exit (normal and exceptional), so a chain nested in a
-   --  middleware or handler is independent of its caller.  `Finished` makes a
-   --  second Next a no-op once the handler was reached; `Consumed` makes it a
-   --  no-op per middleware invocation, including when a downstream middleware
-   --  short-circuits before the handler.  (Ada has no closures and the public
-   --  Middleware/Next profiles are frozen, so the state has to live here; the
-   --  save/restore makes it behave per invocation.)
-   Chain_State : Middleware_Chain_State :=
-     (Engine      => Create_Engine,
-      Command_Id  => Cmd.Command_Id'First,
-      Stage       => Stage_Handler,
-      Handler     => null,
-      Chain_Index => 0,
-      Chain_Count => 0,
-      Finished    => False,
-      Consumed    => [others => False],
-      Activation  => 0);
-
-   procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context);
-
    function Get_Applicable_Middleware_Count
      (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Stage : Middleware_Stage) return Natural
    is
@@ -278,14 +246,59 @@ is
       return Count;
    end Get_Applicable_Middleware_Count;
 
-   function Get_Middleware_At_Position
-     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Stage : Middleware_Stage; Position : Positive)
-      return Middleware_Procedure
+   --  The command result of a middleware that raised (ADR-0042, first failure
+   --  wins): a run that already failed keeps its code, a run that succeeded
+   --  with a non-zero exit code keeps it too, and a clean run is the internal
+   --  error. The message is reported on standard error by the root command.
+   function Middleware_Raised_Result (Context : Ctx.Execution_Context; Message : String_Type) return Execution_Result
    is
-      Current_Position : Natural := 0;
    begin
-      --  The registry is kept sorted by ascending priority at registration,
-      --  so one pass in index order yields the priority order (stable ties).
+      if Ctx.Has_Error (Context) then
+         return
+           (Status           => Exec_Middleware_Error,
+            Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
+            Error_Msg        => Ctx.Get_Error_Message (Context),
+            Callback_Raised  => True,
+            Callback_Message => Message);
+
+      elsif Ctx.Get_Exit_Code (Context) /= 0 then
+         return
+           (Status           => Exec_Success,
+            Success_Exit_Code => Ctx.Get_Exit_Code (Context),
+            Callback_Raised  => True,
+            Callback_Message => Message);
+
+      else
+         return
+           (Status           => Exec_Callback_Error,
+            Error_Exit_Code  => Integer (Aclida.Defaults.Exit_Internal),
+            Error_Msg        => Message,
+            Callback_Raised  => True,
+            Callback_Message => Message);
+      end if;
+   end Middleware_Raised_Result;
+
+   procedure Run_Middleware_Stage
+     (Engine     : Execution_Engine;
+      Command_Id : Cmd.Command_Id;
+      Stage      : Middleware_Stage;
+      Handler    : Handler_Procedure;
+      Context    : in out Ctx.Execution_Context;
+      Raised     : out Boolean;
+      Message    : out String_Type)
+   is
+      --  The chain of this run: the applicable middleware in registry order,
+      --  then the handler. It is a local value, so a run nested in a
+      --  middleware owns its own chain (llr_1_cmd.17).
+      Stage_Chain : Mw_Chain.Chain;
+   begin
+      if Handler = null then
+         Mw_Chain.Init (Stage_Chain, Handler_Handle.No_Handle);
+      else
+         Mw_Chain.Init
+           (Stage_Chain, Handler_Handle.Callbacks.To_Handle (Handler_Handle.Callbacks.Handler_Callback (Handler)));
+      end if;
+
       for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
          declare
             Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
@@ -294,95 +307,17 @@ is
               and then (Entry_Val.Command_Id = Cmd.No_Command
                         or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
             then
-               Current_Position := Current_Position + 1;
-               if Current_Position = Position then
-                  return Entry_Val.Middleware;
-               end if;
+               Mw_Chain.Add (Stage_Chain, Entry_Val.Middleware);
             end if;
          end;
       end loop;
 
-      return null;
-   end Get_Middleware_At_Position;
+      --  The stage entry point is frame 0. With no middleware it runs the
+      --  handler directly.
+      Mw_Callbacks.Proceed (Stage_Chain, Context);
 
-   procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context) is
-   begin
-      --  A second Next call from the same middleware invocation is a no-op
-      --  (RRD3-F3, A15): the continuation is consumed by its first call,
-      --  whether or not the downstream chain reached the handler.
-      if Chain_State.Finished then
-         return;
-      end if;
-      if Chain_State.Consumed (Chain_State.Activation) then
-         return;
-      end if;
-      Chain_State.Consumed (Chain_State.Activation) := True;
-
-      Chain_State.Chain_Index := Chain_State.Chain_Index + 1;
-
-      if Chain_State.Chain_Index > Chain_State.Chain_Count then
-         Chain_State.Finished := True;
-         if Chain_State.Handler /= null then
-            Ctx.Set_Phase (Context, Ctx.Phase_Handler);
-            Chain_State.Handler (Context);
-         end if;
-      else
-         Ctx.Set_Phase (Context, Ctx.Phase_Middleware);
-         declare
-            Mw : constant Middleware_Procedure :=
-              Get_Middleware_At_Position
-                (Chain_State.Engine, Chain_State.Command_Id, Chain_State.Stage, Chain_State.Chain_Index);
-         begin
-            if Mw /= null then
-               Chain_State.Activation := Chain_State.Activation + 1;
-               Mw (Context, Execute_Next_In_Chain'Access);
-               Chain_State.Activation := Chain_State.Activation - 1;
-            else
-               Execute_Next_In_Chain (Context);
-            end if;
-         end;
-      end if;
-   end Execute_Next_In_Chain;
-
-   procedure Run_Middleware_Stage
-     (Engine     : Execution_Engine;
-      Command_Id : Cmd.Command_Id;
-      Stage      : Middleware_Stage;
-      Handler    : Handler_Procedure;
-      Context    : in out Ctx.Execution_Context)
-   is
-      Mw_Count : constant Natural := Get_Applicable_Middleware_Count (Engine, Command_Id, Stage);
-   begin
-      if Mw_Count > 0 then
-         --  Save the caller's chain state and restore it on every exit (N5):
-         --  a chain run from inside a middleware (a nested Run) must not
-         --  disturb the outer chain's cursor, handler or engine.
-         declare
-            Saved : constant Middleware_Chain_State := Chain_State;
-         begin
-            Chain_State :=
-              (Engine      => Engine,
-               Command_Id  => Command_Id,
-               Stage       => Stage,
-               Handler     => Handler,
-               Chain_Index => 0,
-               Chain_Count => Mw_Count,
-               Finished    => False,
-               Consumed    => [others => False],
-               Activation  => 0);
-            begin
-               Execute_Next_In_Chain (Context);
-            exception
-               when others =>
-                  Chain_State := Saved;
-                  raise;
-            end;
-            Chain_State := Saved;
-         end;
-      elsif Handler /= null then
-         Ctx.Set_Phase (Context, Ctx.Phase_Handler);
-         Handler (Context);
-      end if;
+      Raised := Mw_Chain.Has_Raised (Stage_Chain);
+      Message := Stage_Chain.Raised_Message;
    end Run_Middleware_Stage;
 
    procedure Execute_Command
@@ -393,13 +328,22 @@ is
       Had_Stage_Middleware : constant Boolean :=
         Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler) > 0;
       Evaluation           : Pre.Evaluation_Result;
+      Mw_Raised            : Boolean;
+      Mw_Message           : String_Type;
    begin
       if Handler = null then
          Result := (Status => Exec_No_Handler, Error_Msg => No_Handler_Message, others => <>);
          return;
       end if;
 
-      Run_Middleware_Stage (Engine, Command_Id, Stage_Pre_Prerequisites, null, Context);
+      Run_Middleware_Stage (Engine, Command_Id, Stage_Pre_Prerequisites, null, Context, Mw_Raised, Mw_Message);
+
+      --  A middleware that raised ends the run at once: the predicates and the
+      --  handler do not run (ADR-0042).
+      if Mw_Raised then
+         Result := Middleware_Raised_Result (Context, Mw_Message);
+         return;
+      end if;
 
       if Ctx.Has_Error (Context) then
          Result :=
@@ -500,7 +444,15 @@ is
          return;
       end if;
 
-      Run_Middleware_Stage (Engine, Command_Id, Stage_Handler, Handler, Context);
+      Run_Middleware_Stage (Engine, Command_Id, Stage_Handler, Handler, Context, Mw_Raised, Mw_Message);
+
+      --  A middleware that raised ends the run at once. The handler was either
+      --  not reached, or it ran and its outcome is kept by the restore in the
+      --  raising frame (ADR-0042, nesting rule); post-handler hooks do not run.
+      if Mw_Raised then
+         Result := Middleware_Raised_Result (Context, Mw_Message);
+         return;
+      end if;
 
       declare
          Had_Error   : constant Boolean := Ctx.Has_Error (Context);
@@ -538,8 +490,8 @@ is
                     (Status          => Exec_Callback_Error,
                      Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
                      Error_Msg       => Error_Msg,
-                     Hook_Raised     => True,
-                     Hook_Message    => Error_Msg);
+                     Callback_Raised     => True,
+                     Callback_Message    => Error_Msg);
                   return;
                end if;
             end if;
@@ -550,8 +502,8 @@ is
               (Status          => Exec_Post_Hook_Error,
                Error_Exit_Code => Ctx.Get_Exit_Code (Context),
                Error_Msg       => Ctx.Get_Error_Message (Context),
-               Hook_Raised     => Hook_Raised,
-               Hook_Message    => Hook_Text);
+               Callback_Raised     => Hook_Raised,
+               Callback_Message    => Hook_Text);
             return;
          end if;
 
@@ -570,16 +522,16 @@ is
                  (Status          => Exec_Middleware_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
                   Error_Msg       => Ctx.Get_Error_Message (Context),
-                  Hook_Raised     => Hook_Raised,
-                  Hook_Message    => Hook_Text);
+                  Callback_Raised     => Hook_Raised,
+                  Callback_Message    => Hook_Text);
                return;
             else
                Result :=
                  (Status          => Exec_Handler_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
                   Error_Msg       => Ctx.Get_Error_Message (Context),
-                  Hook_Raised     => Hook_Raised,
-                  Hook_Message    => Hook_Text);
+                  Callback_Raised     => Hook_Raised,
+                  Callback_Message    => Hook_Text);
                return;
             end if;
          end if;
@@ -590,8 +542,8 @@ is
          Result :=
            (Status            => Exec_Success,
             Success_Exit_Code => Ctx.Get_Exit_Code (Context),
-            Hook_Raised       => Hook_Raised,
-            Hook_Message      => Hook_Text);
+            Callback_Raised       => Hook_Raised,
+            Callback_Message      => Hook_Text);
       end;
    end Execute_Command;
 
