@@ -285,6 +285,14 @@ is
 
    procedure Clear_Reported;
 
+   --  Number of diagnostics reported so far in this run.
+   function Reported_Count return Natural;
+
+   --  Drop the diagnostics reported after the first Count (a hook that raised
+   --  has its reports discarded, llr_3_hooks.18).
+   procedure Truncate_Reported (Count : Natural)
+   with Pre => Count <= Reported_Count;
+
 private
 
    package Span_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Span);

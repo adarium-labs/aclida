@@ -74,6 +74,10 @@ hook failure.
   `Set_Error` and then raises cannot replace the handler's code; the decision of "was the
   run successful" is taken on the pre-hook state. A hook that does not raise keeps its
   effects (llr_3_hooks.18).
+- The same dispatch seam also truncates the reported-diagnostics list to its size before the
+  hook (`Diagnostics.Truncate_Reported`), because `Ctx.Report` appends to it: a hook that
+  reports an error and then raises leaves no diagnostic behind. That list is pre-existing
+  package state (F1), not added by layer 2; the snapshot only reads its length and shrinks it.
 - Audit of the other "did the run succeed" decisions: `Run_With_Argv` overrides only when the
   effective code is `Exit_Success`; `On_Finalize` raises set the same per-run flag and go
   through that override; legacy post hooks run at the same named point; a pre-handler hook

@@ -169,6 +169,17 @@ package body Aclida_Captured_Run_Tests is
       raise Constraint_Error with "post boom";
    end Zeroing_Raising_Post_Hook;
 
+   --  A post hook that reports an error diagnostic and then raises: the
+   --  report is discarded with the rest of its effects (llr_3_hooks.18).
+   procedure Reporting_Raising_Post_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx, Result);
+   begin
+      Ctx.Report (Context, Diag.Error ("hook-diag", To_String_Type ("hook reported")));
+      raise Constraint_Error with "post boom";
+   end Reporting_Raising_Post_Hook;
+
    procedure Five_Raising_Post_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
@@ -1329,6 +1340,34 @@ package body Aclida_Captured_Run_Tests is
       Check (Failing_Handler'Access, Zeroing_Raising_Post_Hook'Access, 4, "(d) Set_Error, hook sets 0");
    end Test_Raising_Post_Hook_Effects_Discarded;
 
+   --  (e)/(f) A raising hook that reported an error diagnostic first: the
+   --  report is not emitted and does not replace the outcome (llr_3_hooks.18).
+   procedure Test_Raising_Post_Hook_Reports_Discarded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+
+      procedure Check (Handler : Exec.Handler_Procedure; Expected : Natural; Label : String) is
+         App      : constant Root.Root_Command_Access := New_App;
+         Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Code     : Root.Exit_Code;
+      begin
+         Root.Set_Handler (App, Handler);
+         Root.Register_Global_Hook (App, Hks.On_Post_Handler, Reporting_Raising_Post_Hook'Access);
+         Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         Assert (Integer (Code) = Expected, Label & ": expected" & Expected'Image & ", got" & Code'Image);
+         Assert
+           (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
+            Label & ": the exception is reported; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+         Assert
+           (not Has (To_UTF_8 (Term.Captured (Err_Sink)), "hook reported"),
+            Label & ": the hook's report is not emitted; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      end Check;
+   begin
+      Check (Exit_Code_Handler'Access, 4, "(e) code 4");
+      Check (Counting_Handler'Access, Integer (Root.Exit_Internal), "(f) success");
+   end Test_Raising_Post_Hook_Reports_Discarded;
+
    --  Metadata under the former hook-exception key, in any case, is plain
    --  user metadata: no callback-error, exit 0.
    procedure Test_Metadata_Key_Does_Not_Spoof_Hook_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1988,6 +2027,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Raising_Post_Hook_Effects_Discarded'Access,
           AUnit.Format ("018: a raising hook's effects on the exit code are discarded")));
+      Add_Routine
+        (T,
+         (Test_Raising_Post_Hook_Reports_Discarded'Access,
+          AUnit.Format ("018: a raising hook's reported diagnostics are discarded")));
       Add_Routine
         (T,
          (Test_Metadata_Key_Does_Not_Spoof_Hook_Exception'Access,
