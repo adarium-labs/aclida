@@ -37,6 +37,7 @@ package Aclida.CLI.Prerequisites
 is
 
    use type Ada.Containers.Count_Type;
+   use type Aclida.CLI.Predicate_Handle.Handle;
 
    --  Maximum prerequisites per command — canonical declaration is in
    --  Aclida_Cli_Config so the bound is centralised.
@@ -89,7 +90,29 @@ is
    --  active variant agree, so the formal vector's "=" (and thus
    --  ``Contains`` / ``Find``) distinguishes two file prerequisites that
    --  carry different paths.
-   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean;
+   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean
+   is (Left.Kind = Right.Kind
+       and then Left.Failure_Message = Right.Failure_Message
+       and then (case Left.Kind is
+                   when Metadata_Key_Present           => Left.Metadata_Presence_Key = Right.Metadata_Presence_Key,
+
+                   when Metadata_Key_Equals            =>
+                     Left.Metadata_Equals_Key = Right.Metadata_Equals_Key
+                     and then Left.Metadata_Equals_Value = Right.Metadata_Equals_Value,
+
+                   when File_Exists | Directory_Exists => Left.Path = Right.Path,
+
+                   when Environment_Variable_Present   =>
+                     Left.Environment_Presence_Name = Right.Environment_Presence_Name,
+
+                   when Environment_Variable_Equals    =>
+                     Left.Environment_Equals_Name = Right.Environment_Equals_Name
+                     and then Left.Environment_Equals_Value = Right.Environment_Equals_Value,
+
+                   when Custom_Predicate               =>
+                     Left.Predicate = Right.Predicate
+                     and then Left.Predicate_Name = Right.Predicate_Name
+                     and then Left.Spark_Compatible = Right.Spark_Compatible));
 
    package Prerequisite_Vectors is new
      SPARK.Containers.Formal.Vectors

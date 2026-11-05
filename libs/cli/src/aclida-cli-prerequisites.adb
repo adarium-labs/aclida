@@ -9,46 +9,6 @@ package body Aclida.CLI.Prerequisites
   with SPARK_Mode => Off
 is
 
-   use type Aclida.CLI.Predicate_Handle.Handle;
-
-   --  Full-payload equality (Track 2 A7 N6 / opus:F24).  The kind and the
-   --  shared failure message are compared first; then every field of the
-   --  active variant.  Two prerequisites of the same kind and message but a
-   --  different payload are distinct.
-   function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean is
-   begin
-      if Left.Kind /= Right.Kind or else Left.Failure_Message /= Right.Failure_Message then
-         return False;
-      end if;
-
-      case Left.Kind is
-         when Metadata_Key_Present           =>
-            return Left.Metadata_Presence_Key = Right.Metadata_Presence_Key;
-
-         when Metadata_Key_Equals            =>
-            return
-              Left.Metadata_Equals_Key = Right.Metadata_Equals_Key
-              and then Left.Metadata_Equals_Value = Right.Metadata_Equals_Value;
-
-         when File_Exists | Directory_Exists =>
-            return Left.Path = Right.Path;
-
-         when Environment_Variable_Present   =>
-            return Left.Environment_Presence_Name = Right.Environment_Presence_Name;
-
-         when Environment_Variable_Equals    =>
-            return
-              Left.Environment_Equals_Name = Right.Environment_Equals_Name
-              and then Left.Environment_Equals_Value = Right.Environment_Equals_Value;
-
-         when Custom_Predicate               =>
-            return
-              Left.Predicate = Right.Predicate
-              and then Left.Predicate_Name = Right.Predicate_Name
-              and then Left.Spark_Compatible = Right.Spark_Compatible;
-      end case;
-   end Prerequisites_Equal;
-
    --  Failure-only accessors (Track 2 A7 N1 / opus:F19).  Their preconditions
    --  forbid reading a field the active variant does not carry.
    function Failed_Index_Of (Result : Evaluation_Result) return Natural
