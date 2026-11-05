@@ -254,7 +254,7 @@ msgctxt "error"
 msgid "automatic installation is not available for PowerShell: append the script with '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7825
+#: src/aclida-cli-commands-root_command.adb:7828
 msgctxt "error"
 msgid "buffered output on '{0}' is lost"
 msgstr ""
@@ -264,12 +264,12 @@ msgctxt "error"
 msgid "cannot add the shortcut '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8270
+#: src/aclida-cli-commands-root_command.adb:8273
 msgctxt "error"
 msgid "cannot find the current shell"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8395
+#: src/aclida-cli-commands-root_command.adb:8398
 msgctxt "error"
 msgid "cannot find the installation path for {0}"
 msgstr ""
@@ -279,7 +279,7 @@ msgctxt "error"
 msgid "cannot remove the shortcut '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:7851
+#: src/aclida-cli-commands-root_command.adb:7854
 msgctxt "error"
 msgid "cannot write to '{0}': {1}"
 msgstr ""
@@ -489,7 +489,7 @@ msgctxt "error"
 msgid "the configuration provider '{0}' failed for '{1}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8291 src/aclida-cli-commands-root_command.adb:8363
+#: src/aclida-cli-commands-root_command.adb:8294 src/aclida-cli-commands-root_command.adb:8366
 msgctxt "error"
 msgid "the current shell '{0}' is not supported"
 msgstr ""
@@ -559,7 +559,7 @@ msgctxt "error"
 msgid "the option '{0}' is required"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8237
+#: src/aclida-cli-commands-root_command.adb:8240
 msgctxt "error"
 msgid "the option '{0}' requires a shell"
 msgstr ""
@@ -748,7 +748,7 @@ msgctxt "error"
 msgid "value '{0}' is one of the forbidden values: {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8315
+#: src/aclida-cli-commands-root_command.adb:8318
 msgctxt "error"
 msgid "version {1} of {0} is not supported"
 msgstr ""
@@ -882,7 +882,7 @@ msgctxt "help"
 msgid "repeat the option: '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8403
+#: src/aclida-cli-commands-root_command.adb:8406
 msgctxt "help"
 msgid "set the environment variable 'HOME'"
 msgstr ""
@@ -927,7 +927,7 @@ msgctxt "help"
 msgid "write a value after '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8245 src/aclida-cli-commands-root_command.adb:8278
+#: src/aclida-cli-commands-root_command.adb:8248 src/aclida-cli-commands-root_command.adb:8281
 msgctxt "help"
 msgid "write the name of the shell: '{0}'"
 msgstr ""
@@ -1036,7 +1036,7 @@ msgid_plural "option {0} takes {1} values per occurrence"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/aclida-cli-commands-root_command.adb:8302
+#: src/aclida-cli-commands-root_command.adb:8305
 msgctxt "note"
 msgid "supported shells: {0}"
 msgstr ""
@@ -1053,7 +1053,7 @@ msgctxt "note"
 msgid "the command line comes from the shortcut '{0}' provided by {1}"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:8328
+#: src/aclida-cli-commands-root_command.adb:8331
 msgctxt "note"
 msgid "the minimum version is {0} {1}"
 msgstr ""
