@@ -281,9 +281,7 @@ package body Aclida_Execution_Tests is
    end Raise_After_Next;
 
    --  Own effects before Next, then a raise: they must be discarded.
-   procedure Own_Effects_Then_Raise_Before_Next
-     (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain)
-   is
+   procedure Own_Effects_Then_Raise_Before_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       pragma Unreferenced (Next);
    begin
       Ctx.Set_Exit_Code (Context, 5);
@@ -293,9 +291,7 @@ package body Aclida_Execution_Tests is
 
    --  Own effects after Next, then a raise: the chain below keeps its outcome,
    --  and these effects are discarded.
-   procedure Own_Effects_Then_Raise_After_Next
-     (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain)
-   is
+   procedure Own_Effects_Then_Raise_After_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
       Exec.Proceed (Next, Context);
       Ctx.Set_Error (Context, To_String_Type ("own error after next"));
@@ -1574,8 +1570,7 @@ package body Aclida_Execution_Tests is
             Test_Middleware_Raise_Discards_Own_Effects_After_Next'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Report_Then_Raise", Test_Middleware_Report_Then_Raise'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Middleware_Raise_Stops_Rest_Of_Chain", Test_Middleware_Raise_Stops_Rest_Of_Chain'Access));
+        (Caller.Create ("Test_Middleware_Raise_Stops_Rest_Of_Chain", Test_Middleware_Raise_Stops_Rest_Of_Chain'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Raise_Pre_Stage", Test_Middleware_Raise_Pre_Stage'Access));
       S.Add_Test
         (Caller.Create

@@ -89,10 +89,7 @@ is
       Handler          : Handler_Handle.Handle := Handler_Handle.No_Handle;
       Raised_Message   : String_Type := Empty_String;
       Checkpoint_State : Ctx.Execution_State :=
-        (Phase       => Ctx.Execution_Phase'First,
-         Error_Msg   => Empty_String,
-         Exit_Code   => 0,
-         Should_Exit => False);
+        (Phase => Ctx.Execution_Phase'First, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False);
       Checkpoint_Diag  : Diagnostic_Snapshot := Empty_Snapshot;
    end record;
 
@@ -117,10 +114,7 @@ private
 
    pragma SPARK_Mode (Off);
 
-   type Handle is
-     access procedure
-       (Context : in out Aclida.CLI.Context.Execution_Context;
-        Next    : in out Chain);
+   type Handle is access procedure (Context : in out Aclida.CLI.Context.Execution_Context; Next : in out Chain);
 
    No_Handle : constant Handle := null;
 

@@ -47,9 +47,7 @@ is
    --  The middleware type users pass as Foo'Access. not null: a null
    --  middleware is not a middleware, so To_Handle never yields No_Handle.
    type Middleware_Procedure is
-     not null access procedure
-       (Context : in out Aclida.CLI.Context.Execution_Context;
-        Next    : in out Chain);
+     not null access procedure (Context : in out Aclida.CLI.Context.Execution_Context; Next : in out Chain);
 
    --  Turn a middleware into the handle the chain stores.
    function To_Handle (Middleware : Middleware_Procedure) return Handle;

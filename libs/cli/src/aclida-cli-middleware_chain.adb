@@ -8,6 +8,7 @@
 --  SPARK_Mode Off: the full view of Handle is an access type, and the
 --  private part of the specification is Off (ADR-0042, layers 1 and 2). The
 --  value operations are one-line assignments, checked by the tests.
+
 package body Aclida.CLI.Middleware_Chain
   with SPARK_Mode => Off
 is
