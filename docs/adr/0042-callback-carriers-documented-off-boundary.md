@@ -388,6 +388,14 @@ The command handler follows the shape of the layers before it. Its decisions:
   hooks and the finalizers run as after a raising middleware. The status is the one of the raise: first
   failure wins, so a run that already failed (or that carries a non-zero exit code set before the handler ran)
   keeps it, and a clean run exits 3 with `callback-error`.
+* **What the post-handler hooks and the finalizers observe** (human decision 2026-11-05). The
+  outcome of a raised handler or middleware is recorded in the run's context before the post-handler hooks
+  and the `On_Finalize` hooks run: the error state, the message (the command, the exception name and the
+  message), and exit code 3 when the run had not already failed and its exit code was 0 (first failure wins).
+  A status that keeps an earlier failure or a non-zero exit code records nothing new. The record is made after
+  the snapshot restore, so it reflects the outcome the restore leaves, not the discarded effects. A raising
+  hook, predicate, or validator keeps its current semantics (see the report of layer 4 for the gap that remains
+  for later hooks and for finalizers after a raising predicate).
 * **Consequence for an embedding caller.** No exception leaves `Run` for a handler failure. This is the
   same change as for predicates and hooks (§ 3); the root command reports the message on standard error.
   Examples and tests that relied on a handler exception reaching the caller are rewritten
