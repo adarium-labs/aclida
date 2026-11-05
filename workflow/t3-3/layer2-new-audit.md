@@ -63,7 +63,14 @@ hook failure.
   handler that reported a diagnostic still gets the hook failure on stderr. The former
   context metadata channel (`raised-hook-message`) is gone: a user handler can no longer
   spoof it, and a full metadata table can no longer drop it.
-- A post-handler hook that raises after a successful handler: `Exec_Callback_Error`, exit 3.
+- A post-handler hook that raises after a handler that succeeded with effective exit code 0
+  and no error: `Exec_Callback_Error`, exit 3. "Succeeded" means no error AND exit code 0:
+  a handler that only called `Set_Exit_Code (4)` keeps 4 (the result is `Exec_Success` with
+  code 4 and the `Hook_*` components set; the exception is still reported).
+- Audit of the other "did the run succeed" decisions: `Run_With_Argv` overrides only when the
+  effective code is `Exit_Success`; `On_Finalize` raises set the same per-run flag and go
+  through that override; legacy post hooks run at the same named point; a pre-handler hook
+  that raises stops the run before the handler (exit 3, nothing earlier to keep).
 
 ## P1-c: per-run state, not package state
 

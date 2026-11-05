@@ -527,12 +527,13 @@ is
             --  A raising hook (ADR-0042, human decision 2026-11-05) is carried
             --  in the result whatever the status, so the root command reports
             --  it before any diagnostic-driven return.  When the handler
-            --  already failed its status is kept (first failure wins);
-            --  otherwise it is the internal error.
+            --  already failed -- an error, or a non-zero exit code it chose --
+            --  its status is kept (first failure wins); otherwise it is the
+            --  internal error.
             if Outcome = Hks.Outcome_Callback_Raised then
                Hook_Raised := True;
                Hook_Text := Error_Msg;
-               if not Had_Error then
+               if not Had_Error and then Ctx.Get_Exit_Code (Context) = 0 then
                   Result :=
                     (Status          => Exec_Callback_Error,
                      Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
@@ -549,7 +550,8 @@ is
               (Status          => Exec_Post_Hook_Error,
                Error_Exit_Code => Ctx.Get_Exit_Code (Context),
                Error_Msg       => Ctx.Get_Error_Message (Context),
-               others          => <>);
+               Hook_Raised     => Hook_Raised,
+               Hook_Message    => Hook_Text);
             return;
          end if;
 
@@ -581,10 +583,16 @@ is
                return;
             end if;
          end if;
-      end;
 
-      Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-      Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context), others => <>);
+         --  A hook that raised while the handler left a non-zero exit code
+         --  keeps that code; the root command reports the exception.
+         Ctx.Set_Phase (Context, Ctx.Phase_Completed);
+         Result :=
+           (Status            => Exec_Success,
+            Success_Exit_Code => Ctx.Get_Exit_Code (Context),
+            Hook_Raised       => Hook_Raised,
+            Hook_Message      => Hook_Text);
+      end;
    end Execute_Command;
 
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result

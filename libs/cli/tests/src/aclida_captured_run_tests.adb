@@ -121,6 +121,12 @@ package body Aclida_Captured_Run_Tests is
       Ctx.Set_Metadata (Context, To_String_Type ("Raised-Hook-Message"), To_String_Type ("spoofed boom"));
    end Spoofing_Handler;
 
+   --  A handler that picks a non-zero exit code without setting an error.
+   procedure Exit_Code_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Exit_Code (Context, 4);
+   end Exit_Code_Handler;
+
    --  The same two spoofs on a handler that fails (Set_Error / Report).
    procedure Spoofing_Failing_Handler (Context : in out Ctx.Execution_Context) is
    begin
@@ -1251,6 +1257,26 @@ package body Aclida_Captured_Run_Tests is
          "stderr also carries the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Raising_Post_Hook_After_Reported_Diagnostic;
 
+   --  A handler that only chose exit code 4 (no error) and a raising post
+   --  hook: the code is kept (the run was not successful), the exception is
+   --  still reported.
+   procedure Test_Raising_Post_Hook_After_Nonzero_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Set_Handler (App, Exit_Code_Handler'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Post_Hook'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = 4, "the handler's exit code 4 is kept over a raising post hook, got" & Code'Image);
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
+         "stderr still reports the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Post_Hook_After_Nonzero_Exit_Code;
+
    --  Metadata under the former hook-exception key, in any case, is plain
    --  user metadata: no callback-error, exit 0.
    procedure Test_Metadata_Key_Does_Not_Spoof_Hook_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1902,6 +1928,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Raising_Post_Hook_After_Reported_Diagnostic'Access,
           AUnit.Format ("018: a raising post hook is reported after a reported diagnostic")));
+      Add_Routine
+        (T,
+         (Test_Raising_Post_Hook_After_Nonzero_Exit_Code'Access,
+          AUnit.Format ("018: a raising post hook keeps a non-zero exit code chosen without an error")));
       Add_Routine
         (T,
          (Test_Metadata_Key_Does_Not_Spoof_Hook_Exception'Access,
