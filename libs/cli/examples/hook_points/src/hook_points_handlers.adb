@@ -59,7 +59,7 @@ package body Hook_Points_Handlers is
       end if;
 
       IO.Put_Line ("[On_Initialize] Configuration loaded successfully.");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end On_Initialize_Load_Config;
 
    -------------------------------------------------------------------------
@@ -92,7 +92,7 @@ package body Hook_Points_Handlers is
       end if;
 
       IO.Put_Line ("[On_Finalize] Shutdown complete.");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end On_Finalize_Print_Stats;
 
    -------------------------------------------------------------------------
@@ -107,7 +107,7 @@ package body Hook_Points_Handlers is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       IO.Put_Line ("[On_Parse_Error] The command line was rejected");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end On_Parse_Error_Log;
 
    -------------------------------------------------------------------------
@@ -146,7 +146,7 @@ package body Hook_Points_Handlers is
          IO.Put_Line ("[On_Pre_Handler] Authentication failed for environment: " & Environment & ".");
       end if;
 
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end On_Pre_Handler_Auth_Check;
 
    -------------------------------------------------------------------------
@@ -174,7 +174,7 @@ package body Hook_Points_Handlers is
             New_Item  => (Key => To_String_Type ("validation_logged"), Value => To_String_Type ("true")));
       end if;
 
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end On_Validation_Success_Log;
 
    -------------------------------------------------------------------------
@@ -205,7 +205,7 @@ package body Hook_Points_Handlers is
               ("authentication rejected for environment '"
                & (if Strings.Has_Value (Environment_Arg) then To_Latin_1 (Strings.Get_Value (Environment_Arg)) else "")
                & "'"));
-         Result := Hks.Hook_Error;
+         Result := Hks.Hook_Types.Hook_Error;
          return;
       end if;
 
@@ -223,10 +223,10 @@ package body Hook_Points_Handlers is
 
          --  Hook_Short_Circuit at a Lifecycle point stops remaining hooks
          --  at this point and proceeds to the next phase.
-         Result := Hks.Hook_Short_Circuit;
+         Result := Hks.Hook_Types.Hook_Short_Circuit;
       else
          IO.Put_Line ("[On_Pre_Handler] Proceeding with real deployment...");
-         Result := Hks.Hook_Continue;
+         Result := Hks.Hook_Types.Hook_Continue;
       end if;
    end On_Pre_Handler_Dry_Run_Check;
 
@@ -250,7 +250,7 @@ package body Hook_Points_Handlers is
             & To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("deploy_result"))));
       end if;
 
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end On_Post_Handler_Report;
 
    -------------------------------------------------------------------------

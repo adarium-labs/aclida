@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- Named hooks and the legacy pre/post run hooks are carried in the registry as
+  opaque handles (`Aclida.CLI.Hook_Handle.Handle`, `Aclida.CLI.Legacy_Pre_Hook_Handle.Handle`,
+  `Aclida.CLI.Legacy_Post_Hook_Handle.Handle`), so the registry's equality is
+  SPARK-provable (`llr_3_hooks.17`, ADR-0042). The hook result literals moved to
+  `Aclida.CLI.Hook_Types`: write `Hooks.Hook_Types.Hook_Continue`, not
+  `Hooks.Hook_Continue`. A hook procedure is still passed as `Foo'Access`
 - Custom prerequisite predicates are carried in an opaque handle
   (`Aclida.CLI.Predicate_Handle.Handle`) that command records store. The
   `Predicate_Function` type moved to `Aclida.CLI.Predicate_Handle.Callbacks`;

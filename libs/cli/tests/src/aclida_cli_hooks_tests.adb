@@ -23,6 +23,9 @@ with AUnit.Test_Caller;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Hooks;
+with Aclida.CLI.Hook_Handle.Callbacks;
+with Aclida.CLI.Legacy_Pre_Hook_Handle;
+with Aclida.CLI.Legacy_Post_Hook_Handle;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
@@ -73,7 +76,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Hook_Call_Count := Hook_Call_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Continue_Hook;
 
    --  Hook that increments call count and returns Short_Circuit
@@ -83,7 +86,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Hook_Call_Count := Hook_Call_Count + 1;
-      Result := Hks.Hook_Short_Circuit;
+      Result := Hks.Hook_Types.Hook_Short_Circuit;
    end Short_Circuit_Hook;
 
    --  Hook that increments call count and returns Error
@@ -94,7 +97,7 @@ package body Aclida_CLI_Hooks_Tests is
    begin
       Hook_Call_Count := Hook_Call_Count + 1;
       Ctx.Set_Error (Context, To_String_Type ("hook error"));
-      Result := Hks.Hook_Error;
+      Result := Hks.Hook_Types.Hook_Error;
    end Error_Hook;
 
    --  Second continue hook (distinct access value for testing global
@@ -105,7 +108,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Hook_Call_Count := Hook_Call_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Continue_Hook_2;
 
    --  Track execution order via a String_Type log
@@ -136,7 +139,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("p1");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Priority_One_Hook;
 
    --  Priority-10 hook
@@ -146,7 +149,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("p10");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Priority_Ten_Hook;
 
    --  Priority-100 hook (default)
@@ -156,7 +159,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("p100");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Priority_Hundred_Hook;
 
    --  Legacy-style hook procedures for backward compatibility tests
@@ -201,7 +204,7 @@ package body Aclida_CLI_Hooks_Tests is
    begin
       Hks.Hook_Context_Vectors.Append
         (Hook_Ctx, (Key => To_String_Type ("shared"), Value => To_String_Type ("payload")));
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Shared_Context_Writer_Hook;
 
    procedure Shared_Context_Reader_Hook
@@ -219,7 +222,7 @@ package body Aclida_CLI_Hooks_Tests is
             end if;
          end;
       end loop;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Shared_Context_Reader_Hook;
 
    --  N5 (llr_3_hooks.5): the Hook_Context is scoped to one point.  The
@@ -233,7 +236,7 @@ package body Aclida_CLI_Hooks_Tests is
       Hks.Hook_Context_Vectors.Append
         (Hook_Ctx, (Key => To_String_Type ("shared"), Value => To_String_Type ("payload")));
       Ctx.Set_Metadata (Context, To_String_Type ("persisted"), To_String_Type ("meta"));
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Context_Scope_Writer_Hook;
 
    procedure Context_Scope_Reader_Hook
@@ -250,7 +253,7 @@ package body Aclida_CLI_Hooks_Tests is
          end;
       end loop;
       Hook_Metadata_Seen := Ctx.Get_Metadata (Context, To_String_Type ("persisted"));
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Context_Scope_Reader_Hook;
 
    --  C4/C8: legacy-profile hooks and a handler, recording their order in
@@ -293,7 +296,7 @@ package body Aclida_CLI_Hooks_Tests is
    is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
-      Result := Hks.Hook_Error;
+      Result := Hks.Hook_Types.Hook_Error;
    end Error_Without_Message_Hook;
 
    --  C9 (llr_3_hooks.9): On_Initialize hooks scoped to global, root and a
@@ -308,7 +311,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Global_Init_Count := Global_Init_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Global_Init_Hook;
 
    procedure Root_Init_Hook
@@ -317,7 +320,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Root_Init_Count := Root_Init_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Root_Init_Hook;
 
    procedure Sub_Init_Hook
@@ -326,7 +329,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Sub_Init_Count := Sub_Init_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Sub_Init_Hook;
 
    ---------------------------------------------------------------------------
@@ -341,7 +344,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Hook_Ctx);
    begin
       Ctx.Set_Error (Context, To_String_Type ("custom hook stop"));
-      Result := Hks.Hook_Short_Circuit;
+      Result := Hks.Hook_Types.Hook_Short_Circuit;
    end Short_Circuit_With_Message_Hook;
 
    --  T3: reads what an On_Parse_Error / On_Command_Not_Found hook can see.
@@ -357,7 +360,7 @@ package body Aclida_CLI_Hooks_Tests is
       Error_Hook_Diagnostic := Ctx.Get_Error_Message (Context);
       Error_Hook_Argument_Vector := Ctx.Get_Metadata (Context, To_String_Type ("argument-vector"));
       Error_Hook_Command_Name := Ctx.Get_Command_Name (Context);
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Error_Context_Reader_Hook;
 
    --  F3: an Event hook that fails; a later hook at the same point must still
@@ -372,7 +375,7 @@ package body Aclida_CLI_Hooks_Tests is
    begin
       Event_Error_Count := Event_Error_Count + 1;
       Ctx.Set_Error (Context, To_String_Type ("event hook failure"));
-      Result := Hks.Hook_Error;
+      Result := Hks.Hook_Types.Hook_Error;
    end Event_Error_Hook;
 
    procedure Event_Follow_Up_Hook
@@ -381,7 +384,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Event_Follow_Up_Count := Event_Follow_Up_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Event_Follow_Up_Hook;
 
    ---------------------------------------------------------------------------
@@ -530,9 +533,9 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers none: tautological self-equality of the Hook_Continue literal; no propagation between hooks
       --  (llr_3_hooks.4) is exercised
       pragma Unreferenced (T);
-      R : constant Hks.Hook_Result := Hks.Hook_Continue;
+      R : constant Hks.Hook_Result := Hks.Hook_Types.Hook_Continue;
    begin
-      pragma Compile_Time_Error (not (R = Hks.Hook_Continue), "Hook_Continue should equal itself");
+      pragma Compile_Time_Error (not (R = Hks.Hook_Types.Hook_Continue), "Hook_Continue should equal itself");
    end Test_Hook_Result_Continue;
 
    --  @relation(FUNC-HOOK-004)
@@ -540,9 +543,9 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers none: tautological self-equality of the Hook_Short_Circuit literal; no propagation between hooks
       --  (llr_3_hooks.4) is exercised
       pragma Unreferenced (T);
-      R : constant Hks.Hook_Result := Hks.Hook_Short_Circuit;
+      R : constant Hks.Hook_Result := Hks.Hook_Types.Hook_Short_Circuit;
    begin
-      pragma Compile_Time_Error (not (R = Hks.Hook_Short_Circuit), "Hook_Short_Circuit should equal itself");
+      pragma Compile_Time_Error (not (R = Hks.Hook_Types.Hook_Short_Circuit), "Hook_Short_Circuit should equal itself");
    end Test_Hook_Result_Short_Circuit;
 
    --  @relation(FUNC-HOOK-004)
@@ -550,9 +553,9 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers none: tautological self-equality of the Hook_Error literal; no propagation between hooks (llr_3_hooks.4)
       --  is exercised
       pragma Unreferenced (T);
-      R : constant Hks.Hook_Result := Hks.Hook_Error;
+      R : constant Hks.Hook_Result := Hks.Hook_Types.Hook_Error;
    begin
-      pragma Compile_Time_Error (not (R = Hks.Hook_Error), "Hook_Error should equal itself");
+      pragma Compile_Time_Error (not (R = Hks.Hook_Types.Hook_Error), "Hook_Error should equal itself");
    end Test_Hook_Result_Error;
 
    --  @relation(FUNC-HOOK-004)
@@ -608,9 +611,12 @@ package body Aclida_CLI_Hooks_Tests is
       Entry_C_Diff_Key : constant Hks.Hook_Context_Entry :=
         (Key => To_String_Type ("different_key"), Value => To_String_Type ("value_a"));
    begin
-      Assert (Hks.Hook_Context_Equal (Entry_A, Entry_B_Same_Key), "Entries with same key should be equal (key-based)");
       Assert
-        (not Hks.Hook_Context_Equal (Entry_A, Entry_C_Diff_Key), "Entries with different keys should not be equal");
+        (Hks.Hook_Types.Hook_Context_Equal (Entry_A, Entry_B_Same_Key),
+         "Entries with same key should be equal (key-based)");
+      Assert
+        (not Hks.Hook_Types.Hook_Context_Equal (Entry_A, Entry_C_Diff_Key),
+         "Entries with different keys should not be equal");
    end Test_Hook_Context_Equal_By_Key;
 
    ---------------------------------------------------------------------------
@@ -1077,33 +1083,33 @@ package body Aclida_CLI_Hooks_Tests is
    --  entries with the same deterministic fields but different procedures are
    --  not equal; the same procedure is equal.
    procedure Test_Hooks_Equal_Compares_Access_Field (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.15
+      --@covers llr_3_hooks.15 llr_3_hooks.17
       pragma Unreferenced (T);
       Entry_A  : constant Hks.Hook_Entry :=
-        (Hook        => Continue_Hook'Access,
-         Legacy_Pre  => null,
-         Legacy_Post => null,
+        (Hook        => Aclida.CLI.Hook_Handle.Callbacks.To_Handle (Continue_Hook'Access),
+         Legacy_Pre  => Aclida.CLI.Legacy_Pre_Hook_Handle.No_Handle,
+         Legacy_Post => Aclida.CLI.Legacy_Post_Hook_Handle.No_Handle,
          Command_Id  => Cmd.No_Command,
          Priority    => 100,
          Hook_Point  => Hks.On_Pre_Handler);
       Entry_B  : constant Hks.Hook_Entry :=
-        (Hook        => Continue_Hook_2'Access,
-         Legacy_Pre  => null,
-         Legacy_Post => null,
+        (Hook        => Aclida.CLI.Hook_Handle.Callbacks.To_Handle (Continue_Hook_2'Access),
+         Legacy_Pre  => Aclida.CLI.Legacy_Pre_Hook_Handle.No_Handle,
+         Legacy_Post => Aclida.CLI.Legacy_Post_Hook_Handle.No_Handle,
          Command_Id  => Cmd.No_Command,
          Priority    => 100,
          Hook_Point  => Hks.On_Pre_Handler);
       Entry_C  : constant Hks.Hook_Entry :=
-        (Hook        => Continue_Hook'Access,
-         Legacy_Pre  => null,
-         Legacy_Post => null,
+        (Hook        => Aclida.CLI.Hook_Handle.Callbacks.To_Handle (Continue_Hook'Access),
+         Legacy_Pre  => Aclida.CLI.Legacy_Pre_Hook_Handle.No_Handle,
+         Legacy_Post => Aclida.CLI.Legacy_Post_Hook_Handle.No_Handle,
          Command_Id  => Cmd.Command_Id_Extended (1),
          Priority    => 100,
          Hook_Point  => Hks.On_Pre_Handler);
       Entry_A2 : constant Hks.Hook_Entry :=
-        (Hook        => Continue_Hook'Access,
-         Legacy_Pre  => null,
-         Legacy_Post => null,
+        (Hook        => Aclida.CLI.Hook_Handle.Callbacks.To_Handle (Continue_Hook'Access),
+         Legacy_Pre  => Aclida.CLI.Legacy_Pre_Hook_Handle.No_Handle,
+         Legacy_Post => Aclida.CLI.Legacy_Post_Hook_Handle.No_Handle,
          Command_Id  => Cmd.No_Command,
          Priority    => 100,
          Hook_Point  => Hks.On_Pre_Handler);
@@ -2086,7 +2092,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("init");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Initialize_Order_Hook;
 
    procedure Pre_Parse_Order_Hook
@@ -2095,7 +2101,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("pre_parse");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Pre_Parse_Order_Hook;
 
    procedure Post_Parse_Order_Hook
@@ -2104,7 +2110,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("post_parse");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Post_Parse_Order_Hook;
 
    procedure Parse_Error_Order_Hook
@@ -2113,7 +2119,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("parse_error");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Parse_Error_Order_Hook;
 
    procedure Not_Found_Order_Hook
@@ -2122,7 +2128,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("not_found");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Not_Found_Order_Hook;
 
    procedure Validation_Success_Order_Hook
@@ -2131,7 +2137,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("validated");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Validation_Success_Order_Hook;
 
    procedure Pre_Handler_Order_Hook
@@ -2140,7 +2146,7 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Append_Order_Log ("pre_handler");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Pre_Handler_Order_Hook;
 
    --  Number of occurrences of Item in the comma-separated order log.

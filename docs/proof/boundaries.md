@@ -45,6 +45,10 @@ Each entry has these fields, in this order:
 * **Evidence**: planned. A test per family for `Ok` and for `Callback_Raised`, with the exception name and message checked; a review checklist item for any change to the body; the examples and tests audit for handlers that mutate the executing `Root_Command`; the exposed-check audit (`-k`, full mode) at each layer. None of these has been run.
 * **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md).
 
+**Extension to the hook dispatch units (layer 2, 2026-11-05).** The same boundary covers the three hook dispatches, which have the same shape: the body of `Invoke` in `Aclida.CLI.Hook_Handle.Callbacks` (`libs/cli/src/aclida-cli-hook_handle-callbacks.adb`), and the body of `Run` in `Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks` and `Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks`. Each spec is `SPARK_Mode` On with `Global => (In_Out => User_Code.World)` and a `Pre` of `not Is_Null (Item)`; each body is `SPARK_Mode` Off. Their handle types are in their own packages (`Aclida.CLI.Hook_Handle`, `Aclida.CLI.Legacy_Pre_Hook_Handle`, `Aclida.CLI.Legacy_Post_Hook_Handle`), and the result and context types they name are in `Aclida.CLI.Hook_Types`. The trust premise is the one stated for `Evaluate`.
+
+The hook dispatch differs from the predicate dispatch in one respect, which is outside this boundary's claim and is not changed by it: **an exception raised by a hook propagates out of `Run`; it is not caught and is not reported as `callback-error`.** That is the documented hook contract (`llr_3_hooks.8`, `llr_7_exit_codes.17`). A predicate that raises is caught (ADR-0042 § 3). Whether hooks adopt the same policy is a maintainer decision, not made here. Until it is, the not-claimed list for the hook units also includes: that an exception propagated by a hook leaves the registry and the run in a state that a caller can rely on.
+
 ### B-CB-2: E-pull driver
 
 * **Unit**: the Off driver loop of the E-pull layer, not yet written (planned with ADR-0042 § 4).

@@ -433,7 +433,7 @@ package body Aclida_Help_Topic_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Hook_Invocations := Hook_Invocations + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Recording_Hook;
 
    overriding

@@ -194,7 +194,7 @@ msgctxt "error"
 msgid "1 or more"
 msgstr ""
 
-#: src/aclida-cli-hooks.adb:214
+#: src/aclida-cli-hooks.adb:206
 msgctxt "error"
 msgid "a hook stopped the run at {0}"
 msgstr ""

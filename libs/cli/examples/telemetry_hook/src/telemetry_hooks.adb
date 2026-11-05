@@ -119,7 +119,7 @@ package body Telemetry_Hooks is
          end if;
       end;
 
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Telemetry_On_Post_Handler;
 
    --  -----------------------------------------------------------------------
@@ -148,7 +148,7 @@ package body Telemetry_Hooks is
 
       Emit_Event (Telemetry_Config.Event_Command_Finalised, Payload);
 
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Telemetry_On_Finalize;
 
    --  -----------------------------------------------------------------------
@@ -165,7 +165,7 @@ package body Telemetry_Hooks is
       Payload  : constant String_Type := To_String_Type ("cmd=" & Cmd_Name & " status=validation_ok");
    begin
       Emit_Event (To_String_Type ("command.validation_success"), Payload);
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Telemetry_On_Validation_Success;
 
 end Telemetry_Hooks;

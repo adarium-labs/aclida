@@ -331,16 +331,21 @@ Key pipeline rules:
 
 ### 5.3 Recommended Boundary
 
-The `Aclida.CLI.Hooks` package itself is `with SPARK_Mode`. Within it, a private helper `Invoke_Hook_Internal` is declared with `SPARK_Mode => Off` and called by the provable `Execute_Hooks_At_Point` procedure. This isolates the unprovable call site while keeping the surrounding control flow (loop invariants, vector bounds, result aggregation) fully provable.
+The registry stores hooks as opaque handles (ADR-0042, layer 2), so the access value is never part of a SPARK record. Each handle is in its own package: `Aclida.CLI.Hook_Handle` (named hooks), `Aclida.CLI.Legacy_Pre_Hook_Handle` and `Aclida.CLI.Legacy_Post_Hook_Handle`. The result and context types that the handle profiles name are in `Aclida.CLI.Hook_Types`, which keeps the handle packages independent of `Aclida.CLI.Hooks`.
+
+The call itself is the dispatch procedure `Invoke` in the child `Aclida.CLI.Hook_Handle.Callbacks` (the legacy children have `Run`). Its spec is `SPARK_Mode` On, with `Global => (In_Out => Aclida.CLI.User_Code.World)`; its body is `SPARK_Mode` Off. This is boundary B-CB-1 (`docs/proof/boundaries.md`). The registry calls it from `Invoke_Hook_Entry`, which is `SPARK_Mode` Off, and the provable `Execute_Hooks_At_Point` calls that helper. The surrounding control flow (loop invariants, vector bounds, result aggregation) stays provable.
+
+An exception raised by a hook propagates out of the run, as `llr_3_hooks.8` requires. A raising predicate is caught instead (ADR-0042 § 3); the two policies differ until the maintainer decides otherwise.
 
 ```ada
---  In private part of Aclida.CLI.Hooks
-procedure Invoke_Hook_Internal
-  (Hook       : Hook_Procedure;
-   Context    : in out Aclida.CLI.Context.Execution_Context;
-   Hook_Ctx   : in out Hook_Context;
-   Result     : out Hook_Result)
-with SPARK_Mode => Off;
+--  Aclida.CLI.Hook_Handle.Callbacks (spec, SPARK_Mode On)
+procedure Invoke
+  (Item     : Hook_Handle.Handle;
+   Context  : in out Aclida.CLI.Context.Execution_Context;
+   Hook_Ctx : in out Aclida.CLI.Hook_Types.Hook_Context;
+   Result   : out Aclida.CLI.Hook_Types.Hook_Result)
+with Pre => not Hook_Handle.Is_Null (Item),
+     Global => (In_Out => Aclida.CLI.User_Code.World);
 ```
 
 ## 6. Dependencies

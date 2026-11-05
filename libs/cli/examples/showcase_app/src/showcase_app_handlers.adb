@@ -217,7 +217,7 @@ package body Showcase_App_Handlers is
            (IO.Standard_Error,
             "[hook on_pre_handler] resolved command: " & To_Latin_1 (Ctx.Get_Command_Name (Context)));
       end if;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Log_Before_Handler;
 
    procedure Install_Audit_Hook
@@ -229,7 +229,7 @@ package body Showcase_App_Handlers is
       if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_post_handler/install] audit log entry written");
       end if;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Install_Audit_Hook;
 
    procedure Install_Fold_Tags
@@ -241,7 +241,7 @@ package body Showcase_App_Handlers is
       if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_post_parse/install] delimiter-separated tag values folded");
       end if;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Install_Fold_Tags;
 
    procedure Setup_Audit_Log
@@ -253,7 +253,7 @@ package body Showcase_App_Handlers is
       --  On_Initialize runs before parsing: no flag (--verbose included) has
       --  a value yet, so this trace is unconditional.
       IO.Put_Line (IO.Standard_Error, "[hook on_initialize] audit-log resources loaded");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Setup_Audit_Log;
 
    procedure Expand_Shortcuts_Pre_Parse
@@ -263,7 +263,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       --  Before parsing no flag has a value: this hook only marks the point.
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Expand_Shortcuts_Pre_Parse;
 
    procedure Report_Parse_Error
@@ -275,7 +275,7 @@ package body Showcase_App_Handlers is
       --  On_Parse_Error hooks run before the framework aborts with a usage
       --  error (exit 2).  No flag is bound yet: unconditional trace.
       IO.Put_Line (IO.Standard_Error, "[hook on_parse_error] parse error observed");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Report_Parse_Error;
 
    procedure Log_Validation_Success
@@ -287,7 +287,7 @@ package body Showcase_App_Handlers is
       if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_validation_success] resolved value set logged");
       end if;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Log_Validation_Success;
 
    procedure Render_Validation_Failure
@@ -299,7 +299,7 @@ package body Showcase_App_Handlers is
       if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_validation_failure] rendering typed-rule violations");
       end if;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Render_Validation_Failure;
 
    procedure Suggest_Command_On_Not_Found
@@ -310,7 +310,7 @@ package body Showcase_App_Handlers is
    begin
       --  A parse error stops before the flags are bound: unconditional trace.
       IO.Put_Line (IO.Standard_Error, "[hook on_command_not_found] nearest-command suggestion surface");
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Suggest_Command_On_Not_Found;
 
    procedure Flush_Audit_Log
@@ -322,7 +322,7 @@ package body Showcase_App_Handlers is
       if Args.Get_Flag (A.Verbose_Flag) then
          IO.Put_Line (IO.Standard_Error, "[hook on_finalize] audit log flushed");
       end if;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Flush_Audit_Log;
 
 end Showcase_App_Handlers;

@@ -495,3 +495,51 @@ description:
         checks, for each of the eight subprograms and each term, that the
         failed precondition is the public one (its spec file in the
         assertion message).
+  17:
+    text: |-
+      The framework shall store each named hook, legacy pre hook and legacy post
+      hook in its registry entry as an opaque handle, with no package-level table,
+      index or registry, and shall compare those handles with their predefined
+      equality inside the full-payload equality of requirement 15.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hook_Handle
+      - Aclida.CLI.Legacy_Pre_Hook_Handle
+      - Aclida.CLI.Legacy_Post_Hook_Handle
+      - Aclida.CLI.Hooks.Hooks_Equal
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        ADR-0042, layer 2 (2026-11-05): hook registration carries the handle
+        of the hook procedure instead of the access value, the amendment's
+        first choice for hooks.  The result and context types are declared in
+        Aclida.CLI.Hook_Types, so that the handle packages do not depend on
+        the registry.  Removes the twelve Hooks_Equal access-equality findings
+        (M2) of the layer 1 audit.
+  18:
+    text: |-
+      The framework shall invoke a registered hook only through the dispatch
+      procedure of its handle package, with the declared effect on the user
+      program state, and shall let an exception that the hook propagates reach
+      the caller of the run unchanged.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hook_Handle.Callbacks.Invoke
+      - Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks.Run
+      - Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks.Run
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        ADR-0042, layer 2 (2026-11-05): the dispatch is the Off boundary
+        B-CB-1, extended to the hook units.  Unlike a predicate (ADR-0042 § 3),
+        a raising hook is not caught: llr_3_hooks.8 and llr_7_exit_codes.17
+        keep the propagation contract.  Whether hooks should adopt the
+        callback-error policy is a maintainer decision and is not made here.

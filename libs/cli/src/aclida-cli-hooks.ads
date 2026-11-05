@@ -71,6 +71,13 @@ with String_Types; use String_Types;
 with Aclida_Cli_Config;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
+with Aclida.CLI.Hook_Types;
+with Aclida.CLI.Hook_Handle;
+with Aclida.CLI.Hook_Handle.Callbacks;
+with Aclida.CLI.Legacy_Pre_Hook_Handle;
+with Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks;
+with Aclida.CLI.Legacy_Post_Hook_Handle;
+with Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks;
 
 package Aclida.CLI.Hooks
   with SPARK_Mode
@@ -80,6 +87,19 @@ is
 
    package Ctx renames Aclida.CLI.Context;
    package Cmd renames Aclida.CLI.Command;
+   package Hook_Types renames Aclida.CLI.Hook_Types;
+
+   --  The result type and its literals (Hook_Continue, Hook_Short_Circuit,
+   --  Hook_Error) are declared in Aclida.CLI.Hook_Types; these make them
+   --  visible here.
+   subtype Hook_Result is Hook_Types.Hook_Result;
+   use all type Hook_Types.Hook_Result;
+
+   --  The handle types are private: their equality is the predefined one
+   --  (ADR-0042, layer 2), so the operator must be directly visible.
+   use type Hook_Handle.Handle;
+   use type Legacy_Pre_Hook_Handle.Handle;
+   use type Legacy_Post_Hook_Handle.Handle;
 
    ---------------------------------------------------------------------------
    --  Capacity Constants (canonical declarations in Aclida_Cli_Config)
@@ -135,10 +155,11 @@ is
    --  Hook Result (FUNC-HOOK-004)
    ---------------------------------------------------------------------------
 
-   --  Result returned by each hook invocation, providing explicit control flow
-   --  for inter-hook communication.
+   --  Hook_Result (Hook_Continue, Hook_Short_Circuit, Hook_Error) is the value
+   --  each hook returns; it is declared in Aclida.CLI.Hook_Types (ADR-0042,
+   --  layer 2). Its meaning, per point, is unchanged:
    --
-   --  Hook_Continue:     Proceed to the next hook at this point.
+   --  Hook_Continue:      Proceed to the next hook at this point.
    --  Hook_Short_Circuit: Skip the remaining hooks at this point.  The
    --                      per-point consequence of llr_3_hooks.12 applies:
    --                      at On_Pre_Handler / On_Post_Handler the run proceeds
@@ -152,10 +173,6 @@ is
    --                      Continue.
    --  Hook_Error:         Abort execution with a diagnostic message.
    --  @relation(FUNC-HOOK-004)
-   type Hook_Result is
-     (Hook_Continue,      --  Proceed to next hook at this point
-      Hook_Short_Circuit, --  Skip remaining hooks, per-point consequence
-      Hook_Error);        --  Abort execution with a diagnostic
 
    ---------------------------------------------------------------------------
    --  Hook Outcome (FUNC-HOOK-004)
@@ -188,8 +205,9 @@ is
    --  subtypes and adapts each registration into the named-point registry at
    --  On_Pre_Handler / On_Post_Handler, so one ordering rule applies.
    --  @relation(FUNC-HOOK-003)
-   type Legacy_Pre_Run_Hook is access procedure (Context : in out Ctx.Execution_Context);
-   type Legacy_Post_Run_Hook is access procedure (Context : in out Ctx.Execution_Context);
+   --  Each is the not null access type of its handle package (ADR-0042, layer 2).
+   subtype Legacy_Pre_Run_Hook is Legacy_Pre_Hook_Handle.Callbacks.Legacy_Pre_Run_Hook;
+   subtype Legacy_Post_Run_Hook is Legacy_Post_Hook_Handle.Callbacks.Legacy_Post_Run_Hook;
 
    ---------------------------------------------------------------------------
    --  Hook Context (FUNC-HOOK-004)
@@ -199,22 +217,11 @@ is
    --  Automatically cleared between hook points; data that must survive into
    --  subsequent phases should be stored in Execution_Context metadata.
    --  @relation(FUNC-HOOK-004)
-   type Hook_Context_Entry is record
-      Key   : String_Type;
-      Value : String_Type;
-   end record;
-
-   --  Equality for Hook_Context_Entry (by key only, for container operations).
-   function Hook_Context_Equal (Left, Right : Hook_Context_Entry) return Boolean
-   is (Left.Key = Right.Key);
-
-   package Hook_Context_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Hook_Context_Entry,
-        "="          => Hook_Context_Equal);
-
-   subtype Hook_Context is Hook_Context_Vectors.Vector;
+   --  The entry, its key-only equality and the vector instance are declared in
+   --  Aclida.CLI.Hook_Types; these names re-export them.
+   subtype Hook_Context_Entry is Hook_Types.Hook_Context_Entry;
+   package Hook_Context_Vectors renames Hook_Types.Hook_Context_Vectors;
+   subtype Hook_Context is Hook_Types.Hook_Context;
 
    ---------------------------------------------------------------------------
    --  Unified Hook Procedure Type (FUNC-HOOK-003, FUNC-HOOK-004)
@@ -229,9 +236,9 @@ is
    --  in Aclida.CLI.Execution, with adapter wrappers that ignore Hook_Ctx
    --  and map context-mutation semantics to Hook_Result.
    --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-004)
-   type Hook_Procedure is
-     access procedure
-       (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hook_Context; Result : out Hook_Result);
+   --  Not null: the registry stores its handle (Aclida.CLI.Hook_Handle), so a
+   --  registered hook is never null (ADR-0042, layer 2).
+   subtype Hook_Procedure is Hook_Handle.Callbacks.Hook_Procedure;
 
    ---------------------------------------------------------------------------
    --  Hook Entry and Vector (FUNC-HOOK-007)
@@ -248,9 +255,9 @@ is
    --  Global hooks with the same priority execute before per-command hooks.
    --  @relation(FUNC-HOOK-007)
    type Hook_Entry is record
-      Hook        : Hook_Procedure;
-      Legacy_Pre  : Legacy_Pre_Run_Hook := null;
-      Legacy_Post : Legacy_Post_Run_Hook := null;
+      Hook        : Hook_Handle.Handle := Hook_Handle.No_Handle;
+      Legacy_Pre  : Legacy_Pre_Hook_Handle.Handle := Legacy_Pre_Hook_Handle.No_Handle;
+      Legacy_Post : Legacy_Post_Hook_Handle.Handle := Legacy_Post_Hook_Handle.No_Handle;
       Command_Id  : Cmd.Command_Id_Extended;  --  No_Command = global
       Priority    : Natural;                   --  Lower = runs first
       Hook_Point  : Hook_Point_Name;
@@ -354,8 +361,7 @@ is
       Priority   : Natural := 100)
    with
      Pre  =>
-       Hook /= null
-       and then Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
+       Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
        and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
      Post => Hook_Count_In_Vector (Hooks, Hook_Point) = Hook_Count_In_Vector (Hooks, Hook_Point)'Old + 1;
 
@@ -371,8 +377,7 @@ is
      (Hooks : in out Hook_Vector; Hook_Point : Hook_Point_Name; Hook : Hook_Procedure; Priority : Natural := 100)
    with
      Pre =>
-       Hook /= null
-       and then Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
+       Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
        and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks;
 
    --  Register a legacy Pre_Run_Hook as an On_Pre_Handler entry.  The
@@ -388,8 +393,7 @@ is
       Priority   : Natural := 100)
    with
      Pre  =>
-       Hook /= null
-       and then Hook_Count_In_Vector (Hooks, On_Pre_Handler) < Max_Hooks_Per_Point
+       Hook_Count_In_Vector (Hooks, On_Pre_Handler) < Max_Hooks_Per_Point
        and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
      Post => Hook_Count_In_Vector (Hooks, On_Pre_Handler) = Hook_Count_In_Vector (Hooks, On_Pre_Handler)'Old + 1;
 
@@ -403,8 +407,7 @@ is
       Priority   : Natural := 100)
    with
      Pre  =>
-       Hook /= null
-       and then Hook_Count_In_Vector (Hooks, On_Post_Handler) < Max_Hooks_Per_Point
+       Hook_Count_In_Vector (Hooks, On_Post_Handler) < Max_Hooks_Per_Point
        and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
      Post => Hook_Count_In_Vector (Hooks, On_Post_Handler) = Hook_Count_In_Vector (Hooks, On_Post_Handler)'Old + 1;
 
@@ -435,8 +438,9 @@ is
    --  outcome or of a terminating Short_Circuit.  A hook that returns
    --  Hook_Error -- or short-circuits a Lifecycle point -- without setting a
    --  context error gets a generic message naming the point, so Error_Msg is
-   --  non-empty exactly when Outcome is Outcome_Error or
-   --  Outcome_Short_Circuit.  One Hook_Context is created per call and
+   --  non-empty exactly when Outcome is Outcome_Error or Outcome_Short_Circuit.
+   --  An exception raised by a hook propagates out of this procedure
+   --  (llr_3_hooks.8).  One Hook_Context is created per call and
    --  shared by every hook of the point.
    --
    --  @param Hooks      The hook vector containing registered hooks
@@ -493,18 +497,5 @@ is
    --  @relation(FUNC-HOOK-007)
    function Is_Global_Hook_Registered_In_Vector
      (Hooks : Hook_Vector; Hook_Point : Hook_Point_Name; Hook : Hook_Procedure) return Boolean;
-
-private
-
-   --  Internal helper: invoke a single hook procedure.
-   --  SPARK_Mode => Off because access-to-subprogram dereference is an
-   --  external effect that cannot be proven by GNATprove.
-   --  @relation(FUNC-HOOK-005)
-   procedure Invoke_Hook_Internal
-     (Hook     : Hook_Procedure;
-      Context  : in out Ctx.Execution_Context;
-      Hook_Ctx : in out Hook_Context;
-      Result   : out Hook_Result)
-   with SPARK_Mode => Off;
 
 end Aclida.CLI.Hooks;

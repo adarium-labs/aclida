@@ -131,7 +131,7 @@ package body Aclida_Lost_Reader_Tests is
    is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
-      Result := Aclida.CLI.Hooks.Hook_Error;
+      Result := Aclida.CLI.Hooks.Hook_Types.Hook_Error;
    end Failing_Finalizer;
 
    function Run_Version (Failing_Finalize : Boolean := False) return Root.Exit_Code is

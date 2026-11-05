@@ -75,7 +75,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Finalize_Calls := Finalize_Calls + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Count_Finalize_Hook;
 
    --  An On_Finalize hook that records its invocation and then raises
@@ -126,7 +126,7 @@ package body Aclida_Captured_Run_Tests is
       if Ctx.Has_Error (Context) then
          Outer_Finalize_Error := Ctx.Get_Error_Message (Context);
       end if;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Count_Outer_Finalize_Hook;
 
    procedure Count_Inner_Finalize_Hook
@@ -135,7 +135,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Inner_Finalize_Calls := Inner_Finalize_Calls + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Count_Inner_Finalize_Hook;
 
    procedure Capture_Outer_Before is
@@ -185,7 +185,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (Hook_Ctx);
    begin
       Call_Nested_Run;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Hook_Calls_Run;
 
    procedure Mw_Sink_Handler (Context : in out Ctx.Execution_Context) is
@@ -1038,7 +1038,7 @@ package body Aclida_Captured_Run_Tests is
    --  reported through the controlled Constraint_Error exit and runs exactly
    --  once (RRD-F1, llr_3_hooks.8).
    procedure Test_Failing_Finalizer_Normal_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.8
+      --@covers llr_3_hooks.8 llr_3_hooks.18
       pragma Unreferenced (T);
       App        : constant Root.Root_Command_Access := New_App;
       Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);

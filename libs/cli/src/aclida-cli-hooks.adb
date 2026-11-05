@@ -72,9 +72,9 @@ package body Aclida.CLI.Hooks is
       Priority   : Natural := 100)
    is
       Entry_Obj : constant Hook_Entry :=
-        (Hook        => Hook,
-         Legacy_Pre  => null,
-         Legacy_Post => null,
+        (Hook        => Hook_Handle.Callbacks.To_Handle (Hook),
+         Legacy_Pre  => Legacy_Pre_Hook_Handle.No_Handle,
+         Legacy_Post => Legacy_Post_Hook_Handle.No_Handle,
          Command_Id  => Command_Id,
          Priority    => Priority,
          Hook_Point  => Hook_Point);
@@ -97,9 +97,9 @@ package body Aclida.CLI.Hooks is
       Priority   : Natural := 100)
    is
       Entry_Obj : constant Hook_Entry :=
-        (Hook        => null,
-         Legacy_Pre  => Hook,
-         Legacy_Post => null,
+        (Hook        => Hook_Handle.No_Handle,
+         Legacy_Pre  => Legacy_Pre_Hook_Handle.Callbacks.To_Handle (Hook),
+         Legacy_Post => Legacy_Post_Hook_Handle.No_Handle,
          Command_Id  => Command_Id,
          Priority    => Priority,
          Hook_Point  => On_Pre_Handler);
@@ -115,9 +115,9 @@ package body Aclida.CLI.Hooks is
       Priority   : Natural := 100)
    is
       Entry_Obj : constant Hook_Entry :=
-        (Hook        => null,
-         Legacy_Pre  => null,
-         Legacy_Post => Hook,
+        (Hook        => Hook_Handle.No_Handle,
+         Legacy_Pre  => Legacy_Pre_Hook_Handle.No_Handle,
+         Legacy_Post => Legacy_Post_Hook_Handle.Callbacks.To_Handle (Hook),
          Command_Id  => Command_Id,
          Priority    => Priority,
          Hook_Point  => On_Post_Handler);
@@ -129,38 +129,30 @@ package body Aclida.CLI.Hooks is
    --  Hook Execution
    ---------------------------------------------------------------------------
 
-   --  @relation(FUNC-HOOK-001) @relation(FUNC-HOOK-002) @relation(FUNC-HOOK-004)
-   --  @relation(FUNC-HOOK-007)
-   --  Execute hooks registered at the given named point for the specified
-   --  command. The vector is already sorted by (priority, global-first,
-   --  registration-order), so we iterate and filter by Hook_Point + Command.
-   --  Category-specific short-circuit logic is applied:
-   --    - Lifecycle: stop on Hook_Error or Hook_Short_Circuit
-   --    - Event: run all hooks regardless of individual result
-   --    - Guaranteed: stop only on Hook_Error; Short_Circuit = Continue
-   --    - Finalizer: run all hooks regardless of individual result
-   --  Invoke one registry entry.  A named entry calls its hook.  A legacy
-   --  entry keeps the legacy procedure profile and stop rule: a pre hook
-   --  that sets an error or requests an exit stops the point (the execution
-   --  engine classifies the already-set state), and a post hook always
-   --  continues (legacy post hooks run every entry).
+   --  Invoke one registry entry (SPARK_Mode Off: it calls user code through
+   --  the handle dispatch, boundary B-CB-1).  A named entry calls its hook.
+   --  A legacy entry keeps the legacy procedure profile and stop rule: a pre
+   --  hook that sets an error or requests an exit stops the point (the
+   --  execution engine classifies the already-set state), and a post hook
+   --  always continues (legacy post hooks run every entry).  An exception
+   --  raised by a hook propagates (llr_3_hooks.8).
    procedure Invoke_Hook_Entry
      (E : Hook_Entry; Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hook_Context; Result : out Hook_Result)
    with SPARK_Mode => Off
    is
    begin
-      if E.Legacy_Pre /= null then
-         E.Legacy_Pre (Context);
+      if not Legacy_Pre_Hook_Handle.Is_Null (E.Legacy_Pre) then
+         Legacy_Pre_Hook_Handle.Callbacks.Run (E.Legacy_Pre, Context);
          if Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context) then
             Result := Hook_Short_Circuit;
          else
             Result := Hook_Continue;
          end if;
-      elsif E.Legacy_Post /= null then
-         E.Legacy_Post (Context);
+      elsif not Legacy_Post_Hook_Handle.Is_Null (E.Legacy_Post) then
+         Legacy_Post_Hook_Handle.Callbacks.Run (E.Legacy_Post, Context);
          Result := Hook_Continue;
       else
-         Invoke_Hook_Internal (E.Hook, Context, Hook_Ctx, Result);
+         Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result);
       end if;
    end Invoke_Hook_Entry;
 
@@ -257,7 +249,10 @@ package body Aclida.CLI.Hooks is
                   end if;
                end if;
 
-               if E.Legacy_Pre = null and then E.Legacy_Post = null and then E.Hook = null then
+               if Hook_Handle.Is_Null (E.Hook)
+                 and then Legacy_Pre_Hook_Handle.Is_Null (E.Legacy_Pre)
+                 and then Legacy_Post_Hook_Handle.Is_Null (E.Legacy_Post)
+               then
                   goto Continue;
                end if;
 
@@ -336,7 +331,9 @@ package body Aclida.CLI.Hooks is
 
    --  @relation(FUNC-HOOK-007)
    function Is_Global_Hook_Registered_In_Vector
-     (Hooks : Hook_Vector; Hook_Point : Hook_Point_Name; Hook : Hook_Procedure) return Boolean is
+     (Hooks : Hook_Vector; Hook_Point : Hook_Point_Name; Hook : Hook_Procedure) return Boolean
+   is
+      Handle : constant Hook_Handle.Handle := Hook_Handle.Callbacks.To_Handle (Hook);
    begin
       for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
          declare
@@ -344,8 +341,8 @@ package body Aclida.CLI.Hooks is
          begin
             if E.Hook_Point = Hook_Point
               and then E.Command_Id = Cmd.No_Command
-              and then E.Hook /= null
-              and then E.Hook = Hook
+              and then not Hook_Handle.Is_Null (E.Hook)
+              and then E.Hook = Handle
             then
                return True;
             end if;
@@ -353,19 +350,5 @@ package body Aclida.CLI.Hooks is
       end loop;
       return False;
    end Is_Global_Hook_Registered_In_Vector;
-
-   ---------------------------------------------------------------------------
-   --  Private: Hook Invocation (SPARK_Mode => Off)
-   ---------------------------------------------------------------------------
-
-   --  @relation(FUNC-HOOK-005)
-   procedure Invoke_Hook_Internal
-     (Hook     : Hook_Procedure;
-      Context  : in out Ctx.Execution_Context;
-      Hook_Ctx : in out Hook_Context;
-      Result   : out Hook_Result) is
-   begin
-      Hook.all (Context, Hook_Ctx, Result);
-   end Invoke_Hook_Internal;
 
 end Aclida.CLI.Hooks;

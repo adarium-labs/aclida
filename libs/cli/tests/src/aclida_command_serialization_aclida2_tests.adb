@@ -109,7 +109,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Noop_Hook;
 
    function Always_Ready (Context : Aclida.CLI.Context.Execution_Context) return Boolean is

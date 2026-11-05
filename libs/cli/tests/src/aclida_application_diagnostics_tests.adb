@@ -58,7 +58,7 @@ package body Aclida_Application_Diagnostics_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Pre_Parse_Count := Pre_Parse_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Count_Pre_Parse;
 
    procedure Count_Post_Parse
@@ -69,7 +69,7 @@ package body Aclida_Application_Diagnostics_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Post_Parse_Count := Post_Parse_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Count_Post_Parse;
 
    procedure Count_Parse_Error
@@ -80,7 +80,7 @@ package body Aclida_Application_Diagnostics_Tests is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
       Parse_Error_Count := Parse_Error_Count + 1;
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Count_Parse_Error;
 
    --  The outcome On_Finalize sees (FUNC-HOOK-006): exit code and error.
@@ -97,7 +97,7 @@ package body Aclida_Application_Diagnostics_Tests is
       Finalize_Count := Finalize_Count + 1;
       Finalize_Exit_Code := Aclida.CLI.Context.Get_Exit_Code (Context);
       Finalize_Has_Error := Aclida.CLI.Context.Has_Error (Context);
-      Result := Hks.Hook_Continue;
+      Result := Hks.Hook_Types.Hook_Continue;
    end Count_Finalize;
 
    function New_Plain_App return Root.Root_Command_Access is
