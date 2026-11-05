@@ -531,11 +531,13 @@ description:
       procedure of its handle package, with the declared effect on the user
       program state, and report an exception that the hook raises as the
       ``callback-error`` internal error with exit code 3, instead of propagating
-      it out of ``Run``.
+      it out of ``Run``, with the exit code and the error state of the run as
+      they were before that hook ran.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
     implemented_by:
+      - Aclida.CLI.Hooks
       - Aclida.CLI.Hook_Handle.Callbacks.Invoke
       - Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks.Run
       - Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks.Run
@@ -552,4 +554,7 @@ description:
         wins): a raising hook makes a run that would otherwise exit 0 exit 3; a
         run that already failed keeps its exit code, and the hook failure is
         still reported on standard error.  The hook and handler exit codes of
-        earlier failures are unchanged.
+        earlier failures are unchanged.  A raising hook's own effects
+        on the exit code and the error state are discarded (the state is
+        restored to its value before that hook ran), so a hook cannot replace
+        the code of the run by setting one and then raising.

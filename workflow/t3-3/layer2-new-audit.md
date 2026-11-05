@@ -67,6 +67,13 @@ hook failure.
   and no error: `Exec_Callback_Error`, exit 3. "Succeeded" means no error AND exit code 0:
   a handler that only called `Set_Exit_Code (4)` keeps 4 (the result is `Exec_Success` with
   code 4 and the `Hook_*` components set; the exception is still reported).
+- A hook that raises has its effects on the run's outcome discarded: `Invoke_Hook_Entry`
+  (the single dispatch seam for named, legacy pre, legacy post, `On_Finalize` and error
+  hooks) snapshots `Context.State` (phase, error message, exit code, should-exit) before the
+  hook and restores it when the hook raised. So a hook that calls `Set_Exit_Code` or
+  `Set_Error` and then raises cannot replace the handler's code; the decision of "was the
+  run successful" is taken on the pre-hook state. A hook that does not raise keeps its
+  effects (llr_3_hooks.18).
 - Audit of the other "did the run succeed" decisions: `Run_With_Argv` overrides only when the
   effective code is `Exit_Success`; `On_Finalize` raises set the same per-run flag and go
   through that override; legacy post hooks run at the same named point; a pre-handler hook

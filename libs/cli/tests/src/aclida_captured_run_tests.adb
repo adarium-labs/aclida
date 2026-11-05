@@ -158,6 +158,26 @@ package body Aclida_Captured_Run_Tests is
       raise Constraint_Error with "post boom";
    end Raising_Post_Hook;
 
+   --  Post hooks that change the exit code and then raise: the raise discards
+   --  their effect on the outcome (llr_3_hooks.18).
+   procedure Zeroing_Raising_Post_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx, Result);
+   begin
+      Ctx.Set_Exit_Code (Context, 0);
+      raise Constraint_Error with "post boom";
+   end Zeroing_Raising_Post_Hook;
+
+   procedure Five_Raising_Post_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx, Result);
+   begin
+      Ctx.Set_Exit_Code (Context, 5);
+      raise Constraint_Error with "post boom";
+   end Five_Raising_Post_Hook;
+
    ---------------------------------------------------------------------------
    --  Nested-run rejection fixtures (A15): a handler, a hook and a middleware
    --  each call Run while the outer Run is in progress.  The outer parsed
@@ -1277,6 +1297,38 @@ package body Aclida_Captured_Run_Tests is
          "stderr still reports the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Raising_Post_Hook_After_Nonzero_Exit_Code;
 
+   --  A raising hook's effects on the exit code and error state are discarded
+   --  (llr_3_hooks.18): the decision uses the state before the hook ran.
+   procedure Test_Raising_Post_Hook_Effects_Discarded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+
+      procedure Check (Handler : Exec.Handler_Procedure; Hook : Hks.Hook_Procedure; Expected : Natural; Label : String)
+      is
+         App      : constant Root.Root_Command_Access := New_App;
+         Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Code     : Root.Exit_Code;
+      begin
+         Root.Set_Handler (App, Handler);
+         Root.Register_Global_Hook (App, Hks.On_Post_Handler, Hook);
+         Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         Assert (Integer (Code) = Expected, Label & ": expected" & Expected'Image & ", got" & Code'Image);
+         Assert
+           (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
+            Label & ": the exception is reported; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      end Check;
+   begin
+      Check (Exit_Code_Handler'Access, Zeroing_Raising_Post_Hook'Access, 4, "(a) code 4, hook sets 0");
+      Check (Exit_Code_Handler'Access, Five_Raising_Post_Hook'Access, 4, "(b) code 4, hook sets 5");
+      Check
+        (Counting_Handler'Access,
+         Five_Raising_Post_Hook'Access,
+         Integer (Root.Exit_Internal),
+         "(c) success, hook sets 5");
+      Check (Failing_Handler'Access, Zeroing_Raising_Post_Hook'Access, 4, "(d) Set_Error, hook sets 0");
+   end Test_Raising_Post_Hook_Effects_Discarded;
+
    --  Metadata under the former hook-exception key, in any case, is plain
    --  user metadata: no callback-error, exit 0.
    procedure Test_Metadata_Key_Does_Not_Spoof_Hook_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1932,6 +1984,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Raising_Post_Hook_After_Nonzero_Exit_Code'Access,
           AUnit.Format ("018: a raising post hook keeps a non-zero exit code chosen without an error")));
+      Add_Routine
+        (T,
+         (Test_Raising_Post_Hook_Effects_Discarded'Access,
+          AUnit.Format ("018: a raising hook's effects on the exit code are discarded")));
       Add_Routine
         (T,
          (Test_Metadata_Key_Does_Not_Spoof_Hook_Exception'Access,

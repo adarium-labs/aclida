@@ -151,8 +151,11 @@ package body Aclida.CLI.Hooks is
       Exception_Message : out String_Type)
    with SPARK_Mode => Off
    is
-      Status        : Hook_Handle.Invocation_Status;
-      Legacy_Raised : Boolean;
+      Status         : Hook_Handle.Invocation_Status;
+      Legacy_Raised  : Boolean;
+      --  The run's outcome (phase, error, exit code) before the hook ran: a
+      --  hook that raises has its effects on it discarded (llr_3_hooks.18).
+      Outcome_Before : constant Ctx.Execution_State := Context.State;
    begin
       Raised := False;
       Result := Hook_Continue;
@@ -175,6 +178,10 @@ package body Aclida.CLI.Hooks is
       else
          Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result, Status, Exception_Name, Exception_Message);
          Raised := Status = Hook_Handle.Raised;
+      end if;
+
+      if Raised then
+         Context.State := Outcome_Before;
       end if;
    end Invoke_Hook_Entry;
 

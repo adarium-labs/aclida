@@ -194,7 +194,7 @@ msgctxt "error"
 msgid "1 or more"
 msgstr ""
 
-#: src/aclida-cli-hooks.adb:228
+#: src/aclida-cli-hooks.adb:235
 msgctxt "error"
 msgid "a hook stopped the run at {0}"
 msgstr ""
@@ -494,7 +494,7 @@ msgctxt "error"
 msgid "the current shell '{0}' is not supported"
 msgstr ""
 
-#: src/aclida-cli-hooks.adb:249
+#: src/aclida-cli-hooks.adb:256
 msgctxt "error"
 msgid "the hook at {0} raised the exception '{1}': {2}"
 msgstr ""
