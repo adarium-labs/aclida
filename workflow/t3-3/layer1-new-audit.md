@@ -126,6 +126,10 @@ Changes:
   `Evaluate_All`; the `prerequisites` example and the other example scenarios passed `run_e2e.sh`.
 * Elaboration: no `Elaborate` or `Elaborate_All` pragma is needed. `gnatbind` is clean
   in the default, release and backend builds.
+* `Prerequisites_Equal` (the equality of the `Prerequisite_Vectors` instance) moved from the
+  SPARK-Off body to an expression function in the SPARK-On spec, with the same semantics:
+  kind, failure message, then every field of the active variant (LLR
+  `llr_2_cmd_prerequisites.8`). This removes the three NEW checks of the previous run (below).
 * Public API (pre-release, no shim): CHANGELOG `Changed` entry, no `!` or breaking
   wording. LLR 9 and LLR 10 `implemented_by` gain `Aclida.CLI.Prerequisites.Predicates`;
   LLR 9's ADR-0042 decision text records the split. `make migration-check` regenerated
@@ -134,49 +138,43 @@ Changes:
   the child body. The catalogue was regenerated; the only change is those nine
   references, no msgid or msgstr changed; `--check` then passes.
 
-Gates (standard unless stated; numbers from the run):
+Gates (after the `Prerequisites_Equal` change; numbers from these runs):
 
 | Gate | Result |
 |---|---|
 | `alr build` (libs/cli) | success, zero source messages; one Alire notice `shared.gpr: no sources of language "Ada"` |
 | `alr build --release` (libs/cli) | success, zero messages |
-| Tests, standard | 2341 run, 2341 successful, 0 failed assertions, 0 unexpected errors (before and after formatting) |
-| `run-all-backends.sh uxstring wide_wide_string` | both backends 2341/2341, probes ok, exit 0 |
-| `tools/run_e2e.sh` | exit 0, every scenario ok (examples and docgen) |
-| `tools/format_code.sh` | exit 0; no change outside the touched files |
-| `regen_pot.sh --check` | pass after regeneration (nine reference lines) |
-| `make migration-check` | exit 0, violations 0, lost 0 |
-| `tools/prove.sh cli -- -k` | exit 1 (expected: `libs/cli` does not pass GNATprove, KI-039) |
-| `tools/prove_diff.sh cli` | baseline 146 (102 errors, 44 unproved); now 139 (92 errors, 47 unproved); FIXED 10; NEW 3 |
+| Tests, standard | 2341 run, 2341 successful, 0 failed assertions, 0 unexpected errors |
+| `run-all-backends.sh uxstring wide_wide_string` | uxstring 2341/2341, wide_wide_string 2341/2341, probes ok, exit 0 |
+| `tools/run_e2e.sh` | exit 0, 33 scenarios ok (examples and docgen) |
+| `tools/format_code.sh` | exit 0; no file touched outside the change set |
+| `regen_pot.sh --check` | up to date |
+| `make migration-check` | exit 0, violations 0, lost 0; map unchanged in this round |
+| `tools/prove.sh cli -- -k` | exit 1 (expected: `libs/cli` does not pass GNATprove yet, KI-039) |
+| `tools/prove_diff.sh cli` | baseline 146 (102 errors, 44 unproved); now 136 (92 errors, 44 unproved); FIXED 10; NEW 0 |
 
 Prove, FIXED (10): `"Evaluate_All" is not allowed in SPARK` and its aspect violation at
 `execution.adb`; four `consider restructuring code to avoid "limited with"` and four
 `limited view of type ... is not yet supported` at `prerequisites.ads` (`Command`,
 `Execution_Context`).
 
-Prove, NEW (3, medium, unproved checks, no error): `spark-containers-parameter_checks.ads:32,37,42`,
-"postcondition might fail", instantiated at `spark-containers-formal-vectors.ads:122`
-and `aclida-cli-prerequisites.ads:94`. The instance is `Prerequisite_Vectors` with
-`"=" => Prerequisites_Equal`, which is declared in the SPARK-Off body
-(`aclida-cli-prerequisites.adb`), so GNATprove cannot prove the equality properties that
-the container parameter check requires. They were not reported before because the
-instance was illegal (the `limited with` errors above).
+Prove, NEW: none (`prove_diff`: "no new finding in cli"). The three medium checks of the
+previous run (`spark-containers-parameter_checks.ads:32,37,42`, "postcondition might fail",
+instantiated at `aclida-cli-prerequisites.ads:94`) were the equivalence obligations of the
+vector's `"="`: reflexivity, symmetry and transitivity of `Prerequisites_Equal`. That function
+was in the SPARK-Off body, so GNATprove could not prove them. It is now an expression function
+in the SPARK-On spec. In the unit run (`gnatprove -u aclida-cli-prerequisites.ads`), GNATprove
+proves the three postconditions (`parameter_checks.ads:102` and the other two) and that the
+function terminates. No check was assumed, suppressed or annotated.
 
-Reachability audit of the NEW (not a runtime-error check; not waived here):
-
-* Library code calls only `Element`, `Append`, `Length` and `Empty_Vector` on the instance
-  (`aclida-cli-command.adb:49, 112, 131`; `aclida-cli-command.ads:238, 485`). None of
-  them uses the equality, so no library execution path evaluates `Prerequisites_Equal`
-  through the container.
-* `Contains` is used only in `aclida_cli_prerequisites_tests.adb:365-367`, where the
-  equality is exercised by the test, and the test passes.
-* The unproved obligation is a claim about the equality (the function is an equivalence),
-  which the code satisfies by inspection: kind, failure message and every field of the
-  active variant are compared with `=`. Proving it needs `Prerequisites_Equal` in a
-  SPARK-On spec (expression function or postcondition); that is a body change, not
-  taken here. Recommendation: record the three as accepted with this reason at the
-  baseline decision, or move the equality into SPARK in the next layer. The baseline is
-  not updated by this change.
+Trust point for review (not an assumption added by this change). The `Custom_Predicate` branch
+compares `Predicate` values of the private type `Handle`. Its full view, an access-to-function,
+sits in the `SPARK_Mode` Off private part of `Aclida.CLI.Predicate_Handle`. GNATprove accepts the
+comparison with no message and uses the predefined equality of `Handle` for the three
+properties. Ada's predefined equality is an equivalence (RM 4.5.2), so no contract is added.
+But the proof does not inspect the full view of `Handle`: the reflexivity, symmetry and
+transitivity of handle equality rest on Ada semantics, not on a proof of the Off private part.
+A reviewer may want this recorded in the boundary register (B-CB-1 or a new entry).
 
 Step 5, GNATprove messages on the real types (captured run `last-run.txt`): no message
 mentions aliasing, volatility or effective reads on `Evaluate`, `Evaluate_All`,
