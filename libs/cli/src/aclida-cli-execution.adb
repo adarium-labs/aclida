@@ -524,21 +524,21 @@ is
                return;
             end if;
 
-            --  A raising hook (ADR-0042, human decision 2026-11-05). When the
-            --  handler already failed, its status is kept (first failure wins)
-            --  and the hook message travels with it; otherwise it is the
-            --  internal error.
+            --  A raising hook (ADR-0042, human decision 2026-11-05) is carried
+            --  in the result whatever the status, so the root command reports
+            --  it before any diagnostic-driven return.  When the handler
+            --  already failed its status is kept (first failure wins);
+            --  otherwise it is the internal error.
             if Outcome = Hks.Outcome_Callback_Raised then
-               if Had_Error then
-                  --  Carried in the result; the root command reports it.
-                  Hook_Raised := True;
-                  Hook_Text := Error_Msg;
-               else
+               Hook_Raised := True;
+               Hook_Text := Error_Msg;
+               if not Had_Error then
                   Result :=
                     (Status          => Exec_Callback_Error,
                      Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
                      Error_Msg       => Error_Msg,
-                     others          => <>);
+                     Hook_Raised     => True,
+                     Hook_Message    => Error_Msg);
                   return;
                end if;
             end if;

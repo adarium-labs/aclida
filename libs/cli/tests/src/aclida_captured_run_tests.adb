@@ -121,6 +121,20 @@ package body Aclida_Captured_Run_Tests is
       Ctx.Set_Metadata (Context, To_String_Type ("Raised-Hook-Message"), To_String_Type ("spoofed boom"));
    end Spoofing_Handler;
 
+   --  The same two spoofs on a handler that fails (Set_Error / Report).
+   procedure Spoofing_Failing_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Metadata (Context, To_String_Type ("RAISED-hook-message"), To_String_Type ("spoofed boom"));
+      Ctx.Set_Error (Context, To_String_Type ("handler failed"));
+      Ctx.Set_Exit_Code (Context, 4);
+   end Spoofing_Failing_Handler;
+
+   procedure Spoofing_Reporting_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Metadata (Context, To_String_Type ("raised-hook-message"), To_String_Type ("spoofed boom"));
+      Ctx.Report (Context, Diag.Error ("handler-diag", To_String_Type ("reported failure")));
+   end Spoofing_Reporting_Handler;
+
    --  Hooks that raise at the pre and post handler points (ADR-0042, § 3).
    procedure Raising_Pre_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
@@ -1255,6 +1269,34 @@ package body Aclida_Captured_Run_Tests is
          "stderr must not echo the spoofed value; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Metadata_Key_Does_Not_Spoof_Hook_Exception;
 
+   --  A failing handler that sets the former key keeps its own code, with no
+   --  callback-error and no echo of the spoofed value.
+   procedure Test_Metadata_Key_Does_Not_Spoof_On_Failed_Handler (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+
+      procedure Check (Handler : Exec.Handler_Procedure; Expected : Natural; Label : String) is
+         App      : constant Root.Root_Command_Access := New_App;
+         Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Code     : Root.Exit_Code;
+      begin
+         Root.Set_Handler (App, Handler);
+         Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         Assert (Integer (Code) /= Integer (Root.Exit_Internal), Label & ": no exit 3, got" & Code'Image);
+         Assert (Integer (Code) = Expected, Label & ": own code" & Expected'Image & ", got" & Code'Image);
+         Assert
+           (not Has (To_UTF_8 (Term.Captured (Err_Sink)), "spoofed boom"),
+            Label & ": no echo; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+         Assert
+           (not Has (To_UTF_8 (Term.Captured (Err_Sink)), "callback-error"),
+            Label & ": no callback-error; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      end Check;
+   begin
+      Check (Spoofing_Failing_Handler'Access, 4, "Set_Error");
+      Check (Spoofing_Reporting_Handler'Access, Integer (Root.Exit_Usage_Error), "Report");
+   end Test_Metadata_Key_Does_Not_Spoof_On_Failed_Handler;
+
    --  A raising finalizer on --version exits 3 (finalizers run on that path).
    procedure Test_Raising_Finalizer_On_Version_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_3_hooks.18 llr_7_exit_codes.17
@@ -1864,6 +1906,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Metadata_Key_Does_Not_Spoof_Hook_Exception'Access,
           AUnit.Format ("018: the former hook-exception metadata key carries no meaning")));
+      Add_Routine
+        (T,
+         (Test_Metadata_Key_Does_Not_Spoof_On_Failed_Handler'Access,
+          AUnit.Format ("018: the former metadata key does not spoof a failed handler")));
       Add_Routine
         (T,
          (Test_Raising_Finalizer_On_Version_Exits_3'Access,

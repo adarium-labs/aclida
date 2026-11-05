@@ -7623,7 +7623,10 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  A custom prerequisite predicate raised: an internal
                               --  error naming the exception, with Exit_Internal. The
                               --  handler never ran (ADR-0042).
-                              Emit_Diagnostic (Callback_Error_Diagnostic (Exec.Error_Message_Of (Exec_Result)));
+                              --  A post-handler hook was reported above already.
+                              if not Exec_Result.Hook_Raised then
+                                 Emit_Diagnostic (Callback_Error_Diagnostic (Exec.Error_Message_Of (Exec_Result)));
+                              end if;
                               return Exit_Code (Exec.Exit_Code_Of (Exec_Result));
 
                            when others                   =>
