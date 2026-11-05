@@ -30,9 +30,9 @@ Every run uses its own object directory (`obj/<model>_<fn>/`). Runs were sequent
 |---|---|---|
 | `Predicate_Handle` (SPARK, `Handle` private, access full view in an Off private part) | `Spike.Predicate_Handle`, same shape | none |
 | `Predicate_Handle.Callbacks` with `Evaluate` (procedure, `Pre`, `Global => In_Out => World`) | `Spike.Predicate_Handle.Callbacks`, same contract | spec SPARK status changed, see finding F1 |
-| `Prerequisites.Check` (procedure calling `Evaluate`) and `Evaluate_All` (function) | `Spike.Callers.Check`, and a function `Spike.Function_Caller.Passed_Fn` | `Evaluate_All` is a stand-in chain, see § 3 |
-| `String_Types.String_Type` | `Spike.Text.Text_Type` (fixed array) | strings are not on the proof path of the question |
-| `Execution_Context` (large record) | `Spike.Context.Execution_Context` (small record) | by-copy parameter only |
+| `Prerequisites.Check` (procedure calling `Evaluate`) and `Evaluate_All` (function) | `Spike.Callers.Check`, and a function `Spike.Function_Caller.Passed_Fn` | `Evaluate_All` is a stand-in chain, see § 4 |
+| `String_Types.String_Type` | `Spike.Text.Text_Type` (fixed array) | strings are not on the proof path of the question; real `String_Type` profiles are unvalidated (§ 9) |
+| `Execution_Context` (large record) | `Spike.Context.Execution_Context` (small record) | by-copy parameter only (`spike-context.ads:2`); real-type aliasing and volatility are unvalidated (§ 9) |
 
 ## 2. Raw numbers
 
@@ -77,7 +77,7 @@ Model B without `Initializes` reports one unproved initialization check in flow 
 | `Depends` must mention `World`? | No. Data dependencies proved without a `Depends` on `World` | No | No |
 | Initialization required? | No. No initialization check for an External state | **Yes, and not provided**: flow warns that no subprogram can initialize `World` | Yes, provided by the `Initializes` aspect, a claim that is **trusted, not checked** (there is no body) |
 | Body needed? | No. Declared with no body and accepted | No body, accepted, but the initialization warning remains | No body, accepted |
-| Parameter volatility or aliasing annotations | None needed. `Context` is passed by copy; no alias check generated | Same | Same |
+| Parameter volatility or aliasing annotations | None needed **in this model**. `Context` is passed by copy and no alias check was generated. To be validated on the real `Execution_Context` and `String_Type` profiles across back ends during the layer-1 fix (§ 9) | Same, same qualification | Same, same qualification |
 
 ## 4. Caller impact on `libs/cli`
 
@@ -105,7 +105,17 @@ flowchart TD
 
 Function callers that would become procedures under either model: **one** (`Evaluate_All`, #3). Every other function on this path is pure with respect to `World`.
 
-Not traced: the other callers of `Execution.Execute` (`execution.adb:558`). A check is needed in layer 1 with `find_referencing_symbols` before the change lands.
+Further impact, found by grep over `libs/` (no Serena):
+
+| # | Site | Impact |
+|---|---|---|
+| 9 | `Execution.Execute` (procedure, `execution.ads:343`, body `execution.adb:558`) | Wrapper that calls `Execute_Command`. Its own signature does not change, but it inherits the `In_Out` on `World`. **No callers in `libs/`** (only the declaration and body match). Public API impact to check: it is exported from `Aclida.CLI.Execution`, so external callers, if any, see no signature change but a new effect |
+| 10 | `Evaluate_All` call sites in tests, prerequisites suite: `libs/cli/tests/src/aclida_cli_prerequisites_tests.adb` lines 397, 437, 470, 502, 529, 549, 576 (7 calls, all `Result := Pri.Evaluate_All (Command_Definition, Context)`) | Each becomes `Pri.Evaluate_All (Command_Definition, Context, Result)`. Test bodies only; the test names are unchanged |
+| 11 | `Evaluate_All` call sites in tests, i18n suite: `libs/cli/tests/src/aclida_i18n_tests.adb` lines 1311, 1325, 1358, 1409, 1447 (5 calls, same form) | Same change as #10. Line 393 is a comment naming `Evaluate_All`, to be kept in sync |
+
+External API impact: `Evaluate_All` is declared in `Aclida.CLI.Prerequisites` (`prerequisites.ads:172`), a public package. Changing it from a function to a procedure changes the public spec. The project is pre-release and has no compatibility obligation (AGENTS.md), so the change needs no shim. A `CHANGELOG.md` entry under `[Unreleased]` is still required, as a `Changed` item. It must not carry a breaking marker (`!` or `BREAKING CHANGE:`), per the project rule for the pre-release period.
+
+Not traced: the callers of `Execution.Execute` outside `libs/` (for example in examples). Check before the change lands.
 
 Other global on the same path, outside this gate: `Chain_State` (`execution.adb:245`) is a mutable package-level variable in SPARK-On code. It is the middleware blocker (ADR-0042, M3) and is not affected by the World choice.
 
@@ -116,7 +126,7 @@ Other global on the same path, outside this gate: `Chain_State` (`execution.adb:
 Reasons:
 
 1. **Neither model changes the caller shape.** In both, the function caller is illegal (`E0005`), so #3 (`Evaluate_All` to procedure) is required in either case. The choice does not reduce the number of function callers.
-2. **A is the only model with no trusted claim and no unresolved check.** A has no initialization check, no `Initializes`, and no warning. B has an unproved check and a warning in flow mode. B+Init makes that warning go away only by asserting that elaboration initializes `World`. The spike has no body that does this, so the assertion is trusted and false in general: `World` is user program state, which Aclida does not initialize.
+2. **A needs no trusted initialization claim, and no unresolved check.** A has no initialization check, no `Initializes`, and no warning. B has an unproved check and a warning in flow mode. B+Init makes that warning go away only by asserting that elaboration initializes `World`. In the tested no-body design that assertion is trusted and, for user state that Aclida does not initialize, generally false. The callback-effects contract (B-CB-1) stays trusted under both models; this point concerns only initialization.
 3. **A matches what `World` is.** It is the state of user code, which may change at any call. An External state is the honest model of state the library does not own.
 
 Caveat: under A, GNATprove treats `World` as volatile and generates no check for it. That is the intended effect, and it means the callback's writes are not analysed. This is the B-CB-1 trust statement (`docs/proof/boundaries.md`), not a new risk.
@@ -138,3 +148,13 @@ Not measured. The hook dispatch in `aclida-cli-hooks.ads` was not traced in this
 * The `Exception_Name` and `Exception_Message` warnings are a spike artefact: the caller initialises values that the Off body then overwrites.
 * Reference search was grep-based (`grep` and `awk` through the lean-ctx shell). Serena was not used.
 * Prover splits (§ 2.2) vary between runs. Counts are stable.
+
+## 9. Open items
+
+These are not answered by this gate. Each must be closed in layer 1 or the item it blocks.
+
+1. **External-state reads in contracts and ghost code.** No contract or ghost expression in the spike reads `World`. The real layer-1 contracts must be checked for reads of an External state, which GNATprove may reject or treat specially.
+2. **Volatility implications.** Under model A, `World` is volatile. The spike did not test whether a volatile external state changes the legality of parameters, return types, or ghost use of `Context`.
+3. **Real-type aliasing.** The spike passes a small by-copy record. The real `Execution_Context` and `String_Type` (anystrings) must be checked for aliasing against `World` under every back end (`standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`), as AGENTS.md requires for string-touching code.
+4. **Caller sites outside `libs/`.** Examples and any external users of `Execution.Execute` and `Evaluate_All` (see § 4, #9).
+5. **CHANGELOG entry** for the `Evaluate_All` change (see § 4).
