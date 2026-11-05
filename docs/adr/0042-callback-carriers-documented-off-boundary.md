@@ -341,8 +341,7 @@ audit in `workflow/t3-3/layer1-new-audit.md`, section "Layer 1 fix — SPARK spe
   the callback dispatch (B-CB-1).
 * The model of user-code state is model A, `Abstract_State => (World with External)`, the shape
   already in `user_code.ads`. The prototype study chose it:
-  `docs/plans/studies/world-prototype-2026-11.md` on branch `track3/world-prototype` (not yet on
-  `main`). Its spike shows that the On-spec / Off-body shape is legal and proves.
+  [world-prototype-2026-11.md](../plans/studies/world-prototype-2026-11.md). Its spike shows that the On-spec / Off-body shape is legal and proves.
 
 ## Links
 
@@ -356,7 +355,7 @@ audit in `workflow/t3-3/layer1-new-audit.md`, section "Layer 1 fix — SPARK spe
   * `carrier-study-astra-2026-11.md`: Astra study; causal intervention in § Root cause, invocation soundness in § Invocation soundness, options in § Options and comparison, package state in § Other package-level state on execution paths.
   * `carrier-crossval-glm-2026-11.md`: cross-validation; root cause in § Root cause, invocation doctrine in § Invocation soundness, comparison in § Comparison table, the adopted hybrid in § Recommendation and first step.
 * Plan: `docs/plans/2026-10-31-track3-spark-prep.md` § T3-3a (measurements), § T3-3 (to be updated for the layer order)
-* World model study: `docs/plans/studies/world-prototype-2026-11.md` on branch `track3/world-prototype` (not yet on `main`); model A chosen (see the amendment of 2026-11-05)
+* World model study: [world-prototype-2026-11.md](../plans/studies/world-prototype-2026-11.md); model A chosen (see the amendment of 2026-11-05)
 
 ## Follow-ups
 
