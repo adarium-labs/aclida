@@ -158,8 +158,7 @@ package body Aclida.CLI.Hooks is
       Result := Hook_Continue;
 
       if not Legacy_Pre_Hook_Handle.Is_Null (E.Legacy_Pre) then
-         Legacy_Pre_Hook_Handle.Callbacks.Run
-           (E.Legacy_Pre, Context, Legacy_Raised, Exception_Name, Exception_Message);
+         Legacy_Pre_Hook_Handle.Callbacks.Run (E.Legacy_Pre, Context, Legacy_Raised, Exception_Name, Exception_Message);
          if Legacy_Raised then
             Raised := True;
             Result := Hook_Error;
@@ -174,8 +173,7 @@ package body Aclida.CLI.Hooks is
             Result := Hook_Error;
          end if;
       else
-         Hook_Handle.Callbacks.Invoke
-           (E.Hook, Context, Hook_Ctx, Result, Status, Exception_Name, Exception_Message);
+         Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result, Status, Exception_Name, Exception_Message);
          Raised := Status = Hook_Handle.Raised;
       end if;
    end Invoke_Hook_Entry;

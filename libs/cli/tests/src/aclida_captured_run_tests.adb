@@ -1110,8 +1110,7 @@ package body Aclida_Captured_Run_Tests is
       Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising pre hook exits with 3, got" & Code'Image);
       Assert
-        (Handler_Calls = 0,
-         "the handler does not run after a raising pre hook, got" & Natural'Image (Handler_Calls));
+        (Handler_Calls = 0, "the handler does not run after a raising pre hook, got" & Natural'Image (Handler_Calls));
       Assert
         (Has (To_UTF_8 (Term.Captured (Err_Sink)), "pre boom"),
          "stderr carries the pre hook exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
@@ -1730,12 +1729,10 @@ package body Aclida_Captured_Run_Tests is
           AUnit.Format ("008: a raising finalizer on the normal path exits 3 and runs once")));
       Add_Routine
         (T,
-         (Test_Raising_Pre_Hook_Stops_Run'Access,
-          AUnit.Format ("018: a raising pre hook exits 3 before the handler")));
+         (Test_Raising_Pre_Hook_Stops_Run'Access, AUnit.Format ("018: a raising pre hook exits 3 before the handler")));
       Add_Routine
         (T,
-         (Test_Raising_Post_Hook_Exits_3'Access,
-          AUnit.Format ("018: a raising post hook exits 3 after the handler")));
+         (Test_Raising_Post_Hook_Exits_3'Access, AUnit.Format ("018: a raising post hook exits 3 after the handler")));
       Add_Routine
         (T,
          (Test_Raising_Finalizer_After_Earlier_Error'Access,
