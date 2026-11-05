@@ -470,6 +470,15 @@ is
             Result := (Status => Exec_Pre_Hook_Rejected, Error_Msg => Error_Msg);
             return;
          end if;
+
+         --  A raising hook is an internal error, not a rejection (ADR-0042).
+         if Outcome = Hks.Outcome_Callback_Raised then
+            Result :=
+              (Status          => Exec_Callback_Error,
+               Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
+               Error_Msg       => Error_Msg);
+            return;
+         end if;
       end;
 
       if Ctx.Has_Error (Context) then
@@ -505,6 +514,15 @@ is
 
             if Outcome = Hks.Outcome_Error then
                Result := (Status => Exec_Post_Hook_Rejected, Error_Msg => Error_Msg);
+               return;
+            end if;
+
+            --  A raising hook is an internal error, not a rejection (ADR-0042).
+            if Outcome = Hks.Outcome_Callback_Raised then
+               Result :=
+                 (Status          => Exec_Callback_Error,
+                  Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
+                  Error_Msg       => Error_Msg);
                return;
             end if;
          end;

@@ -335,15 +335,20 @@ The registry stores hooks as opaque handles (ADR-0042, layer 2), so the access v
 
 The call itself is the dispatch procedure `Invoke` in the child `Aclida.CLI.Hook_Handle.Callbacks` (the legacy children have `Run`). Its spec is `SPARK_Mode` On, with `Global => (In_Out => Aclida.CLI.User_Code.World)`; its body is `SPARK_Mode` Off. This is boundary B-CB-1 (`docs/proof/boundaries.md`). The registry calls it from `Invoke_Hook_Entry`, which is `SPARK_Mode` Off, and the provable `Execute_Hooks_At_Point` calls that helper. The surrounding control flow (loop invariants, vector bounds, result aggregation) stays provable.
 
-An exception raised by a hook propagates out of the run, as `llr_3_hooks.8` requires. A raising predicate is caught instead (ADR-0042 § 3); the two policies differ until the maintainer decides otherwise.
+An exception raised by a hook is caught in the dispatch body and reported as the `Hook_Outcome` value `Outcome_Callback_Raised`, with the exception name and message (ADR-0042 § 3, human decision 2026-11-05; `llr_3_hooks.18`). The root command turns it into the `callback-error` diagnostic, exit code 3, through the same path as a raising predicate. No exception leaves `Run` for a hook failure.
+
+Ordering rule (first failure wins): a raising hook makes a run that would otherwise exit 0 exit 3. A run that already failed (a parse, validation or handler error, or a rejecting hook) keeps its exit code, and the hook failure is still printed on standard error.
 
 ```ada
 --  Aclida.CLI.Hook_Handle.Callbacks (spec, SPARK_Mode On)
 procedure Invoke
-  (Item     : Hook_Handle.Handle;
-   Context  : in out Aclida.CLI.Context.Execution_Context;
-   Hook_Ctx : in out Aclida.CLI.Hook_Types.Hook_Context;
-   Result   : out Aclida.CLI.Hook_Types.Hook_Result)
+  (Item              : Hook_Handle.Handle;
+   Context           : in out Aclida.CLI.Context.Execution_Context;
+   Hook_Ctx          : in out Aclida.CLI.Hook_Types.Hook_Context;
+   Result            : out Aclida.CLI.Hook_Types.Hook_Result;
+   Status            : out Invocation_Status;      --  Returned or Raised
+   Exception_Name    : out String_Types.String_Type;
+   Exception_Message : out String_Types.String_Type)
 with Pre => not Hook_Handle.Is_Null (Item),
      Global => (In_Out => Aclida.CLI.User_Code.World);
 ```

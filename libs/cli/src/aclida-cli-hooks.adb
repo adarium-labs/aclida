@@ -23,6 +23,8 @@ package body Aclida.CLI.Hooks is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
+   use type Hook_Handle.Invocation_Status;
+
    ---------------------------------------------------------------------------
    --  Hook_Vector Operations
    ---------------------------------------------------------------------------
@@ -134,25 +136,47 @@ package body Aclida.CLI.Hooks is
    --  A legacy entry keeps the legacy procedure profile and stop rule: a pre
    --  hook that sets an error or requests an exit stops the point (the
    --  execution engine classifies the already-set state), and a post hook
-   --  always continues (legacy post hooks run every entry).  An exception
-   --  raised by a hook propagates (llr_3_hooks.8).
+   --  always continues (legacy post hooks run every entry).
+   --
+   --  Raised is True when the hook propagated an exception, caught at the
+   --  dispatch boundary; then Result is Hook_Error and the name and message
+   --  are returned for the callback-error diagnostic (ADR-0042, § 3).
    procedure Invoke_Hook_Entry
-     (E : Hook_Entry; Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hook_Context; Result : out Hook_Result)
+     (E                 : Hook_Entry;
+      Context           : in out Ctx.Execution_Context;
+      Hook_Ctx          : in out Hook_Context;
+      Result            : out Hook_Result;
+      Raised            : out Boolean;
+      Exception_Name    : out String_Type;
+      Exception_Message : out String_Type)
    with SPARK_Mode => Off
    is
+      Status        : Hook_Handle.Invocation_Status;
+      Legacy_Raised : Boolean;
    begin
+      Raised := False;
+      Result := Hook_Continue;
+
       if not Legacy_Pre_Hook_Handle.Is_Null (E.Legacy_Pre) then
-         Legacy_Pre_Hook_Handle.Callbacks.Run (E.Legacy_Pre, Context);
-         if Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context) then
+         Legacy_Pre_Hook_Handle.Callbacks.Run
+           (E.Legacy_Pre, Context, Legacy_Raised, Exception_Name, Exception_Message);
+         if Legacy_Raised then
+            Raised := True;
+            Result := Hook_Error;
+         elsif Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context) then
             Result := Hook_Short_Circuit;
-         else
-            Result := Hook_Continue;
          end if;
       elsif not Legacy_Post_Hook_Handle.Is_Null (E.Legacy_Post) then
-         Legacy_Post_Hook_Handle.Callbacks.Run (E.Legacy_Post, Context);
-         Result := Hook_Continue;
+         Legacy_Post_Hook_Handle.Callbacks.Run
+           (E.Legacy_Post, Context, Legacy_Raised, Exception_Name, Exception_Message);
+         if Legacy_Raised then
+            Raised := True;
+            Result := Hook_Error;
+         end if;
       else
-         Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result);
+         Hook_Handle.Callbacks.Invoke
+           (E.Hook, Context, Hook_Ctx, Result, Status, Exception_Name, Exception_Message);
+         Raised := Status = Hook_Handle.Raised;
       end if;
    end Invoke_Hook_Entry;
 
@@ -210,6 +234,33 @@ package body Aclida.CLI.Hooks is
            Default => To_String_Type ("a hook stopped the run at ") & Point_Name);
    end Default_Hook_Error_Message;
 
+   --  Message of a hook that propagated an exception (ADR-0042, § 3): the
+   --  point, the exception name and its message.  The caller reports it as
+   --  the callback-error internal error with exit code 3.  SPARK_Mode Off: it
+   --  builds an unbounded String_Type through the translation seam.
+   function Raised_Hook_Message
+     (Point : Hook_Point_Name; Exception_Name, Exception_Message : String_Type) return String_Type
+   with SPARK_Mode => Off;
+
+   function Raised_Hook_Message
+     (Point : Hook_Point_Name; Exception_Name, Exception_Message : String_Type) return String_Type
+   is
+      Point_Name : constant String_Type := To_String_Type (Hook_Point_Name_Text (Point));
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "the hook at {0} raised the exception '{1}': {2}",
+           Ctxt    => "error",
+           Params  => [1 => Point_Name, 2 => Exception_Name, 3 => Exception_Message],
+           Default =>
+             To_String_Type ("the hook at ")
+             & Point_Name
+             & To_String_Type (" raised the exception '")
+             & Exception_Name
+             & To_String_Type ("': ")
+             & Exception_Message);
+   end Raised_Hook_Message;
+
    procedure Execute_Hooks_At_Point
      (Hooks      : Hook_Vector;
       Hook_Point : Hook_Point_Name;
@@ -229,6 +280,9 @@ package body Aclida.CLI.Hooks is
       declare
          Hook_Ctx : Hook_Context := Hook_Context_Vectors.Empty_Vector (Max_Hook_Context_Entries);
          Result   : Hook_Result;
+         Raised   : Boolean;
+         Exc_Name : String_Type;
+         Exc_Msg  : String_Type;
       begin
          for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
             declare
@@ -256,7 +310,16 @@ package body Aclida.CLI.Hooks is
                   goto Continue;
                end if;
 
-               Invoke_Hook_Entry (E, Context, Hook_Ctx, Result);
+               Invoke_Hook_Entry (E, Context, Hook_Ctx, Result, Raised, Exc_Name, Exc_Msg);
+
+               --  A raised exception ends the point at once, whatever the
+               --  category: it is an internal error, never a rejection and
+               --  never a normal Hook_Error path (ADR-0042, § 3).
+               if Raised then
+                  Outcome := Outcome_Callback_Raised;
+                  Error_Msg := Raised_Hook_Message (Hook_Point, Exc_Name, Exc_Msg);
+                  return;
+               end if;
 
                --  Apply category-specific short-circuit logic
                case Category is

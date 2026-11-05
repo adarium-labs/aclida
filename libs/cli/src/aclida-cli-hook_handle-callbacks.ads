@@ -8,7 +8,8 @@
 --  Package: Aclida.CLI.Hook_Handle.Callbacks
 --
 --  Purpose: Turn a user hook procedure (Foo'Access) into a Handle, and call
---  the hook behind a Handle.
+--  the hook behind a Handle. A hook that raises is reported as the Raised
+--  status, never as a Hook_Error result (ADR-0042, § 3).
 --
 --  Design Notes:
 --    The spec is SPARK_Mode On, so SPARK callers can name Invoke. Only the
@@ -18,11 +19,6 @@
 --    Invoke is a procedure, not a function: a SPARK function cannot have an
 --    In_Out global, and the call invokes user code. Its contract declares
 --    Global => (In_Out => Aclida.CLI.User_Code.World).
---
---    An exception raised by the hook propagates out of Invoke. That is the
---    documented hook contract (llr_3_hooks.8, llr_7_exit_codes.17): this
---    dispatch does not catch it. Changing that contract is a decision for the
---    maintainer (ADR-0042 § 3 covers callbacks only).
 --
 --    Trusted, not proved (boundary B-CB-1, docs/proof/boundaries.md,
 --    ADR-0042): hooks affect only their parameters and World. World excludes
@@ -35,6 +31,7 @@
 with Aclida.CLI.Context;
 with Aclida.CLI.Hook_Types;
 with Aclida.CLI.User_Code;
+with String_Types;
 
 package Aclida.CLI.Hook_Handle.Callbacks
   with SPARK_Mode
@@ -52,12 +49,18 @@ is
    function To_Handle (Hook : Hook_Procedure) return Hook_Handle.Handle;
 
    --  Call the hook behind Item. Item must not be No_Handle (the caller checks
-   --  it). Result is the hook's Hook_Result.
+   --  it). Status is Returned and Result holds the hook's value, or Status is
+   --  Raised: the hook propagated an exception, Result is Hook_Error, and
+   --  Exception_Name and Exception_Message carry its name and message. For
+   --  Returned both strings are empty.
    procedure Invoke
-     (Item     : Hook_Handle.Handle;
-      Context  : in out Aclida.CLI.Context.Execution_Context;
-      Hook_Ctx : in out Aclida.CLI.Hook_Types.Hook_Context;
-      Result   : out Aclida.CLI.Hook_Types.Hook_Result)
+     (Item              : Hook_Handle.Handle;
+      Context           : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx          : in out Aclida.CLI.Hook_Types.Hook_Context;
+      Result            : out Aclida.CLI.Hook_Types.Hook_Result;
+      Status            : out Invocation_Status;
+      Exception_Name    : out String_Types.String_Type;
+      Exception_Message : out String_Types.String_Type)
    with Pre => not Hook_Handle.Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
 
 end Aclida.CLI.Hook_Handle.Callbacks;

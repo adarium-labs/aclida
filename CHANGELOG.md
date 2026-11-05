@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SPARK-provable (`llr_3_hooks.17`, ADR-0042). The hook result literals moved to
   `Aclida.CLI.Hook_Types`: write `Hooks.Hook_Types.Hook_Continue`, not
   `Hooks.Hook_Continue`. A hook procedure is still passed as `Foo'Access`
+- An exception raised by a hook (named, legacy pre or post, `On_Finalize`, error
+  hooks) no longer propagates out of `Run`. It is caught and reported as the
+  `callback-error` internal error with the exception name and message, exit code 3,
+  as for a custom prerequisite predicate. A run that already failed keeps its exit
+  code, and the hook failure is still printed (`llr_3_hooks.18`, `llr_3_hooks.8`,
+  `llr_7_exit_codes.17`, ADR-0042 § 3)
 - Custom prerequisite predicates are carried in an opaque handle
   (`Aclida.CLI.Predicate_Handle.Handle`) that command records store. The
   `Predicate_Function` type moved to `Aclida.CLI.Predicate_Handle.Callbacks`;

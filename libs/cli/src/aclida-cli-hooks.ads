@@ -194,7 +194,13 @@ is
    --  that returns Hook_Error without setting a context error gets a generic
    --  diagnostic naming the point, so a rejection is never silent.
    --  @relation(FUNC-HOOK-004)
-   type Hook_Outcome is (Outcome_Continue, Outcome_Short_Circuit, Outcome_Error);
+   --  Outcome_Callback_Raised: a hook propagated an exception. The hook is
+   --  caught at the dispatch boundary and the run reports the callback-error
+   --  internal error with exit code 3 (ADR-0042, § 3, human decision
+   --  2026-11-05). It is never a hook rejection and never a Hook_Error.
+   --  Error_Msg then carries the callback-error message, which names the
+   --  exception and its message.
+   type Hook_Outcome is (Outcome_Continue, Outcome_Short_Circuit, Outcome_Error, Outcome_Callback_Raised);
 
    ---------------------------------------------------------------------------
    --  Legacy Hook Procedure Types
@@ -438,9 +444,10 @@ is
    --  outcome or of a terminating Short_Circuit.  A hook that returns
    --  Hook_Error -- or short-circuits a Lifecycle point -- without setting a
    --  context error gets a generic message naming the point, so Error_Msg is
-   --  non-empty exactly when Outcome is Outcome_Error or Outcome_Short_Circuit.
-   --  An exception raised by a hook propagates out of this procedure
-   --  (llr_3_hooks.8).  One Hook_Context is created per call and
+   --  non-empty exactly when Outcome is Outcome_Error, Outcome_Short_Circuit
+   --  or Outcome_Callback_Raised.  A hook that propagates an exception ends the
+   --  point at once with Outcome_Callback_Raised (llr_3_hooks.8, ADR-0042 § 3).
+   --  One Hook_Context is created per call and
    --  shared by every hook of the point.
    --
    --  @param Hooks      The hook vector containing registered hooks

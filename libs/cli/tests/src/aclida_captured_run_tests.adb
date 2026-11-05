@@ -90,6 +90,40 @@ package body Aclida_Captured_Run_Tests is
       raise Constraint_Error with "finalizer boom";
    end Raising_Finalize_Hook;
 
+   Handler_Calls : Natural := 0;
+
+   --  The handler of the raising-hook tests: it counts its calls.
+   procedure Counting_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Handler_Calls := Handler_Calls + 1;
+   end Counting_Handler;
+
+   --  A handler that fails with its own error and exit code 4 (an earlier
+   --  failure of the run).
+   procedure Failing_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("handler failed"));
+      Ctx.Set_Exit_Code (Context, 4);
+   end Failing_Handler;
+
+   --  Hooks that raise at the pre and post handler points (ADR-0042, § 3).
+   procedure Raising_Pre_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+   begin
+      raise Constraint_Error with "pre boom";
+   end Raising_Pre_Hook;
+
+   procedure Raising_Post_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+   begin
+      raise Constraint_Error with "post boom";
+   end Raising_Post_Hook;
+
    ---------------------------------------------------------------------------
    --  Nested-run rejection fixtures (A15): a handler, a hook and a middleware
    --  each call Run while the outer Run is in progress.  The outer parsed
@@ -1035,35 +1069,96 @@ package body Aclida_Captured_Run_Tests is
    end Test_Failing_Finalizer_Keeps_Original_Exception;
 
    --  A raising On_Finalize hook on the normal (handler success) path is
-   --  reported through the controlled Constraint_Error exit and runs exactly
-   --  once (RRD-F1, llr_3_hooks.8).
+   --  caught at the dispatch boundary: the run exits with the callback-error
+   --  internal error (exit code 3), the finalizer runs exactly once, and
+   --  nothing propagates out of Run (ADR-0042, § 3, human decision 2026-11-05).
    procedure Test_Failing_Finalizer_Normal_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.8 llr_3_hooks.18
+      --@covers llr_3_hooks.8 llr_3_hooks.18 llr_7_exit_codes.17
       pragma Unreferenced (T);
-      App        : constant Root.Root_Command_Access := New_App;
-      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Propagated : Boolean := False;
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
    begin
       Finalize_Calls := 0;
       Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
-      begin
-         declare
-            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
-         begin
-            Assert (False, "Run must propagate the defect, returned" & Code'Image);
-         end;
-      exception
-         when Constraint_Error =>
-            Propagated := True;
-      end;
-      Assert (Propagated, "a finalizer defect on the normal path propagates out of Run (llr_7_exit_codes.17)");
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising finalizer exits with 3, got" & Code'Image);
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "On_Finalize"),
+         "stderr names the hook point; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
       Assert
         (Finalize_Calls = 1, "On_Finalize runs exactly once on the normal path, got" & Natural'Image (Finalize_Calls));
       Assert
         (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
          "stderr carries the finalizer failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Failing_Finalizer_Normal_Path;
+
+   --  A raising pre-handler hook ends the run with exit code 3 before the
+   --  handler runs; the message names the exception (ADR-0042, § 3).
+   procedure Test_Raising_Pre_Hook_Stops_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Handler_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Raising_Pre_Hook'Access);
+      Root.Set_Handler (App, Counting_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising pre hook exits with 3, got" & Code'Image);
+      Assert
+        (Handler_Calls = 0,
+         "the handler does not run after a raising pre hook, got" & Natural'Image (Handler_Calls));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "pre boom"),
+         "stderr carries the pre hook exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Pre_Hook_Stops_Run;
+
+   --  A raising post-handler hook runs after the handler; the run exits with
+   --  exit code 3 and the handler ran exactly once.
+   procedure Test_Raising_Post_Hook_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Handler_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Post_Hook'Access);
+      Root.Set_Handler (App, Counting_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising post hook exits with 3, got" & Code'Image);
+      Assert (Handler_Calls = 1, "the handler ran before the post hook, got" & Natural'Image (Handler_Calls));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
+         "stderr carries the post hook exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Post_Hook_Exits_3;
+
+   --  Ordering rule (first failure wins): a finalizer that raises after the
+   --  handler already failed with exit code 4 keeps exit code 4, still
+   --  reports its exception on stderr, and runs once.
+   procedure Test_Raising_Finalizer_After_Earlier_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Finalize_Calls := 0;
+      Root.Set_Handler (App, Failing_Handler'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = 4, "the earlier handler failure keeps its exit code 4, got" & Code'Image);
+      Assert (Finalize_Calls = 1, "On_Finalize runs once after an earlier error, got" & Natural'Image (Finalize_Calls));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
+         "stderr still reports the finalizer exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Finalizer_After_Earlier_Error;
 
    --  A subcommand-scoped On_Finalize hook runs exactly once on the success
    --  path (RRD-F2 / T4, llr_3_hooks.8).
@@ -1632,7 +1727,19 @@ package body Aclida_Captured_Run_Tests is
       Add_Routine
         (T,
          (Test_Failing_Finalizer_Normal_Path'Access,
-          AUnit.Format ("008: a raising finalizer on the normal path runs once")));
+          AUnit.Format ("008: a raising finalizer on the normal path exits 3 and runs once")));
+      Add_Routine
+        (T,
+         (Test_Raising_Pre_Hook_Stops_Run'Access,
+          AUnit.Format ("018: a raising pre hook exits 3 before the handler")));
+      Add_Routine
+        (T,
+         (Test_Raising_Post_Hook_Exits_3'Access,
+          AUnit.Format ("018: a raising post hook exits 3 after the handler")));
+      Add_Routine
+        (T,
+         (Test_Raising_Finalizer_After_Earlier_Error'Access,
+          AUnit.Format ("018: a raising finalizer after an earlier error keeps its code")));
       Add_Routine
         (T,
          (Test_Subcommand_Finalize_Success'Access,

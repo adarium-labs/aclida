@@ -390,12 +390,15 @@ description:
   17:
     text: |-
       The framework shall treat every exception that reaches ``Run_Core`` as a
-      defect: the framework prints the ``internal-error`` diagnostic naming the
-      exception (``Exception_Name`` and ``Exception_Message``) on standard error,
-      runs the ``On_Finalize`` hooks as on every other path, and then re-raises,
-      so the process fails loudly instead of returning a silent generic exit.
+      defect, except an exception raised by a hook, which is caught at the hook
+      dispatch boundary and reported as ``callback-error`` (llr_3_hooks.18): the
+      framework prints the ``internal-error`` diagnostic naming the exception
+      (``Exception_Name`` and ``Exception_Message``) on standard error, runs the
+      ``On_Finalize`` hooks as on every other path, and then re-raises, so the
+      process fails loudly instead of returning a silent generic exit.
       No value-conversion or validation failure on caller data is an exception
       at this boundary: it is a failure result reported by its source (ADR-0041).
+      Hook exceptions never reach ``Run_Core``, so they do not reach this rule.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -411,3 +414,6 @@ description:
         ``Run_Core``; every exception is a defect and is printed with its
         identity and propagates (the previous Track 2 A1 narrowing, which kept
         a ``Constraint_Error`` branch for the X3 channel, is withdrawn).
+        human decision 2026-11-05, ADR-0042 §3 applied to hooks: a hook exception
+        is caught at the dispatch boundary (llr_3_hooks.18), so this rule covers
+        the framework's own defects only.

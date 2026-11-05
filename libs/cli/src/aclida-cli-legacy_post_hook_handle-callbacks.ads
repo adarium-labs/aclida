@@ -8,13 +8,13 @@
 --  Package: Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks
 --
 --  Purpose: Turn a legacy Post_Run_Hook (Foo'Access) into a Handle, and call
---  the hook behind a Handle.
+--  the hook behind a Handle. A hook that raises is reported as Raised, never
+--  as a hook rejection (ADR-0042, § 3).
 --
 --  Design Notes:
 --    Same boundary as Aclida.CLI.Hook_Handle.Callbacks: the spec is SPARK_Mode
 --    On, the body of Run is SPARK_Mode Off (boundary B-CB-1,
---    docs/proof/boundaries.md). An exception raised by the hook propagates
---    (llr_3_hooks.8, llr_7_exit_codes.17).
+--    docs/proof/boundaries.md).
 --
 --  External Effects: Whatever the registered hook does.
 --  Thread Safety:    Pure dispatch; no shared state of its own.
@@ -22,6 +22,7 @@
 
 with Aclida.CLI.Context;
 with Aclida.CLI.User_Code;
+with String_Types;
 
 package Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks
   with SPARK_Mode
@@ -34,8 +35,16 @@ is
    --  Turn a legacy post hook into the handle a registry entry stores.
    function To_Handle (Hook : Legacy_Post_Run_Hook) return Legacy_Post_Hook_Handle.Handle;
 
-   --  Call the hook behind Item with Context. Item must not be No_Handle.
-   procedure Run (Item : Legacy_Post_Hook_Handle.Handle; Context : in out Aclida.CLI.Context.Execution_Context)
+   --  Call the hook behind Item with Context. Item must not be No_Handle. An
+   --  exception raised by the hook is caught: Raised is True, and
+   --  Exception_Name and Exception_Message carry its name and message. For a
+   --  hook that returns, Raised is False and both strings are empty.
+   procedure Run
+     (Item              : Legacy_Post_Hook_Handle.Handle;
+      Context           : in out Aclida.CLI.Context.Execution_Context;
+      Raised            : out Boolean;
+      Exception_Name    : out String_Types.String_Type;
+      Exception_Message : out String_Types.String_Type)
    with Pre => not Legacy_Post_Hook_Handle.Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
 
 end Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks;

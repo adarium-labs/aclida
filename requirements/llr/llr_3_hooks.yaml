@@ -203,10 +203,12 @@ description:
     text: |-
       The framework shall support application-level ``On_Finalize`` hooks that
       execute after all other hooks and the command handler have completed,
-      including error paths, and are guaranteed to run unless an
-      ``On_Initialize`` hook returns ``Error`` (``Short_Circuit`` at
-      ``On_Initialize`` is treated as ``Continue``, llr_3_hooks.12) or the run
-      ends in the topic dispatch exception of ADR-0022.
+      including error paths, are guaranteed to run unless an ``On_Initialize``
+      hook returns ``Error`` (``Short_Circuit`` at ``On_Initialize`` is treated
+      as ``Continue``, llr_3_hooks.12) or the run ends in the topic dispatch
+      exception of ADR-0022, and report an exception raised by an ``On_Finalize``
+      hook as the ``callback-error`` internal error with exit code 3, instead of
+      propagating it out of ``Run``.
 
       ``On_Finalize`` is distinct from the post-run hook in that it runs even on
       error paths.
@@ -224,6 +226,9 @@ description:
       decision: >-
         split: initialization, finalization, ordering/scope and the Run
         dispatch amendment are independent observable behaviors.
+        human decision 2026-11-05, ADR-0042 §3 applied to hooks: the raising
+        On_Finalize hook is caught as llr_3_hooks.18 states; the first failure
+        of the run keeps its exit code.
   9:
     text: |-
       The framework shall apply the same priority ordering mechanism to
@@ -522,10 +527,11 @@ description:
         (M2) of the layer 1 audit.
   18:
     text: |-
-      The framework shall invoke a registered hook only through the dispatch
+      The framework shall invoke each registered hook only through the dispatch
       procedure of its handle package, with the declared effect on the user
-      program state, and shall let an exception that the hook propagates reach
-      the caller of the run unchanged.
+      program state, and report an exception that the hook raises as the
+      ``callback-error`` internal error with exit code 3, instead of propagating
+      it out of ``Run``.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -533,13 +539,17 @@ description:
       - Aclida.CLI.Hook_Handle.Callbacks.Invoke
       - Aclida.CLI.Legacy_Pre_Hook_Handle.Callbacks.Run
       - Aclida.CLI.Legacy_Post_Hook_Handle.Callbacks.Run
+      - Aclida.CLI.Commands.Root_Command
     meta:
       priority: must
       status: implemented
       origin: synthesized
       decision: >-
-        ADR-0042, layer 2 (2026-11-05): the dispatch is the Off boundary
-        B-CB-1, extended to the hook units.  Unlike a predicate (ADR-0042 § 3),
-        a raising hook is not caught: llr_3_hooks.8 and llr_7_exit_codes.17
-        keep the propagation contract.  Whether hooks should adopt the
-        callback-error policy is a maintainer decision and is not made here.
+        human decision 2026-11-05, ADR-0042 §3 applied to hooks: the predicate
+        exception policy applies to every hook kind (named, legacy pre and post,
+        On_Finalize, error hooks).  The dispatch is the Off boundary B-CB-1.  The
+        message keeps the exception name and text.  Ordering (first failure
+        wins): a raising hook makes a run that would otherwise exit 0 exit 3; a
+        run that already failed keeps its exit code, and the hook failure is
+        still reported on standard error.  The hook and handler exit codes of
+        earlier failures are unchanged.

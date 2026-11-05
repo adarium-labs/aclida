@@ -46,6 +46,11 @@ is
 
    function Is_Null (Item : Handle) return Boolean;
 
+   --  Outcome of one hook call. Returned means the hook returned its
+   --  Hook_Result; Raised means it propagated an exception, which the callback
+   --  child reports by name and message (ADR-0042, § 3).
+   type Invocation_Status is (Returned, Raised);
+
 private
 
    pragma SPARK_Mode (Off);
