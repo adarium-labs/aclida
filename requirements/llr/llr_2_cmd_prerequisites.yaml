@@ -176,6 +176,7 @@ description:
       - Aclida.CLI.Predicate_Handle
       - Aclida.CLI.Predicate_Handle.Callbacks
       - Aclida.CLI.Prerequisites
+      - Aclida.CLI.Prerequisites.Predicates
     meta:
       priority: must
       status: implemented
@@ -186,6 +187,9 @@ description:
         value, held in an Off private part, so the predicate's profile is not
         in any SPARK record. Callers still write Foo'Access; a null predicate
         no longer compiles. No table, index or package-level state remains.
+        Registration lives in the child Aclida.CLI.Prerequisites.Predicates, so
+        the parent Prerequisites does not depend on the callbacks (ADR-0042,
+        layer 1).
   10:
     text: |-
       The framework shall report a custom prerequisite predicate that
@@ -198,6 +202,7 @@ description:
     implemented_by:
       - Aclida.CLI.Predicate_Handle.Callbacks
       - Aclida.CLI.Prerequisites
+      - Aclida.CLI.Prerequisites.Predicates
       - Aclida.CLI.Execution
     meta:
       priority: must

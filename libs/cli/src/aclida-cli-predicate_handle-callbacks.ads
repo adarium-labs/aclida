@@ -12,8 +12,8 @@
 --  Raised status, never as a plain "not satisfied" (ADR-0042).
 --
 --  Design Notes:
---    SPARK_Mode is Off: the profile of Predicate_Function and the dispatch in
---    Evaluate are outside the proof. This is boundary B-CB-1
+--    The spec is SPARK_Mode On, so SPARK callers can name Evaluate. Only the
+--    body of Evaluate is SPARK_Mode Off: the dispatch is outside the proof. This is boundary B-CB-1
 --    (docs/proof/boundaries.md, ADR-0042).
 --
 --    Evaluate is a procedure, not a function: a SPARK function cannot have
@@ -26,23 +26,19 @@
 --
 --  External Effects: Whatever the registered predicate does.
 --  Thread Safety:    Pure dispatch; no shared state of its own.
---  SPARK Status:     Not analysed (SPARK_Mode Off).
+--  SPARK Status:     Spec analysed; the body of Evaluate is SPARK_Mode Off.
 
+with Aclida.CLI.Context;
 with Aclida.CLI.User_Code;
 with String_Types;
-limited with Aclida.CLI.Context;
 
 package Aclida.CLI.Predicate_Handle.Callbacks
-  with SPARK_Mode => Off
+  with SPARK_Mode
 is
 
    --  The predicate type users pass as Foo'Access. not null: a null predicate
    --  is not a predicate, so To_Handle never yields No_Handle.
    type Predicate_Function is not null access function (Context : Aclida.CLI.Context.Execution_Context) return Boolean;
-
-   --  Outcome of one call. Raised means the predicate propagated an exception;
-   --  the exception name and message are then reported by Evaluate.
-   type Predicate_Status is (Holds, Not_Holds, Raised);
 
    --  Turn a predicate into the handle a prerequisite record stores.
    function To_Handle (Predicate : Predicate_Function) return Predicate_Handle.Handle;

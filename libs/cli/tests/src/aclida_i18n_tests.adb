@@ -46,6 +46,7 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Prerequisites.Predicates;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -1308,7 +1309,7 @@ package body Aclida_I18n_Tests is
 
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
       Context.Command_Definition := Command_Definition;
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
       Assert (not Pri.Is_Satisfied (Result), "A missing metadata key shall fail the prerequisite chain");
       Assert
         (To_Latin_1 (Pri.Error_Message_Of (Result)) = "the command 'deploy' requires the metadata key 'config_loaded'",
@@ -1320,9 +1321,10 @@ package body Aclida_I18n_Tests is
       Context := Make_Prereq_Context (Command_Definition);
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Predicate (Failing_Predicate'Access, Predicate_Name => To_String_Type ("workspace_clean")));
+         Pri.Predicates.Require_Predicate
+           (Failing_Predicate'Access, Predicate_Name => To_String_Type ("workspace_clean")));
       Context.Command_Definition := Command_Definition;
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
       Assert (not Pri.Is_Satisfied (Result), "A failing predicate shall fail the prerequisite chain");
       Assert
         (To_Latin_1 (Pri.Error_Message_Of (Result)) = "the command 'deploy' failed the prerequisite 'workspace_clean'",
@@ -1355,7 +1357,7 @@ package body Aclida_I18n_Tests is
 
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
       Context.Command_Definition := Command_Definition;
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
 
       Assert
         (not Pri.Is_Satisfied (Result),
@@ -1406,7 +1408,7 @@ package body Aclida_I18n_Tests is
         (Command_Definition,
          Pri.Require_Metadata_Value (Key => To_String_Type ("profile"), Expected_Value => To_String_Type ("release")));
       Context.Command_Definition := Command_Definition;
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "A missing metadata value shall fail the prerequisite chain");
       Assert
@@ -1444,7 +1446,7 @@ package body Aclida_I18n_Tests is
          Pri.Require_Environment_Value
            (Variable_Name => To_String_Type ("ACLIDA_W2RE_ABSENT_MODE"), Expected_Value => To_String_Type ("release")));
       Context.Command_Definition := Command_Definition;
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "A missing environment variable shall fail the prerequisite chain");
       Assert

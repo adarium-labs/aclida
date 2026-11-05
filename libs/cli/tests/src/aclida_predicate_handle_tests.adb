@@ -20,7 +20,7 @@ package body Aclida_Predicate_Handle_Tests is
    package Cbk renames Aclida.CLI.Predicate_Handle.Callbacks;
 
    use type Hdl.Handle;
-   use type Cbk.Predicate_Status;
+   use type Hdl.Predicate_Status;
    use type String_Types.String_Type;
 
    function Always_Satisfied (Context : Ctx.Execution_Context) return Boolean;
@@ -66,17 +66,17 @@ package body Aclida_Predicate_Handle_Tests is
       Context     : Ctx.Execution_Context;
       Satisfied   : constant Hdl.Handle := Cbk.To_Handle (Always_Satisfied'Access);
       Unsatisfied : constant Hdl.Handle := Cbk.To_Handle (Never_Satisfied'Access);
-      Status      : Cbk.Predicate_Status;
+      Status      : Hdl.Predicate_Status;
       Name        : String_Types.String_Type;
       Message     : String_Types.String_Type;
    begin
       Assert (not Hdl.Is_Null (Satisfied), "A handle made from a predicate should not be null");
 
       Cbk.Evaluate (Satisfied, Context, Status, Name, Message);
-      Assert (Status = Cbk.Holds, "The handle should call the predicate that returns True");
+      Assert (Status = Hdl.Holds, "The handle should call the predicate that returns True");
 
       Cbk.Evaluate (Unsatisfied, Context, Status, Name, Message);
-      Assert (Status = Cbk.Not_Holds, "The handle should call the predicate that returns False");
+      Assert (Status = Hdl.Not_Holds, "The handle should call the predicate that returns False");
    end Test_Handle_Calls_Its_Predicate;
 
    procedure Test_No_Handle_Is_Null (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -102,13 +102,13 @@ package body Aclida_Predicate_Handle_Tests is
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context;
       Item    : constant Hdl.Handle := Cbk.To_Handle (Raising'Access);
-      Status  : Cbk.Predicate_Status;
+      Status  : Hdl.Predicate_Status;
       Name    : String_Types.String_Type;
       Message : String_Types.String_Type;
    begin
       Cbk.Evaluate (Item, Context, Status, Name, Message);
 
-      Assert (Status = Cbk.Raised, "A predicate that raises should be reported as Raised");
+      Assert (Status = Hdl.Raised, "A predicate that raises should be reported as Raised");
       Assert
         (Name = String_Types.To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
          "Raised should carry the propagated exception name");

@@ -26,12 +26,9 @@
 --  Thread Safety:    Not thread-safe; intended for single-command execution.
 --  SPARK Status:     Compatible surface; host-boundary helpers are trusted.
 
-limited with Aclida.CLI.Command;
-limited with Aclida.CLI.Context;
 with Aclida_Cli_Config;
 with Ada.Containers;
 with Aclida.CLI.Predicate_Handle;
-with Aclida.CLI.Predicate_Handle.Callbacks;
 with SPARK.Containers.Formal.Vectors;
 with String_Types; use String_Types;
 
@@ -159,18 +156,4 @@ is
    function Require_Environment_Value
      (Variable_Name : String_Type; Expected_Value : String_Type; Message : String_Type := Empty_String)
       return Prerequisite_Definition;
-
-   --  Off: the access value is turned into an opaque handle outside the proof
-   --  and the record stores the handle (ADR-0042).
-   function Require_Predicate
-     (Predicate        : Aclida.CLI.Predicate_Handle.Callbacks.Predicate_Function;
-      Predicate_Name   : String_Type := Empty_String;
-      Message          : String_Type := Empty_String;
-      Spark_Compatible : Boolean := False) return Prerequisite_Definition
-   with SPARK_Mode => Off;
-
-   function Evaluate_All
-     (Command_Definition : Aclida.CLI.Command.Command; Context : Aclida.CLI.Context.Execution_Context)
-      return Evaluation_Result;
-
 end Aclida.CLI.Prerequisites;

@@ -25,10 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom prerequisite predicates are carried in an opaque handle
   (`Aclida.CLI.Predicate_Handle.Handle`) that command records store. The
   `Predicate_Function` type moved to `Aclida.CLI.Predicate_Handle.Callbacks`;
-  `Require_Predicate (Foo'Access)` callers are unaffected, but a `null`
-  predicate no longer compiles, and a custom prerequisite built by hand without
+  a `null` predicate no longer compiles, and a custom prerequisite built by hand without
   `Require_Predicate` evaluates as not satisfied (`llr_2_cmd_prerequisites.9`,
   ADR-0042, which supersedes ADR-0040)
+- `Require_Predicate` and `Evaluate_All` moved from `Aclida.CLI.Prerequisites` to
+  the child package `Aclida.CLI.Prerequisites.Predicates`. `Evaluate_All` is now a
+  procedure with an `out` result and an effect on `User_Code.World`, because
+  evaluating a custom predicate calls user code (ADR-0042). Callers write
+  `Prerequisites.Predicates.Require_Predicate (Foo'Access)` and
+  `Prerequisites.Predicates.Evaluate_All (Command, Context, Evaluation)`
 - A custom prerequisite predicate that raises an exception is reported as an
   internal error with the exception name and message, diagnostic code
   `callback-error`, exit code 3, and the handler does not run. It is no longer

@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with Ada.Exceptions;
-with Aclida.CLI.Context;
 
 package body Aclida.CLI.Predicate_Handle.Callbacks
   with SPARK_Mode => Off

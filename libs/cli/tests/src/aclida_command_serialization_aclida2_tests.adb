@@ -26,6 +26,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Prerequisites.Predicates;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -271,7 +272,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Net_Id : Cmd.Command_Id;
       Host   : constant Args.Argument_Access := Strs.Create_Argument (Name => +"host", Description => +"Host");
    begin
-      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Predicate (Always_Ready'Access));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Predicates.Require_Predicate (Always_Ready'Access));
       Root.Add_Subcommand (App, Net, Net_Id);
       Args.Set_Group_ID (Host.all, +"remote");
       Args.Set_Env_Name (Host.all, +"ALIGN_HOST");

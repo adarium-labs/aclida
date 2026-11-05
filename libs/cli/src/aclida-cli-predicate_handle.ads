@@ -38,6 +38,11 @@ is
 
    function Is_Null (Item : Handle) return Boolean;
 
+   --  Outcome of one predicate call. Raised means the predicate propagated an
+   --  exception; the callback child reports its name and message (ADR-0042).
+   --  Declared here, in SPARK, so that SPARK callers can name it.
+   type Predicate_Status is (Holds, Not_Holds, Raised);
+
 private
 
    pragma SPARK_Mode (Off);

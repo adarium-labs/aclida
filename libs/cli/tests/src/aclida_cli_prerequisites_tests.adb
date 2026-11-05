@@ -25,6 +25,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Prerequisites.Predicates;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Predicate_Handle;
@@ -323,7 +324,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       Predicate_Prerequisite : constant Pri.Prerequisite_Definition :=
-        Pri.Require_Predicate
+        Pri.Predicates.Require_Predicate
           (Predicate        => First_Predicate_Succeeds'Access,
            Predicate_Name   => To_String_Type ("context_ready"),
            Message          => To_String_Type ("context not ready"),
@@ -392,9 +393,10 @@ package body Aclida_CLI_Prerequisites_Tests is
       Reset_Test_State;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+         Pri.Predicates.Require_Predicate
+           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
       Context.Command_Definition := Command_Definition;
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
       Assert (Pri.Is_Satisfied (Result), "The chain must be satisfied");
 
       begin
@@ -428,13 +430,15 @@ package body Aclida_CLI_Prerequisites_Tests is
       Reset_Test_State;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Predicate (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+         Pri.Predicates.Require_Predicate
+           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Predicate (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second")));
+         Pri.Predicates.Require_Predicate
+           (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second")));
       Context.Command_Definition := Command_Definition;
 
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
 
       --  A satisfied result carries no failure index any more (Track 2 A7 N1);
       --  Test_Satisfied_Evaluation_Rejects_Failure_Accessors pins the guarded
@@ -458,16 +462,17 @@ package body Aclida_CLI_Prerequisites_Tests is
       Reset_Test_State;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Predicate
+         Pri.Predicates.Require_Predicate
            (Predicate      => First_Predicate_Fails'Access,
             Predicate_Name => To_String_Type ("workspace_clean"),
             Message        => To_String_Type ("workspace must be clean")));
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Predicate (Second_Predicate_Must_Not_Run'Access, Predicate_Name => To_String_Type ("never_runs")));
+         Pri.Predicates.Require_Predicate
+           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => To_String_Type ("never_runs")));
       Context.Command_Definition := Command_Definition;
 
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "A failing prerequisite should fail evaluation");
       Assert (Pri.Failed_Index_Of (Result) = 1, "Failure should report the first failing prerequisite index");
@@ -499,7 +504,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite (Command_Definition, Unregistered);
       Context.Command_Definition := Command_Definition;
 
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "A predicate-less custom record should fail evaluation");
       Assert (Pri.Failed_Index_Of (Result) = 1, "The predicate-less record should be the reported failure");
@@ -526,7 +531,7 @@ package body Aclida_CLI_Prerequisites_Tests is
             Message => To_String_Type ("release metadata is required before deployment")));
       Context.Command_Definition := Command_Definition;
 
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "Missing metadata should fail the prerequisite chain");
       Assert
@@ -546,7 +551,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Environment (To_String_Type ("ACLIDA_TOKEN")));
       Context.Command_Definition := Command_Definition;
 
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
       declare
          Message_Text : constant String := To_Latin_1 (Pri.Error_Message_Of (Result));
       begin
@@ -570,10 +575,10 @@ package body Aclida_CLI_Prerequisites_Tests is
       Reset_Test_State;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+         Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
       Context.Command_Definition := Command_Definition;
 
-      Result := Pri.Evaluate_All (Command_Definition, Context);
+      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "A raising predicate should not satisfy the chain");
       Assert (Pri.Is_Callback_Raised (Result), "A raising predicate should be reported as Callback_Raised");
@@ -601,7 +606,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Reset_Test_State;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+         Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
       Context.Command_Definition := Command_Definition;
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
@@ -629,7 +634,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    begin
       Reset_Test_State;
       Cmd.Add_Prerequisite
-        (Net, Pri.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+        (Net, Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
       Root.Add_Subcommand (App, Net, Net_Id, Handler => Recording_Handler'Access);
 
       declare
@@ -745,7 +750,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       --@covers llr_2_cmd_prerequisites.6
       pragma Unreferenced (T);
       Predicate_Prerequisite : constant Pri.Prerequisite_Definition :=
-        Pri.Require_Predicate
+        Pri.Predicates.Require_Predicate
           (Predicate        => Spark_Compatible_Guard'Access,
            Predicate_Name   => To_String_Type ("spark_guard"),
            Message          => To_String_Type ("verification metadata missing"),

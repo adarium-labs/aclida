@@ -7,6 +7,7 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Prerequisites.Predicates;
 with Aclida.Defaults;
 
 package body Aclida.CLI.Execution
@@ -415,7 +416,7 @@ is
       end if;
 
       Ctx.Set_Phase (Context, Ctx.Phase_Prerequisites);
-      Evaluation := Pre.Evaluate_All (Context.Command_Definition, Context);
+      Pre.Predicates.Evaluate_All (Context.Command_Definition, Context, Evaluation);
 
       if Pre.Is_Satisfied (Evaluation) then
          Context.Prerequisites.Last_Index := 0;
