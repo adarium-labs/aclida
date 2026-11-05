@@ -40,7 +40,8 @@ Each entry has these fields, in this order:
   * that user code does not reach library package state other than through its parameters (P-CB, checked, not proved; see ADR-0042 § 2);
   * that the body cannot raise `Storage_Error` while it builds the outcome. Such exceptions propagate (ADR-0042 § 3);
   * that task abort is handled. Abort is not exception propagation: it is not handled, and the run terminates without an outcome (ADR-0042 § 3);
-  * the correctness of a callback's result.
+  * the correctness of a callback's result;
+  * that the predefined equality of `Predicate_Handle.Handle` is analysed. `Prerequisites_Equal` (`libs/cli/src/aclida-cli-prerequisites.ads`, a SPARK expression function) compares `Predicate` values through that equality, and its reflexivity, symmetry and transitivity are proved from it. The full view of `Handle` (an access value) is in the `SPARK_Mode` Off private part and is not inspected by GNATprove. The equality is an equivalence by Ada semantics (RM 4.5.2), not by proof of the body (layer 1 audit, `workflow/t3-3/layer1-new-audit.md`).
 * **Evidence**: planned. A test per family for `Ok` and for `Callback_Raised`, with the exception name and message checked; a review checklist item for any change to the body; the examples and tests audit for handlers that mutate the executing `Root_Command`; the exposed-check audit (`-k`, full mode) at each layer. None of these has been run.
 * **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md).
 
