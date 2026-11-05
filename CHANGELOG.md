@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- `Execution_Result` carries two more components, `Hook_Raised` and `Hook_Message`
+  (default: no hook failure), for a post-handler hook that raised after the handler
+  failed. A record aggregate of `Execution_Result` ends with `others => <>`. The
+  context metadata key `raised-hook-message` is removed
 - Named hooks and the legacy pre/post run hooks are carried in the registry as
   opaque handles (`Aclida.CLI.Hook_Handle.Handle`, `Aclida.CLI.Legacy_Pre_Hook_Handle.Handle`,
   `Aclida.CLI.Legacy_Post_Hook_Handle.Handle`), so the registry's equality is

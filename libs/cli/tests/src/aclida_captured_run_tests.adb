@@ -107,6 +107,20 @@ package body Aclida_Captured_Run_Tests is
       Ctx.Set_Exit_Code (Context, 4);
    end Failing_Handler;
 
+   --  A handler that reports an error diagnostic (the diagnostic-driven
+   --  early-return path of Run_Core).
+   procedure Reporting_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Report (Context, Diag.Error ("handler-diag", To_String_Type ("reported failure")));
+   end Reporting_Handler;
+
+   --  A handler that succeeds but sets the former hook-exception metadata key
+   --  in a different case (it must carry no meaning).
+   procedure Spoofing_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Metadata (Context, To_String_Type ("Raised-Hook-Message"), To_String_Type ("spoofed boom"));
+   end Spoofing_Handler;
+
    --  Hooks that raise at the pre and post handler points (ADR-0042, § 3).
    procedure Raising_Pre_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
@@ -1199,6 +1213,64 @@ package body Aclida_Captured_Run_Tests is
          "stderr still reports the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Raising_Post_Hook_After_Failed_Handler_Keeps_Code;
 
+   --  A handler that reported an error diagnostic and a raising post hook:
+   --  the diagnostic path still reports the hook exception and keeps the
+   --  handler's code (not 3).
+   procedure Test_Raising_Post_Hook_After_Reported_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Set_Handler (App, Reporting_Handler'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Post_Hook'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) /= Integer (Root.Exit_Internal), "the reported failure keeps its code, got" & Code'Image);
+      Assert (Integer (Code) /= 0, "the run still fails, got" & Code'Image);
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "reported failure"),
+         "stderr carries the handler diagnostic; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "post boom"),
+         "stderr also carries the post hook exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Post_Hook_After_Reported_Diagnostic;
+
+   --  Metadata under the former hook-exception key, in any case, is plain
+   --  user metadata: no callback-error, exit 0.
+   procedure Test_Metadata_Key_Does_Not_Spoof_Hook_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Set_Handler (App, Spoofing_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = 0, "spoofed metadata does not fail the run, got" & Code'Image);
+      Assert
+        (not Has (To_UTF_8 (Term.Captured (Err_Sink)), "spoofed boom"),
+         "stderr must not echo the spoofed value; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Metadata_Key_Does_Not_Spoof_Hook_Exception;
+
+   --  A raising finalizer on --version exits 3 (finalizers run on that path).
+   procedure Test_Raising_Finalizer_On_Version_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--version"), Out_Sink, Err_Sink);
+      Assert
+        (Integer (Code) = Integer (Root.Exit_Internal),
+         "a raising finalizer on --version exits with 3, got" & Code'Image);
+   end Test_Raising_Finalizer_On_Version_Exits_3;
+
    --  A subcommand-scoped On_Finalize hook runs exactly once on the success
    --  path (RRD-F2 / T4, llr_3_hooks.8).
    procedure Test_Subcommand_Finalize_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1784,6 +1856,18 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Raising_Post_Hook_After_Failed_Handler_Keeps_Code'Access,
           AUnit.Format ("018: a raising post hook after a failed handler keeps its code")));
+      Add_Routine
+        (T,
+         (Test_Raising_Post_Hook_After_Reported_Diagnostic'Access,
+          AUnit.Format ("018: a raising post hook is reported after a reported diagnostic")));
+      Add_Routine
+        (T,
+         (Test_Metadata_Key_Does_Not_Spoof_Hook_Exception'Access,
+          AUnit.Format ("018: the former hook-exception metadata key carries no meaning")));
+      Add_Routine
+        (T,
+         (Test_Raising_Finalizer_On_Version_Exits_3'Access,
+          AUnit.Format ("018: a raising finalizer on --version exits 3")));
       Add_Routine
         (T,
          (Test_Subcommand_Finalize_Success'Access,

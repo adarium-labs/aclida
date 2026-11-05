@@ -56,8 +56,13 @@ hook failure.
 - A run that already failed keeps its exit code, whether it failed by parse or validation,
   by a handler error, or by a rejecting hook. The hook failure is still printed (P1-b).
 - A post-handler hook that raises after the handler failed: the handler's code is returned,
-  and the hook exception is reported through the context metadata key
-  `Exec.Raised_Hook_Metadata_Key`.
+  and the hook exception travels in the result: `Execution_Result` carries the non-variant
+  components `Hook_Raised` / `Hook_Message` (default: none), set only on the
+  handler-error and middleware-error results. `Run_Core` reports it right after
+  `Execute_Command`, before the finalizers and before any diagnostic-driven return, so a
+  handler that reported a diagnostic still gets the hook failure on stderr. The former
+  context metadata channel (`raised-hook-message`) is gone: a user handler can no longer
+  spoof it, and a full metadata table can no longer drop it.
 - A post-handler hook that raises after a successful handler: `Exec_Callback_Error`, exit 3.
 
 ## P1-c: per-run state, not package state

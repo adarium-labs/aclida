@@ -7477,6 +7477,14 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Step 8: Execute command (handler dispatch)
                      Exec.Execute_Command (Engine => Root_Cmd.Engine, Context => Context, Result => Exec_Result);
 
+                     --  A post-handler hook raised after the handler failed: the
+                     --  handler's status is kept, but the exception is reported
+                     --  before any diagnostic-driven return (ADR-0042, first
+                     --  failure wins).
+                     if Exec_Result.Hook_Raised then
+                        Report_Raised_Hook (Exec_Result.Hook_Message, Hook_Raised);
+                     end if;
+
                      --  On_Finalize hooks (FUNC-HOOK-006)
                      --  Fires on all paths after handler completes
                      declare
@@ -7623,13 +7631,6 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
                               Emit_Diagnostic (Diag.Error ("handler-error", Exec.Error_Message_Of (Exec_Result)));
-                              --  A post-handler hook raised after the handler failed: its
-                              --  status is kept, its exception is still reported (ADR-0042).
-                              if Ctx.Has_Metadata (Context, To_String_Type (Exec.Raised_Hook_Metadata_Key)) then
-                                 Report_Raised_Hook
-                                   (Ctx.Get_Metadata (Context, To_String_Type (Exec.Raised_Hook_Metadata_Key)),
-                                    Hook_Raised);
-                              end if;
                               --  A pre/post-handler hook Error ends the run
                               --  with the declared hook-rejection status
                               --  (llr_3_hooks.14); a legacy hook that only set

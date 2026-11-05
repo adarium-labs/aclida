@@ -395,7 +395,7 @@ is
       Evaluation           : Pre.Evaluation_Result;
    begin
       if Handler = null then
-         Result := (Status => Exec_No_Handler, Error_Msg => No_Handler_Message);
+         Result := (Status => Exec_No_Handler, Error_Msg => No_Handler_Message, others => <>);
          return;
       end if;
 
@@ -405,13 +405,14 @@ is
          Result :=
            (Status          => Exec_Middleware_Error,
             Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg       => Ctx.Get_Error_Message (Context));
+            Error_Msg       => Ctx.Get_Error_Message (Context),
+            others          => <>);
          return;
       end if;
 
       if Ctx.Should_Exit (Context) then
          Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context));
+         Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context), others => <>);
          return;
       end if;
 
@@ -437,12 +438,14 @@ is
                Result :=
                  (Status          => Exec_Callback_Error,
                   Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
-                  Error_Msg       => Failure_Message);
+                  Error_Msg       => Failure_Message,
+                  others          => <>);
             else
                Result :=
                  (Status          => Exec_Prerequisite_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => Failure_Message);
+                  Error_Msg       => Failure_Message,
+                  others          => <>);
             end if;
             return;
          end;
@@ -467,7 +470,7 @@ is
             Error_Msg  => Error_Msg);
 
          if Outcome = Hks.Outcome_Error then
-            Result := (Status => Exec_Pre_Hook_Rejected, Error_Msg => Error_Msg);
+            Result := (Status => Exec_Pre_Hook_Rejected, Error_Msg => Error_Msg, others => <>);
             return;
          end if;
 
@@ -476,7 +479,8 @@ is
             Result :=
               (Status          => Exec_Callback_Error,
                Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
-               Error_Msg       => Error_Msg);
+               Error_Msg       => Error_Msg,
+               others          => <>);
             return;
          end if;
       end;
@@ -485,20 +489,23 @@ is
          Result :=
            (Status          => Exec_Pre_Hook_Error,
             Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg       => Ctx.Get_Error_Message (Context));
+            Error_Msg       => Ctx.Get_Error_Message (Context),
+            others          => <>);
          return;
       end if;
 
       if Ctx.Should_Exit (Context) then
          Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context));
+         Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context), others => <>);
          return;
       end if;
 
       Run_Middleware_Stage (Engine, Command_Id, Stage_Handler, Handler, Context);
 
       declare
-         Had_Error : constant Boolean := Ctx.Has_Error (Context);
+         Had_Error   : constant Boolean := Ctx.Has_Error (Context);
+         Hook_Raised : Boolean := False;
+         Hook_Text   : String_Type := Empty_String;
       begin
          declare
             Outcome   : Hks.Hook_Outcome;
@@ -513,7 +520,7 @@ is
                Error_Msg  => Error_Msg);
 
             if Outcome = Hks.Outcome_Error then
-               Result := (Status => Exec_Post_Hook_Rejected, Error_Msg => Error_Msg);
+               Result := (Status => Exec_Post_Hook_Rejected, Error_Msg => Error_Msg, others => <>);
                return;
             end if;
 
@@ -523,13 +530,15 @@ is
             --  internal error.
             if Outcome = Hks.Outcome_Callback_Raised then
                if Had_Error then
-                  --  The root command reports it (see Raised_Hook_Metadata_Key).
-                  Ctx.Set_Metadata (Context, To_String_Type (Raised_Hook_Metadata_Key), Error_Msg);
+                  --  Carried in the result; the root command reports it.
+                  Hook_Raised := True;
+                  Hook_Text := Error_Msg;
                else
                   Result :=
                     (Status          => Exec_Callback_Error,
                      Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
-                     Error_Msg       => Error_Msg);
+                     Error_Msg       => Error_Msg,
+                     others          => <>);
                   return;
                end if;
             end if;
@@ -539,7 +548,8 @@ is
             Result :=
               (Status          => Exec_Post_Hook_Error,
                Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-               Error_Msg       => Ctx.Get_Error_Message (Context));
+               Error_Msg       => Ctx.Get_Error_Message (Context),
+               others          => <>);
             return;
          end if;
 
@@ -557,20 +567,24 @@ is
                Result :=
                  (Status          => Exec_Middleware_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => Ctx.Get_Error_Message (Context));
+                  Error_Msg       => Ctx.Get_Error_Message (Context),
+                  Hook_Raised     => Hook_Raised,
+                  Hook_Message    => Hook_Text);
                return;
             else
                Result :=
                  (Status          => Exec_Handler_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => Ctx.Get_Error_Message (Context));
+                  Error_Msg       => Ctx.Get_Error_Message (Context),
+                  Hook_Raised     => Hook_Raised,
+                  Hook_Message    => Hook_Text);
                return;
             end if;
          end if;
       end;
 
       Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-      Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context));
+      Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context), others => <>);
    end Execute_Command;
 
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result

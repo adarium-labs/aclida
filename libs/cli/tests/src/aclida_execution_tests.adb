@@ -650,24 +650,43 @@ package body Aclida_Execution_Tests is
       --  Error_Exit_Code, and a non-code status cannot carry one (no aggregate
       --  below supplies a code to Exec_No_Handler or a Rejected status).
       Results : constant array (Exec.Execution_Status) of Exec.Execution_Result :=
-        [Exec.Exec_Success            => (Status => Exec.Exec_Success, Success_Exit_Code => 0),
+        [Exec.Exec_Success            => (Status => Exec.Exec_Success, Success_Exit_Code => 0, others => <>),
          Exec.Exec_Prerequisite_Error =>
-           (Status => Exec.Exec_Prerequisite_Error, Error_Exit_Code => 1, Error_Msg => To_String_Type ("prerequisite")),
+           (Status          => Exec.Exec_Prerequisite_Error,
+            Error_Exit_Code => 1,
+            Error_Msg       => To_String_Type ("prerequisite"),
+            others          => <>),
          Exec.Exec_Callback_Error     =>
-           (Status => Exec.Exec_Callback_Error, Error_Exit_Code => 6, Error_Msg => To_String_Type ("callback")),
+           (Status          => Exec.Exec_Callback_Error,
+            Error_Exit_Code => 6,
+            Error_Msg       => To_String_Type ("callback"),
+            others          => <>),
          Exec.Exec_Pre_Hook_Error     =>
-           (Status => Exec.Exec_Pre_Hook_Error, Error_Exit_Code => 2, Error_Msg => To_String_Type ("pre hook")),
+           (Status          => Exec.Exec_Pre_Hook_Error,
+            Error_Exit_Code => 2,
+            Error_Msg       => To_String_Type ("pre hook"),
+            others          => <>),
          Exec.Exec_Pre_Hook_Rejected  =>
-           (Status => Exec.Exec_Pre_Hook_Rejected, Error_Msg => To_String_Type ("pre rejected")),
+           (Status => Exec.Exec_Pre_Hook_Rejected, Error_Msg => To_String_Type ("pre rejected"), others => <>),
          Exec.Exec_Handler_Error      =>
-           (Status => Exec.Exec_Handler_Error, Error_Exit_Code => 3, Error_Msg => To_String_Type ("handler")),
+           (Status          => Exec.Exec_Handler_Error,
+            Error_Exit_Code => 3,
+            Error_Msg       => To_String_Type ("handler"),
+            others          => <>),
          Exec.Exec_Middleware_Error   =>
-           (Status => Exec.Exec_Middleware_Error, Error_Exit_Code => 4, Error_Msg => To_String_Type ("middleware")),
+           (Status          => Exec.Exec_Middleware_Error,
+            Error_Exit_Code => 4,
+            Error_Msg       => To_String_Type ("middleware"),
+            others          => <>),
          Exec.Exec_Post_Hook_Error    =>
-           (Status => Exec.Exec_Post_Hook_Error, Error_Exit_Code => 5, Error_Msg => To_String_Type ("post hook")),
-         Exec.Exec_No_Handler         => (Status => Exec.Exec_No_Handler, Error_Msg => To_String_Type ("no handler")),
+           (Status          => Exec.Exec_Post_Hook_Error,
+            Error_Exit_Code => 5,
+            Error_Msg       => To_String_Type ("post hook"),
+            others          => <>),
+         Exec.Exec_No_Handler         =>
+           (Status => Exec.Exec_No_Handler, Error_Msg => To_String_Type ("no handler"), others => <>),
          Exec.Exec_Post_Hook_Rejected =>
-           (Status => Exec.Exec_Post_Hook_Rejected, Error_Msg => To_String_Type ("post rejected"))];
+           (Status => Exec.Exec_Post_Hook_Rejected, Error_Msg => To_String_Type ("post rejected"), others => <>)];
 
       function Is_Code_Bearing (Status : Exec.Execution_Status) return Boolean
       is (Status = Exec.Exec_Success
