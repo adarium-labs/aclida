@@ -19,9 +19,8 @@ at main (b082ac9), **not updated**.
 Consistency: 68 kept + 24 FIXED = 92 baseline; 112 kept + 24 FIXED = 136 baseline.
 Unproved checks: 44 before, 44 now.
 
-`prove_diff.sh cli`: "no new finding in cli". The proof is unchanged by the exception
-policy: the catch lives in the Off bodies, and the new `Outcome_Callback_Raised` value
-is only tested in unproved (Off) code.
+`prove_diff.sh cli`: "no new finding in cli". Measured on the formatted tree (after
+`tools/format_code.sh`), the same numbers as before the P1 fixes.
 
 ## NEW: none
 
@@ -29,49 +28,56 @@ No finding is NEW. Nothing to classify by reachability.
 
 ## FIXED (24)
 
-All 24 are in `libs/cli/src/aclida-cli-hooks.ads`:
+All 24 are in `libs/cli/src/aclida-cli-hooks.ads`: 12 `equality on access types is not
+allowed in SPARK` (`Hooks_Equal`, the M2 errors of layer 1, closed by the handle fields)
+and 12 consequential `violation of aspect SPARK_Mode at line N`.
 
-| Count | Message | Cause that is gone |
-|---|---|---|
-| 12 | `equality on access types is not allowed in SPARK` (`Hooks_Equal`, the M2 errors of the layer 1 audit) | `Hook_Entry` stored access values. It now stores handles of private type, whose predefined equality GNATprove accepts. |
-| 12 | `violation of aspect SPARK_Mode at line N` | Consequential: the same expression function, reported once per access-equality error. |
-
-M2 (layer 1 `aclida-cli-hooks.ads:273-275`) is closed. M3 (`Chain_State`) and the T3-5
-`Evaluate_All` finding are untouched and still reported.
+M3 (`Chain_State`) and the T3-5 `Evaluate_All` finding are untouched and still reported.
 
 ## Cycles found and how they were broken
 
 1. **Hooks <-> handle (design-time).** `Hook_Entry` stores a handle; a handle's profile
-   names `Hook_Context` and `Hook_Result`, declared in `Aclida.CLI.Hooks`. Broken by moving
-   the types into the leaf package `Aclida.CLI.Hook_Types`. `Aclida.CLI.Hooks` renames it as
-   `Hook_Types`. GNAT never reported a cycle.
-2. **Premature use.** Each handle type is in its own package, so the vector instance in
-   `Hooks` never sees a handle before its full view (ADR-0042 § 5). Not hit.
+   names `Hook_Context` and `Hook_Result`, declared in `Aclida.CLI.Hooks`. Broken by the
+   leaf package `Aclida.CLI.Hook_Types`. GNAT never reported a cycle.
+2. **Premature use.** Each handle type is in its own package (ADR-0042 § 5). Not hit.
 
-## Exception policy of hooks: decided (human, 2026-11-05)
+## Exception policy of hooks (human decision 2026-11-05, ADR-0042 § 3 applied to hooks)
 
-ADR-0042 § 3 applies to hooks. Each dispatch body (`Invoke`, `Run`) catches the exception.
-The outcome is `Outcome_Callback_Raised`, with the exception name and message. It covers
-every kind: named hooks, legacy pre and post hooks, `On_Finalize`, and error hooks.
-The run reports `callback-error` (exit code 3, `Exit_Internal`), and no exception leaves
-`Run` for a hook failure. The message keeps the exception text.
+A raising hook (named, legacy pre and post, `On_Finalize`, error hooks) is caught in the
+Off dispatch bodies (`Invoke`, legacy `Run`). The outcome carries the exception name and
+message. The run prints `callback-error` on stderr, and no exception leaves `Run` for a
+hook failure.
 
-### Ordering rule (first failure wins)
+### Ordering rule (first failure wins), as implemented
 
-- A raising hook makes a run that would otherwise exit 0 exit 3 (a finalizer after a
-  successful handler, a pre or post hook, `On_Initialize`, `On_Pre_Parse`, and so on).
-- A run that already failed keeps its exit code. This covers a parse or validation error
-  and a handler error, and a hook that rejected. The hook failure is still printed on
-  standard error.
+- A raising hook turns a run that would otherwise exit 0 into exit 3. This includes a
+  raising `On_Finalize` on an early-success path (`--help`, `--version`): the flag is read
+  after finalization (P1-a).
+- A run that already failed keeps its exit code, whether it failed by parse or validation,
+  by a handler error, or by a rejecting hook. The hook failure is still printed (P1-b).
+- A post-handler hook that raises after the handler failed: the handler's code is returned,
+  and the hook exception is reported through the context metadata key
+  `Exec.Raised_Hook_Metadata_Key`.
+- A post-handler hook that raises after a successful handler: `Exec_Callback_Error`, exit 3.
 
-Implementation: `Report_Raised_Hook` prints the diagnostic and sets `Current_Run.Hook_Raised`.
-`Run_With_Argv` overrides the code to `Exit_Internal` only when `Hook_Raised` is set and
-the code from `Run_Core` is 0. The sites that cannot continue (lifecycle points before the
-handler) return `Exit_Internal` directly. A raising `On_Pre_Handler` or `On_Post_Handler`
-hook goes through the existing `Exec_Callback_Error` path.
+## P1-c: per-run state, not package state
 
-The alternative "the hook failure always wins" was not chosen: it would hide the first
-error of a run, and the parse and validation paths already print it before hooks run.
+The raised flag is no longer package state. `Run_With_Argv` owns a local
+`Hook_Raised : aliased Boolean`. It is passed to `Run_Core` as an access parameter
+(`Run_Core` is a function, so it cannot take `in out`), and to `Report_Raised_Hook`.
+Writes happen through `Raised.all := True`. No package-level variable was added.
+
+### Inventory of package state touched by the hook paths (follow-up F1)
+
+| Package state | Pre-existing? | Hook paths |
+|---|---|---|
+| `Current_Run : Run_State` (`aclida-cli-commands-root_command.adb`) | **Pre-existing** (hook bookkeeping since FUNC-HOOK-006 / KI-025) | Yes, still. `Report_Raised_Hook` reaches it through `Emit_Diagnostic` (`Completed` reads `Argv` and `Path`; an Error sets `Last_Error`). `Run_Core` hook sites read and set `Initialized`; `Finalize_Run` reads and sets `Finalized`, `Initialized`, `Skip_Finalize`, `Finalize_Cmd_Id`, `Last_Error`. |
+| `Run_In_Progress` | Pre-existing (A15) | No hook path reads it. |
+| `Active_Stdout` / `Active_Stderr` | Pre-existing (sinks) | `Emit_Diagnostic` writes to the active stderr. |
+
+This change adds no package state, and no hook path reads or writes the removed field: the
+raised flag is now the run's own local. The pre-existing `Current_Run` accesses are listed
+here as F1 for the package-state inventory; they are not changed by this commit.
 
 ## Gate
 
@@ -79,12 +85,11 @@ error of a run, and the parse and validation paths already print it before hooks
 |---|---|
 | `alr build` (libs/cli) | exit 0, zero messages |
 | `alr build --release` (libs/cli) | exit 0, zero messages |
-| Tests, standard | 2344 run, 2344 successful, 0 failed assertions, 0 unexpected errors (3 new hook tests) |
-| `run-all-backends.sh uxstring wide_wide_string` | uxstring 2344/2344, wide_wide_string 2344/2344, exit 0 |
-| `tools/run_e2e.sh` | **not run**: blocked by the shell allowlist (`run_e2e.sh`) |
-| hook examples (`hook_points`, `showcase_app`, `telemetry_hook`) built directly | exit 0 each |
-| `tools/format_code.sh` | **not run**: blocked by the shell allowlist (`format_code.sh`) |
-| `regen_pot.sh --check` | up to date after regeneration; one new msgid (`the hook at {0} raised the exception '{1}': {2}`), no msgid removed |
+| Tests, standard | 2346 run, 2346 successful, 0 failed assertions, 0 unexpected errors |
+| `run-all-backends.sh uxstring wide_wide_string` | uxstring 2346/2346, wide_wide_string 2346/2346, exit 0 |
+| `tools/run_e2e.sh` | exit 0, 33 scenarios ok |
+| `tools/format_code.sh` | exit 0 (four files reformatted; rebuilt and re-tested afterwards) |
+| `regen_pot.sh --check` | up to date (reference lines only; no msgid changed) |
 | `make migration-check` | exit 0, violations 0, lost 0 |
 | `make trace-check` | exit 0 |
 | `make validate-reqs` | exit 0, 52 files, 0 errors, 0 warnings |
