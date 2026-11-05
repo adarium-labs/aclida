@@ -82,14 +82,108 @@ Real defect: **0**. Proof gaps (true, unproved): **44**, as counted in the table
 
 ## Still open (not waived)
 
-* **ADR-0042 World prototype gate not exercised by layer 1.** The `User_Code.World`
-  In_Out contract on `Callbacks.Evaluate` does not reach a SPARK caller yet:
-  `Pre.Evaluate_All` is illegal in SPARK (`aclida-cli-execution.adb:418`, T3-5), so
-  `Execute_Command` is not analysed through it. The contract exists and is consistent
-  with the Off body, but no proof obligation uses it. The gate stays open until T3-5 is
-  fixed.
+* **ADR-0042 World prototype gate: partly closed.** `Evaluate_All` is legal at
+  `aclida-cli-execution.adb:418` (T3-5, see "Layer 1 fix — SPARK spec" below), and its
+  `User_Code.World` In_Out contract now reaches a SPARK caller. `Execute_Command` is
+  analysed through it with no alias, volatility or effective-read message.
 * The 12 `Hooks_Equal` errors (M2) and the `Chain_State` access-to-subprogram error (M3)
   are not caused by this change and gate later layers.
+
+## Layer 1 fix — SPARK spec
+
+Defect (Codex Terra): `Aclida.CLI.Predicate_Handle.Callbacks` was `SPARK_Mode => Off`
+for the whole spec, so no SPARK caller could name `Evaluate`. ADR-0042 boundary B-CB-1
+needs a SPARK-visible spec and an Off body only.
+
+**Cycle found while fixing it.** A SPARK-On Callbacks spec must `with` the full
+`Aclida.CLI.Context` (`Evaluate` takes an `Execution_Context` object, so a `limited with`
+view is not enough). That closes `Context -> Command -> Prerequisites -> Callbacks ->
+Context`, and GNAT rejects it (`circular unit dependency`). Decision (human, A
+generalised): the operations that need the full Context or the callbacks move to a child
+package, so the parent does not depend on them.
+
+Changes:
+
+* `Predicate_Handle.Predicate_Status` moved to the SPARK-On parent `Aclida.CLI.Predicate_Handle`.
+* `Predicate_Handle.Callbacks`: spec `SPARK_Mode` On, `with Context` and `with User_Code`;
+  body Off (unchanged); B-CB-1 trust-premise comment kept. `Evaluate` keeps
+  `Pre => not Is_Null (Item)` and `Global => (In_Out => User_Code.World)`.
+* New child `Aclida.CLI.Prerequisites.Predicates` (`aclida-cli-prerequisites-predicates.ads`,
+  SPARK On spec; body SPARK Off). It holds `Require_Predicate` (registration, still Off
+  by aspect) and `Evaluate_All`, plus the helpers that only evaluation used (`Check`,
+  `Callback_Message`, `Default_Message`, `Failure_Message`, `Path_Matches`,
+  `Environment_Present`, `Environment_Equals`).
+* `Aclida.CLI.Prerequisites` (parent) no longer `with`s `Callbacks`, `Context` or
+  `Command`. It keeps the record types, the stored `Predicate_Handle.Handle`, the
+  builders and `Prerequisites_Equal`.
+* `Evaluate_All` is a procedure: `(Command_Definition, Context, Evaluation : out
+  Evaluation_Result)` with `Global => (In_Out => Aclida.CLI.User_Code.World)`.
+* Callers: `execution.adb:418` (`Pre.Predicates.Evaluate_All`); the prerequisites tests
+  (7 `Evaluate_All`, 10 `Require_Predicate`); the i18n tests (5 `Evaluate_All`, 1
+  `Require_Predicate`); `aclida_command_serialization_aclida2_tests.adb` (1
+  `Require_Predicate`); `aclida_predicate_handle_tests.adb` (`Cbk` names moved to the
+  parent). No example under `libs/cli/examples/` uses `Require_Predicate` or
+  `Evaluate_All`; the `prerequisites` example and the other example scenarios passed `run_e2e.sh`.
+* Elaboration: no `Elaborate` or `Elaborate_All` pragma is needed. `gnatbind` is clean
+  in the default, release and backend builds.
+* Public API (pre-release, no shim): CHANGELOG `Changed` entry, no `!` or breaking
+  wording. LLR 9 and LLR 10 `implemented_by` gain `Aclida.CLI.Prerequisites.Predicates`;
+  LLR 9's ADR-0042 decision text records the split. `make migration-check` regenerated
+  the map (one row changed); a second run leaves no diff.
+* i18n: `regen_pot.sh --check` first failed on nine `#:` reference lines that moved to
+  the child body. The catalogue was regenerated; the only change is those nine
+  references, no msgid or msgstr changed; `--check` then passes.
+
+Gates (standard unless stated; numbers from the run):
+
+| Gate | Result |
+|---|---|
+| `alr build` (libs/cli) | success, zero source messages; one Alire notice `shared.gpr: no sources of language "Ada"` |
+| `alr build --release` (libs/cli) | success, zero messages |
+| Tests, standard | 2341 run, 2341 successful, 0 failed assertions, 0 unexpected errors (before and after formatting) |
+| `run-all-backends.sh uxstring wide_wide_string` | both backends 2341/2341, probes ok, exit 0 |
+| `tools/run_e2e.sh` | exit 0, every scenario ok (examples and docgen) |
+| `tools/format_code.sh` | exit 0; no change outside the touched files |
+| `regen_pot.sh --check` | pass after regeneration (nine reference lines) |
+| `make migration-check` | exit 0, violations 0, lost 0 |
+| `tools/prove.sh cli -- -k` | exit 1 (expected: `libs/cli` does not pass GNATprove, KI-039) |
+| `tools/prove_diff.sh cli` | baseline 146 (102 errors, 44 unproved); now 139 (92 errors, 47 unproved); FIXED 10; NEW 3 |
+
+Prove, FIXED (10): `"Evaluate_All" is not allowed in SPARK` and its aspect violation at
+`execution.adb`; four `consider restructuring code to avoid "limited with"` and four
+`limited view of type ... is not yet supported` at `prerequisites.ads` (`Command`,
+`Execution_Context`).
+
+Prove, NEW (3, medium, unproved checks, no error): `spark-containers-parameter_checks.ads:32,37,42`,
+"postcondition might fail", instantiated at `spark-containers-formal-vectors.ads:122`
+and `aclida-cli-prerequisites.ads:94`. The instance is `Prerequisite_Vectors` with
+`"=" => Prerequisites_Equal`, which is declared in the SPARK-Off body
+(`aclida-cli-prerequisites.adb`), so GNATprove cannot prove the equality properties that
+the container parameter check requires. They were not reported before because the
+instance was illegal (the `limited with` errors above).
+
+Reachability audit of the NEW (not a runtime-error check; not waived here):
+
+* Library code calls only `Element`, `Append`, `Length` and `Empty_Vector` on the instance
+  (`aclida-cli-command.adb:49, 112, 131`; `aclida-cli-command.ads:238, 485`). None of
+  them uses the equality, so no library execution path evaluates `Prerequisites_Equal`
+  through the container.
+* `Contains` is used only in `aclida_cli_prerequisites_tests.adb:365-367`, where the
+  equality is exercised by the test, and the test passes.
+* The unproved obligation is a claim about the equality (the function is an equivalence),
+  which the code satisfies by inspection: kind, failure message and every field of the
+  active variant are compared with `=`. Proving it needs `Prerequisites_Equal` in a
+  SPARK-On spec (expression function or postcondition); that is a body change, not
+  taken here. Recommendation: record the three as accepted with this reason at the
+  baseline decision, or move the equality into SPARK in the next layer. The baseline is
+  not updated by this change.
+
+Step 5, GNATprove messages on the real types (captured run `last-run.txt`): no message
+mentions aliasing, volatility or effective reads on `Evaluate`, `Evaluate_All`,
+`Execute_Command` or `User_Code`. No message names `Predicate_Handle` or
+`Predicate_Handle.Callbacks`. The remaining `execution.adb` errors are the baseline ones
+for M3 (`access to subprogram with global effects`, line 338, `Chain_State`) and
+`No_Handler_Message` (line 398, a SPARK-Off entity); they are not in the FIXED or NEW lists.
 
 ## Method
 
