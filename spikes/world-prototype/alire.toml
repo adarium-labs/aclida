@@ -1,0 +1,12 @@
+name = "world_prototype_spike"
+version = "0.0.0"
+description = "ADR-0042 World prototype gate: standalone spike, not part of libs/cli"
+authors = ["Aclida Contributors"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["spark", "spike", "adr-0042"]
+
+[[depends-on]]
+gnatprove = "^15.1.0"
+
+[environment]
+ADAFLAGS.append = "-gnat2022"

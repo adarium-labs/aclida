@@ -1,0 +1,31 @@
+--  One project, two scenario axes (ADR-0042 World prototype gate):
+--    SPIKE_MODEL  a      : User_Code.World is Abstract_State => (World with External)
+--                 b      : User_Code.World is Abstract_State => World (non-volatile)
+--                 b_init : as b, with Initializes => World (probe, study § 2.3)
+--    SPIKE_FN     with_fn    : Spike.Function_Caller (a SPARK function caller) included
+--                 without_fn : Spike.Function_Caller excluded
+--  Default scenario (what `alr build` compiles): model a, with_fn.
+project World_Prototype_Spike is
+
+   type Model_Kind is ("a", "b", "b_init");
+   Model : Model_Kind := external ("SPIKE_MODEL", "a");
+
+   type Fn_Kind is ("with_fn", "without_fn");
+   Fn : Fn_Kind := external ("SPIKE_FN", "with_fn");
+
+   for Source_Dirs use ("src/common", "src/model_" & Model);
+   for Object_Dir use "obj/" & Model & "_" & Fn;
+
+   case Fn is
+      when "without_fn" =>
+         for Excluded_Source_Files use ("spike-function_caller.ads", "spike-function_caller.adb");
+
+      when others =>
+         null;
+   end case;
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe");
+   end Compiler;
+
+end World_Prototype_Spike;
