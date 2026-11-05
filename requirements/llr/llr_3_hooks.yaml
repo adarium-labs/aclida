@@ -212,6 +212,11 @@ description:
 
       ``On_Finalize`` is distinct from the post-run hook in that it runs even on
       error paths.
+
+      The post-handler hooks and the ``On_Finalize`` hooks observe the outcome of
+      the run as recorded in the run's context: its error state, its error message
+      and its exit code. A raised command handler or middleware is recorded there
+      before they run (llr_1_cmd.22, llr_1_cmd.24).
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -229,6 +234,9 @@ description:
         human decision 2026-11-05, ADR-0042 §3 applied to hooks: the raising
         On_Finalize hook is caught as llr_3_hooks.18 states; the first failure
         of the run keeps its exit code.
+        human decision 2026-11-05 (layer 4): the post-handler hooks and the
+        finalizers observe the callback error that a raised handler or middleware
+        records in the run's context; a raising hook keeps its current semantics.
   9:
     text: |-
       The framework shall apply the same priority ordering mechanism to

@@ -7694,8 +7694,12 @@ package body Aclida.CLI.Commands.Root_Command is
                Error_Msg   : String_Type;
             begin
                Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
-               --  The hooks see the outcome of the run: its exit code and the
-               --  last error it reported.
+               --  This context is built from the run's exit code and last error, because
+               --  the run's own context is not at hand on this path (an exception,
+               --  an early exit). On the normal path the hooks get the run's context,
+               --  where a raised handler or middleware is already recorded (ADR-0042,
+               --  layer 4). Here the hooks see the run's exit code and its last
+               --  error, the one reported on stderr.
                if Length (Current_Run.Last_Error) > 0 then
                   Ctx.Set_Error (Fin_Context, Current_Run.Last_Error);
                end if;

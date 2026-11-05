@@ -69,6 +69,22 @@ package body Aclida_Captured_Run_Tests is
 
    Finalize_Calls : Natural := 0;
 
+   --  What an On_Finalize hook observes of the run (human decision 2026-11-05).
+   Observed_Has_Error : Boolean := False;
+   Observed_Exit      : Integer := 0;
+   Observed_Message   : String_Type := Empty_String;
+
+   procedure Observe_Finalize_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Observed_Has_Error := Ctx.Has_Error (Context);
+      Observed_Exit := Ctx.Get_Exit_Code (Context);
+      Observed_Message := Ctx.Get_Error_Message (Context);
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Observe_Finalize_Hook;
+
    procedure Count_Finalize_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
@@ -1103,6 +1119,33 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Handler_Exception_Is_Exit_3_After_Finalize;
 
+   --  The On_Finalize hook observes the callback error of a raising handler:
+   --  the error state, exit code 3, and the exception name and message
+   --  (human decision 2026-11-05, llr_3_hooks.8, llr_1_cmd.24).
+   procedure Test_Handler_Finalizer_Observes_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8 llr_1_cmd.24
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Observed_Has_Error := False;
+      Observed_Exit := 0;
+      Observed_Message := Empty_String;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
+      Root.Set_Handler (App, Raising_Program_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising handler exits with 3, got" & Code'Image);
+      Assert (Observed_Has_Error, "the finalizer observes the callback error in the run's state");
+      Assert
+        (Observed_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3, got" & Observed_Exit'Image);
+      Assert
+        (Has (As_UTF_8 (Observed_Message), "loud failure"),
+         "the finalizer observes the exception message; got: " & As_UTF_8 (Observed_Message));
+   end Test_Handler_Finalizer_Observes_Callback_Error;
+
    --  A failing On_Finalize hook after a raising handler: the handler's
    --  callback error keeps exit 3, the finalizer failure is printed too, no
    --  exception leaves Run, and the hook ran exactly once (RRD-F1,
@@ -1696,13 +1739,13 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Outer_Finalize_Calls = 1,
             "the outer fallback finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
-         --  The handler's own error is discarded before the finalizers run
-         --  (ADR-0042, layer 4), so the finalizer context carries no error; the
-         --  callback error is reported on stderr instead.
-         Assert (not Outer_Finalize_Had_Error, "the discarded handler error is not seen by the finalizer");
+         --  The raised handler is recorded in the run's context before the finalizers
+         --  run (human decision 2026-11-05, ADR-0042, layer 4): the finalizer observes it, and the
+         --  error state and its message are what it reads.
+         Assert (Outer_Finalize_Had_Error, "the outer finalizer observes the recorded callback error");
          Assert
-           (Outer_Finalize_Error = Empty_String,
-            "the finalizer's last error is empty; got: " & As_UTF_8 (Outer_Finalize_Error));
+           (Has (As_UTF_8 (Outer_Finalize_Error), "outer constraint boom"),
+            "the outer finalizer observes the outer callback message; got: " & As_UTF_8 (Outer_Finalize_Error));
          Assert
            (Outer_Read_After = To_String_Type ("outer-value"),
             "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
@@ -1989,6 +2032,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Handler_Exception_Is_Exit_3_After_Finalize'Access,
           AUnit.Format ("1.24: a raising handler names itself, exits 3, finalizes once, does not propagate")));
+      Add_Routine
+        (T,
+         (Test_Handler_Finalizer_Observes_Callback_Error'Access,
+          AUnit.Format ("1.24: the finalizer observes the callback error, exit 3 and the message")));
       Add_Routine
         (T,
          (Test_Failing_Finalizer_After_Raising_Handler'Access,

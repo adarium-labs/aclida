@@ -85,7 +85,10 @@ is
       Consumed         : Frame_Flags := [others => False];
       Finished         : Boolean := False;
       Raised           : Boolean := False;
-      Handler_Raised   : Boolean := False;
+      --  True while the outcome of a raise is being recorded (the message is
+      --  built, then Raised is set). A failure in there is not a middleware
+      --  failure: every enclosing frame re-raises it (ADR-0042, layer 4).
+      Recording        : Boolean := False;
       Handler          : Handler_Handle.Handle := Handler_Handle.No_Handle;
       Raised_Message   : String_Type := Empty_String;
       Checkpoint_State : Ctx.Execution_State :=

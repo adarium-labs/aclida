@@ -571,6 +571,9 @@ description:
         and the reported diagnostics are discarded.  When that middleware called
         ``Next`` before it raised, the outcome of the chain below it is kept,
         and only the effects made after that ``Next`` returned are discarded.
+      * The post-handler hooks and the finalizers observe the run as failed by
+        this raise: the error state, the message and exit code 3, or the exit
+        code the run already had (first failure wins).
       * An exception that the handler raises is not a middleware failure: it is
         the handler's own ``callback-error`` (llr_1_cmd.24), and it reaches the
         middleware as the outcome of its ``Next``.
@@ -594,6 +597,10 @@ description:
         is kept; its own later effects are discarded.  Known limit: effects the
         middleware made before its Next survive a raise after that Next, because
         they precede the inner outcome in the same state.
+        human decision 2026-11-05 (layer 4): the raise is recorded in the run's
+        context before the post-handler hooks and the finalizers run, so they
+        observe the callback error (first failure wins); the middleware's own
+        error after Next is kept as the run's status (judgement accepted).
         human decision 2026-11-05, ADR-0042 §3 applied to the handler (layer 4):
         the handler's exception is the inner outcome (llr_1_cmd.24), so the
         clause on propagation is replaced.
@@ -625,6 +632,9 @@ description:
         already failed (an error, or a non-zero exit code chosen before the
         handler's raise, by a middleware or a hook that ran before the handler)
         keeps its exit code.
+      * The post-handler hooks and the finalizers observe the run as failed by
+        this raise: the error state, the message and exit code 3, or the exit
+        code the run already had (first failure wins).
       * The effects of the raising handler on the exit code, the error state and
         the reported diagnostics are discarded, as for a raising middleware or
         hook: a handler that set exit code 4 and then raised exits 3.
@@ -654,3 +664,7 @@ description:
         before layer 4 (llr_7_exit_codes.17, the re-raise) no longer reaches
         Run_Core. Effects of the raising handler are discarded by the same
         snapshot and restore as for hooks.
+        human decision 2026-11-05 (layer 4): the raise is recorded in the run's
+        context before the post-handler hooks and the finalizers run, so they
+        observe the callback error, its message and exit code 3 (first failure
+        wins); a failure while the outcome is recorded propagates unconverted.

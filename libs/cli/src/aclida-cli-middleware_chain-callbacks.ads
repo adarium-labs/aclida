@@ -26,9 +26,11 @@
 --        that point are discarded;
 --      * otherwise the outcome is restored to the snapshot taken before the
 --        middleware ran.
---    An exception the handler propagates is not the middleware's: it is
---    recorded (Handler_Raised) and re-raised, and no middleware frame takes
---    it as its own.
+--    An exception the handler raises is not the middleware's: it is caught
+--    at the handler dispatch, recorded as the outcome of the handler's frame
+--    (Raised, Raised_Message), and Next returns normally (ADR-0042, layer 4).
+--    A failure while that outcome is being built is not a middleware failure:
+--    it propagates through the frames (Recording).
 --
 --    Trusted, not proved (boundary B-CB-1): the middleware affects only its
 --    parameters and World, and its effects are not checked.

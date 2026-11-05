@@ -123,6 +123,19 @@ package body Aclida_Execution_Tests is
       Append_Log ("pre_abort");
    end Pre_Hook_Abort;
 
+   --  What a post-handler hook observes of the run (layer 4, human decision
+   --  2026-11-05): the error state, the exit code and the error message.
+   Seen_Has_Error : Boolean := False;
+   Seen_Exit_Code : Integer := 0;
+   Seen_Message   : String_Type := Empty_String;
+
+   procedure Observe_Post_Hook (Context : in out Ctx.Execution_Context) is
+   begin
+      Seen_Has_Error := Ctx.Has_Error (Context);
+      Seen_Exit_Code := Ctx.Get_Exit_Code (Context);
+      Seen_Message := Ctx.Get_Error_Message (Context);
+   end Observe_Post_Hook;
+
    procedure Post_Hook_1 (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
@@ -1535,6 +1548,78 @@ package body Aclida_Execution_Tests is
       Assert (Aclida.CLI.Diagnostics.Length (Aclida.CLI.Diagnostics.Reported) = 0, "The handler's report is discarded");
    end Test_Handler_Raise_Discards_Report;
 
+   --  The post-handler hook observes the callback error of a raising handler:
+   --  the error state, exit code 3 and the message (human decision 2026-11-05).
+   procedure Test_Handler_Raise_Post_Hook_Observes_Error (T : in out Execution_Test) is
+      --@covers llr_1_cmd.24
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Seen_Has_Error := False;
+      Seen_Exit_Code := 0;
+      Seen_Message := Empty_String;
+      Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error");
+      Assert (Seen_Has_Error, "The post hook observes the callback error in the run's state");
+      Assert
+        (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal),
+         "The post hook observes exit code 3, got" & Seen_Exit_Code'Image);
+      Assert (Seen_Message /= Empty_String, "The post hook observes the callback message");
+   end Test_Handler_Raise_Post_Hook_Observes_Error;
+
+   --  The same for a raising middleware: the post hook observes the error.
+   procedure Test_Middleware_Raise_Post_Hook_Observes_Error (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Seen_Has_Error := False;
+      Seen_Exit_Code := 0;
+      Seen_Message := Empty_String;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The middleware raise is a callback error");
+      Assert (Seen_Has_Error, "The post hook observes the middleware's callback error in the run's state");
+      Assert
+        (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal),
+         "The post hook observes exit code 3, got" & Seen_Exit_Code'Image);
+      Assert (Seen_Message /= Empty_String, "The post hook observes the callback message");
+   end Test_Middleware_Raise_Post_Hook_Observes_Error;
+
+   --  First failure wins: a handler that chose exit code 4 and a middleware
+   --  that then raises after Next. The post hook observes 4, and no error.
+   procedure Test_Exit_Four_Then_Middleware_Raise_Observes_4 (T : in out Execution_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Seen_Has_Error := True;
+      Seen_Exit_Code := 0;
+      Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
+      Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Exit_Code_Of (Result) = 4, "The handler's exit code 4 is the run's code");
+      Assert (not Seen_Has_Error, "First failure wins: no callback error is recorded over exit code 4");
+      Assert (Seen_Exit_Code = 4, "The post hook observes exit code 4, got" & Seen_Exit_Code'Image);
+   end Test_Exit_Four_Then_Middleware_Raise_Observes_4;
+
    procedure Test_Middleware_Short_Circuit_No_Next (T : in out Execution_Test) is
       --@covers llr_1_cmd.23
       pragma Unreferenced (T);
@@ -1894,6 +1979,15 @@ package body Aclida_Execution_Tests is
       S.Add_Test
         (Caller.Create ("Test_Handler_Raise_Runs_Post_Hook_Once", Test_Handler_Raise_Runs_Post_Hook_Once'Access));
       S.Add_Test (Caller.Create ("Test_Handler_Raise_Discards_Report", Test_Handler_Raise_Discards_Report'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Handler_Raise_Post_Hook_Observes_Error", Test_Handler_Raise_Post_Hook_Observes_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Raise_Post_Hook_Observes_Error", Test_Middleware_Raise_Post_Hook_Observes_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Exit_Four_Then_Middleware_Raise_Observes_4", Test_Exit_Four_Then_Middleware_Raise_Observes_4'Access));
       S.Add_Test
         (Caller.Create ("Test_Middleware_Short_Circuit_No_Next", Test_Middleware_Short_Circuit_No_Next'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Chain_Is_Per_Run", Test_Middleware_Chain_Is_Per_Run'Access));

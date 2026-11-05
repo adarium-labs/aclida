@@ -274,6 +274,20 @@ is
       end if;
    end Middleware_Raised_Result;
 
+   --  The outcome of a raised middleware or handler becomes the run's state
+   --  before the post-handler hooks and the finalizers run (human decision
+   --  2026-11-05, ADR-0042 layer 4): they observe the error, its message and
+   --  exit code 3. A status that keeps an earlier failure or a non-zero exit
+   --  code records nothing: the run's state already carries it (first failure
+   --  wins).
+   procedure Record_Raised_Outcome (Context : in out Ctx.Execution_Context; Outcome : Execution_Result) is
+   begin
+      if Outcome.Status = Exec_Callback_Error then
+         Ctx.Set_Error (Context, Outcome.Error_Msg);
+         Ctx.Set_Exit_Code (Context, Outcome.Error_Exit_Code);
+      end if;
+   end Record_Raised_Outcome;
+
    procedure Run_Middleware_Stage
      (Engine     : Execution_Engine;
       Command_Id : Cmd.Command_Id;
@@ -335,6 +349,7 @@ is
       --  handler do not run (ADR-0042).
       if Mw_Raised then
          Result := Middleware_Raised_Result (Context, Mw_Message);
+         Record_Raised_Outcome (Context, Result);
          return;
       end if;
 
@@ -446,6 +461,7 @@ is
       --  decision 2026-11-05), and the result is returned after them.
       if Mw_Raised then
          Mw_Result := Middleware_Raised_Result (Context, Mw_Message);
+         Record_Raised_Outcome (Context, Mw_Result);
       end if;
 
       declare

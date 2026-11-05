@@ -22,7 +22,7 @@ is
       Item.Consumed := [others => False];
       Item.Finished := False;
       Item.Raised := False;
-      Item.Handler_Raised := False;
+      Item.Recording := False;
       Item.Handler := Handler;
       Item.Raised_Message := Empty_String;
       Item.Checkpoint_Diag := Empty_Snapshot;

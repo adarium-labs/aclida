@@ -82,16 +82,20 @@ is
          Context.State := Before_State;
          Diag.Restore_Reported (Before_Diag);
 
-         --  The handler's failure is the outcome of this frame's inner
-         --  chain: Next returns normally, and a middleware around it
-         --  continues (ADR-0042, layer 4).
-         Next.Handler_Raised := True;
-         Next.Raised := True;
+         --  The message is built before Raised is set. A failure while building
+         --  it is not a handler failure: Recording makes every frame re-raise it
+         --  (ADR-0042, layer 4).
+         Next.Recording := True;
          Next.Raised_Message :=
            Handler_Raised_Text
              (Context,
               To_String_Type (Ada.Exceptions.Exception_Name (Error)),
               To_String_Type (Ada.Exceptions.Exception_Message (Error)));
+
+         --  The handler's failure is the outcome of this frame's inner chain:
+         --  Next returns normally, and a middleware around it continues.
+         Next.Raised := True;
+         Next.Recording := False;
    end Run_Handler;
 
    --  Run the middleware at Next.Index as the frame Activation + 1. The
@@ -110,6 +114,12 @@ is
       when Error : others =>
          Next.Activation := Frame - 1;
 
+         --  A failure while the outcome of a raise below is recorded is not
+         --  this frame's failure: it propagates unchanged (ADR-0042, layer 4).
+         if Next.Recording then
+            raise;
+         end if;
+
          if Next.Consumed (Frame) then
             Context.State := Next.Checkpoint_State;
             Diag.Restore_Reported (Diag.Diagnostic_List (Next.Checkpoint_Diag));
@@ -119,7 +129,9 @@ is
          end if;
 
          --  First failure wins: a failure below this frame (a raise or the
-         --  handler's) keeps its message.
+         --  handler's) keeps its message. The message is built before Raised
+         --  is set, under Recording (see Run_Handler).
+         Next.Recording := True;
          if not Next.Raised then
             Next.Raised_Message :=
               Middleware_Raised_Text
@@ -128,6 +140,7 @@ is
                  To_String_Type (Ada.Exceptions.Exception_Message (Error)));
          end if;
          Next.Raised := True;
+         Next.Recording := False;
    end Run_Middleware;
 
    procedure Proceed (Next : in out Chain; Context : in out Ctx.Execution_Context) is
