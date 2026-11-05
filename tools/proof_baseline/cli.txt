@@ -95,30 +95,6 @@ cli|aclida-cli-help-renderer.ads|error|error|launch "gnatprove --explain=E0005" 
 cli|aclida-cli-help-renderer.ads|error|error|limited view of type "Root_Command_Access" coming from limited with is not yet supported
 cli|aclida-cli-help-renderer.ads|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-help-renderer.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|equality on access types is not allowed in SPARK
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-hooks.ads|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-parsing-lexer.adb|error|error|box notation without default or relaxed initialization is not allowed in SPARK (SPARK RM 4.3(1))
 cli|aclida-cli-parsing-lexer.adb|error|error|violation of aspect SPARK_Mode at line N
 cli|aclida-cli-parsing-parser.adb|error|error|"Missing_Value_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
