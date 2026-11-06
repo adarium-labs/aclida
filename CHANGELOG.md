@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The handler is stored as an opaque `Aclida.CLI.Handler_Handle.Handle`, and
   `Handler_Procedure` is a subtype of `Aclida.CLI.Handler_Handle.Callbacks.Handler_Callback`;
   `Get_Handler` returns the handle. A handler is still passed as `Foo'Access`
+- A raising hook (every kind, including the legacy pre and post hooks) or custom prerequisite predicate is
+  recorded in the run's context as the `callback-error` outcome before the later hooks and the finalizers run,
+  so they observe the error state, its message and exit code 3; a run that already failed keeps its exit code
+  (`llr_3_hooks.18`, `llr_3_hooks.8`, `llr_2_cmd_prerequisites.10`, ADR-0042 layer 5).
 - Middleware is carried in opaque handles (`Aclida.CLI.Middleware_Chain.Handle`), and
   the middleware chain position is an explicit `Aclida.CLI.Middleware_Chain.Chain` value
   passed to each middleware, replacing the package variable `Chain_State`. A middleware

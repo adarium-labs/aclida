@@ -28,6 +28,7 @@ with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Hooks;
 with Aclida.CLI.Predicate_Handle;
 with Aclida.Defaults;
 with Aclida_Integration_Support;
@@ -44,6 +45,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    package Pri renames Aclida.CLI.Prerequisites;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Diag renames Aclida.CLI.Diagnostics;
+   package Hks renames Aclida.CLI.Hooks;
 
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
@@ -654,6 +656,58 @@ package body Aclida_CLI_Prerequisites_Tests is
          "the raising-predicate diagnostic carries the callback-error code");
    end Test_Raising_Predicate_Run_Reports_Callback_Error;
 
+   --  What an On_Finalize hook observes after a raising predicate (human
+   --  decision 2026-11-06): the error state, exit code 3 and the message.
+   Finalizer_Has_Error : Boolean := False;
+   Finalizer_Exit      : Integer := 0;
+   Finalizer_Message   : String_Type := Empty_String;
+
+   procedure Observe_Predicate_Finalize
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Finalizer_Has_Error := Ctx.Has_Error (Context);
+      Finalizer_Exit := Ctx.Get_Exit_Code (Context);
+      Finalizer_Message := Ctx.Get_Error_Message (Context);
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Observe_Predicate_Finalize;
+
+   --  A raising predicate: the On_Finalize hook of the run observes the
+   --  callback error with exit code 3, not a prerequisite failure.
+   --  @relation(FUNC-CMD-020)
+   procedure Test_Raising_Predicate_Finalizer_Observes_Callback_Error (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.10 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (To_String_Type ("callapp"), To_String_Type ("Callback fixture"));
+      Net    : Cmd.Command := Cmd.Make_Command (To_String_Type ("net"), To_String_Type ("Network"));
+      Net_Id : Cmd.Command_Id;
+   begin
+      Reset_Test_State;
+      Finalizer_Has_Error := False;
+      Finalizer_Exit := 0;
+      Finalizer_Message := Empty_String;
+      Cmd.Add_Prerequisite
+        (Net, Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
+      Root.Add_Subcommand (App, Net, Net_Id, Handler => Recording_Handler'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Predicate_Finalize'Access);
+
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "net");
+      begin
+         Assert (Integer (Run.Code) = Integer (Aclida.Defaults.Exit_Internal), "the run exits with 3");
+      end;
+
+      Assert (Finalizer_Has_Error, "the finalizer observes the callback error in the run's state");
+      Assert
+        (Finalizer_Exit = Integer (Aclida.Defaults.Exit_Internal),
+         "the finalizer observes exit code 3, got" & Integer'Image (Finalizer_Exit));
+      Assert
+        (Contains_Text (To_Latin_1 (Finalizer_Message), "guard exploded"),
+         "the finalizer observes the exception message");
+   end Test_Raising_Predicate_Finalizer_Observes_Callback_Error;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Execution Integration (FUNC-CMD-020)
    ---------------------------------------------------------------------------
@@ -835,6 +889,10 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Caller.Create
            ("Test_Raising_Predicate_Run_Reports_Callback_Error",
             Test_Raising_Predicate_Run_Reports_Callback_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Raising_Predicate_Finalizer_Observes_Callback_Error",
+            Test_Raising_Predicate_Finalizer_Observes_Callback_Error'Access));
       return S;
    end Suite;
 

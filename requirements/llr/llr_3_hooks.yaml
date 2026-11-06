@@ -216,7 +216,8 @@ description:
       The post-handler hooks and the ``On_Finalize`` hooks observe the outcome of
       the run as recorded in the run's context: its error state, its error message
       and its exit code. A raised command handler or middleware is recorded there
-      before they run (llr_1_cmd.22, llr_1_cmd.24).
+      before they run (llr_1_cmd.22, llr_1_cmd.24). A raised hook or predicate is recorded
+      there too (llr_3_hooks.18, llr_2_cmd_prerequisites.10).
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -540,7 +541,9 @@ description:
       program state, and report an exception that the hook raises as the
       ``callback-error`` internal error with exit code 3, instead of propagating
       it out of ``Run``, with the exit code and the error state of the run as
-      they were before that hook ran.
+      they were before that hook ran. The raise is recorded in the run's context before
+      any later hook and the finalizers run, as llr_1_cmd.22 and llr_1_cmd.24 state for
+      a raised middleware and handler.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -566,3 +569,10 @@ description:
         on the exit code and the error state are discarded (the state is
         restored to its value before that hook ran), so a hook cannot replace
         the code of the run by setting one and then raising.
+        human decision 2026-11-06: the raised hook (every hook kind) is recorded in
+        the run's context as the callback-error outcome before any later hook and the
+        finalizers run: error state and message, and exit code 3 only when the run had
+        no failure and exit code 0 (first failure wins, llr_1_cmd.22, llr_1_cmd.24).
+        A later hook of the same point does not run after the raise (the point returns
+        at the raise). On_Initialize has no later observer: the run returns Exit_Internal
+        and no finalizer runs. On_Finalize has no later observer.

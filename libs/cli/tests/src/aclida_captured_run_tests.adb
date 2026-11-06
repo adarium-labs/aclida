@@ -94,6 +94,27 @@ package body Aclida_Captured_Run_Tests is
       Result := Hks.Hook_Types.Hook_Continue;
    end Count_Finalize_Hook;
 
+   --  A named On_Pre_Handler / On_Post_Handler hook that raises.
+   procedure Raising_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+   begin
+      raise Program_Error with "hook boom";
+   end Raising_Named_Hook;
+
+   --  A handler that chooses exit code 4 and returns normally.
+   procedure Exit_Four_Program_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Exit_Code (Context, 4);
+   end Exit_Four_Program_Handler;
+
+   procedure Quiet_Program_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      null;
+   end Quiet_Program_Handler;
+
    --  An On_Finalize hook that records its invocation and then raises
    --  (RRD-F1): proves the original exception survives a failing finalizer
    --  and the finalizer is never run twice.
@@ -1146,6 +1167,84 @@ package body Aclida_Captured_Run_Tests is
          "the finalizer observes the exception message; got: " & As_UTF_8 (Observed_Message));
    end Test_Handler_Finalizer_Observes_Callback_Error;
 
+   --  A raising On_Pre_Handler hook: the On_Finalize hook observes the
+   --  callback error (error state, exit code 3, exception name and message),
+   --  and the handler does not run (human decision 2026-11-06).
+   procedure Test_Pre_Hook_Raise_Finalizer_Observes_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Observed_Has_Error := False;
+      Observed_Exit := 0;
+      Observed_Message := Empty_String;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Raising_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
+      Root.Set_Handler (App, Quiet_Program_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising pre hook exits with 3, got" & Code'Image);
+      Assert (Observed_Has_Error, "the finalizer observes the callback error in the run's state");
+      Assert
+        (Observed_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3, got" & Observed_Exit'Image);
+      Assert
+        (Has (As_UTF_8 (Observed_Message), "PROGRAM_ERROR") and then Has (As_UTF_8 (Observed_Message), "hook boom"),
+         "the finalizer observes the exception name and message; got: " & As_UTF_8 (Observed_Message));
+   end Test_Pre_Hook_Raise_Finalizer_Observes_Callback_Error;
+
+   --  A raising On_Post_Handler hook after a successful handler: the
+   --  On_Finalize hook observes the callback error (human decision 2026-11-06).
+   procedure Test_Post_Hook_Raise_Finalizer_Observes_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8 llr_3_hooks.18 llr_1_cmd.22
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Observed_Has_Error := False;
+      Observed_Exit := 0;
+      Observed_Message := Empty_String;
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
+      Root.Set_Handler (App, Quiet_Program_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "a raising post hook exits with 3, got" & Code'Image);
+      Assert (Observed_Has_Error, "the finalizer observes the post hook's callback error in the run's state");
+      Assert
+        (Observed_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3, got" & Observed_Exit'Image);
+      Assert
+        (Has (As_UTF_8 (Observed_Message), "hook boom"),
+         "the finalizer observes the exception message; got: " & As_UTF_8 (Observed_Message));
+   end Test_Post_Hook_Raise_Finalizer_Observes_Callback_Error;
+
+   --  A handler that chose exit code 4, then a raising post hook: the
+   --  finalizer observes exit code 4 and no error (first failure wins).
+   procedure Test_Exit_Four_Then_Post_Hook_Raise_Finalizer_Observes_4 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8 llr_3_hooks.18
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Observed_Has_Error := True;
+      Observed_Exit := 0;
+      Observed_Message := Empty_String;
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
+      Root.Set_Handler (App, Exit_Four_Program_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      Assert (Integer (Code) = 4, "the handler's exit code 4 is the run's code, got" & Code'Image);
+      Assert (not Observed_Has_Error, "first failure wins: no callback error is recorded over exit code 4");
+      Assert (Observed_Exit = 4, "the finalizer observes exit code 4, got" & Observed_Exit'Image);
+   end Test_Exit_Four_Then_Post_Hook_Raise_Finalizer_Observes_4;
+
    --  A failing On_Finalize hook after a raising handler: the handler's
    --  callback error keeps exit 3, the finalizer failure is printed too, no
    --  exception leaves Run, and the hook ran exactly once (RRD-F1,
@@ -2036,6 +2135,20 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Handler_Finalizer_Observes_Callback_Error'Access,
           AUnit.Format ("1.24: the finalizer observes the callback error, exit 3 and the message")));
+      Add_Routine
+        (T,
+         (Test_Pre_Hook_Raise_Finalizer_Observes_Callback_Error'Access,
+          AUnit.Format
+            ("1.24: a raising pre hook: the finalizer observes the callback error, exit 3 and the message")));
+      Add_Routine
+        (T,
+         (Test_Post_Hook_Raise_Finalizer_Observes_Callback_Error'Access,
+          AUnit.Format
+            ("1.24: a raising post hook: the finalizer observes the callback error, exit 3 and the message")));
+      Add_Routine
+        (T,
+         (Test_Exit_Four_Then_Post_Hook_Raise_Finalizer_Observes_4'Access,
+          AUnit.Format ("1.24: exit 4 then a raising post hook: the finalizer observes exit 4 and no error")));
       Add_Routine
         (T,
          (Test_Failing_Finalizer_After_Raising_Handler'Access,

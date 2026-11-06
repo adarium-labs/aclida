@@ -216,3 +216,7 @@ description:
         Exec_Callback_Error status carries Exit_Internal (3), is reported with
         the diagnostic code callback-error (not handler-error), and the
         handler does not run.
+        human decision 2026-11-06: the raise is recorded in the run's context as the
+        callback-error outcome, before the later hooks and the finalizers run, so they
+        observe the error state, its message and exit code 3 (first failure wins: a run
+        that already failed or exited non-zero keeps its code).

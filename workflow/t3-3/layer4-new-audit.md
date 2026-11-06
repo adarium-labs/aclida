@@ -116,3 +116,70 @@ Final gate after the observation change and formatting:
 | `tools/run_e2e.sh` | exit 0, 33 scenarios `ok` |
 
 The baseline was not updated.
+
+## Layer 5: hooks and predicates (human decision 2026-11-06)
+
+Scope: ADR-0042 layer 5 amendment. Same rule as layer 4, extended to every hook kind and to predicates.
+
+### Decisions
+
+* **Recording.** A raised pre hook, post hook or predicate builds its result with `Raised_Callback_Result` (renamed
+  from `Middleware_Raised_Result`, shared by middleware, handler, hook and predicate) and records it with
+  `Record_Raised_Outcome`. The context then holds the error state, the message and exit code 3 only when the run had
+  no failure and exit code 0. A run that already failed or exited non-zero keeps its code and records no error (first
+  failure wins; the same judgement as layer 4).
+* **Predicate.** The predicate branch used to call `Set_Error` for a raise too, which left exit code 1 in the context
+  (the finalizers saw 1, not 3). It now records the callback-error outcome instead.
+* **Pre hook.** The explicit `Exec_Callback_Error` of a raised pre hook is replaced by the shared result, so the
+  returned code and the recorded context cannot disagree (a pre-stage middleware that set exit code 4 keeps 4).
+* **Post hook.** The raised branch records the outcome. Other statuses fall through as before.
+* **Stderr order.** The predicate and pre-hook results now carry `Callback_Raised`, so the root command reports the
+  callback error before the `On_Finalize` hooks run, not after. The text is unchanged.
+
+### Question 2: does a later post hook still run after a raising post hook?
+
+No. `Execute_Hooks_At_Point` returns at the first raise, so the rest of `On_Post_Handler` is skipped. The finalizers
+still run and observe the raise. Behaviour kept and documented; pinned by `Test_Raising_Post_Hook_Ends_Its_Point`
+(engine level).
+
+### Points without a later observer
+
+* `On_Initialize`: a raise returns `Exit_Internal` before any later point, and no finalizer runs (the run is not
+  initialized). No later observer.
+* `On_Finalize`: last hook of the run; no later observer. Effect: the stderr report and the exit code (unchanged).
+* Root-level points (`On_Pre_Parse`, `On_Validation_Success`, ...): they return `Exit_Internal` at the raise; the
+  finalizers observe the raise through their own context (reported error and run exit code). Unchanged, not re-tested.
+
+### Red / green evidence
+
+Red, on the layer 4 tree (before the implementation; new tests only):
+
+| Test | Result on base |
+|------|----------------|
+| `Test_Pre_Hook_Raise_Finalizer_Observes_Callback_Error` | FAIL: the finalizer observes no error |
+| `Test_Post_Hook_Raise_Finalizer_Observes_Callback_Error` | FAIL: the finalizer observes no error |
+| `Test_Raising_Predicate_Finalizer_Observes_Callback_Error` | FAIL: `the finalizer observes exit code 3, got 1` |
+| `Test_Exit_Four_Then_Post_Hook_Raise_Finalizer_Observes_4` | PASS: pins existing behaviour (first failure wins) |
+| `Test_Raising_Post_Hook_Ends_Its_Point` | PASS: pins existing behaviour (point ends at the raise) |
+
+Green, after the implementation: standard backend 2387 run, 0 failed, 0 errors (before: 3 failed assertions).
+
+### Gates
+
+| Gate | Result |
+|------|--------|
+| `alr build` (debug, libs/cli) | exit 0; only the pre-existing `shared.gpr` notice |
+| `alr build --release` (libs/cli) | exit 0; same notice |
+| tests, standard | 2387 run, 0 failed, 0 errors |
+| `run-all-backends.sh uxstring` | 2387 passed |
+| `run-all-backends.sh wide_wide_string` | 2387 passed |
+| `tools/format_code.sh` | BLOCKED by the lean-ctx shell allowlist (not run) |
+| `tools/run_e2e.sh` | exit 0, 33 scenarios `ok` |
+| `tools/i18n_extract/scripts/regen_pot.sh --check` | exit 0, catalogue up to date |
+| `gmake migration-check` | 0 violations |
+| `gmake trace-check` | 52 files, 0 errors, 0 warnings |
+| `gmake validate-reqs` | 52 files, 0 errors, 0 warnings; migration map regenerated |
+| `tools/prove.sh cli -- -k` | 110 findings (66 errors, 44 unproved); exits 1 with `FAIL cli`, as on the baseline |
+| `tools/prove_diff.sh cli` | 110 now, 110 in baseline: 0 NEW |
+
+The baseline was not updated.

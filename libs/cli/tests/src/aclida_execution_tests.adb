@@ -1620,6 +1620,28 @@ package body Aclida_Execution_Tests is
       Assert (Seen_Exit_Code = 4, "The post hook observes exit code 4, got" & Seen_Exit_Code'Image);
    end Test_Exit_Four_Then_Middleware_Raise_Observes_4;
 
+   --  A raising post-handler hook ends its point: a later post hook of the
+   --  same point does not run (the point returns at the raise, llr_3_hooks.18
+   --  amended). The finalizers still run; they are covered at root level.
+   procedure Test_Raising_Post_Hook_Ends_Its_Point (T : in out Execution_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Raising_Post_Hook_Engine'Access, Priority => 100);
+      Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access, Priority => 200);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "The raising post hook is a callback error");
+      Assert
+        (Get_Log = "handler,post_raise",
+         "The later post hook of the same point does not run after a raise, got: " & Get_Log);
+   end Test_Raising_Post_Hook_Ends_Its_Point;
+
    procedure Test_Middleware_Short_Circuit_No_Next (T : in out Execution_Test) is
       --@covers llr_1_cmd.23
       pragma Unreferenced (T);
@@ -1988,6 +2010,8 @@ package body Aclida_Execution_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Exit_Four_Then_Middleware_Raise_Observes_4", Test_Exit_Four_Then_Middleware_Raise_Observes_4'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Raising_Post_Hook_Ends_Its_Point", Test_Raising_Post_Hook_Ends_Its_Point'Access));
       S.Add_Test
         (Caller.Create ("Test_Middleware_Short_Circuit_No_Next", Test_Middleware_Short_Circuit_No_Next'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Chain_Is_Per_Run", Test_Middleware_Chain_Is_Per_Run'Access));

@@ -243,11 +243,11 @@ is
       return Count;
    end Get_Applicable_Middleware_Count;
 
-   --  The command result of a middleware that raised (ADR-0042, first failure
-   --  wins): a run that already failed keeps its code, a run that succeeded
+   --  The command result of a raising middleware, handler, hook or predicate
+   --  (ADR-0042, first failure wins): a run that already failed keeps its code, a run that succeeded
    --  with a non-zero exit code keeps it too, and a clean run is the internal
    --  error. The message is reported on standard error by the root command.
-   function Middleware_Raised_Result (Context : Ctx.Execution_Context; Message : String_Type) return Execution_Result is
+   function Raised_Callback_Result (Context : Ctx.Execution_Context; Message : String_Type) return Execution_Result is
    begin
       if Ctx.Has_Error (Context) then
          return
@@ -272,14 +272,14 @@ is
             Callback_Raised  => True,
             Callback_Message => Message);
       end if;
-   end Middleware_Raised_Result;
+   end Raised_Callback_Result;
 
-   --  The outcome of a raised middleware or handler becomes the run's state
-   --  before the post-handler hooks and the finalizers run (human decision
-   --  2026-11-05, ADR-0042 layer 4): they observe the error, its message and
-   --  exit code 3. A status that keeps an earlier failure or a non-zero exit
-   --  code records nothing: the run's state already carries it (first failure
-   --  wins).
+   --  The outcome of a raised middleware, handler, hook or predicate becomes
+   --  the run's state before the later hooks and the finalizers run (human
+   --  decisions 2026-11-05 and 2026-11-06, ADR-0042 layers 4 and 5): they
+   --  observe the error, its message and exit code 3. A status that keeps an
+   --  earlier failure or a non-zero exit code records nothing: the run's state
+   --  already carries it (first failure wins).
    procedure Record_Raised_Outcome (Context : in out Ctx.Execution_Context; Outcome : Execution_Result) is
    begin
       if Outcome.Status = Exec_Callback_Error then
@@ -348,7 +348,7 @@ is
       --  A middleware that raised ends the run at once: the predicates and the
       --  handler do not run (ADR-0042).
       if Mw_Raised then
-         Result := Middleware_Raised_Result (Context, Mw_Message);
+         Result := Raised_Callback_Result (Context, Mw_Message);
          Record_Raised_Outcome (Context, Result);
          return;
       end if;
@@ -382,17 +382,15 @@ is
             Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
             Context.Prerequisites.Failed := True;
             Context.Prerequisites.Failure_Message := Failure_Message;
-            Ctx.Set_Error (Context, Failure_Message);
 
             --  A raising predicate is an internal error, not a failed
-            --  prerequisite: it exits with Exit_Internal (ADR-0042).
+            --  prerequisite: the raise is recorded for the later hooks and the
+            --  finalizers, and it exits with Exit_Internal (ADR-0042).
             if Pre.Is_Callback_Raised (Evaluation) then
-               Result :=
-                 (Status          => Exec_Callback_Error,
-                  Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
-                  Error_Msg       => Failure_Message,
-                  others          => <>);
+               Result := Raised_Callback_Result (Context, Failure_Message);
+               Record_Raised_Outcome (Context, Result);
             else
+               Ctx.Set_Error (Context, Failure_Message);
                Result :=
                  (Status          => Exec_Prerequisite_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
@@ -426,13 +424,12 @@ is
             return;
          end if;
 
-         --  A raising hook is an internal error, not a rejection (ADR-0042).
+         --  A raising hook is an internal error, not a rejection (ADR-0042).  The
+         --  raise is recorded for the later hooks and the finalizers (human
+         --  decision 2026-11-06).
          if Outcome = Hks.Outcome_Callback_Raised then
-            Result :=
-              (Status          => Exec_Callback_Error,
-               Error_Exit_Code => Integer (Aclida.Defaults.Exit_Internal),
-               Error_Msg       => Error_Msg,
-               others          => <>);
+            Result := Raised_Callback_Result (Context, Error_Msg);
+            Record_Raised_Outcome (Context, Result);
             return;
          end if;
       end;
@@ -460,7 +457,7 @@ is
       --  post-handler hooks still run, as after a middleware error (human
       --  decision 2026-11-05), and the result is returned after them.
       if Mw_Raised then
-         Mw_Result := Middleware_Raised_Result (Context, Mw_Message);
+         Mw_Result := Raised_Callback_Result (Context, Mw_Message);
          Record_Raised_Outcome (Context, Mw_Result);
       end if;
 
@@ -510,14 +507,12 @@ is
             if Outcome = Hks.Outcome_Callback_Raised then
                Hook_Raised := True;
                Hook_Text := Error_Msg;
-               if not Mw_Raised and then not Had_Error and then Ctx.Get_Exit_Code (Context) = 0 then
-                  Result :=
-                    (Status           => Exec_Callback_Error,
-                     Error_Exit_Code  => Integer (Aclida.Defaults.Exit_Internal),
-                     Error_Msg        => Error_Msg,
-                     Callback_Raised  => True,
-                     Callback_Message => Error_Msg);
-                  return;
+               if not Mw_Raised and then not Had_Error then
+                  Result := Raised_Callback_Result (Context, Error_Msg);
+                  if Result.Status = Exec_Callback_Error then
+                     Record_Raised_Outcome (Context, Result);
+                     return;
+                  end if;
                end if;
             end if;
          end;

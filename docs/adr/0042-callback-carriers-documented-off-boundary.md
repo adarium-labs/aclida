@@ -408,6 +408,30 @@ The command handler follows the shape of the layers before it. Its decisions:
 * **Requirements.** `llr_1_cmd.24` (new), and amended `llr_1_cmd.22` (the propagation clause),
   `llr_7_exit_codes.17` (the re-raise now covers defects and user code outside the boundary).
 
+## Amendment (2026-11-06): layer 5, hooks and predicates
+
+Human decision 2026-11-06: the observation rule of layer 4 applies to every hook kind (named, legacy pre and
+post, `On_Initialize`, `On_Finalize`) and to custom prerequisite predicates. A raised callback is recorded in the
+run's context as the callback-error outcome before any later hook and the finalizers run: error state and message,
+and exit code 3 only when the run had no failure and exit code 0. First failure wins everywhere.
+
+* **Implementation.** The raise of a pre hook, of a post hook, and of a predicate builds its result with the same
+  helper as a raising middleware or handler (`Raised_Callback_Result`, renamed from `Middleware_Raised_Result`), and
+  records it with `Record_Raised_Outcome`. No package-level state.
+* **Post hooks.** A raising post hook ends its point: a later post hook of the same point does not run (checked by
+  `Test_Raising_Post_Hook_Ends_Its_Point`, behaviour kept). The finalizers do run, and observe the raise.
+* **`On_Initialize`.** A raise returns `Exit_Internal` before any later point runs, and no finalizer runs (the run
+  is not initialized). No later observer exists; the rule has no effect beyond the exit code.
+* **`On_Finalize`.** A raise is the last hook of the run; no later observer exists. Its effect is the report on
+  standard error and the exit code of the run (unchanged).
+* **Root-level points** (`On_Pre_Parse`, `On_Validation_Success`, and the others) return `Exit_Internal` at the raise,
+  and the finalizers observe it through their own context, built from the reported error and the run's exit code (unchanged).
+* **Judgement.** A run that already exited non-zero (for example a handler that chose exit code 4) and then has a
+  raising hook or predicate keeps its code and records no error (first failure wins), as layer 4 decided for
+  handlers and middleware.
+* **Requirements.** `llr_3_hooks.18` (text and decision), `llr_3_hooks.8` (text), `llr_2_cmd_prerequisites.10`
+  (decision).
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)
