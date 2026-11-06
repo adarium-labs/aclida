@@ -1185,4 +1185,6 @@ description:
         APIs outside Run (Serialize_To_JSON, Bind_Shortcuts, Register_Shortcut_Provider) report a
         provider exception as a value, not by propagation. Every provider call of the serializer
         goes through the Callbacks dispatch (boundary B-CB-1, docs/proof/boundaries.md). The
-        document is discarded on a raise.
+        document is discarded on a raise. The emitter state and the provider outcome belong to
+        one call: the serializer declares them inside Serialize_To_JSON, so no package-level
+        variable is shared between calls or between a call and a call nested in a provider.

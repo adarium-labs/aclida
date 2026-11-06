@@ -71,6 +71,35 @@ occurrence-help-IR tests; `examples/command-shortcuts` (both calls, exits with f
 * The three public surfaces take an `Outcome` out parameter rather than a result record: it matches the existing
   `Result` out parameters of registration, and it keeps the callers' shape.
 
+## Serializer state per call (fix packet, Terra review of ff62e8f)
+
+Review finding: `aclida-cli-command-serialization.adb` kept the provider outcome in package-level variables
+(`Provider_Raised`, `Provider_Exc_Name`, `Provider_Exc_Message`). That is package state (ADR-0042 P-CB), and a
+serialization nested in a provider's `Name` would share it. The review also pointed at the emitter's own buffers, which
+were package state as well.
+
+**Package-level variables before the fix** (`aclida-cli-command-serialization.adb`, body):
+`Doc_Buffer`, `Current_First`, `Walk_Input`, `Visited` (emitter state, shared by all calls), and
+`Provider_Raised`, `Provider_Exc_Name`, `Provider_Exc_Message` (the provider outcome, added by layer 7).
+
+**After the fix:** none. All of them are declared inside the body of `Serialize_To_JSON` (`Input` overload), together
+with every emitter subprogram, `Emit_Document`, and the provider helpers (`Note_Raise`, `Value_Name_Of`,
+`Shortcut_Name_Of`, `Shortcut_List_Of`). Each call has its own state; a call nested in a provider's `Name` has
+its own too. The only package-level declarations left in the body are the constants `Hex_Digits` and `Quote_Char`
+(constants, not variables; `To_Json_String` uses them). The spec declares no variable.
+
+Method: the emitter block was moved, unchanged apart from indentation, by `/tmp/pe-scripts/nest_serializer.py`
+(anchored on text, not line numbers). Provider functions stay the same; only their enclosing scope changed.
+
+Tests:
+
+* `Test_Serialize_Reentrant_Name_Keeps_Outer_Document` (new): a value provider whose `Name` runs another dump while
+  the outer dump is in progress. The outer document must equal the reference document. **Red on `ff62e8f`**: the outer
+  dump is not Ok (`FAIL`, 2404 run, 2403 passed). **Green after the fix.**
+* `Test_Serialize_Raising_Then_Ok_Is_Independent` (new, a guard): a raising dump, then a dump with no raising provider:
+  the second outcome is Ok with a document. **It passes on `ff62e8f` as well**, because the provider outcome was reset
+  at the start of each call; the test stays as a guard against a future shared-state regression.
+
 ## Gates
 
 Run on the final tree (after `tools/format_code.sh`).
@@ -91,6 +120,23 @@ Run on the final tree (after `tools/format_code.sh`).
 | `tools/prove_diff.sh cli` | 78 now vs 78 baseline: **NEW 0, FIXED 0**; "ok — no new finding in cli" |
 
 The proof baseline `tools/proof_baseline/cli.txt` was not updated.
+
+### Gates for the per-call serializer fix
+
+| Gate | Result |
+|---|---|
+| `tools/format_code.sh` | exit 0 |
+| `libs/cli` `alr build` (debug) / `--release` | exit 0 / exit 0 |
+| tests, standard | 2404 run, 2404 passed, 0 failed, 0 unexpected errors |
+| `run-all-backends.sh uxstring wide_wide_string` | 2404 passed / 2404 passed |
+| `tools/run_e2e.sh` | exit 0 |
+| `regen_pot.sh` then `--check` | up to date; check exit 0 |
+| `make migration-check` | exit 0 (regenerates `docs/requirements-migration-map.md`) |
+| `make trace-check` / `make validate-reqs` | 52 files, 0 errors, 0 warnings / same |
+| `tools/prove.sh cli -- -k` | 78 findings (34 errors, 44 unproved); exit 1, as on the baseline |
+| `tools/prove_diff.sh cli` | 78 now vs 78 baseline: **NEW 0, FIXED 0** |
+
+The proof baseline was not updated.
 
 ## Not claimed
 

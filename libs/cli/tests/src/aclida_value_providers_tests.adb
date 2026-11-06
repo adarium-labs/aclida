@@ -1537,6 +1537,118 @@ package body Aclida_Value_Providers_Tests is
       Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
    end Test_Serialize_Raising_List_Reports_Outcome;
 
+   --  Two serializations in sequence: the first raises, the second does not.
+   --  The second outcome is Ok with its document: nothing of the first call
+   --  leaks into the second (llr_21_command_ir_json_dump.26).
+   procedure Test_Serialize_Raising_Then_Ok_Is_Independent (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.26
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id : Cmd.Command_Id;
+      Raiser  : aliased Name_Raising_Provider;
+      Input   : Ser.Dump_Input;
+      Doc     : String_Type;
+      Outcome : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Value_Provider (Input, Raiser'Unchecked_Access);
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+      Assert (Outcome.Status = CO.Callback_Raised, "the first serialization raises");
+
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+      Assert (CO.Is_Ok (Outcome), "the second serialization is Ok after a raised one");
+      Assert (Length (Doc) > 0, "the second serialization returns its document");
+   end Test_Serialize_Raising_Then_Ok_Is_Independent;
+
+   --  The dump that a Name runs while an outer dump is in progress. The outer
+   --  document must equal the document of the same dump with a provider of the
+   --  same name that does not dump: the serializer keeps no state shared between
+   --  calls (ADR-0042 P-CB; llr_21_command_ir_json_dump.26).
+   Inner_Input : Ser.Dump_Input;
+
+   type Nested_Dumping_Provider is new VP.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Nested_Dumping_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self : Nested_Dumping_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Nested_Dumping_Provider) return String_Type is
+      pragma Unreferenced (Self);
+      Inner_Doc     : String_Type;
+      Inner_Outcome : CO.Outcome;
+   begin
+      Ser.Serialize_To_JSON (Inner_Input, Inner_Doc, Inner_Outcome);
+      return To_String_Type ("nested");
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Nested_Dumping_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Long_Name, Path);
+   begin
+      return VP.Make_Absent;
+   end Lookup;
+
+   type Plain_Named_Provider is new VP.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Plain_Named_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self : Plain_Named_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Plain_Named_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return To_String_Type ("nested");
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Plain_Named_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Long_Name, Path);
+   begin
+      return VP.Make_Absent;
+   end Lookup;
+
+   procedure Test_Serialize_Reentrant_Name_Keeps_Outer_Document (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.26
+      pragma Unreferenced (T);
+      Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id   : Cmd.Command_Id;
+      Plain     : aliased Plain_Named_Provider;
+      Nested    : aliased Nested_Dumping_Provider;
+      Input     : Ser.Dump_Input;
+      Plain_Doc : String_Type;
+      Outer_Doc : String_Type;
+      Outcome   : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Value_Provider (Input, Plain'Unchecked_Access);
+      Ser.Serialize_To_JSON (Input, Plain_Doc, Outcome);
+      Assert (CO.Is_Ok (Outcome), "the reference dump is Ok");
+
+      Inner_Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Value_Provider (Input, Nested'Unchecked_Access);
+      Ser.Serialize_To_JSON (Input, Outer_Doc, Outcome);
+      Assert (CO.Is_Ok (Outcome), "the outer dump is Ok");
+      Assert (Outer_Doc = Plain_Doc, "a dump nested in a Name leaves the outer document unchanged");
+   end Test_Serialize_Reentrant_Name_Keeps_Outer_Document;
+
    --  Bind_Shortcuts reports a raising Lookup as the outcome, returns the argv
    --  unexpanded, and does not propagate (llr_20_shell.58).
    procedure Test_Bind_Shortcuts_Raising_Lookup_Reports_Outcome (T : in out Value_Providers_Test) is
@@ -2090,6 +2202,15 @@ package body Aclida_Value_Providers_Tests is
            ("Test_Earlier_Failure_Kept_On_Raising_Provider", Test_Earlier_Failure_Kept_On_Raising_Provider'Access));
       S.Add_Test
         (Caller.Create ("Test_Raising_Name_During_Dump_Exits_3", Test_Raising_Name_During_Dump_Exits_3'Access));
+
+      --  Per-call serializer state (llr_21_command_ir_json_dump.26)
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Raising_Then_Ok_Is_Independent", Test_Serialize_Raising_Then_Ok_Is_Independent'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Reentrant_Name_Keeps_Outer_Document",
+            Test_Serialize_Reentrant_Name_Keeps_Outer_Document'Access));
 
       --  Outcomes as values (llr_21_command_ir_json_dump.26, llr_20_shell.58, .59)
       S.Add_Test
