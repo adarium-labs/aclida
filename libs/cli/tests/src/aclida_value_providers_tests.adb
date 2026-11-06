@@ -22,8 +22,13 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Context;
+with Aclida.CLI.Callback_Outcome;
+with Aclida.CLI.Command;
+with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Validation;
+with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Commands.Root_Command;
@@ -42,8 +47,13 @@ package body Aclida_Value_Providers_Tests is
    package VS renames Aclida.CLI.Value_Source;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Errs renames Aclida.Errors;
+   package CO renames Aclida.CLI.Callback_Outcome;
+   package Cmd renames Aclida.CLI.Command;
    package Hks renames Aclida.CLI.Hooks;
    package SC renames Aclida.CLI.Shortcuts;
+   package Ser renames Aclida.CLI.Command.Serialization;
+   package Val renames Aclida.CLI.Validation;
+   package Vec renames Aclida.Containers.String_Vectors;
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
@@ -79,6 +89,7 @@ package body Aclida_Value_Providers_Tests is
    package Enum_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Log_Level);
 
    use type VP.Lookup_Status;
+   use type CO.Status_Type;
    use type VS.Value_Source;
    use type Root.Exit_Code;
 
@@ -1358,14 +1369,16 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Raising_Shortcut_Provider_Exits_3 (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.55 llr_20_shell.57
       pragma Unreferenced (T);
-      R          : constant Root.Root_Command_Access :=
+      R           : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      P          : aliased Raising_Shortcut_Provider;
-      Reg_Result : SC.Result_Type := SC.Make_Success;
+      P           : aliased Raising_Shortcut_Provider;
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Reg_Outcome : CO.Outcome;
    begin
       Root.Enable_Shortcuts (R);
-      Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result);
+      Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
       Assert (SC.Is_Success (Reg_Result), "the raising shortcut provider registers");
+      Assert (CO.Is_Ok (Reg_Outcome), "the registration of a provider whose Lookup raises is not a List raise");
       Root.Register_Global_Hook (R, Hks.On_Finalize, Observe_Finalize'Access);
       Finalize_Error_Seen := False;
       Finalize_Exit := 0;
@@ -1417,6 +1430,234 @@ package body Aclida_Value_Providers_Tests is
          Assert (Mentions (Run.Stderr, "lookup boom"), "stderr carries the raised message: " & Run.Stderr);
       end;
    end Test_Earlier_Failure_Kept_On_Raising_Provider;
+
+   --  The __dump-registry early-exit path serializes the registry in the run.
+   --  A Name that raises during the dump is reported as callback-error with
+   --  exit 3, and nothing leaves Run (llr_20_shell.60).
+   procedure Test_Raising_Name_During_Dump_Exits_3 (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.60
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P : aliased Name_Raising_Provider;
+   begin
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (R, "__dump-registry");
+      begin
+         Assert (Run.Code = Root.Exit_Internal, "a raising Name during the dump exits with 3, got" & Run.Code'Image);
+         Assert
+           (Mentions (Run.Stderr, "a provider raised the exception"),
+            "stderr names the raised provider: " & Run.Stderr);
+         Assert (Mentions (Run.Stderr, "name boom"), "stderr carries the Name exception message: " & Run.Stderr);
+      end;
+   end Test_Raising_Name_During_Dump_Exits_3;
+
+   ---------------------------------------------------------------------------
+   --  Outcomes as values (human decision 2026-11-06; ADR-0042 layer 7):
+   --  Serialize_To_JSON, Bind_Shortcuts and Register_Shortcut_Provider report a
+   --  provider exception through their outcome and do not propagate it.
+   ---------------------------------------------------------------------------
+
+   --  A static shortcut provider whose Name raises.
+   type Name_Raising_Static is new SC.Static_Shortcut_Provider with null record;
+
+   overriding
+   function Name (Self : Name_Raising_Static) return String_Type;
+
+   overriding
+   function Name (Self : Name_Raising_Static) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return (raise Provider_Failure with "name boom");
+   end Name;
+
+   --  A static shortcut provider whose token list raises.
+   type List_Raising_Static is new SC.Static_Shortcut_Provider with null record;
+
+   overriding
+   function List (Self : List_Raising_Static) return SC.Entries;
+
+   overriding
+   function List (Self : List_Raising_Static) return SC.Entries is
+      pragma Unreferenced (Self);
+   begin
+      return (raise Provider_Failure with "list boom");
+   end List;
+
+   --  The outcome of a serialization whose value provider Name raises is
+   --  Callback_Raised with the exception name and message, no document, and
+   --  no exception leaves the call (llr_21_command_ir_json_dump.26).
+   procedure Test_Serialize_Raising_Name_Reports_Outcome (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.26
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id : Cmd.Command_Id;
+      P       : aliased Name_Raising_Provider;
+      Input   : Ser.Dump_Input;
+      Doc     : String_Type;
+      Outcome : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Value_Provider (Input, P'Unchecked_Access);
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (Outcome.Status = CO.Callback_Raised, "a raising Name is reported as Callback_Raised");
+      Assert
+        (Mentions (As_UTF_8 (Outcome.Exception_Name), Ada.Exceptions.Exception_Name (Provider_Failure'Identity)),
+         "the outcome names the exception");
+      Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"), "the outcome carries the message");
+      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+   end Test_Serialize_Raising_Name_Reports_Outcome;
+
+   --  Same for a static shortcut provider whose token list raises.
+   procedure Test_Serialize_Raising_List_Reports_Outcome (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.26
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id : Cmd.Command_Id;
+      P       : aliased List_Raising_Static := (SC.Make (+"list.static") with null record);
+      Input   : Ser.Dump_Input;
+      Doc     : String_Type;
+      Outcome : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Input.Shortcuts_Enabled := True;
+      Ser.Add_Dump_Shortcut_Provider (Input, P'Unchecked_Access);
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (Outcome.Status = CO.Callback_Raised, "a raising token list is reported as Callback_Raised");
+      Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "list boom"), "the outcome carries the message");
+      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+   end Test_Serialize_Raising_List_Reports_Outcome;
+
+   --  Bind_Shortcuts reports a raising Lookup as the outcome, returns the argv
+   --  unexpanded, and does not propagate (llr_20_shell.58).
+   procedure Test_Bind_Shortcuts_Raising_Lookup_Reports_Outcome (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.58
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P           : aliased Raising_Shortcut_Provider;
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Reg_Outcome : CO.Outcome;
+      Argv        : Vec.Vector := Vec.Empty_Vector (4);
+      Errs        : Val.Aggregate_Result := Val.Create_Aggregate;
+      Expanded    : Boolean := False;
+      Original    : String_Type := Empty_String;
+      Provider    : String_Type := Empty_String;
+      Outcome     : CO.Outcome;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
+      Assert (CO.Is_Ok (Reg_Outcome), "the Lookup-raising provider registers without a raise");
+
+      Vec.Append (Argv, +"ci");
+      declare
+         Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs, Expanded, Original, Provider, Outcome);
+      begin
+         Assert (Outcome.Status = CO.Callback_Raised, "a raising Lookup is reported as Callback_Raised");
+         Assert
+           (Mentions (As_UTF_8 (Outcome.Exception_Name), Ada.Exceptions.Exception_Name (Provider_Failure'Identity)),
+            "the outcome names the exception");
+         Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "shortcut boom"), "the outcome carries the message");
+         Assert (not Expanded, "a raised expansion is not applied");
+         Assert (Natural (Vec.Length (Rewritten)) = 1, "the argv is returned unexpanded");
+      end;
+   end Test_Bind_Shortcuts_Raising_Lookup_Reports_Outcome;
+
+   --  Bind_Shortcuts reports a raising Name of the winning provider the same way.
+   procedure Test_Bind_Shortcuts_Raising_Name_Reports_Outcome (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.58
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P           : aliased Name_Raising_Static := (SC.Make (+"name.static") with null record);
+      Expansion   : SC.Token_Vector := SC.Empty_Tokens;
+      Add_Result  : SC.Result_Type;
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Reg_Outcome : CO.Outcome;
+      Argv        : Vec.Vector := Vec.Empty_Vector (4);
+      Errs        : Val.Aggregate_Result := Val.Create_Aggregate;
+      Expanded    : Boolean := False;
+      Original    : String_Type := Empty_String;
+      Provider    : String_Type := Empty_String;
+      Outcome     : CO.Outcome;
+   begin
+      SC.Append (Expansion, +"status");
+      SC.Add (SC.Static_Shortcut_Provider (P), +"ci", Expansion, Add_Result);
+      Assert (SC.Is_Success (Add_Result), "the static entry is added");
+
+      Root.Enable_Shortcuts (R);
+      Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
+      Assert (CO.Is_Ok (Reg_Outcome), "the static provider registers without a raise");
+
+      Vec.Append (Argv, +"ci");
+      declare
+         Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs, Expanded, Original, Provider, Outcome);
+      begin
+         Assert (Outcome.Status = CO.Callback_Raised, "a raising Name of the winner is reported as Callback_Raised");
+         Assert (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"), "the outcome carries the message");
+         Assert (not Expanded, "a raised expansion is not applied");
+         Assert (Natural (Vec.Length (Rewritten)) = 1, "the argv is returned unexpanded");
+      end;
+   end Test_Bind_Shortcuts_Raising_Name_Reports_Outcome;
+
+   --  A provider whose token list raises is refused at registration: the
+   --  result is a failure, the outcome is the raise, and nothing is registered
+   --  (llr_20_shell.59).
+   procedure Test_Register_Raising_List_Reports_Outcome (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.59
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P           : aliased List_Raising_Static := (SC.Make (+"list.static") with null record);
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Reg_Outcome : CO.Outcome;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result, Reg_Outcome);
+
+      Assert (SC.Is_Failure (Reg_Result), "a provider whose tokens raise is refused");
+      Assert (Reg_Outcome.Status = CO.Callback_Raised, "the refusal is the raised outcome");
+      Assert (Mentions (As_UTF_8 (Reg_Outcome.Exception_Message), "list boom"), "the outcome carries the message");
+   end Test_Register_Raising_List_Reports_Outcome;
+
+   --  A provider already registered whose Name raises is consulted by the
+   --  collision walk of a later registration: that registration is refused
+   --  with the raised outcome (llr_20_shell.59).
+   procedure Test_Register_Raising_Name_Of_Existing_Reports_Outcome (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.59
+      pragma Unreferenced (T);
+      R           : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      First       : aliased Name_Raising_Static := (SC.Make (+"name.static") with null record);
+      Second      : aliased SC.Static_Shortcut_Provider := SC.Make (+"plain.static");
+      Expansion   : SC.Token_Vector := SC.Empty_Tokens;
+      Add_Result  : SC.Result_Type;
+      Reg_Result  : SC.Result_Type := SC.Make_Success;
+      Reg_Outcome : CO.Outcome;
+   begin
+      SC.Append (Expansion, +"status");
+      SC.Add (SC.Static_Shortcut_Provider (First), +"a", Expansion, Add_Result);
+      SC.Add (Second, +"b", Expansion, Add_Result);
+
+      Root.Enable_Shortcuts (R);
+      Root.Register_Shortcut_Provider (R.all, First'Unchecked_Access, Reg_Result, Reg_Outcome);
+      Assert (CO.Is_Ok (Reg_Outcome), "the first provider registers without a raise");
+
+      Root.Register_Shortcut_Provider (R.all, Second'Unchecked_Access, Reg_Result, Reg_Outcome);
+
+      Assert (SC.Is_Failure (Reg_Result), "the second registration is refused");
+      Assert (Reg_Outcome.Status = CO.Callback_Raised, "the collision walk reports the raise");
+      Assert (Mentions (As_UTF_8 (Reg_Outcome.Exception_Message), "name boom"), "the outcome carries the message");
+   end Test_Register_Raising_Name_Of_Existing_Reports_Outcome;
 
    --  llr_20_shell.14: the "or the target argument is itself marked sensitive"
    --  clause.  The provider value is NOT flagged, but the application declared
@@ -1847,6 +2088,31 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Earlier_Failure_Kept_On_Raising_Provider", Test_Earlier_Failure_Kept_On_Raising_Provider'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Raising_Name_During_Dump_Exits_3", Test_Raising_Name_During_Dump_Exits_3'Access));
+
+      --  Outcomes as values (llr_21_command_ir_json_dump.26, llr_20_shell.58, .59)
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Raising_Name_Reports_Outcome", Test_Serialize_Raising_Name_Reports_Outcome'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Raising_List_Reports_Outcome", Test_Serialize_Raising_List_Reports_Outcome'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Bind_Shortcuts_Raising_Lookup_Reports_Outcome",
+            Test_Bind_Shortcuts_Raising_Lookup_Reports_Outcome'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Bind_Shortcuts_Raising_Name_Reports_Outcome",
+            Test_Bind_Shortcuts_Raising_Name_Reports_Outcome'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Register_Raising_List_Reports_Outcome", Test_Register_Raising_List_Reports_Outcome'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Register_Raising_Name_Of_Existing_Reports_Outcome",
+            Test_Register_Raising_Name_Of_Existing_Reports_Outcome'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Provider_Value_Masked_When_Argument_Declared_Sensitive",

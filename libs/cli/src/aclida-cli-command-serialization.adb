@@ -71,7 +71,11 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Shortcuts.Handle;
+with Aclida.CLI.Shortcuts.Handle.Callbacks;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Value_Providers.Handle;
+with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Value_Source;
 
 package body Aclida.CLI.Command.Serialization
@@ -84,6 +88,11 @@ is
    package Cond renames Aclida.CLI.Validation.Condition_Interface;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
    package Shr renames Aclida.CLI.Shortcuts;
+   package SPH renames Aclida.CLI.Shortcuts.Handle;
+   package SPC renames Aclida.CLI.Shortcuts.Handle.Callbacks;
+   package VPH renames Aclida.CLI.Value_Providers.Handle;
+   package VPC renames Aclida.CLI.Value_Providers.Handle.Callbacks;
+   package CO renames Aclida.CLI.Callback_Outcome;
 
    use type Args.Nullable_Argument_Access;
    use type Args.Value_Type_Kind;
@@ -114,6 +123,102 @@ is
    --  Dump request currently being serialized (D1 feed + identity +
    --  exclusions; the registry snapshot the walk reads).
    Walk_Input : Dump_Input;
+
+   --  The first provider raise of the serialization in progress (ADR-0042
+   --  layer 7; human decision 2026-11-06). Once set, no further provider is
+   --  called and the document is discarded. Reset by Serialize_To_JSON.
+   Provider_Raised      : Boolean := False;
+   Provider_Exc_Name    : String_Type := Empty_String;
+   Provider_Exc_Message : String_Type := Empty_String;
+
+   --  Keep the first raise of the serialization (name and message).
+   procedure Note_Raise (Exception_Name : String_Type; Exception_Message : String_Type) is
+   begin
+      if not Provider_Raised then
+         Provider_Raised := True;
+         Provider_Exc_Name := Exception_Name;
+         Provider_Exc_Message := Exception_Message;
+      end if;
+   end Note_Raise;
+
+   --  Name of a value provider, read through the Callbacks dispatch (B-CB-1).
+   --  Empty once a provider has raised. The caller checks that Provider is not
+   --  null.
+   function Value_Name_Of (Provider : Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access) return String_Type is
+      Name        : String_Type := Empty_String;
+      Name_Raised : Boolean;
+      Exc_Name    : String_Type := Empty_String;
+      Exc_Message : String_Type := Empty_String;
+   begin
+      if Provider_Raised then
+         return Empty_String;
+      end if;
+
+      VPC.Try_Name
+        (VPH.To_Handle (Aclida.CLI.Value_Providers.Value_Provider_Access (Provider)),
+         Name,
+         Name_Raised,
+         Exc_Name,
+         Exc_Message);
+      if Name_Raised then
+         Note_Raise (Exc_Name, Exc_Message);
+         return Empty_String;
+      end if;
+
+      return Name;
+   end Value_Name_Of;
+
+   --  Name of a shortcut provider, through the Callbacks dispatch (B-CB-1).
+   --  The caller checks that Provider is not null.
+   function Shortcut_Name_Of (Provider : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access) return String_Type is
+      Name        : String_Type := Empty_String;
+      Name_Raised : Boolean;
+      Exc_Name    : String_Type := Empty_String;
+      Exc_Message : String_Type := Empty_String;
+   begin
+      if Provider_Raised then
+         return Empty_String;
+      end if;
+
+      SPC.Try_Name
+        (SPH.To_Handle (Aclida.CLI.Shortcuts.Shortcut_Provider_Access (Provider)),
+         Name,
+         Name_Raised,
+         Exc_Name,
+         Exc_Message);
+      if Name_Raised then
+         Note_Raise (Exc_Name, Exc_Message);
+         return Empty_String;
+      end if;
+
+      return Name;
+   end Shortcut_Name_Of;
+
+   --  Token list of a shortcut provider, through the Callbacks dispatch (B-CB-1).
+   --  The caller checks that Provider is not null.
+   function Shortcut_List_Of (Provider : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access) return Shr.Entries is
+      Listed      : Shr.Entries := Shr.Empty_Entries;
+      List_Raised : Boolean;
+      Exc_Name    : String_Type := Empty_String;
+      Exc_Message : String_Type := Empty_String;
+   begin
+      if Provider_Raised then
+         return Shr.Empty_Entries;
+      end if;
+
+      SPC.Try_List
+        (SPH.To_Handle (Aclida.CLI.Shortcuts.Shortcut_Provider_Access (Provider)),
+         Listed,
+         List_Raised,
+         Exc_Name,
+         Exc_Message);
+      if List_Raised then
+         Note_Raise (Exc_Name, Exc_Message);
+         return Shr.Empty_Entries;
+      end if;
+
+      return Listed;
+   end Shortcut_List_Of;
 
    --  Cycle-defence set over Command_Id (tech spec §4.2): registries are
    --  trees by construction, but the dumper terminates regardless.
@@ -1977,7 +2082,7 @@ is
          Emit_Open (2, "x-aclida-value-providers", "[");
          for P of Walk_Input.Value_Providers loop
             if P.Provider /= null then
-               Emit_Element (3, P.Provider.all.Name);
+               Emit_Element (3, Value_Name_Of (P.Provider));
             end if;
          end loop;
          Emit_Close (2, "]");
@@ -1991,10 +2096,10 @@ is
          for S of Walk_Input.Shortcuts loop
             if S.Provider /= null then
                Open_Node_Line (4);
-               Emit_Str (5, "name", S.Provider.all.Name);
+               Emit_Str (5, "name", Shortcut_Name_Of (S.Provider));
                if S.Provider.all in Shr.Static_Shortcut_Provider'Class then
                   declare
-                     Listed : constant Shr.Entries := S.Provider.all.List;
+                     Listed : constant Shr.Entries := Shortcut_List_Of (S.Provider);
                   begin
                      Emit_Open (5, "entries", "[");
                      for I in 1 .. Shr.Length (Listed) loop
@@ -2200,7 +2305,7 @@ is
    --  @relation(REQ-IRJSON-004) @relation(REQ-IRJSON-005) @relation(REQ-IRJSON-006)
    --  @relation(REQ-IRJSON-007) @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-009)
    --  @relation(REQ-IRJSON-010)
-   function Serialize_To_JSON (Input : Dump_Input) return String_Type is
+   function Emit_Document (Input : Dump_Input) return String_Type is
    begin
       Walk_Input := Input;
       Doc_Buffer := Empty_String;
@@ -2240,17 +2345,41 @@ is
       App_Newline;
 
       return Doc_Buffer;
+   end Emit_Document;
+
+   --  The outcome is Callback_Raised when a provider raised during the walk:
+   --  the walk ends with the document discarded (ADR-0042 layer 7).
+   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-002) @relation(REQ-IRJSON-003)
+   --  @relation(REQ-IRJSON-004) @relation(REQ-IRJSON-005) @relation(REQ-IRJSON-006)
+   --  @relation(REQ-IRJSON-007) @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-009)
+   --  @relation(REQ-IRJSON-010)
+   procedure Serialize_To_JSON (Input : Dump_Input; Document : out String_Type; Outcome : out CO.Outcome) is
+   begin
+      Provider_Raised := False;
+      Provider_Exc_Name := Empty_String;
+      Provider_Exc_Message := Empty_String;
+
+      Document := Emit_Document (Input);
+      if Provider_Raised then
+         Document := Empty_String;
+         Outcome := CO.Raised_Outcome (Provider_Exc_Name, Provider_Exc_Message);
+      else
+         Outcome := CO.Success;
+      end if;
    end Serialize_To_JSON;
 
    --  Registry-only convenience overload (thin wrapper; no feed, no
-   --  identity strings, no exclusions).
+   --  identity strings, no exclusions; no provider, so the outcome is Ok).
    --  @relation(REQ-IRJSON-001)
-   function Serialize_To_JSON (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id) return String_Type is
+   procedure Serialize_To_JSON
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Document : out String_Type; Outcome : out CO.Outcome)
+   is
    begin
-      return
-        Serialize_To_JSON
-          (Make_Dump_Input
-             (Registry => Registry, Root_Id => Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String));
+      Serialize_To_JSON
+        (Make_Dump_Input
+           (Registry => Registry, Root_Id => Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String),
+         Document,
+         Outcome);
    end Serialize_To_JSON;
 
 end Aclida.CLI.Command.Serialization;

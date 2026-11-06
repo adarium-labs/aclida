@@ -16,6 +16,7 @@ with AUnit.Test_Caller;
 
 with String_Types; use String_Types;
 with Aclida.Errors;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
@@ -32,6 +33,35 @@ package body Aclida_Shortcuts_Tests is
    package Errs renames Aclida.Errors;
    package Val renames Aclida.CLI.Validation;
    package Vec renames Aclida.Containers.String_Vectors;
+   package CO renames Aclida.CLI.Callback_Outcome;
+
+   --  Registration and expansion helpers: the outcome is asserted Ok, so a
+   --  provider exception reported as a value fails the test (human decision
+   --  2026-11-06, errors as values).
+   procedure Register_Shortcut
+     (Root_Cmd : Root.Root_Command_Access; Provider : SC.Shortcut_Provider_Access; Result : out SC.Result_Type)
+   is
+      Outcome : CO.Outcome;
+   begin
+      Root.Register_Shortcut_Provider (Root_Cmd, Provider, Result, Outcome);
+      Assert (CO.Is_Ok (Outcome), "the registration reported a provider exception");
+   end Register_Shortcut;
+
+   function Bind_Expansion
+     (Root_Cmd          : Root.Root_Command_Access;
+      Argv              : Vec.Vector;
+      Validation_Errors : in out Val.Aggregate_Result;
+      Expanded          : out Boolean;
+      Original_Token    : out String_Type;
+      Provider_Name     : out String_Type) return Vec.Vector
+   is
+      Outcome   : CO.Outcome;
+      Rewritten : constant Vec.Vector :=
+        Root.Bind_Shortcuts (Root_Cmd, Argv, Validation_Errors, Expanded, Original_Token, Provider_Name, Outcome);
+   begin
+      Assert (CO.Is_Ok (Outcome), "the expansion reported a provider exception");
+      return Rewritten;
+   end Bind_Expansion;
 
    use type SC.Lookup_Status;
    use type SC.Mutation_Status;
@@ -514,7 +544,7 @@ package body Aclida_Shortcuts_Tests is
            Outcome_On_Hit => SC.Absent);
       Result : SC.Result_Type := SC.Make_Success;
    begin
-      Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Result);
+      Register_Shortcut (R, P'Unchecked_Access, Result);
       Assert (SC.Is_Success (Result), "Register_Shortcut_Provider must accept a valid provider");
    end Test_Register_Shortcut_Provider_Success;
 
@@ -591,11 +621,11 @@ package body Aclida_Shortcuts_Tests is
               Outcome_On_Hit  => SC.Found,
               Consult_Counter => Fw_Provider_A_Consults'Access);
       begin
-         Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result);
+         Register_Shortcut (R, P'Unchecked_Access, Reg_Result);
          Assert (SC.Is_Success (Reg_Result), "provider must register");
 
          declare
-            Result : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+            Result : constant Vec.Vector := Bind_Expansion (R, Argv, Errs_Agg, Expanded, Orig, Prov);
          begin
             Assert (Expanded, "Expected expansion applied");
             Assert (Orig = +"ci", "Original_Token must round-trip");
@@ -654,11 +684,12 @@ package body Aclida_Shortcuts_Tests is
               Outcome_On_Hit  => SC.Found,
               Consult_Counter => Fw_Provider_B_Consults'Access);
       begin
-         Root.Register_Shortcut_Provider (R.all, P_A'Unchecked_Access, Reg_Result);
-         Root.Register_Shortcut_Provider (R.all, P_B'Unchecked_Access, Reg_Result);
+         Register_Shortcut (R, P_A'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the first provider registers");
+         Register_Shortcut (R, P_B'Unchecked_Access, Reg_Result);
 
          declare
-            Result : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+            Result : constant Vec.Vector := Bind_Expansion (R, Argv, Errs_Agg, Expanded, Orig, Prov);
          begin
             Assert (Expanded, "expansion applied via first-registered provider");
             Assert (Prov = +"prov-A", "first-Found-wins: winning provider must be prov-A");
@@ -712,11 +743,12 @@ package body Aclida_Shortcuts_Tests is
               Outcome_On_Hit  => SC.Found,
               Consult_Counter => Fp_Success_Provider_Consults'Access);
       begin
-         Root.Register_Shortcut_Provider (R.all, P_Fail'Unchecked_Access, Reg_Result);
-         Root.Register_Shortcut_Provider (R.all, P_OK'Unchecked_Access, Reg_Result);
+         Register_Shortcut (R, P_Fail'Unchecked_Access, Reg_Result);
+         Assert (SC.Is_Success (Reg_Result), "the failing-lookup provider registers");
+         Register_Shortcut (R, P_OK'Unchecked_Access, Reg_Result);
 
          declare
-            Result : constant Vec.Vector := Root.Bind_Shortcuts (R, Argv, Errs_Agg, Expanded, Orig, Prov);
+            Result : constant Vec.Vector := Bind_Expansion (R, Argv, Errs_Agg, Expanded, Orig, Prov);
          begin
             Assert (Expanded, "expansion applied via the surviving provider");
             Assert (Prov = +"ok", "failed provider must NOT be recorded as the winning provider");
@@ -748,7 +780,7 @@ package body Aclida_Shortcuts_Tests is
       SC.Append (Exp, +"add");
       SC.Add (Prov, +"remote", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "static add should succeed");
-      Root.Register_Shortcut_Provider (R.all, Prov'Unchecked_Access, Reg_Result);
+      Register_Shortcut (R, Prov'Unchecked_Access, Reg_Result);
       Assert (SC.Is_Failure (Reg_Result), "registration must fail when shortcut token collides with subcommand name");
    end Test_Register_Collides_With_Subcommand_Name;
 
@@ -770,7 +802,7 @@ package body Aclida_Shortcuts_Tests is
       SC.Append (Exp, +"add");
       SC.Add (Prov, +"r", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "static add should succeed");
-      Root.Register_Shortcut_Provider (R.all, Prov'Unchecked_Access, Reg_Result);
+      Register_Shortcut (R, Prov'Unchecked_Access, Reg_Result);
       Assert (SC.Is_Failure (Reg_Result), "registration must fail when shortcut token collides with subcommand alias");
    end Test_Register_Collides_With_Alias;
 
@@ -792,9 +824,9 @@ package body Aclida_Shortcuts_Tests is
       Assert (SC.Is_Success (Add_R), "prov_a add");
       SC.Add (Prov_B, +"ci", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "prov_b add");
-      Root.Register_Shortcut_Provider (R.all, Prov_A'Unchecked_Access, Reg_A_Result);
+      Register_Shortcut (R, Prov_A'Unchecked_Access, Reg_A_Result);
       Assert (SC.Is_Success (Reg_A_Result), "first registration should succeed");
-      Root.Register_Shortcut_Provider (R.all, Prov_B'Unchecked_Access, Reg_B_Result);
+      Register_Shortcut (R, Prov_B'Unchecked_Access, Reg_B_Result);
       Assert (SC.Is_Failure (Reg_B_Result), "second registration must fail: token 'ci' already registered by prov-a");
    end Test_Register_Collides_With_Earlier_Provider;
 

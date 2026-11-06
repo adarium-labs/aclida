@@ -17,6 +17,7 @@ with AUnit.Test_Cases;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arity;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Help;
 with Aclida.CLI.I18n;
@@ -32,6 +33,18 @@ package body Aclida_Occurrence_Help_IR_Tests is
    package Help renames Aclida.CLI.Help;
    package I18n renames Aclida.CLI.I18n;
    package Ser renames Aclida.CLI.Command.Serialization;
+
+   --  The document of a dump that must not report a provider exception.
+   function Dump_Document (Input : Ser.Dump_Input) return String_Type is
+      Doc     : String_Type;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+      if not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome) then
+         raise Program_Error with "the dump reported a provider exception";
+      end if;
+      return Doc;
+   end Dump_Document;
    package Par renames Aclida.CLI.Parsing.Parser;
 
    function "+" (S : String) return String_Type renames To_String_Type;
@@ -171,7 +184,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
               Default_Occurrences => Default_Policy);
       begin
          Ser.Add_Dump_Arg (Input, Root_Id, Arg);
-         return To_Latin_1 (Ser.Serialize_To_JSON (Input));
+         return To_Latin_1 (Dump_Document (Input));
       end;
    end Dump_One;
 
@@ -555,7 +568,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Cmd.Add_Command (Reg, Root_C, Root_Id);
          return
            To_Latin_1
-             (Ser.Serialize_To_JSON
+             (Dump_Document
                 (Ser.Make_Dump_Input (Reg, Root_Id, Empty_String, Empty_String, Default_Occurrences => Policy)));
       end Dump_Registry;
    begin

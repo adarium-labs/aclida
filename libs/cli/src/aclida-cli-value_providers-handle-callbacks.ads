@@ -19,11 +19,9 @@
 --    have an In_Out global, and each call invokes user code. Their contracts
 --    declare Global => (In_Out => Aclida.CLI.User_Code.World).
 --
---    Two families of procedures. Try_Lookup and Try_Name catch an exception
---    raised by the provider and report it as Raised (ADR-0042 layer 7); the
---    run path uses them. Dispatch_Lookup and Dispatch_Name propagate the
---    exception unchanged; the callers outside a run use them until their error
---    surface is decided (docs/proof/boundaries.md, B-CB-1).
+--    Every procedure catches an exception the provider raises and reports it as
+--    Raised with the exception name and message (ADR-0042 layer 7; human
+--    decision 2026-11-06: errors as values). No call propagates an exception.
 --
 --  External Effects: Whatever the provider does.
 --  Thread Safety:    Pure dispatch; no shared state of its own.
@@ -37,17 +35,7 @@ package Aclida.CLI.Value_Providers.Handle.Callbacks
 is
 
    --  Look up Long_Name at Path through the provider behind Item.
-   procedure Dispatch_Lookup
-     (Item      : Handle;
-      Long_Name : String_Types.String_Type;
-      Path      : Aclida.CLI.Value_Providers.Command_Path;
-      Result    : out Aclida.CLI.Value_Providers.Lookup_Result)
-   with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
-
    --  The provider's name, for diagnostics.
-   procedure Dispatch_Name (Item : Handle; Result : out String_Types.String_Type)
-   with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
-
    --  Dispatch_Lookup with the exception policy of ADR-0042 layer 7: an
    --  exception raised by the provider is caught. Raised is True, the name and
    --  message of the exception are returned, and Result is Make_Absent. Raised

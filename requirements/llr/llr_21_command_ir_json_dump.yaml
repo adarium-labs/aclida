@@ -1158,3 +1158,31 @@ description:
       priority: should
       status: implemented
       decision: "absorbed: the x-aclida-builtin-role values, their glosses and the shortcut-children rule from llr_14_doc_facts.4 (FUNC-DOCF-004); the info and command IR shapes are stated here only (trimmed from llr_14_doc_facts.1-.4, which keep the declaration API)"
+
+  26:
+    text: |-
+      When a registered value or shortcut provider raises an exception while the
+      command registry is serialized (its name or its token list is read), the
+      framework shall report the outcome of the serialization as ``Callback_Raised``
+      with the exception name and message, with no document and no exception
+      leaving the serialization procedure; otherwise the outcome is ``Ok`` with the
+      document.
+    parent_req:
+      - hlr_8_cli_ir_dump.10
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Serialize_To_JSON
+      - Aclida.CLI.Callback_Outcome
+      - Aclida.CLI.Value_Providers.Handle.Callbacks.Try_Name
+      - Aclida.CLI.Shortcuts.Handle.Callbacks.Try_Name
+      - Aclida.CLI.Shortcuts.Handle.Callbacks.Try_List
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-06: errors as values everywhere (ADR-0041 spirit). The three public
+        APIs outside Run (Serialize_To_JSON, Bind_Shortcuts, Register_Shortcut_Provider) report a
+        provider exception as a value, not by propagation. Every provider call of the serializer
+        goes through the Callbacks dispatch (boundary B-CB-1, docs/proof/boundaries.md). The
+        document is discarded on a raise.

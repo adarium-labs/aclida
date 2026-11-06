@@ -1402,8 +1402,8 @@ description:
       decision: >-
         human decision 2026-11-06: providers get the same exception policy as every other
         callback (ADR-0042 § 3, layer 7). The dispatch is the Off boundary B-CB-1. The
-        check covers the provider operations the registry path invokes, and the serializer
-        of a run (the __dump-registry handler) is covered by the handler frame. The
+        check covers the provider operations the registry path invokes. The serializer of
+        the __dump-registry run path is llr_20_shell.60 and llr_21.26. The
         provider's effects on the run are discarded: the binding applies nothing from a
         call that raised, and the provider receives neither the context nor the diagnostics.
 
@@ -1427,8 +1427,8 @@ description:
       origin: synthesized
       decision: >-
         human decision 2026-11-06: the shortcut provider follows the value-provider rule of
-        llr_20_shell.54. The public Bind_Shortcuts, which user code may call outside Run, keeps
-        propagating until its surface is decided (docs/proof/boundaries.md, B-CB-1).
+        llr_20_shell.54. The run path uses the same catching dispatch as the public
+        Bind_Shortcuts, which reports the raise as an outcome (llr_20_shell.58).
 
   56:
     text: |-
@@ -1469,3 +1469,75 @@ description:
         human decision 2026-11-06: the finalizers observe a raised provider as they observe
         a raised hook (llr_3_hooks.18, ADR-0042 layer 5). No later hook of the same point
         runs after the raise: the run ends at the raise.
+
+  58:
+    text: |-
+      When a registered shortcut provider raises an exception while the public
+      `Bind_Shortcuts` expands an argv, the framework shall report the raise as the
+      outcome `Callback_Raised` with the exception name and message, return the
+      argv unexpanded, and not let the exception leave the call.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Bind_Shortcuts
+      - Aclida.CLI.Shortcuts.Handle.Callbacks.Try_Lookup
+      - Aclida.CLI.Callback_Outcome
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-06: errors as values everywhere (ADR-0041 spirit). The public
+        Bind_Shortcuts is called by user code before Run (examples/command-shortcuts) and by
+        tests; it returns the outcome, so that no caller has to catch an exception. The
+        outcome is a new out parameter; the expansion is the same as before when no raise
+        occurs.
+
+  59:
+    text: |-
+      When a shortcut provider raises an exception while the public
+      `Register_Shortcut_Provider` reads the tokens of the provider or of a provider
+      already registered, the framework shall reject the registration with a failure
+      result, leave the provider vector unchanged, and report the raise as the outcome
+      `Callback_Raised` with the exception name and message.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider
+      - Aclida.CLI.Shortcuts.Handle.Callbacks.Try_List
+      - Aclida.CLI.Shortcuts.Handle.Callbacks.Try_Name
+      - Aclida.CLI.Callback_Outcome
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-06: errors as values everywhere (ADR-0041 spirit). The
+        registration reports through its outcome parameter, as Bind_Shortcuts does. A raising
+        provider is not registered; the failure result names the raise, and the outcome holds
+        the exception name and message.
+
+  60:
+    text: |-
+      When the ``__dump-registry`` command of a root whose only subcommand is the
+      built-in one serializes the registry during a run, and a registered provider
+      raises an exception while the document is built, the framework shall report
+      the exception as the ``callback-error`` internal error with exit code 3,
+      naming the exception and its message, and shall not let it leave ``Run``.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Command.Serialization.Serialize_To_JSON
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-06: the dump outcome of llr_21.26 is reported inside Run as the
+        callback-error outcome, first failure wins, and the On_Finalize hooks observe it. On a
+        root with application subcommands the dump runs in the handler frame; its raise is then
+        reported as the handler error with exit code 3 (the handler frame, llr_1_cmd.24).

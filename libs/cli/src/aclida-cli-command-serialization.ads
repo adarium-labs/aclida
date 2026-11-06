@@ -142,6 +142,7 @@ pragma SPARK_Mode (Off);
 with Ada.Containers.Indefinite_Holders;
 with Ada.Containers.Vectors;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Occurrences;
@@ -702,14 +703,22 @@ package Aclida.CLI.Command.Serialization is
    --
    --  @param Input Fully Assembled dump request (see Make_Dump_Input,
    --               Add_Dump_Arg, Add_Excluded_Command).
-   --  @return JSON document text (pure-ASCII UTF-8 on every backend,
-   --          two-space indented, trailing newline).
+   --  @param Document JSON document text (pure-ASCII UTF-8 on every backend,
+   --          two-space indented, trailing newline); empty when Outcome is
+   --          Callback_Raised.
+   --  @param Outcome  Ok, or Callback_Raised with the provider's exception.
    --
    --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-002) @relation(REQ-IRJSON-003)
    --  @relation(REQ-IRJSON-004) @relation(REQ-IRJSON-005) @relation(REQ-IRJSON-006)
    --  @relation(REQ-IRJSON-007) @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-009)
    --  @relation(REQ-IRJSON-010)
-   function Serialize_To_JSON (Input : Dump_Input) return String_Type
+   --  The outcome (human decision 2026-11-06, errors as values): Ok with the
+   --  document, or Callback_Raised with the exception name and message when a
+   --  provider raised while the document was built (its Name or its tokens).
+   --  The document is then empty, and no exception leaves the procedure
+   --  (ADR-0042 layer 7).
+   procedure Serialize_To_JSON
+     (Input : Dump_Input; Document : out String_Type; Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
    with Pre => Natural (Input.Root_Id) <= Cmd.Command_Count (Input.Registry.Constant_Reference);
 
    --  Registry-only convenience overload.
@@ -729,7 +738,12 @@ package Aclida.CLI.Command.Serialization is
    --  @return JSON document text.
    --
    --  @relation(REQ-IRJSON-001)
-   function Serialize_To_JSON (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id) return String_Type
+   --  No feed, so no provider is called: the outcome is always Ok.
+   procedure Serialize_To_JSON
+     (Registry : Cmd.Command_Registry;
+      Root_Id  : Cmd.Command_Id;
+      Document : out String_Type;
+      Outcome  : out Aclida.CLI.Callback_Outcome.Outcome)
    with Pre => Natural (Root_Id) <= Cmd.Command_Count (Registry);
 
    --  Escape one string for embedding in a JSON document (D7).

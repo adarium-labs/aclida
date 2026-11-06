@@ -19,11 +19,9 @@
 --    have an In_Out global, and each call invokes user code. Their contracts
 --    declare Global => (In_Out => Aclida.CLI.User_Code.World).
 --
---    Two families of procedures. Try_Lookup and Try_Name catch an exception
---    raised by the provider and report it as Raised (ADR-0042 layer 7); the
---    run path uses them. Dispatch_Lookup, Dispatch_Name and Dispatch_List
---    propagate the exception unchanged; the callers outside a run use them
---    until their error surface is decided (docs/proof/boundaries.md, B-CB-1).
+--    Every procedure catches an exception the provider raises and reports it as
+--    Raised with the exception name and message (ADR-0042 layer 7; human
+--    decision 2026-11-06: errors as values). No call propagates an exception.
 --
 --  External Effects: Whatever the provider does.
 --  Thread Safety:    Pure dispatch; no shared state of its own.
@@ -37,18 +35,8 @@ package Aclida.CLI.Shortcuts.Handle.Callbacks
 is
 
    --  Look up Token through the provider behind Item.
-   procedure Dispatch_Lookup
-     (Item : Handle; Token : String_Types.String_Type; Result : out Aclida.CLI.Shortcuts.Lookup_Result)
-   with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
-
    --  The provider's name, for diagnostics.
-   procedure Dispatch_Name (Item : Handle; Result : out String_Types.String_Type)
-   with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
-
    --  The provider's token list.
-   procedure Dispatch_List (Item : Handle; Result : out Aclida.CLI.Shortcuts.Entries)
-   with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
-
    --  Dispatch_Lookup with the exception policy of ADR-0042 layer 7: an
    --  exception raised by the provider is caught. Raised is True, the name and
    --  message of the exception are returned, and Result is Make_Absent. Raised
@@ -68,6 +56,16 @@ is
    procedure Try_Name
      (Item              : Handle;
       Result            : out String_Types.String_Type;
+      Raised            : out Boolean;
+      Exception_Name    : out String_Types.String_Type;
+      Exception_Message : out String_Types.String_Type)
+   with Pre => not Is_Null (Item), Global => (In_Out => Aclida.CLI.User_Code.World);
+
+   --  Dispatch_List with the exception policy of Try_Lookup. Result is empty
+   --  when the provider raised.
+   procedure Try_List
+     (Item              : Handle;
+      Result            : out Aclida.CLI.Shortcuts.Entries;
       Raised            : out Boolean;
       Exception_Name    : out String_Types.String_Type;
       Exception_Message : out String_Types.String_Type)

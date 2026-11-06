@@ -86,6 +86,7 @@ with Ada.Containers.Indefinite_Vectors;
 with Aclida.Defaults;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Arguments.Handle;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
@@ -478,18 +479,26 @@ package Aclida.CLI.Commands.Root_Command is
    --  consultation chain (first-registered, first-consulted).
    --
    --  Non-null on Provider is guaranteed by Shortcut_Provider_Access.
+   --
+   --  Outcome (human decision 2026-11-06, errors as values): Ok, or
+   --  Callback_Raised when the provider, or a provider already registered,
+   --  raised while its tokens or its name were read. The provider is then not
+   --  registered, Result is a failure naming the raise, and no exception
+   --  leaves the procedure (ADR-0042 layer 7, llr_20_shell.59).
    --  @relation(FUNC-SHELL-011-B)
    procedure Register_Shortcut_Provider
      (Self     : in out Root_Command;
       Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-      Result   : out Aclida.CLI.Shortcuts.Result_Type);
+      Result   : out Aclida.CLI.Shortcuts.Result_Type;
+      Outcome  : out Aclida.CLI.Callback_Outcome.Outcome);
 
    --  Access-based overload of Register_Shortcut_Provider.
    --  @relation(FUNC-SHELL-011-B)
    procedure Register_Shortcut_Provider
      (Root     : Root_Command_Access;
       Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-      Result   : out Aclida.CLI.Shortcuts.Result_Type)
+      Result   : out Aclida.CLI.Shortcuts.Result_Type;
+      Outcome  : out Aclida.CLI.Callback_Outcome.Outcome)
    with Pre => Root /= null;
 
    --  Wire the built-in "shortcut" subcommand tree onto Root.
@@ -532,6 +541,11 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Provider_Name     Winning provider's diagnostic Name; Empty otherwise.
    --  @return                  Rewritten (or copied) argv vector.
    --
+   --  Outcome (human decision 2026-11-06, errors as values): Ok, or
+   --  Callback_Raised when a provider raised while its Lookup or Name was
+   --  called. The argv is then returned unexpanded, and no exception leaves
+   --  the function (ADR-0042 layer 7, llr_20_shell.58).
+   --
    --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
    function Bind_Shortcuts
      (Root_Cmd          : Root_Command_Access;
@@ -539,7 +553,8 @@ package Aclida.CLI.Commands.Root_Command is
       Validation_Errors : in out Aclida.CLI.Validation.Aggregate_Result;
       Expanded          : out Boolean;
       Original_Token    : out String_Type;
-      Provider_Name     : out String_Type) return Aclida.Containers.String_Vectors.Vector
+      Provider_Name     : out String_Type;
+      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome) return Aclida.Containers.String_Vectors.Vector
    with Pre => Root_Cmd /= null;
 
    --  True when Command_Id names a command of Root's registry (the root or

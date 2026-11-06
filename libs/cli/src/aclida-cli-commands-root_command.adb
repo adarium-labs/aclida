@@ -58,6 +58,7 @@ with Aclida.CLI.Types.Constrained.Strings;
 package body Aclida.CLI.Commands.Root_Command is
 
    package Cmd renames Aclida.CLI.Command;
+   package CO renames Aclida.CLI.Callback_Outcome;
    package Exec renames Aclida.CLI.Execution;
    package Hks renames Aclida.CLI.Hooks;
    package Args renames Aclida.CLI.Arguments;
@@ -266,21 +267,37 @@ package body Aclida.CLI.Commands.Root_Command is
              & Exception_Message);
    end Shortcut_Provider_Raised_Message;
 
-   --  The expansion of Argv (1) through the registered shortcut providers, for
-   --  Bind_Shortcuts and for the run. With Catch, a provider that raises is
-   --  caught at the Try boundary: Raised is True, Raised_Message names the
-   --  exception, and the argv is returned unexpanded (llr_20_shell.55). Without
-   --  Catch the exception propagates, as Bind_Shortcuts always did.
-   function Expand_Shortcuts
+   --  Message of a provider that raised while the registry was serialized by
+   --  the __dump-registry command (llr_20_shell.60). The serializer does not
+   --  say which kind of provider raised.
+   function Dump_Provider_Raised_Message (Exception_Name, Exception_Message : String_Type) return String_Type is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "a provider raised the exception '{0}': {1}",
+           Ctxt    => "error",
+           Params  => [1 => Exception_Name, 2 => Exception_Message],
+           Default =>
+             To_String_Type ("a provider raised the exception '")
+             & Exception_Name
+             & To_String_Type ("': ")
+             & Exception_Message);
+   end Dump_Provider_Raised_Message;
+
+   --  The expansion of Argv (1) through the registered shortcut providers: the
+   --  public Bind_Shortcuts and the run's expansion. A provider that raises is
+   --  caught at the Try boundary (B-CB-1): Outcome is Callback_Raised with the
+   --  exception name and message, the argv is returned unexpanded, and no
+   --  exception leaves the function (ADR-0042 layer 7, llr_20_shell.55 and
+   --  llr_20_shell.58).
+   function Bind_Shortcuts
      (Root_Cmd          : Root_Command_Access;
       Argv              : Str_Vec.Vector;
       Validation_Errors : in out Val.Aggregate_Result;
       Expanded          : out Boolean;
       Original_Token    : out String_Type;
       Provider_Name     : out String_Type;
-      Catch             : Boolean;
-      Raised            : out Boolean;
-      Raised_Message    : out String_Type) return Str_Vec.Vector
+      Outcome           : out CO.Outcome) return Str_Vec.Vector
    is
       package Shr renames Aclida.CLI.Shortcuts;
 
@@ -296,29 +313,23 @@ package body Aclida.CLI.Commands.Root_Command is
          return V;
       end Clone_Argv;
 
-      --  Name of a shortcut provider: a raise is recorded in Raised and ends the
-      --  expansion (the caller returns at once).
+      --  Name of a shortcut provider, through the Callbacks dispatch (B-CB-1).
+      --  A raise is reported through Outcome; the caller returns at once.
       procedure Name_Of (Handle : Shortcut_Provider_Handle; Name : out String_Type) is
          Name_Raised : Boolean := False;
          Exc_Name    : String_Type := Empty_String;
          Exc_Message : String_Type := Empty_String;
       begin
-         if Catch then
-            SPC.Try_Name (Handle.Ptr, Name, Name_Raised, Exc_Name, Exc_Message);
-            if Name_Raised then
-               Raised := True;
-               Raised_Message := Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message);
-            end if;
-         else
-            SPC.Dispatch_Name (Handle.Ptr, Name);
+         SPC.Try_Name (Handle.Ptr, Name, Name_Raised, Exc_Name, Exc_Message);
+         if Name_Raised then
+            Outcome := CO.Raised_Outcome (Exc_Name, Exc_Message);
          end if;
       end Name_Of;
    begin
       Expanded := False;
       Original_Token := Empty_String;
       Provider_Name := Empty_String;
-      Raised := False;
-      Raised_Message := Empty_String;
+      Outcome := CO.Success;
 
       if not Root_Cmd.Shortcuts_Enabled or else Input_Length = 0 then
          return Clone_Argv;
@@ -349,22 +360,17 @@ package body Aclida.CLI.Commands.Root_Command is
                   Exc_Name      : String_Type := Empty_String;
                   Exc_Message   : String_Type := Empty_String;
                begin
-                  if Catch then
-                     SPC.Try_Lookup (Handle.Ptr, First_Token, Lookup, Lookup_Raised, Exc_Name, Exc_Message);
-                     if Lookup_Raised then
-                        Raised := True;
-                        Raised_Message := Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message);
-                        return Clone_Argv;
-                     end if;
-                  else
-                     SPC.Dispatch_Lookup (Handle.Ptr, First_Token, Lookup);
+                  SPC.Try_Lookup (Handle.Ptr, First_Token, Lookup, Lookup_Raised, Exc_Name, Exc_Message);
+                  if Lookup_Raised then
+                     Outcome := CO.Raised_Outcome (Exc_Name, Exc_Message);
+                     return Clone_Argv;
                   end if;
 
                   case Shr.Status (Lookup) is
                      when Shr.Found  =>
                         Winner_Tokens := Shr.Tokens (Lookup);
                         Name_Of (Handle, Winner_Name);
-                        if Raised then
+                        if not CO.Is_Ok (Outcome) then
                            return Clone_Argv;
                         end if;
                         Found_Provider := True;
@@ -374,7 +380,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  provider.  Matches Bind_Config_Providers.
                         --  @relation(FUNC-SHELL-011-G)
                         Name_Of (Handle, Failing_Name);
-                        if Raised then
+                        if not CO.Is_Ok (Outcome) then
                            return Clone_Argv;
                         end if;
                         Val.Add_Error
@@ -415,7 +421,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end;
          end;
       end;
-   end Expand_Shortcuts;
+   end Bind_Shortcuts;
 
    --  Render one diagnostic on the active stderr sink.  @relation(FUNC-DIAG-002)
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
@@ -2735,13 +2741,28 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          for P in 1 .. Prov_Count loop
             declare
-               H  : constant Shortcut_Provider_Handle :=
+               H           : constant Shortcut_Provider_Handle :=
                  Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, P);
-               E  : Shr.Entries := Shr.Empty_Entries;
-               Pn : String_Type := Empty_String;
+               E           : Shr.Entries := Shr.Empty_Entries;
+               Pn          : String_Type := Empty_String;
+               Raised      : Boolean := False;
+               Exc_Name    : String_Type := Empty_String;
+               Exc_Message : String_Type := Empty_String;
             begin
-               SPC.Dispatch_List (H.Ptr, E);
-               SPC.Dispatch_Name (H.Ptr, Pn);
+               --  A provider that raised is an error of the handler (errors as values,
+               --  ADR-0042 layer 7): the listing stops and the exit code is 3.
+               SPC.Try_List (H.Ptr, E, Raised, Exc_Name, Exc_Message);
+               if Raised then
+                  Ctx.Set_Error (Context, Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message));
+                  Ctx.Set_Exit_Code (Context, Integer (Exit_Internal));
+                  return;
+               end if;
+               SPC.Try_Name (H.Ptr, Pn, Raised, Exc_Name, Exc_Message);
+               if Raised then
+                  Ctx.Set_Error (Context, Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message));
+                  Ctx.Set_Exit_Code (Context, Integer (Exit_Internal));
+                  return;
+               end if;
                for I in 1 .. Shr.Length (E) loop
                   exit when Row_Count >= Max_Rows;
                   Row_Count := Row_Count + 1;
@@ -3672,7 +3693,14 @@ package body Aclida.CLI.Commands.Root_Command is
             then
                Handle_Dump_Registry (Dump_Context);
                Should_Return := True;
-               Exit_Code_Out := Exit_Success;
+               if Ctx.Has_Error (Dump_Context) then
+                  --  A provider raised while the registry was serialized (llr_20_shell.60):
+                  --  callback-error with exit 3. Nothing failed earlier in this run.
+                  Emit_Diagnostic (Callback_Error_Diagnostic (Ctx.Get_Error_Message (Dump_Context)));
+                  Exit_Code_Out := Exit_Internal;
+               else
+                  Exit_Code_Out := Exit_Success;
+               end if;
                return;
             end if;
 
@@ -6299,22 +6327,19 @@ package body Aclida.CLI.Commands.Root_Command is
       Winning_Provider  : String_Type := Empty_String;
       --  A shortcut provider that raised (llr_20_shell.55): the run ends at the
       --  first statement that reads the argv (see Step 1-6).
-      Shortcut_Raised   : Boolean := False;
-      Shortcut_Message  : String_Type := Empty_String;
+      Shortcut_Outcome  : CO.Outcome := CO.Success;
       --  A value provider that raised while the arguments were bound (llr_20_shell.54).
       Provider_Raised   : Boolean := False;
       Provider_Message  : String_Type := Empty_String;
       Args_Vector       : constant Str_Vec.Vector :=
-        Expand_Shortcuts
+        Bind_Shortcuts
           (Root_Cmd,
            Raw_Argv,
            Shortcut_Errors,
            Shortcut_Expanded,
            Original_Shortcut,
            Winning_Provider,
-           Catch          => True,
-           Raised         => Shortcut_Raised,
-           Raised_Message => Shortcut_Message);
+           Shortcut_Outcome);
 
       --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
       --  fired before the diagnostic is printed.  Their context carries what
@@ -6625,12 +6650,14 @@ package body Aclida.CLI.Commands.Root_Command is
          --  A shortcut provider raised while the argv was expanded: the run ends
          --  before the argv is classified. An earlier shortcut failure (already
          --  aggregated) keeps the usage exit code (llr_20_shell.56).
-         if Shortcut_Raised then
+         if not CO.Is_Ok (Shortcut_Outcome) then
             for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
                Emit_Diagnostic
                  (Diag.Error ("shortcut-error", Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
             end loop;
-            Report_Raised_Hook (Shortcut_Message, Hook_Raised);
+            Report_Raised_Hook
+              (Shortcut_Provider_Raised_Message (Shortcut_Outcome.Exception_Name, Shortcut_Outcome.Exception_Message),
+               Hook_Raised);
             return
               (if Val.Has_Errors (Shortcut_Errors) then Usage_Code (Root_Cmd, Root_Cmd.Root_Id) else Exit_Internal);
          end if;
@@ -8835,8 +8862,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  ADR-0015's fallback convention) are skipped.
    --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-008)
    procedure Handle_Dump_Registry (Context : in out Ctx.Execution_Context) is
-      Input : Ser.Dump_Input;
-      Doc   : String_Type;
+      Input        : Ser.Dump_Input;
+      Doc          : String_Type;
+      Dump_Outcome : CO.Outcome;
    begin
       if Current_Root = null then
          Builtin_Failure (Context, No_Root_Error);
@@ -9015,7 +9043,16 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end loop;
 
-      Doc := Ser.Serialize_To_JSON (Input);
+      Ser.Serialize_To_JSON (Input, Doc, Dump_Outcome);
+      if not CO.Is_Ok (Dump_Outcome) then
+         --  A provider raised while the registry was serialized (llr_20_shell.60):
+         --  the run's error. The early-exit path reports it as callback-error with
+         --  exit 3; a handler-run dump keeps the handler error with exit 3.
+         Ctx.Set_Error
+           (Context, Dump_Provider_Raised_Message (Dump_Outcome.Exception_Name, Dump_Outcome.Exception_Message));
+         Ctx.Set_Exit_Code (Context, Integer (Exit_Internal));
+         return;
+      end if;
       Term.Emit (Active_Stdout.all, Term.Plain (Doc));
       Ctx.Set_Exit_Code (Context, 0);
    end Handle_Dump_Registry;
@@ -9107,18 +9144,41 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Register_Shortcut_Provider
      (Self     : in out Root_Command;
       Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-      Result   : out Aclida.CLI.Shortcuts.Result_Type)
+      Result   : out Aclida.CLI.Shortcuts.Result_Type;
+      Outcome  : out CO.Outcome)
    is
       package Shr renames Aclida.CLI.Shortcuts;
 
       Incoming : Shr.Entries := Shr.Empty_Entries;
+
+      --  A provider raised while its tokens or its name were read (ADR-0042
+      --  layer 7, llr_20_shell.59): the registration is refused, nothing is
+      --  registered, and the raise is the outcome.
+      Call_Raised  : Boolean := False;
+      Call_Name    : String_Type := Empty_String;
+      Call_Message : String_Type := Empty_String;
+
+      procedure Refuse (Exception_Name : String_Type; Exception_Message : String_Type) is
+      begin
+         Result :=
+           Shr.Make_Failure
+             (Aclida.Errors.Make_Error (Shortcut_Provider_Raised_Message (Exception_Name, Exception_Message)));
+         Outcome := CO.Raised_Outcome (Exception_Name, Exception_Message);
+      end Refuse;
 
       Root_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Self.Root_Id);
       Sub_Count    : constant Natural := Cmd.Subcommand_Count (Root_Cmd_Val);
 
       Prov_Count : constant Natural := Natural (Shortcut_Provider_Vectors.Length (Self.Shortcut_Providers));
    begin
-      SPC.Dispatch_List (SPH.To_Handle (Provider), Incoming);
+      Outcome := CO.Success;
+
+      SPC.Try_List (SPH.To_Handle (Provider), Incoming, Call_Raised, Call_Name, Call_Message);
+      if Call_Raised then
+         Refuse (Call_Name, Call_Message);
+         return;
+      end if;
+
       --  Collision walk against subcommand names / aliases / already-registered
       --  provider tokens.  On first collision the whole registration is
       --  rejected; the provider vector is left unchanged.
@@ -9176,8 +9236,16 @@ package body Aclida.CLI.Commands.Root_Command is
                   Existing_Name    : String_Type := Empty_String;
                   Existing_Entries : Shr.Entries := Shr.Empty_Entries;
                begin
-                  SPC.Dispatch_Name (Existing_Handle.Ptr, Existing_Name);
-                  SPC.Dispatch_List (Existing_Handle.Ptr, Existing_Entries);
+                  SPC.Try_Name (Existing_Handle.Ptr, Existing_Name, Call_Raised, Call_Name, Call_Message);
+                  if Call_Raised then
+                     Refuse (Call_Name, Call_Message);
+                     return;
+                  end if;
+                  SPC.Try_List (Existing_Handle.Ptr, Existing_Entries, Call_Raised, Call_Name, Call_Message);
+                  if Call_Raised then
+                     Refuse (Call_Name, Call_Message);
+                     return;
+                  end if;
                   for J in 1 .. Shr.Length (Existing_Entries) loop
                      if Shr.Token (Existing_Entries, J) = Tok then
                         Result :=
@@ -9203,42 +9271,11 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Register_Shortcut_Provider
      (Root     : Root_Command_Access;
       Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-      Result   : out Aclida.CLI.Shortcuts.Result_Type) is
+      Result   : out Aclida.CLI.Shortcuts.Result_Type;
+      Outcome  : out CO.Outcome) is
    begin
-      Register_Shortcut_Provider (Root.all, Provider, Result);
+      Register_Shortcut_Provider (Root.all, Provider, Result, Outcome);
    end Register_Shortcut_Provider;
-
-   --  The expansion of Argv (1) through the registered shortcut providers, for
-   --  Bind_Shortcuts and for the run. With Catch, a provider that raises is
-   --  caught at the Try boundary: Raised is True, Raised_Message names the
-   --  exception, and the argv is returned unexpanded (llr_20_shell.55). Without
-   --  Catch the exception propagates, as Bind_Shortcuts always did.
-   function Bind_Shortcuts
-     (Root_Cmd          : Root_Command_Access;
-      Argv              : Str_Vec.Vector;
-      Validation_Errors : in out Val.Aggregate_Result;
-      Expanded          : out Boolean;
-      Original_Token    : out String_Type;
-      Provider_Name     : out String_Type) return Str_Vec.Vector
-   is
-      --  Outside a run the provider's exception propagates to the caller, as it
-      --  did before ADR-0042 layer 7: the public surface is not decided yet
-      --  (docs/proof/boundaries.md, B-CB-1). Catch => False never sets Raised.
-      Raised         : Boolean;
-      Raised_Message : String_Type;
-   begin
-      return
-        Expand_Shortcuts
-          (Root_Cmd,
-           Argv,
-           Validation_Errors,
-           Expanded,
-           Original_Token,
-           Provider_Name,
-           Catch          => False,
-           Raised         => Raised,
-           Raised_Message => Raised_Message);
-   end Bind_Shortcuts;
 
    procedure Register_Builtin_Shortcut_Command
      (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)

@@ -20,6 +20,7 @@ with AUnit.Test_Cases;
 
 with String_Types; use String_Types;
 
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
@@ -40,6 +41,18 @@ package body Aclida_Help_Layout_Tests is
    package Strs renames Aclida_Occurrence_Test_Support.String_Args;
    package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Ser renames Aclida.CLI.Command.Serialization;
+
+   --  The document of a dump that must not report a provider exception.
+   function Dump_Document (Input : Ser.Dump_Input) return String_Type is
+      Doc     : String_Type;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+      if not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome) then
+         raise Program_Error with "the dump reported a provider exception";
+      end if;
+      return Doc;
+   end Dump_Document;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
@@ -772,7 +785,7 @@ package body Aclida_Help_Layout_Tests is
          if With_Arg then
             Ser.Add_Dump_Arg (Input, Root_Id, Arg);
          end if;
-         return To_UTF_8 (Ser.Serialize_To_JSON (Input));
+         return To_UTF_8 (Dump_Document (Input));
       end;
    end Dump_Root;
 

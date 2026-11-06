@@ -25,6 +25,7 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n; use Aclida.CLI.I18n;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -588,8 +589,10 @@ begin
    declare
       package Shr renames Aclida.CLI.Shortcuts;
       Reg_R : Shr.Result_Type := Shr.Make_Success;
+      Reg_O : Aclida.CLI.Callback_Outcome.Outcome;
    begin
-      Root.Register_Shortcut_Provider (App, A.Shortcut_Provider_Ref, Reg_R);
+      Root.Register_Shortcut_Provider (App, A.Shortcut_Provider_Ref, Reg_R, Reg_O);
+      pragma Assert (Aclida.CLI.Callback_Outcome.Is_Ok (Reg_O));
       pragma Assert (Shr.Is_Success (Reg_R));
    end;
 

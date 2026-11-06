@@ -31,6 +31,7 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO; use Ada.Text_IO;
 
 with String_Types; use String_Types;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Commands.Root_Command;
@@ -120,7 +121,16 @@ begin
    end;
 
    --  Register the provider on Root.  @relation(FUNC-SHELL-011-B)
-   Root.Register_Shortcut_Provider (App, Shortcut_App.Provider_Ref, Reg_Result);
+   declare
+      Reg_Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      Root.Register_Shortcut_Provider (App, Shortcut_App.Provider_Ref, Reg_Result, Reg_Outcome);
+      if not Aclida.CLI.Callback_Outcome.Is_Ok (Reg_Outcome) then
+         Put_Line (Standard_Error, "Provider registration raised: " & To_Latin_1 (Reg_Outcome.Exception_Message));
+         Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+         return;
+      end if;
+   end;
    if SC.Is_Failure (Reg_Result) then
       Put_Line (Standard_Error, "Provider registration failed");
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
@@ -147,9 +157,15 @@ begin
       end loop;
 
       declare
-         Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (App, Cli, Errs, Expanded, Orig, Prov);
-         Total     : constant Natural := Natural (Vec.Length (Rewritten));
+         Bind_Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+         Rewritten    : constant Vec.Vector := Root.Bind_Shortcuts (App, Cli, Errs, Expanded, Orig, Prov, Bind_Outcome);
+         Total        : constant Natural := Natural (Vec.Length (Rewritten));
       begin
+         if not Aclida.CLI.Callback_Outcome.Is_Ok (Bind_Outcome) then
+            Put_Line (Standard_Error, "Shortcut expansion raised: " & To_Latin_1 (Bind_Outcome.Exception_Message));
+            Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+            return;
+         end if;
          Put_Line (Standard_Error, "Original argv (" & Image (Arg_Count) & "): " & Joined (Cli));
          Put_Line (Standard_Error, "Rewritten argv (" & Image (Total) & "): " & Joined (Rewritten));
          if Expanded then

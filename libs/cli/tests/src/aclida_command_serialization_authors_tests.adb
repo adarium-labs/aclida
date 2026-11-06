@@ -17,6 +17,7 @@ with String_Types;     use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Commands.Root_Command;
 
@@ -24,6 +25,19 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
+   package CO renames Aclida.CLI.Callback_Outcome;
+
+   --  The document of a dump that must not report a provider exception: the
+   --  outcome is asserted Ok (human decision 2026-11-06, errors as values).
+   function Document (Input : Ser.Dump_Input) return String_Type is
+      Doc     : String_Type;
+      Outcome : CO.Outcome;
+   begin
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+      Assert (CO.Is_Ok (Outcome), "the dump reported a provider exception");
+      return Doc;
+   end Document;
+
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Args renames Aclida.CLI.Arguments;
 
@@ -312,7 +326,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       P_Cmd  : Natural;
    begin
       Ser.Set_Authors (Input, [1 => +"Ada Lovelace", 2 => +"Grace Hopper"]);
-      Doc := Ser.Serialize_To_JSON (Input);
+      Doc := Document (Input);
 
       P_Info := Position_Of (Doc, """info""");
       P_Auth := Position_Of (Doc, """x-aclida-authors""");
@@ -345,7 +359,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       pragma Unreferenced (T);
       Reg     : constant Cmd.Command_Registry := Make_Two_Command_Reg;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
-      No_Feed : constant String_Type := Ser.Serialize_To_JSON (Ser.Make_Dump_Input (Reg, Root_Id));
+      No_Feed : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
       Input   : Ser.Dump_Input;
       Doc2    : String_Type;
    begin
@@ -363,7 +377,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       --  empty-array emission.
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Set_Authors (Input, Args.String_Type_Array'([1 .. 0 => Empty_String]));  --  Ada 2022 null array aggregate
-      Doc2 := Ser.Serialize_To_JSON (Input);
+      Doc2 := Document (Input);
       Assert
         (not Doc_Contains (Doc2, """x-aclida-authors"""),
          "An empty fed author list must omit the facet (no empty array)");
@@ -386,7 +400,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Doc    : String_Type;
    begin
       Ser.Set_Authors (Input, [1 => Elodie]);
-      Doc := Ser.Serialize_To_JSON (Input);
+      Doc := Document (Input);
 
       --  Uniform lowercase \uXXXX (REQ-IRJSON-009 / D7): 0xC9 -> \u00c9.
       Assert
@@ -421,7 +435,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
             Doc2      : String_Type;
          begin
             Ser.Set_Authors (Input2, [1 => Astral]);
-            Doc2 := Ser.Serialize_To_JSON (Input2);
+            Doc2 := Document (Input2);
             Assert
               (Doc_Contains (Doc2, Quoted (To_Latin_1 (Ser.To_Json_String (Astral)))),
                "An astral author code point must escape as a lowercase surrogate pair");
@@ -446,7 +460,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       P_Cmd  : Natural;
    begin
       Ser.Set_Authors (Input, [1 => +"Solo Author"]);
-      Doc := Ser.Serialize_To_JSON (Input);
+      Doc := Document (Input);
 
       P_Auth := Position_Of (Doc, """x-aclida-authors""");
       P_Cmd := Position_Of (Doc, """command""");
@@ -482,7 +496,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
 
       Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
       Ser.Set_Authors (Input, Root.Get_Authors (R));
-      Doc := Ser.Serialize_To_JSON (Input);
+      Doc := Document (Input);
 
       --  Compare the emitted order element-by-element against Get_Authors.
       declare
@@ -511,7 +525,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       pragma Unreferenced (T);
       Reg     : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
-      Before  : constant String_Type := Ser.Serialize_To_JSON (Ser.Make_Dump_Input (Reg, Root_Id));
+      Before  : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
       Input2  : Ser.Dump_Input;
       After   : String_Type;
       P_Info  : constant Natural := Position_Of (Before, """info""");
@@ -520,7 +534,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    begin
       Input2 := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Set_Authors (Input2, [1 => +"One Author", 2 => +"Two Author"]);
-      After := Ser.Serialize_To_JSON (Input2);
+      After := Document (Input2);
 
       P_Cmd_B := Position_Of (Before, """command""");
       P_Cmd_A := Position_Of (After, """command""");

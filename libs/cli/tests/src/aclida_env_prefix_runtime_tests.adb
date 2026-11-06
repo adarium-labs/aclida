@@ -17,6 +17,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Context;
 with Aclida.CLI.Environment;
@@ -40,6 +41,18 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    package VP renames Aclida.CLI.Value_Providers;
    package Cmd renames Aclida.CLI.Command;
    package Ser renames Aclida.CLI.Command.Serialization;
+
+   --  The document of a dump that must not report a provider exception.
+   function Dump_Document (Input : Ser.Dump_Input) return String_Type is
+      Doc     : String_Type;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+      if not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome) then
+         raise Program_Error with "the dump reported a provider exception";
+      end if;
+      return Doc;
+   end Dump_Document;
    package Str_Vec renames Aclida.Containers.String_Vectors;
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
@@ -1363,7 +1376,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => +App_Prefix);
          Ser.Add_Dump_Arg (Input, Root_Id, Explicit_Opt);
          Ser.Add_Dump_Arg (Input, Root_Id, Derived_Opt);
-         Doc := Ser.Serialize_To_JSON (Input);
+         Doc := Dump_Document (Input);
 
          --  Explicit mappings are emitted unchanged through the dump too.
          Assert

@@ -19,6 +19,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Completion;
@@ -218,7 +219,14 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Shr.Append (Expand, +"net");
       Shr.Append (Expand, +"--fast");
       Shr.Add (Static_Shortcuts, +"nf", Expand, Result);
-      Root.Register_Shortcut_Provider (App, Static_Shortcuts'Access, Result);
+      declare
+         Registration : Aclida.CLI.Callback_Outcome.Outcome;
+      begin
+         Root.Register_Shortcut_Provider (App, Static_Shortcuts'Access, Result, Registration);
+         Assert
+           (Aclida.CLI.Callback_Outcome.Is_Ok (Registration),
+            "the static shortcut registration reported a provider exception");
+      end;
       Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Noop_Hook'Access, 10);
       Root.Register_Hook (App, Hks.On_Post_Handler, Noop_Hook'Access, Net_Id, 70);
       declare
