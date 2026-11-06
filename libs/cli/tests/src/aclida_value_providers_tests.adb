@@ -1028,6 +1028,112 @@ package body Aclida_Value_Providers_Tests is
       end;
    end Test_Provider_Failed_Note_Verbatim;
 
+   ---------------------------------------------------------------------------
+   --  Call-order pin (T3-5, review P1). Each provider call appends one letter
+   --  to Call_Trace: L for Lookup, N for Name.  The binding must call Name in
+   --  the same count and order as before the handle refactor, so that a
+   --  stateful or raising provider sees the same call pattern.
+   ---------------------------------------------------------------------------
+
+   Call_Trace       : String (1 .. 16) := [others => ' '];
+   Call_Trace_Count : Natural := 0;
+
+   procedure Record_Call (Letter : Character) is
+   begin
+      if Call_Trace_Count < Call_Trace'Last then
+         Call_Trace_Count := Call_Trace_Count + 1;
+         Call_Trace (Call_Trace_Count) := Letter;
+      end if;
+   end Record_Call;
+
+   function Recorded_Calls return String
+   is (Call_Trace (1 .. Call_Trace_Count));
+
+   type Counting_Provider is new VP.Value_Provider with record
+      Outcome : VP.Lookup_Status := VP.Found;
+   end record;
+
+   overriding
+   function Name (Self : Counting_Provider) return String_Type;
+
+   overriding
+   function Lookup (Self : Counting_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Counting_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      Record_Call ('N');
+      return To_String_Type ("counting");
+   end Name;
+
+   overriding
+   function Lookup (Self : Counting_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Path);
+   begin
+      --  Only the token option is traced: the built-in shell option is also
+      --  bound from the providers, and its lookups must not show in the trace.
+      if Long_Name /= To_String_Type ("token") then
+         return VP.Make_Absent;
+      end if;
+
+      Record_Call ('L');
+      if Self.Outcome = VP.Failed then
+         return VP.Make_Failed (Errs.Make_Error (To_String_Type ("counting failure")), False);
+      end if;
+
+      declare
+         Values : VP.Value_Vector := VP.Empty_Values;
+      begin
+         VP.Append (Values, To_String_Type ("counted-value"));
+         return VP.Make_Found (Values, False);
+      end;
+   end Lookup;
+
+   --  A found provider: Name runs four times in the binding (note Params,
+   --  note Default, source label, run provider name), after one Lookup.
+   procedure Test_Found_Provider_Name_Call_Order (T : in out Value_Providers_Test) is
+      --@covers none: call-order pin of the binding (T3-5 review P1); no LLR states the Name call count
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Counting_Provider := (VP.Value_Provider with Outcome => VP.Found);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Call_Trace_Count := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Recorded_Calls = "LNNNN",
+            "found provider: one Lookup then four Name calls, got " & Recorded_Calls & " stderr: " & Run.Stderr);
+      end;
+   end Test_Found_Provider_Name_Call_Order;
+
+   --  A failed provider: Name runs twice, for the diagnostic's Params and Default.
+   procedure Test_Failed_Provider_Name_Call_Order (T : in out Value_Providers_Test) is
+      --@covers none: call-order pin of the binding (T3-5 review P1); no LLR states the Name call count
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Counting_Provider := (VP.Value_Provider with Outcome => VP.Failed);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Call_Trace_Count := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Recorded_Calls = "LNN",
+            "failed provider: one Lookup then two Name calls, got " & Recorded_Calls & " stderr: " & Run.Stderr);
+      end;
+   end Test_Failed_Provider_Name_Call_Order;
+
    --  llr_20_shell.14: the "or the target argument is itself marked sensitive"
    --  clause.  The provider value is NOT flagged, but the application declared
    --  the option sensitive, so the rejection is masked all the same.
@@ -1445,6 +1551,8 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test
         (Caller.Create ("Test_Provider_Sensitive_Failed_Masked", Test_Provider_Sensitive_Failed_Masked'Access));
       S.Add_Test (Caller.Create ("Test_Provider_Failed_Note_Verbatim", Test_Provider_Failed_Note_Verbatim'Access));
+      S.Add_Test (Caller.Create ("Test_Found_Provider_Name_Call_Order", Test_Found_Provider_Name_Call_Order'Access));
+      S.Add_Test (Caller.Create ("Test_Failed_Provider_Name_Call_Order", Test_Failed_Provider_Name_Call_Order'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Provider_Value_Masked_When_Argument_Declared_Sensitive",

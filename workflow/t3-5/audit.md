@@ -71,3 +71,26 @@ None. `tools/prove_diff.sh cli`: "ok — no new finding in cli". The baseline wa
 | `gmake validate-reqs` | 52 files, 0 errors, 0 warnings |
 | `tools/prove.sh cli -- -k` | 78 findings (34 errors, 44 unproved); exits 1 (`failed: cli`), as on the baseline |
 | `tools/prove_diff.sh cli` | 78 now vs 110 baseline: FIXED 32, NEW 0 |
+
+## Review follow-up: provider call order (P1), wording (P2)
+
+Terra review of `d774054` (DO NOT SHIP). P1: the binding called a value provider's `Name` once, early, on the found
+path; the original called it four times (note Params, note Default, source label, run provider name) and twice on the
+failed path (diagnostic Params, Default). P2: the handle and callback specs claimed every provider call goes through the
+callback child; only the registry path does.
+
+* **Fix.** `Bind_Config_Providers` calls `Name` at the original points, in the original order and count, into
+  temporaries (`Name_Param`, `Name_Default`, `Name_Source`, `Name_Run`). The note is now assigned after its `Name`
+  arguments are evaluated. Behaviour unchanged.
+* **Pin.** `Test_Found_Provider_Name_Call_Order` (trace `LNNNN`) and `Test_Failed_Provider_Name_Call_Order` (trace
+  `LNN`), with a counting provider that records each `Lookup` (`L`) and `Name` (`N`). Only the `token` option is traced:
+  the built-in shell option is also bound from the providers.
+* **Red** on `d774054` (tests built, run): `Test_Found_Provider_Name_Call_Order` FAIL, got `LN`;
+  `Test_Failed_Provider_Name_Call_Order` FAIL, got `LN`.
+* **Green** on `3df5b42` (the original commit, in a temporary worktree with the same test file): both PASS, so the
+  pinned traces are the pre-refactor behaviour.
+* **Green** on the fix: 2391 run, 0 failed, 0 unexpected errors; uxstring and wide_wide_string 2391 each.
+* **Trace gate.** The two tests carry `--@covers none:` with the reason. The trace gate reported them untraced until then.
+* **P2.** The four spec comments now say "on the registry path" and point to `docs/proof/boundaries.md`; the serializer
+  is named as the call outside the boundary.
+* Exception policy for providers: not changed here. The human decided it will follow in a separate packet.

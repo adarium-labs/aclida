@@ -7,8 +7,9 @@
 
 --  Package: Aclida.CLI.Value_Providers.Handle.Callbacks
 --
---  Purpose: Call a registered value provider behind a Handle. Every call to
---  the provider's user code goes through here (boundary B-CB-1).
+--  Purpose: Call a registered value provider behind a Handle. On the registry
+--  path, every call to the provider's user code goes through here (boundary
+--  B-CB-1, docs/proof/boundaries.md). The serializer is outside this boundary.
 --
 --  Design Notes:
 --    The spec is SPARK_Mode On, so SPARK callers can name the procedures. Only

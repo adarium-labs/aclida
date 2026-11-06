@@ -5473,10 +5473,16 @@ package body Aclida.CLI.Commands.Root_Command is
                   for P in 1 .. Provider_Count loop
                      exit when Resolved;
                      declare
-                        Handle        : constant Value_Provider_Handle :=
+                        Handle       : constant Value_Provider_Handle :=
                           Value_Provider_Vectors.Element (Root_Cmd.Value_Providers, P);
-                        Result        : VP.Lookup_Result;
-                        Provider_Name : String_Type := Empty_String;
+                        Result       : VP.Lookup_Result;
+                        --  Name is called where the binding always called it (T3-5 review P1):
+                        --  Name_Param and Name_Default for a note or diagnostic, Name_Source for
+                        --  the source label, Name_Run for the run's provider name.
+                        Name_Param   : String_Type := Empty_String;
+                        Name_Default : String_Type := Empty_String;
+                        Name_Source  : String_Type := Empty_String;
+                        Name_Run     : String_Type := Empty_String;
                      begin
                         VPC.Dispatch_Lookup (Handle.Ptr, Long_Name, Path, Result);
                         if VP.Is_Found (Result) then
@@ -5485,7 +5491,6 @@ package body Aclida.CLI.Commands.Root_Command is
                            --  The effective flag is declared OR run-provider;
                            --  Reset_Run_State drops the run half so a later Run
                            --  without a sensitive value is not over-masked.
-                           VPC.Dispatch_Name (Handle.Ptr, Provider_Name);
                            if VP.Is_Sensitive (Result) and then not Args.Is_Sensitive (Entity) then
                               Root_Cmd.Provider_Sensitive (J) := True;
                               Args.Set_Sensitive (Entity.all, True);
@@ -5494,18 +5499,23 @@ package body Aclida.CLI.Commands.Root_Command is
                               Vals          : constant VP.Value_Vector := VP.Values (Result);
                               --  The source of these values, for the
                               --  diagnostics (FUNC-DIAG-005)
-                              Provider_Note : constant Translated_Text :=
+                              Provider_Note : Translated_Text;
+                              Elements      : Args.String_Type_Vectors.Vector;
+                           begin
+                              --  The note names the provider twice, Params first: Name is called here,
+                              --  before the note is built, as the binding always did.
+                              VPC.Dispatch_Name (Handle.Ptr, Name_Param);
+                              VPC.Dispatch_Name (Handle.Ptr, Name_Default);
+                              Provider_Note :=
                                 I18n_Calls.Tr_Text
                                   (Msgid   => "the value of '{0}' comes from the configuration provider '{1}'",
                                    Ctxt    => "note",
-                                   Params  => [1 => Display_Name (Entity), 2 => Provider_Name],
+                                   Params  => [1 => Display_Name (Entity), 2 => Name_Param],
                                    Default =>
                                      To_String_Type ("the value of ")
                                      & Quoted (Display_Name (Entity))
                                      & To_String_Type (" comes from the configuration provider ")
-                                     & Quoted (Provider_Name));
-                              Elements      : Args.String_Type_Vectors.Vector;
-                           begin
+                                     & Quoted (Name_Default));
                               for K in 1 .. VP.Length (Vals) loop
                                  Args.String_Type_Vectors.Append (Elements, VP.Element (Vals, K));
                               end loop;
@@ -5513,6 +5523,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  provider list is ONE occurrence of a Single /
                               --  Last_Wins option (FUNC-PARSE-024 AC10/11,
                               --  FUNC-SHELL-003-F).
+                              --  The source label names the provider once, after the elements are built.
+                              VPC.Dispatch_Name (Handle.Ptr, Name_Source);
                               Bind_Source_Elements
                                 (Root_Cmd,
                                  Entity,
@@ -5521,18 +5533,20 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Provider_Note,
                                  Env_Var      => Empty_String,
                                  Stamp_Always => True,
-                                 Source_Label => Provider_Name,
+                                 Source_Label => Name_Source,
                                  Diags        => Diags);
                            end;
                            --  The validation-failure source note must name this
                            --  provider too (llr_20_shell.15).
-                           Run_Provider_Name (J) := Provider_Name;
+                           VPC.Dispatch_Name (Handle.Ptr, Name_Run);
+                           Run_Provider_Name (J) := Name_Run;
                            Resolved := True;
                         elsif VP.Is_Failed (Result) then
                            --  Aggregate the failure but keep consulting later
                            --  providers.  Redaction: only the provider Name and
                            --  the entity long name are exposed — never a value.
-                           VPC.Dispatch_Name (Handle.Ptr, Provider_Name);
+                           VPC.Dispatch_Name (Handle.Ptr, Name_Param);
+                           VPC.Dispatch_Name (Handle.Ptr, Name_Default);
                            declare
                               D : Diag.Diagnostic :=
                                 Diag.Error
@@ -5540,10 +5554,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                    I18n_Calls.Tr_Text
                                      (Msgid   => "the configuration provider '{0}' failed for '{1}'",
                                       Ctxt    => "error",
-                                      Params  => [1 => Provider_Name, 2 => Display_Name (Entity)],
+                                      Params  => [1 => Name_Param, 2 => Display_Name (Entity)],
                                       Default =>
                                         To_String_Type ("the configuration provider ")
-                                        & Quoted (Provider_Name)
+                                        & Quoted (Name_Default)
                                         & To_String_Type (" failed for ")
                                         & Quoted (Display_Name (Entity))));
                            begin
