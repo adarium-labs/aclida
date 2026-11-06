@@ -432,6 +432,28 @@ and exit code 3 only when the run had no failure and exit code 0. First failure 
 * **Requirements.** `llr_3_hooks.18` (text and decision), `llr_3_hooks.8` (text), `llr_2_cmd_prerequisites.10`
   (decision).
 
+## Amendment (2026-11-06): layer 6, provider carriers (T3-5)
+
+Human decision 2026-11-06 (T3-5, legality D): the three formal vectors of `Root_Command` whose elements held a
+nullable access value (`Env_Entity`, `Value_Provider`, `Shortcut_Provider`) carry an opaque handle, as layers 1 to 5
+did for predicates, hooks, middleware and handlers. Audit: `workflow/t3-5/audit.md`.
+
+* **Pure data (env entity).** `Aclida.CLI.Arguments.Handle` is a private handle with no Callbacks child and no
+  boundary entry: an argument is not user code.
+* **User code (value and shortcut providers).** `Aclida.CLI.Value_Providers.Handle` and
+  `Aclida.CLI.Shortcuts.Handle`, each with a `.Callbacks` child. Its procedures (`Dispatch_Lookup`, `Dispatch_Name`,
+  and `Dispatch_List` for shortcuts) declare `Global => (In_Out => User_Code.World)`; their bodies are boundary B-CB-1
+  (`docs/proof/boundaries.md`).
+* **Exception policy not extended.** A raising provider propagates its exception, as before. § 3 covers predicates,
+  hooks, middleware and handlers; extending it to providers changes behaviour and is a separate decision.
+* **Procedures, not functions.** A SPARK function cannot have an `In_Out` global, so the dispatches are procedures
+  with `out` results.
+* **Public type change.** The discriminant of `Value_Providers.Lookup_Result` and `Shortcuts.Lookup_Result` takes the
+  default `Absent`. An `out` parameter cannot change the discriminant of a constrained object, so the callers declare
+  their result without an initial value. CHANGELOG `Changed`.
+* **Wrapper records.** `Env_Entity_Handle`, `Value_Provider_Handle` and `Shortcut_Provider_Handle` keep their names and
+  stay private; only their `Ptr` component changed type.
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)

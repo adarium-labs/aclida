@@ -356,10 +356,10 @@ guarded, but the framework does not re-walk the whole provider — it trusts
 
 **Storage** mirrors `Value_Providers` exactly
 (`aclida-cli-commands-root_command.ads:1155-1166`): a
-`Shortcut_Provider_Handle` wrapper (nullable class-wide access) inside an
-`SPARK.Containers.Formal.Unbounded_Vectors`. The wrapper is required
-because access-to-classwide types lack a visible `"="` for the formal
-vector's generic matching (same rationale as `Env_Entity_Handle`).
+`Shortcut_Provider_Handle` wrapper (an opaque `Shortcuts.Handle.Handle`, ADR-0042 layer 6) inside an
+`SPARK.Containers.Formal.Unbounded_Vectors`. The wrapper keeps the
+class-wide access out of the SPARK view, so the formal vector's generic matching uses the
+handle's predefined equality (same rationale as `Env_Entity_Handle`).
 
 ### 4.3 `Register_Builtin_Shortcut_Command`
 

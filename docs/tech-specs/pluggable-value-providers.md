@@ -154,9 +154,9 @@ with Pre => Provider /= null;
 - Storage: mirror the **`Env_Entity_Vectors`** pattern exactly
   (`aclida-cli-commands-root_command.ads:1090-1095`): a wrapper record holding a
   nullable `Value_Provider_Access`, stored in a
-  `SPARK.Containers.Formal.Unbounded_Vectors` instance. (The wrapper is required
-  because access-to-class-wide types lack a visible `"="` for the formal vector's
-  generic matching — this is the documented reason for `Env_Entity_Handle`.)
+  `SPARK.Containers.Formal.Unbounded_Vectors` instance. (The wrapper holds an
+  opaque handle, ADR-0042 layer 6, so the formal vector's generic matching uses its predefined
+  equality — the same reason `Env_Entity_Handle` is a wrapper.)
 - Body-internal accessors `Get_Provider_Count` / `Get_Provider (Index)` feed
   `Bind_Config_Providers`; the vector is never exposed publicly.
 
