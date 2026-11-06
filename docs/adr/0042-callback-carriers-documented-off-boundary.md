@@ -457,38 +457,42 @@ did for predicates, hooks, middleware and handlers. Audit: `workflow/t3-5/audit.
 ## Amendment (2026-11-06): layer 7, provider exceptions
 
 Human decision 2026-11-06: providers get the same exception policy as every other callback (§ 3). The layer 6
-amendment left providers out of § 3; this amendment extends it. Requirements: `llr_20_shell.54` to `llr_20_shell.57`,
-and `llr_20_shell.10` (decision). Audit: `workflow/provider-exceptions/audit.md`.
+amendment left providers out of § 3; this amendment extends it. Requirements: `llr_20_shell.54` to `llr_20_shell.60`,
+`llr_21_command_ir_json_dump.26`, and `llr_20_shell.10` (decision). Audit: `workflow/provider-exceptions/audit.md`.
 
-* **Run path (applied).** A provider that raises during `Run` is caught at the dispatch boundary and reported as the
+* **Run path.** A provider that raises during `Run` is caught at the dispatch boundary and reported as the
   `callback-error` internal error with exit code 3, naming the exception and its message. The boundary is
-  `Try_Lookup` and `Try_Name` in `Aclida.CLI.Value_Providers.Handle.Callbacks` and in
-  `Aclida.CLI.Shortcuts.Handle.Callbacks`. Both are B-CB-1 (`docs/proof/boundaries.md`). The callers in
-  `Aclida.CLI.Commands.Root_Command` (`Bind_Config_Providers`, and `Expand_Shortcuts` with `Catch => True`, which
-  `Run_Core` calls) stop at the raise and return: `Exit_Internal` for a first failure, or the usage exit code when an
-  earlier failure of the run already set it.
+  `Try_Lookup`, `Try_Name` (and `Try_List` for shortcuts) in `Aclida.CLI.Value_Providers.Handle.Callbacks` and in
+  `Aclida.CLI.Shortcuts.Handle.Callbacks`. Each is B-CB-1 (`docs/proof/boundaries.md`). The callers in
+  `Aclida.CLI.Commands.Root_Command` (`Bind_Config_Providers`, and `Bind_Shortcuts`, which `Run_Core` calls) stop at
+  the raise and return: `Exit_Internal` for a first failure, or the usage exit code when an earlier failure of the run
+  already set it.
 * **First failure wins.** An earlier error of the run keeps its diagnostic and its exit code, and the raise is still
   reported on standard error (`llr_20_shell.56`).
 * **Finalizers observe the raise.** The message goes through `Report_Raised_Hook`, so the run's last error is the raise,
   and the `On_Finalize` hooks observe that error and exit code 3 (`llr_20_shell.57`). No later hook of the point runs.
 * **Effects discarded.** A provider receives neither the execution context nor the diagnostics, so it cannot change the
   run's state; the binding applies nothing from a call that raised (no snapshot and restore are needed, unlike hooks).
-* **Dispatch split.** `Dispatch_Lookup`, `Dispatch_Name` and `Dispatch_List` keep propagating. The callers outside a run
-  still use them, because their error surface is not decided (next bullet). The split is in the Callbacks specs; the run
-  path uses the `Try_*` procedures only.
-* **Not decided (STOP, human decision needed).** Three surfaces run outside the run path, or serve user code outside
-  `Run`, and still propagate a provider exception:
-  1. `Aclida.CLI.Commands.Root_Command.Bind_Shortcuts` (public). The `command-shortcuts` example calls it before `Run`.
-  2. `Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider`. It calls `List` and `Name` at registration.
-  3. `Aclida.CLI.Command.Serialization.Serialize_To_JSON` (public, both overloads). It calls the provider `Name`
-     and `List` directly, and the tests call it outside a run. Inside a run, the `__dump-registry` path of a
-     handler-only root is a direct call from the early-exit scan, not the handler frame; a provider `Name` that raises
-     there escapes `Run` (red evidence: `Test_Raising_Name_During_Dump_Exits_3`, removed from the suite, failed on
-     05706a3 with the exception leaving `Run`). The serializer is therefore the one run-path gap left, and it needs the
-     same decision as the public surfaces above: how errors surface from a function that returns a document.
-  Until that decision, these surfaces keep the behaviour of § 3 before this amendment, and `Run` is not claimed to be
-  free of provider exceptions on the dump path.
-* **Public type.** No change. The run path uses the existing `Lookup_Result` and `Make_Absent`.
+* **Errors as values (human decision 2026-11-06).** The three public APIs outside `Run` no longer propagate a provider
+  exception; they report it as a value, the `Aclida.CLI.Callback_Outcome.Outcome` (`Ok`, or `Callback_Raised` with the
+  exception name and message):
+  1. `Aclida.CLI.Command.Serialization.Serialize_To_JSON` (both overloads) is a procedure with `Document` and `Outcome`
+     out parameters. On `Callback_Raised` the document is empty (`llr_21_command_ir_json_dump.26`).
+  2. `Aclida.CLI.Commands.Root_Command.Bind_Shortcuts` returns the rewritten argv and sets `Outcome`; on a raise the argv
+     is unexpanded (`llr_20_shell.58`).
+  3. `Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider` (both overloads) sets `Outcome`; on a raise the
+     provider is not registered and `Result` is a failure naming the raise (`llr_20_shell.59`).
+  Every provider call of these APIs goes through the `Try_*` dispatch (B-CB-1). The propagating `Dispatch_*`
+  procedures were removed: no provider call in the library propagates an exception.
+* **Dump path inside Run (`__dump-registry`, handler-only root).** The serializer outcome is reported as the
+  `callback-error` internal error with exit code 3, first failure wins, and the `On_Finalize` hooks observe it
+  (`llr_20_shell.60`). On a root with application subcommands the dump runs in the handler frame: a raise is reported as
+  the handler error with exit code 3 (`Ctx.Set_Error`).
+* **Shortcut list handler.** `shortcut list` reads the providers through `Try_List` and `Try_Name`; a raise is a handler
+  error with exit code 3.
+* **Public signatures.** `Serialize_To_JSON` becomes a procedure; `Bind_Shortcuts` and both `Register_Shortcut_Provider`
+  overloads gain an `Outcome` out parameter. `Aclida.CLI.Callback_Outcome` is new. No compatibility shim (pre-release).
+  The `Lookup_Result` type is unchanged.
 
 ## Links
 

@@ -2,7 +2,7 @@
 
 Demonstrates the developer-facing API for **command shortcut expansion** (FUNC-SHELL-011): opt in with `Enable_Shortcuts`, register one or more `Shortcut_Provider` instances, and let Aclida rewrite `argv[1]` before parsing so `myapp radd origin ...` reaches the parser as `myapp remote add origin ...`. The main also wires the built-in `shortcut add | remove | list` subcommand tree via `Register_Builtin_Shortcut_Command`, so end-users can inspect and mutate the registered mappings without a bespoke CLI surface.
 
-The application has the two commands the shortcuts expand to (`remote add <name> <url>` and `status`). Before `Run`, the main calls `Bind_Shortcuts` (the same step `Run` performs before lexing) on the runtime argv and prints the original and rewritten token lists on standard error; standard output carries the application's own output.
+The application has the two commands the shortcuts expand to (`remote add <name> <url>` and `status`). Before `Run`, the main calls `Bind_Shortcuts` (the same step `Run` performs before lexing) on the runtime argv and prints the original and rewritten token lists on standard error; standard output carries the application's own output. Both `Register_Shortcut_Provider` and `Bind_Shortcuts` report a provider exception as an `Aclida.CLI.Callback_Outcome.Outcome` value rather than raising it; the example then exits with failure status.
 
 ## Files
 

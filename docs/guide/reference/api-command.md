@@ -286,7 +286,8 @@ procedure Register_Value_Provider
 procedure Enable_Shortcuts (Root : Root_Command_Access);
 procedure Register_Shortcut_Provider
   (Root : Root_Command_Access; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-   Result : out Aclida.CLI.Shortcuts.Result_Type);
+   Result : out Aclida.CLI.Shortcuts.Result_Type;
+   Outcome : out Aclida.CLI.Callback_Outcome.Outcome);
 function Register_Shell_Backend
   (Root : Root_Command_Access; Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access)
    return Aclida.CLI.Completion.Shells.Registry.Result_Type;

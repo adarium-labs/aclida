@@ -296,9 +296,12 @@ Reproduces the requirements' audit table; re-validate whenever the IR grows a fa
   `Add_Builtin_Command`, `Add_Excluded_Command` (`Pre => Excluded_Count <
   Max_Excluded_Commands`), `Set_Authors` (`Pre => Authors'Length <= Max_Authors`),
   `Set_Environment_Entities`, `Add_Environment_Entity`.
-* `Serialize_To_JSON (Input : Dump_Input) return String_Type` with
-  `Pre => Natural (Input.Root_Id) <= Command_Count (Registry)`; registry-only overload
-  `Serialize_To_JSON (Registry, Root_Id)`; `To_Json_String` (escaping, §4.3).
+* `Serialize_To_JSON (Input : Dump_Input; Document : out String_Type; Outcome : out Callback_Outcome.Outcome)`
+  with `Pre => Natural (Input.Root_Id) <= Command_Count (Registry)`; registry-only overload
+  `Serialize_To_JSON (Registry, Root_Id; Document : out String_Type; Outcome : out Callback_Outcome.Outcome)`.
+  `Outcome` is `Ok` with the document, or `Callback_Raised` with the exception name and message of a provider that
+  raised while the document was built; the document is then empty (`llr_21_command_ir_json_dump.26`, human decision
+  2026-11-06, errors as values). `To_Json_String` (escaping, §4.3).
 
 Public API is `String_Type`-only (ADR-0006).
 

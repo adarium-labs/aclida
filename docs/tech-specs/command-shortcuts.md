@@ -191,8 +191,9 @@ pairs, `String_Type` / `Token_Vector`-backed. Its constructors mirror
 An exception a shortcut provider raises during a run is caught at the dispatch
 boundary and reported as the `callback-error` internal error with exit code 3,
 naming the exception and its message (`llr_20_shell.55`, ADR-0042 layer 7). The
-public `Bind_Shortcuts`, which user code calls before `Run`, still propagates it
-until its error surface is decided. Documented contract (not a proof obligation,
+public `Bind_Shortcuts` and `Register_Shortcut_Provider` report it as an outcome
+value instead, `Aclida.CLI.Callback_Outcome.Outcome` (`llr_20_shell.58`,
+`llr_20_shell.59`; human decision 2026-11-06, errors as values). Documented contract (not a proof obligation,
 since provider bodies are user code); mirrors the equivalent stance on
 `Value_Provider`.
 
@@ -321,13 +322,15 @@ procedure Enable_Shortcuts (Root : in out Root_Command);
 procedure Register_Shortcut_Provider
   (Root     : Root_Command_Access;
    Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-   Result   : out Aclida.Results.Result_Type)
+   Result   : out Aclida.Results.Result_Type;
+   Outcome  : out Aclida.CLI.Callback_Outcome.Outcome)
   with Pre => Root /= null;
 
 procedure Register_Shortcut_Provider
   (Root     : in out Root_Command;
    Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-   Result   : out Aclida.Results.Result_Type);
+   Result   : out Aclida.Results.Result_Type;
+   Outcome  : out Aclida.CLI.Callback_Outcome.Outcome);
 ```
 
 Non-null on `Provider` is guaranteed by the `Shortcut_Provider_Access`

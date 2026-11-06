@@ -31,8 +31,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `callback-error` internal error with the exception name and message, exit code 3. A run that
   already failed keeps its exit code, and the `On_Finalize` hooks observe the raise
   (`llr_20_shell.54`, `llr_20_shell.55`, `llr_20_shell.56`, `llr_20_shell.57`, ADR-0042 layer 7).
-  The public `Bind_Shortcuts`, `Register_Shortcut_Provider` and `Serialize_To_JSON` still
-  propagate a provider exception: their error surface is pending a decision.
+- `Serialize_To_JSON` (both overloads) is a procedure: `Serialize_To_JSON (Input, Document, Outcome)` and
+  `Serialize_To_JSON (Registry, Root_Id, Document, Outcome)`. It no longer returns the document as a function
+  result. A provider that raises gives `Outcome` `Callback_Raised` with the exception name and message, and an empty
+  document (`llr_21_command_ir_json_dump.26`).
+- `Bind_Shortcuts` takes an extra `Outcome : out Aclida.CLI.Callback_Outcome.Outcome` parameter (last). A raising provider
+  gives `Callback_Raised` and an unexpanded argv (`llr_20_shell.58`).
+- `Register_Shortcut_Provider` (both overloads) takes an extra `Outcome : out Aclida.CLI.Callback_Outcome.Outcome`
+  parameter (last). A raising provider is refused with a failure `Result` and `Callback_Raised` (`llr_20_shell.59`).
+- New package `Aclida.CLI.Callback_Outcome`: `Outcome` (`Status` `Ok` or `Callback_Raised`, `Exception_Name`,
+  `Exception_Message`), `Success`, `Is_Ok` and `Raised_Outcome`. Errors are values, not exceptions, in these APIs
+  (human decision 2026-11-06).
+- `__dump-registry` on a handler-only root reports a raising provider as `callback-error` with exit code 3
+  (`llr_20_shell.60`).
 - An exception raised by a command handler no longer propagates out of `Run`. It is
   caught and reported as the `callback-error` internal error with the exception name and
   message, exit code 3, as for a hook, a middleware or a custom prerequisite predicate. A
