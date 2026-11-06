@@ -90,7 +90,7 @@ package Aclida.CLI.Shortcuts is
    --  Lookup_Result - Tristate Outcome  @relation(FUNC-SHELL-011-B)
 
    type Lookup_Status is (Found, Absent, Failed);
-   type Lookup_Result (Status : Lookup_Status) is private;
+   type Lookup_Result (Status : Lookup_Status := Absent) is private;
 
    function Make_Found (Tokens : Token_Vector) return Lookup_Result;
    function Make_Absent return Lookup_Result;
@@ -259,7 +259,7 @@ private
       Pairs : Entry_Pair_Vectors.Vector;
    end record;
 
-   type Lookup_Result (Status : Lookup_Status) is record
+   type Lookup_Result (Status : Lookup_Status := Absent) is record
       case Status is
          when Found =>
             Found_Tokens : Token_Vector;

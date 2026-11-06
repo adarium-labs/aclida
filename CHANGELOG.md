@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- `Aclida.CLI.Value_Providers.Lookup_Result` and `Aclida.CLI.Shortcuts.Lookup_Result` take a
+  default discriminant, `Status => Absent`. An object declared without an initial value is now
+  unconstrained and can receive any status through an `out` parameter. Existing code that
+  declares these objects with an initial value needs no change (ADR-0042 layer 6).
 - An exception raised by a command handler no longer propagates out of `Run`. It is
   caught and reported as the `callback-error` internal error with the exception name and
   message, exit code 3, as for a hook, a middleware or a custom prerequisite predicate. A

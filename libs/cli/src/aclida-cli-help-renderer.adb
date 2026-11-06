@@ -23,7 +23,6 @@
 
 with Ada.Characters.Latin_1;
 with Ada.Unchecked_Deallocation;
-with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.List_Layout;
 with Aclida.CLI.I18n.Call_Sites;

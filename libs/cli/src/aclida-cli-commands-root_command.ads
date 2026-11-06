@@ -86,6 +86,7 @@ with Ada.Containers.Indefinite_Vectors;
 with Aclida.Defaults;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arguments.Handle;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Completion.Shells.Backend;
@@ -100,8 +101,10 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Shortcuts.Handle;
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Value_Providers;
+with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
@@ -2221,13 +2224,13 @@ private
    --  Standalone Env Entity Vector  @relation(FUNC-ENV-002)
    ---------------------------------------------------------------------------
 
-   --  Wrapper record required: access-to-class-wide types lack a visible "=" for generic matching.
-   --  Nullable because SPARK formal vectors default-initialize elements (fallback per ADR-0015).
+   --  Wrapper record: the argument is an opaque handle (ADR-0042), so the record
+   --  compares by predefined equality and defaults to No_Handle.
    --  Owner is the declaring command and Inheritable its scope flag
    --  (FUNC-ENV-014); the registration API stores only registered,
    --  non-zero Owner values (default 1 is the first registered command).
    type Env_Entity_Handle is record
-      Ptr         : Aclida.CLI.Arguments.Nullable_Argument_Access;
+      Ptr         : Aclida.CLI.Arguments.Handle.Handle := Aclida.CLI.Arguments.Handle.No_Handle;
       Owner       : Aclida.CLI.Command.Command_Id := Aclida.CLI.Command.Command_Id'First;
       Inheritable : Boolean := True;
    end record;
@@ -2239,12 +2242,11 @@ private
    --  Standalone Value Provider Vector  @relation(FUNC-SHELL-003-B)
    ---------------------------------------------------------------------------
 
-   --  Wrapper record required: access-to-class-wide types lack a visible "="
-   --  for generic matching (same rationale as Env_Entity_Handle above).
-   --  Nullable because SPARK formal vectors default-initialize elements; the
+   --  Wrapper record: the provider is an opaque handle (ADR-0042), so the record
+   --  compares by predefined equality and defaults to No_Handle.  The
    --  registration API stores only non-null Value_Provider_Access values here.
    type Value_Provider_Handle is record
-      Ptr : Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access;
+      Ptr : Aclida.CLI.Value_Providers.Handle.Handle := Aclida.CLI.Value_Providers.Handle.No_Handle;
    end record;
 
    package Value_Provider_Vectors is new
@@ -2265,12 +2267,11 @@ private
 
    --  Standalone Shortcut Provider Vector  @relation(FUNC-SHELL-011)
 
-   --  Wrapper record required: access-to-class-wide types lack a visible "="
-   --  for generic matching (same rationale as Value_Provider_Handle above).
-   --  Nullable because SPARK formal vectors default-initialize elements; the
+   --  Wrapper record: the provider is an opaque handle (ADR-0042), so the record
+   --  compares by predefined equality and defaults to No_Handle.  The
    --  registration API stores only non-null Shortcut_Provider_Access values here.
    type Shortcut_Provider_Handle is record
-      Ptr : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access;
+      Ptr : Aclida.CLI.Shortcuts.Handle.Handle := Aclida.CLI.Shortcuts.Handle.No_Handle;
    end record;
 
    package Shortcut_Provider_Vectors is new

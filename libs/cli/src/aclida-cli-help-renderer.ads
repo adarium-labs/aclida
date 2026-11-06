@@ -49,7 +49,7 @@
 --  External Effects: the live merged-list counter (Help.Live_Merged_Lists,
 --    test instrumentation) and the termicap / style caches filled on first
 --    render; Render_Section is declared Side_Effects for that reason, the two
---    Render overloads keep the KI-039 debt (limited view of Root_Command).
+--    Render overloads keep the KI-039 debt (the live merged-list counter).
 --  Thread Safety: Not applicable
 --  SPARK Status: SPARK_Mode => On for the default visitor; SPARK_Mode => Off
 --    for the Apply_Override helper (access-to-function dispatch).
@@ -69,8 +69,8 @@
 --    ADR-0003: SPARK Gold target for core
 --    ADR-0006: Generic string abstraction (String_Type mandate)
 
+with Aclida.CLI.Commands.Root_Command;
 with Aclida.Terminal;
-limited with Aclida.CLI.Commands.Root_Command;
 
 package Aclida.CLI.Help.Renderer
   with SPARK_Mode

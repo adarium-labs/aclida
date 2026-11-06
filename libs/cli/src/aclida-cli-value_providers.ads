@@ -171,11 +171,12 @@ is
 
    --  The result of a single Lookup, discriminated by its outcome Status.
    --
-   --  This is a CONSTRAINED discriminated private type: the discriminant has
-   --  no default, so every object is created at a fixed Status through a
-   --  Make_* constructor and is never reassigned to a different variant.
+   --  The discriminant defaults to Absent, so an object declared without an
+   --  initial value is unconstrained (mutable). Dispatch procedures (Callbacks)
+   --  assign it through an out parameter whatever its Status; prefer the Make_*
+   --  constructors for values built in code.
    --  @relation(FUNC-SHELL-003-A)
-   type Lookup_Result (Status : Lookup_Status) is private;
+   type Lookup_Result (Status : Lookup_Status := Absent) is private;
 
    --  Constructs a Found result carrying the resolved value(s).
    --
@@ -337,7 +338,7 @@ private
       Items : Segment_Vectors.Vector;
    end record;
 
-   type Lookup_Result (Status : Lookup_Status) is record
+   type Lookup_Result (Status : Lookup_Status := Absent) is record
       --  Sensitivity is attached to the value(s) carried by a Found result and
       --  to the failure description carried by a Failed result (A80): a
       --  provider may embed the raw value in its error message, so the

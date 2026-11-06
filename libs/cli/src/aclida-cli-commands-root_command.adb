@@ -51,6 +51,8 @@ with Termicap.Dimensions;
 
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
+with Aclida.CLI.Shortcuts.Handle.Callbacks;
+with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Types.Constrained.Strings;
 
 package body Aclida.CLI.Commands.Root_Command is
@@ -96,6 +98,11 @@ package body Aclida.CLI.Commands.Root_Command is
    package Shell_Builtins renames Aclida.CLI.Completion.Shells.Builtins;
    package OS_Args renames String_Types.Command_Line;
    package VP renames Aclida.CLI.Value_Providers;
+   package VPH renames Aclida.CLI.Value_Providers.Handle;
+   package VPC renames Aclida.CLI.Value_Providers.Handle.Callbacks;
+   package SPH renames Aclida.CLI.Shortcuts.Handle;
+   package SPC renames Aclida.CLI.Shortcuts.Handle.Callbacks;
+   package APH renames Aclida.CLI.Arguments.Handle;
    package Term renames Aclida.Terminal;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Diag renames Aclida.CLI.Diagnostics;
@@ -1273,7 +1280,8 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Add_Environment_Variable
      (Root : Root_Command_Access; Var : Args.Argument_Access; Inheritable : Boolean := True) is
    begin
-      Env_Entity_Vectors.Append (Root.Env_Entities, (Ptr => Var, Owner => Root.Root_Id, Inheritable => Inheritable));
+      Env_Entity_Vectors.Append
+        (Root.Env_Entities, (Ptr => APH.To_Handle (Var), Owner => Root.Root_Id, Inheritable => Inheritable));
    end Add_Environment_Variable;
 
    --  Command-scoped standalone entity  @relation(FUNC-ENV-014)
@@ -1283,7 +1291,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Var         : Args.Argument_Access;
       Inheritable : Boolean := True) is
    begin
-      Env_Entity_Vectors.Append (Root.Env_Entities, (Ptr => Var, Owner => Command_Id, Inheritable => Inheritable));
+      Env_Entity_Vectors.Append
+        (Root.Env_Entities, (Ptr => APH.To_Handle (Var), Owner => Command_Id, Inheritable => Inheritable));
    end Add_Environment_Variable;
 
    function Get_Env_Entity_Count (Root : Root_Command_Access) return Natural is
@@ -1293,7 +1302,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Get_Env_Entity (Root : Root_Command_Access; Index : Positive) return Args.Argument_Access is
    begin
-      return Env_Entity_Vectors.Element (Root.Env_Entities, Env_Entity_Vectors.Extended_Index (Index)).Ptr;
+      return APH.Target (Env_Entity_Vectors.Element (Root.Env_Entities, Env_Entity_Vectors.Extended_Index (Index)).Ptr);
    end Get_Env_Entity;
 
    function Get_Env_Entity_Owner (Root : Root_Command_Access; Index : Positive) return Cmd.Command_Id is
@@ -1378,13 +1387,13 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Register_Value_Provider
      (Root : in out Root_Command; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access) is
    begin
-      Value_Provider_Vectors.Append (Root.Value_Providers, (Ptr => Provider));
+      Value_Provider_Vectors.Append (Root.Value_Providers, (Ptr => VPH.To_Handle (Provider)));
    end Register_Value_Provider;
 
    procedure Register_Value_Provider
      (Root : Root_Command_Access; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access) is
    begin
-      Value_Provider_Vectors.Append (Root.Value_Providers, (Ptr => Provider));
+      Value_Provider_Vectors.Append (Root.Value_Providers, (Ptr => VPH.To_Handle (Provider)));
    end Register_Value_Provider;
 
    --  Shell backend registration (llr_20_shell.42-.44) @relation(FUNC-SHELL-009)
@@ -2545,11 +2554,12 @@ package body Aclida.CLI.Commands.Root_Command is
             declare
                H  : constant Shortcut_Provider_Handle :=
                  Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, P);
-               E  : constant Shr.Entries := H.Ptr.all.List;
-               Ec : constant Natural := Shr.Length (E);
-               Pn : constant String_Type := H.Ptr.all.Name;
+               E  : Shr.Entries := Shr.Empty_Entries;
+               Pn : String_Type := Empty_String;
             begin
-               for I in 1 .. Ec loop
+               SPC.Dispatch_List (H.Ptr, E);
+               SPC.Dispatch_Name (H.Ptr, Pn);
+               for I in 1 .. Shr.Length (E) loop
                   exit when Row_Count >= Max_Rows;
                   Row_Count := Row_Count + 1;
                   Rows (Row_Count) :=
@@ -5463,16 +5473,19 @@ package body Aclida.CLI.Commands.Root_Command is
                   for P in 1 .. Provider_Count loop
                      exit when Resolved;
                      declare
-                        Handle : constant Value_Provider_Handle :=
+                        Handle        : constant Value_Provider_Handle :=
                           Value_Provider_Vectors.Element (Root_Cmd.Value_Providers, P);
-                        Result : constant VP.Lookup_Result := Handle.Ptr.all.Lookup (Long_Name, Path);
+                        Result        : VP.Lookup_Result;
+                        Provider_Name : String_Type := Empty_String;
                      begin
+                        VPC.Dispatch_Lookup (Handle.Ptr, Long_Name, Path, Result);
                         if VP.Is_Found (Result) then
                            --  A provider-reported sensitive value marks the
                            --  target argument run-sensitive (llr_20_shell.14).
                            --  The effective flag is declared OR run-provider;
                            --  Reset_Run_State drops the run half so a later Run
                            --  without a sensitive value is not over-masked.
+                           VPC.Dispatch_Name (Handle.Ptr, Provider_Name);
                            if VP.Is_Sensitive (Result) and then not Args.Is_Sensitive (Entity) then
                               Root_Cmd.Provider_Sensitive (J) := True;
                               Args.Set_Sensitive (Entity.all, True);
@@ -5485,12 +5498,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                 I18n_Calls.Tr_Text
                                   (Msgid   => "the value of '{0}' comes from the configuration provider '{1}'",
                                    Ctxt    => "note",
-                                   Params  => [1 => Display_Name (Entity), 2 => VP.Name (Handle.Ptr.all)],
+                                   Params  => [1 => Display_Name (Entity), 2 => Provider_Name],
                                    Default =>
                                      To_String_Type ("the value of ")
                                      & Quoted (Display_Name (Entity))
                                      & To_String_Type (" comes from the configuration provider ")
-                                     & Quoted (VP.Name (Handle.Ptr.all)));
+                                     & Quoted (Provider_Name));
                               Elements      : Args.String_Type_Vectors.Vector;
                            begin
                               for K in 1 .. VP.Length (Vals) loop
@@ -5508,17 +5521,18 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Provider_Note,
                                  Env_Var      => Empty_String,
                                  Stamp_Always => True,
-                                 Source_Label => VP.Name (Handle.Ptr.all),
+                                 Source_Label => Provider_Name,
                                  Diags        => Diags);
                            end;
                            --  The validation-failure source note must name this
                            --  provider too (llr_20_shell.15).
-                           Run_Provider_Name (J) := VP.Name (Handle.Ptr.all);
+                           Run_Provider_Name (J) := Provider_Name;
                            Resolved := True;
                         elsif VP.Is_Failed (Result) then
                            --  Aggregate the failure but keep consulting later
                            --  providers.  Redaction: only the provider Name and
                            --  the entity long name are exposed — never a value.
+                           VPC.Dispatch_Name (Handle.Ptr, Provider_Name);
                            declare
                               D : Diag.Diagnostic :=
                                 Diag.Error
@@ -5526,10 +5540,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                    I18n_Calls.Tr_Text
                                      (Msgid   => "the configuration provider '{0}' failed for '{1}'",
                                       Ctxt    => "error",
-                                      Params  => [1 => VP.Name (Handle.Ptr.all), 2 => Display_Name (Entity)],
+                                      Params  => [1 => Provider_Name, 2 => Display_Name (Entity)],
                                       Default =>
                                         To_String_Type ("the configuration provider ")
-                                        & Quoted (VP.Name (Handle.Ptr.all))
+                                        & Quoted (Provider_Name)
                                         & To_String_Type (" failed for ")
                                         & Quoted (Display_Name (Entity))));
                            begin
@@ -8637,7 +8651,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for I in 1 .. Natural (Value_Provider_Vectors.Length (Current_Root.Value_Providers)) loop
          declare
             P : constant Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access :=
-              Value_Provider_Vectors.Element (Current_Root.Value_Providers, I).Ptr;
+              VPH.Target (Value_Provider_Vectors.Element (Current_Root.Value_Providers, I).Ptr);
          begin
             if P /= null then
                Ser.Add_Dump_Value_Provider (Input, P);
@@ -8648,7 +8662,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for I in 1 .. Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers)) loop
          declare
             P : constant Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access :=
-              Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, I).Ptr;
+              SPH.Target (Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, I).Ptr);
          begin
             if P /= null then
                Ser.Add_Dump_Shortcut_Provider (Input, P);
@@ -8818,19 +8832,19 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       package Shr renames Aclida.CLI.Shortcuts;
 
-      Incoming       : constant Shr.Entries := Provider.all.List;
-      Incoming_Count : constant Natural := Shr.Length (Incoming);
+      Incoming : Shr.Entries := Shr.Empty_Entries;
 
       Root_Cmd_Val : constant Cmd.Command := Cmd.Get_Command (Self.Registry, Self.Root_Id);
       Sub_Count    : constant Natural := Cmd.Subcommand_Count (Root_Cmd_Val);
 
       Prov_Count : constant Natural := Natural (Shortcut_Provider_Vectors.Length (Self.Shortcut_Providers));
    begin
+      SPC.Dispatch_List (SPH.To_Handle (Provider), Incoming);
       --  Collision walk against subcommand names / aliases / already-registered
       --  provider tokens.  On first collision the whole registration is
       --  rejected; the provider vector is left unchanged.
       --  @relation(FUNC-SHELL-011-C)
-      for I in 1 .. Incoming_Count loop
+      for I in 1 .. Shr.Length (Incoming) loop
          declare
             Tok : constant String_Type := Shr.Token (Incoming, I);
          begin
@@ -8880,11 +8894,12 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Existing_Handle  : constant Shortcut_Provider_Handle :=
                     Shortcut_Provider_Vectors.Element (Self.Shortcut_Providers, P);
-                  Existing_Name    : constant String_Type := Existing_Handle.Ptr.all.Name;
-                  Existing_Entries : constant Shr.Entries := Existing_Handle.Ptr.all.List;
-                  Existing_Count   : constant Natural := Shr.Length (Existing_Entries);
+                  Existing_Name    : String_Type := Empty_String;
+                  Existing_Entries : Shr.Entries := Shr.Empty_Entries;
                begin
-                  for J in 1 .. Existing_Count loop
+                  SPC.Dispatch_Name (Existing_Handle.Ptr, Existing_Name);
+                  SPC.Dispatch_List (Existing_Handle.Ptr, Existing_Entries);
+                  for J in 1 .. Shr.Length (Existing_Entries) loop
                      if Shr.Token (Existing_Entries, J) = Tok then
                         Result :=
                           Shr.Make_Failure
@@ -8902,7 +8917,7 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end loop;
 
-      Shortcut_Provider_Vectors.Append (Self.Shortcut_Providers, (Ptr => Provider));
+      Shortcut_Provider_Vectors.Append (Self.Shortcut_Providers, (Ptr => SPH.To_Handle (Provider)));
       Result := Shr.Make_Success;
    end Register_Shortcut_Provider;
 
@@ -8961,26 +8976,29 @@ package body Aclida.CLI.Commands.Root_Command is
             for I in 1 .. Provider_Count loop
                exit when Found_Provider;
                declare
-                  Handle : constant Shortcut_Provider_Handle :=
+                  Handle       : constant Shortcut_Provider_Handle :=
                     Shortcut_Provider_Vectors.Element (Root_Cmd.Shortcut_Providers, I);
-                  Lookup : constant Shr.Lookup_Result := Handle.Ptr.all.Lookup (First_Token);
+                  Lookup       : Shr.Lookup_Result;
+                  Failing_Name : String_Type := Empty_String;
                begin
+                  SPC.Dispatch_Lookup (Handle.Ptr, First_Token, Lookup);
                   case Shr.Status (Lookup) is
                      when Shr.Found  =>
                         Winner_Tokens := Shr.Tokens (Lookup);
-                        Winner_Name := Handle.Ptr.all.Name;
+                        SPC.Dispatch_Name (Handle.Ptr, Winner_Name);
                         Found_Provider := True;
 
                      when Shr.Failed =>
                         --  Aggregate failure and continue with the next
                         --  provider.  Matches Bind_Config_Providers.
                         --  @relation(FUNC-SHELL-011-G)
+                        SPC.Dispatch_Name (Handle.Ptr, Failing_Name);
                         Val.Add_Error
                           (Validation_Errors,
                            To_String_Type ("shortcut expansion of '")
                            & First_Token
                            & To_String_Type ("' failed at provider ")
-                           & Handle.Ptr.all.Name
+                           & Failing_Name
                            & To_String_Type (": ")
                            & Aclida.Errors.Get_Message (Shr.Error (Lookup)));
 
