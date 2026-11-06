@@ -183,3 +183,31 @@ Green, after the implementation: standard backend 2387 run, 0 failed, 0 errors (
 | `tools/prove_diff.sh cli` | 110 now, 110 in baseline: 0 NEW |
 
 The baseline was not updated.
+
+### Follow-up: first failure visible to finalizers after a raising post hook (review P1)
+
+Review of 5a84dc5 (Terra): `Execute_Command` entered `Phase_Post_Hooks` before returning a handler or middleware
+error, and `Has_Error` is phase-based, so the finalizers lost the first failure. The fault is not raise-specific: a plain
+handler error reaching the post-hook block lost it too. Fix: the `Had_Error` branch restores the failure after the
+result is fixed (`Set_Error` then `Set_Exit_Code`, the result's own code). The classification is still read before
+the restore.
+
+* Red on 5a84dc5: `Test_Handler_Error_Then_Post_Hook_Raise_Finalizer_Observes_Error` FAIL (finalizer sees no error;
+  exit 4 already correct). Suite 2388 run, 1 failed assertion.
+* Green: plain handler error with no raise (`Test_Handler_Error_Finalizer_Observes_Error`, added as a regression test)
+  passes with the fix. The plain case was not run on 5a84dc5; the claim it was also lost comes from reading the code.
+* Final gates (after `tools/format_code.sh`, now allowlisted):
+
+| Gate | Result |
+|------|--------|
+| `alr build` debug / `--release` | exit 0 / exit 0; only the `shared.gpr` notice |
+| tests, standard | 2389 run, 0 failed, 0 errors |
+| `run-all-backends.sh uxstring` / `wide_wide_string` | 2389 passed / 2389 passed |
+| `tools/format_code.sh` | exit 0 (touched only the changed regions) |
+| `tools/run_e2e.sh` | exit 0, 33 scenarios `ok` |
+| `regen_pot.sh --check` | exit 0, up to date |
+| `gmake migration-check` / `trace-check` / `validate-reqs` | 0 violations / 52 files, 0 errors / 52 files, 0 errors |
+| `tools/prove.sh cli -- -k` | 110 findings (66 errors, 44 unproved); `FAIL cli` as on the baseline |
+| `tools/prove_diff.sh cli` | 110 now, 110 in baseline: 0 NEW |
+
+The baseline was not updated.

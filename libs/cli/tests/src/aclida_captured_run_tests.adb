@@ -115,6 +115,13 @@ package body Aclida_Captured_Run_Tests is
       null;
    end Quiet_Program_Handler;
 
+   --  A handler that reports a failure with exit code 4, then returns normally.
+   procedure Exit_Four_Error_Program_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Exit_Code (Context, 4);
+      Ctx.Set_Error (Context, To_String_Type ("handler failed"));
+   end Exit_Four_Error_Program_Handler;
+
    --  An On_Finalize hook that records its invocation and then raises
    --  (RRD-F1): proves the original exception survives a failing finalizer
    --  and the finalizer is never run twice.
@@ -1245,6 +1252,57 @@ package body Aclida_Captured_Run_Tests is
       Assert (Observed_Exit = 4, "the finalizer observes exit code 4, got" & Observed_Exit'Image);
    end Test_Exit_Four_Then_Post_Hook_Raise_Finalizer_Observes_4;
 
+   --  A handler failure (exit code 4, error state) followed by a raising
+   --  post-handler hook: the post hook's phase must not hide the handler's
+   --  failure from the finalizer (first failure wins, llr_3_hooks.8).
+   procedure Test_Handler_Error_Then_Post_Hook_Raise_Finalizer_Observes_Error
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_3_hooks.8 llr_1_cmd.22
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Observed_Has_Error := False;
+      Observed_Exit := 0;
+      Observed_Message := Empty_String;
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Raising_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
+      Root.Set_Handler (App, Exit_Four_Error_Program_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      Assert (Integer (Code) = 4, "the handler's exit code 4 is the run's code, got" & Code'Image);
+      Assert (Observed_Has_Error, "the finalizer observes the handler's error after a raising post hook");
+      Assert (Observed_Exit = 4, "the finalizer observes exit code 4, got" & Observed_Exit'Image);
+      Assert
+        (Has (As_UTF_8 (Observed_Message), "handler failed"),
+         "the finalizer observes the handler's message; got: " & As_UTF_8 (Observed_Message));
+   end Test_Handler_Error_Then_Post_Hook_Raise_Finalizer_Observes_Error;
+
+   --  A handler failure with no raise: the On_Finalize hook observes the
+   --  error state and exit code 4 (the post-hook phase keeps the failure).
+   procedure Test_Handler_Error_Finalizer_Observes_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Observed_Has_Error := False;
+      Observed_Exit := 0;
+      Observed_Message := Empty_String;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Observe_Finalize_Hook'Access);
+      Root.Set_Handler (App, Exit_Four_Error_Program_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      Assert (Integer (Code) = 4, "the handler's failure exits with 4, got" & Code'Image);
+      Assert (Observed_Has_Error, "the finalizer observes the handler's error with no raise");
+      Assert (Observed_Exit = 4, "the finalizer observes exit code 4, got" & Observed_Exit'Image);
+   end Test_Handler_Error_Finalizer_Observes_Error;
+
    --  A failing On_Finalize hook after a raising handler: the handler's
    --  callback error keeps exit 3, the finalizer failure is printed too, no
    --  exception leaves Run, and the hook ran exactly once (RRD-F1,
@@ -2149,6 +2207,15 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Exit_Four_Then_Post_Hook_Raise_Finalizer_Observes_4'Access,
           AUnit.Format ("1.24: exit 4 then a raising post hook: the finalizer observes exit 4 and no error")));
+      Add_Routine
+        (T,
+         (Test_Handler_Error_Finalizer_Observes_Error'Access,
+          AUnit.Format ("1.24: a handler error with no raise: the finalizer observes the error and exit 4")));
+      Add_Routine
+        (T,
+         (Test_Handler_Error_Then_Post_Hook_Raise_Finalizer_Observes_Error'Access,
+          AUnit.Format
+            ("1.24: a handler error then a raising post hook: the finalizer observes the error and exit 4")));
       Add_Routine
         (T,
          (Test_Failing_Finalizer_After_Raising_Handler'Access,

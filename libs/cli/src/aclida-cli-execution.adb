@@ -554,7 +554,6 @@ is
                   Error_Msg        => Ctx.Get_Error_Message (Context),
                   Callback_Raised  => Hook_Raised,
                   Callback_Message => Hook_Text);
-               return;
             else
                Result :=
                  (Status           => Exec_Handler_Error,
@@ -562,8 +561,14 @@ is
                   Error_Msg        => Ctx.Get_Error_Message (Context),
                   Callback_Raised  => Hook_Raised,
                   Callback_Message => Hook_Text);
-               return;
             end if;
+
+            --  Entering the post-hook phase cleared the error phase above. The
+            --  earlier failure is restored, so the finalizers observe it: first
+            --  failure wins (human decision 2026-11-06).
+            Ctx.Set_Error (Context, Result.Error_Msg);
+            Ctx.Set_Exit_Code (Context, Result.Error_Exit_Code);
+            return;
          end if;
 
          --  A hook that raised while the handler left a non-zero exit code
