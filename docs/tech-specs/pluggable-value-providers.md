@@ -133,8 +133,10 @@ function Lookup
 
 `Name` identifies the provider in diagnostics (FUNC-SHELL-003-A/-D/-F).
 `Lookup` resolves exactly one argument per call, keyed by long name + declared
-command path. Documented contract: implementations **MUST NOT** raise across the
-package boundary; failures are reported via `Make_Failed`.
+command path. Failures are reported via `Make_Failed`. An exception a provider
+raises during a run is caught at the dispatch boundary and reported as the
+`callback-error` internal error with exit code 3 (`llr_20_shell.54`, ADR-0042
+layer 7); it does not propagate out of `Run`.
 
 ## 4. Interface Design
 
@@ -353,8 +355,9 @@ dependency surface stays empty.
   the prover cannot reason about provider bodies (they are user code). The
   framework proves only its *own* obligations: that it never calls `Values (R)`
   unless `Status (R) = Found`, never `Error (R)` unless `Failed`, and only binds
-  `Unset` arguments. The "no exceptions across the boundary" property is a
-  **documented contract**, not a proof obligation, because the body is external.
+  `Unset` arguments. The exception policy at the boundary (ADR-0042 layer 7) is a
+  **trusted contract** of the dispatch body (`docs/proof/boundaries.md`, B-CB-1), not a
+  proof obligation, because the body is external.
 - Constrained discriminant (no default) on `Lookup_Result` avoids
   mutable-discriminant discriminant-check VCs.
 - Expected `pragma Annotate (GNATprove, ...)` only if the formal-vector

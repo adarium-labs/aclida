@@ -454,6 +454,42 @@ did for predicates, hooks, middleware and handlers. Audit: `workflow/t3-5/audit.
 * **Wrapper records.** `Env_Entity_Handle`, `Value_Provider_Handle` and `Shortcut_Provider_Handle` keep their names and
   stay private; only their `Ptr` component changed type.
 
+## Amendment (2026-11-06): layer 7, provider exceptions
+
+Human decision 2026-11-06: providers get the same exception policy as every other callback (§ 3). The layer 6
+amendment left providers out of § 3; this amendment extends it. Requirements: `llr_20_shell.54` to `llr_20_shell.57`,
+and `llr_20_shell.10` (decision). Audit: `workflow/provider-exceptions/audit.md`.
+
+* **Run path (applied).** A provider that raises during `Run` is caught at the dispatch boundary and reported as the
+  `callback-error` internal error with exit code 3, naming the exception and its message. The boundary is
+  `Try_Lookup` and `Try_Name` in `Aclida.CLI.Value_Providers.Handle.Callbacks` and in
+  `Aclida.CLI.Shortcuts.Handle.Callbacks`. Both are B-CB-1 (`docs/proof/boundaries.md`). The callers in
+  `Aclida.CLI.Commands.Root_Command` (`Bind_Config_Providers`, and `Expand_Shortcuts` with `Catch => True`, which
+  `Run_Core` calls) stop at the raise and return: `Exit_Internal` for a first failure, or the usage exit code when an
+  earlier failure of the run already set it.
+* **First failure wins.** An earlier error of the run keeps its diagnostic and its exit code, and the raise is still
+  reported on standard error (`llr_20_shell.56`).
+* **Finalizers observe the raise.** The message goes through `Report_Raised_Hook`, so the run's last error is the raise,
+  and the `On_Finalize` hooks observe that error and exit code 3 (`llr_20_shell.57`). No later hook of the point runs.
+* **Effects discarded.** A provider receives neither the execution context nor the diagnostics, so it cannot change the
+  run's state; the binding applies nothing from a call that raised (no snapshot and restore are needed, unlike hooks).
+* **Dispatch split.** `Dispatch_Lookup`, `Dispatch_Name` and `Dispatch_List` keep propagating. The callers outside a run
+  still use them, because their error surface is not decided (next bullet). The split is in the Callbacks specs; the run
+  path uses the `Try_*` procedures only.
+* **Not decided (STOP, human decision needed).** Three surfaces run outside the run path, or serve user code outside
+  `Run`, and still propagate a provider exception:
+  1. `Aclida.CLI.Commands.Root_Command.Bind_Shortcuts` (public). The `command-shortcuts` example calls it before `Run`.
+  2. `Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider`. It calls `List` and `Name` at registration.
+  3. `Aclida.CLI.Command.Serialization.Serialize_To_JSON` (public, both overloads). It calls the provider `Name`
+     and `List` directly, and the tests call it outside a run. Inside a run, the `__dump-registry` path of a
+     handler-only root is a direct call from the early-exit scan, not the handler frame; a provider `Name` that raises
+     there escapes `Run` (red evidence: `Test_Raising_Name_During_Dump_Exits_3`, removed from the suite, failed on
+     05706a3 with the exception leaving `Run`). The serializer is therefore the one run-path gap left, and it needs the
+     same decision as the public surfaces above: how errors surface from a function that returns a document.
+  Until that decision, these surfaces keep the behaviour of § 3 before this amendment, and `Run` is not claimed to be
+  free of provider exceptions on the dump path.
+* **Public type.** No change. The run path uses the existing `Lookup_Result` and `Make_Absent`.
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)

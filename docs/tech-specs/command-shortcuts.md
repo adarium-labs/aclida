@@ -187,10 +187,13 @@ pairs, `String_Type` / `Token_Vector`-backed. Its constructors mirror
 `Token_Vector`: `Empty_Entries`, `Length`, `Token (E, I)`,
 `Expansion (E, I)`, `Append (E, T, X)`.
 
-**Exception boundary.** Provider implementations MUST NOT propagate
-exceptions across the package boundary. Any internal failure is reported
-through `Make_Failed`. Documented contract (not a proof obligation, since
-provider bodies are user code); mirrors the equivalent stance on
+**Exception boundary.** Any internal failure is reported through `Make_Failed`.
+An exception a shortcut provider raises during a run is caught at the dispatch
+boundary and reported as the `callback-error` internal error with exit code 3,
+naming the exception and its message (`llr_20_shell.55`, ADR-0042 layer 7). The
+public `Bind_Shortcuts`, which user code calls before `Run`, still propagates it
+until its error surface is decided. Documented contract (not a proof obligation,
+since provider bodies are user code); mirrors the equivalent stance on
 `Value_Provider`.
 
 ### 3.4 `Static_Shortcut_Provider` — in-memory concrete

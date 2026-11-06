@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default discriminant, `Status => Absent`. An object declared without an initial value is now
   unconstrained and can receive any status through an `out` parameter. Existing code that
   declares these objects with an initial value needs no change (ADR-0042 layer 6).
+- An exception raised by a value or shortcut provider while `Run` binds an argument or expands
+  the command line no longer propagates out of `Run`. It is caught and reported as the
+  `callback-error` internal error with the exception name and message, exit code 3. A run that
+  already failed keeps its exit code, and the `On_Finalize` hooks observe the raise
+  (`llr_20_shell.54`, `llr_20_shell.55`, `llr_20_shell.56`, `llr_20_shell.57`, ADR-0042 layer 7).
+  The public `Bind_Shortcuts`, `Register_Shortcut_Provider` and `Serialize_To_JSON` still
+  propagate a provider exception: their error surface is pending a decision.
 - An exception raised by a command handler no longer propagates out of `Run`. It is
   caught and reported as the `callback-error` internal error with the exception name and
   message, exit code 3, as for a hook, a middleware or a custom prerequisite predicate. A
