@@ -234,6 +234,189 @@ package body Aclida.CLI.Commands.Root_Command is
       return Diag.Error ("callback-error", Message);
    end Callback_Error_Diagnostic;
 
+   --  Message of a value provider that raised (llr_20_shell.54): the exception
+   --  name and its message. The provider's name is not used: Name may be the
+   --  operation that raised.
+   function Value_Provider_Raised_Message (Exception_Name, Exception_Message : String_Type) return String_Type is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "the value provider raised the exception '{0}': {1}",
+           Ctxt    => "error",
+           Params  => [1 => Exception_Name, 2 => Exception_Message],
+           Default =>
+             To_String_Type ("the value provider raised the exception '")
+             & Exception_Name
+             & To_String_Type ("': ")
+             & Exception_Message);
+   end Value_Provider_Raised_Message;
+
+   --  Message of a shortcut provider that raised (llr_20_shell.55).
+   function Shortcut_Provider_Raised_Message (Exception_Name, Exception_Message : String_Type) return String_Type is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "the shortcut provider raised the exception '{0}': {1}",
+           Ctxt    => "error",
+           Params  => [1 => Exception_Name, 2 => Exception_Message],
+           Default =>
+             To_String_Type ("the shortcut provider raised the exception '")
+             & Exception_Name
+             & To_String_Type ("': ")
+             & Exception_Message);
+   end Shortcut_Provider_Raised_Message;
+
+   --  The expansion of Argv (1) through the registered shortcut providers, for
+   --  Bind_Shortcuts and for the run. With Catch, a provider that raises is
+   --  caught at the Try boundary: Raised is True, Raised_Message names the
+   --  exception, and the argv is returned unexpanded (llr_20_shell.55). Without
+   --  Catch the exception propagates, as Bind_Shortcuts always did.
+   function Expand_Shortcuts
+     (Root_Cmd          : Root_Command_Access;
+      Argv              : Str_Vec.Vector;
+      Validation_Errors : in out Val.Aggregate_Result;
+      Expanded          : out Boolean;
+      Original_Token    : out String_Type;
+      Provider_Name     : out String_Type;
+      Catch             : Boolean;
+      Raised            : out Boolean;
+      Raised_Message    : out String_Type) return Str_Vec.Vector
+   is
+      package Shr renames Aclida.CLI.Shortcuts;
+
+      Input_Length : constant Natural := Natural (Str_Vec.Length (Argv));
+
+      function Clone_Argv return Str_Vec.Vector is
+         Cap : constant Str_Vec.Capacity_Range := Str_Vec.Capacity_Range (Natural'Max (1, Input_Length));
+         V   : Str_Vec.Vector := Str_Vec.Empty_Vector (Cap);
+      begin
+         for I in 1 .. Input_Length loop
+            Str_Vec.Append (V, Str_Vec.Element (Argv, I));
+         end loop;
+         return V;
+      end Clone_Argv;
+
+      --  Name of a shortcut provider: a raise is recorded in Raised and ends the
+      --  expansion (the caller returns at once).
+      procedure Name_Of (Handle : Shortcut_Provider_Handle; Name : out String_Type) is
+         Name_Raised : Boolean := False;
+         Exc_Name    : String_Type := Empty_String;
+         Exc_Message : String_Type := Empty_String;
+      begin
+         if Catch then
+            SPC.Try_Name (Handle.Ptr, Name, Name_Raised, Exc_Name, Exc_Message);
+            if Name_Raised then
+               Raised := True;
+               Raised_Message := Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message);
+            end if;
+         else
+            SPC.Dispatch_Name (Handle.Ptr, Name);
+         end if;
+      end Name_Of;
+   begin
+      Expanded := False;
+      Original_Token := Empty_String;
+      Provider_Name := Empty_String;
+      Raised := False;
+      Raised_Message := Empty_String;
+
+      if not Root_Cmd.Shortcuts_Enabled or else Input_Length = 0 then
+         return Clone_Argv;
+      end if;
+
+      declare
+         First_Token : constant String_Type := Str_Vec.Element (Argv, 1);
+      begin
+         if First_Token = To_String_Type ("--") then
+            return Clone_Argv;
+         end if;
+
+         declare
+            Provider_Count : constant Natural :=
+              Natural (Shortcut_Provider_Vectors.Length (Root_Cmd.Shortcut_Providers));
+            Winner_Tokens  : Shr.Token_Vector := Shr.Empty_Tokens;
+            Winner_Name    : String_Type := Empty_String;
+            Found_Provider : Boolean := False;
+         begin
+            for I in 1 .. Provider_Count loop
+               exit when Found_Provider;
+               declare
+                  Handle        : constant Shortcut_Provider_Handle :=
+                    Shortcut_Provider_Vectors.Element (Root_Cmd.Shortcut_Providers, I);
+                  Lookup        : Shr.Lookup_Result;
+                  Failing_Name  : String_Type := Empty_String;
+                  Lookup_Raised : Boolean := False;
+                  Exc_Name      : String_Type := Empty_String;
+                  Exc_Message   : String_Type := Empty_String;
+               begin
+                  if Catch then
+                     SPC.Try_Lookup (Handle.Ptr, First_Token, Lookup, Lookup_Raised, Exc_Name, Exc_Message);
+                     if Lookup_Raised then
+                        Raised := True;
+                        Raised_Message := Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message);
+                        return Clone_Argv;
+                     end if;
+                  else
+                     SPC.Dispatch_Lookup (Handle.Ptr, First_Token, Lookup);
+                  end if;
+
+                  case Shr.Status (Lookup) is
+                     when Shr.Found  =>
+                        Winner_Tokens := Shr.Tokens (Lookup);
+                        Name_Of (Handle, Winner_Name);
+                        if Raised then
+                           return Clone_Argv;
+                        end if;
+                        Found_Provider := True;
+
+                     when Shr.Failed =>
+                        --  Aggregate failure and continue with the next
+                        --  provider.  Matches Bind_Config_Providers.
+                        --  @relation(FUNC-SHELL-011-G)
+                        Name_Of (Handle, Failing_Name);
+                        if Raised then
+                           return Clone_Argv;
+                        end if;
+                        Val.Add_Error
+                          (Validation_Errors,
+                           To_String_Type ("shortcut expansion of '")
+                           & First_Token
+                           & To_String_Type ("' failed at provider ")
+                           & Failing_Name
+                           & To_String_Type (": ")
+                           & Aclida.Errors.Get_Message (Shr.Error (Lookup)));
+
+                     when Shr.Absent =>
+                        null;
+                  end case;
+               end;
+            end loop;
+
+            if not Found_Provider then
+               return Clone_Argv;
+            end if;
+
+            declare
+               Expansion_Length : constant Natural := Shr.Length (Winner_Tokens);
+               Trailing_Length  : constant Natural := Input_Length - 1;
+               Total_Capacity   : constant Positive := Positive'Max (1, Expansion_Length + Trailing_Length);
+               Rewritten        : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Total_Capacity));
+            begin
+               for K in 1 .. Expansion_Length loop
+                  Str_Vec.Append (Rewritten, Shr.Element (Winner_Tokens, K));
+               end loop;
+               for K in 2 .. Input_Length loop
+                  Str_Vec.Append (Rewritten, Str_Vec.Element (Argv, K));
+               end loop;
+               Expanded := True;
+               Original_Token := First_Token;
+               Provider_Name := Winner_Name;
+               return Rewritten;
+            end;
+         end;
+      end;
+   end Expand_Shortcuts;
+
    --  Render one diagnostic on the active stderr sink.  @relation(FUNC-DIAG-002)
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
    begin
@@ -5451,15 +5634,42 @@ package body Aclida.CLI.Commands.Root_Command is
    --  never the resolved value) and does NOT abort — the next provider is
    --  still consulted.
    --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
-   procedure Bind_Config_Providers (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
+   --  Raised is True when a provider raised (ADR-0042 layer 7): the consultation
+   --  stops at that call and Raised_Message names the exception (llr_20_shell.54,
+   --  llr_20_shell.56). The run then reports callback-error.
+   procedure Bind_Config_Providers
+     (Root_Cmd       : Root_Command_Access;
+      Diags          : in out Diag.Diagnostic_List;
+      Raised         : out Boolean;
+      Raised_Message : out String_Type)
+   is
       use type Aclida.CLI.Value_Source.Value_Source;
       Provider_Count : constant Natural := Natural (Value_Provider_Vectors.Length (Root_Cmd.Value_Providers));
+
+      --  Name of a provider through the Try boundary. A raise is recorded in
+      --  Raised; the caller leaves the consultation (exit when Raised).
+      procedure Read_Name (Handle : Value_Provider_Handle; Name : out String_Type) is
+         Name_Raised : Boolean;
+         Exc_Name    : String_Type := Empty_String;
+         Exc_Message : String_Type := Empty_String;
+      begin
+         VPC.Try_Name (Handle.Ptr, Name, Name_Raised, Exc_Name, Exc_Message);
+         if Name_Raised then
+            Raised := True;
+            Raised_Message := Value_Provider_Raised_Message (Exc_Name, Exc_Message);
+         end if;
+      end Read_Name;
    begin
+      Raised := False;
+      Raised_Message := Empty_String;
+
       if Provider_Count = 0 then
          return;
       end if;
 
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
+         exit when Raised;
+
          declare
             Entity : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
@@ -5471,20 +5681,28 @@ package body Aclida.CLI.Commands.Root_Command is
                   Resolved  : Boolean := False;
                begin
                   for P in 1 .. Provider_Count loop
-                     exit when Resolved;
+                     exit when Resolved or else Raised;
                      declare
-                        Handle       : constant Value_Provider_Handle :=
+                        Handle        : constant Value_Provider_Handle :=
                           Value_Provider_Vectors.Element (Root_Cmd.Value_Providers, P);
-                        Result       : VP.Lookup_Result;
+                        Result        : VP.Lookup_Result;
+                        Lookup_Raised : Boolean := False;
+                        Exc_Name      : String_Type := Empty_String;
+                        Exc_Message   : String_Type := Empty_String;
                         --  Name is called where the binding always called it (T3-5 review P1):
                         --  Name_Param and Name_Default for a note or diagnostic, Name_Source for
                         --  the source label, Name_Run for the run's provider name.
-                        Name_Param   : String_Type := Empty_String;
-                        Name_Default : String_Type := Empty_String;
-                        Name_Source  : String_Type := Empty_String;
-                        Name_Run     : String_Type := Empty_String;
+                        Name_Param    : String_Type := Empty_String;
+                        Name_Default  : String_Type := Empty_String;
+                        Name_Source   : String_Type := Empty_String;
+                        Name_Run      : String_Type := Empty_String;
                      begin
-                        VPC.Dispatch_Lookup (Handle.Ptr, Long_Name, Path, Result);
+                        VPC.Try_Lookup (Handle.Ptr, Long_Name, Path, Result, Lookup_Raised, Exc_Name, Exc_Message);
+                        if Lookup_Raised then
+                           Raised := True;
+                           Raised_Message := Value_Provider_Raised_Message (Exc_Name, Exc_Message);
+                           exit;
+                        end if;
                         if VP.Is_Found (Result) then
                            --  A provider-reported sensitive value marks the
                            --  target argument run-sensitive (llr_20_shell.14).
@@ -5504,8 +5722,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            begin
                               --  The note names the provider twice, Params first: Name is called here,
                               --  before the note is built, as the binding always did.
-                              VPC.Dispatch_Name (Handle.Ptr, Name_Param);
-                              VPC.Dispatch_Name (Handle.Ptr, Name_Default);
+                              Read_Name (Handle, Name_Param);
+                              exit when Raised;
+                              Read_Name (Handle, Name_Default);
+                              exit when Raised;
                               Provider_Note :=
                                 I18n_Calls.Tr_Text
                                   (Msgid   => "the value of '{0}' comes from the configuration provider '{1}'",
@@ -5524,7 +5744,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  Last_Wins option (FUNC-PARSE-024 AC10/11,
                               --  FUNC-SHELL-003-F).
                               --  The source label names the provider once, after the elements are built.
-                              VPC.Dispatch_Name (Handle.Ptr, Name_Source);
+                              Read_Name (Handle, Name_Source);
+                              exit when Raised;
                               Bind_Source_Elements
                                 (Root_Cmd,
                                  Entity,
@@ -5538,15 +5759,18 @@ package body Aclida.CLI.Commands.Root_Command is
                            end;
                            --  The validation-failure source note must name this
                            --  provider too (llr_20_shell.15).
-                           VPC.Dispatch_Name (Handle.Ptr, Name_Run);
+                           Read_Name (Handle, Name_Run);
+                           exit when Raised;
                            Run_Provider_Name (J) := Name_Run;
                            Resolved := True;
                         elsif VP.Is_Failed (Result) then
                            --  Aggregate the failure but keep consulting later
                            --  providers.  Redaction: only the provider Name and
                            --  the entity long name are exposed — never a value.
-                           VPC.Dispatch_Name (Handle.Ptr, Name_Param);
-                           VPC.Dispatch_Name (Handle.Ptr, Name_Default);
+                           Read_Name (Handle, Name_Param);
+                           exit when Raised;
+                           Read_Name (Handle, Name_Default);
+                           exit when Raised;
                            declare
                               D : Diag.Diagnostic :=
                                 Diag.Error
@@ -6073,8 +6297,24 @@ package body Aclida.CLI.Commands.Root_Command is
       Shortcut_Expanded : Boolean := False;
       Original_Shortcut : String_Type := Empty_String;
       Winning_Provider  : String_Type := Empty_String;
+      --  A shortcut provider that raised (llr_20_shell.55): the run ends at the
+      --  first statement that reads the argv (see Step 1-6).
+      Shortcut_Raised   : Boolean := False;
+      Shortcut_Message  : String_Type := Empty_String;
+      --  A value provider that raised while the arguments were bound (llr_20_shell.54).
+      Provider_Raised   : Boolean := False;
+      Provider_Message  : String_Type := Empty_String;
       Args_Vector       : constant Str_Vec.Vector :=
-        Bind_Shortcuts (Root_Cmd, Raw_Argv, Shortcut_Errors, Shortcut_Expanded, Original_Shortcut, Winning_Provider);
+        Expand_Shortcuts
+          (Root_Cmd,
+           Raw_Argv,
+           Shortcut_Errors,
+           Shortcut_Expanded,
+           Original_Shortcut,
+           Winning_Provider,
+           Catch          => True,
+           Raised         => Shortcut_Raised,
+           Raised_Message => Shortcut_Message);
 
       --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
       --  fired before the diagnostic is printed.  Their context carries what
@@ -6382,6 +6622,19 @@ package body Aclida.CLI.Commands.Root_Command is
          function Level_Of (Arg : Natural) return Natural
          is (if Arg in Levels'Range then Levels (Arg) else 0);
       begin
+         --  A shortcut provider raised while the argv was expanded: the run ends
+         --  before the argv is classified. An earlier shortcut failure (already
+         --  aggregated) keeps the usage exit code (llr_20_shell.56).
+         if Shortcut_Raised then
+            for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
+               Emit_Diagnostic
+                 (Diag.Error ("shortcut-error", Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
+            end loop;
+            Report_Raised_Hook (Shortcut_Message, Hook_Raised);
+            return
+              (if Val.Has_Errors (Shortcut_Errors) then Usage_Code (Root_Cmd, Root_Cmd.Root_Id) else Exit_Internal);
+         end if;
+
          Classify_Levels
            (Root_Cmd,
             Args_Vector,
@@ -6890,7 +7143,19 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  argument still Unset after the CLI and environment
                      --  phases (Configuration_Provider precedence slot).
                      --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
-                     Bind_Config_Providers (Root_Cmd, Diags);
+                     Bind_Config_Providers (Root_Cmd, Diags, Provider_Raised, Provider_Message);
+                     --  A provider that raised ends the run (llr_20_shell.54, .56, .57). An
+                     --  earlier error keeps its diagnostic and its usage exit code (first failure
+                     --  wins); otherwise the run exits with the internal error.
+                     if Provider_Raised then
+                        if Diag.Has_Errors (Diags) then
+                           Emit_Diagnostics (Diags);
+                           Report_Raised_Hook (Provider_Message, Hook_Raised);
+                           return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                        end if;
+                        Report_Raised_Hook (Provider_Message, Hook_Raised);
+                        return Exit_Internal;
+                     end if;
 
                      --  Step 7.4.8: Apply declared defaults to anything still
                      --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
@@ -8943,6 +9208,11 @@ package body Aclida.CLI.Commands.Root_Command is
       Register_Shortcut_Provider (Root.all, Provider, Result);
    end Register_Shortcut_Provider;
 
+   --  The expansion of Argv (1) through the registered shortcut providers, for
+   --  Bind_Shortcuts and for the run. With Catch, a provider that raises is
+   --  caught at the Try boundary: Raised is True, Raised_Message names the
+   --  exception, and the argv is returned unexpanded (llr_20_shell.55). Without
+   --  Catch the exception propagates, as Bind_Shortcuts always did.
    function Bind_Shortcuts
      (Root_Cmd          : Root_Command_Access;
       Argv              : Str_Vec.Vector;
@@ -8951,100 +9221,23 @@ package body Aclida.CLI.Commands.Root_Command is
       Original_Token    : out String_Type;
       Provider_Name     : out String_Type) return Str_Vec.Vector
    is
-      package Shr renames Aclida.CLI.Shortcuts;
-
-      Input_Length : constant Natural := Natural (Str_Vec.Length (Argv));
-
-      function Clone_Argv return Str_Vec.Vector is
-         Cap : constant Str_Vec.Capacity_Range := Str_Vec.Capacity_Range (Natural'Max (1, Input_Length));
-         V   : Str_Vec.Vector := Str_Vec.Empty_Vector (Cap);
-      begin
-         for I in 1 .. Input_Length loop
-            Str_Vec.Append (V, Str_Vec.Element (Argv, I));
-         end loop;
-         return V;
-      end Clone_Argv;
+      --  Outside a run the provider's exception propagates to the caller, as it
+      --  did before ADR-0042 layer 7: the public surface is not decided yet
+      --  (docs/proof/boundaries.md, B-CB-1). Catch => False never sets Raised.
+      Raised         : Boolean;
+      Raised_Message : String_Type;
    begin
-      Expanded := False;
-      Original_Token := Empty_String;
-      Provider_Name := Empty_String;
-
-      if not Root_Cmd.Shortcuts_Enabled or else Input_Length = 0 then
-         return Clone_Argv;
-      end if;
-
-      declare
-         First_Token : constant String_Type := Str_Vec.Element (Argv, 1);
-      begin
-         if First_Token = To_String_Type ("--") then
-            return Clone_Argv;
-         end if;
-
-         declare
-            Provider_Count : constant Natural :=
-              Natural (Shortcut_Provider_Vectors.Length (Root_Cmd.Shortcut_Providers));
-            Winner_Tokens  : Shr.Token_Vector := Shr.Empty_Tokens;
-            Winner_Name    : String_Type := Empty_String;
-            Found_Provider : Boolean := False;
-         begin
-            for I in 1 .. Provider_Count loop
-               exit when Found_Provider;
-               declare
-                  Handle       : constant Shortcut_Provider_Handle :=
-                    Shortcut_Provider_Vectors.Element (Root_Cmd.Shortcut_Providers, I);
-                  Lookup       : Shr.Lookup_Result;
-                  Failing_Name : String_Type := Empty_String;
-               begin
-                  SPC.Dispatch_Lookup (Handle.Ptr, First_Token, Lookup);
-                  case Shr.Status (Lookup) is
-                     when Shr.Found  =>
-                        Winner_Tokens := Shr.Tokens (Lookup);
-                        SPC.Dispatch_Name (Handle.Ptr, Winner_Name);
-                        Found_Provider := True;
-
-                     when Shr.Failed =>
-                        --  Aggregate failure and continue with the next
-                        --  provider.  Matches Bind_Config_Providers.
-                        --  @relation(FUNC-SHELL-011-G)
-                        SPC.Dispatch_Name (Handle.Ptr, Failing_Name);
-                        Val.Add_Error
-                          (Validation_Errors,
-                           To_String_Type ("shortcut expansion of '")
-                           & First_Token
-                           & To_String_Type ("' failed at provider ")
-                           & Failing_Name
-                           & To_String_Type (": ")
-                           & Aclida.Errors.Get_Message (Shr.Error (Lookup)));
-
-                     when Shr.Absent =>
-                        null;
-                  end case;
-               end;
-            end loop;
-
-            if not Found_Provider then
-               return Clone_Argv;
-            end if;
-
-            declare
-               Expansion_Length : constant Natural := Shr.Length (Winner_Tokens);
-               Trailing_Length  : constant Natural := Input_Length - 1;
-               Total_Capacity   : constant Positive := Positive'Max (1, Expansion_Length + Trailing_Length);
-               Rewritten        : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Total_Capacity));
-            begin
-               for K in 1 .. Expansion_Length loop
-                  Str_Vec.Append (Rewritten, Shr.Element (Winner_Tokens, K));
-               end loop;
-               for K in 2 .. Input_Length loop
-                  Str_Vec.Append (Rewritten, Str_Vec.Element (Argv, K));
-               end loop;
-               Expanded := True;
-               Original_Token := First_Token;
-               Provider_Name := Winner_Name;
-               return Rewritten;
-            end;
-         end;
-      end;
+      return
+        Expand_Shortcuts
+          (Root_Cmd,
+           Argv,
+           Validation_Errors,
+           Expanded,
+           Original_Token,
+           Provider_Name,
+           Catch          => False,
+           Raised         => Raised,
+           Raised_Message => Raised_Message);
    end Bind_Shortcuts;
 
    procedure Register_Builtin_Shortcut_Command

@@ -287,6 +287,12 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
+      decision: >-
+        human decision 2026-11-06: the no-propagation clause of this statement is kept as the
+        provider contract; an exception a provider raises anyway is caught at the dispatch
+        boundary and reported as callback-error during Run (llr_20_shell.54, .55, .57). The
+        public surfaces outside Run keep propagating until their error surface is decided
+        (ADR-0042 layer 7).
 
   11:
     text: |-
@@ -1374,3 +1380,92 @@ description:
       status: implemented
       origin: synthesized
       decision: "human decision 2026-11-03: developer-data contracts for shell completion — Name is no longer abstract and defaults to the empty name, so an empty name or alias must be refused or it would match the empty selector value and list an empty candidate."
+
+  54:
+    text: |-
+      When a registered value provider's `Lookup` or `Name` raises an exception
+      while the framework binds an argument during `Run`, the framework shall
+      catch the exception at the provider's dispatch boundary and report it as
+      the `callback-error` internal error with exit code 3, naming the exception
+      and its message, instead of letting it leave `Run`.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Value_Providers.Handle.Callbacks.Try_Lookup
+      - Aclida.CLI.Value_Providers.Handle.Callbacks.Try_Name
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-06: providers get the same exception policy as every other
+        callback (ADR-0042 § 3, layer 7). The dispatch is the Off boundary B-CB-1. The
+        check covers the provider operations the registry path invokes, and the serializer
+        of a run (the __dump-registry handler) is covered by the handler frame. The
+        provider's effects on the run are discarded: the binding applies nothing from a
+        call that raised, and the provider receives neither the context nor the diagnostics.
+
+  55:
+    text: |-
+      When a registered shortcut provider's `Lookup` or `Name` raises an exception
+      while the framework expands the command line of a `Run`, the framework shall
+      catch the exception at the provider's dispatch boundary and report it as the
+      `callback-error` internal error with exit code 3, naming the exception and its
+      message, instead of letting it leave `Run`.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Shortcuts.Handle.Callbacks.Try_Lookup
+      - Aclida.CLI.Shortcuts.Handle.Callbacks.Try_Name
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-06: the shortcut provider follows the value-provider rule of
+        llr_20_shell.54. The public Bind_Shortcuts, which user code may call outside Run, keeps
+        propagating until its surface is decided (docs/proof/boundaries.md, B-CB-1).
+
+  56:
+    text: |-
+      When a provider raises an exception during a run whose earlier failure
+      already fixed the exit code, the framework shall keep that exit code and
+      still report the raised exception as the `callback-error` internal error on
+      standard error.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-06: first failure wins, as llr_3_hooks.18 and llr_1_cmd.24
+        state for hooks, middleware and handlers. A provider raise after a provider Failed
+        result keeps the usage exit code of that failure.
+
+  57:
+    text: |-
+      When a value or shortcut provider raises an exception during a `Run`, the
+      framework shall record the `callback-error` outcome in the run's state, so
+      that the `On_Finalize` hooks observe the error message and exit code 3, when
+      the run had no earlier failure.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human decision 2026-11-06: the finalizers observe a raised provider as they observe
+        a raised hook (llr_3_hooks.18, ADR-0042 layer 5). No later hook of the same point
+        runs after the raise: the run ends at the raise.

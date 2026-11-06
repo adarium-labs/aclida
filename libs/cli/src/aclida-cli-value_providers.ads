@@ -45,10 +45,11 @@
 --    connections, secret-manager clients); Value_Provider is therefore
 --    'limited' and the framework holds only non-owning references.
 --
---    Implementations MUST NOT propagate exceptions across the package
---    boundary.  Any internal failure is reported through Make_Failed, never by
---    raising.  This is a documented contract, not a proof obligation, because
---    provider bodies are external user code.
+--    Report expected failures through Make_Failed.  An exception a provider
+--    propagates during a run is caught at the dispatch boundary and reported
+--    as the callback-error internal error with exit code 3 (ADR-0042 layer 7,
+--    llr_20_shell.54).  This is a documented contract, not a proof obligation,
+--    because provider bodies are external user code.
 --
 --  Requirements Coverage:
 --    - FUNC-SHELL-003: Pluggable value providers (umbrella) @relation(FUNC-SHELL-003)
@@ -312,8 +313,8 @@ is
    --  Resolves exactly one argument or option per call, keyed by its long name
    --  together with the command path under which it was declared.
    --
-   --  Implementations MUST NOT raise across the package boundary; any internal
-   --  failure is reported by returning Make_Failed.
+   --  Report an internal failure by returning Make_Failed.  An exception raised
+   --  here during a run is reported as callback-error (llr_20_shell.54).
    --
    --  For positional arguments with no long name, the framework passes the
    --  argument's name as Long_Name (the same key used by environment binding).

@@ -133,8 +133,10 @@ package Aclida.CLI.Shortcuts is
    --  Appears verbatim in every shortcut-related diagnostic.  @relation(FUNC-SHELL-011-B)
    function Name (Self : Shortcut_Provider) return String_Type is abstract;
 
-   --  Look up a single argv token.  Implementations MUST NOT propagate
-   --  exceptions; report internal errors via Make_Failed.  @relation(FUNC-SHELL-011-C)
+   --  Look up a single argv token.  Report expected failures via Make_Failed.
+   --  An exception propagated by Lookup during a run is reported as the
+   --  callback-error internal error with exit code 3 (ADR-0042 layer 7,
+   --  llr_20_shell.55).  @relation(FUNC-SHELL-011-C)
    function Lookup (Self : Shortcut_Provider; Token : String_Type) return Lookup_Result is abstract;
 
    --  Enumerate all (token, expansion) pairs; ordering stable across calls.

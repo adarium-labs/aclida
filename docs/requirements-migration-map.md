@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 753 (hlr 117, llr 636)
-status: approved=44, draft=4, implemented=705
+statements: 757 (hlr 117, llr 640)
+status: approved=44, draft=4, implemented=709
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -393,7 +393,7 @@ violations: 0
 | FUNC-SHELL-002-H | Draft | Must | 1:1 | `llr_20_shell.8` | implemented |  |
 | FUNC-SHELL-002-G | Approved | Should | 1:1 | `llr_20_shell.7` | implemented |  |
 | FUNC-SHELL-003 | Approved | Should | 1:1 | `llr_20_shell.9` | implemented |  |
-| FUNC-SHELL-003-A | Approved | Must | 1:1 | `llr_20_shell.10` | implemented |  |
+| FUNC-SHELL-003-A | Approved | Must | 1:1 | `llr_20_shell.10` | implemented | human decision 2026-11-06: the no-propagation clause of this statement is kept as the provider contract; an exception a provider raises anyway is caught at the dispatch boundary and reported as callback-error during Run (llr_20_shell.54, .55, .57). The public surfaces outside Run keep propagating until their error surface is decided (ADR-0042 layer 7). |
 | FUNC-SHELL-003-B | Approved | Must | 1:1 | `llr_20_shell.11` | implemented |  |
 | FUNC-SHELL-003-C | Approved | Must | 1:1 | `llr_20_shell.12` | implemented |  |
 | FUNC-SHELL-003-D | Approved | Must | 1:1 | `llr_20_shell.13` | implemented |  |
@@ -889,6 +889,10 @@ violations: 0
 | `llr_20_shell.51` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the names, aliases, display name, usage example and application name are developer-provided, so bounding them lets GNATprove show the concatenations of the install instructions and of the collision message free of run-time errors. Verified by test; the class-wide contracts are discharged by GNATprove, but the trace chain's PROOF layer anchors only plain Post aspects, not Post'Class. |
 | `llr_20_shell.52` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the number of registered backends is developer-provided and now bounded, which is what lets Register append to the formal vector without a precondition on the caller. |
 | `llr_20_shell.53` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — Name is no longer abstract and defaults to the empty name, so an empty name or alias must be refused or it would match the empty selector value and list an empty candidate. |
+| `llr_20_shell.54` | implemented | human decision 2026-11-06: providers get the same exception policy as every other callback (ADR-0042 § 3, layer 7). The dispatch is the Off boundary B-CB-1. The check covers the provider operations the registry path invokes, and the serializer of a run (the __dump-registry handler) is covered by the handler frame. The provider's effects on the run are discarded: the binding applies nothing from a call that raised, and the provider receives neither the context nor the diagnostics. |
+| `llr_20_shell.55` | implemented | human decision 2026-11-06: the shortcut provider follows the value-provider rule of llr_20_shell.54. The public Bind_Shortcuts, which user code may call outside Run, keeps propagating until its surface is decided (docs/proof/boundaries.md, B-CB-1). |
+| `llr_20_shell.56` | implemented | human decision 2026-11-06: first failure wins, as llr_3_hooks.18 and llr_1_cmd.24 state for hooks, middleware and handlers. A provider raise after a provider Failed result keeps the usage exit code of that failure. |
+| `llr_20_shell.57` | implemented | human decision 2026-11-06: the finalizers observe a raised provider as they observe a raised hook (llr_3_hooks.18, ADR-0042 layer 5). No later hook of the same point runs after the raise: the run ends at the raise. |
 | `llr_2_cmd_prerequisites.7` | implemented | synthesized: Track 2 review remediation, human answer A7 (N1 / opus:F19, "error-shape story ... like W1-RD") — the flat evaluation record carried a failure index and message on success too.  The discriminated shape and the guarded accessors make the wrong read unrepresentable; the observable outcomes and messages are unchanged. |
 | `llr_2_cmd_prerequisites.8` | implemented | synthesized: Track 2 review remediation, human answer A7 (N6 / opus:F24) — the vector equality compared only the kind and the failure message, so two different file prerequisites were reported equal. Full-payload comparison restores the container's expected semantics. |
 | `llr_2_cmd_prerequisites.9` | implemented | ADR-0042 (callback carriers, documented Off boundary; supersedes ADR-0040): the handle is a private type whose full view is the access value, held in an Off private part, so the predicate's profile is not in any SPARK record. Callers still write Foo'Access; a null predicate no longer compiles. No table, index or package-level state remains. Registration lives in the child Aclida.CLI.Prerequisites.Predicates, so the parent Prerequisites does not depend on the callbacks (ADR-0042, layer 1). |

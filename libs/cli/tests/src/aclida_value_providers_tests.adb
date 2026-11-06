@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-003-D) @relation(FUNC-SHELL-003-E)
 --    @relation(FUNC-SHELL-003-F) @relation(FUNC-SHELL-002-C)
 
+with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -21,6 +22,8 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Context;
+with Aclida.CLI.Hooks;
+with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Commands.Root_Command;
@@ -39,6 +42,8 @@ package body Aclida_Value_Providers_Tests is
    package VS renames Aclida.CLI.Value_Source;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Errs renames Aclida.Errors;
+   package Hks renames Aclida.CLI.Hooks;
+   package SC renames Aclida.CLI.Shortcuts;
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
@@ -1134,6 +1139,285 @@ package body Aclida_Value_Providers_Tests is
       end;
    end Test_Failed_Provider_Name_Call_Order;
 
+   ---------------------------------------------------------------------------
+   --  Raising providers (llr_20_shell.54 to .57, ADR-0042 layer 7)
+   ---------------------------------------------------------------------------
+
+   Provider_Failure : exception;
+
+   --  Lookup raises for "token" and is Absent for every other argument.
+   type Raising_Lookup_Provider is new VP.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Raising_Lookup_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self : Raising_Lookup_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Raising_Lookup_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return To_String_Type ("raising-lookup");
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Raising_Lookup_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Path);
+   begin
+      if Long_Name = To_String_Type ("token") then
+         raise Provider_Failure with "lookup boom";
+      end if;
+
+      return VP.Make_Absent;
+   end Lookup;
+
+   --  Name raises. Found_On_Token makes the provider resolve "token", so the
+   --  Found path of the binding reaches Name; without it, Name is reached only
+   --  by the serializer of the __dump-registry handler.
+   type Name_Raising_Provider is new VP.Value_Provider with record
+      Found_On_Token : Boolean := False;
+   end record;
+
+   overriding
+   function Name (Self : Name_Raising_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self : Name_Raising_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Name_Raising_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return (raise Provider_Failure with "name boom");
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Name_Raising_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Path);
+   begin
+      if Self.Found_On_Token and then Long_Name = To_String_Type ("token") then
+         declare
+            Values : VP.Value_Vector := VP.Empty_Values;
+         begin
+            VP.Append (Values, To_String_Type ("raised-name-value"));
+            return VP.Make_Found (Values, False);
+         end;
+      end if;
+
+      return VP.Make_Absent;
+   end Lookup;
+
+   --  Shortcut provider whose Lookup raises for every token.
+   type Raising_Shortcut_Provider is new SC.Shortcut_Provider with null record;
+
+   overriding
+   function Name (Self : Raising_Shortcut_Provider) return String_Type;
+
+   overriding
+   function Lookup (Self : Raising_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+
+   overriding
+   function List (Self : Raising_Shortcut_Provider) return SC.Entries;
+
+   overriding
+   procedure Add
+     (Self      : in out Raising_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+
+   overriding
+   procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+
+   overriding
+   function Name (Self : Raising_Shortcut_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return To_String_Type ("raising-shortcut");
+   end Name;
+
+   overriding
+   function Lookup (Self : Raising_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
+      pragma Unreferenced (Self, Token);
+   begin
+      return (raise Provider_Failure with "shortcut boom");
+   end Lookup;
+
+   overriding
+   function List (Self : Raising_Shortcut_Provider) return SC.Entries is
+      pragma Unreferenced (Self);
+   begin
+      return SC.Empty_Entries;
+   end List;
+
+   overriding
+   procedure Add
+     (Self      : in out Raising_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token, Expansion);
+   begin
+      Result := SC.Make_Failure (Errs.Make_Error (To_String_Type ("raising-shortcut: Add not supported")));
+   end Add;
+
+   overriding
+   procedure Remove (Self : in out Raising_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+      pragma Unreferenced (Self, Token);
+   begin
+      Result := SC.Make_Failure (Errs.Make_Error (To_String_Type ("raising-shortcut: Remove not supported")));
+   end Remove;
+
+   --  What an On_Finalize hook observes of the run (llr_20_shell.57).
+   Finalize_Error_Seen : Boolean := False;
+   Finalize_Exit       : Integer := 0;
+   Finalize_Message    : String_Type := Empty_String;
+
+   procedure Observe_Finalize
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Hks.Hook_Context;
+      Result   : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Finalize_Error_Seen := Aclida.CLI.Context.Has_Error (Context);
+      Finalize_Exit := Aclida.CLI.Context.Get_Exit_Code (Context);
+      Finalize_Message := Aclida.CLI.Context.Get_Error_Message (Context);
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Observe_Finalize;
+
+   function Mentions (Text : String; Fragment : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Text, Fragment) > 0);
+
+   --  A Lookup that raises while the binding consults it exits with 3, names
+   --  the exception and its message on stderr, and the On_Finalize hook
+   --  observes the callback-error outcome (llr_20_shell.54, .57).
+   procedure Test_Raising_Lookup_Exits_3 (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.54 llr_20_shell.57
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Raising_Lookup_Provider;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Root.Register_Global_Hook (R, Hks.On_Finalize, Observe_Finalize'Access);
+      Finalize_Error_Seen := False;
+      Finalize_Exit := 0;
+      Finalize_Message := Empty_String;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert (Run.Code = Root.Exit_Internal, "a raising lookup exits with 3, got" & Run.Code'Image);
+         Assert
+           (Mentions (Run.Stderr, "the value provider raised the exception"),
+            "stderr names the raised provider: " & Run.Stderr);
+         Assert
+           (Mentions (Run.Stderr, Ada.Exceptions.Exception_Name (Provider_Failure'Identity)),
+            "stderr names the exception: " & Run.Stderr);
+         Assert (Mentions (Run.Stderr, "lookup boom"), "stderr carries the exception message: " & Run.Stderr);
+         Assert (Finalize_Error_Seen, "the finalizer observes the callback error");
+         Assert (Finalize_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3");
+         Assert (Mentions (As_UTF_8 (Finalize_Message), "lookup boom"), "the finalizer observes the message");
+      end;
+   end Test_Raising_Lookup_Exits_3;
+
+   --  A Name that raises on the Found path of the binding exits with 3 and
+   --  names the exception and its message (llr_20_shell.54).
+   procedure Test_Raising_Name_On_Found_Path_Exits_3 (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.54
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      P   : aliased Name_Raising_Provider := (VP.Value_Provider with Found_On_Token => True);
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert (Run.Code = Root.Exit_Internal, "a raising name on the found path exits with 3, got" & Run.Code'Image);
+         Assert
+           (Mentions (Run.Stderr, "the value provider raised the exception"),
+            "stderr names the raised provider: " & Run.Stderr);
+         Assert (Mentions (Run.Stderr, "name boom"), "stderr carries the Name exception message: " & Run.Stderr);
+      end;
+   end Test_Raising_Name_On_Found_Path_Exits_3;
+
+   --  A shortcut provider whose Lookup raises exits with 3 (llr_20_shell.55).
+   procedure Test_Raising_Shortcut_Provider_Exits_3 (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.55 llr_20_shell.57
+      pragma Unreferenced (T);
+      R          : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P          : aliased Raising_Shortcut_Provider;
+      Reg_Result : SC.Result_Type := SC.Make_Success;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Shortcut_Provider (R.all, P'Unchecked_Access, Reg_Result);
+      Assert (SC.Is_Success (Reg_Result), "the raising shortcut provider registers");
+      Root.Register_Global_Hook (R, Hks.On_Finalize, Observe_Finalize'Access);
+      Finalize_Error_Seen := False;
+      Finalize_Exit := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "ci");
+      begin
+         Assert (Run.Code = Root.Exit_Internal, "a raising shortcut provider exits with 3, got" & Run.Code'Image);
+         Assert
+           (Mentions (Run.Stderr, "the shortcut provider raised the exception"),
+            "stderr names the raised shortcut provider: " & Run.Stderr);
+         Assert
+           (Mentions (Run.Stderr, "shortcut boom"), "stderr carries the shortcut exception message: " & Run.Stderr);
+         Assert (Finalize_Error_Seen, "the finalizer observes the shortcut callback error");
+         Assert
+           (Finalize_Exit = Integer (Root.Exit_Internal), "the finalizer observes exit code 3 for a shortcut raise");
+      end;
+   end Test_Raising_Shortcut_Provider_Exits_3;
+
+   --  The __dump-registry serializer calls Name of a registered provider. The
+   --  raise is reported as callback-error with exit 3 and nothing leaves Run
+   --  (llr_20_shell.54: the serializer inside Run, covered by the handler frame).
+
+   --  First failure wins: a Failed provider result fixes the usage exit code,
+   --  and a later provider that raises keeps it while the raise is still
+   --  reported as callback-error (llr_20_shell.56).
+   procedure Test_Earlier_Failure_Kept_On_Raising_Provider (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.56
+      pragma Unreferenced (T);
+      R       : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt     : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      Failing : aliased Counting_Provider := (VP.Value_Provider with Outcome => VP.Failed);
+      Raiser  : aliased Raising_Lookup_Provider;
+   begin
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, Failing'Unchecked_Access);
+      Root.Register_Value_Provider (R.all, Raiser'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "the earlier provider failure keeps its usage exit code, got" & Run.Code'Image & " stderr: " & Run.Stderr);
+         Assert (Mentions (Run.Stderr, "failed for '--token'"), "stderr keeps the earlier failure: " & Run.Stderr);
+         Assert
+           (Mentions (Run.Stderr, "the value provider raised the exception"),
+            "stderr still reports the raise: " & Run.Stderr);
+         Assert (Mentions (Run.Stderr, "lookup boom"), "stderr carries the raised message: " & Run.Stderr);
+      end;
+   end Test_Earlier_Failure_Kept_On_Raising_Provider;
+
    --  llr_20_shell.14: the "or the target argument is itself marked sensitive"
    --  clause.  The provider value is NOT flagged, but the application declared
    --  the option sensitive, so the rejection is masked all the same.
@@ -1553,6 +1837,16 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test (Caller.Create ("Test_Provider_Failed_Note_Verbatim", Test_Provider_Failed_Note_Verbatim'Access));
       S.Add_Test (Caller.Create ("Test_Found_Provider_Name_Call_Order", Test_Found_Provider_Name_Call_Order'Access));
       S.Add_Test (Caller.Create ("Test_Failed_Provider_Name_Call_Order", Test_Failed_Provider_Name_Call_Order'Access));
+
+      --  Raising providers (llr_20_shell.54 to .57, ADR-0042 layer 7)
+      S.Add_Test (Caller.Create ("Test_Raising_Lookup_Exits_3", Test_Raising_Lookup_Exits_3'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Raising_Name_On_Found_Path_Exits_3", Test_Raising_Name_On_Found_Path_Exits_3'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Raising_Shortcut_Provider_Exits_3", Test_Raising_Shortcut_Provider_Exits_3'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Earlier_Failure_Kept_On_Raising_Provider", Test_Earlier_Failure_Kept_On_Raising_Provider'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Provider_Value_Masked_When_Argument_Declared_Sensitive",
