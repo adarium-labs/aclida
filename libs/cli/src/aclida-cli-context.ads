@@ -311,9 +311,10 @@ is
 
    --  Get error message.
    --  The failure's message: the first failure, then the later texts after "; ".
-   --  The concatenation is in the body (SPARK_Mode Off): the unbounded string
-   --  length of a concatenation is not provable.
-   function Get_Error_Message (Ctx : Execution_Context) return String_Type;
+   function Get_Error_Message (Ctx : Execution_Context) return String_Type
+   is (if Length (Ctx.State.Later_Error_Msg) = 0
+       then Ctx.State.Error_Msg
+       else Ctx.State.Error_Msg & To_String_Type ("; ") & Ctx.State.Later_Error_Msg);
 
    --  Check if execution had error.
    function Has_Error (Ctx : Execution_Context) return Boolean

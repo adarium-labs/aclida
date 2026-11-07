@@ -380,7 +380,7 @@ is
    --  is kept as the last one, for the rejection that reports it.
    --  Add a later failure text to the reported message (first failure wins,
    --  human decision 2026-11-07): after "; ", and only once per text.
-   procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) with SPARK_Mode => Off is
+   procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
       Separator : constant String_Type := To_String_Type ("; ");
    begin
       if Length (Text) = 0 or else Text = Ctx.State.Error_Msg then
@@ -400,14 +400,6 @@ is
          Ctx.State.Later_Error_Msg := Ctx.State.Later_Error_Msg & Separator & Text;
       end if;
    end Append_Failure_Text;
-
-   function Get_Error_Message (Ctx : Execution_Context) return String_Type with SPARK_Mode => Off is
-   begin
-      if Length (Ctx.State.Later_Error_Msg) = 0 then
-         return Ctx.State.Error_Msg;
-      end if;
-      return Ctx.State.Error_Msg & To_String_Type ("; ") & Ctx.State.Later_Error_Msg;
-   end Get_Error_Message;
 
    --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
    --  already recorded keeps its exit code; a later text is added to the message.
