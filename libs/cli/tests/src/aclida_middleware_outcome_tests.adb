@@ -194,6 +194,32 @@ package body Aclida_Middleware_Outcome_Tests is
       Append_Log ("mw_pre_after");
    end Pre_Stage_Exit_Five;
 
+   --  Legacy post hook: clears the error state, then records a later error.
+   procedure Post_Clear_Then_Set_Later (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Clear_Error (Context);
+      Ctx.Set_Error (Context, To_String_Type ("later"));
+      Append_Log ("post_clear_later");
+   end Post_Clear_Then_Set_Later;
+
+   --  Middleware: calls Next, clears the error state, then records a later error.
+   procedure Clear_Middleware_After_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("mw_before");
+      Exec.Proceed (Next, Context);
+      Ctx.Clear_Error (Context);
+      Ctx.Set_Error (Context, To_String_Type ("later"));
+      Append_Log ("mw_clear_later");
+   end Clear_Middleware_After_Next;
+
+   --  Legacy post hook: records two later errors, the second repeating a part of the first.
+   procedure Post_Sets_Ab_Then_B (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("a; b"));
+      Ctx.Set_Error (Context, To_String_Type ("b"));
+      Append_Log ("post_ab_b");
+   end Post_Sets_Ab_Then_B;
+
    procedure Post_Error_Continue (Context : in out Ctx.Execution_Context) is
    begin
       Ctx.Set_Error (Context, To_String_Type ("post error"));
@@ -393,7 +419,11 @@ package body Aclida_Middleware_Outcome_Tests is
         (Result.Status = Exec.Exec_Middleware_Error,
          "a middleware error keeps its status over a rejecting post hook (first failure wins)");
       Assert (not Result.Callback_Raised, "no middleware raised");
-      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"), "the middleware message is kept");
+      --  Changed by the review of c51982c (point 2): the rejecting hook sets no text, so its default text follows.
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error; a hook stopped the run at On_Post_Handler"),
+         "the middleware message is kept, the default rejection text after it; got: "
+         & As_UTF_8 (Exec.Error_Message_Of (Result)));
       Assert (Exec.Exit_Code_Of (Result) = 1, "the middleware's exit code 1 is kept");
       Assert (Seen_Has_Error, "the post hook observes the middleware error");
       Assert (Seen_Exit_Code = 1, "the post hook observes exit code 1 (the default error code)");
@@ -470,9 +500,10 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Status = Exec.Exec_Callback_Error, "the raise keeps its status over the rejection");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
       Assert (Text_Contains (Result.Callback_Message, "middleware boom"), "the raise message is kept");
+      --  Changed by the review of c51982c (point 2): the hook sets no text, so its default text is added once.
       Assert
-        (not Text_Contains (Result.Callback_Message, "; "),
-         "the rejection repeats the recorded message, so it is not added; got: " & As_UTF_8 (Result.Callback_Message));
+        (Text_Contains (Result.Callback_Message, "; a hook stopped the run at On_Post_Handler"),
+         "the default rejection text follows the raise message; got: " & As_UTF_8 (Result.Callback_Message));
       Assert (Seen_Has_Error, "the post hook observes the callback error");
       Assert (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal), "the post hook observes exit code 3");
       Assert (Text_Contains (Seen_Message, "middleware boom"), "the post hook observes the raise message");
@@ -556,7 +587,11 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's error keeps its status over the rejection");
       Assert (Exec.Exit_Code_Of (Result) = 1, "the handler's exit code 1 is kept");
-      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("handler error"), "the handler's message is kept");
+      --  Changed by the review of c51982c (point 2): the rejecting hook sets no text, so its default text follows.
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; a hook stopped the run at On_Post_Handler"),
+         "the handler's message is kept, the default rejection text after it; got: "
+         & As_UTF_8 (Exec.Error_Message_Of (Result)));
       Assert (Seen_Has_Error, "the post hook observes the handler error");
       Assert (Get_Log = "handler,post_reject", "the rejecting post hook runs once");
    end Test_Handler_Error_Then_Post_Hook_Rejects_Keeps_Handler_Status;
@@ -576,7 +611,10 @@ package body Aclida_Middleware_Outcome_Tests is
 
       Assert (Result.Status = Exec.Exec_Post_Hook_Error, "the first post hook's error keeps the run's status");
       Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
-      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("post error"), "its message is kept");
+      --  Changed by the review of c51982c (point 2): the rejecting hook sets no text, so its default text follows.
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("post error; a hook stopped the run at On_Post_Handler"),
+         "its message is kept, the default rejection text after it; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
       Assert (Seen_Message = To_String_Type ("post error"), "the later hook observes the first error");
       Assert (Get_Log = "handler,post_error,post_reject", "the later hook still runs; the rejection does not replace");
    end Test_Post_Hook_Error_Then_Rejection_Keeps_First_Error;
@@ -784,6 +822,115 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Get_Log = "mw_pre,mw_pre_after,post_observe", "the handler does not run; the post hook does");
    end Test_Predicate_Raise_Keeps_Exit_And_Is_Observed;
 
+   --  Terra review of c51982c (point 1): a post hook that clears the error state does not erase the first failure.
+   procedure Test_Post_Hook_Clear_Error_Keeps_First_Failure (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Clear_Then_Set_Later'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's failure keeps its status");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "the handler's exit code 1 is kept");
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; later"),
+         "the later error is appended to the first failure; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+   end Test_Post_Hook_Clear_Error_Keeps_First_Failure;
+
+   --  Terra review of c51982c (point 1): a middleware after its Next that clears the error state keeps the first
+   --  failure.
+   procedure Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Clear_Middleware_After_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "the handler's failure keeps its status");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "the handler's exit code 1 is kept");
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; later"),
+         "the later error is appended to the first failure; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+   end Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure;
+
+   --  Terra review of c51982c (point 2): a rejecting hook that sets no text reports the default rejection text, once.
+   procedure Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Engine_Plain  : Exec.Execution_Engine := Exec.Create_Engine;
+      Engine        : Exec.Execution_Engine := Exec.Create_Engine;
+      Context_Plain : Ctx.Execution_Context := Create_Test_Context;
+      Context       : Ctx.Execution_Context := Create_Test_Context;
+      Plain         : Exec.Execution_Result;
+      Result        : Exec.Execution_Result;
+   begin
+      --  The default rejection text of this point, from a run without a recorded failure.
+      Clear_Log;
+      Exec.Attach_Handler (Engine_Plain, 1, Simple_Handler'Access);
+      Exec.Register_Hook (Engine_Plain, Hks.On_Post_Handler, Observe_And_Reject_Post_Hook'Access, 1);
+      Plain := Exec.Execute_Command (Engine_Plain, Context_Plain);
+      Assert (Plain.Status = Exec.Exec_Post_Hook_Rejected, "the plain rejection is a post hook rejection");
+      Assert (Exec.Error_Message_Of (Plain) /= Empty_String, "the plain rejection has its default text");
+
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Hook (Engine, Hks.On_Post_Handler, Observe_And_Reject_Post_Hook'Access, 1);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's failure keeps its status");
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; ") & Exec.Error_Message_Of (Plain),
+         "the default rejection text follows the first failure, once; got: "
+         & As_UTF_8 (Exec.Error_Message_Of (Result)));
+   end Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once;
+
+   --  Terra review of c51982c (point 2): a rejecting hook that sets its own text reports it once, after the failure.
+   procedure Test_Rejection_With_Own_Text_After_Failure_Appends_Once (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Hook (Engine, Hks.On_Post_Handler, Post_Rejects_With_Text'Access, 1);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's failure keeps its status");
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; post rejection"),
+         "the hook's own text follows the first failure, once; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+   end Test_Rejection_With_Own_Text_After_Failure_Appends_Once;
+
+   --  Terra review of c51982c (point 3): a later text that is a part of an earlier one is still reported.
+   procedure Test_Later_Text_Equal_To_A_Part_Is_Appended (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Sets_Ab_Then_B'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; a; b; b"),
+         "the text b is reported after 'a; b'; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+   end Test_Later_Text_Equal_To_A_Part_Is_Appended;
+
    procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
@@ -981,6 +1128,24 @@ package body Aclida_Middleware_Outcome_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Predicate_Raise_Keeps_Exit_And_Is_Observed", Test_Predicate_Raise_Keeps_Exit_And_Is_Observed'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Post_Hook_Clear_Error_Keeps_First_Failure", Test_Post_Hook_Clear_Error_Keeps_First_Failure'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure",
+            Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once",
+            Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Rejection_With_Own_Text_After_Failure_Appends_Once",
+            Test_Rejection_With_Own_Text_After_Failure_Appends_Once'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Later_Text_Equal_To_A_Part_Is_Appended", Test_Later_Text_Equal_To_A_Part_Is_Appended'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Precondition_Failure_In_Middleware_Is_Callback_Error",

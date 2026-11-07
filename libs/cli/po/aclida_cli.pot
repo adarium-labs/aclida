@@ -194,7 +194,7 @@ msgctxt "error"
 msgid "1 or more"
 msgstr ""
 
-#: src/aclida-cli-hooks.adb:243
+#: src/aclida-cli-hooks.adb:244
 msgctxt "error"
 msgid "a hook stopped the run at {0}"
 msgstr ""
@@ -504,7 +504,7 @@ msgctxt "error"
 msgid "the handler of the command '{0}' raised the exception '{1}': {2}"
 msgstr ""
 
-#: src/aclida-cli-hooks.adb:264
+#: src/aclida-cli-hooks.adb:265
 msgctxt "error"
 msgid "the hook at {0} raised the exception '{1}': {2}"
 msgstr ""

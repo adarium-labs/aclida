@@ -96,6 +96,21 @@ package Aclida_Middleware_Outcome_Tests is
    --  A non-zero exit code chosen before a raise is kept, and the raise stays observable by the post hooks.
    procedure Test_Predicate_Raise_Keeps_Exit_And_Is_Observed (T : in out Outcome_Test);
 
+   --  A post hook that clears the error state keeps the first failure; the later error is appended.
+   procedure Test_Post_Hook_Clear_Error_Keeps_First_Failure (T : in out Outcome_Test);
+
+   --  A middleware after its Next that clears the error state keeps the first failure.
+   procedure Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure (T : in out Outcome_Test);
+
+   --  A rejecting hook that sets no text reports the default rejection text after the first failure, once.
+   procedure Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once (T : in out Outcome_Test);
+
+   --  A rejecting hook that sets its own text reports it once, after the first failure.
+   procedure Test_Rejection_With_Own_Text_After_Failure_Appends_Once (T : in out Outcome_Test);
+
+   --  A later text equal to a part of an earlier one is still reported.
+   procedure Test_Later_Text_Equal_To_A_Part_Is_Appended (T : in out Outcome_Test);
+
    --  A precondition failure of Execute_Command, called from a middleware frame, is a callback error.
    procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test);
 

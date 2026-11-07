@@ -101,7 +101,10 @@ is
          Should_Exit     => False,
          Last_Error_Msg  => Empty_String,
          Later_Error_Msg => Empty_String,
-         In_Hook         => False);
+         In_Hook         => False,
+         Appended_Last   => Empty_String,
+         Error_Writes    => 0,
+         Frozen_Below    => False);
       Checkpoint_State : Ctx.Execution_State :=
         (Phase           => Ctx.Execution_Phase'First,
          Error_Msg       => Empty_String,
@@ -109,7 +112,10 @@ is
          Should_Exit     => False,
          Last_Error_Msg  => Empty_String,
          Later_Error_Msg => Empty_String,
-         In_Hook         => False);
+         In_Hook         => False,
+         Appended_Last   => Empty_String,
+         Error_Writes    => 0,
+         Frozen_Below    => False);
       Checkpoint_Diag  : Diagnostic_Snapshot := Empty_Snapshot;
    end record;
 

@@ -48,7 +48,10 @@ is
             Should_Exit     => False,
             Last_Error_Msg  => Empty_String,
             Later_Error_Msg => Empty_String,
-            In_Hook         => False),
+            In_Hook         => False,
+            Appended_Last   => Empty_String,
+            Error_Writes    => 0,
+            Frozen_Below    => False),
          Metadata           => Metadata_Vectors.Empty_Vector (Max_Metadata),
          Prerequisites      =>
            (Mode            => Aclida.CLI.Prerequisites.Evaluate_Normally,
@@ -383,12 +386,9 @@ is
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
       Separator : constant String_Type := To_String_Type ("; ");
    begin
-      if Length (Text) = 0 or else Text = Ctx.State.Error_Msg then
-         return;
-      end if;
-
-      --  Whole texts only: the separators delimit each text already reported.
-      if Index (Separator & Ctx.State.Later_Error_Msg & Separator, Separator & Text & Separator) > 0 then
+      --  A text is skipped only when it equals the first message or the text appended last
+      --  (review of c51982c, point 3). Texts are compared whole, never as parts of the message.
+      if Length (Text) = 0 or else Text = Ctx.State.Error_Msg or else Text = Ctx.State.Appended_Last then
          return;
       end if;
 
@@ -399,16 +399,19 @@ is
       else
          Ctx.State.Later_Error_Msg := Ctx.State.Later_Error_Msg & Separator & Text;
       end if;
+      Ctx.State.Appended_Last := Text;
    end Append_Failure_Text;
 
    --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
    --  already recorded keeps its exit code; a later text is added to the message.
    procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type) is
    begin
+      Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
       if Has_Failure (Ctx) then
          Append_Failure_Text (Ctx, Message);
       else
          Ctx.State.Error_Msg := Message;
+         Ctx.State.Appended_Last := Message;
          if Ctx.State.Exit_Code = 0 then
             Ctx.State.Exit_Code := 1;  --  Default error exit code
 
@@ -421,10 +424,12 @@ is
 
    procedure Record_Failure (Ctx : in out Execution_Context; Message : String_Type; Exit_Code : Integer) is
    begin
+      Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
       if Has_Failure (Ctx) then
          Append_Failure_Text (Ctx, Message);
       else
          Ctx.State.Error_Msg := Message;
+         Ctx.State.Appended_Last := Message;
          Ctx.State.Exit_Code := Exit_Code;
       end if;
       Ctx.State.Phase := Phase_Error;
@@ -436,7 +441,7 @@ is
    --  review of d175042): a later exit code request does not change the run's exit code.
    procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0) is
    begin
-      if not (Has_Failure (Ctx) and then Ctx.State.In_Hook) then
+      if not Failure_Frozen (Ctx) then
          Ctx.State.Exit_Code := Exit_Code;
       end if;
       Ctx.State.Should_Exit := True;
@@ -444,7 +449,7 @@ is
 
    procedure Set_Exit_Code (Ctx : in out Execution_Context; Exit_Code : Integer) is
    begin
-      if not (Has_Failure (Ctx) and then Ctx.State.In_Hook) then
+      if not Failure_Frozen (Ctx) then
          Ctx.State.Exit_Code := Exit_Code;
       end if;
    end Set_Exit_Code;
@@ -456,12 +461,19 @@ is
 
    procedure Clear_Error (Ctx : in out Execution_Context) is
    begin
+      --  A recorded failure is not erased by a hook or by a middleware after its Next
+      --  (review of c51982c, point 1): the same freeze as the exit code.
+      if Failure_Frozen (Ctx) then
+         return;
+      end if;
+
       if Ctx.State.Phase = Phase_Error then
          Ctx.State.Phase := Phase_Not_Started;
       end if;
       Ctx.State.Error_Msg := Empty_String;
       Ctx.State.Last_Error_Msg := Empty_String;
       Ctx.State.Later_Error_Msg := Empty_String;
+      Ctx.State.Appended_Last := Empty_String;
       Ctx.State.Should_Exit := False;
       Ctx.State.Exit_Code := 0;
    end Clear_Error;

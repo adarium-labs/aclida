@@ -105,21 +105,16 @@ is
    --  middleware's own raise is caught here, and the outcome restored (see
    --  the package note); the run then stops (Raised).
    procedure Run_Middleware (Next : in out Chain; Context : in out Ctx.Execution_Context) is
-      Frame        : constant Frame_Count := Next.Activation + 1;
-      Middleware   : constant Handle := Next.Mws (Next.Index);
-      Before_State : constant Ctx.Execution_State := Context.State;
-      Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
+      Frame         : constant Frame_Count := Next.Activation + 1;
+      Middleware    : constant Handle := Next.Mws (Next.Index);
+      Before_State  : constant Ctx.Execution_State := Context.State;
+      Before_Diag   : constant Diag.Diagnostic_List := Diag.Reported;
+      --  The freeze flag of the caller: a middleware's own freeze ends with its frame.
+      Frozen_Before : constant Boolean := Context.State.Frozen_Below;
    begin
       Next.Activation := Frame;
       Middleware.all (Context, Next);
-
-      --  A failure recorded by the chain below this frame keeps its exit code:
-      --  the middleware cannot change it after its Next returned (human decision 2026-11-07).
-      if Next.Consumed (Frame)
-        and then (Next.Checkpoint_State.Phase = Ctx.Phase_Error or else Length (Next.Checkpoint_State.Error_Msg) > 0)
-      then
-         Context.State.Exit_Code := Next.Checkpoint_State.Exit_Code;
-      end if;
+      Context.State.Frozen_Below := Frozen_Before;
       Next.Activation := Frame - 1;
    exception
       when Error : others =>
@@ -138,6 +133,8 @@ is
             Context.State := Before_State;
             Diag.Restore_Reported (Before_Diag);
          end if;
+
+         Context.State.Frozen_Below := Frozen_Before;
 
          --  First failure wins: a failure below this frame (a raise or the
          --  handler's) keeps its message. The message is built before Raised
@@ -181,6 +178,13 @@ is
       --  raises after this Next returned.
       Next.Checkpoint_State := Context.State;
       Next.Checkpoint_Diag := Diagnostic_Snapshot (Diag.Reported);
+
+      --  From here on, in the middleware frame that called Proceed (not at the stage entry, frame 0), a failure
+      --  recorded below is frozen: its exit code and its state cannot be changed by Clear_Error or Set_Exit_Code
+      --  (review of c51982c, point 1). The frame's own flag is restored when the frame returns.
+      if Frame > 0 then
+         Context.State.Frozen_Below := True;
+      end if;
    end Proceed;
 
 end Aclida.CLI.Middleware_Chain.Callbacks;

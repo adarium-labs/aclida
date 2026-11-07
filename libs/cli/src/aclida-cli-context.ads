@@ -174,6 +174,9 @@ is
       Phase_Completed,           --  Execution completed successfully
       Phase_Error);              --  Execution terminated with error
 
+   --  Count of error writes of a run: modular, so incrementing it needs no overflow proof.
+   type Write_Count is mod 2**32;
+
    --  Execution state record
    type Execution_State is record
       Phase           : Execution_Phase;
@@ -189,6 +192,15 @@ is
       --  True while a hook runs. A hook (and a middleware after its Next, see
       --  the chain) cannot change the exit code once a failure is recorded.
       In_Hook         : Boolean := False;
+      --  The text most recently appended to the reported failure, or the first
+      --  message. A later text equal to it is not appended again (review of c51982c, point 3).
+      Appended_Last   : String_Type := Empty_String;
+      --  Number of Set_Error and Record_Failure calls of the run. A hook compares it
+      --  before and after its invocation: a change means the hook supplied its own text.
+      Error_Writes    : Write_Count := 0;
+      --  True in a middleware frame after its Next returned: the failure recorded below
+      --  it is frozen against Clear_Error from that frame (review of c51982c, point 1).
+      Frozen_Below    : Boolean := False;
    end record;
 
    --  Typed prerequisite-control state threaded through execution.
@@ -329,6 +341,16 @@ is
    --  replace once a failure is recorded: the text a later rejection reports.
    function Get_Last_Error_Message (Ctx : Execution_Context) return String_Type
    is (Ctx.State.Last_Error_Msg);
+
+   --  Number of error writes of the run (Set_Error and Record_Failure), monotonic.
+   function Error_Write_Count (Ctx : Execution_Context) return Write_Count
+   is (Ctx.State.Error_Writes);
+
+   --  The freeze of a recorded failure (human decisions 2026-11-07, reviews of d175042 and c51982c): while a hook
+   --  runs, or in a middleware frame after its Next, the recorded failure's exit code and failure state are not
+   --  changed by Set_Exit_Code, Request_Exit or Clear_Error.
+   function Failure_Frozen (Ctx : Execution_Context) return Boolean
+   is (Has_Failure (Ctx) and then (Ctx.State.In_Hook or else Ctx.State.Frozen_Below));
 
    ---------------------------------------------------------------------------
    --  Option Result Type (used by level-aware FUNC-PARSE-005 APIs)

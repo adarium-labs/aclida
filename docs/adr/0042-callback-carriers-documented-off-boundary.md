@@ -542,6 +542,15 @@ first raise).
   `Test_Later_Rejection_Text_Joins_Later_Plain_Errors` (red on d175042), `Test_Predicate_Raise_Keeps_Exit_And_Is_Observed`,
   `Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen`; `Test_Exit_Four_Then_Middleware_Raise_Observes_4` changed to
   observe the raise with exit code 4.
+* **Review of c51982c (Terra, DO NOT SHIP; three points, fixed on the same branch).** (1) `Clear_Error` is frozen
+  like the exit code: from a hook (`In_Hook`) or from a middleware after its `Next` (`Frozen_Below`), it does not
+  erase a recorded failure (`Failure_Frozen`). (2) A rejection that sets no text of its own reports the default
+  rejection text of its point after the recorded failure, once; the hook's own text is reported once when it sets
+  one (`Rejection_Text`, `Error_Writes`). (3) A later text is skipped only when it equals the first failure's message
+  or the text appended last (`Appended_Last`); the reported message is never searched for parts of a text.
+  Tests: `Test_Post_Hook_Clear_Error_Keeps_First_Failure`, `Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure`,
+  `Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once`, `Test_Rejection_With_Own_Text_After_Failure_Appends_Once`
+  (regression guard, green before the fix), `Test_Later_Text_Equal_To_A_Part_Is_Appended` (red before the fix).
 * **Pinned tests.** `Aclida_Middleware_Outcome_Tests`: the status pins changed by this decision are updated and marked;
   new tests cover each place above.
 

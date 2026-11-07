@@ -631,6 +631,11 @@ description:
         the first. Implemented by Aclida.CLI.Context.Record_Failure, Append_Failure_Text and
         Set_Exit_Code (frozen while In_Hook), Aclida.CLI.Hooks (In_Hook around each hook) and
         Aclida.CLI.Middleware_Chain.Callbacks (exit restored after a Next that failed).
+        human decision 2026-11-07 (review of c51982c): a recorded failure is not erased by Clear_Error from a hook
+        or from a middleware after its Next (the same freeze as the exit code, Failure_Frozen). A rejection that
+        sets no text of its own reports the default rejection text of its point after the recorded failure, once;
+        a rejection that sets its own text reports that text, once. A later text is skipped only when it equals the
+        first failure's message or the text appended last; texts are never compared as parts of the message.
   23:
     text: |-
       When a middleware does not call ``Next``, the framework shall not run the
