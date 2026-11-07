@@ -1,0 +1,12 @@
+name = "s1_middleware_next"
+version = "0.0.0"
+description = "ADR-0042 Spike S1: middleware Next, E-pull shape (not in libs)"
+authors = ["Aclida Contributors"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["spark", "spike", "adr-0042"]
+
+[[depends-on]]
+gnatprove = "^15.1.0"
+
+[environment]
+ADAFLAGS.append = "-gnat2022"
