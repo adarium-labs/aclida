@@ -91,8 +91,21 @@ is
       Recording        : Boolean := False;
       Handler          : Handler_Handle.Handle := Handler_Handle.No_Handle;
       Raised_Message   : String_Type := Empty_String;
+      --  The state of the first raise, as the raising frame restored it: the
+      --  outcome of the raise is decided on it, so a later frame does not
+      --  change it (first failure wins, llr_1_cmd.22).
+      Raised_State     : Ctx.Execution_State :=
+        (Phase          => Ctx.Execution_Phase'First,
+         Error_Msg      => Empty_String,
+         Exit_Code      => 0,
+         Should_Exit    => False,
+         Last_Error_Msg => Empty_String);
       Checkpoint_State : Ctx.Execution_State :=
-        (Phase => Ctx.Execution_Phase'First, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False);
+        (Phase          => Ctx.Execution_Phase'First,
+         Error_Msg      => Empty_String,
+         Exit_Code      => 0,
+         Should_Exit    => False,
+         Last_Error_Msg => Empty_String);
       Checkpoint_Diag  : Diagnostic_Snapshot := Empty_Snapshot;
    end record;
 

@@ -42,7 +42,11 @@ is
          Options            => Opt.Extended_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
          Unknown_Params     => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
          State              =>
-           (Phase => Phase_Not_Started, Error_Msg => Empty_String, Exit_Code => 0, Should_Exit => False),
+           (Phase          => Phase_Not_Started,
+            Error_Msg      => Empty_String,
+            Exit_Code      => 0,
+            Should_Exit    => False,
+            Last_Error_Msg => Empty_String),
          Metadata           => Metadata_Vectors.Empty_Vector (Max_Metadata),
          Prerequisites      =>
            (Mode            => Aclida.CLI.Prerequisites.Evaluate_Normally,
@@ -369,15 +373,21 @@ is
       Ctx.State.Phase := Phase;
    end Set_Phase;
 
+   --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
+   --  already recorded keeps its message and its exit code. The later message
+   --  is kept as the last one, for the rejection that reports it.
    procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type) is
    begin
-      Ctx.State.Phase := Phase_Error;
-      Ctx.State.Error_Msg := Message;
-      Ctx.State.Should_Exit := True;
-      if Ctx.State.Exit_Code = 0 then
-         Ctx.State.Exit_Code := 1;  --  Default error exit code
+      if not Has_Failure (Ctx) then
+         Ctx.State.Error_Msg := Message;
+         if Ctx.State.Exit_Code = 0 then
+            Ctx.State.Exit_Code := 1;  --  Default error exit code
 
+         end if;
       end if;
+      Ctx.State.Phase := Phase_Error;
+      Ctx.State.Last_Error_Msg := Message;
+      Ctx.State.Should_Exit := True;
    end Set_Error;
 
    procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0) is
@@ -402,6 +412,7 @@ is
          Ctx.State.Phase := Phase_Not_Started;
       end if;
       Ctx.State.Error_Msg := Empty_String;
+      Ctx.State.Last_Error_Msg := Empty_String;
       Ctx.State.Should_Exit := False;
       Ctx.State.Exit_Code := 0;
    end Clear_Error;

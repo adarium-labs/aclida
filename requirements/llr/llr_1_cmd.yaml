@@ -553,8 +553,13 @@ description:
       The exception name and message are reported on standard error.
 
       * First failure wins: a run that would otherwise exit 0 exits 3; a run
-        that already failed (an error, or a non-zero exit code chosen by the
-        handler) keeps its exit code.
+        that already failed (an error, a raise, or a non-zero exit code chosen by
+        the handler) keeps its status, message and exit code, whatever happens
+        later in the run.
+      * The same rule holds for every failure, not only for a raise: a later
+        error or exit code does not replace the failure already recorded, and a
+        later post-handler hook rejection keeps the recorded failure's status
+        and reports its own message after "; ".
       * A raise before the handler is reached is a middleware error for the
         post-handler hooks: they run once, and the handler does not run.
       * A raise in the pre-prerequisite stage ends the run at once, exactly as a
@@ -604,6 +609,15 @@ description:
         human decision 2026-11-05, ADR-0042 §3 applied to the handler (layer 4):
         the handler's exception is the inner outcome (llr_1_cmd.24), so the
         clause on propagation is replaced.
+        human decision 2026-11-07: first failure wins for every failure, not only a raise.
+        A plain middleware or handler error is kept against a later error, exit code or
+        rejection; a rejection after a recorded failure keeps its status and reports its
+        own message after "; " (llr_3_hooks.14). The outcome of a raise is decided on the
+        state at the raise, so an error or exit code that an outer frame sets after it
+        does not replace the raise. Implemented by Aclida.CLI.Context.Set_Error (the first
+        message and exit code are kept; Get_Last_Error_Message keeps the latest text),
+        Aclida.CLI.Hooks.Execute_Hooks_At_Point (Outcome_Rejected_After_Failure) and
+        Aclida.CLI.Execution.Execute_Command.
   23:
     text: |-
       When a middleware does not call ``Next``, the framework shall not run the

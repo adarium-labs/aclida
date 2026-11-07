@@ -413,6 +413,10 @@ description:
       * The rejection always prints a diagnostic first (llr_3_hooks.4): the
         hook's own message when it set one, else a generic message naming the
         hook point.
+      * A rejection after a failure already recorded (by the run, or by an
+        earlier hook of the same point) does not end the run with this status:
+        the recorded failure keeps its status, message and exit code, and the
+        rejection's message follows after "; " (llr_1_cmd.22).
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -437,6 +441,10 @@ description:
         EX_SOFTWARE class)" under every style, which contradicted the ruling
         above and the code (4 under the plain styles); the wording now states
         the implemented per-style status.  Behaviour unchanged.
+        human decision 2026-11-07 (first failure wins): a rejection after a failure
+        already recorded keeps that failure's status; the Lifecycle dispatch reports
+        it as Outcome_Rejected_After_Failure, and the rejection's text follows the
+        recorded message after "; ". A rejection with no earlier failure is unchanged.
   15:
     text: |-
       The framework shall compare two hook registration entries by their full

@@ -79,7 +79,8 @@ every deeper frame, so the checkpoint holds the outcome of the latest completed 
 
 ## Exception policy
 
-Applied at the command result (`Execution_Result`, `Middleware_Raised_Result`), first failure wins:
+Applied at the command result (`Execution_Result`, `Raised_Outcome`) to the state at the raise: the state the raising
+frame restored, which no later frame can change (first failure wins, human decision 2026-11-07):
 
 | State when the middleware raised (after restore) | Status | Exit code |
 |---|---|---|
@@ -94,13 +95,23 @@ A raised middleware ends the chain: no further middleware and no handler run. In
 middleware error for the post-handler hooks (human decision 2026-11-05): the status above is fixed from the outcome
 the raising frame restored, then the post-handler hooks run once, then the result is returned. If a post-handler hook
 also raises, `Callback_Message` carries both messages, separated by `; `. The On_Finalize hooks run in the root
-command after the result, as for every status. A post-handler hook that rejects (`Outcome_Error`) after a raise does not
-replace the status: the status above is kept, and the rejection message is appended to `Callback_Message` after `; `
-(`execution.adb`, `Execute_Command`, the post-hook outcome branch: `if Mw_Raised then`).
+command after the result, as for every status. A post-handler hook that rejects after a raise does not replace the
+status: the status above is kept, and the rejection message is appended to `Callback_Message` after `; `, unless it
+repeats the message already recorded (`execution.adb`, `Execute_Command`, the post-hook outcome branch: `if Mw_Raised then`).
+
+A later failure never replaces a recorded one (human decision 2026-11-07). `Set_Error` keeps the first message and exit
+code, and the latest text stays available for a rejection. A Lifecycle hook that rejects after a failure already recorded
+(by the run, or by an earlier hook of the point) is reported as `Outcome_Rejected_After_Failure`: the recorded failure
+keeps its status and exit code, and the rejection text follows after `; `. A plain error followed by a rejecting post hook
+keeps the error's status (`Exec_Middleware_Error` or `Exec_Handler_Error`), not `Exec_Post_Hook_Rejected`.
+
+A raising custom predicate is a raise too (human decision 2026-11-07, `llr_2_cmd_prerequisites.10`): the handler-stage
+middleware and the handler do not run, the post-handler hooks run and observe the callback error, and the finalizers run
+after the result.
 
 In the pre-prerequisite stage a raise ends the run at once, and this is the same case as a non-raising middleware error
 there. `Execute_Command` returns right after `Run_Middleware_Stage (..., Stage_Pre_Prerequisites, ...)`: for a raise
-(`if Mw_Raised`), and for an error set without a raise (`if Ctx.Has_Error`, `Exec_Middleware_Error`), in both cases before
+(`if Mw_Raised`), and for a failure set without a raise (`if Ctx.Has_Failure`, `Exec_Middleware_Error`), in both cases before
 any predicate, handler or post-handler hook. The post-handler hooks are therefore skipped for a pre-stage raise, and the
 behaviour is not changed (`Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook`, with
 `Test_Middleware_Pre_Stage_Error_Skips_Post_Hook` as the reference).

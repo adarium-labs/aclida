@@ -200,7 +200,12 @@ is
    --  2026-11-05). It is never a hook rejection and never a Hook_Error.
    --  Error_Msg then carries the callback-error message, which names the
    --  exception and its message.
-   type Hook_Outcome is (Outcome_Continue, Outcome_Short_Circuit, Outcome_Error, Outcome_Callback_Raised);
+   --  Outcome_Rejected_After_Failure: a Hook_Error at a Lifecycle point when a
+   --  failure was already recorded, by the run or by an earlier hook of the
+   --  point. Error_Msg is the rejection's text; the recorded failure keeps its
+   --  status, message and exit code (first failure wins).
+   type Hook_Outcome is
+     (Outcome_Continue, Outcome_Short_Circuit, Outcome_Error, Outcome_Callback_Raised, Outcome_Rejected_After_Failure);
 
    ---------------------------------------------------------------------------
    --  Legacy Hook Procedure Types

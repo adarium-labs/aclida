@@ -91,6 +91,7 @@ is
              (Context,
               To_String_Type (Ada.Exceptions.Exception_Name (Error)),
               To_String_Type (Ada.Exceptions.Exception_Message (Error)));
+         Next.Raised_State := Context.State;
 
          --  The handler's failure is the outcome of this frame's inner chain:
          --  Next returns normally, and a middleware around it continues.
@@ -138,6 +139,7 @@ is
                 (Context,
                  To_String_Type (Ada.Exceptions.Exception_Name (Error)),
                  To_String_Type (Ada.Exceptions.Exception_Message (Error)));
+            Next.Raised_State := Context.State;
          end if;
          Next.Raised := True;
          Next.Recording := False;

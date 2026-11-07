@@ -117,6 +117,12 @@ package body Aclida_Middleware_Outcome_Tests is
       Append_Log ("handler");
    end Simple_Handler;
 
+   procedure Failing_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Log ("handler");
+      Ctx.Set_Error (Context, To_String_Type ("handler error"));
+   end Failing_Handler;
+
    procedure Exit_Four_Handler (Context : in out Ctx.Execution_Context) is
    begin
       Append_Log ("handler");
@@ -131,7 +137,7 @@ package body Aclida_Middleware_Outcome_Tests is
    end Nested_Raising_Handler;
 
    ---------------------------------------------------------------------------
-   --  Post Hooks
+   --  Hooks
    ---------------------------------------------------------------------------
 
    --  Legacy post hook: observes the run and logs; it does not reject.
@@ -151,6 +157,35 @@ package body Aclida_Middleware_Outcome_Tests is
       Append_Log ("post_reject");
       Result := Hks.Hook_Types.Hook_Error;
    end Observe_And_Reject_Post_Hook;
+
+   --  Legacy post hook: sets an error and continues.
+   procedure Post_Error_Continue (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("post error"));
+      Append_Log ("post_error");
+   end Post_Error_Continue;
+
+   --  Named pre hook: sets an error and continues (a legacy pre hook that sets an error short-circuits the point).
+   procedure Pre_Error_Continue
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("pre error"));
+      Append_Log ("pre_error");
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Pre_Error_Continue;
+
+   --  Named pre hook: sets its own error text and rejects.
+   procedure Pre_Rejects_With_Text
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("pre rejection"));
+      Append_Log ("pre_reject");
+      Result := Hks.Hook_Types.Hook_Error;
+   end Pre_Rejects_With_Text;
 
    ---------------------------------------------------------------------------
    --  Middleware
@@ -198,6 +233,15 @@ package body Aclida_Middleware_Outcome_Tests is
       Ctx.Set_Error (Context, To_String_Type ("outer error"));
       Append_Log ("mw_error_after_next");
    end Error_After_Next;
+
+   --  Sets an error, then calls Next: the handler still runs, and its error is a second failure.
+   procedure Error_Before_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("mw_before");
+      Ctx.Set_Error (Context, To_String_Type ("outer error"));
+      Exec.Proceed (Next, Context);
+      Append_Log ("mw_after");
+   end Error_Before_Next;
 
    --  Calls Next; the inner middleware raised; then sets an error.
    procedure Error_After_Inner_Raise (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
@@ -286,8 +330,10 @@ package body Aclida_Middleware_Outcome_Tests is
    --  Test Cases - Status Corners of an Enclosing Middleware (study 8.6)
    ---------------------------------------------------------------------------
 
+   --  Changed by human decision 2026-11-07 (first failure wins): the middleware's error keeps its status
+   --  and message; the rejection repeats the same text, so it is not added again.
    procedure Test_Outer_Error_After_Next_Then_Post_Hook_Rejects (T : in out Outcome_Test) is
-      --@covers llr_3_hooks.14
+      --@covers llr_1_cmd.22 llr_3_hooks.14
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -299,19 +345,21 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Register_Hook (Engine, Hks.On_Post_Handler, Observe_And_Reject_Post_Hook'Access, 1);
       Result := Exec.Execute_Command (Engine, Context);
 
-      --  The middleware error is not a raise, so a rejecting post hook replaces the status.
       Assert
-        (Result.Status = Exec.Exec_Post_Hook_Rejected,
-         "a rejecting post hook replaces the status of a middleware error that did not raise");
+        (Result.Status = Exec.Exec_Middleware_Error,
+         "a middleware error keeps its status over a rejecting post hook (first failure wins)");
       Assert (not Result.Callback_Raised, "no middleware raised");
-      Assert (Length (Exec.Error_Message_Of (Result)) > 0, "the rejection carries its default message");
+      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"), "the middleware message is kept");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "the middleware's exit code 1 is kept");
       Assert (Seen_Has_Error, "the post hook observes the middleware error");
       Assert (Seen_Exit_Code = 1, "the post hook observes exit code 1 (the default error code)");
       Assert (Seen_Message = To_String_Type ("outer error"), "the post hook observes the middleware message");
       Assert (Get_Log = "mw_before,handler,mw_error_after_next,post_reject", "the handler ran, then the post hook");
    end Test_Outer_Error_After_Next_Then_Post_Hook_Rejects;
 
-   procedure Test_Outer_Exit_After_Inner_Raise_Is_Kept (T : in out Outcome_Test) is
+   --  Changed by human decision 2026-11-07 (first failure wins): the raise is the first failure, so an exit code
+   --  the outer middleware sets after it does not replace the callback error.
+   procedure Test_Outer_Exit_After_Inner_Raise_Does_Not_Replace_Raise (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
@@ -324,15 +372,16 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Register_Middleware (Engine, 1, Inner_Raise_Before_Next'Access, Priority => 200);
       Result := Exec.Execute_Command (Engine, Context);
 
-      --  No error is set, so the non-zero exit code the outer middleware chose is the run's exit code.
-      Assert (Result.Status = Exec.Exec_Success, "a non-zero exit code after a raise keeps the success status");
-      Assert (Exec.Exit_Code_Of (Result) = 5, "the outer middleware's exit code 5 is kept, not 3");
-      Assert (Result.Callback_Raised, "the inner raise is still reported");
+      Assert (Result.Status = Exec.Exec_Callback_Error, "the raise is the first failure: a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3, not 5");
+      Assert (Result.Callback_Raised, "the inner raise is reported");
       Assert (Text_Contains (Result.Callback_Message, "middleware boom"), "the raise message is reported");
       Assert (Get_Log = "mw_before,mw_raise_before,mw_exit_after_inner", "the handler does not run");
-   end Test_Outer_Exit_After_Inner_Raise_Is_Kept;
+   end Test_Outer_Exit_After_Inner_Raise_Does_Not_Replace_Raise;
 
-   procedure Test_Outer_Error_After_Inner_Raise_Is_Kept (T : in out Outcome_Test) is
+   --  Changed by human decision 2026-11-07 (first failure wins): the raise is the first failure, so the error
+   --  the outer middleware sets after it is discarded.
+   procedure Test_Outer_Error_After_Inner_Raise_Does_Not_Replace_Raise (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
@@ -346,21 +395,22 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      --  The outer error is the run's status; the exit code is the one the error set (1), not 3.
-      Assert (Result.Status = Exec.Exec_Middleware_Error, "the outer error is kept as the run's status");
-      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"), "the outer message is kept");
-      Assert (Exec.Exit_Code_Of (Result) = 1, "the exit code of the outer error is 1");
-      Assert (Result.Callback_Raised, "the inner raise is still reported");
-      Assert (Text_Contains (Result.Callback_Message, "middleware boom"), "the inner raise message is reported");
-      Assert (Seen_Has_Error, "the post hook observes the error");
-      Assert (Seen_Exit_Code = 1, "the post hook observes exit code 1");
-      Assert (Seen_Message = To_String_Type ("outer error"), "the post hook observes the outer message");
+      Assert (Result.Status = Exec.Exec_Callback_Error, "the raise is the first failure: a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3, not 1");
+      Assert
+        (Text_Contains (Exec.Error_Message_Of (Result), "middleware boom"), "the raise message is the run's message");
+      Assert (not Text_Contains (Exec.Error_Message_Of (Result), "outer error"), "the later error does not replace it");
+      Assert (Seen_Has_Error, "the post hook observes the callback error");
+      Assert (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal), "the post hook observes exit code 3");
+      Assert (Text_Contains (Seen_Message, "middleware boom"), "the post hook observes the raise message");
       Assert
         (Get_Log = "mw_before,mw_raise_before,mw_error_after_inner,post_observe",
          "the post hook runs once; the handler does not");
-   end Test_Outer_Error_After_Inner_Raise_Is_Kept;
+   end Test_Outer_Error_After_Inner_Raise_Does_Not_Replace_Raise;
 
-   procedure Test_Raise_After_Next_Rejecting_Post_Hook_Joins_Message (T : in out Outcome_Test) is
+   --  Changed by human decision 2026-11-07: the rejection's text is not repeated when it is the message already
+   --  recorded by the raise.
+   procedure Test_Raise_After_Next_Rejecting_Post_Hook_Keeps_Message (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
@@ -377,13 +427,13 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
       Assert (Text_Contains (Result.Callback_Message, "middleware boom"), "the raise message is kept");
       Assert
-        (Text_Contains (Result.Callback_Message, "; "),
-         "the rejection is joined to the raise message; got: " & As_UTF_8 (Result.Callback_Message));
+        (not Text_Contains (Result.Callback_Message, "; "),
+         "the rejection repeats the recorded message, so it is not added; got: " & As_UTF_8 (Result.Callback_Message));
       Assert (Seen_Has_Error, "the post hook observes the callback error");
       Assert (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal), "the post hook observes exit code 3");
       Assert (Text_Contains (Seen_Message, "middleware boom"), "the post hook observes the raise message");
       Assert (Get_Log = "mw_before,handler,mw_raise_after,post_reject", "the rejecting post hook runs once");
-   end Test_Raise_After_Next_Rejecting_Post_Hook_Joins_Message;
+   end Test_Raise_After_Next_Rejecting_Post_Hook_Keeps_Message;
 
    procedure Test_Second_Raise_Keeps_First_Message (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
@@ -443,6 +493,109 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Result.Callback_Raised, "the raise is still reported");
       Assert (Get_Log = "mw_before,handler", "the handler ran before the raise");
    end Test_Raise_After_Next_Discards_Own_Error_Keeps_Handler_Exit;
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - First Failure Wins for Plain Errors and Rejections (human decision 2026-11-07)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Handler_Error_Then_Post_Hook_Rejects_Keeps_Handler_Status (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Hook (Engine, Hks.On_Post_Handler, Observe_And_Reject_Post_Hook'Access, 1);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's error keeps its status over the rejection");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "the handler's exit code 1 is kept");
+      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("handler error"), "the handler's message is kept");
+      Assert (Seen_Has_Error, "the post hook observes the handler error");
+      Assert (Get_Log = "handler,post_reject", "the rejecting post hook runs once");
+   end Test_Handler_Error_Then_Post_Hook_Rejects_Keeps_Handler_Status;
+
+   procedure Test_Post_Hook_Error_Then_Rejection_Keeps_First_Error (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Error_Continue'Access, Priority => 100);
+      Exec.Register_Hook (Engine, Hks.On_Post_Handler, Observe_And_Reject_Post_Hook'Access, 1, Priority => 200);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Post_Hook_Error, "the first post hook's error keeps the run's status");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
+      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("post error"), "its message is kept");
+      Assert (Seen_Message = To_String_Type ("post error"), "the later hook observes the first error");
+      Assert (Get_Log = "handler,post_error,post_reject", "the later hook still runs; the rejection does not replace");
+   end Test_Post_Hook_Error_Then_Rejection_Keeps_First_Error;
+
+   procedure Test_Pre_Hook_Error_Then_Rejection_Keeps_First_Error (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Pre_Error_Continue'Access, 1, Priority => 100);
+      Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Pre_Rejects_With_Text'Access, 1, Priority => 200);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The first error keeps the status; the rejection's own text is reported after "; ".
+      Assert (Result.Status = Exec.Exec_Pre_Hook_Error, "the first pre hook's error keeps the run's status");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("pre error; pre rejection"),
+         "the rejection is reported after the first error; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+      Assert (Get_Log = "pre_error,pre_reject", "the handler does not run");
+   end Test_Pre_Hook_Error_Then_Rejection_Keeps_First_Error;
+
+   procedure Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Error_Before_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The middleware's error is the first failure; the handler's error does not replace it.
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "the middleware's error keeps its status");
+      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"), "the middleware's message is kept");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
+      Assert (Get_Log = "mw_before,handler,mw_after", "the handler still runs after the middleware's Next");
+   end Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error;
+
+   procedure Test_Handler_Error_Then_Outer_Error_Keeps_First_Error (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Error_After_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The handler's error is the first failure; the outer middleware's error after Next does not replace it.
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "the run's status is the middleware-level error");
+      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("handler error"), "the handler's message is kept");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
+      Assert (Get_Log = "mw_before,handler,mw_error_after_next", "the outer middleware runs to its end");
+   end Test_Handler_Error_Then_Outer_Error_Keeps_First_Error;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Driver Failures and Nested Runs Inside a Chain (study 8.2)
@@ -539,7 +692,9 @@ package body Aclida_Middleware_Outcome_Tests is
          "only the pre-stage middleware ran; no handler-stage middleware, handler or post hook");
    end Test_Predicate_Failure_Runs_Only_Pre_Stage_Middleware;
 
-   procedure Test_Predicate_Raise_Skips_Handler_Stage_And_Post_Hooks (T : in out Outcome_Test) is
+   --  Changed by human decision 2026-11-07: a raising predicate is a raise. The handler-stage middleware and the
+   --  handler do not run; the post-handler hooks run and observe the callback error (first failure wins).
+   procedure Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler (T : in out Outcome_Test) is
       --@covers llr_2_cmd_prerequisites.10
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
@@ -557,13 +712,16 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
       Result := Exec.Execute_Command (Engine, Context);
 
-      --  A raising predicate is a callback error, and it ends the run before the handler stage.
       Assert (Result.Status = Exec.Exec_Callback_Error, "a raising predicate is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
       Assert (Result.Callback_Raised, "the raise is reported");
       Assert (Text_Contains (Result.Callback_Message, "guard exploded"), "the predicate message is reported");
-      Assert (Get_Log = "", "no handler-stage middleware, handler or post hook runs after a raising predicate");
-   end Test_Predicate_Raise_Skips_Handler_Stage_And_Post_Hooks;
+      Assert (Seen_Has_Error, "the post hook observes the callback error");
+      Assert (Seen_Exit_Code = Integer (Aclida.Defaults.Exit_Internal), "the post hook observes exit code 3");
+      Assert
+        (Get_Log = "post_observe",
+         "no handler-stage middleware or handler runs after a raising predicate; the post hook does");
+   end Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler;
 
    ---------------------------------------------------------------------------
    --  Suite
@@ -579,14 +737,17 @@ package body Aclida_Middleware_Outcome_Tests is
            ("Test_Outer_Error_After_Next_Then_Post_Hook_Rejects",
             Test_Outer_Error_After_Next_Then_Post_Hook_Rejects'Access));
       S.Add_Test
-        (Caller.Create ("Test_Outer_Exit_After_Inner_Raise_Is_Kept", Test_Outer_Exit_After_Inner_Raise_Is_Kept'Access));
+        (Caller.Create
+           ("Test_Outer_Exit_After_Inner_Raise_Does_Not_Replace_Raise",
+            Test_Outer_Exit_After_Inner_Raise_Does_Not_Replace_Raise'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Outer_Error_After_Inner_Raise_Is_Kept", Test_Outer_Error_After_Inner_Raise_Is_Kept'Access));
+           ("Test_Outer_Error_After_Inner_Raise_Does_Not_Replace_Raise",
+            Test_Outer_Error_After_Inner_Raise_Does_Not_Replace_Raise'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Raise_After_Next_Rejecting_Post_Hook_Joins_Message",
-            Test_Raise_After_Next_Rejecting_Post_Hook_Joins_Message'Access));
+           ("Test_Raise_After_Next_Rejecting_Post_Hook_Keeps_Message",
+            Test_Raise_After_Next_Rejecting_Post_Hook_Keeps_Message'Access));
       S.Add_Test
         (Caller.Create ("Test_Second_Raise_Keeps_First_Message", Test_Second_Raise_Keeps_First_Message'Access));
       S.Add_Test (Caller.Create ("Test_Next_After_Inner_Raise_Is_No_Op", Test_Next_After_Inner_Raise_Is_No_Op'Access));
@@ -594,6 +755,26 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_Raise_After_Next_Discards_Own_Error_Keeps_Handler_Exit",
             Test_Raise_After_Next_Discards_Own_Error_Keeps_Handler_Exit'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Handler_Error_Then_Post_Hook_Rejects_Keeps_Handler_Status",
+            Test_Handler_Error_Then_Post_Hook_Rejects_Keeps_Handler_Status'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Post_Hook_Error_Then_Rejection_Keeps_First_Error",
+            Test_Post_Hook_Error_Then_Rejection_Keeps_First_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Pre_Hook_Error_Then_Rejection_Keeps_First_Error",
+            Test_Pre_Hook_Error_Then_Rejection_Keeps_First_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error",
+            Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Handler_Error_Then_Outer_Error_Keeps_First_Error",
+            Test_Handler_Error_Then_Outer_Error_Keeps_First_Error'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Precondition_Failure_In_Middleware_Is_Callback_Error",
@@ -608,8 +789,8 @@ package body Aclida_Middleware_Outcome_Tests is
             Test_Predicate_Failure_Runs_Only_Pre_Stage_Middleware'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Predicate_Raise_Skips_Handler_Stage_And_Post_Hooks",
-            Test_Predicate_Raise_Skips_Handler_Stage_And_Post_Hooks'Access));
+           ("Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler",
+            Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler'Access));
 
       return S;
    end Suite;

@@ -337,7 +337,7 @@ The call itself is the dispatch procedure `Invoke` in the child `Aclida.CLI.Hook
 
 An exception raised by a hook is caught in the dispatch body and reported as the `Hook_Outcome` value `Outcome_Callback_Raised`, with the exception name and message (ADR-0042 § 3, human decision 2026-11-05; `llr_3_hooks.18`). The root command turns it into the `callback-error` diagnostic, exit code 3, through the same path as a raising predicate. No exception leaves `Run` for a hook failure.
 
-Ordering rule (first failure wins): a raising hook makes a run that would otherwise exit 0 exit 3. A run that already failed (a parse, validation or handler error, or a rejecting hook) keeps its exit code, and the hook failure is still printed on standard error.
+Ordering rule (first failure wins, human decision 2026-11-07, `llr_1_cmd.22`): a raising hook makes a run that would otherwise exit 0 exit 3. A run that already failed (a parse, validation or handler error, a raise, or a rejecting hook after such a failure) keeps its status and exit code, and the hook failure is still printed on standard error. A later error or exit code does not replace a recorded failure, and a rejection's text follows the recorded message after `; `.
 
 ```ada
 --  Aclida.CLI.Hook_Handle.Callbacks (spec, SPARK_Mode On)

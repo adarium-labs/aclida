@@ -193,9 +193,13 @@ description:
   10:
     text: |-
       The framework shall report a custom prerequisite predicate that
-      propagates an exception as an internal error that names the exception
-      and carries its message, distinct from a prerequisite that does not
-      hold.
+      propagates an exception as a raise: an internal error that names the
+      exception and carries its message, distinct from a prerequisite that
+      does not hold, after which the handler does not run and the
+      post-handler hooks and the finalizers run and observe the error.
+
+      * The raise is handled as a middleware raise (llr_1_cmd.22): the callback
+        error with exit code 3, first failure wins.
     parent_req:
       - hlr_1_cli_commands.5
     verification: test
@@ -220,3 +224,7 @@ description:
         callback-error outcome, before the later hooks and the finalizers run, so they
         observe the error state, its message and exit code 3 (first failure wins: a run
         that already failed or exited non-zero keeps its code).
+        human decision 2026-11-07: a raising predicate is a raise, as a middleware
+        raise is (llr_1_cmd.22). The pre hooks and the handler-stage middleware do not
+        run; the post-handler hooks and the finalizers do, and observe the callback error.
+        Before, the run returned at the predicate without the post-handler hooks.

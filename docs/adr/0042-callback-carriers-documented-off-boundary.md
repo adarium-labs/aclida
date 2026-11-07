@@ -496,6 +496,39 @@ amendment left providers out of § 3; this amendment extends it. Requirements: `
   overloads gain an `Outcome` out parameter. `Aclida.CLI.Callback_Outcome` is new. No compatibility shim (pre-release).
   The `Lookup_Result` type is unchanged.
 
+## Amendment (2026-11-07): first failure wins for every failure; raising predicates
+
+Human decisions 2026-11-07. Requirements: `llr_1_cmd.22` (generalised), `llr_2_cmd_prerequisites.10`, and `llr_3_hooks.14`
+(each with `meta.decision`). Changes: `Aclida.CLI.Context.Set_Error`, `Aclida.CLI.Hooks` (the outcome
+`Outcome_Rejected_After_Failure`), `Aclida.CLI.Execution.Execute_Command`, `Aclida.CLI.Middleware_Chain` (the state of the
+first raise).
+
+* **First failure wins for every failure, not only a raise.** A failure already recorded in the run keeps its status,
+  message and exit code. Later failures do not replace it:
+  1. a later `Set_Error` (by a middleware after its `Next`, a handler, or a hook) keeps the recorded message and exit code;
+     the latest text stays available as the rejection text (`Get_Last_Error_Message`);
+  2. a post-handler hook that sets an error after a handler or middleware error does not replace it;
+  3. a rejection (`Hook_Error`) at a Lifecycle point after a failure already recorded is reported as
+     `Outcome_Rejected_After_Failure`: the recorded failure keeps its status (`Exec_Middleware_Error`,
+     `Exec_Handler_Error`, `Exec_Post_Hook_Error`, `Exec_Pre_Hook_Error`), and the rejection's text follows after `"; "`;
+     the rejection is `Exec_Post_Hook_Rejected` or `Exec_Pre_Hook_Rejected` only when nothing failed before it;
+  4. a raise is decided on the state the raising frame restored: an error or exit code that an outer frame sets after
+     the raise does not replace the raise (`Exec_Callback_Error`, exit 3). A raise that followed an earlier non-zero
+     exit code keeps that code, as before.
+  The message of a rejection or raise that repeats the recorded message is not added again.
+* **Raising predicate is a raise.** A raising custom predicate no longer returns at once. The handler-stage middleware
+  and the handler do not run; the pre hooks do not run; the post-handler hooks and the finalizers run, observing the
+  callback error and exit code 3 (`Record_Raised_Outcome`). This is the same shape as a raising middleware before the
+  handler (llr_1_cmd.22).
+* **Places checked.** Root command lifecycle rejections (On_Pre_Parse, On_Post_Parse, On_Validation_Success,
+  On_Initialize) fire before any failure is recorded in the run, and the Root reports failures from diagnostics, so no
+  recorded failure is overwritten there; event and finalizer points are warnings and never reject. The behaviour changed
+  only in the execution chain, in `Set_Error` and in the Lifecycle dispatch.
+* **Visible consequence (for the record).** An exit code an outer middleware sets after an inner raise no longer
+  makes the run exit with that code: the raise (exit 3) is the first failure. The previous pin (exit 5) is replaced.
+* **Pinned tests.** `Aclida_Middleware_Outcome_Tests`: the status pins changed by this decision are updated and marked;
+  new tests cover each place above.
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)

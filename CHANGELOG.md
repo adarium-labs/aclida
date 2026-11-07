@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- First failure wins for every failure (ADR-0042, 2026-11-07). A later error, exit code or post-handler hook
+  rejection no longer replaces the failure already recorded in a run: the run keeps that failure's status, message
+  and exit code, and a rejection's message follows after `"; "`. A raising custom predicate runs the post-handler hooks
+  and the finalizers, as a raising middleware does; the handler does not run.
 - `Aclida.CLI.Value_Providers.Lookup_Result` and `Aclida.CLI.Shortcuts.Lookup_Result` take a
   default discriminant, `Status => Absent`. An object declared without an initial value is now
   unconstrained and can receive any status through an `out` parameter. Existing code that

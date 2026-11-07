@@ -286,11 +286,13 @@ package body Aclida.CLI.Hooks is
       --  One Hook_Context for the whole point, shared by every hook, and
       --  discarded when the point completes (llr_3_hooks.5).
       declare
-         Hook_Ctx : Hook_Context := Hook_Context_Vectors.Empty_Vector (Max_Hook_Context_Entries);
-         Result   : Hook_Result;
-         Raised   : Boolean;
-         Exc_Name : String_Type;
-         Exc_Msg  : String_Type;
+         Hook_Ctx      : Hook_Context := Hook_Context_Vectors.Empty_Vector (Max_Hook_Context_Entries);
+         Result        : Hook_Result;
+         Raised        : Boolean;
+         Exc_Name      : String_Type;
+         Exc_Msg       : String_Type;
+         --  Whether a failure was recorded before this hook ran (first failure wins).
+         Failed_Before : Boolean;
       begin
          for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
             declare
@@ -318,6 +320,7 @@ package body Aclida.CLI.Hooks is
                   goto Continue;
                end if;
 
+               Failed_Before := Ctx.Has_Failure (Context);
                Invoke_Hook_Entry (E, Context, Hook_Ctx, Result, Raised, Exc_Name, Exc_Msg);
 
                --  A raised exception ends the point at once, whatever the
@@ -332,10 +335,15 @@ package body Aclida.CLI.Hooks is
                --  Apply category-specific short-circuit logic
                case Category is
                   when Lifecycle         =>
-                     --  Stop on Hook_Error or Hook_Short_Circuit
+                     --  Stop on Hook_Error or Hook_Short_Circuit. A rejection after a
+                     --  failure already recorded does not replace it (first failure wins).
                      if Result = Hook_Error then
-                        Outcome := Outcome_Error;
-                        Error_Msg := Ctx.Get_Error_Message (Context);
+                        if Failed_Before then
+                           Outcome := Outcome_Rejected_After_Failure;
+                        else
+                           Outcome := Outcome_Error;
+                        end if;
+                        Error_Msg := Ctx.Get_Last_Error_Message (Context);
                         if Length (Error_Msg) = 0 then
                            Error_Msg := Default_Hook_Error_Message (Hook_Point);
                         end if;
@@ -346,7 +354,7 @@ package body Aclida.CLI.Hooks is
                         --  it set one, else the generic point message
                         --  (Q11-a, llr_3_hooks.4/.14).
                         Outcome := Outcome_Short_Circuit;
-                        Error_Msg := Ctx.Get_Error_Message (Context);
+                        Error_Msg := Ctx.Get_Last_Error_Message (Context);
                         if Length (Error_Msg) = 0 then
                            Error_Msg := Default_Hook_Error_Message (Hook_Point);
                         end if;
@@ -360,7 +368,7 @@ package body Aclida.CLI.Hooks is
                      --  reports it as a warning, llr_3_hooks.12).
                      if Result = Hook_Error and then Outcome = Outcome_Continue then
                         Outcome := Outcome_Error;
-                        Error_Msg := Ctx.Get_Error_Message (Context);
+                        Error_Msg := Ctx.Get_Last_Error_Message (Context);
                         if Length (Error_Msg) = 0 then
                            Error_Msg := Default_Hook_Error_Message (Hook_Point);
                         end if;
@@ -370,7 +378,7 @@ package body Aclida.CLI.Hooks is
                      --  Stop only on Hook_Error; Short_Circuit = Continue
                      if Result = Hook_Error then
                         Outcome := Outcome_Error;
-                        Error_Msg := Ctx.Get_Error_Message (Context);
+                        Error_Msg := Ctx.Get_Last_Error_Message (Context);
                         if Length (Error_Msg) = 0 then
                            Error_Msg := Default_Hook_Error_Message (Hook_Point);
                         end if;

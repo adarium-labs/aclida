@@ -176,10 +176,13 @@ is
 
    --  Execution state record
    type Execution_State is record
-      Phase       : Execution_Phase;
-      Error_Msg   : String_Type;  --  Error message if Phase = Phase_Error
-      Exit_Code   : Integer;      --  Requested exit code (0 = success)
-      Should_Exit : Boolean;      --  True if execution should terminate
+      Phase          : Execution_Phase;
+      Error_Msg      : String_Type;  --  Error message if Phase = Phase_Error
+      Exit_Code      : Integer;      --  Requested exit code (0 = success)
+      Should_Exit    : Boolean;      --  True if execution should terminate
+      --  The message of the latest Set_Error. Error_Msg keeps the first failure
+      --  of the run (llr_1_cmd.22); this one is the text a later rejection reports.
+      Last_Error_Msg : String_Type := Empty_String;
    end record;
 
    --  Typed prerequisite-control state threaded through execution.
@@ -307,6 +310,16 @@ is
    --  Check if execution had error.
    function Has_Error (Ctx : Execution_Context) return Boolean
    is (Ctx.State.Phase = Phase_Error);
+
+   --  A failure is recorded: the error phase, or the message of the first
+   --  failure that a later phase kept (first failure wins, llr_1_cmd.22).
+   function Has_Failure (Ctx : Execution_Context) return Boolean
+   is (Ctx.State.Phase = Phase_Error or else Length (Ctx.State.Error_Msg) > 0);
+
+   --  The message of the latest Set_Error, which Get_Error_Message does not
+   --  replace once a failure is recorded: the text a later rejection reports.
+   function Get_Last_Error_Message (Ctx : Execution_Context) return String_Type
+   is (Ctx.State.Last_Error_Msg);
 
    ---------------------------------------------------------------------------
    --  Option Result Type (used by level-aware FUNC-PARSE-005 APIs)
