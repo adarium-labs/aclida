@@ -103,6 +103,16 @@ Until (1) and (2) land, these four obligations stay open and are reported as NEW
   a rejection reports its own text, or the default text of its point, once, after the recorded failure.
 * `Test_Later_Text_Equal_To_A_Part_Is_Appended`: a later text equal to a part of an earlier one is still reported.
 
+## Known limitations
+
+* **Outer error, then handler exit code 4 (accepted, human decision 2026-11-07).** A middleware records an error before
+  its `Next`; the handler then sets exit code 4. The handler's code overwrites the recorded failure's code (1). The
+  message stays the outer one. This is a known limitation, to be fixed by the E-pull migration. It is pinned by
+  `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code`, which expects today's behaviour (exit 4) and is not a target.
+* **Non-adjacent repeated failure texts may be appended twice.** `Append_Failure_Text` skips a text only when it equals the
+  first message or the text appended last. A text that repeats after a different text is appended again: texts `b`,
+  `c`, `b` (with `b` not the first message) report `b; c; b`. No test pins this in the current commit.
+
 ## Gate for this commit
 
 See the commit message and the final report. The baseline is not updated: the proof baseline update is the human's,

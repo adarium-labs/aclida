@@ -675,6 +675,32 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Get_Log = "mw_before,handler,mw_after", "the handler still runs after the middleware's Next");
    end Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error;
 
+   --  known limitation, pinned for E-pull migration (human decision 2026-11-07): an outer middleware's error is
+   --  recorded before its Next, the handler then sets exit code 4, and that exit code overwrites the recorded
+   --  failure's code (1). The message stays the outer one. The E-pull migration must decide this case; this test
+   --  records today's behaviour and is not a target.
+   procedure Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Error_Before_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert
+        (Exec.Exit_Code_Of (Result) = 4,
+         "known limitation: the handler's exit code 4 overwrites the recorded failure's code; got"
+         & Integer'Image (Exec.Exit_Code_Of (Result)));
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"),
+         "the outer middleware's message is kept; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+      Assert (Get_Log = "mw_before,handler,mw_after", "the handler ran after the outer error was recorded");
+   end Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code;
+
    procedure Test_Handler_Error_Then_Outer_Error_Keeps_First_Error (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
@@ -1134,6 +1160,10 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error",
             Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code",
+            Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Handler_Error_Then_Outer_Error_Keeps_First_Error",

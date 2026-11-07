@@ -555,6 +555,11 @@ first raise).
   failure was written while that `Next` ran (`Error_Write_Count` changed), not whenever `Next` returns. A middleware
   whose `Next` succeeds with no failure below it keeps its own exit code
   (`Test_Middleware_Error_And_Exit_After_Successful_Next_Keeps_Exit`, red on acebdf9: exit 1 instead of 4).
+* **Known limitation, accepted (human decision 2026-11-07; Terra's last finding).** An outer middleware's error recorded
+  before its `Next`, followed by the handler's `Set_Exit_Code(4)`, ends with exit 4: the handler's code overwrites the
+  recorded failure's code. The message stays the outer one. Pinned by `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code`
+  and to be fixed by the E-pull migration. Also a known limitation: a text repeated after a different text is appended
+  again (`b`, `c`, `b` reports `b; c; b`; no test pins it).
 * **Pinned tests.** `Aclida_Middleware_Outcome_Tests`: the status pins changed by this decision are updated and marked;
   new tests cover each place above.
 
