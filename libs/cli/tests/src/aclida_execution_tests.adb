@@ -1616,8 +1616,10 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Exec.Exit_Code_Of (Result) = 4, "The handler's exit code 4 is the run's code");
-      Assert (not Seen_Has_Error, "First failure wins: no callback error is recorded over exit code 4");
+      --  Changed by the review of d175042 (point 3): the exit code 4 is kept, but the raise stays observable.
+      Assert (Seen_Has_Error, "The post hook observes that a callback raised, although the exit code is kept");
       Assert (Seen_Exit_Code = 4, "The post hook observes exit code 4, got" & Seen_Exit_Code'Image);
+      Assert (Seen_Message /= Empty_String, "The post hook observes the raise message");
    end Test_Exit_Four_Then_Middleware_Raise_Observes_4;
 
    --  A raising post-handler hook ends its point: a later post hook of the

@@ -526,6 +526,22 @@ first raise).
   only in the execution chain, in `Set_Error` and in the Lifecycle dispatch.
 * **Visible consequence (for the record).** An exit code an outer middleware sets after an inner raise no longer
   makes the run exit with that code: the raise (exit 3) is the first failure. The previous pin (exit 5) is replaced.
+* **Review of d175042 (Terra, DO NOT SHIP; points confirmed by the human).** Three changes on the same branch:
+  1. *Exit code frozen.* Once a failure is recorded, a later exit code does not change the run's exit code when it is set
+     by a hook (`In_Hook`, set around each hook invocation) or by a middleware after its `Next` returned, below which a
+     failure was recorded (`Middleware_Chain.Callbacks`). The frame that records a failure keeps its own choice: a handler
+     or middleware that calls `Set_Error` and then `Set_Exit_Code` chooses the exit code of its own failure (the
+     existing handler contract). A raise or a provider or dump failure is recorded with its exact code
+     (`Record_Failure`).
+  2. *Later texts reported.* A later plain error, and a rejection, adds its text after `"; "`, once per text; the first
+     failure's message and status stay (`Append_Failure_Text`, `Get_Error_Message`).
+  3. *Raise observable with a kept exit code.* A raise whose status keeps a non-zero exit code is recorded as an error
+     (`Record_Raised_Outcome`), so the post-handler hooks and the finalizers see that a callback raised and its message.
+     The exit-code rule of layer 2 is unchanged: the code is kept.
+  Tests: `Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen`, `Test_Later_Plain_Error_Text_Is_Reported_After_First`,
+  `Test_Later_Rejection_Text_Joins_Later_Plain_Errors` (red on d175042), `Test_Predicate_Raise_Keeps_Exit_And_Is_Observed`,
+  `Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen`; `Test_Exit_Four_Then_Middleware_Raise_Observes_4` changed to
+  observe the raise with exit code 4.
 * **Pinned tests.** `Aclida_Middleware_Outcome_Tests`: the status pins changed by this decision are updated and marked;
   new tests cover each place above.
 

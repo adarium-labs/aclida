@@ -154,12 +154,16 @@ package body Aclida.CLI.Hooks is
    is
       Status          : Hook_Handle.Invocation_Status;
       Legacy_Raised   : Boolean;
+      --  The hook flag of the caller, restored after the hook (see In_Hook).
+      In_Hook_Before  : constant Boolean := Context.State.In_Hook;
       --  The run's outcome (phase, error, exit code) before the hook ran: a
       --  hook that raises has its effects on it discarded (llr_3_hooks.18).
       Outcome_Before  : constant Ctx.Execution_State := Context.State;
       Reported_Before : constant Aclida.CLI.Diagnostics.Diagnostic_List := Aclida.CLI.Diagnostics.Reported;
    begin
       Raised := False;
+      --  A hook cannot change the exit code once a failure is recorded (human decision 2026-11-07).
+      Context.State.In_Hook := True;
       Result := Hook_Continue;
 
       if not Legacy_Pre_Hook_Handle.Is_Null (E.Legacy_Pre) then
@@ -186,6 +190,7 @@ package body Aclida.CLI.Hooks is
          Context.State := Outcome_Before;
          Aclida.CLI.Diagnostics.Restore_Reported (Reported_Before);
       end if;
+      Context.State.In_Hook := In_Hook_Before;
    end Invoke_Hook_Entry;
 
    --  Mixed-case name of a point, for the generic rejection diagnostic.

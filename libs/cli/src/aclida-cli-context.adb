@@ -42,11 +42,13 @@ is
          Options            => Opt.Extended_Option_Vectors.Empty_Vector (Opt.Max_Extended_Options),
          Unknown_Params     => AST.Unknown_Parameter_Vectors.Empty_Vector (AST.MAX_UNKNOWN_PARAMETERS),
          State              =>
-           (Phase          => Phase_Not_Started,
-            Error_Msg      => Empty_String,
-            Exit_Code      => 0,
-            Should_Exit    => False,
-            Last_Error_Msg => Empty_String),
+           (Phase           => Phase_Not_Started,
+            Error_Msg       => Empty_String,
+            Exit_Code       => 0,
+            Should_Exit     => False,
+            Last_Error_Msg  => Empty_String,
+            Later_Error_Msg => Empty_String,
+            In_Hook         => False),
          Metadata           => Metadata_Vectors.Empty_Vector (Max_Metadata),
          Prerequisites      =>
            (Mode            => Aclida.CLI.Prerequisites.Evaluate_Normally,
@@ -376,9 +378,44 @@ is
    --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
    --  already recorded keeps its message and its exit code. The later message
    --  is kept as the last one, for the rejection that reports it.
+   --  Add a later failure text to the reported message (first failure wins,
+   --  human decision 2026-11-07): after "; ", and only once per text.
+   procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) with SPARK_Mode => Off is
+      Separator : constant String_Type := To_String_Type ("; ");
+   begin
+      if Length (Text) = 0 or else Text = Ctx.State.Error_Msg then
+         return;
+      end if;
+
+      --  Whole texts only: the separators delimit each text already reported.
+      if Index (Separator & Ctx.State.Later_Error_Msg & Separator, Separator & Text & Separator) > 0 then
+         return;
+      end if;
+
+      if Length (Ctx.State.Error_Msg) = 0 then
+         Ctx.State.Error_Msg := Text;
+      elsif Length (Ctx.State.Later_Error_Msg) = 0 then
+         Ctx.State.Later_Error_Msg := Text;
+      else
+         Ctx.State.Later_Error_Msg := Ctx.State.Later_Error_Msg & Separator & Text;
+      end if;
+   end Append_Failure_Text;
+
+   function Get_Error_Message (Ctx : Execution_Context) return String_Type with SPARK_Mode => Off is
+   begin
+      if Length (Ctx.State.Later_Error_Msg) = 0 then
+         return Ctx.State.Error_Msg;
+      end if;
+      return Ctx.State.Error_Msg & To_String_Type ("; ") & Ctx.State.Later_Error_Msg;
+   end Get_Error_Message;
+
+   --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
+   --  already recorded keeps its exit code; a later text is added to the message.
    procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type) is
    begin
-      if not Has_Failure (Ctx) then
+      if Has_Failure (Ctx) then
+         Append_Failure_Text (Ctx, Message);
+      else
          Ctx.State.Error_Msg := Message;
          if Ctx.State.Exit_Code = 0 then
             Ctx.State.Exit_Code := 1;  --  Default error exit code
@@ -390,15 +427,34 @@ is
       Ctx.State.Should_Exit := True;
    end Set_Error;
 
+   procedure Record_Failure (Ctx : in out Execution_Context; Message : String_Type; Exit_Code : Integer) is
+   begin
+      if Has_Failure (Ctx) then
+         Append_Failure_Text (Ctx, Message);
+      else
+         Ctx.State.Error_Msg := Message;
+         Ctx.State.Exit_Code := Exit_Code;
+      end if;
+      Ctx.State.Phase := Phase_Error;
+      Ctx.State.Last_Error_Msg := Message;
+      Ctx.State.Should_Exit := True;
+   end Record_Failure;
+
+   --  Once a failure is recorded its exit code is frozen (human decision 2026-11-07,
+   --  review of d175042): a later exit code request does not change the run's exit code.
    procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0) is
    begin
+      if not (Has_Failure (Ctx) and then Ctx.State.In_Hook) then
+         Ctx.State.Exit_Code := Exit_Code;
+      end if;
       Ctx.State.Should_Exit := True;
-      Ctx.State.Exit_Code := Exit_Code;
    end Request_Exit;
 
    procedure Set_Exit_Code (Ctx : in out Execution_Context; Exit_Code : Integer) is
    begin
-      Ctx.State.Exit_Code := Exit_Code;
+      if not (Has_Failure (Ctx) and then Ctx.State.In_Hook) then
+         Ctx.State.Exit_Code := Exit_Code;
+      end if;
    end Set_Exit_Code;
 
    procedure Set_Command_Name (Ctx : in out Execution_Context; Name : String_Type) is
@@ -413,6 +469,7 @@ is
       end if;
       Ctx.State.Error_Msg := Empty_String;
       Ctx.State.Last_Error_Msg := Empty_String;
+      Ctx.State.Later_Error_Msg := Empty_String;
       Ctx.State.Should_Exit := False;
       Ctx.State.Exit_Code := 0;
    end Clear_Error;

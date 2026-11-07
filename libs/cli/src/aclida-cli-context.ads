@@ -176,13 +176,19 @@ is
 
    --  Execution state record
    type Execution_State is record
-      Phase          : Execution_Phase;
-      Error_Msg      : String_Type;  --  Error message if Phase = Phase_Error
-      Exit_Code      : Integer;      --  Requested exit code (0 = success)
-      Should_Exit    : Boolean;      --  True if execution should terminate
+      Phase           : Execution_Phase;
+      Error_Msg       : String_Type;  --  Error message if Phase = Phase_Error
+      Exit_Code       : Integer;      --  Requested exit code (0 = success)
+      Should_Exit     : Boolean;      --  True if execution should terminate
       --  The message of the latest Set_Error. Error_Msg keeps the first failure
       --  of the run (llr_1_cmd.22); this one is the text a later rejection reports.
-      Last_Error_Msg : String_Type := Empty_String;
+      Last_Error_Msg  : String_Type := Empty_String;
+      --  The later failure texts of the run, each once, separated by "; ": a later
+      --  plain error or rejection is reported after the first one (first failure wins).
+      Later_Error_Msg : String_Type := Empty_String;
+      --  True while a hook runs. A hook (and a middleware after its Next, see
+      --  the chain) cannot change the exit code once a failure is recorded.
+      In_Hook         : Boolean := False;
    end record;
 
    --  Typed prerequisite-control state threaded through execution.
@@ -304,8 +310,10 @@ is
    is (Ctx.State.Exit_Code);
 
    --  Get error message.
-   function Get_Error_Message (Ctx : Execution_Context) return String_Type
-   is (Ctx.State.Error_Msg);
+   --  The failure's message: the first failure, then the later texts after "; ".
+   --  The concatenation is in the body (SPARK_Mode Off): the unbounded string
+   --  length of a concatenation is not provable.
+   function Get_Error_Message (Ctx : Execution_Context) return String_Type;
 
    --  Check if execution had error.
    function Has_Error (Ctx : Execution_Context) return Boolean
@@ -478,6 +486,15 @@ is
 
    --  Set error state.
    procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
+
+   --  Record a failure with its exact exit code. A first failure sets the
+   --  message and the code; a later one only adds its text (first failure wins).
+   procedure Record_Failure (Ctx : in out Execution_Context; Message : String_Type; Exit_Code : Integer);
+
+   --  Add a later failure text (a plain error or a rejection) to the reported
+   --  message, after "; ". Empty text, the first message, and a text already
+   --  reported are not added again.
+   procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type);
 
    --  Request exit with code (sets Should_Exit = True).
    procedure Request_Exit (Ctx : in out Execution_Context; Exit_Code : Integer := 0);

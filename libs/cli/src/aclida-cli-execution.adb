@@ -280,11 +280,15 @@ is
    --  observe the error, its message and exit code 3. A status that keeps an
    --  earlier failure or a non-zero exit code records nothing: the run's state
    --  already carries it (first failure wins).
+   --  Human decision (review of d175042): a raise whose status keeps a non-zero
+   --  exit code is still recorded as an error, so the post-handler hooks and the
+   --  finalizers observe that a callback raised; the exit code is not changed.
    procedure Record_Raised_Outcome (Context : in out Ctx.Execution_Context; Outcome : Execution_Result) is
    begin
       if Outcome.Status = Exec_Callback_Error then
-         Ctx.Set_Error (Context, Outcome.Error_Msg);
-         Ctx.Set_Exit_Code (Context, Outcome.Error_Exit_Code);
+         Ctx.Record_Failure (Context, Outcome.Error_Msg, Outcome.Error_Exit_Code);
+      elsif Outcome.Status = Exec_Success and then Outcome.Callback_Raised then
+         Ctx.Set_Error (Context, Outcome.Callback_Message);
       end if;
    end Record_Raised_Outcome;
 
@@ -507,7 +511,7 @@ is
                Result :=
                  (Status          => Exec_Pre_Hook_Error,
                   Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => Join_Failure_Message (Ctx.Get_Error_Message (Context), Error_Msg),
+                  Error_Msg       => Ctx.Get_Error_Message (Context),
                   others          => <>);
                return;
             end if;
@@ -603,7 +607,7 @@ is
                      Error_Msg       => Ctx.Get_Error_Message (Context),
                      others          => <>);
                end if;
-               Result.Error_Msg := Join_Failure_Message (Ctx.Get_Error_Message (Context), Error_Msg);
+               Result.Error_Msg := Ctx.Get_Error_Message (Context);
                return;
             end if;
 
@@ -681,8 +685,8 @@ is
             --  Entering the post-hook phase cleared the error phase above. The
             --  earlier failure is restored, so the finalizers observe it: first
             --  failure wins (human decision 2026-11-06).
-            Ctx.Set_Error (Context, Result.Error_Msg);
-            Ctx.Set_Exit_Code (Context, Result.Error_Exit_Code);
+            Ctx.Set_Phase (Context, Ctx.Phase_Error);
+            --  The exit code of the recorded failure is frozen: nothing to restore.
             return;
          end if;
 

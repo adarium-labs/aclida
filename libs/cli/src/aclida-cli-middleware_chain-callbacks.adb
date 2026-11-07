@@ -20,6 +20,8 @@ is
    package Diag renames Aclida.CLI.Diagnostics;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
+   use type Ctx.Execution_Phase;
+
    function To_Handle (Middleware : Middleware_Procedure) return Handle is
    begin
       return Handle (Middleware);
@@ -110,6 +112,14 @@ is
    begin
       Next.Activation := Frame;
       Middleware.all (Context, Next);
+
+      --  A failure recorded by the chain below this frame keeps its exit code:
+      --  the middleware cannot change it after its Next returned (human decision 2026-11-07).
+      if Next.Consumed (Frame)
+        and then (Next.Checkpoint_State.Phase = Ctx.Phase_Error or else Length (Next.Checkpoint_State.Error_Msg) > 0)
+      then
+         Context.State.Exit_Code := Next.Checkpoint_State.Exit_Code;
+      end if;
       Next.Activation := Frame - 1;
    exception
       when Error : others =>

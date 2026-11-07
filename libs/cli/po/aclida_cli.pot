@@ -194,7 +194,7 @@ msgctxt "error"
 msgid "1 or more"
 msgstr ""
 
-#: src/aclida-cli-hooks.adb:238
+#: src/aclida-cli-hooks.adb:243
 msgctxt "error"
 msgid "a hook stopped the run at {0}"
 msgstr ""
@@ -499,12 +499,12 @@ msgctxt "error"
 msgid "the current shell '{0}' is not supported"
 msgstr ""
 
-#: src/aclida-cli-middleware_chain-callbacks.adb:57
+#: src/aclida-cli-middleware_chain-callbacks.adb:59
 msgctxt "error"
 msgid "the handler of the command '{0}' raised the exception '{1}': {2}"
 msgstr ""
 
-#: src/aclida-cli-hooks.adb:259
+#: src/aclida-cli-hooks.adb:264
 msgctxt "error"
 msgid "the hook at {0} raised the exception '{1}': {2}"
 msgstr ""
@@ -544,7 +544,7 @@ msgctxt "error"
 msgid "the length of the value is {0}, expected at most {1}"
 msgstr ""
 
-#: src/aclida-cli-middleware_chain-callbacks.adb:36
+#: src/aclida-cli-middleware_chain-callbacks.adb:38
 msgctxt "error"
 msgid "the middleware of the command '{0}' raised the exception '{1}': {2}"
 msgstr ""

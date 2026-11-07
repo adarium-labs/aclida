@@ -78,6 +78,24 @@ package Aclida_Middleware_Outcome_Tests is
    --  Test Cases - Driver Failures and Nested Runs Inside a Chain (study 8.2)
    ---------------------------------------------------------------------------
 
+   --  A middleware sets an exit code after its Next, below which a failure was recorded: the exit code stays frozen.
+   procedure Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen (T : in out Outcome_Test);
+
+   --  A post hook sets an error and then an exit code after the handler's error: the exit code stays frozen at 1.
+   procedure Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen (T : in out Outcome_Test);
+
+   --  A later plain error that a post hook sets and does not reject is reported after the first error.
+   procedure Test_Later_Plain_Error_Text_Is_Reported_After_First (T : in out Outcome_Test);
+
+   --  A rejection after a later plain error reports its text after both.
+   procedure Test_Later_Rejection_Text_Joins_Later_Plain_Errors (T : in out Outcome_Test);
+
+   --  A later error that repeats a recorded text is not reported twice.
+   procedure Test_Later_Error_Repeating_Recorded_Text_Is_Not_Repeated (T : in out Outcome_Test);
+
+   --  A non-zero exit code chosen before a raise is kept, and the raise stays observable by the post hooks.
+   procedure Test_Predicate_Raise_Keeps_Exit_And_Is_Observed (T : in out Outcome_Test);
+
    --  A precondition failure of Execute_Command, called from a middleware frame, is a callback error.
    procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test);
 

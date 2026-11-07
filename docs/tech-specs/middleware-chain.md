@@ -116,6 +116,10 @@ any predicate, handler or post-handler hook. The post-handler hooks are therefor
 behaviour is not changed (`Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook`, with
 `Test_Middleware_Pre_Stage_Error_Skips_Post_Hook` as the reference).
 
+Once a failure is recorded, its exit code is frozen against later writers: a hook (the `In_Hook` flag, set around each hook
+invocation) and a middleware after its `Next` cannot change it. The frame that records a failure keeps its own exit code
+choice. A raise that keeps a non-zero exit code is still recorded as an error, so the hooks observe the callback error.
+
 ## Stage behaviour
 
 * A middleware that never calls `Next` short-circuits the chain: the handler does not run; the run ends

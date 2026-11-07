@@ -95,17 +95,21 @@ is
       --  outcome of the raise is decided on it, so a later frame does not
       --  change it (first failure wins, llr_1_cmd.22).
       Raised_State     : Ctx.Execution_State :=
-        (Phase          => Ctx.Execution_Phase'First,
-         Error_Msg      => Empty_String,
-         Exit_Code      => 0,
-         Should_Exit    => False,
-         Last_Error_Msg => Empty_String);
+        (Phase           => Ctx.Execution_Phase'First,
+         Error_Msg       => Empty_String,
+         Exit_Code       => 0,
+         Should_Exit     => False,
+         Last_Error_Msg  => Empty_String,
+         Later_Error_Msg => Empty_String,
+         In_Hook         => False);
       Checkpoint_State : Ctx.Execution_State :=
-        (Phase          => Ctx.Execution_Phase'First,
-         Error_Msg      => Empty_String,
-         Exit_Code      => 0,
-         Should_Exit    => False,
-         Last_Error_Msg => Empty_String);
+        (Phase           => Ctx.Execution_Phase'First,
+         Error_Msg       => Empty_String,
+         Exit_Code       => 0,
+         Should_Exit     => False,
+         Last_Error_Msg  => Empty_String,
+         Later_Error_Msg => Empty_String,
+         In_Hook         => False);
       Checkpoint_Diag  : Diagnostic_Snapshot := Empty_Snapshot;
    end record;
 

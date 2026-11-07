@@ -2753,14 +2753,14 @@ package body Aclida.CLI.Commands.Root_Command is
                --  ADR-0042 layer 7): the listing stops and the exit code is 3.
                SPC.Try_List (H.Ptr, E, Raised, Exc_Name, Exc_Message);
                if Raised then
-                  Ctx.Set_Error (Context, Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message));
-                  Ctx.Set_Exit_Code (Context, Integer (Exit_Internal));
+                  Ctx.Record_Failure
+                    (Context, Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message), Integer (Exit_Internal));
                   return;
                end if;
                SPC.Try_Name (H.Ptr, Pn, Raised, Exc_Name, Exc_Message);
                if Raised then
-                  Ctx.Set_Error (Context, Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message));
-                  Ctx.Set_Exit_Code (Context, Integer (Exit_Internal));
+                  Ctx.Record_Failure
+                    (Context, Shortcut_Provider_Raised_Message (Exc_Name, Exc_Message), Integer (Exit_Internal));
                   return;
                end if;
                for I in 1 .. Shr.Length (E) loop
@@ -8021,7 +8021,7 @@ package body Aclida.CLI.Commands.Root_Command is
                --  layer 4). Here the hooks see the run's exit code and its last
                --  error, the one reported on stderr.
                if Length (Current_Run.Last_Error) > 0 then
-                  Ctx.Set_Error (Fin_Context, Current_Run.Last_Error);
+                  Ctx.Record_Failure (Fin_Context, Current_Run.Last_Error, Integer (Run_Outcome));
                end if;
                Ctx.Set_Exit_Code (Fin_Context, Integer (Run_Outcome));
                Hks.Execute_Hooks_At_Point
@@ -9048,9 +9048,10 @@ package body Aclida.CLI.Commands.Root_Command is
          --  A provider raised while the registry was serialized (llr_20_shell.60):
          --  the run's error. The early-exit path reports it as callback-error with
          --  exit 3; a handler-run dump keeps the handler error with exit 3.
-         Ctx.Set_Error
-           (Context, Dump_Provider_Raised_Message (Dump_Outcome.Exception_Name, Dump_Outcome.Exception_Message));
-         Ctx.Set_Exit_Code (Context, Integer (Exit_Internal));
+         Ctx.Record_Failure
+           (Context,
+            Dump_Provider_Raised_Message (Dump_Outcome.Exception_Name, Dump_Outcome.Exception_Message),
+            Integer (Exit_Internal));
          return;
       end if;
       Term.Emit (Active_Stdout.all, Term.Plain (Doc));

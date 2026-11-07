@@ -557,9 +557,17 @@ description:
         the handler) keeps its status, message and exit code, whatever happens
         later in the run.
       * The same rule holds for every failure, not only for a raise: a later
-        error or exit code does not replace the failure already recorded, and a
-        later post-handler hook rejection keeps the recorded failure's status
-        and reports its own message after "; ".
+        error does not replace the failure already recorded; each later error
+        text, from a plain error or a rejection, is reported after the first, after
+        "; ", once; and a later post-handler hook rejection keeps the recorded
+        failure's status.
+      * The exit code of a recorded failure is frozen: an exit code set by a hook
+        after the failure, or by a middleware after its Next returned, does not change
+        the run's exit code. The frame that records a failure may still choose its
+        exit code.
+      * A raise whose status keeps a non-zero exit code is still recorded as an
+        error, so the post-handler hooks and the finalizers observe the callback
+        error and its message; the exit code is the one kept.
       * A raise before the handler is reached is a middleware error for the
         post-handler hooks: they run once, and the handler does not run.
       * A raise in the pre-prerequisite stage ends the run at once, exactly as a
@@ -618,6 +626,11 @@ description:
         message and exit code are kept; Get_Last_Error_Message keeps the latest text),
         Aclida.CLI.Hooks.Execute_Hooks_At_Point (Outcome_Rejected_After_Failure) and
         Aclida.CLI.Execution.Execute_Command.
+        human decision 2026-11-07 (review of d175042, confirmed): the exit code of a recorded failure
+        is frozen against later hooks and later middleware frames; the later texts are reported after
+        the first. Implemented by Aclida.CLI.Context.Record_Failure, Append_Failure_Text and
+        Set_Exit_Code (frozen while In_Hook), Aclida.CLI.Hooks (In_Hook around each hook) and
+        Aclida.CLI.Middleware_Chain.Callbacks (exit restored after a Next that failed).
   23:
     text: |-
       When a middleware does not call ``Next``, the framework shall not run the

@@ -25,7 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - First failure wins for every failure (ADR-0042, 2026-11-07). A later error, exit code or post-handler hook
   rejection no longer replaces the failure already recorded in a run: the run keeps that failure's status, message
   and exit code, and a rejection's message follows after `"; "`. A raising custom predicate runs the post-handler hooks
-  and the finalizers, as a raising middleware does; the handler does not run.
+  and the finalizers, as a raising middleware does; the handler does not run. Once a failure is recorded, a later
+  exit code set by a hook, or by a middleware after its `Next`, no longer changes the run's exit code; later error
+  texts are reported after the first. A raise that keeps a non-zero exit code is recorded as an error, so the hooks
+  observe it.
 - `Aclida.CLI.Value_Providers.Lookup_Result` and `Aclida.CLI.Shortcuts.Lookup_Result` take a
   default discriminant, `Status => Absent`. An object declared without an initial value is now
   unconstrained and can receive any status through an `out` parameter. Existing code that

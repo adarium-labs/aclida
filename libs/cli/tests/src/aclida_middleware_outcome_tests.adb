@@ -159,6 +159,41 @@ package body Aclida_Middleware_Outcome_Tests is
    end Observe_And_Reject_Post_Hook;
 
    --  Legacy post hook: sets an error and continues.
+   --  Legacy post hook: sets an error and then an exit code, and continues.
+   procedure Post_Error_Then_Exit_Seven (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("post error"));
+      Ctx.Set_Exit_Code (Context, 7);
+      Append_Log ("post_error");
+   end Post_Error_Then_Exit_Seven;
+
+   --  Legacy post hook: sets the same error text as the handler, and continues.
+   procedure Post_Repeats_Handler_Error (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("handler error"));
+      Append_Log ("post_repeat");
+   end Post_Repeats_Handler_Error;
+
+   --  Named post hook: sets its own error text and rejects.
+   procedure Post_Rejects_With_Text
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("post rejection"));
+      Append_Log ("post_reject");
+      Result := Hks.Hook_Types.Hook_Error;
+   end Post_Rejects_With_Text;
+
+   --  Pre-prerequisite middleware: chooses exit code 5 without failing, then continues.
+   procedure Pre_Stage_Exit_Five (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("mw_pre");
+      Ctx.Set_Exit_Code (Context, 5);
+      Exec.Proceed (Next, Context);
+      Append_Log ("mw_pre_after");
+   end Pre_Stage_Exit_Five;
+
    procedure Post_Error_Continue (Context : in out Ctx.Execution_Context) is
    begin
       Ctx.Set_Error (Context, To_String_Type ("post error"));
@@ -251,6 +286,15 @@ package body Aclida_Middleware_Outcome_Tests is
       Ctx.Set_Error (Context, To_String_Type ("outer error"));
       Append_Log ("mw_error_after_inner");
    end Error_After_Inner_Raise;
+
+   --  Calls Next, then sets exit code 9: a failure recorded below it keeps its exit code.
+   procedure Exit_Nine_After_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("mw_before");
+      Exec.Proceed (Next, Context);
+      Ctx.Set_Exit_Code (Context, 9);
+      Append_Log ("mw_exit_after_next");
+   end Exit_Nine_After_Next;
 
    --  Calls Next; the inner middleware raised; then sets a non-zero exit code.
    procedure Exit_Five_After_Inner_Raise (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
@@ -573,7 +617,11 @@ package body Aclida_Middleware_Outcome_Tests is
 
       --  The middleware's error is the first failure; the handler's error does not replace it.
       Assert (Result.Status = Exec.Exec_Middleware_Error, "the middleware's error keeps its status");
-      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"), "the middleware's message is kept");
+      --  Changed by the review of d175042 (point 2): the later handler error is reported after the first.
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error; handler error"),
+         "the middleware's message is kept, the later error after it; got: "
+         & As_UTF_8 (Exec.Error_Message_Of (Result)));
       Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
       Assert (Get_Log = "mw_before,handler,mw_after", "the handler still runs after the middleware's Next");
    end Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error;
@@ -592,7 +640,10 @@ package body Aclida_Middleware_Outcome_Tests is
 
       --  The handler's error is the first failure; the outer middleware's error after Next does not replace it.
       Assert (Result.Status = Exec.Exec_Middleware_Error, "the run's status is the middleware-level error");
-      Assert (Exec.Error_Message_Of (Result) = To_String_Type ("handler error"), "the handler's message is kept");
+      --  Changed by the review of d175042 (point 2): the later outer error is reported after the first.
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; outer error"),
+         "the handler's message is kept, the later error after it; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
       Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
       Assert (Get_Log = "mw_before,handler,mw_error_after_next", "the outer middleware runs to its end");
    end Test_Handler_Error_Then_Outer_Error_Keeps_First_Error;
@@ -600,6 +651,138 @@ package body Aclida_Middleware_Outcome_Tests is
    ---------------------------------------------------------------------------
    --  Test Cases - Driver Failures and Nested Runs Inside a Chain (study 8.2)
    ---------------------------------------------------------------------------
+
+   --  Human decision 2026-11-07 (review of d175042): a middleware cannot change the exit code of a failure recorded
+   --  below it, after its Next returned.
+   procedure Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Exit_Nine_After_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert
+        (Exec.Exit_Code_Of (Result) = 1,
+         "the handler's failure keeps exit code 1; got" & Integer'Image (Exec.Exit_Code_Of (Result)));
+      Assert (Get_Log = "mw_before,handler,mw_exit_after_next", "the middleware ran to its end");
+   end Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen;
+
+   --  Human decision 2026-11-07 (review of d175042): once a failure is recorded its exit code is frozen.
+   procedure Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Error_Then_Exit_Seven'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The handler's error records exit code 1; the post hook's later exit code 7 does not replace it.
+      Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's error keeps its status");
+      Assert
+        (Exec.Exit_Code_Of (Result) = 1,
+         "the recorded failure's exit code is frozen at 1; got" & Integer'Image (Exec.Exit_Code_Of (Result)));
+      Assert (Get_Log = "handler,post_error", "the post hook ran once");
+   end Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen;
+
+   --  Human decision 2026-11-07 (review of d175042): a later plain error is reported after the first, after "; ".
+   procedure Test_Later_Plain_Error_Text_Is_Reported_After_First (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Error_Continue'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      --  The post hook returns normally: its error text is not lost.
+      Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's error keeps its status");
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; post error"),
+         "the later error is reported after the first; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+      Assert (Exec.Exit_Code_Of (Result) = 1, "the exit code of the first failure is kept");
+   end Test_Later_Plain_Error_Text_Is_Reported_After_First;
+
+   --  Human decision 2026-11-07 (review of d175042): a rejection reports its text after the later plain errors too.
+   procedure Test_Later_Rejection_Text_Joins_Later_Plain_Errors (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Error_Continue'Access, Priority => 100);
+      Exec.Register_Hook (Engine, Hks.On_Post_Handler, Post_Rejects_With_Text'Access, 1, Priority => 200);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Handler_Error, "the handler's error keeps its status");
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error; post error; post rejection"),
+         "the rejection follows the later plain error; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+      Assert (Get_Log = "handler,post_error,post_reject", "both post hooks ran; the rejection did not replace");
+   end Test_Later_Rejection_Text_Joins_Later_Plain_Errors;
+
+   --  Human decision 2026-11-07: a later error that repeats a recorded text is not reported twice.
+   procedure Test_Later_Error_Repeating_Recorded_Text_Is_Not_Repeated (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
+      Exec.Register_Post_Hook (Engine, 1, Post_Repeats_Handler_Error'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("handler error"), "the repeated text is not added again");
+   end Test_Later_Error_Repeating_Recorded_Text_Is_Not_Repeated;
+
+   --  Terra review of d175042 (point 3), human decision: a non-zero exit code chosen before a raise is kept (layer 2),
+   --  but the raise stays observable: the post hooks see the callback error and its message.
+   procedure Test_Predicate_Raise_Keeps_Exit_And_Is_Observed (T : in out Outcome_Test) is
+      --@covers llr_2_cmd_prerequisites.10 llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine             : Exec.Execution_Engine := Exec.Create_Engine;
+      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Context            : Ctx.Execution_Context := Create_Test_Context;
+      Result             : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Predicates.Require_Predicate (Gate_Raises'Access, Predicate_Name => To_String_Type ("guard")));
+      Context := Create_Context_For (Command_Definition);
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Pre_Stage_Exit_Five'Access, Stage => Exec.Stage_Pre_Prerequisites);
+      Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert
+        (Result.Status = Exec.Exec_Success, "the non-zero exit code chosen before the raise keeps the success status");
+      Assert (Exec.Exit_Code_Of (Result) = 5, "exit code 5 is kept");
+      Assert (Result.Callback_Raised, "the raise is reported");
+      Assert (Seen_Has_Error, "the post hook observes that a callback raised, although the exit code is kept");
+      Assert (Seen_Exit_Code = 5, "the post hook observes exit code 5");
+      Assert
+        (Text_Contains (Seen_Message, "guard exploded"),
+         "the post hook observes the raise message; got: " & As_UTF_8 (Seen_Message));
+      Assert (Get_Log = "mw_pre,mw_pre_after,post_observe", "the handler does not run; the post hook does");
+   end Test_Predicate_Raise_Keeps_Exit_And_Is_Observed;
 
    procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
@@ -775,6 +958,29 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_Handler_Error_Then_Outer_Error_Keeps_First_Error",
             Test_Handler_Error_Then_Outer_Error_Keeps_First_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen",
+            Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen",
+            Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Later_Plain_Error_Text_Is_Reported_After_First",
+            Test_Later_Plain_Error_Text_Is_Reported_After_First'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Later_Rejection_Text_Joins_Later_Plain_Errors",
+            Test_Later_Rejection_Text_Joins_Later_Plain_Errors'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Later_Error_Repeating_Recorded_Text_Is_Not_Repeated",
+            Test_Later_Error_Repeating_Recorded_Text_Is_Not_Repeated'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Predicate_Raise_Keeps_Exit_And_Is_Observed", Test_Predicate_Raise_Keeps_Exit_And_Is_Observed'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Precondition_Failure_In_Middleware_Is_Callback_Error",
