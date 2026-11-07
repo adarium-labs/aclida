@@ -1,8 +1,10 @@
 --  Spike S1 (ADR-0042 § 4, E-pull): middleware Next as a proved core driven by
 --  an Off driver. Standalone: not part of libs/cli.
---    src/s1_machine.ads/.adb  SPARK core (SPARK_Mode On, Global => null)
---    src/s1_driver.ads/.adb   Off driver (B-CB-2): the only caller of user code
---    src/s1_scenarios.adb     Off scenario driver (ported middleware scenarios)
+--    src/s1_machine.ads/.adb     SPARK core (SPARK_Mode On, Global => null)
+--    src/s1_context.ads/.adb     execution context and diagnostics (Off)
+--    src/s1_engine.ads/.adb      Execute_Command and the chain driver (Off, B-CB-2)
+--    src/s1_tests.ads/.adb       the ported libs/cli middleware tests (Off)
+--    src/s1_middleware_next.adb  main
 project S1_Middleware_Next is
 
    for Source_Dirs use ("src");
@@ -11,7 +13,9 @@ project S1_Middleware_Next is
    for Main use ("s1_middleware_next.adb");
 
    package Compiler is
-      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe", "-g");
+      --  -gnata: the core's contracts are checked at run time, so every
+      --  driver call is checked against the pre- and postconditions too.
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-g");
    end Compiler;
 
 end S1_Middleware_Next;

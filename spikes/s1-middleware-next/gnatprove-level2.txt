@@ -1,25 +1,27 @@
 Phase 1 of 3: generation of data representation information ...
 Phase 2 of 3: generation of Global contracts ...
 Phase 3 of 3: flow analysis and proof ...
-s1_machine.adb:39:33: info: range check proved
-s1_machine.adb:61:33: info: range check proved
-s1_machine.adb:80:31: info: index check proved
-s1_machine.ads:99:13: info: implicit aspect Always_Terminates on "Well_Formed" has been proved, subprogram will terminate
-s1_machine.ads:100:29: info: overflow check proved
-s1_machine.ads:108:13: info: implicit aspect Always_Terminates on "Is_Live" has been proved, subprogram will terminate
-s1_machine.ads:112:13: info: implicit aspect Always_Terminates on "Restore_For" has been proved, subprogram will terminate
-s1_machine.ads:115:13: info: implicit aspect Always_Terminates on "Restored_Status" has been proved, subprogram will terminate
-s1_machine.ads:118:21: info: initialization of "M" proved
-s1_machine.ads:118:87: info: initialization of "First" proved
-s1_machine.ads:120:06: info: data dependencies proved
-s1_machine.ads:122:08: info: postcondition proved
-s1_machine.ads:131:60: info: initialization of "Act" proved
-s1_machine.ads:133:06: info: data dependencies proved
-s1_machine.ads:136:08: info: postcondition proved
-s1_machine.ads:170:07: info: initialization of "Restore" proved
-s1_machine.ads:172:06: info: data dependencies proved
-s1_machine.ads:175:08: info: postcondition proved
-s1_machine.ads:178:41: info: index check proved
-s1_machine.ads:194:06: info: data dependencies proved
-s1_machine.ads:197:08: info: postcondition proved
+s1_machine.adb:41:33: info: range check proved
+s1_machine.adb:70:33: info: range check proved
+s1_machine.adb:84:31: info: index check proved
+s1_machine.ads:103:13: info: implicit aspect Always_Terminates on "Well_Formed" has been proved, subprogram will terminate
+s1_machine.ads:104:29: info: overflow check proved
+s1_machine.ads:112:13: info: implicit aspect Always_Terminates on "Is_Live" has been proved, subprogram will terminate
+s1_machine.ads:115:13: info: implicit aspect Always_Terminates on "Restore_For" has been proved, subprogram will terminate
+s1_machine.ads:118:13: info: implicit aspect Always_Terminates on "Restored_Observed" has been proved, subprogram will terminate
+s1_machine.ads:122:13: info: implicit aspect Always_Terminates on "Chain_Kind_Of" has been proved, subprogram will terminate
+s1_machine.ads:129:07: info: initialization of "M" proved
+s1_machine.ads:129:101: info: initialization of "First" proved
+s1_machine.ads:131:06: info: data dependencies proved
+s1_machine.ads:133:08: info: postcondition proved
+s1_machine.ads:146:60: info: initialization of "Act" proved
+s1_machine.ads:148:06: info: data dependencies proved
+s1_machine.ads:151:08: info: postcondition proved
+s1_machine.ads:202:07: info: initialization of "Restore" proved
+s1_machine.ads:204:06: info: data dependencies proved
+s1_machine.ads:207:08: info: postcondition proved
+s1_machine.ads:213:41: info: index check proved
+s1_machine.ads:226:78: info: initialization of "Kind" proved
+s1_machine.ads:228:06: info: data dependencies proved
+s1_machine.ads:231:08: info: postcondition proved
 Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/s1-middleware-next-spike/spikes/s1-middleware-next/obj/gnatprove/gnatprove.out

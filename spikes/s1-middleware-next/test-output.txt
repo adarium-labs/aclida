@@ -1,0 +1,53 @@
+Note: Building s1_middleware_next=0.0.0/s1_middleware_next.gpr...
+gprbuild: "s1_middleware_next" up to date
+Success: Build finished successfully in 0.28 seconds.
+S1 test driver: libs/cli middleware tests on the proved core
+PASS  Test_Single_Middleware
+PASS  Test_Middleware_Chain
+PASS  Test_Middleware_Wrapping
+PASS  Test_Global_Middleware
+PASS  Test_Middleware_Error
+PASS  Test_Middleware_Raise_Before_Next
+PASS  Test_Middleware_Raise_After_Next_Handler_Ok
+PASS  Test_Middleware_Raise_After_Next_Handler_Error
+PASS  Test_Middleware_Raise_After_Next_Handler_Exit_Code
+PASS  Test_Middleware_Raise_Discards_Own_Effects_Before_Next
+PASS  Test_Middleware_Raise_Discards_Own_Effects_After_Next
+PASS  Test_Middleware_Report_Then_Raise
+PASS  Test_Middleware_Raise_Stops_Rest_Of_Chain
+PASS  Test_Middleware_Raise_Pre_Stage
+PASS  Test_Middleware_Raise_Runs_Post_Hook
+PASS  Test_Middleware_Raise_Before_Handler_Runs_Post_Hook
+PASS  Test_Middleware_Raise_After_Exit_Code_Runs_Post_Hook
+PASS  Test_Middleware_Raise_Then_Post_Hook_Raises
+PASS  Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Exit_3
+PASS  Test_Middleware_Raise_Rejected_Post_Hook_Keeps_Handler_Code
+PASS  Test_Middleware_Pre_Stage_Raise_Skips_Post_Hook
+PASS  Test_Middleware_Pre_Stage_Error_Skips_Post_Hook
+PASS  Test_Middleware_Handler_Exception_Is_Callback_Error
+PASS  Test_Handler_Raise_After_Exit_Code_Is_3
+PASS  Test_Handler_Raise_Under_Two_Middlewares
+PASS  Test_Handler_Raise_Runs_Post_Hook_Once
+PASS  Test_Handler_Raise_Discards_Report
+PASS  Test_Handler_Raise_Post_Hook_Observes_Error
+PASS  Test_Middleware_Raise_Post_Hook_Observes_Error
+PASS  Test_Exit_Four_Then_Middleware_Raise_Observes_4
+PASS  Test_Raising_Post_Hook_Ends_Its_Point
+PASS  Test_Middleware_Short_Circuit_No_Next
+PASS  Test_Middleware_Chain_Is_Per_Run
+PASS  Test_Middleware_Priority
+PASS  Test_Middleware_Next_Called_Twice
+PASS  Test_Nested_Middleware_Chains_Independent
+PASS  Test_Second_Next_After_Short_Circuit_Is_No_Op
+PASS  Test_Error_From_Handler
+PASS  Test_Error_From_Middleware
+PASS  Test_Error_From_Post_Hook
+PASS  ADDED Test_Escaped_Continuation_After_Stage_Is_Rejected
+PASS  ADDED Test_Escaped_Continuation_Of_Returned_Frame_Is_Rejected
+PASS  ADDED Test_Driver_Per_Action_Pairs
+PASS  ADDED Test_Driver_Action_Kinds
+PASS  ADDED Test_Outer_Error_After_Inner_Raise_Is_Kept
+PASS  ADDED Test_Outer_Exit_After_Inner_Raise_Is_Kept
+
+Tests: 46, passed: 46, failed: 0
+Stale continuations rejected in the session: 3; per-action pairs checked: 84; stages checked: 95
