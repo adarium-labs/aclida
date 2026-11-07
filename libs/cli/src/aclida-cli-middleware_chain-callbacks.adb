@@ -21,6 +21,7 @@ is
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    use type Ctx.Execution_Phase;
+   use type Ctx.Write_Count;
 
    function To_Handle (Middleware : Middleware_Procedure) return Handle is
    begin
@@ -153,7 +154,8 @@ is
    end Run_Middleware;
 
    procedure Proceed (Next : in out Chain; Context : in out Ctx.Execution_Context) is
-      Frame : constant Frame_Count := Next.Activation;
+      Frame         : constant Frame_Count := Next.Activation;
+      Writes_Before : constant Ctx.Write_Count := Ctx.Error_Write_Count (Context);
    begin
       --  A second call from the same frame, a call once a middleware raised,
       --  or a call after the handler ran is a no-op.
@@ -181,8 +183,10 @@ is
 
       --  From here on, in the middleware frame that called Proceed (not at the stage entry, frame 0), a failure
       --  recorded below is frozen: its exit code and its state cannot be changed by Clear_Error or Set_Exit_Code
-      --  (review of c51982c, point 1). The frame's own flag is restored when the frame returns.
-      if Frame > 0 then
+      --  (review of c51982c, point 1). Only a failure written while this Next ran is below the frame: when Next
+      --  succeeds with no failure below, the frame's own writer keeps its choice of exit code (review of acebdf9,
+      --  point 1). The frame's own flag is restored when the frame returns.
+      if Frame > 0 and then Ctx.Error_Write_Count (Context) /= Writes_Before and then Ctx.Has_Failure (Context) then
          Context.State.Frozen_Below := True;
       end if;
    end Proceed;

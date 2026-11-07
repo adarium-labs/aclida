@@ -322,6 +322,17 @@ package body Aclida_Middleware_Outcome_Tests is
       Append_Log ("mw_exit_after_next");
    end Exit_Nine_After_Next;
 
+   --  Calls Next, which succeeds with no failure below; then sets an error and exit code 4. The failure is the
+   --  frame's own, so its writer keeps the exit code.
+   procedure Error_And_Exit_Four_After_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("mw_before");
+      Exec.Proceed (Next, Context);
+      Ctx.Set_Error (Context, To_String_Type ("own error"));
+      Ctx.Set_Exit_Code (Context, 4);
+      Append_Log ("mw_error_exit_after_next");
+   end Error_And_Exit_Four_After_Next;
+
    --  Calls Next; the inner middleware raised; then sets a non-zero exit code.
    procedure Exit_Five_After_Inner_Raise (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
    begin
@@ -709,6 +720,28 @@ package body Aclida_Middleware_Outcome_Tests is
          "the handler's failure keeps exit code 1; got" & Integer'Image (Exec.Exit_Code_Of (Result)));
       Assert (Get_Log = "mw_before,handler,mw_exit_after_next", "the middleware ran to its end");
    end Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen;
+
+   --  Review of acebdf9, point 1: a successful Next leaves no failure below the frame, so the frame's own failure
+   --  and its exit code 4 are not frozen.
+   procedure Test_Middleware_Error_And_Exit_After_Successful_Next_Keeps_Exit (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Error_And_Exit_Four_After_Next'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert
+        (Exec.Exit_Code_Of (Result) = 4,
+         "the frame's own failure keeps its exit code 4; got" & Integer'Image (Exec.Exit_Code_Of (Result)));
+      Assert
+        (Get_Log = "mw_before,handler,mw_error_exit_after_next",
+         "the handler ran, then the middleware set its error and exit code; log: " & Get_Log);
+   end Test_Middleware_Error_And_Exit_After_Successful_Next_Keeps_Exit;
 
    --  Human decision 2026-11-07 (review of d175042): once a failure is recorded its exit code is frozen.
    procedure Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen (T : in out Outcome_Test) is
@@ -1109,6 +1142,10 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen",
             Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Error_And_Exit_After_Successful_Next_Keeps_Exit",
+            Test_Middleware_Error_And_Exit_After_Successful_Next_Keeps_Exit'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen",

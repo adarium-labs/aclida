@@ -1,12 +1,11 @@
 # First-failure-general audit: the failure-text accessors and their length obligations
 
 Scope: the human decisions of 2026-11-07 on first failure (`llr_1_cmd.22`, ADR-0042 amendment 2026-11-07) and the
-reviews of `d175042` and `c51982c`. Branch `track3/first-failure-general`. The accessors `Append_Failure_Text`
-(`aclida-cli-context.adb`) and `Get_Error_Message` (`aclida-cli-context.ads`) are in SPARK (SPARK_Mode On), with the
-behaviour of `c51982c`. Their concatenations of `String_Type` are not provable as the code stands. This audit records
-the `precondition might fail` findings that GNATprove reports for them. They are NEW to `prove_diff`, and the human
-decided "8 NEW audited" (not suppressed, not hidden behind `SPARK_Mode => Off`). The proof baseline is not updated by
-this audit.
+reviews of `d175042`, `c51982c` and `acebdf9`. Branch `track3/first-failure-general`. The accessors `Append_Failure_Text`
+(`aclida-cli-context.adb`) and `Get_Error_Message` (`aclida-cli-context.ads`) are in SPARK (SPARK_Mode On). Their
+concatenations of `String_Type` are not provable as the code stands. This audit records the `precondition might fail`
+findings that GNATprove reports for them. They are NEW to `prove_diff`, and the human decided "8 NEW audited" (not
+suppressed, not hidden behind `SPARK_Mode => Off`). The proof baseline is not updated by this audit.
 
 ## The NEW findings
 
@@ -24,59 +23,82 @@ Change against the previous audit (8 NEW, lines 391:27, 391:55, 391:78, 391:85 a
 317:57): the four lines at `adb:391` were the separator-delimited substring test, which concatenated the whole
 message. Review point 3 of `c51982c` replaces that test by a comparison with the first message and with the text
 appended last, so those four concatenations are gone. The two `Get_Error_Message` lines moved from 317 to 329 because
-the state record gained fields. The two `Append_Failure_Text` lines are at 400.
+the state record gained fields.
 
-The proof obligation is the precondition of `Ada.Strings.Unbounded."&"` (GNAT's SPARK-annotated `a-strunb.ads`):
+The obligation is the precondition of `Ada.Strings.Unbounded."&"` (GNAT's annotated `a-strunb.ads`):
 
     Pre => Length (Right) <= Natural'Last - Length (Left)
 
 `Length` has no postcondition in GNAT's annotated unit, so GNATprove cannot bound the length of a `String_Type`
 value. Every `&` on `String_Type` therefore carries this obligation.
 
-## Why each one holds in practice (not by proof)
+## When the overflow is reachable
 
-* **The operands are failure texts.** `Error_Msg` (the first failure's message) and `Later_Error_Msg` (the later
-  texts, joined) are built only from diagnostic texts: the messages of `Set_Error` calls (handler and middleware
-  error texts, hook rejection texts, the default rejection text of a point, provider and dump failure texts). `Text`
-  is one such message. No operand is read from input data in bulk.
-* **Overflow needs more than `Natural'Last` characters.** `Natural'Last` is 2 147 483 647. The obligation fails only
-  when the sum of the operand lengths exceeds that count, so one run's recorded failure text would have to exceed
-  about 2 GiB.
-* **Repeats are skipped, not counted.** `Append_Failure_Text` skips a text that equals the first message or the text
+The bound is `Natural'Last` = 2 147 483 647 characters. The obligation fails when `Length (Left) + Length (Right)`
+exceeds it. Nothing in the library caps a failure text, so the bound is reached by a finite input, not only by an
+endless loop:
+
+* A user callback that calls `Set_Error` three times with messages of about 1.1e9 characters each reaches it on the
+  third call: the first message becomes `Error_Msg`, the second becomes `Later_Error_Msg`, and the third makes
+  `Later_Error_Msg & "; " & Text` exceed the bound.
+* The cost is memory, not time. The run keeps those strings in `Execution_State`, and the frame boundaries copy the
+  state (`Before_State`, `Checkpoint_State`, `Raised_State`), so the memory needed is a multiple of the total message
+  length. The code does not show that the host runs out of memory before the bound is reached. Whether it does depends
+  on the host, and the code does not rule it out.
+* Repeats do not count toward the bound: `Append_Failure_Text` skips a text that equals the first message or the text
   appended last (line 391 of `aclida-cli-context.adb`). This is an exact whole-text comparison, not a substring test.
-  It does not bound the total: alternating texts (`a`, `b`, `a`, ...) are each appended. Reaching 2 GiB therefore
-  needs about 2 GiB of appended text in one run, which takes a very large number of `Set_Error` calls.
-* **A failure at this size is not a memory error.** If the precondition did fail, the library's check raises an
-  exception in the `&` (`Assertion_Error` in these builds, which use `-gnata`). The exception leaves the `Set_Error`
-  call and reaches the enclosing callback frame, which the chain catches as a callback error (ADR-0042 § 3). It is
-  not an uncontrolled crash, but it is a run-time error, so this is the AoRTE gap the audit records.
+  Alternating texts (`a`, `b`, `a`, ...) are each appended, so repeats do not bound the total either.
 
-## Reachability
+## What happens if the precondition fails at run time
 
-* `Append_Failure_Text` is called from `Set_Error`, `Record_Failure`, and the hook dispatch (`Rejection_Text`, for a
-  rejection after a recorded failure). Those are called by the framework (handler, hook, predicate and provider
-  failure paths) and by user callbacks through `Set_Error`.
-* `Get_Error_Message` is called by the execution results, the hooks, and the root command's diagnostics.
-* A user callback that calls `Set_Error` in a loop that never ends is the only way to reach the overflow. The process
-  would exhaust its memory well before 2 GiB of text in practice. This is reachable in theory and not in any normal use.
+The run-time library ignores the precondition. `a-strunb.ads` line 42 sets
+`pragma Assertion_Policy (Pre => Ignore, Post => Ignore, Contract_Cases => Ignore, Ghost => Ignore)`, and that policy
+applies to the build's run-time (`gnatprove_15.1.0 .../adainclude`). The overflow is caught in the body instead:
+`Sum` (`a-strunb.adb` line 1649) is compiled with `Overflow_Check` unsuppressed and raises `Constraint_Error`.
 
-## Planned fix (follow-up, sibling repo)
+So an overflow raises `Constraint_Error` inside the `&` call, at one of:
 
-Length postconditions in anystrings, the sibling repo that provides `String_Types`:
+* `Append_Failure_Text`, `aclida-cli-context.adb:400` (the third and later texts).
+* `Get_Error_Message`, `aclida-cli-context.ads:329` (each read of the message).
 
-1. `Length` of a concatenation: `"&"` (all overloads) gets `Post => Length ("&"'Result) = Length (Left) + Length (Right)`,
-   so the length of a result is known to the prover.
-2. `Slice` gets `Post => Length (Slice'Result) = High - Low + 1`.
-3. A bound on the run's failure text, owned by this repo (see the cap decision), which lets the prover discharge the
-   precondition from a state invariant instead of from the overflow argument above.
+The write that raised is not applied: the assignment to `Later_Error_Msg` happens after the `&`. In `Set_Error` and
+`Record_Failure`, `Error_Writes` is incremented before the append, so that count includes the failed write.
 
-Until (1) and (3) land, these four obligations stay open and are reported as NEW by `prove_diff`. No pragma `Assume`,
-`Annotate`, or suppressed check is used.
+Where the exception goes depends on the caller:
+
+* **A user callback calling `Set_Error`.** The call runs inside the callback's frame. The middleware boundary
+  (`Run_Middleware`, `when Error : others`, `aclida-cli-middleware_chain-callbacks.adb` line 121) and the handler
+  boundary (`Run_Handler`, line 84) catch it and record it as that callback's error. It does not escape `Execute_Command`.
+  The hook boundary was not traced for this audit.
+* **`Record_Raised_Outcome`** (`aclida-cli-execution.adb:289`) and the root command's `Fin_Context` call
+  (`aclida-cli-commands-root_command.adb:8024`) run after the boundaries, outside any callback frame.
+  `aclida-cli-execution.adb` has no exception handler, so a `Constraint_Error` there escapes `Execute_Command` to its
+  caller. What each caller does with it was not traced for this audit.
+* **`Get_Error_Message`** is called by the result readers (hooks, root command diagnostics). An overflow there escapes
+  to that reader's caller.
+
+In every case the exception is a run-time error, which is the AoRTE gap that this audit records. It is not a silent
+wrong result.
+
+## Planned fix (follow-up, sibling repo and this library)
+
+1. **anystrings length postconditions** (sibling repo that provides `String_Types`): `"&"` (all overloads) gets
+   `Post => Length ("&"'Result) = Length (Left) + Length (Right)`, and `Slice` gets
+   `Post => Length (Slice'Result) = High - Low + 1`. With these, the prover knows the length of each concatenation.
+2. **A bound in this library, once provable:** a named constant `MAX_ERROR_MESSAGE_LENGTH`, with truncation to the
+   bound plus a marker when a text is appended. The bound is then an invariant of `Later_Error_Msg` and `Error_Msg`,
+   so the preconditions at lines 400 and 329 are discharged from it. Then no run-time `Constraint_Error` is possible
+   from these two `&` calls.
+
+Until (1) and (2) land, these four obligations stay open and are reported as NEW by `prove_diff`. No pragma `Assume`,
+`Annotate`, or suppressed check is used, and the human acceptance ("8 NEW audited") stands.
 
 ## Behaviour pinned by this change
 
 * `Test_Post_Hook_Clear_Error_Keeps_First_Failure` and `Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure`:
   a recorded failure is not erased by `Clear_Error` from a hook or from a middleware after its `Next`.
+* `Test_Middleware_Error_And_Exit_After_Successful_Next_Keeps_Exit`: when `Next` succeeds with no failure below it, the
+  frame's own error and exit code 4 are not frozen (`Frozen_Below` is set only when a write happened during `Next`).
 * `Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once`, `Test_Rejection_With_Own_Text_After_Failure_Appends_Once`:
   a rejection reports its own text, or the default text of its point, once, after the recorded failure.
 * `Test_Later_Text_Equal_To_A_Part_Is_Appended`: a later text equal to a part of an earlier one is still reported.

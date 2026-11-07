@@ -81,6 +81,10 @@ package Aclida_Middleware_Outcome_Tests is
    --  A middleware sets an exit code after its Next, below which a failure was recorded: the exit code stays frozen.
    procedure Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen (T : in out Outcome_Test);
 
+   --  Next succeeds with no failure below it; the middleware then sets an error and exit code 4. The exit code is the
+   --  frame's own choice, not frozen (review of acebdf9, point 1).
+   procedure Test_Middleware_Error_And_Exit_After_Successful_Next_Keeps_Exit (T : in out Outcome_Test);
+
    --  A post hook sets an error and then an exit code after the handler's error: the exit code stays frozen at 1.
    procedure Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen (T : in out Outcome_Test);
 

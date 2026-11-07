@@ -562,9 +562,10 @@ description:
         "; ", once; and a later post-handler hook rejection keeps the recorded
         failure's status.
       * The exit code of a recorded failure is frozen: an exit code set by a hook
-        after the failure, or by a middleware after its Next returned, does not change
-        the run's exit code. The frame that records a failure may still choose its
-        exit code.
+        after the failure, or by a middleware after its Next returned and the failure
+        was written while that Next ran, does not change the run's exit code. A middleware
+        whose Next wrote no failure, and the frame that records a failure itself, may
+        still choose its exit code.
       * A raise whose status keeps a non-zero exit code is still recorded as an
         error, so the post-handler hooks and the finalizers observe the callback
         error and its message; the exit code is the one kept.
@@ -636,6 +637,10 @@ description:
         sets no text of its own reports the default rejection text of its point after the recorded failure, once;
         a rejection that sets its own text reports that text, once. A later text is skipped only when it equals the
         first failure's message or the text appended last; texts are never compared as parts of the message.
+        human decision 2026-11-07 (review of acebdf9): the freeze of a middleware frame after its Next applies only
+        when a failure was written while that Next ran (Error_Write_Count changed); a Next that succeeds with no
+        failure below leaves the frame's own Set_Error and Set_Exit_Code free. Implemented by
+        Aclida.CLI.Middleware_Chain.Callbacks.Proceed (Frozen_Below set only on that condition).
   23:
     text: |-
       When a middleware does not call ``Next``, the framework shall not run the

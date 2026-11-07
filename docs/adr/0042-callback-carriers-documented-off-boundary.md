@@ -551,6 +551,10 @@ first raise).
   Tests: `Test_Post_Hook_Clear_Error_Keeps_First_Failure`, `Test_Middleware_Clear_Error_After_Next_Keeps_First_Failure`,
   `Test_Rejection_Without_Own_Text_After_Failure_Appends_Default_Once`, `Test_Rejection_With_Own_Text_After_Failure_Appends_Once`
   (regression guard, green before the fix), `Test_Later_Text_Equal_To_A_Part_Is_Appended` (red before the fix).
+* **Review of acebdf9 (Terra; point 1 fixed, point 2 is the audit).** `Frozen_Below` is set after a `Next` only when a
+  failure was written while that `Next` ran (`Error_Write_Count` changed), not whenever `Next` returns. A middleware
+  whose `Next` succeeds with no failure below it keeps its own exit code
+  (`Test_Middleware_Error_And_Exit_After_Successful_Next_Keeps_Exit`, red on acebdf9: exit 1 instead of 4).
 * **Pinned tests.** `Aclida_Middleware_Outcome_Tests`: the status pins changed by this decision are updated and marked;
   new tests cover each place above.
 

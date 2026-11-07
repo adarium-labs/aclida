@@ -499,7 +499,7 @@ msgctxt "error"
 msgid "the current shell '{0}' is not supported"
 msgstr ""
 
-#: src/aclida-cli-middleware_chain-callbacks.adb:59
+#: src/aclida-cli-middleware_chain-callbacks.adb:60
 msgctxt "error"
 msgid "the handler of the command '{0}' raised the exception '{1}': {2}"
 msgstr ""
@@ -544,7 +544,7 @@ msgctxt "error"
 msgid "the length of the value is {0}, expected at most {1}"
 msgstr ""
 
-#: src/aclida-cli-middleware_chain-callbacks.adb:38
+#: src/aclida-cli-middleware_chain-callbacks.adb:39
 msgctxt "error"
 msgid "the middleware of the command '{0}' raised the exception '{1}': {2}"
 msgstr ""
