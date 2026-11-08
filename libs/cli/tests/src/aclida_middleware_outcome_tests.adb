@@ -1336,8 +1336,7 @@ package body Aclida_Middleware_Outcome_Tests is
       --  error the inner frame wrote after its Next is discarded with its effects.
       Assert (Ctx.Has_Error (Context), "the raise is recorded as the run's error");
       Assert
-        (Text_Contains (Ctx.Get_Error_Message (Context), "inner failure"),
-         "the recorded error is the raise's message");
+        (Text_Contains (Ctx.Get_Error_Message (Context), "inner failure"), "the recorded error is the raise's message");
       Assert
         (not Text_Contains (Ctx.Get_Error_Message (Context), "inner after"),
          "the error the inner frame wrote after its Next is discarded");
@@ -1502,8 +1501,7 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create ("Test_Set_Phase_Keeps_Recorded_Failure", Test_Set_Phase_Keeps_Recorded_Failure'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Raise_Message_Failure_Propagates_Unchanged",
-            Test_Raise_Message_Failure_Propagates_Unchanged'Access));
+           ("Test_Raise_Message_Failure_Propagates_Unchanged", Test_Raise_Message_Failure_Propagates_Unchanged'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between",
