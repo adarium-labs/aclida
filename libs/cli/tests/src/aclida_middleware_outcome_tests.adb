@@ -6,6 +6,9 @@
 -------------------------------------------------------------------------------
 
 with Aclida_Execution_Mirror;
+with Ada.Exceptions;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.I18n;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -1207,6 +1210,171 @@ package body Aclida_Middleware_Outcome_Tests is
    end Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler;
 
    ---------------------------------------------------------------------------
+   --  Driver pins (E-pull, steps 3 and 4): state the chain owns, which the proof does not cover
+   ---------------------------------------------------------------------------
+
+   Inner_Boom       : exception;
+   Outer_Boom       : exception;
+   Translation_Fail : exception;
+
+   --  The translation seam fails for every request. A raise message is built through it, so the message
+   --  construction of the first raise fails (Aclida.CLI.I18n.Activate, the host callback).
+   Translation_Calls : Natural := 0;
+
+   function Failing_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      pragma Unreferenced (Request);
+   begin
+      Translation_Calls := Translation_Calls + 1;
+      if Translation_Calls > 0 then
+         raise Translation_Fail with "translator";
+      end if;
+      return Empty_String;
+   end Failing_Translation;
+
+   procedure Raise_Boom_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+      pragma Unreferenced (Context, Next);
+   begin
+      Append_Log ("mw_raise");
+      raise Inner_Boom with "boom";
+   end Raise_Boom_Middleware;
+
+   --  Outer frame: exit 2, the rest of the chain, then exit 9 and a raise after its own Next.
+   procedure Checkpoint_Outer (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("outer_before");
+      Ctx.Set_Exit_Code (Context, 2);
+      Exec.Proceed (Next, Context);
+      Append_Log ("outer_after_next");
+      Ctx.Set_Exit_Code (Context, 9);
+      raise Outer_Boom with "outer failure";
+   end Checkpoint_Outer;
+
+   --  Inner frame: exit 4 before its Next, an error after its Next, then a raise.
+   procedure Checkpoint_Inner (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("inner_before");
+      Ctx.Set_Exit_Code (Context, 4);
+      Exec.Proceed (Next, Context);
+      Append_Log ("inner_after_next");
+      Ctx.Set_Error (Context, To_String_Type ("inner after"));
+      raise Inner_Boom with "inner failure";
+   end Checkpoint_Inner;
+
+   procedure Exit_Six_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Log ("handler");
+      Ctx.Set_Exit_Code (Context, 6);
+   end Exit_Six_Handler;
+
+   --  A warning reported before the Next (kept), then the Next.
+   procedure Report_Keep_Then_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Ctx.Report (Context, Aclida.CLI.Diagnostics.Warning ("KEEP", To_String_Type ("kept")));
+      Exec.Proceed (Next, Context);
+   end Report_Keep_Then_Next;
+
+   --  A warning reported by the inner frame, then a raise (discarded: the frame's own effects are undone).
+   procedure Report_Drop_Then_Raise (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+      pragma Unreferenced (Next);
+   begin
+      Ctx.Report (Context, Aclida.CLI.Diagnostics.Warning ("DROP", To_String_Type ("dropped")));
+      raise Inner_Boom with "drop failure";
+   end Report_Drop_Then_Raise;
+
+   --  A raise whose message construction fails (the translation seam raises): it propagates unchanged out of the
+   --  run (ADR-0042 layer 4, the Recording rule). Red-first is not applicable: this is the behaviour on main.
+   procedure Test_Raise_Message_Failure_Propagates_Unchanged (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+      Failed  : Boolean := False;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Raise_Boom_Middleware'Access);
+      Aclida.CLI.I18n.Activate (Failing_Translation'Access, To_String_Type ("en"));
+      begin
+         Exec.Execute_Command (Engine, Context, Result);
+      exception
+         when Error : Translation_Fail =>
+            Failed := Ada.Exceptions.Exception_Message (Error) = "translator";
+      end;
+      Aclida.CLI.I18n.Deactivate;
+
+      Assert (Failed, "the failure of the message construction propagates unchanged, with its message");
+      Assert (Get_Log = "mw_raise", "the handler does not run");
+   exception
+      when others =>
+         Aclida.CLI.I18n.Deactivate;
+         raise;
+   end Test_Raise_Message_Failure_Propagates_Unchanged;
+
+   --  Two Next calls with a raise between them: the inner frame's raise restores the checkpoint of its own
+   --  Next (after the handler), the outer frame's Next then completes with that state, and the outer raise
+   --  restores its own checkpoint. The first raise decides the run, so the outcome is the state of exit 6.
+   procedure Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22 llr_1_cmd.27
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Exit_Six_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Checkpoint_Outer'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Checkpoint_Inner'Access, Priority => 200);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Success, "the first raise is decided on the state after the handler (exit 6)");
+      Assert (Exec.Exit_Code_Of (Result) = 6, "exit 6: neither the inner entry (4) nor the outer write (9)");
+      Assert (Result.Callback_Raised, "the raise is reported");
+      Assert (Text_Contains (Result.Callback_Message, "inner failure"), "the first raise message is kept");
+      Assert (not Text_Contains (Result.Callback_Message, "outer failure"), "the second raise message is not reported");
+      Assert (Ctx.Get_Exit_Code (Context) = 6, "the context keeps exit 6");
+      --  The raise is recorded as the run's error (a success that carries a raise, Record_Raised_Outcome); the
+      --  error the inner frame wrote after its Next is discarded with its effects.
+      Assert (Ctx.Has_Error (Context), "the raise is recorded as the run's error");
+      Assert
+        (Text_Contains (Ctx.Get_Error_Message (Context), "inner failure"),
+         "the recorded error is the raise's message");
+      Assert
+        (not Text_Contains (Ctx.Get_Error_Message (Context), "inner after"),
+         "the error the inner frame wrote after its Next is discarded");
+      Assert
+        (Get_Log = "outer_before,inner_before,handler,inner_after_next,outer_after_next",
+         "the handler runs once, between the two Next calls");
+   end Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between;
+
+   --  A diagnostic reported before a Next is kept after a raise below it; the raising frame's own diagnostic is
+   --  discarded with its effects (the snapshot of its entry).
+   procedure Test_Diagnostic_Before_Next_Survives_Raise_Below (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+      Kept    : Aclida.CLI.Diagnostics.Diagnostic_List;
+   begin
+      Clear_Log;
+      Aclida.CLI.Diagnostics.Clear_Reported;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Report_Keep_Then_Next'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Report_Drop_Then_Raise'Access, Priority => 200);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+      Kept := Aclida.CLI.Diagnostics.Reported;
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "the inner raise is the run's outcome");
+      Assert (Aclida.CLI.Diagnostics.Length (Kept) = 1, "one diagnostic is kept");
+      Assert
+        (As_UTF_8 (Aclida.CLI.Diagnostics.Code (Aclida.CLI.Diagnostics.Element (Kept, 1))) = "KEEP",
+         "the diagnostic reported before the Next is the one kept");
+      Assert (Get_Log = "", "the handler does not run");
+      Aclida.CLI.Diagnostics.Clear_Reported;
+   end Test_Diagnostic_Before_Next_Survives_Raise_Below;
+
+   ---------------------------------------------------------------------------
    --  Suite
    ---------------------------------------------------------------------------
 
@@ -1333,6 +1501,18 @@ package body Aclida_Middleware_Outcome_Tests is
             Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure'Access));
       S.Add_Test
         (Caller.Create ("Test_Set_Phase_Keeps_Recorded_Failure", Test_Set_Phase_Keeps_Recorded_Failure'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Raise_Message_Failure_Propagates_Unchanged",
+            Test_Raise_Message_Failure_Propagates_Unchanged'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between",
+            Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Diagnostic_Before_Next_Survives_Raise_Below",
+            Test_Diagnostic_Before_Next_Survives_Raise_Below'Access));
 
       return S;
    end Suite;

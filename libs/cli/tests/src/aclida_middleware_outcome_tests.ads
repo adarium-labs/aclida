@@ -137,6 +137,15 @@ package Aclida_Middleware_Outcome_Tests is
    --  and observe the callback error (human decision 2026-11-07).
    procedure Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler (T : in out Outcome_Test);
 
+   --  Driver pins (E-pull steps 3 and 4): a failure while the message of a raise is built propagates unchanged.
+   procedure Test_Raise_Message_Failure_Propagates_Unchanged (T : in out Outcome_Test);
+
+   --  Driver pins: the checkpoint of the latest completed Next, with a raise between two Next calls.
+   procedure Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between (T : in out Outcome_Test);
+
+   --  Driver pins: a diagnostic reported before a Next is kept after a raise below it.
+   procedure Test_Diagnostic_Before_Next_Survives_Raise_Below (T : in out Outcome_Test);
+
    ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
