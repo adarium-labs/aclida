@@ -123,35 +123,40 @@ unchanged, so the NEW count is 3, not 5. The Error_Msg findings of `Get_Error_Me
 Reachability. The first message is stored without concatenation (`Set_Error` and `Record_Failure` assign it directly), so
 `Append_Failure_Text` runs only for later texts.
 
-Which concatenation fails first. Let `N` be `Natural'Last` = 2147483647. For a later text `T` appended to a display message
-of length `Dprev` (`Dprev` = 0 for the first later text), let `Dnew` be the display length after the append
-(`Dnew = Dprev + 2 + |T|` when `Dprev > 0`, else `Dnew = |T|`). `Append_Failure_Text` evaluates, in this order, on every call
-that reaches the declarations:
+Per-expression bounds. Let `N` be `Natural'Last` (2147483647). The `&` on `String_Type` has the precondition
+`Length (Right) <= N - Length (Left)` (the obligation of the audit above). Each of the five concatenations below has that
+precondition for its own operands, and fails only when the accumulated length of its operands approaches `N`. No claim
+is made here about which of them fails first.
 
-1. `Entry_Key := Mark & T & Mark` (`adb:400`): `Mark & T` (400:48) overflows when `|T| >= N`; `(Mark & T) & Mark`
-   (400:55) overflows when `|T| >= N - 1`. This happens before the early return, so a repeated text also evaluates it.
-2. Only for `Dprev > 0`, the display: `Later & Separator` (415:65) overflows when `Dprev > N - 2`, and
-   `(Later & Separator) & T` (415:77) overflows when `Dnew > N`.
-3. Only when the text is keyed, the key: `Reported_Texts & Entry_Key` (418:63). `Reported_Texts` has length `Dprev + 2` and
-   `Entry_Key` has length `|T| + 2`, so the concatenation overflows when `Dnew > N - 2`, that is `Dnew >= N - 1`.
+| Expression | Fails when (characters) | Operands whose length grows |
+|---|---|---|
+| `Later_Error_Msg & Separator` (`adb:415:65`, existing) | `Length (Later) > N - 2` | the later texts accumulated in `Later_Error_Msg` |
+| `(Later & Separator) & Text` (`adb:415:77`, existing) | `Length (Text) > N - (Length (Later) + 2)` | the same, and the new text |
+| `Mark & Text` (`adb:400:48`, new) | `Length (Text) > N - 1` | the new text alone |
+| `(Mark & Text) & Mark` (`adb:400:55`, new) | `Length (Text) > N - 2` | the new text alone |
+| `Reported_Texts & Entry_Key` (`adb:418:63`, new) | `Length (Reported_Texts) + Length (Text) + 2 > N` | the keyed texts accumulated in `Reported_Texts` (each adds its length plus 2) |
 
-Consequences, with the thresholds in characters:
+The two `400` rows need one callback-supplied text of about 2.1e9 characters. The three others need the accumulated later
+texts of one run to approach `N`. Nothing in the library caps a failure text, so both are finite input. No claim is made
+that the host runs out of memory first.
 
-* **A single later text (the first later text, `Dprev = 0`).** No display concatenation. The key overflows at
-  `|T| >= N - 1` (400:55), or at `|T| >= N` (400:48). Items 5 and 6, about 2.1e9 characters in one text.
-* **Two or more later texts, `|T| <= N - 2` for each.** The display stays within `N - 2` after every step that succeeded,
-  so 415:65 cannot be the first failure. The key (418:63) fails first when `Dnew` is `N - 1` or `N`: the display
-  (`Dnew <= N`) is still valid, the key is not. The display (415:77) fails first only when one text jumps `Dnew` past `N`
-  (`Dnew >= N + 1`); the key is not reached then. So the display is not always first: it is first only for the jump.
-  Item 7 (418:63) is the one that reaches the bound first for the normal growth of the message, by two characters.
-* **Partial write.** Line 415 assigns `Later_Error_Msg` before line 418 raises. When 418:63 is the failure, the display
-  already holds the new text and `Reported_Texts` does not. The frame-boundary restore that follows (`Run_Middleware`,
-  `Run_Handler`) was not traced for this audit; whether it restores the state is therefore open. The statement "the write
-  that raised is not applied" holds for 415 and for the existing `Set_Error` sites, not for 418.
-* **Memory.** The key copies the later texts, so the stored text volume of a run roughly doubles (the message and the
-  key). Each state copy (`Before_State`, `Checkpoint_State`, `Raised_State`) carries the key too. This is a memory cost,
-  not a new bound: the bound is reached by inputs of the same order as before, and the host decides when the memory
-  runs out, as recorded above.
+What happens when one fails. The run-time library ignores the precondition, and the overflow is checked in the body of
+the concatenation, which raises `Constraint_Error` inside `Append_Failure_Text`. The assignment whose right-hand side
+raised is not performed; an assignment performed earlier in the same call is kept. `Append_Failure_Text` is reached from
+`Set_Error` and `Record_Failure` for a later text, and from the hook engine's rejection path
+(`aclida-cli-hooks.adb:371`). The exception escapes to the callback boundary of the frame that made the call
+(`Run_Middleware`, `Run_Handler`), which records it as that callback's error. The hook boundary and
+`Record_Raised_Outcome` are as described for the existing items above.
+
+Fix. (1) The anystrings length postconditions: `&` (all overloads) gets
+`Post => Length ("&"'Result) = Length (Left) + Length (Right)`, so the prover can discharge each of the five from its
+operands' lengths. (2) A bound in this library, `MAX_ERROR_MESSAGE_LENGTH`, with truncation when a text is appended, so the
+accumulated lengths stay below `N` by invariant. Until (1) and (2) land, the five obligations stay open and are reported
+as NEW by `prove_diff`.
+
+Memory. The key copies the later texts, so the stored text volume of a run roughly doubles (the message and the key).
+Each state copy (`Before_State`, `Checkpoint_State`, `Raised_State`) carries the key too. This is a cost of the key, not
+a new bound.
 
 The accepted position is the same as for items 1 to 4: the root fix is the anystrings length postconditions and the
 length bound of the planned fix below. Until then these obligations stay open and are reported as NEW by `prove_diff`.
