@@ -120,7 +120,7 @@ package Aclida_Middleware_Outcome_Tests is
    procedure Test_Later_Text_Equal_To_A_Part_Is_Appended (T : in out Outcome_Test);
 
    --  A precondition failure of Execute_Command, called from a middleware frame, is a callback error.
-   procedure Test_Precondition_Failure_In_Middleware_Propagates_Unchanged (T : in out Outcome_Test);
+   procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test);
 
    --  A run nested in a middleware: its own raise does not change the status of the outer run.
    procedure Test_Nested_Run_Raise_Does_Not_Change_Outer_Status (T : in out Outcome_Test);
@@ -139,6 +139,11 @@ package Aclida_Middleware_Outcome_Tests is
 
    --  Driver pins (E-pull steps 3 and 4): a failure while the message of a raise is built propagates unchanged.
    procedure Test_Raise_Message_Failure_Propagates_Unchanged (T : in out Outcome_Test);
+
+   --  Driver pins (E-pull step 5): a user assertion in a frame is a callback error; a driver fault propagates.
+   procedure Test_User_Assertion_In_Middleware_Is_Callback_Error (T : in out Outcome_Test);
+   procedure Test_User_Assertion_In_Handler_Is_Callback_Error (T : in out Outcome_Test);
+   procedure Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame (T : in out Outcome_Test);
 
    --  Driver pins: the checkpoint of the latest completed Next, with a raise between two Next calls.
    procedure Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between (T : in out Outcome_Test);

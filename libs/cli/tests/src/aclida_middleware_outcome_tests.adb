@@ -6,9 +6,9 @@
 -------------------------------------------------------------------------------
 
 with Aclida_Execution_Mirror;
-with Ada.Assertions;
 with Ada.Exceptions;
 with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Middleware_Chain.Callbacks;
 with Aclida.CLI.I18n;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -1088,32 +1088,33 @@ package body Aclida_Middleware_Outcome_Tests is
          "the text b is reported after 'a; b'; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
    end Test_Later_Text_Equal_To_A_Part_Is_Appended;
 
-   --  Changed by human decision 2026-11-08 (E-pull plan step 5): an assertion failure of the framework is a driver
-   --  fault, not a callback error. The precondition Has_Command of the nested Execute_Command fails inside this
-   --  middleware frame. The frame re-raises the Assertion_Error unchanged: the run ends with it, the handler and the
-   --  post hooks do not run, and no outcome is recorded. (Was: a callback error with exit 3.)
-   procedure Test_Precondition_Failure_In_Middleware_Propagates_Unchanged (T : in out Outcome_Test) is
+   --  Restored by the orchestrator decision of 2026-11-08, under the human's step-5 decision (E-pull plan step 5):
+   --  user-side precondition = callback exception; only Driver_Fault propagates. The precondition Has_Command of the
+   --  nested Execute_Command fails inside this middleware frame, and it is violated by the user's own call. The chain
+   --  catches it as a raise: the run is a callback error with exit 3 and the assertion name in its message.
+   procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
-      Engine     : Exec.Execution_Engine := Exec.Create_Engine;
-      Context    : Ctx.Execution_Context := Create_Test_Context;
-      Result     : Exec.Execution_Result;
-      Propagated : Boolean := False;
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Nested_Run_Without_Command'Access);
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
-      begin
-         Exec.Execute_Command (Engine, Context, Result);
-      exception
-         when Error : Ada.Assertions.Assertion_Error =>
-            Propagated := Fixed.Index (Ada.Exceptions.Exception_Name (Error), "ASSERTION") > 0;
-      end;
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
-      Assert (Propagated, "the assertion failure propagates out of the run, unchanged");
-      Assert (Get_Log = "mw_before", "the frame does not continue; the handler and the post hooks do not run");
-   end Test_Precondition_Failure_In_Middleware_Propagates_Unchanged;
+      Assert
+        (Result.Status = Exec.Exec_Callback_Error, "a precondition failure in a middleware frame is a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
+      Assert (Result.Callback_Raised, "the failure is reported as a raise");
+      Assert
+        (Text_Contains (Result.Callback_Message, "ASSERTION"),
+         "the message names the assertion exception; got: " & As_UTF_8 (Result.Callback_Message));
+      Assert (Seen_Has_Error, "the post hook observes the callback error");
+      Assert (Get_Log = "mw_before,post_observe", "the frame does not continue; the handler does not run");
+   end Test_Precondition_Failure_In_Middleware_Is_Callback_Error;
 
    procedure Test_Nested_Run_Raise_Does_Not_Change_Outer_Status (T : in out Outcome_Test) is
       --@covers llr_1_cmd.17 llr_1_cmd.21
@@ -1280,8 +1281,48 @@ package body Aclida_Middleware_Outcome_Tests is
       raise Inner_Boom with "drop failure";
    end Report_Drop_Then_Raise;
 
-   --  A raise whose message construction fails (the translation seam raises): it propagates unchanged out of the
-   --  run (ADR-0042 layer 4, the Recording rule). Red-first is not applicable: this is the behaviour on main.
+   package Mw_Callbacks renames Aclida.CLI.Middleware_Chain.Callbacks;
+
+   --  An enclosing frame: it runs the rest of the chain, then logs its own exit.
+   procedure Enclosing_Calls_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("outer_before");
+      Exec.Proceed (Next, Context);
+      Append_Log ("outer_after");
+   end Enclosing_Calls_Next;
+
+   --  A user assertion (pragma Assert) in a middleware: the user's own exception, so a callback error.
+   procedure Assert_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+      pragma Unreferenced (Next);
+   begin
+      Append_Log ("mw_assert");
+      pragma Assert (Ctx.Get_Exit_Code (Context) /= 0, "user assertion in a middleware");
+   end Assert_Middleware;
+
+   --  A user assertion (pragma Assert) in the handler: the user's own exception, so a callback error.
+   procedure Assert_Handler (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Log ("handler");
+      pragma Assert (Ctx.Get_Exit_Code (Context) /= 0, "user assertion in a handler");
+   end Assert_Handler;
+
+   --  A driver fault injected inside a frame: the translation seam is the host callback the driver calls while it
+   --  builds a raise message, so a failure of the driver's own bookkeeping can be raised there.
+   Injected_Calls : Natural := 0;
+
+   function Injected_Driver_Fault (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      pragma Unreferenced (Request);
+   begin
+      Injected_Calls := Injected_Calls + 1;
+      if Injected_Calls > 0 then
+         raise Mw_Callbacks.Driver_Fault with "injected driver fault";
+      end if;
+      return Empty_String;
+   end Injected_Driver_Fault;
+
+   --  A raise whose message construction fails, through an enclosing frame: the translation failure propagates
+   --  unchanged through the frame that called Proceed (the Recording rule, ADR-0042 layer 4), the enclosing frame
+   --  does not continue, and the handler does not run.
    procedure Test_Raise_Message_Failure_Propagates_Unchanged (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
@@ -1292,7 +1333,8 @@ package body Aclida_Middleware_Outcome_Tests is
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
-      Exec.Register_Middleware (Engine, 1, Raise_Boom_Middleware'Access);
+      Exec.Register_Middleware (Engine, 1, Enclosing_Calls_Next'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Raise_Boom_Middleware'Access, Priority => 200);
       Aclida.CLI.I18n.Activate (Failing_Translation'Access, To_String_Type ("en"));
       begin
          Exec.Execute_Command (Engine, Context, Result);
@@ -1303,12 +1345,86 @@ package body Aclida_Middleware_Outcome_Tests is
       Aclida.CLI.I18n.Deactivate;
 
       Assert (Failed, "the failure of the message construction propagates unchanged, with its message");
-      Assert (Get_Log = "mw_raise", "the handler does not run");
+      Assert (Get_Log = "outer_before,mw_raise", "the enclosing frame does not continue, and the handler does not run");
    exception
       when others =>
          Aclida.CLI.I18n.Deactivate;
          raise;
    end Test_Raise_Message_Failure_Propagates_Unchanged;
+
+   --  A user assertion in a middleware is a callback exception (ADR-0042 section 3): a callback error, exit 3.
+   procedure Test_User_Assertion_In_Middleware_Is_Callback_Error (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Assert_Middleware'Access);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "a user assertion in a middleware is a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
+      Assert (Result.Callback_Raised, "the failure is reported as a raise");
+      Assert
+        (Text_Contains (Result.Callback_Message, "ASSERTION"),
+         "the message names the assertion exception; got: " & As_UTF_8 (Result.Callback_Message));
+      Assert (Get_Log = "mw_assert", "the handler does not run");
+   end Test_User_Assertion_In_Middleware_Is_Callback_Error;
+
+   --  A user assertion in the handler is a callback exception too: a callback error, exit 3.
+   procedure Test_User_Assertion_In_Handler_Is_Callback_Error (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.24
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Assert_Handler'Access);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Callback_Error, "a user assertion in the handler is a callback error");
+      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
+      Assert (Result.Callback_Raised, "the failure is reported as a raise");
+      Assert
+        (Text_Contains (Result.Callback_Message, "ASSERTION"),
+         "the message names the assertion exception; got: " & As_UTF_8 (Result.Callback_Message));
+      Assert (Get_Log = "handler", "the handler ran once");
+   end Test_User_Assertion_In_Handler_Is_Callback_Error;
+
+   --  A driver fault raised inside a frame propagates unchanged through the enclosing middleware: no frame turns it
+   --  into a callback error, and the enclosing frame does not continue.
+   procedure Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.26
+      pragma Unreferenced (T);
+      Engine     : Exec.Execution_Engine := Exec.Create_Engine;
+      Context    : Ctx.Execution_Context := Create_Test_Context;
+      Result     : Exec.Execution_Result;
+      Propagated : Boolean := False;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Enclosing_Calls_Next'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Raise_Boom_Middleware'Access, Priority => 200);
+      Aclida.CLI.I18n.Activate (Injected_Driver_Fault'Access, To_String_Type ("en"));
+      begin
+         Exec.Execute_Command (Engine, Context, Result);
+      exception
+         when Error : Mw_Callbacks.Driver_Fault =>
+            Propagated := Ada.Exceptions.Exception_Message (Error) = "injected driver fault";
+      end;
+      Aclida.CLI.I18n.Deactivate;
+
+      Assert (Propagated, "the driver fault propagates unchanged out of the run");
+      Assert (Get_Log = "outer_before,mw_raise", "the enclosing frame does not continue, and the handler does not run");
+   exception
+      when others =>
+         Aclida.CLI.I18n.Deactivate;
+         raise;
+   end Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame;
 
    --  Two Next calls with a raise between them: the inner frame's raise restores the checkpoint of its own
    --  Next (after the handler), the outer frame's Next then completes with that state, and the outer raise
@@ -1475,8 +1591,8 @@ package body Aclida_Middleware_Outcome_Tests is
            ("Test_Later_Text_Equal_To_A_Part_Is_Appended", Test_Later_Text_Equal_To_A_Part_Is_Appended'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Precondition_Failure_In_Middleware_Propagates_Unchanged",
-            Test_Precondition_Failure_In_Middleware_Propagates_Unchanged'Access));
+           ("Test_Precondition_Failure_In_Middleware_Is_Callback_Error",
+            Test_Precondition_Failure_In_Middleware_Is_Callback_Error'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Nested_Run_Raise_Does_Not_Change_Outer_Status",
@@ -1502,6 +1618,18 @@ package body Aclida_Middleware_Outcome_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Raise_Message_Failure_Propagates_Unchanged", Test_Raise_Message_Failure_Propagates_Unchanged'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_User_Assertion_In_Middleware_Is_Callback_Error",
+            Test_User_Assertion_In_Middleware_Is_Callback_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_User_Assertion_In_Handler_Is_Callback_Error",
+            Test_User_Assertion_In_Handler_Is_Callback_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame",
+            Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between",

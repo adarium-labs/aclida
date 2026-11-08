@@ -51,8 +51,9 @@ is
 
    --  A driver fault: the driver reached a state it cannot act on (a continuation of a frame that is not running,
    --  a stage action where the run expects a decision). It is not a callback error. The frame boundaries re-raise
-   --  it unchanged, with a failed assertion of the framework (Ada.Assertions.Assertion_Error), so no middleware
-   --  turns it into an outcome (human decision 2026-11-08, E-pull plan step 5).
+   --  it unchanged, so no middleware turns it into an outcome. A failed assertion of a user callback (a pragma Assert
+   --  of the user) stays a callback error. The driver raises Driver_Fault for its own checks, and only those (human
+   --  decision 2026-11-08 under the step-5 decision, E-pull plan step 5).
    Driver_Fault : exception;
 
    --  The middleware type users pass as Foo'Access. not null: a null
@@ -75,8 +76,7 @@ is
 
    --  Make the context agree with the machine: the freeze flag of the context is
    --  the machine's, and the observed status of the context is the machine's
-   --  current status (the mirror check, enforced by an assertion in every build
-   --  that enables assertions).
+   --  current status (the mirror check). A mismatch raises Driver_Fault, in every build.
    procedure Settle (Next : in out Chain; Context : in out Aclida.CLI.Context.Execution_Context)
    with Global => null;
 

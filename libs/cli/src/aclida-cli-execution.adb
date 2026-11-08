@@ -10,6 +10,8 @@ with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
 with Aclida.CLI.Context.Observation;
 with Aclida.CLI.Execution_Machine;
+with Ada.Assertions;
+with Ada.Exceptions;
 with Aclida.Defaults;
 
 package body Aclida.CLI.Execution
@@ -390,6 +392,7 @@ is
    --  The machine lives in the continuation (Chain), so a middleware reaches it only through Proceed.
    procedure Execute_Command
      (Engine : Execution_Engine; Context : in out Ctx.Execution_Context; Result : out Execution_Result)
+   with SPARK_Mode => Off
    is
       Command_Id           : constant Cmd.Command_Id := Cmd.Command_Id (Ctx.Get_Command_Id (Context));
       Handler              : constant Handler_Handle.Handle := Get_Handler (Engine, Command_Id);
@@ -685,6 +688,9 @@ is
       end loop;
 
       Result := Final;
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Mw_Callbacks.Driver_Fault with Ada.Exceptions.Exception_Message (Error);
    end Execute_Command;
 
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result

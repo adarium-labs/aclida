@@ -76,7 +76,10 @@ is
    procedure Settle (Next : in out Chain; Context : in out Ctx.Execution_Context) is
    begin
       Context.State.Frozen_Below := Next.Run.Current.Frozen;
-      pragma Assert (Obs.Observe (Context) = Next.Run.Current.Status, "driver context disagrees with the machine");
+      --  An explicit check, in every build: a mismatch is a defect of the driver, not of a callback.
+      if Obs.Observe (Context) /= Next.Run.Current.Status then
+         raise Driver_Fault with "driver context disagrees with the machine";
+      end if;
    end Settle;
 
    --  A frame returned normally: the machine takes the context as it is now.
@@ -142,7 +145,7 @@ is
       begin
          Middleware.all (Context, Next);
       exception
-         when Ada.Assertions.Assertion_Error | Driver_Fault =>
+         when Driver_Fault =>
             raise;
          when Error : others =>
             if Next.Recording then
@@ -174,7 +177,7 @@ is
       begin
          Handler_Handle.Callbacks.Invoke (Next.Handler, Context);
       exception
-         when Ada.Assertions.Assertion_Error | Driver_Fault =>
+         when Driver_Fault =>
             raise;
          when Error : others =>
             Failed := True;
@@ -225,6 +228,13 @@ is
       Next.Checkpoint_State := Context.State;
       Next.Checkpoint_Diag := Diagnostic_Snapshot (Diag.Reported);
       Settle (Next, Context);
+
+   --  Any exception that reaches this point comes from the driver's own calls to the machine (a contract of
+   --  Chain_Next, or Settle's). The callbacks' exceptions were caught in their frames. Such a failed assertion of the
+   --  framework is a driver fault, so it is re-raised as one, and no frame turns it into a callback error.
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
    end Proceed;
 
 end Aclida.CLI.Middleware_Chain.Callbacks;
