@@ -120,7 +120,7 @@ package Aclida_Middleware_Outcome_Tests is
    procedure Test_Later_Text_Equal_To_A_Part_Is_Appended (T : in out Outcome_Test);
 
    --  A precondition failure of Execute_Command, called from a middleware frame, is a callback error.
-   procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test);
+   procedure Test_Precondition_Failure_In_Middleware_Propagates_Unchanged (T : in out Outcome_Test);
 
    --  A run nested in a middleware: its own raise does not change the status of the outer run.
    procedure Test_Nested_Run_Raise_Does_Not_Change_Outer_Status (T : in out Outcome_Test);

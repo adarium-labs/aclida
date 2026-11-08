@@ -680,7 +680,7 @@ is
                end if;
 
             when Mach.Noop | Mach.Chain_End | Mach.Enter_Middleware | Mach.Run_Handler =>
-               raise Program_Error with "driver fault: a chain action at the top of the run";
+               raise Mw_Callbacks.Driver_Fault with "driver fault: a chain action at the top of the run";
          end case;
       end loop;
 

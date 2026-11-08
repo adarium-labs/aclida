@@ -49,6 +49,12 @@ package Aclida.CLI.Middleware_Chain.Callbacks
   with SPARK_Mode
 is
 
+   --  A driver fault: the driver reached a state it cannot act on (a continuation of a frame that is not running,
+   --  a stage action where the run expects a decision). It is not a callback error. The frame boundaries re-raise
+   --  it unchanged, with a failed assertion of the framework (Ada.Assertions.Assertion_Error), so no middleware
+   --  turns it into an outcome (human decision 2026-11-08, E-pull plan step 5).
+   Driver_Fault : exception;
+
    --  The middleware type users pass as Foo'Access. not null: a null
    --  middleware is not a middleware, so To_Handle never yields No_Handle.
    type Middleware_Procedure is

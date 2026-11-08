@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida_Execution_Mirror;
+with Ada.Assertions;
 with Ada.Exceptions;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.I18n;
@@ -1087,34 +1088,32 @@ package body Aclida_Middleware_Outcome_Tests is
          "the text b is reported after 'a; b'; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
    end Test_Later_Text_Equal_To_A_Part_Is_Appended;
 
-   procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test) is
+   --  Changed by human decision 2026-11-08 (E-pull plan step 5): an assertion failure of the framework is a driver
+   --  fault, not a callback error. The precondition Has_Command of the nested Execute_Command fails inside this
+   --  middleware frame. The frame re-raises the Assertion_Error unchanged: the run ends with it, the handler and the
+   --  post hooks do not run, and no outcome is recorded. (Was: a callback error with exit 3.)
+   procedure Test_Precondition_Failure_In_Middleware_Propagates_Unchanged (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
-      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Result  : Exec.Execution_Result;
+      Engine     : Exec.Execution_Engine := Exec.Create_Engine;
+      Context    : Ctx.Execution_Context := Create_Test_Context;
+      Result     : Exec.Execution_Result;
+      Propagated : Boolean := False;
    begin
-      --  Pinned for E-pull migration (study 8.2). The precondition Has_Command of the
-      --  nested Execute_Command fails inside this middleware frame. Today the chain
-      --  catches it as a raise: the run is a callback error with exit 3 and the
-      --  assertion name in its message, not a driver fault. The handler does not run;
-      --  the post hook observes the callback error.
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Nested_Run_Without_Command'Access);
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
-      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+      begin
+         Exec.Execute_Command (Engine, Context, Result);
+      exception
+         when Error : Ada.Assertions.Assertion_Error =>
+            Propagated := Fixed.Index (Ada.Exceptions.Exception_Name (Error), "ASSERTION") > 0;
+      end;
 
-      Assert
-        (Result.Status = Exec.Exec_Callback_Error, "a precondition failure in a middleware frame is a callback error");
-      Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "exit code 3");
-      Assert (Result.Callback_Raised, "the failure is reported as a raise");
-      Assert
-        (Text_Contains (Result.Callback_Message, "ASSERTION"),
-         "the message names the assertion exception; got: " & As_UTF_8 (Result.Callback_Message));
-      Assert (Seen_Has_Error, "the post hook observes the callback error");
-      Assert (Get_Log = "mw_before,post_observe", "the frame does not continue; the handler does not run");
-   end Test_Precondition_Failure_In_Middleware_Is_Callback_Error;
+      Assert (Propagated, "the assertion failure propagates out of the run, unchanged");
+      Assert (Get_Log = "mw_before", "the frame does not continue; the handler and the post hooks do not run");
+   end Test_Precondition_Failure_In_Middleware_Propagates_Unchanged;
 
    procedure Test_Nested_Run_Raise_Does_Not_Change_Outer_Status (T : in out Outcome_Test) is
       --@covers llr_1_cmd.17 llr_1_cmd.21
@@ -1477,8 +1476,8 @@ package body Aclida_Middleware_Outcome_Tests is
            ("Test_Later_Text_Equal_To_A_Part_Is_Appended", Test_Later_Text_Equal_To_A_Part_Is_Appended'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Precondition_Failure_In_Middleware_Is_Callback_Error",
-            Test_Precondition_Failure_In_Middleware_Is_Callback_Error'Access));
+           ("Test_Precondition_Failure_In_Middleware_Propagates_Unchanged",
+            Test_Precondition_Failure_In_Middleware_Propagates_Unchanged'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Nested_Run_Raise_Does_Not_Change_Outer_Status",

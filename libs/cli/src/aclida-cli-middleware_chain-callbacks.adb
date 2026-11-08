@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Assertions;
 with Ada.Exceptions;
 
 with Aclida.CLI.Command;
@@ -141,6 +142,8 @@ is
       begin
          Middleware.all (Context, Next);
       exception
+         when Ada.Assertions.Assertion_Error | Driver_Fault =>
+            raise;
          when Error : others =>
             if Next.Recording then
                raise;
@@ -171,6 +174,8 @@ is
       begin
          Handler_Handle.Callbacks.Invoke (Next.Handler, Context);
       exception
+         when Ada.Assertions.Assertion_Error | Driver_Fault =>
+            raise;
          when Error : others =>
             Failed := True;
             Name := To_String_Type (Ada.Exceptions.Exception_Name (Error));
@@ -191,7 +196,7 @@ is
       --  Liveness (llr_1_cmd.26): the driver checks the continuation before it runs
       --  anything. A continuation that is not live is a driver fault, not a callback error.
       if not Mach.Is_Live (Next.Run, Caller) then
-         raise Program_Error with "driver fault: continuation of a frame that is not running";
+         raise Driver_Fault with "driver fault: continuation of a frame that is not running";
       end if;
 
       Mach.Chain_Next (Next.Run, Caller, Obs.Observe (Context), Act);
@@ -213,7 +218,7 @@ is
             Run_Handler (Next, Context, Act.Frame);
 
          when others                =>
-            raise Program_Error with "driver fault: the machine asked the chain for a stage action";
+            raise Driver_Fault with "driver fault: the machine asked the chain for a stage action";
       end case;
 
       --  The Next of this frame returns now: its checkpoint, then its freeze.
