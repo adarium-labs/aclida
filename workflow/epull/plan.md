@@ -37,7 +37,7 @@ Each step ends at its gate. A step does not start until the previous gate is gre
 | 5 | **Done (2026-11-08).** Driver preconditions outside the chain (§ 8.2): only `Driver_Fault` propagates unchanged at a frame; a user assertion stays a callback error (orchestrator ruling, narrowing of the human decision). Deliberate change of the pinned test. Recording failures keep the `Recording` rule. | `middleware_chain-callbacks.adb`, pinned test | see the gate table; the pinned test is changed in this commit and nowhere else |
 | 6 | **Done (2026-11-08).** Predicates through the machine (`Next` loop, B-CB-1 / B-CB-2): the driver evaluates the predicate at the index of each `Evaluate_Predicate` action; `Evaluate_All` removed. | `aclida-cli-prerequisites*`, `aclida-cli-execution.adb` | predicate tests; the `Callback_Raised` path |
 | 7 | **Done (2026-11-08, see "Step 7").** Hooks and handler through the machine (pre, post, `In_Hook` per point). Finalization signal: the `Stop` action carries the result; finalizers stay in the root command. | `aclida-cli-execution.adb`, `middleware_chain-callbacks.adb` | hook tests; `llr_3_hooks.*` |
-| 8 | Known limitations (below): fixes as separate behaviour-change commits, each with a human decision and a flipped pin. | `middleware_chain-callbacks.adb`, `aclida-cli-context.adb` | the pins flip in the same commit as the fix |
+| 8 | **Done (2026-11-08, see "Step 8").** Known limitations (below): fixes as separate behaviour-change commits, each with a human decision and a flipped pin. | `middleware_chain-callbacks.adb`, `aclida-cli-context.adb` | the pins flip in the same commit as the fix |
 
 ### Step 2 (done): observed summary and mirror check
 
@@ -192,6 +192,33 @@ What step 7 added:
 
 Not needed: a machine change (the machine is unchanged by step 7); a new LLR (the statements are the existing ones).
 
+## Step 8 (done, 2026-11-08): known limitations fixed; migration complete
+
+Both limitations of the table below were decided by a human on 2026-11-08 and are fixed, one behaviour-change commit each:
+
+* **Limitation 1, exit code** (commit `c3e985ec`, `fix(cli): a failure recorded before a Next freezes the exit code for the
+  handler`). A failure recorded before a middleware's `Next` freezes the exit code for the handler and everything after it.
+  Pins flipped: `Test_Outer_Error_Then_Handler_Exit_Is_Frozen` and the machine trace `Test_Outer_Error_Before_Next_Freezes_Exit`.
+  `llr_1_cmd.34` changed (EARS text and decision). CHANGELOG `Changed`.
+* **Limitation 2, failure texts** (commit: `fix(cli): report each later failure text once, wherever it stands`). A later
+  failure text is reported once, matched as a whole entry; a text that contains a NUL is never dropped as a repeat (the
+  first attempt wrongly dropped `b` after `x<NUL>b`; the test pins it). `llr_1_cmd.22` text and decision. The three new
+  `precondition might fail` findings in `Append_Failure_Text` are audited in `workflow/t3-3/first-failure-general-audit.md`
+  (section "E-pull step 8") and accepted by the human with the same precedent as the audited concatenations; the baseline
+  is updated for them (84 findings).
+
+The ADR-0042 amendment of 2026-11-08 (plan step 8) records both decisions.
+
+**Migration complete.** Steps 1 to 8 are merged to `main` (step 1 the machine core; 2 the observed summary; 3+4 the wiring;
+5 driver preconditions; 6 predicates one at a time, with the current command counted when the predicates stage begins; 7 the
+hook flag and the stop check; 8 the two limitations). The machine, the driver, and the LLRs `llr_1_cmd.25` to `.49` are
+`implemented`; `llr_1_cmd.50` stays `approved` by design (the human review). Open after the migration, none of them
+blocking the E-pull shape:
+
+* the anystrings length postconditions (the root fix of the `String_Type` concatenation findings, sibling repo);
+* `libs/cli` does not pass GNATprove as a whole (KI-039); the machine unit is proved (0 unproved);
+* the `shared.gpr` "no sources of language Ada" notice (pre-existing).
+
 ## Known limitations (on `main`, pinned)
 
 0. **Handler raise after an earlier error (fixed on `main`, commit b6861651).** A middleware records an error, then
@@ -209,13 +236,13 @@ Not needed: a machine change (the machine is unchanged by step 7); a new LLR (th
   unit: stop and re-check that no callback can be reached before approving it.
 * **`llr_1_cmd.48` (action kinds):** a change to `Next`'s postcondition or precondition must keep the proof at 0 unproved.
 
-1. **Outer error, then handler exit 4.** A middleware writes an error before its `Next`; the handler sets exit
+1. **Outer error, then handler exit 4 (FIXED in step 8, commit `c3e985ec`).** A middleware writes an error before its `Next`; the handler sets exit
    code 4; the run ends with exit 4 and the outer message. The pin is
    `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code` (`c7f4fe7d`). The cause is the freeze rule: a failure
    written before `Next` is not frozen. **Fix step: 8.** This is a behaviour change. Decision needed: freeze the
    outer frame's exit code at its failure write (then the pin expects exit 1). It does not belong in the
    migration commits, because a migration must not change behaviour.
-2. **Non-adjacent repeated failure texts.** `Append_Failure_Text` skips a text only when it equals the first
+2. **Non-adjacent repeated failure texts (FIXED in step 8).** `Append_Failure_Text` skips a text only when it equals the first
    message or the text appended last. The texts `b`, `c`, `b` (with `b` not the first) report `b; c; b`. No pin
    exists yet. **Fix step: 8,** with a new pin (the test is added in step 8 with the fix). Decision needed: a
    dedupe over the whole reported list, or keep the current rule.

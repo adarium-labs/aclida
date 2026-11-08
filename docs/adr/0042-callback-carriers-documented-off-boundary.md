@@ -629,6 +629,27 @@ amendment. Pins added on this date: `Test_Raise_Message_Failure_Propagates_Uncha
 Evidence: `libs/cli/src/aclida-cli-middleware_chain-callbacks.adb` (`Proceed`, `Run_Middleware`, `Run_Handler`, `Settle`),
 `libs/cli/src/aclida-cli-execution.adb` (`Execute_Command`), `docs/proof/boundaries.md` (B-CB-2).
 
+## Amendment (2026-11-08): plan step 8, the two known limitations
+
+Human decisions 2026-11-08 (`workflow/epull/plan.md`, "Decisions needed from a human", step 8). Requirements:
+`llr_1_cmd.34` (EARS text changed), `llr_1_cmd.22` (text and `meta.decision`). Each limitation is a separate behaviour-change
+commit with its pin flipped.
+
+* **Exit code of a recorded failure (strict first failure wins).** A middleware that has a failure recorded and calls its
+  `Next` freezes the exit code for the frame that `Next` enters and for everything after it. The frozen flag is set at the
+  call of `Next` (`Machine.Chain_Next`, `Freeze_Due`: a failure is recorded), not only when a write happens during it, and
+  `Middleware_Chain.Callbacks.Proceed` settles the context after the phase of the entered frame is set, so the handler runs
+  with the freeze in place. The machine's `Writes_At_Next` is removed as dead state. Pins: `Test_Outer_Error_Then_Handler_Exit_Is_Frozen`
+  (exit 4 → 1) and the machine trace `Test_Outer_Error_Before_Next_Freezes_Exit`. Commit `c3e985ec`.
+* **Failure texts, each reported once.** A later failure text is reported once, wherever it stands in the message. Each
+  reported later text is kept as an entry between two NUL characters in `Execution_State.Reported_Texts`, and a text is
+  matched as a whole entry; a text that contains a NUL is not keyed, so it is never dropped as a repeat. `Texts b, c, b`
+  after `a` report `a; b; c`. Pins: `Test_Repeated_Failure_Text_Is_Reported_Once`, which also pins the NUL case.
+  Proof: `Append_Failure_Text` adds three `precondition might fail` findings on `&` of `String_Type` (the audit of
+  `workflow/t3-3/first-failure-general-audit.md`, section "E-pull step 8"); the same class and the same reachability as the
+  audited findings, with a memory cost (the key copies the later texts). The root fix is the anystrings length postconditions
+  (planned, not done).
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)
