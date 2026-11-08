@@ -643,7 +643,7 @@ commit with its pin flipped.
   (exit 4 → 1) and the machine trace `Test_Outer_Error_Before_Next_Freezes_Exit`. Commit `c3e985ec`.
 * **Failure texts, each reported once.** A later failure text is reported once, wherever it stands in the message. Each
   reported later text is kept as an entry between two NUL characters in `Execution_State.Reported_Texts`, and a text is
-  matched as a whole entry; a text that contains a NUL is not keyed, so it is never dropped as a repeat. `Texts b, c, b`
+  matched as a whole entry; a text that contains a NUL is never looked up in the delimited key (it is matched only by exact equality with the first failure message). `Texts b, c, b`
   after `a` report `a; b; c`. Pins: `Test_Repeated_Failure_Text_Is_Reported_Once`, which also pins the NUL case.
   Proof: `Append_Failure_Text` adds three `precondition might fail` findings on `&` of `String_Type` (the audit of
   `workflow/t3-3/first-failure-general-audit.md`, section "E-pull step 8"); the same class and the same reachability as the

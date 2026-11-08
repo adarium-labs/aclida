@@ -147,7 +147,9 @@ the key `NUL t1 NUL NUL t2 NUL` contains `NUL x NUL b NUL` when `t1` is `x NUL b
 entry of `x NUL b` and was dropped. The message then lost a text. `Test_Repeated_Failure_Text_Is_Reported_Once` pins this
 case (`a`, then `x NUL b`, then `b` must report `a; x NUL b; b`); it failed before the fix.
 
-The fix: a text that contains a NUL is not keyed (`Keyed := Index (Text, Mark) = 0`), so it is never dropped as a repeat.
+The fix: a text that contains a NUL is not keyed (`Keyed := Index (Text, Mark) = 0`) and is never looked up in the
+delimited key. It is matched only by exact equality with the first failure message, which is an unambiguous whole-text
+comparison; a later text equal to the first message is therefore still reported once.
 A key entry then never contains an inner NUL, so a match of `Mark & Text & Mark` for a NUL-free text is exact (the whole
 entry, not a part of another). A text with a NUL can repeat in the message, which is the old behaviour for that text.
 

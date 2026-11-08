@@ -804,6 +804,13 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert
         (Ctx.Get_Error_Message (Context) = To_String_Type ("a; x" & Character'Val (0) & "b; b"),
          "a text after one with a NUL is not dropped as a repeat");
+      --  A text containing a NUL equal to the first failure message is reported once: exact equality, not the key.
+      Ctx.Clear_Error (Context);
+      Ctx.Set_Error (Context, To_String_Type ("a" & Character'Val (0) & "b"));
+      Ctx.Set_Error (Context, To_String_Type ("a" & Character'Val (0) & "b"));
+      Assert
+        (Ctx.Get_Error_Message (Context) = To_String_Type ("a" & Character'Val (0) & "b"),
+         "a NUL text equal to the first message is reported once");
    end Test_Repeated_Failure_Text_Is_Reported_Once;
 
    --  Changed by human decision 2026-11-08 (plan step 8, strict first failure wins): an outer middleware's error is

@@ -201,7 +201,7 @@ Both limitations of the table below were decided by a human on 2026-11-08 and ar
   Pins flipped: `Test_Outer_Error_Then_Handler_Exit_Is_Frozen` and the machine trace `Test_Outer_Error_Before_Next_Freezes_Exit`.
   `llr_1_cmd.34` changed (EARS text and decision). CHANGELOG `Changed`.
 * **Limitation 2, failure texts** (commit: `fix(cli): report each later failure text once, wherever it stands`). A later
-  failure text is reported once, matched as a whole entry; a text that contains a NUL is never dropped as a repeat (the
+  failure text is reported once, matched as a whole entry; a text that contains a NUL is never looked up in the delimited key (it is matched only by exact equality with the first failure message) (the
   first attempt wrongly dropped `b` after `x<NUL>b`; the test pins it). `llr_1_cmd.22` text and decision. The three new
   `precondition might fail` findings in `Append_Failure_Text` are audited in `workflow/t3-3/first-failure-general-audit.md`
   (section "E-pull step 8") and accepted by the human with the same precedent as the audited concatenations; the baseline
@@ -209,7 +209,8 @@ Both limitations of the table below were decided by a human on 2026-11-08 and ar
 
 The ADR-0042 amendment of 2026-11-08 (plan step 8) records both decisions.
 
-**Migration complete.** Steps 1 to 8 are merged to `main` (step 1 the machine core; 2 the observed summary; 3+4 the wiring;
+**Migration complete once step 8 is merged.** Step 8 is done on branch `track3/epull-step8-limitations` (not yet merged to
+`main`); steps 1 to 7 are merged to `main` (step 1 the machine core; 2 the observed summary; 3+4 the wiring;
 5 driver preconditions; 6 predicates one at a time, with the current command counted when the predicates stage begins; 7 the
 hook flag and the stop check; 8 the two limitations). The machine, the driver, and the LLRs `llr_1_cmd.25` to `.49` are
 `implemented`; `llr_1_cmd.50` stays `approved` by design (the human review). Open after the migration, none of them

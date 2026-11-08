@@ -393,8 +393,8 @@ is
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
       Separator : constant String_Type := To_String_Type ("; ");
       --  An entry of Reported_Texts is a text between two NUL characters, so a whole text is matched, never a part
-      --  of another text. A text that carries a NUL has no exact entry: it is not keyed, so it is never dropped as
-      --  a repeat.
+      --  of another text. A text containing a NUL is never looked up in the delimited key: it is matched only by
+      --  exact equality with the first failure message, and it is not keyed.
       Mark      : constant String_Type := To_String_Type (String'(1 => Character'Val (0)));
       Keyed     : constant Boolean := Index (Text, Mark) = 0;
       Entry_Key : constant String_Type := Mark & Text & Mark;
