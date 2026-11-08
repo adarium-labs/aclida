@@ -14,6 +14,7 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
+with Aclida_Execution_Mirror;
 with Ada.Assertions;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
@@ -1531,7 +1532,7 @@ package body Aclida_CLI_Hooks_Tests is
       Exec.Register_Hook
         (Engine, Hks.On_Pre_Handler, Shared_Context_Reader_Hook'Access, Cmd.No_Command, Priority => 20);
 
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "execution should succeed");
       Assert
@@ -1620,7 +1621,7 @@ package body Aclida_CLI_Hooks_Tests is
       Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 0);
       Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Priority_Hundred_Hook'Access, Cmd.No_Command, Priority => 100);
 
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "execution should succeed");
       Assert
@@ -1645,7 +1646,7 @@ package body Aclida_CLI_Hooks_Tests is
       Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Short_Circuit_Hook'Access, Cmd.No_Command, Priority => 100);
       Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Tail_Hook'Access, Priority => 200);
 
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "a pre-handler Short_Circuit still runs the handler");
       Assert
@@ -1669,7 +1670,7 @@ package body Aclida_CLI_Hooks_Tests is
       Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 10);
       Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Priority_Hundred_Hook'Access, Cmd.No_Command, Priority => 100);
 
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "execution should succeed");
       Assert
@@ -1693,7 +1694,7 @@ package body Aclida_CLI_Hooks_Tests is
       Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Last_Hook'Access, Priority => Natural'Last);
       Exec.Register_Middleware (Engine, 1, Order_Middleware'Access, Priority => Natural'Last);
 
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "execution should succeed");
       Assert

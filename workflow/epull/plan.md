@@ -39,6 +39,21 @@ Each step ends at its gate. A step does not start until the previous gate is gre
 | 7 | Hooks and handler through the machine (pre, post, `In_Hook` per point). Finalization signal: the `Stop` action carries the result; finalizers stay in the root command. | `aclida-cli-hooks.adb`, `execution.adb` | hook tests; `llr_3_hooks.*` |
 | 8 | Known limitations (below): fixes as separate behaviour-change commits, each with a human decision and a flipped pin. | `middleware_chain-callbacks.adb`, `aclida-cli-context.adb` | the pins flip in the same commit as the fix |
 
+### Step 2 (done): observed summary and mirror check
+
+* `Aclida.CLI.Context.Observation` (child of `Aclida.CLI.Context`; `aclida-cli-context-observation.ads/.adb`).
+  `Observe (Ctx) return Execution_Machine.Observed` reads the phase, exit code, should-exit, error write count and
+  the recorded-message flag. `Run_Phase_Of` maps the context phases the machine sequences; every other phase is
+  `Phase_Other`, and every literal is listed so a new context phase fails to compile until mapped. The postcondition
+  states agreement with `Get_Phase`, `Get_Exit_Code`, `Should_Exit`, `Error_Write_Count`, `Get_Error_Message` and
+  `Has_Failure`. SPARK On, `Global => null`, no text, no package state. It is a child, not a function in
+  `Aclida.CLI.Context`, so the context does not depend on the machine.
+* Mirror check (test builds only): `libs/cli/tests/src/aclida_execution_mirror` (`Execute_Checked`, both forms of
+  `Execute_Command`). It runs the command and asserts the observation against the accessors. The 114 call sites in
+  the eight suites that call `Execute_Command` now call it. Runs through `Run` (the root command) build their own
+  context and are not mirror-checked at this step; step 3 reports after each call from the driver.
+* No LLR at this step (none in the step table).
+
 ## Gate mapping (ADR-0042 § 4 migration gates, study § 11)
 
 | ADR gate | Step | Concrete test or check |

@@ -13,6 +13,7 @@
 --    @relation(FUNC-CMD-020)
 --    @relation(FUNC-CMD-021)
 
+with Aclida_Execution_Mirror;
 with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -612,7 +613,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Context.Command_Definition := Command_Definition;
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "A raising predicate should report Exec_Callback_Error");
       Assert
@@ -731,7 +732,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
       Exec.Register_Pre_Hook (Engine, 1, Recording_Pre_Hook'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert
         (Result.Status = Exec.Exec_Prerequisite_Error,
@@ -783,7 +784,7 @@ package body Aclida_CLI_Prerequisites_Tests is
          Mw         => Bypass_Prerequisites_Middleware'Access,
          Priority   => 10,
          Stage      => Exec.Stage_Pre_Prerequisites);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert
         (Result.Status = Exec.Exec_Success,

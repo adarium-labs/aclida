@@ -12,6 +12,7 @@
 --    @relation(FUNC-HCAA-004)
 --    @relation(FUNC-HCAA-005)
 
+with Aclida_Execution_Mirror;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
@@ -279,7 +280,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
       declare
          Ctx_Obj : Ctx.Execution_Context := Make_Minimal_Context;
       begin
-         Exe.Execute_Command (Engine, Ctx_Obj, Exec_Res);
+         Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Exec_Res);
       end;
 
       --  All assertions use values observed inside the handler via captured handles

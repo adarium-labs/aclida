@@ -18,6 +18,7 @@
 --    @relation(FUNC-ECN-010)
 --    @relation(FUNC-ECN-011)
 
+with Aclida_Execution_Mirror;
 with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -233,7 +234,7 @@ package body Aclida_Execution_Tests is
       Result : Exec.Execution_Result;
    begin
       Append_Log ("outer_mw_before");
-      Exec.Execute_Command (Nested_Mw_Engine, Nested_Mw_Context, Result);
+      Aclida_Execution_Mirror.Execute_Checked (Nested_Mw_Engine, Nested_Mw_Context, Result);
       Append_Log ("outer_mw_nested_done");
       Exec.Proceed (Next, Context);
       Append_Log ("outer_mw_after");
@@ -675,7 +676,7 @@ package body Aclida_Execution_Tests is
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "handler", "Handler should have run");
@@ -690,7 +691,7 @@ package body Aclida_Execution_Tests is
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Modify_Context_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Ctx.Has_Metadata (Context, To_String_Type ("handler_ran")), "Handler should have set metadata");
@@ -706,7 +707,7 @@ package body Aclida_Execution_Tests is
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Exec.Execution_Result;
    begin
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
       Assert (Result.Status = Exec.Exec_No_Handler, "Should return no handler error");
    end Test_Execution_No_Handler;
 
@@ -733,7 +734,7 @@ package body Aclida_Execution_Tests is
       end Read_Error_Message;
    begin
       --  No handler: no exit code (Root_Command decides it), but a message.
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
       Assert (Result.Status = Exec.Exec_No_Handler, "Should return no handler error");
       Assert (not Exec.Has_Exit_Code (Result), "A no-handler result carries no exit code");
       Assert (Length (Exec.Error_Message_Of (Result)) > 0, "A no-handler result carries its message");
@@ -751,7 +752,7 @@ package body Aclida_Execution_Tests is
          Context_2 : Ctx.Execution_Context := Create_Test_Context;
       begin
          Exec.Attach_Handler (Engine_2, 1, Simple_Handler'Access);
-         Result := Exec.Execute_Command (Engine_2, Context_2);
+         Result := Aclida_Execution_Mirror.Execute_Checked (Engine_2, Context_2);
          Assert (Exec.Is_Success (Result), "Simple handler execution must succeed");
          Assert (Exec.Has_Exit_Code (Result), "A success result carries the handler's exit code");
          begin
@@ -836,7 +837,7 @@ package body Aclida_Execution_Tests is
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Error_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Handler_Error, "Should return handler error");
       Assert (Get_Log = "handler_error", "Error handler should have run");
@@ -856,7 +857,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Pre_Hook (Engine, 1, Pre_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "pre1,handler", "Pre-hook should run before handler");
@@ -874,7 +875,7 @@ package body Aclida_Execution_Tests is
       --  Lower priority runs first
       Exec.Register_Pre_Hook (Engine, 1, Pre_Hook_2'Access, Priority => 200);
       Exec.Register_Pre_Hook (Engine, 1, Pre_Hook_1'Access, Priority => 100);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "pre1,pre2,handler", "Hooks should run in priority order");
@@ -890,7 +891,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Global_Pre_Hook (Engine, Pre_Hook_Global'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "pre_global,handler", "Global pre-hook should run");
@@ -906,7 +907,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Pre_Hook (Engine, 1, Pre_Hook_Abort'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Pre_Hook_Error, "Should return pre-hook error");
       Assert (Get_Log = "pre_abort", "Only abort hook should run");
@@ -926,7 +927,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "handler,post1", "Post-hook should run after handler");
@@ -943,7 +944,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_2'Access, Priority => 200);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access, Priority => 100);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "handler,post1,post2", "Post-hooks should run in priority order");
@@ -959,7 +960,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Global_Post_Hook (Engine, Post_Hook_Global'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "handler,post_global", "Global post-hook should run");
@@ -975,7 +976,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Error_Handler'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  Post-hook should still run after handler error (for cleanup)
       Assert (Result.Status = Exec.Exec_Handler_Error, "Should return handler error");
@@ -997,7 +998,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Pre_Hook (Engine, 1, Pre_Hook_1'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "pre1,handler,post1", "Order: pre -> handler -> post");
@@ -1019,7 +1020,7 @@ package body Aclida_Execution_Tests is
       Exec.Register_Pre_Hook (Engine, 1, Pre_Hook_1'Access, Priority => 100);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access, Priority => 100);
 
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "pre_global,pre1,handler,post_global,post1", "Mixed hooks should run in correct order");
@@ -1040,7 +1041,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_Log'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "mw_before,handler,mw_after", "Middleware should wrap handler");
@@ -1060,7 +1061,7 @@ package body Aclida_Execution_Tests is
       Exec.Register_Middleware (Engine, 1, Middleware_A'Access, Priority => 100);
       --  Priority 200 runs second (inner)
       Exec.Register_Middleware (Engine, 1, Middleware_B'Access, Priority => 200);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       --  A wraps B wraps handler
@@ -1080,7 +1081,7 @@ package body Aclida_Execution_Tests is
       Exec.Register_Pre_Hook (Engine, 1, Pre_Hook_1'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_Log'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       --  Pre-hooks run before middleware chain
@@ -1098,7 +1099,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Global_Middleware (Engine, Middleware_Global'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Get_Log = "mw_global_before,handler,mw_global_after", "Global middleware should wrap");
@@ -1115,7 +1116,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_Error'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Middleware_Error, "Should return middleware error");
       Assert (Get_Log = "mw_error", "Middleware error should stop chain");
@@ -1131,7 +1132,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "A raising middleware should be a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
@@ -1149,7 +1150,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  The handler succeeded with exit 0, so the raise turns the run into 3.
       Assert (Result.Status = Exec.Exec_Callback_Error, "An exit-0 run becomes a callback error");
@@ -1167,7 +1168,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Failing_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  The handler's error is the first failure and is kept.
       Assert (Result.Status = Exec.Exec_Middleware_Error, "The handler error should keep its status");
@@ -1186,7 +1187,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  A non-zero exit code chosen by the handler is kept.
       Assert (Result.Status = Exec.Exec_Success, "A non-zero exit code is a success status with a raise");
@@ -1204,7 +1205,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Own_Effects_Then_Raise_Before_Next'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  The error and exit 5 set before the raise are discarded: the run is
       --  the callback error, not a middleware error.
@@ -1223,7 +1224,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Own_Effects_Then_Raise_After_Next'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  The handler ran cleanly, so its outcome (success) is kept, and the
       --  error set after Next is discarded: the raise makes the run exit 3.
@@ -1242,7 +1243,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Report_Then_Raise'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  The diagnostic reported before the raise is discarded with the rest.
       Assert (Result.Status = Exec.Exec_Callback_Error, "Report then raise is a callback error");
@@ -1262,7 +1263,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_A'Access, Priority => 100);
       Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access, Priority => 200);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  The outer middleware still runs its code after Next returned; the
       --  handler does not run.
@@ -1282,7 +1283,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access, Stage => Exec.Stage_Pre_Prerequisites);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "A raise before the prerequisites is a callback error");
       Assert (Get_Log = "mw_raise_before", "Neither the predicates nor the handler run");
@@ -1302,7 +1303,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raise with an exit-0 run is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
@@ -1320,7 +1321,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  As for a middleware error before the handler: the handler does not
       --  run, and the post hook runs once.
@@ -1339,7 +1340,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  The non-zero exit code chosen by the handler is kept, and the post
       --  hook still runs once.
@@ -1362,7 +1363,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
       Exec.Register_Post_Hook (Engine, 1, Raising_Post_Hook_Engine'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The middleware raise keeps its callback error status");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
@@ -1385,7 +1386,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
       Exec.Register_Hook (Engine, Aclida.CLI.Hooks.On_Post_Handler, Rejecting_Post_Hook'Access, 1);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raise keeps its callback error status over the rejection");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
@@ -1404,7 +1405,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
       Exec.Register_Hook (Engine, Aclida.CLI.Hooks.On_Post_Handler, Rejecting_Post_Hook'Access, 1);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       --  The non-zero exit code the handler chose is the run's code.
       Assert (Result.Status = Exec.Exec_Success, "The handler's non-zero exit code keeps the success status");
@@ -1427,7 +1428,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_Before_Next'Access, Stage => Exec.Stage_Pre_Prerequisites);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "A raise before the prerequisites is a callback error");
       Assert (Get_Log = "mw_raise_before", "No handler and no post hook after a pre-stage raise");
@@ -1446,7 +1447,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_Error'Access, Stage => Exec.Stage_Pre_Prerequisites);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Middleware_Error, "A pre-stage middleware error is a middleware error");
       Assert (Get_Log = "mw_error", "No handler and no post hook after a pre-stage middleware error");
@@ -1465,7 +1466,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_A'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "A raising handler is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
@@ -1485,7 +1486,7 @@ package body Aclida_Execution_Tests is
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Exit_Four_Then_Raise_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3, not 4");
@@ -1504,7 +1505,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_A'Access, Priority => 100);
       Exec.Register_Middleware (Engine, 1, Middleware_B'Access, Priority => 200);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error under two middlewares");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
@@ -1524,7 +1525,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error");
       Assert (Get_Log = "handler_raise,post1", "The post hook runs exactly once after the raising handler");
@@ -1541,7 +1542,7 @@ package body Aclida_Execution_Tests is
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Report_Then_Raise_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error");
       Assert (Exec.Exit_Code_Of (Result) = Integer (Aclida.Defaults.Exit_Internal), "Exit code should be 3");
@@ -1563,7 +1564,7 @@ package body Aclida_Execution_Tests is
       Seen_Message := Empty_String;
       Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raise is a callback error");
       Assert (Seen_Has_Error, "The post hook observes the callback error in the run's state");
@@ -1588,7 +1589,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The middleware raise is a callback error");
       Assert (Seen_Has_Error, "The post hook observes the middleware's callback error in the run's state");
@@ -1613,7 +1614,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Exit_Four_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Raise_After_Next'Access);
       Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Exit_Code_Of (Result) = 4, "The handler's exit code 4 is the run's code");
       --  Changed by the review of d175042 (point 3): the exit code 4 is kept, but the raise stays observable.
@@ -1636,7 +1637,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Post_Hook (Engine, 1, Raising_Post_Hook_Engine'Access, Priority => 100);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access, Priority => 200);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Callback_Error, "The raising post hook is a callback error");
       Assert
@@ -1654,7 +1655,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Count_Short_Circuit_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_B_Short_Circuit'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "A short-circuit without an error is a success");
       Assert (Get_Log = "mw_b_only", "A middleware that does not call Next stops the chain");
@@ -1674,14 +1675,14 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Raising_Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Raising_Engine, 1, Raise_Before_Next'Access);
       Clear_Log;
-      Result := Exec.Execute_Command (Raising_Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Raising_Engine, Context);
       Assert (Result.Status = Exec.Exec_Callback_Error, "The first run raises");
 
       Exec.Attach_Handler (Clean_Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Clean_Engine, 1, Middleware_Log'Access);
       Context := Create_Test_Context;
       Clear_Log;
-      Result := Exec.Execute_Command (Clean_Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Clean_Engine, Context);
       Assert (Exec.Is_Success (Result), "The following run completes normally");
       Assert (Get_Log = "mw_before,handler,mw_after", "The following run runs its full chain");
    end Test_Middleware_Chain_Is_Per_Run;
@@ -1699,7 +1700,7 @@ package body Aclida_Execution_Tests is
       --  Add in reverse priority order to verify sorting
       Exec.Register_Middleware (Engine, 1, Middleware_B'Access, Priority => 50);
       Exec.Register_Middleware (Engine, 1, Middleware_A'Access, Priority => 25);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       --  Lower priority = outermost (runs first/last)
@@ -1723,7 +1724,7 @@ package body Aclida_Execution_Tests is
       Twice_Handler_Calls := 0;
       Exec.Attach_Handler (Engine, 1, Count_Twice_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_Next_Twice'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert
@@ -1752,7 +1753,7 @@ package body Aclida_Execution_Tests is
       Cmd.Path_Vectors.Append (Inner_Path, 2);
       Nested_Mw_Engine := Engine;
       Nested_Mw_Context := Ctx.Create_Context (2, Inner_Path);
-      Result := Exec.Execute_Command (Engine, Outer_Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Outer_Context);
 
       Assert (Exec.Is_Success (Result), "Outer execution should succeed");
       Assert (Outer_Nested_Calls = 1, "the outer handler runs once, got" & Natural'Image (Outer_Nested_Calls));
@@ -1779,7 +1780,7 @@ package body Aclida_Execution_Tests is
       Exec.Attach_Handler (Engine, 1, Count_Short_Circuit_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_A_Next_Twice'Access, Priority => 100);
       Exec.Register_Middleware (Engine, 1, Middleware_B_Short_Circuit'Access, Priority => 200);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert
@@ -1801,7 +1802,7 @@ package body Aclida_Execution_Tests is
    begin
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Error_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Handler_Error, "Should return handler error status");
       Assert (Exec.Exit_Code_Of (Result) /= 0, "Exit code should be non-zero");
@@ -1817,7 +1818,7 @@ package body Aclida_Execution_Tests is
    begin
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Middleware (Engine, 1, Middleware_Error'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Middleware_Error, "Should return middleware error status");
    end Test_Error_From_Middleware;
@@ -1832,7 +1833,7 @@ package body Aclida_Execution_Tests is
       Clear_Log;
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_Error'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Post_Hook_Error, "Should return post-hook error status");
       Assert (Get_Log = "handler,post_error", "Handler should run before post-hook error");
@@ -1858,7 +1859,7 @@ package body Aclida_Execution_Tests is
       Exec.Register_Post_Hook (Engine, 1, Post_Hook_1'Access, Priority => 100);
       Exec.Register_Global_Post_Hook (Engine, Post_Hook_Global'Access, Priority => 10);
 
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Full execution should succeed");
       Assert
@@ -1874,7 +1875,7 @@ package body Aclida_Execution_Tests is
       Result  : Exec.Execution_Result;
    begin
       Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert (Exec.Is_Success (Result), "Execution should succeed");
       Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Completed, "Final phase should be Completed");

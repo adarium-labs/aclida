@@ -31,6 +31,7 @@
 --    @relation(FUNC-HELP-003)
 --    @relation(FUNC-HELP-004)
 
+with Aclida_Execution_Mirror;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
@@ -300,7 +301,7 @@ package body Aclida_Integration_Tests is
          Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Test_Handler'Access);
 
          --  Step 4: Execute
-         Exe.Execute_Command (Engine, Ctx_Obj, Exec_Res);
+         Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Exec_Res);
 
          Assert (Exe.Is_Success (Exec_Res), "Execution should succeed");
          Assert (Handler_Called, "Handler should have been called");
@@ -356,7 +357,7 @@ package body Aclida_Integration_Tests is
          declare
             Exec_Res : Exe.Execution_Result;
          begin
-            Exe.Execute_Command (Engine, Ctx_Obj, Exec_Res);
+            Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Exec_Res);
             Assert (Exe.Is_Success (Exec_Res), "Execution should succeed");
          end;
 
@@ -399,7 +400,7 @@ package body Aclida_Integration_Tests is
          declare
             Exec_Res : Exe.Execution_Result;
          begin
-            Exe.Execute_Command (Engine, Ctx_Obj, Exec_Res);
+            Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Exec_Res);
             Assert (Exe.Is_Success (Exec_Res), "Execution should succeed");
          end;
 
@@ -1105,7 +1106,7 @@ package body Aclida_Integration_Tests is
       declare
          Result : Exe.Execution_Result;
       begin
-         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Result);
          Assert (Exe.Is_Success (Result), "Execution should succeed");
       end;
 
@@ -1135,7 +1136,7 @@ package body Aclida_Integration_Tests is
       declare
          Result : Exe.Execution_Result;
       begin
-         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Result);
          Assert (Exe.Is_Success (Result), "Execution should succeed");
       end;
 
@@ -1165,7 +1166,7 @@ package body Aclida_Integration_Tests is
       declare
          Result : Exe.Execution_Result;
       begin
-         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Result);
          Assert (Exe.Is_Success (Result), "Execution should succeed");
       end;
 
@@ -1199,7 +1200,7 @@ package body Aclida_Integration_Tests is
       declare
          Result : Exe.Execution_Result;
       begin
-         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Result);
          Assert (Exe.Is_Success (Result), "Execution should succeed");
       end;
 
@@ -1230,7 +1231,7 @@ package body Aclida_Integration_Tests is
       declare
          Result : Exe.Execution_Result;
       begin
-         Exe.Execute_Command (Engine, Ctx_Obj, Result);
+         Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Result);
          Assert (Exe.Is_Success (Result), "Execution should succeed");
       end;
 
@@ -1476,7 +1477,7 @@ package body Aclida_Integration_Tests is
       Ctx_Obj := Ctx.Create_Context (1, Path);
 
       --  No handler registered, should get No_Handler status
-      Exe.Execute_Command (Engine, Ctx_Obj, Result);
+      Aclida_Execution_Mirror.Execute_Checked (Engine, Ctx_Obj, Result);
       Assert (Result.Status = Exe.Exec_No_Handler, "Should get No_Handler status when no handler registered");
    end Test_Execution_All_Statuses;
 

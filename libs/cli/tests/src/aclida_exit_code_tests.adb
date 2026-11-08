@@ -9,6 +9,7 @@
 --    @relation(REQ-EXIT-001) through @relation(REQ-EXIT-009)
 --  See package spec for the coverage map.
 
+with Aclida_Execution_Mirror;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
@@ -860,7 +861,7 @@ package body Aclida_Exit_Code_Tests is
    begin
       Cmd.Add_Exit_Code (C, Declared_Runtime_Code, +"Registry unavailable (EX_UNAVAILABLE)");
       Exec.Attach_Handler (Engine, 1, Registered_Code_Handler'Access);
-      Result := Exec.Execute_Command (Engine, Context);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
       Assert
         (Exec.Exit_Code_Of (Result) = Declared_Runtime_Code,
          "Handler-requested declared code must flow through execution unchanged");

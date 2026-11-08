@@ -9,6 +9,7 @@
 --    @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-027)
 --    @relation(FUNC-SHELL-016)
 
+with Aclida_Execution_Mirror;
 with Ada.Calendar;
 with Ada.Directories;
 with Ada.Strings.Fixed;
@@ -360,7 +361,7 @@ package body Aclida_Captured_Run_Tests is
       pragma Unreferenced (Context);
       Result : Exec.Execution_Result;
    begin
-      Exec.Execute_Command (Mw_Engine, Mw_Context, Result);
+      Aclida_Execution_Mirror.Execute_Checked (Mw_Engine, Mw_Context, Result);
    end Handler_Runs_Middleware;
 
    --  The inner sinks of the injected-sink nested Run (A17 / RRD4-F1): a
