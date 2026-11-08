@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exit code set by a hook, or by a middleware after its `Next`, no longer changes the run's exit code; later error
   texts are reported after the first. A raise that keeps a non-zero exit code is recorded as an error, so the hooks
   observe it.
+- A phase transition no longer erases a recorded failure (ADR-0042, 2026-11-08). A middleware that records an error
+  before its `Next` keeps its status, exit code and message when the handler raises after it; the run no longer ends
+  as a success with that exit code. The raise is reported in the callback message.
 - `Aclida.CLI.Value_Providers.Lookup_Result` and `Aclida.CLI.Shortcuts.Lookup_Result` take a
   default discriminant, `Status => Absent`. An object declared without an initial value is now
   unconstrained and can receive any status through an `out` parameter. Existing code that

@@ -641,6 +641,12 @@ description:
         when a failure was written while that Next ran (Error_Write_Count changed); a Next that succeeds with no
         failure below leaves the frame's own Set_Error and Set_Exit_Code free. Implemented by
         Aclida.CLI.Middleware_Chain.Callbacks.Proceed (Frozen_Below set only on that condition).
+        human decision 2026-11-08 (first failure wins across the phases): a phase transition never erases a recorded
+        failure. Aclida.CLI.Context.Set_Phase keeps the error phase while a failure is recorded (Clear_Error ends it), so
+        a middleware's error recorded before its Next keeps its status, exit code and message when a handler or a
+        middleware below raises. The raise is reported in the callback message, not appended to the message. The
+        call sites are Middleware_Chain.Callbacks.Proceed (Phase_Middleware, Phase_Handler) and Execution.Execute_Command
+        (Phase_Post_Hooks); the other Set_Phase calls there are guarded by an earlier Has_Failure check.
   23:
     text: |-
       When a middleware does not call ``Next``, the framework shall not run the

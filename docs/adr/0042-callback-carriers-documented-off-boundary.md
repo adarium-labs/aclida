@@ -563,6 +563,32 @@ first raise).
 * **Pinned tests.** `Aclida_Middleware_Outcome_Tests`: the status pins changed by this decision are updated and marked;
   new tests cover each place above.
 
+## Amendment (2026-11-08): a phase transition keeps a recorded failure
+
+Human decision 2026-11-08 (fix now, from the pre-release review of 2026-11-07). Requirement: `llr_1_cmd.22` (`meta.decision`;
+EARS text unchanged). Change: `Aclida.CLI.Context.Set_Phase`, whose only effect on a recorded failure was to clear the
+error phase.
+
+* **Defect.** A handler-stage middleware records an error and then calls `Next`; the handler raises. The handler frame's
+  entry set the phase to `Phase_Handler`, so the state at the raise had no error phase. `Raised_Callback_Result` tests the
+  phase, so the raise was classified as a success with the recorded exit code 1: the run ended with exit 1 and no error
+  message.
+* **Rule.** A phase transition never erases a recorded failure: while `Has_Failure` holds, the phase is `Phase_Error`
+  whatever phase is asked for. Only `Clear_Error` ends a failure, as before.
+* **Call sites checked.** `Set_Phase` is called from `Middleware_Chain.Callbacks.Proceed` (`Phase_Handler`,
+  `Phase_Middleware`: the two that erased the failure) and from `Execution.Execute_Command` (`Phase_Post_Hooks`, which
+  now keeps the error phase, and whose restore to `Phase_Error` is removed as redundant). The other calls in
+  `Execute_Command` (`Phase_Completed`, `Phase_Prerequisites`, `Phase_Pre_Hooks`) follow a `Has_Failure` check that
+  returns first, so they never erase a failure. The test fixture in `aclida_execution_tests` sets the phase on a
+  failure-free context.
+* **Consequence.** A handler now observes `Get_Phase = Phase_Error` after a middleware's error. A raise after a recorded
+  failure keeps that failure's status, exit code and message; the raise text is reported in the callback message,
+  as for a raise after `Next` (`Test_Middleware_Raise_After_Next_Handler_Error` pins that convention).
+* **Tests.** `Test_Middleware_Error_Then_Handler_Raise_Keeps_First_Failure` and
+  `Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure` (red on ebee6f4: status success, exit 1),
+  `Test_Set_Phase_Keeps_Recorded_Failure` (unit, red on ebee6f4). The pinned limitation
+  `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code` is unchanged.
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)

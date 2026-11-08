@@ -659,14 +659,13 @@ is
          --  The post-handler hooks observed the phase of the work they follow
          --  (Phase_Handler, or Phase_Middleware when middleware stopped the
          --  chain).  Enter the post-hook phase only now, so a post hook that
-         --  set an error is still reported as Exec_Post_Hook_Error above (a
-         --  Set_Phase would otherwise clear the error state).
+         --  set an error is still reported as Exec_Post_Hook_Error above. A
+         --  recorded failure keeps the error phase through this transition
+         --  (Set_Phase, first failure wins).
          Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
 
          if Had_Error then
-            if Ctx.Get_Phase (Context) = Ctx.Phase_Middleware
-              or else (Ctx.Get_Phase (Context) = Ctx.Phase_Post_Hooks and then Had_Stage_Middleware)
-            then
+            if Had_Stage_Middleware then
                Result :=
                  (Status           => Exec_Middleware_Error,
                   Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
@@ -682,11 +681,8 @@ is
                   Callback_Message => Hook_Text);
             end if;
 
-            --  Entering the post-hook phase cleared the error phase above. The
-            --  earlier failure is restored, so the finalizers observe it: first
-            --  failure wins (human decision 2026-11-06).
-            Ctx.Set_Phase (Context, Ctx.Phase_Error);
-            --  The exit code of the recorded failure is frozen: nothing to restore.
+            --  The recorded failure keeps the error phase, so the finalizers observe it: first failure wins
+            --  (human decision 2026-11-06).
             return;
          end if;
 

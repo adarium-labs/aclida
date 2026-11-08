@@ -129,6 +129,13 @@ package body Aclida_Middleware_Outcome_Tests is
       Ctx.Set_Exit_Code (Context, 4);
    end Exit_Four_Handler;
 
+   procedure Raising_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Log ("handler_raise");
+      raise Program_Error with "handler boom";
+   end Raising_Handler;
+
    procedure Nested_Raising_Handler (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
@@ -303,6 +310,13 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Proceed (Next, Context);
       Append_Log ("mw_after");
    end Error_Before_Next;
+
+   --  Calls Next without an effect of its own: a middleware between the failing one and the handler.
+   procedure Pass_Through (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Append_Log ("mw_pass");
+      Exec.Proceed (Next, Context);
+   end Pass_Through;
 
    --  Calls Next; the inner middleware raised; then sets an error.
    procedure Error_After_Inner_Raise (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
@@ -674,6 +688,85 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Exec.Exit_Code_Of (Result) = 1, "its exit code 1 is kept");
       Assert (Get_Log = "mw_before,handler,mw_after", "the handler still runs after the middleware's Next");
    end Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error;
+
+   --  Added by human decision 2026-11-08 (first failure wins): a middleware's error recorded before its Next keeps
+   --  its status, exit code and message when the handler raises after it. The raise is reported in the callback
+   --  message, and the post hook observes the recorded failure.
+   procedure Test_Middleware_Error_Then_Handler_Raise_Keeps_First_Failure (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Error_Before_Next'Access);
+      Exec.Register_Post_Hook (Engine, 1, Observe_Post_Hook'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "the middleware's error keeps its status over the raise");
+      Assert
+        (Exec.Exit_Code_Of (Result) = 1,
+         "the middleware's exit code 1 is kept; got" & Integer'Image (Exec.Exit_Code_Of (Result)));
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"),
+         "the middleware's message is kept; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+      Assert (Result.Callback_Raised, "the handler's raise is reported");
+      Assert (Text_Contains (Result.Callback_Message, "handler boom"), "the raise message is reported");
+      Assert (Seen_Has_Error, "the post hook observes the recorded failure");
+      Assert (Seen_Exit_Code = 1, "the post hook observes exit code 1");
+      Assert (Seen_Message = To_String_Type ("outer error"), "the post hook observes the middleware message");
+      Assert
+        (Get_Log = "mw_before,handler_raise,mw_after,post_observe",
+         "the handler raised, the middleware continued, then the post hook; got: " & Get_Log);
+   end Test_Middleware_Error_Then_Handler_Raise_Keeps_First_Failure;
+
+   --  Added by human decision 2026-11-08: the same, with a middleware between the failing one and the handler. The
+   --  phase transitions of the chain below the failure (into the middleware and into the handler) keep the failure.
+   procedure Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Raising_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Error_Before_Next'Access);
+      Exec.Register_Middleware (Engine, 1, Pass_Through'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Middleware_Error, "the middleware's error keeps its status over the raise");
+      Assert (Exec.Exit_Code_Of (Result) = 1, "the middleware's exit code 1 is kept");
+      Assert
+        (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"),
+         "the middleware's message is kept; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
+      Assert (Result.Callback_Raised, "the handler's raise is reported");
+      Assert
+        (Get_Log = "mw_before,mw_pass,handler_raise,mw_after",
+         "the handler raised below a middleware that passed through; got: " & Get_Log);
+   end Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure;
+
+   --  Added by human decision 2026-11-08: a phase transition never erases a recorded failure (first failure wins,
+   --  llr_1_cmd.22). Clear_Error ends the failure, and a later transition is then a plain one.
+   procedure Test_Set_Phase_Keeps_Recorded_Failure (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      use type Ctx.Execution_Phase;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("first"));
+      Ctx.Set_Phase (Context, Ctx.Phase_Handler);
+      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Error, "a phase transition keeps the error phase");
+      Assert (Ctx.Has_Error (Context), "the failure is still an error after the transition");
+      Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
+      Assert (Ctx.Get_Error_Message (Context) = To_String_Type ("first"), "the recorded message is kept");
+
+      Ctx.Clear_Error (Context);
+      Ctx.Set_Phase (Context, Ctx.Phase_Handler);
+      Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Handler, "without a failure the phase is set");
+   end Test_Set_Phase_Keeps_Recorded_Failure;
 
    --  known limitation, pinned for E-pull migration (human decision 2026-11-07): an outer middleware's error is
    --  recorded before its Next, the handler then sets exit code 4, and that exit code overwrites the recorded
@@ -1229,6 +1322,16 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler",
             Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Error_Then_Handler_Raise_Keeps_First_Failure",
+            Test_Middleware_Error_Then_Handler_Raise_Keeps_First_Failure'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure",
+            Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Set_Phase_Keeps_Recorded_Failure", Test_Set_Phase_Keeps_Recorded_Failure'Access));
 
       return S;
    end Suite;

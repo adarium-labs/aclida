@@ -373,9 +373,16 @@ is
       end if;
    end Set_Metadata;
 
+   --  A phase transition never erases a recorded failure (first failure wins, llr_1_cmd.22, human decision
+   --  2026-11-08): while a failure is recorded the phase stays Phase_Error, whatever phase is asked for. The
+   --  failure's state is what a later frame restores (Clear_Error ends it), so Has_Error keeps classifying it.
    procedure Set_Phase (Ctx : in out Execution_Context; Phase : Execution_Phase) is
    begin
-      Ctx.State.Phase := Phase;
+      if Has_Failure (Ctx) then
+         Ctx.State.Phase := Phase_Error;
+      else
+         Ctx.State.Phase := Phase;
+      end if;
    end Set_Phase;
 
    --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure

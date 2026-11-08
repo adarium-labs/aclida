@@ -109,6 +109,11 @@ Until (1) and (2) land, these four obligations stay open and are reported as NEW
   its `Next`; the handler then sets exit code 4. The handler's code overwrites the recorded failure's code (1). The
   message stays the outer one. This is a known limitation, to be fixed by the E-pull migration. It is pinned by
   `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code`, which expects today's behaviour (exit 4) and is not a target.
+* **Handler raise after an outer error (fixed 2026-11-08, human decision).** The phase transition into the handler
+  erased the outer middleware's recorded failure, so a handler raise after `Next` ended as a success with exit 1. Fixed
+  in `Aclida.CLI.Context.Set_Phase` (a recorded failure keeps the error phase); pinned by
+  `Test_Middleware_Error_Then_Handler_Raise_Keeps_First_Failure` and
+  `Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure`. This limitation is removed.
 * **Non-adjacent repeated failure texts may be appended twice.** `Append_Failure_Text` skips a text only when it equals the
   first message or the text appended last. A text that repeats after a different text is appended again: texts `b`,
   `c`, `b` (with `b` not the first message) report `b; c; b`. No test pins this in the current commit.
