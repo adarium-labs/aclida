@@ -73,11 +73,112 @@ is
              & Exception_Message);
    end Handler_Raised_Text;
 
+   --  The driver's own calls to the machine, to the observation and to the chain. A contract of one of them that the
+   --  driver broke is a defect of the driver, so it is re-raised as Driver_Fault. Each wrapper is one call, and user
+   --  code never runs inside one: the callbacks run outside these blocks (Run_Middleware, Run_Handler), and the
+   --  translation seam runs outside them too, so a user exception of any kind keeps its identity.
+
+   function Drive_Observe (Context : Ctx.Execution_Context) return Mach.Observed is
+   begin
+      return Obs.Observe (Context);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Observe;
+
+   procedure Drive_Start
+     (Run             : out Mach.Machine;
+      Has_Handler     : Boolean;
+      Pre_Count       : Mach.Middleware_Count;
+      Handler_Count   : Mach.Middleware_Count;
+      Predicate_Total : Mach.Predicate_Count;
+      Initial         : Mach.Observed) is
+   begin
+      Mach.Start (Run, Has_Handler, Pre_Count, Handler_Count, Predicate_Total, Initial);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Start;
+
+   procedure Drive_Next (Run : in out Mach.Machine; Act : out Mach.Action) is
+   begin
+      Mach.Next (Run, Act);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Next;
+
+   procedure Drive_Chain_Next
+     (Run : in out Mach.Machine; Continuation : Mach.Token; Observed_In : Mach.Observed; Act : out Mach.Action) is
+   begin
+      Mach.Chain_Next (Run, Continuation, Observed_In, Act);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Chain_Next;
+
+   procedure Drive_Frame_Returned
+     (Run          : in out Mach.Machine;
+      Child        : Mach.Token;
+      Result       : Mach.Frame_Result;
+      Observed_In  : Mach.Observed;
+      Text_Present : Boolean;
+      Restore      : out Mach.Restore_Choice) is
+   begin
+      Mach.Frame_Returned (Run, Child, Result, Observed_In, Text_Present, Restore);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Frame_Returned;
+
+   procedure Drive_Stage_Done (Run : in out Mach.Machine; Observed_In : Mach.Observed) is
+   begin
+      Mach.Stage_Done (Run, Observed_In);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Stage_Done;
+
+   procedure Drive_Report_Predicate
+     (Run : in out Mach.Machine; Outcome : Mach.Predicate_Outcome; Observed_In : Mach.Observed; Text_Present : Boolean)
+   is
+   begin
+      Mach.Report_Predicate (Run, Outcome, Observed_In, Text_Present);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Report_Predicate;
+
+   procedure Drive_Report_Hooks
+     (Run : in out Mach.Machine; Outcome : Mach.Hook_Outcome; Observed_In : Mach.Observed; Text_Present : Boolean) is
+   begin
+      Mach.Report_Hooks (Run, Outcome, Observed_In, Text_Present);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Report_Hooks;
+
+   procedure Drive_Begin_Stage (Item : in out Chain; Handler : Handler_Handle.Handle) is
+   begin
+      Begin_Stage (Item, Handler);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Begin_Stage;
+
+   procedure Drive_Add (Item : in out Chain; Middleware : Handle) is
+   begin
+      Add (Item, Middleware);
+   exception
+      when Error : Ada.Assertions.Assertion_Error =>
+         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
+   end Drive_Add;
+
    procedure Settle (Next : in out Chain; Context : in out Ctx.Execution_Context) is
    begin
       Context.State.Frozen_Below := Next.Run.Current.Frozen;
       --  An explicit check, in every build: a mismatch is a defect of the driver, not of a callback.
-      if Obs.Observe (Context) /= Next.Run.Current.Status then
+      if Drive_Observe (Context) /= Next.Run.Current.Status then
          raise Driver_Fault with "driver context disagrees with the machine";
       end if;
    end Settle;
@@ -86,7 +187,7 @@ is
    procedure Frame_Done (Next : in out Chain; Context : in out Ctx.Execution_Context; Child : Mach.Token) is
       Restore : Mach.Restore_Choice;
    begin
-      Mach.Frame_Returned (Next.Run, Child, Mach.Returned, Obs.Observe (Context), False, Restore);
+      Drive_Frame_Returned (Next.Run, Child, Mach.Returned, Drive_Observe (Context), False, Restore);
       Settle (Next, Context);
    end Frame_Done;
 
@@ -107,7 +208,7 @@ is
       Restore : Mach.Restore_Choice;
       First   : constant Boolean := not Next.Run.Raised;
    begin
-      Mach.Frame_Returned (Next.Run, Child, Mach.Raised, Obs.Observe (Context), True, Restore);
+      Drive_Frame_Returned (Next.Run, Child, Mach.Raised, Drive_Observe (Context), True, Restore);
 
       if Restore = Mach.From_Checkpoint then
          Context.State := Next.Checkpoint_State;
@@ -202,7 +303,7 @@ is
          raise Driver_Fault with "driver fault: continuation of a frame that is not running";
       end if;
 
-      Mach.Chain_Next (Next.Run, Caller, Obs.Observe (Context), Act);
+      Drive_Chain_Next (Next.Run, Caller, Drive_Observe (Context), Act);
 
       case Act.Kind is
          when Mach.Noop             =>
@@ -229,12 +330,6 @@ is
       Next.Checkpoint_Diag := Diagnostic_Snapshot (Diag.Reported);
       Settle (Next, Context);
 
-   --  Any exception that reaches this point comes from the driver's own calls to the machine (a contract of
-   --  Chain_Next, or Settle's). The callbacks' exceptions were caught in their frames. Such a failed assertion of the
-   --  framework is a driver fault, so it is re-raised as one, and no frame turns it into a callback error.
-   exception
-      when Error : Ada.Assertions.Assertion_Error =>
-         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
    end Proceed;
 
 end Aclida.CLI.Middleware_Chain.Callbacks;

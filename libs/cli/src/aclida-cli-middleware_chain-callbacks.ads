@@ -43,6 +43,7 @@
 --  SPARK Status:     Spec analysed; the body is SPARK_Mode Off.
 
 with Aclida.CLI.Context;
+with Aclida.CLI.Handler_Handle;
 with Aclida.CLI.User_Code;
 
 package Aclida.CLI.Middleware_Chain.Callbacks
@@ -78,6 +79,53 @@ is
    --  the machine's, and the observed status of the context is the machine's
    --  current status (the mirror check). A mismatch raises Driver_Fault, in every build.
    procedure Settle (Next : in out Chain; Context : in out Aclida.CLI.Context.Execution_Context)
+   with Global => null;
+
+   --  The driver's own calls (see the body). Each is one machine, observation or chain call. A contract of one of them
+   --  that the driver broke is re-raised as Driver_Fault. No user code runs inside one of them.
+   function Drive_Observe (Context : Aclida.CLI.Context.Execution_Context) return Mach.Observed
+   with Global => null;
+
+   procedure Drive_Start
+     (Run             : out Mach.Machine;
+      Has_Handler     : Boolean;
+      Pre_Count       : Mach.Middleware_Count;
+      Handler_Count   : Mach.Middleware_Count;
+      Predicate_Total : Mach.Predicate_Count;
+      Initial         : Mach.Observed)
+   with Global => null;
+
+   procedure Drive_Next (Run : in out Mach.Machine; Act : out Mach.Action)
+   with Global => null;
+
+   procedure Drive_Chain_Next
+     (Run : in out Mach.Machine; Continuation : Mach.Token; Observed_In : Mach.Observed; Act : out Mach.Action)
+   with Global => null;
+
+   procedure Drive_Frame_Returned
+     (Run          : in out Mach.Machine;
+      Child        : Mach.Token;
+      Result       : Mach.Frame_Result;
+      Observed_In  : Mach.Observed;
+      Text_Present : Boolean;
+      Restore      : out Mach.Restore_Choice)
+   with Global => null;
+
+   procedure Drive_Stage_Done (Run : in out Mach.Machine; Observed_In : Mach.Observed)
+   with Global => null;
+
+   procedure Drive_Report_Predicate
+     (Run : in out Mach.Machine; Outcome : Mach.Predicate_Outcome; Observed_In : Mach.Observed; Text_Present : Boolean)
+   with Global => null;
+
+   procedure Drive_Report_Hooks
+     (Run : in out Mach.Machine; Outcome : Mach.Hook_Outcome; Observed_In : Mach.Observed; Text_Present : Boolean)
+   with Global => null;
+
+   procedure Drive_Begin_Stage (Item : in out Chain; Handler : Aclida.CLI.Handler_Handle.Handle)
+   with Global => null;
+
+   procedure Drive_Add (Item : in out Chain; Middleware : Handle)
    with Global => null;
 
 end Aclida.CLI.Middleware_Chain.Callbacks;

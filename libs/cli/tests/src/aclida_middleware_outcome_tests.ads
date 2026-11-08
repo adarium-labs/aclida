@@ -144,6 +144,7 @@ package Aclida_Middleware_Outcome_Tests is
    procedure Test_User_Assertion_In_Middleware_Is_Callback_Error (T : in out Outcome_Test);
    procedure Test_User_Assertion_In_Handler_Is_Callback_Error (T : in out Outcome_Test);
    procedure Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame (T : in out Outcome_Test);
+   procedure Test_Assertion_In_Message_Construction_Propagates_Unchanged (T : in out Outcome_Test);
 
    --  Driver pins: the checkpoint of the latest completed Next, with a raise between two Next calls.
    procedure Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between (T : in out Outcome_Test);

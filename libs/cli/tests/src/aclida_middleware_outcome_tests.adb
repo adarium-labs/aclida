@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida_Execution_Mirror;
+with Ada.Assertions;
 with Ada.Exceptions;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Middleware_Chain.Callbacks;
@@ -1426,6 +1427,53 @@ package body Aclida_Middleware_Outcome_Tests is
          raise;
    end Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame;
 
+   Assertion_Translation_Calls : Natural := 0;
+
+   --  A user translation callback that fails with an assertion, while a raise message is built: a user exception, which
+   --  keeps its identity through the frames (the Recording rule).
+   function Asserting_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      pragma Unreferenced (Request);
+   begin
+      Assertion_Translation_Calls := Assertion_Translation_Calls + 1;
+      if Assertion_Translation_Calls > 0 then
+         raise Ada.Assertions.Assertion_Error with "translator assertion";
+      end if;
+      return Empty_String;
+   end Asserting_Translation;
+
+   --  An assertion raised by a user translation callback during raise-message construction, through an enclosing frame:
+   --  the original Assertion_Error (its name and message) propagates unchanged; no driver fault is substituted.
+   procedure Test_Assertion_In_Message_Construction_Propagates_Unchanged (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Engine     : Exec.Execution_Engine := Exec.Create_Engine;
+      Context    : Ctx.Execution_Context := Create_Test_Context;
+      Result     : Exec.Execution_Result;
+      Propagated : Boolean := False;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Enclosing_Calls_Next'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Raise_Boom_Middleware'Access, Priority => 200);
+      Aclida.CLI.I18n.Activate (Asserting_Translation'Access, To_String_Type ("en"));
+      begin
+         Exec.Execute_Command (Engine, Context, Result);
+      exception
+         when Error : Ada.Assertions.Assertion_Error =>
+            Propagated :=
+              Ada.Exceptions.Exception_Message (Error) = "translator assertion"
+              and then Fixed.Index (Ada.Exceptions.Exception_Name (Error), "ASSERTION") > 0;
+      end;
+      Aclida.CLI.I18n.Deactivate;
+
+      Assert (Propagated, "the user's assertion propagates unchanged, with its name and message");
+      Assert (Get_Log = "outer_before,mw_raise", "the enclosing frame does not continue, and the handler does not run");
+   exception
+      when others =>
+         Aclida.CLI.I18n.Deactivate;
+         raise;
+   end Test_Assertion_In_Message_Construction_Propagates_Unchanged;
+
    --  Two Next calls with a raise between them: the inner frame's raise restores the checkpoint of its own
    --  Next (after the handler), the outer frame's Next then completes with that state, and the outer raise
    --  restores its own checkpoint. The first raise decides the run, so the outcome is the state of exit 6.
@@ -1630,6 +1678,10 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame",
             Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Assertion_In_Message_Construction_Propagates_Unchanged",
+            Test_Assertion_In_Message_Construction_Propagates_Unchanged'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between",

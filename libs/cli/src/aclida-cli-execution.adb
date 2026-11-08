@@ -8,10 +8,7 @@
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
-with Aclida.CLI.Context.Observation;
 with Aclida.CLI.Execution_Machine;
-with Ada.Assertions;
-with Ada.Exceptions;
 with Aclida.Defaults;
 
 package body Aclida.CLI.Execution
@@ -21,8 +18,6 @@ is
    package Pre renames Aclida.CLI.Prerequisites;
 
    package Mach renames Aclida.CLI.Execution_Machine;
-
-   package Obs renames Aclida.CLI.Context.Observation;
 
    use type Mach.Hook_Point;
    use type Mach.Stage_Kind;
@@ -418,7 +413,7 @@ is
       --  its Proceed runs the chain and returns when the chain has ended.
       procedure Run_Stage (Stage : Middleware_Stage) is
       begin
-         Mw_Chain.Begin_Stage (Chain, (if Stage = Stage_Handler then Handler else Handler_Handle.No_Handle));
+         Mw_Callbacks.Drive_Begin_Stage (Chain, (if Stage = Stage_Handler then Handler else Handler_Handle.No_Handle));
          for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
             declare
                Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
@@ -427,7 +422,7 @@ is
                  and then (Entry_Val.Command_Id = Cmd.No_Command
                            or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
                then
-                  Mw_Chain.Add (Chain, Entry_Val.Middleware);
+                  Mw_Callbacks.Drive_Add (Chain, Entry_Val.Middleware);
                end if;
             end;
          end loop;
@@ -441,7 +436,7 @@ is
             Adopt_Raised_State (Context, Chain.Raised_State, Mw_Result);
          end if;
 
-         Mach.Stage_Done (Chain.Run, Obs.Observe (Context));
+         Mw_Callbacks.Drive_Stage_Done (Chain.Run, Mw_Callbacks.Drive_Observe (Context));
 
          if Stage = Stage_Pre_Prerequisites then
             if Chain.Run.Wait = Mach.Stopped then
@@ -487,7 +482,8 @@ is
          Failure : String_Type;
       begin
          if Pre.Is_Satisfied (Evaluation) or else Index < Pre.Failed_Index_Of (Evaluation) then
-            Mach.Report_Predicate (Chain.Run, Mach.Predicate_Holds, Obs.Observe (Context), False);
+            Mw_Callbacks.Drive_Report_Predicate
+              (Chain.Run, Mach.Predicate_Holds, Mw_Callbacks.Drive_Observe (Context), False);
 
          else
             Failure := Pre.Error_Message_Of (Evaluation);
@@ -497,11 +493,13 @@ is
                Mw_Raised := True;
                Mw_Message := Failure;
                Mw_Result := Raised_Callback_Result (Context, Failure);
-               Mach.Report_Predicate (Chain.Run, Mach.Predicate_Raised, Obs.Observe (Context), Length (Failure) > 0);
+               Mw_Callbacks.Drive_Report_Predicate
+                 (Chain.Run, Mach.Predicate_Raised, Mw_Callbacks.Drive_Observe (Context), Length (Failure) > 0);
                Record_Raised_Outcome (Context, Mw_Result);
 
             else
-               Mach.Report_Predicate (Chain.Run, Mach.Predicate_Not_Holds, Obs.Observe (Context), Length (Failure) > 0);
+               Mw_Callbacks.Drive_Report_Predicate
+                 (Chain.Run, Mach.Predicate_Not_Holds, Mw_Callbacks.Drive_Observe (Context), Length (Failure) > 0);
                Ctx.Set_Error (Context, Failure);
                Final :=
                  (Status          => Exec_Prerequisite_Error,
@@ -527,7 +525,8 @@ is
             Context    => Context,
             Outcome    => Outcome,
             Error_Msg  => Msg);
-         Mach.Report_Hooks (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
+         Mw_Callbacks.Drive_Report_Hooks
+           (Chain.Run, Machine_Outcome (Outcome), Mw_Callbacks.Drive_Observe (Context), Length (Msg) > 0);
 
          if Outcome = Hks.Outcome_Callback_Raised then
             Final := Raised_Callback_Result (Context, Msg);
@@ -574,7 +573,8 @@ is
             Context    => Context,
             Outcome    => Outcome,
             Error_Msg  => Msg);
-         Mach.Report_Hooks (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
+         Mw_Callbacks.Drive_Report_Hooks
+           (Chain.Run, Machine_Outcome (Outcome), Mw_Callbacks.Drive_Observe (Context), Length (Msg) > 0);
 
          if Outcome = Hks.Outcome_Callback_Raised then
             Hook_Raised := True;
@@ -658,16 +658,16 @@ is
          return;
       end if;
 
-      Mach.Start
+      Mw_Callbacks.Drive_Start
         (Chain.Run,
          Has_Handler     => True,
          Pre_Count       => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Pre_Prerequisites),
          Handler_Count   => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler),
          Predicate_Total => Cmd.Prerequisite_Count (Context.Command_Definition),
-         Initial         => Obs.Observe (Context));
+         Initial         => Mw_Callbacks.Drive_Observe (Context));
 
       loop
-         Mach.Next (Chain.Run, Act);
+         Mw_Callbacks.Drive_Next (Chain.Run, Act);
 
          case Act.Kind is
             when Mach.Stop                                                             =>
@@ -692,9 +692,6 @@ is
       end loop;
 
       Result := Final;
-   exception
-      when Error : Ada.Assertions.Assertion_Error =>
-         raise Mw_Callbacks.Driver_Fault with Ada.Exceptions.Exception_Message (Error);
    end Execute_Command;
 
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result
