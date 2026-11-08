@@ -34,7 +34,7 @@ Each step ends at its gate. A step does not start until the previous gate is gre
 | 2 | Observed summary. A SPARK-readable function gives the machine the context's `Phase`, `Exit_Code`, `Should_Exit`, `Error_Writes`, `Message_Recorded`. Mirror check in test builds. | `aclida-cli-context` (child or function) | mirror check on every existing test |
 | 3+4 | **Merged (decision 2026-11-08, see "Step 3+4 decision").** `Execute_Command` runs the machine loop (Off driver, B-CB-2); `Proceed` is the Off driver over `Chain_Next` / `Frame_Returned` / `Stage_Done`; the continuation is the limited `Chain` value that holds the machine. Behaviour unchanged. | `aclida-cli-execution.adb`, `aclida-cli-middleware_chain*` | every existing execution, middleware, hook, predicate, captured-run and pin test passes unchanged; `llr_1_cmd.25` to `llr_1_cmd.49` flip from `approved` to `implemented`; `llr_1_cmd.50` stays `approved`; B-CB-2 in force; migration map regenerated |
 | 4 | Merged into step 3+4 (decision below). Its content is in the row above. | | |
-| 5 | **Done (2026-11-08, commit `5f8eae10`).** Driver preconditions outside the chain (§ 8.2): a framework assertion or a driver fault propagates unchanged. Deliberate change of the pinned test. Recording failures keep the `Recording` rule. | `middleware_chain-callbacks.adb`, pinned test | see the gate table; the pinned test is changed in this commit and nowhere else |
+| 5 | **Done (2026-11-08).** Driver preconditions outside the chain (§ 8.2): only `Driver_Fault` propagates unchanged at a frame; a user assertion stays a callback error (orchestrator ruling, narrowing of the human decision). Deliberate change of the pinned test. Recording failures keep the `Recording` rule. | `middleware_chain-callbacks.adb`, pinned test | see the gate table; the pinned test is changed in this commit and nowhere else |
 | 6 | Predicates through the machine (`Next_Action` loop, B-CB-1 / B-CB-2). | `aclida-cli-prerequisites*`, `Evaluate_All` removed | predicate tests; the `Callback_Raised` path |
 | 7 | Hooks and handler through the machine (pre, post, `In_Hook` per point). Finalization signal: the `Stop` action carries the result; finalizers stay in the root command. | `aclida-cli-hooks.adb`, `execution.adb` | hook tests; `llr_3_hooks.*` |
 | 8 | Known limitations (below): fixes as separate behaviour-change commits, each with a human decision and a flipped pin. | `middleware_chain-callbacks.adb`, `aclida-cli-context.adb` | the pins flip in the same commit as the fix |
@@ -120,10 +120,9 @@ test. `Stage_Done` cannot stand in for a raise (it takes no raise information).
 
 Deviations, recorded here so the reviewer sees them:
 
-* **Mirror check placement.** The plan asked for test builds only. The check is an assertion in the driver
-  (`Settle`), which runs wherever assertions are enabled. The libraries build with `-gnata` as well, so it runs in
-  every build. This is what lets the Run-based tests be mirror-checked (a `Run` owns its context, so the test
-  wrapper cannot see it). A mismatch is an `Assert_Failure`, which is an internal error, not a silent disagreement.
+* **Mirror check placement.** The plan asked for test builds only. The check is an explicit check in the driver
+  (`Settle`), in every build; a mismatch raises `Driver_Fault`, not a callback error. This is what lets the Run-based
+  tests be mirror-checked (a `Run` owns its context, so the test wrapper cannot see it).
   `Aclida_Execution_Mirror.Execute_Checked` (step 2) stays as a second, test-only check.
 * **Predicates.** Still one `Evaluate_All` per run (step 6 evaluates them one at a time). The driver answers each
   predicate action from that result: the predicates before the failing index hold, and the failing one is the
@@ -142,13 +141,15 @@ no production seam); the checkpoint of the latest `Next` with a raise between tw
 (`Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between`); a diagnostic reported before a `Next` kept after a raise below
 it (`Test_Diagnostic_Before_Next_Survives_Raise_Below`). The `Test_Escaped_*` cases are not ported (ADR-0042 layer 2).
 
-Step 5 (commit `5f8eae10`), the human decision of 2026-11-08 (option (a)): a framework assertion
-(`Ada.Assertions.Assertion_Error`) and a driver fault (`Middleware_Chain.Callbacks.Driver_Fault`) that reach a middleware
-or handler frame are re-raised unchanged, never converted to a callback error. The driver's continuation check raises
-`Driver_Fault`. The Recording rule is unchanged. The pinned test
-`Precondition_Failure_In_Middleware_Is_Callback_Error` is changed deliberately and renamed
-`Precondition_Failure_In_Middleware_Propagates_Unchanged`. Hooks and predicates keep their own conversion (not in scope
-of this decision; the frame boundaries are).
+Step 5 (commit `5f8eae10`, narrowed by the orchestrator ruling of 2026-11-08, commit to follow), under the human's step-5
+decision (option (a)): only `Middleware_Chain.Callbacks.Driver_Fault` is re-raised unchanged at a middleware or handler frame.
+The driver's own checks raise it: the continuation check, the `Settle` mirror check (an explicit check, in every build), and
+the conversion of a framework assertion that the driver's calls to the machine trigger (in `Proceed` and `Execute_Command`).
+A user's `pragma Assert` or a library precondition violated by user code is a callback exception: a callback error, exit 3,
+as before. The Recording rule is unchanged. The pinned test `Precondition_Failure_In_Middleware_Is_Callback_Error` is restored
+to its earlier expectation. Pins added: a user assertion in a middleware and in the handler (callback error), and a driver
+fault injected inside a frame propagating through an enclosing middleware. The message-construction pin now goes through an
+enclosing frame. Hooks and predicates keep their own conversion (not in scope of this decision; the frame boundaries are).
 
 ## Known limitations (on `main`, pinned)
 

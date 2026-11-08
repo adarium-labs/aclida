@@ -92,9 +92,9 @@ chain stops. `Run_Handler` does the same for the handler; the handler is not a m
 
 ## Settle (the mirror check)
 
-After every machine call, `Settle` sets the context's frozen flag from the machine (`Current.Frozen`) and asserts that the
-observed status of the context equals the machine's (`Observe (Context) = Run.Current.Status`). The assertion is active in
-every build that enables assertions (`-gnata` for the library and the tests). A mismatch is a defect of the driver.
+After every machine call, `Settle` sets the context's frozen flag from the machine (`Current.Frozen`) and checks that the
+observed status of the context equals the machine's (`Observe (Context) = Run.Current.Status`). The check is explicit and
+runs in every build: a mismatch raises `Driver_Fault`, because it is a defect of the driver, not of a callback.
 
 ## Nesting rule
 
@@ -105,16 +105,19 @@ own when it raises after its `Next`.
 
 ## Driver faults
 
-A driver fault is a state the driver cannot act on: a continuation of a frame that is not running, or a chain action where the
-run expects a decision. It is raised as `Driver_Fault`, and it is not a callback error. A failed assertion of the framework
-(`Ada.Assertions.Assertion_Error`, including the precondition of `Execute_Command` and the `Settle` assertion) is the same kind
-of failure. Both are re-raised unchanged at every frame boundary (human decision 2026-11-08, E-pull plan step 5), so no middleware
-turns them into an outcome, and the run ends with them. A user middleware's own raise (any other exception) is still a callback
-error.
+A driver fault is a state the driver cannot act on: a continuation of a frame that is not running, a chain action where the
+run expects a decision, or a mismatch between the context and the machine. It is raised as `Driver_Fault`. It is the only
+exception a middleware or handler frame re-raises unchanged (human decision 2026-11-08 under the step-5 decision, E-pull plan
+step 5; the orchestrator's narrowing of 2026-11-08): no frame turns it into a callback error, and the run ends with it.
+
+A failed assertion of the framework that the driver's own calls trigger (a contract of the machine, `Ada.Assertions.Assertion_Error`)
+is converted to `Driver_Fault` at the driver's boundary (`Proceed`, `Execute_Command`). A failed assertion or precondition that user
+code causes (a `pragma Assert` in a middleware or a handler, or a library precondition the user's call violates) is a callback
+exception: it is caught by its frame and reported as `callback-error` (exit 3), as before.
 
 The message construction of a raise is different: a failure while the message of the first raise is built propagates unchanged
-through the frames (the `Recording` rule, ADR-0042, layer 4). The message is built under `Recording`, so the frame that
-builds it does not catch its own failure.
+through the frames (the `Recording` rule, ADR-0042, layer 4). The message is built under `Recording`, so the frame that builds
+it does not catch its own failure. The rule is tested through an enclosing frame.
 
 ## Exception policy
 
@@ -179,8 +182,12 @@ raise message is built propagates unchanged; the seam is `Aclida.CLI.I18n.Activa
 `Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between` (the checkpoint of the latest `Next` with a raise between two `Next` calls);
 `Test_Diagnostic_Before_Next_Survives_Raise_Below` (a diagnostic reported before a `Next` is kept after a raise below it).
 
-Changed on 2026-11-08 (E-pull step 5): `Test_Precondition_Failure_In_Middleware_Propagates_Unchanged` (was `..._Is_Callback_Error`): a failed
-framework precondition inside a middleware propagates out of the run unchanged.
+Added on 2026-11-08 under the step-5 decision (orchestrator ruling): `Test_User_Assertion_In_Middleware_Is_Callback_Error` and
+`Test_User_Assertion_In_Handler_Is_Callback_Error` (a user `pragma Assert` is a callback error, exit 3);
+`Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame` (a `Driver_Fault` raised inside a frame propagates unchanged
+through the enclosing middleware; the fault is injected through the translation seam). The precondition pin
+`Test_Precondition_Failure_In_Middleware_Is_Callback_Error` is restored to its earlier expectation: a library precondition
+violated by user code is a callback exception.
 
 Not verified by a test: a stale continuation. It cannot be written in Ada (see *Chain value*); the machine's `Stale_Token_Is_Rejected` trace
 is the executable form of the rule.

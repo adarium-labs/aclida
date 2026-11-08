@@ -589,7 +589,7 @@ error phase.
   `Test_Set_Phase_Keeps_Recorded_Failure` (unit, red on ebee6f4). The pinned limitation
   `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code` is unchanged.
 
-## Amendment (2026-11-08): the E-pull driver, and assertion failures outside the callback policy
+## Amendment (2026-11-08): the E-pull driver, and driver faults at the frame boundaries
 
 Context. Section 4 described the E-pull core as sans-IO. The wiring (E-pull steps 3 and 4, merged; `workflow/epull/plan.md`,
 section "Step 3+4 decision") makes the core the run: `Execute_Command` is the Off driver (boundary B-CB-2,
@@ -606,19 +606,25 @@ Decisions:
    (`Chain_Count`, `Entered`, `Activation`, `Consumed`, `Raised`). The references to `Init` and `Run_Middleware_Stage` in
    the 2026-11-04 decision and in the 2026-11-05 layer 3 amendment describe the earlier shape. The current description is
    `docs/tech-specs/middleware-chain.md` (rewritten on this date).
-3. **Assertion failures and driver faults are not callback errors (human decision 2026-11-08, E-pull plan step 5).** A
-   failed assertion of the framework (`Ada.Assertions.Assertion_Error`) and a driver fault
-   (`Middleware_Chain.Callbacks.Driver_Fault`) that reach a middleware or handler frame are re-raised unchanged. They are
-   not converted into a `callback-error` outcome. This amends section 3 for the frame boundaries. A middleware's own raise
-   remains a callback error. The Recording rule is unchanged: a failure while a raise message is built propagates through
-   the frames. Hooks and predicates keep the conversion of section 3 in their own dispatch, which this amendment does not change.
+3. **Only a driver fault passes a frame boundary (orchestrator decision 2026-11-08, under the human's step-5 decision,
+   E-pull plan step 5).** `Middleware_Chain.Callbacks.Driver_Fault` is the only exception a middleware or handler frame
+   re-raises unchanged. It is raised for the driver's own checks: a continuation of a frame that is not running, a chain
+   action where the run expects a decision, and a mismatch between the context and the machine. A failed assertion of the
+   framework that the driver's own calls to the machine trigger (`Ada.Assertions.Assertion_Error`) is converted to
+   `Driver_Fault` at the driver's boundary (`Proceed`, `Execute_Command`), so no frame can mistake it for a callback's. A
+   failed assertion or precondition raised by user code (a `pragma Assert` of a middleware or a handler, or a library
+   precondition violated by the user's call) is a callback exception and stays a `callback-error` (exit 3), as in section 3.
+   This amends section 3 for the frame boundaries only. The Recording rule is unchanged: a failure while a raise message is
+   built propagates through the frames. Hooks and predicates keep the conversion of section 3 in their own dispatch.
 4. **Driver checks.** The continuation check of `Proceed` (llr_1_cmd.26) raises `Driver_Fault`. The mirror check (`Settle`)
-   asserts that the observed status of the context equals the machine's, in every build that enables assertions.
+   is an explicit check in every build: a mismatch raises `Driver_Fault`.
 
-Consequences. The pinned test `Precondition_Failure_In_Middleware_Is_Callback_Error` is renamed
-`Precondition_Failure_In_Middleware_Propagates_Unchanged`, with the changed expectation (its comment names this amendment).
-Three driver pins are added (`Test_Raise_Message_Failure_Propagates_Unchanged`,
-`Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between`, `Test_Diagnostic_Before_Next_Survives_Raise_Below`).
+Consequences. The pinned test `Precondition_Failure_In_Middleware_Is_Callback_Error` is restored to its earlier expectation
+(a callback error, exit 3): a library precondition violated by user code is a callback exception. Its comment names this
+amendment. Pins added on this date: `Test_Raise_Message_Failure_Propagates_Unchanged` (through an enclosing frame),
+`Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between`, `Test_Diagnostic_Before_Next_Survives_Raise_Below`,
+`Test_User_Assertion_In_Middleware_Is_Callback_Error`, `Test_User_Assertion_In_Handler_Is_Callback_Error`, and
+`Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame` (the driver fault is injected through the translation seam).
 
 Evidence: `libs/cli/src/aclida-cli-middleware_chain-callbacks.adb` (`Proceed`, `Run_Middleware`, `Run_Handler`, `Settle`),
 `libs/cli/src/aclida-cli-execution.adb` (`Execute_Command`), `docs/proof/boundaries.md` (B-CB-2).
