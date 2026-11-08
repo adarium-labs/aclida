@@ -907,7 +907,7 @@ violations: 0
 | `llr_1_cmd.43` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07) |
 | `llr_1_cmd.44` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the exit code propagates unchanged (llr_7_exit_codes, hlr_1_cli_commands.9) |
 | `llr_1_cmd.45` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07 |
-| `llr_1_cmd.46` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the hook flag freezes a recorded failure (llr_1_cmd.22, human decision 2026-11-07); the context enforces it at wiring |
+| `llr_1_cmd.46` | implemented | E-pull step 7 (2026-11-08): the driver sets the context's hook flag from the machine's indication before each machine-driven hook point (pre and post handler) and settles it back after; ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the hook flag freezes a recorded failure (llr_1_cmd.22, human decision 2026-11-07); the context enforces it at wiring |
 | `llr_1_cmd.47` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; machine refinement of llr_1_cmd.17 (per-invocation chain state) |
 | `llr_1_cmd.48` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; proved by the postcondition of Next, which fixes the action kind for every Ready stage (including the pre hooks) and for each predicate count; the no-callback claim is separate (llr_1_cmd.50) |
 | `llr_1_cmd.49` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07); ADR-0042 § 3 (human decision 2026-11-05) |

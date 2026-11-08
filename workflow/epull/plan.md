@@ -36,7 +36,7 @@ Each step ends at its gate. A step does not start until the previous gate is gre
 | 4 | Merged into step 3+4 (decision below). Its content is in the row above. | | |
 | 5 | **Done (2026-11-08).** Driver preconditions outside the chain (§ 8.2): only `Driver_Fault` propagates unchanged at a frame; a user assertion stays a callback error (orchestrator ruling, narrowing of the human decision). Deliberate change of the pinned test. Recording failures keep the `Recording` rule. | `middleware_chain-callbacks.adb`, pinned test | see the gate table; the pinned test is changed in this commit and nowhere else |
 | 6 | **Done (2026-11-08).** Predicates through the machine (`Next` loop, B-CB-1 / B-CB-2): the driver evaluates the predicate at the index of each `Evaluate_Predicate` action; `Evaluate_All` removed. | `aclida-cli-prerequisites*`, `aclida-cli-execution.adb` | predicate tests; the `Callback_Raised` path |
-| 7 | Hooks and handler through the machine (pre, post, `In_Hook` per point). Finalization signal: the `Stop` action carries the result; finalizers stay in the root command. | `aclida-cli-hooks.adb`, `execution.adb` | hook tests; `llr_3_hooks.*` |
+| 7 | **Done (2026-11-08, see "Step 7").** Hooks and handler through the machine (pre, post, `In_Hook` per point). Finalization signal: the `Stop` action carries the result; finalizers stay in the root command. | `aclida-cli-execution.adb`, `middleware_chain-callbacks.adb` | hook tests; `llr_3_hooks.*` |
 | 8 | Known limitations (below): fixes as separate behaviour-change commits, each with a human decision and a flipped pin. | `middleware_chain-callbacks.adb`, `aclida-cli-context.adb` | the pins flip in the same commit as the fix |
 
 ### Step 2 (done): observed summary and mirror check
@@ -170,6 +170,27 @@ enclosing frame. Hooks and predicates keep their own conversion (not in scope of
   `workflow/t3-3/first-failure-general-audit.md`. The root fix is the anystrings length postconditions.
 * `prove_diff cli`: 81 findings now, 82 before; FIXED 3 (the legality errors), NEW 2 (audited). The baseline records exactly
   these.
+
+## Step 7 (done, 2026-11-08): hooks and handler through the machine
+
+What the step-3+4 driver already did, checked against the row: the handler runs as the last frame of the handler stage
+(`Run_Handler` through `Proceed`); the pre and post handler points are answered from `Run_Hooks` with
+`Execute_Hooks_At_Point` and `Report_Hooks`; the finalizers (`On_Finalize`) stay in the root command. The `llr_1_cmd.25`
+to `.49` and `llr_3_hooks.*` statuses were already `implemented`. Not moved, by design: the other hook points (On_Initialize,
+On_Parse_*, On_Validation_Failure, On_Command_Not_Found, On_Finalize) run in the root command, outside the execution
+sequence; row 7 covers the pre and post handler points only.
+
+What step 7 added:
+
+* **In_Hook from the machine** (llr_1_cmd.46). `Pre_Hooks` and `Post_Hooks` set `Context.State.In_Hook` from the machine's
+  flag (`Chain.Run.In_Hook`, set by `Emit_Hooks`) before the hook engine runs; `Settle` sets it back from the machine after
+  the report. The hook engine still sets and restores the flag around each entry (it runs the non-machine points too), so
+  the flag is held in both places. Test: `Test_Machine_Hook_Points_Hold_The_Flag` (`aclida_execution_tests`).
+* **Stop mirror.** The loop keeps the `Stop` action's result (`Decided`). After the loop the driver's outcome must have the
+  machine's status (`Machine_Status_Of`) and, where the status carries one, the machine's exit code; otherwise
+  `Driver_Fault`. All existing suites pass, so the driver and the machine agree on every path they exercise.
+
+Not needed: a machine change (the machine is unchanged by step 7); a new LLR (the statements are the existing ones).
 
 ## Known limitations (on `main`, pinned)
 

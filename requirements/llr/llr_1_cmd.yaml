@@ -1053,7 +1053,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the hook flag freezes a recorded failure (llr_1_cmd.22, human decision 2026-11-07); the context enforces it at wiring"
+      decision: "E-pull step 7 (2026-11-08): the driver sets the context's hook flag from the machine's indication before each machine-driven hook point (pre and post handler) and settles it back after; ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the hook flag freezes a recorded failure (llr_1_cmd.22, human decision 2026-11-07); the context enforces it at wiring"
   47:
     text: |-
       The execution machine shall keep the state of each run in that run's own machine value, so that independent machine values share no state.
