@@ -156,6 +156,9 @@ is
    --    Phase_Prerequisites -> Phase_Pre_Handler -> [middleware] ->
    --    Phase_Handler -> Phase_Post_Handler -> Phase_Finalize
    --  Error paths branch to Phase_Parse_Error or Phase_Command_Not_Found.
+   --  A recorded failure takes precedence over the active lifecycle phase, also
+   --  during callbacks: while a failure is recorded, the phase is Phase_Error
+   --  whatever the lifecycle phase is (see Set_Phase and Get_Phase).
    type Execution_Phase is
      (Phase_Not_Started,        --  Context created, execution not begun
       Phase_Initialize,          --  Running On_Initialize hooks (FUNC-HOOK-006)
@@ -167,12 +170,12 @@ is
       Phase_Parse_Error,         --  Running On_Parse_Error hooks
       Phase_Prerequisites,       --  Evaluating command prerequisites
       Phase_Pre_Hooks,           --  Running pre-execution hooks (On_Pre_Handler)
-      Phase_Middleware,          --  Running middleware chain
-      Phase_Handler,             --  Running command handler
-      Phase_Post_Hooks,          --  Running post-execution hooks (On_Post_Handler)
+      Phase_Middleware,          --  Running middleware chain (Phase_Error while a failure is recorded)
+      Phase_Handler,             --  Running command handler (Phase_Error while a failure is recorded)
+      Phase_Post_Hooks,          --  Running post-execution hooks (On_Post_Handler); Phase_Error on a failure
       Phase_Finalize,            --  Running On_Finalize hooks (FUNC-HOOK-006)
       Phase_Completed,           --  Execution completed successfully
-      Phase_Error);              --  Execution terminated with error
+      Phase_Error);              --  A failure is recorded; execution may continue (post hooks, finalizers)
 
    --  Count of error writes of a run: modular, so incrementing it needs no overflow proof.
    type Write_Count is mod 2**32;
@@ -309,7 +312,8 @@ is
    function Get_Path_Command_Id (Ctx : Execution_Context; Index : Positive) return Cmd.Command_Id
    with Pre => Index <= Get_Path_Depth (Ctx);
 
-   --  Get current execution phase.
+   --  Get current execution phase. A recorded failure takes precedence: while one is recorded the phase is
+   --  Phase_Error, also during a callback (see Execution_Phase).
    function Get_Phase (Ctx : Execution_Context) return Execution_Phase
    is (Ctx.State.Phase);
 
@@ -504,7 +508,8 @@ is
    --  Set metadata value.
    procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
 
-   --  Set execution phase.
+   --  Set execution phase. A recorded failure takes precedence over the lifecycle phase: while one is recorded
+   --  the phase stays Phase_Error, whatever phase is set; Clear_Error ends the failure.
    procedure Set_Phase (Ctx : in out Execution_Context; Phase : Execution_Phase);
 
    --  Set error state.

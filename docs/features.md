@@ -194,7 +194,7 @@
 | **Scope-limited hook context** — key/value store cleared between hook points. | Implemented | `FUNC-HOOK-004`, `Hook_Context` |
 | **Deterministic hook ordering** — priority + registration order; global before per-command at same priority. | Implemented | `FUNC-HOOK-007` |
 | **Hook point descriptors** — lifecycle/event/guaranteed categories with defined short-circuit semantics. | Implemented | `FUNC-HOOK-007`, `Hook_Point_Descriptor` |
-| **Execution phase tracking** — `Phase_Initialize` → `Phase_Pre_Parse` → `Phase_Post_Parse` → `Phase_Validation_Success/Failure` → `Phase_Prerequisites` → `Phase_Pre_Hooks` → `Phase_Middleware` → `Phase_Handler` → `Phase_Post_Hooks` → `Phase_Finalize`. | Implemented | `Aclida.CLI.Context.Execution_Phase` |
+| **Execution phase tracking** — `Phase_Initialize` → `Phase_Pre_Parse` → `Phase_Post_Parse` → `Phase_Validation_Success/Failure` → `Phase_Prerequisites` → `Phase_Pre_Hooks` → `Phase_Middleware` → `Phase_Handler` → `Phase_Post_Hooks` → `Phase_Finalize`; while a failure is recorded the phase is `Phase_Error`, which takes precedence over the lifecycle phase. | Implemented | `Aclida.CLI.Context.Execution_Phase` |
 | **Declared hook-rejection exit status** — a hook rejection ends the run with 4 (`Exit_Hook_Rejected`) under the plain styles and 78 (`EX_CONFIG`) under `Style_Sysexits`; the `Error` message is printed at the parse/validation points. | Implemented | `llr_3_hooks.14` |
 | **Exit-code constants** — `Exit_Success`, `Exit_Failure`, `Exit_Usage_Error`, `Exit_Internal`. | Implemented | `Aclida.Defaults`, `Aclida.CLI.OS.Arguments` |
 

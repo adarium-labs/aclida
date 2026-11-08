@@ -57,11 +57,13 @@ call: the chain is limited and no access value to it is exposed.
 
 1. No-op when the chain is finished or raised, or when frame `Activation` already called `Proceed`.
 2. Mark frame `Activation` consumed.
-3. When every middleware is entered: set the phase to handler, call the handler (if any). `Run_Handler` snapshots the
+3. When every middleware is entered: set the phase to handler (`Set_Phase`; it stays `Phase_Error` while a failure is
+   recorded, see `Aclida.CLI.Context.Set_Phase`), call the handler (if any). `Run_Handler` snapshots the
    outcome and the reported diagnostics first. A handler exception is caught there, the snapshot is restored, the
    failure is recorded (`Handler_Raised`, `Raised`, `Raised_Message`), and `Proceed` returns normally to the
    middleware around it (ADR-0042, layer 4; `llr_1_cmd.24`). No exception leaves the chain.
-4. Otherwise: advance `Index`, set the phase to middleware, run `Mws (Index)` as frame `Activation + 1`.
+4. Otherwise: advance `Index`, set the phase to middleware (`Phase_Error` while a failure is recorded), run `Mws (Index)`
+   as frame `Activation + 1`.
 5. Write the checkpoint (the outcome now).
 
 Running a middleware (`Run_Middleware`): snapshot the outcome and the reported diagnostics, call the middleware,

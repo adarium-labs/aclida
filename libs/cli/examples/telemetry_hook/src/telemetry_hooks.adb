@@ -58,6 +58,8 @@ package body Telemetry_Hooks is
    is
       --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
       Cmd_Name : constant String := To_Latin_1 (Ctx.Get_Command_Name (Context));
+      --  A recorded failure takes precedence: the phase is Phase_Error while one is recorded, also in this hook
+      --  (the lifecycle phase is not visible then). Has_Err tells whether a failure is recorded.
       Phase    : constant Ctx.Execution_Phase := Ctx.Get_Phase (Context);
       Has_Err  : constant Boolean := Ctx.Has_Error (Context);
 
