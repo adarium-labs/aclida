@@ -32,8 +32,8 @@ Each step ends at its gate. A step does not start until the previous gate is gre
 |---|------|-------|------|
 | 1 | **Machine (this phase).** Pure SPARK core. No text, no access, no package state. Plus AUnit traces. | new `Aclida.CLI.Execution_Machine` (spec and body), new test package `aclida_execution_machine_tests` | proof of the new unit: 0 unproved; `prove_diff cli` NEW 0; tests on standard and every backend |
 | 2 | Observed summary. A SPARK-readable function gives the machine the context's `Phase`, `Exit_Code`, `Should_Exit`, `Error_Writes`, `Message_Recorded`. Mirror check in test builds. | `aclida-cli-context` (child or function) | mirror check on every existing test |
-| 3 | `Execute_Command` runs the machine loop (Off driver, B-CB-2). Behaviour unchanged. Removes the dead `Phase_Middleware` branch. | `aclida-cli-execution.adb` | every existing execution, middleware and hook test passes unchanged; **flips `llr_1_cmd.25` to `llr_1_cmd.49` from `approved` to `implemented`** (the machine LLRs stay `approved` until this step: the trace accepts `approved` items with covering tests, and `implemented` is claimed only once the driver runs the machine) |
-| 4 | Middleware chain: `Proceed` becomes the Off driver over `Chain_Next` / `Frame_Returned` / `Stage_Done`. The continuation is the limited `Chain` value that holds the machine. No access value, no table. `Chain_State` removed. | `aclida-cli-middleware_chain*` | all middleware tests pass; `Test_Escaped_*` ported from the spike |
+| 3+4 | **Merged (decision 2026-11-08, see "Step 3+4 decision").** `Execute_Command` runs the machine loop (Off driver, B-CB-2); `Proceed` is the Off driver over `Chain_Next` / `Frame_Returned` / `Stage_Done`; the continuation is the limited `Chain` value that holds the machine. Behaviour unchanged. | `aclida-cli-execution.adb`, `aclida-cli-middleware_chain*` | every existing execution, middleware, hook, predicate, captured-run and pin test passes unchanged; `llr_1_cmd.25` to `llr_1_cmd.49` flip from `approved` to `implemented`; `llr_1_cmd.50` stays `approved`; B-CB-2 in force; migration map regenerated |
+| 4 | Merged into step 3+4 (decision below). Its content is in the row above. | | |
 | 5 | Driver preconditions outside the chain (§ 8.2). Deliberate change of the pinned test. Recording failures keep the `Recording` rule. | `middleware_chain-callbacks.adb`, pinned test | see the gate table; the pinned test is changed in this commit and nowhere else |
 | 6 | Predicates through the machine (`Next_Action` loop, B-CB-1 / B-CB-2). | `aclida-cli-prerequisites*`, `Evaluate_All` removed | predicate tests; the `Callback_Raised` path |
 | 7 | Hooks and handler through the machine (pre, post, `In_Hook` per point). Finalization signal: the `Stop` action carries the result; finalizers stay in the root command. | `aclida-cli-hooks.adb`, `execution.adb` | hook tests; `llr_3_hooks.*` |
@@ -86,6 +86,53 @@ the machine LLRs (`llr_1_cmd.25` to `llr_1_cmd.49` state only what the machine d
   hook statements and the machine statements must agree on the rejection and raise rules.
 * **Mirror check** in test builds: after each machine call, the driver compares the context's observed status with
   the machine's, as the spike's `Finish` did.
+
+## Step 3+4 decision (orchestrator, 2026-11-08)
+
+Steps 3 and 4 are one change. Evidence (`libs/cli` on `main` 7dbe038): every run enters a chain stage, and the
+machine's `Next` returns `Run_Stage` for the pre-prerequisites stage and for the handler stage even with zero
+middleware. The stage's actions (`Enter_Middleware`, `Run_Handler`, `Chain_End`) come only from `Chain_Next`, and a
+middleware reaches the machine only through its continuation. So a loop without the chain protocol cannot run any
+test. `Stage_Done` cannot stand in for a raise (it takes no raise information).
+
+* `Proceed` (Off driver) runs the machine's chain: `Chain_Next` for the caller frame, then the frame (middleware or
+  handler), then `Frame_Returned`, then `Settle`.
+* The `Chain` value holds the run's `Machine` (`Chain.Run`). No access value, no table. `Chain_State` was already gone.
+  `Chain` keeps only the driver's data: the stage's middleware, the handler, the raised message and state, the
+  checkpoint and its diagnostics.
+* `Execute_Command` is the loop: `Next`, then perform the action, then report, until `Stop`.
+* Commit A (remove the dead `Phase_Middleware` branch) is **void**. The premise is wrong: `Proceed` sets
+  `Phase_Middleware` before a middleware frame (`middleware_chain-callbacks.adb`), and a middleware that never calls
+  `Next` leaves it in place, so the post hooks observe it (`execution.adb`, the comment at the post-hook point). The
+  branch the plan named is the observed phase, not dead code. No code was removed for it.
+
+## Driver obligations: mapping (step 3+4)
+
+| Obligation (plan above) | Code | Test or check |
+|---|---|---|
+| Liveness before use (llr_1_cmd.26) | `Proceed` checks `Mach.Is_Live` before `Chain_Next`; a dead continuation is a `Program_Error` (driver fault) | No test: user code cannot keep a continuation (the chain is limited, no access value). Decision by construction; the machine's `Stale_Token_Is_Rejected` trace covers the rule |
+| Actual outcome reported (B-CB-2) | `Execute_Command`: `Predicate_Reported` takes the real `Evaluate_All` result; `Pre_Hooks` / `Post_Hooks` take the real `Execute_Hooks_At_Point` outcome; a raise is the caught exception (`Frame_Raised`) | `Test_Predicate_Raise_Keeps_Exit_And_Is_Observed`, `Test_Predicate_Failure_Runs_Only_Pre_Stage_Middleware`, `Test_Predicate_Raise_Runs_Post_Hooks_Skips_Handler`; the hook suites |
+| Freeze and hook flag enforced by the context (llr_1_cmd.34, .46) | `Settle`: `Context.State.Frozen_Below := Run.Current.Frozen` after every step. The hook flag is set by the hook engine around user code (`aclida-cli-hooks.adb`, `In_Hook`), which the machine mirrors | `Test_Middleware_Exit_After_Recorded_Failure_Is_Frozen`, `Test_Post_Hook_Exit_After_Recorded_Error_Is_Frozen` |
+| Messages and diagnostics stay with the driver (llr_1_cmd.36, .40) | `Chain.Raised_Message` / `Raised_State` (first raise only, built under `Recording`), `Checkpoint_State` / `Checkpoint_Diag`; `Final` in `Execute_Command` | `Test_Second_Raise_Keeps_First_Message`, `Test_Raise_After_Next_Rejecting_Post_Hook_Keeps_Message`, `Test_Raise_After_Next_Discards_Own_Error_Keeps_Handler_Exit` |
+| Callback exclusivity (llr_1_cmd.48) | user code runs only through `Run_Middleware`, `Run_Handler` (both under `Proceed`), `Evaluate_All` and `Execute_Hooks_At_Point`, all called from `Execute_Command` | structure (grep of the call sites); the existing suites |
+| Reconcile the hook LLRs (llr_1_cmd.35 to .39, .49) | `Machine_Outcome` maps the hook outcomes; `Pre_Hooks` and `Post_Hooks` take the status from the machine's stop | `Test_Hook_Short_Circuit_Pre_Handler_Proceeds`; the hook suites; `Test_Raise_After_Next_Rejecting_Post_Hook_Keeps_Message` |
+| Mirror check, after every step | `Settle`: `pragma Assert (Observe (Context) = Run.Current.Status)` | every test that runs a command (2473 per backend), including the Run-based tests |
+
+Deviations, recorded here so the reviewer sees them:
+
+* **Mirror check placement.** The plan asked for test builds only. The check is an assertion in the driver
+  (`Settle`), which runs wherever assertions are enabled. The libraries build with `-gnata` as well, so it runs in
+  every build. This is what lets the Run-based tests be mirror-checked (a `Run` owns its context, so the test
+  wrapper cannot see it). A mismatch is an `Assert_Failure`, which is an internal error, not a silent disagreement.
+  `Aclida_Execution_Mirror.Execute_Checked` (step 2) stays as a second, test-only check.
+* **Predicates.** Still one `Evaluate_All` per run (step 6 evaluates them one at a time). The driver answers each
+  predicate action from that result: the predicates before the failing index hold, and the failing one is the
+  rejection or the raise. `Evaluate_All` takes the context `in` and runs no context writes, so the single result is
+  the real one.
+* **Specs not ported.** `Test_Escaped_*` (the spike) cannot be expressed: a continuation cannot escape the stage in
+  the limited `Chain` (a compile error or an accessibility error, ADR-0042 layer 2). The machine trace
+  `Stale_Token_Is_Rejected` is the executable form of the rule.
+* **`llr_1_cmd.50` stays `approved`.** Its only verification is a human review.
 
 ## Known limitations (on `main`, pinned)
 
