@@ -217,6 +217,8 @@ package Aclida_Execution_Tests is
    --  Test execution phases
    procedure Test_Execution_Phases (T : in out Execution_Test);
 
+   procedure Test_Machine_Hook_Points_Hold_The_Flag (T : in out Execution_Test);
+
    ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------

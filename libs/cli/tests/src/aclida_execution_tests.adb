@@ -1867,6 +1867,42 @@ package body Aclida_Execution_Tests is
          "Full execution order should be correct");
    end Test_Full_Execution_Flow;
 
+   --  The hook flag the context holds while a machine-driven hook point runs (llr_1_cmd.46): the pre and post hooks
+   --  see the flag held, and the flag is released once the point is done.
+   Pre_Hook_Saw_Flag  : Boolean := False;
+   Post_Hook_Saw_Flag : Boolean := False;
+
+   procedure Flag_Pre_Hook (Context : in out Ctx.Execution_Context) is
+   begin
+      Pre_Hook_Saw_Flag := Context.State.In_Hook;
+   end Flag_Pre_Hook;
+
+   procedure Flag_Post_Hook (Context : in out Ctx.Execution_Context) is
+   begin
+      Post_Hook_Saw_Flag := Context.State.In_Hook;
+   end Flag_Post_Hook;
+
+   procedure Test_Machine_Hook_Points_Hold_The_Flag (T : in out Execution_Test) is
+      --@covers llr_1_cmd.46
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Pre_Hook_Saw_Flag := False;
+      Post_Hook_Saw_Flag := False;
+      Exec.Attach_Handler (Engine, 1, Simple_Handler'Access);
+      Exec.Register_Pre_Hook (Engine, 1, Flag_Pre_Hook'Access);
+      Exec.Register_Post_Hook (Engine, 1, Flag_Post_Hook'Access);
+
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "The run with flag-recording hooks should succeed");
+      Assert (Pre_Hook_Saw_Flag, "The pre-handler hook should run with the hook flag held");
+      Assert (Post_Hook_Saw_Flag, "The post-handler hook should run with the hook flag held");
+      Assert (not Context.State.In_Hook, "The hook flag should be released after the run");
+   end Test_Machine_Hook_Points_Hold_The_Flag;
+
    procedure Test_Execution_Phases (T : in out Execution_Test) is
       --@covers none: Execution_Context phase progression has no test-verified requirement
       pragma Unreferenced (T);
@@ -2034,6 +2070,8 @@ package body Aclida_Execution_Tests is
       --  Integration tests
       S.Add_Test (Caller.Create ("Test_Full_Execution_Flow", Test_Full_Execution_Flow'Access));
       S.Add_Test (Caller.Create ("Test_Execution_Phases", Test_Execution_Phases'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Machine_Hook_Points_Hold_The_Flag", Test_Machine_Hook_Points_Hold_The_Flag'Access));
 
       return S;
    end Suite;

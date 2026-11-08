@@ -364,6 +364,20 @@ is
          others          => <>);
    end Recorded_Failure;
 
+   --  The machine's status of a driver outcome: the two enumerations carry the same statuses.
+   function Machine_Status_Of (Status : Execution_Status) return Mach.Stop_Status
+   is (case Status is
+         when Exec_Success            => Mach.Success,
+         when Exec_No_Handler         => Mach.No_Handler,
+         when Exec_Prerequisite_Error => Mach.Prerequisite_Error,
+         when Exec_Callback_Error     => Mach.Callback_Error,
+         when Exec_Pre_Hook_Error     => Mach.Pre_Hook_Error,
+         when Exec_Pre_Hook_Rejected  => Mach.Pre_Hook_Rejected,
+         when Exec_Handler_Error      => Mach.Handler_Error,
+         when Exec_Middleware_Error   => Mach.Middleware_Error,
+         when Exec_Post_Hook_Error    => Mach.Post_Hook_Error,
+         when Exec_Post_Hook_Rejected => Mach.Post_Hook_Rejected);
+
    --  The outcome of a hook point, as the machine reads it.
    function Machine_Outcome (Outcome : Hks.Hook_Outcome) return Mach.Hook_Outcome is
    begin
@@ -406,6 +420,8 @@ is
       Mw_Result   : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
       Hook_Raised : Boolean := False;
       Hook_Text   : String_Type := Empty_String;
+      --  The outcome the machine decided at its Stop action (the status and the exit code the driver must report).
+      Decided     : Mach.Stop_Result;
       Final       : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
 
       --  Run one stage: its middleware, then the handler (the handler stage only). The stage entry is frame 0, so
@@ -528,6 +544,8 @@ is
          Msg     : String_Type;
       begin
          Ctx.Set_Phase (Context, Ctx.Phase_Pre_Hooks);
+         --  The hook flag of the context is the machine's indication (llr_1_cmd.46): set before the hooks run.
+         Context.State.In_Hook := Chain.Run.In_Hook;
          Hks.Execute_Hooks_At_Point
            (Hooks      => Engine.Hooks,
             Hook_Point => Hks.On_Pre_Handler,
@@ -576,6 +594,8 @@ is
          Outcome : Hks.Hook_Outcome;
          Msg     : String_Type;
       begin
+         --  The hook flag of the context is the machine's indication (llr_1_cmd.46): set before the hooks run.
+         Context.State.In_Hook := Chain.Run.In_Hook;
          Hks.Execute_Hooks_At_Point
            (Hooks      => Engine.Hooks,
             Hook_Point => Hks.On_Post_Handler,
@@ -680,6 +700,7 @@ is
 
          case Act.Kind is
             when Mach.Stop                                                             =>
+               Decided := Act.Result;
                exit;
 
             when Mach.Run_Stage                                                        =>
@@ -699,6 +720,18 @@ is
                raise Mw_Callbacks.Driver_Fault with "driver fault: a chain action at the top of the run";
          end case;
       end loop;
+
+      --  The machine decided the status at its Stop: the outcome the driver reports (with the messages it keeps) must
+      --  agree with it, or the driver has diverged from the machine. An outcome without an exit code is compared on
+      --  its status alone.
+      if Machine_Status_Of (Final.Status) /= Decided.Status
+        or else (Final.Status /= Exec_No_Handler
+                 and then Final.Status /= Exec_Pre_Hook_Rejected
+                 and then Final.Status /= Exec_Post_Hook_Rejected
+                 and then Exit_Code_Of (Final) /= Decided.Exit_Code)
+      then
+         raise Mw_Callbacks.Driver_Fault with "driver fault: the outcome disagrees with the machine's stop";
+      end if;
 
       Result := Final;
    end Execute_Command;

@@ -177,6 +177,7 @@ is
    procedure Settle (Next : in out Chain; Context : in out Ctx.Execution_Context) is
    begin
       Context.State.Frozen_Below := Next.Run.Current.Frozen;
+      Context.State.In_Hook := Next.Run.In_Hook;
       --  An explicit check, in every build: a mismatch is a defect of the driver, not of a callback.
       if Drive_Observe (Context) /= Next.Run.Current.Status then
          raise Driver_Fault with "driver context disagrees with the machine";
