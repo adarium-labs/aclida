@@ -589,6 +589,40 @@ error phase.
   `Test_Set_Phase_Keeps_Recorded_Failure` (unit, red on ebee6f4). The pinned limitation
   `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code` is unchanged.
 
+## Amendment (2026-11-08): the E-pull driver, and assertion failures outside the callback policy
+
+Context. Section 4 described the E-pull core as sans-IO. The wiring (E-pull steps 3 and 4, merged; `workflow/epull/plan.md`,
+section "Step 3+4 decision") makes the core the run: `Execute_Command` is the Off driver (boundary B-CB-2,
+`docs/proof/boundaries.md`). It asks `Execution_Machine.Next` for the next action, performs it, and reports back. The
+frames of the chain are driven by `Proceed`, through `Chain_Next`, `Frame_Returned` and `Stage_Done`.
+
+Decisions:
+
+1. **The continuation holds the machine.** `Middleware_Chain.Chain` has a component `Run : Execution_Machine.Machine`. The
+   chain stays limited, and no access value to it is exposed. One chain value is created per run and spans its stages.
+2. **Replaced (historical from this date).** `Middleware_Chain.Init` is replaced by `Begin_Stage`, which sets the middleware
+   and the handler of one stage; the machine spans the run. `Run_Middleware_Stage` is removed: the run loop is
+   `Execute_Command`. The chain fields `Count`, `Index`, `Activation`, `Consumed`, `Finished` and `Raised` are the machine's
+   (`Chain_Count`, `Entered`, `Activation`, `Consumed`, `Raised`). The references to `Init` and `Run_Middleware_Stage` in
+   the 2026-11-04 decision and in the 2026-11-05 layer 3 amendment describe the earlier shape. The current description is
+   `docs/tech-specs/middleware-chain.md` (rewritten on this date).
+3. **Assertion failures and driver faults are not callback errors (human decision 2026-11-08, E-pull plan step 5).** A
+   failed assertion of the framework (`Ada.Assertions.Assertion_Error`) and a driver fault
+   (`Middleware_Chain.Callbacks.Driver_Fault`) that reach a middleware or handler frame are re-raised unchanged. They are
+   not converted into a `callback-error` outcome. This amends section 3 for the frame boundaries. A middleware's own raise
+   remains a callback error. The Recording rule is unchanged: a failure while a raise message is built propagates through
+   the frames. Hooks and predicates keep the conversion of section 3 in their own dispatch, which this amendment does not change.
+4. **Driver checks.** The continuation check of `Proceed` (llr_1_cmd.26) raises `Driver_Fault`. The mirror check (`Settle`)
+   asserts that the observed status of the context equals the machine's, in every build that enables assertions.
+
+Consequences. The pinned test `Precondition_Failure_In_Middleware_Is_Callback_Error` is renamed
+`Precondition_Failure_In_Middleware_Propagates_Unchanged`, with the changed expectation (its comment names this amendment).
+Three driver pins are added (`Test_Raise_Message_Failure_Propagates_Unchanged`,
+`Test_Checkpoint_Of_Latest_Next_Survives_Raise_Between`, `Test_Diagnostic_Before_Next_Survives_Raise_Below`).
+
+Evidence: `libs/cli/src/aclida-cli-middleware_chain-callbacks.adb` (`Proceed`, `Run_Middleware`, `Run_Handler`, `Settle`),
+`libs/cli/src/aclida-cli-execution.adb` (`Execute_Command`), `docs/proof/boundaries.md` (B-CB-2).
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)
