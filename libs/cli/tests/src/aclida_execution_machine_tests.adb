@@ -78,14 +78,14 @@ package body Aclida_Execution_Machine_Tests is
    is
       Act : EM.Action;
    begin
-      EM.Start (Run, True, Pre_Count, Handler_Count, Predicate_Total, Initial);
+      EM.Start (Run, True, Pre_Count, Handler_Count, Initial);
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Stage, "the pre stage starts");
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Initial, Act);
       if Pre_Count = 0 then
          Expect_Kind (Act, EM.Chain_End, "an empty pre stage ends at once");
       end if;
-      EM.Stage_Done (Run, Initial);
+      EM.Stage_Done (Run, Initial, Predicate_Total);
    end Start_Plain;
 
    --  From the end of the pre stage, through the pre hooks, to the start of the handler stage.
@@ -111,7 +111,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Observed, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler is the frame after the stage entry");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), Result, Observed, True, Restore);
-      EM.Stage_Done (Run, Observed);
+      EM.Stage_Done (Run, Observed, 0);
    end Run_Handler_Only;
 
    ---------------------------------------------------------------------------
@@ -122,7 +122,7 @@ package body Aclida_Execution_Machine_Tests is
       pragma Unreferenced (T);
       Run : EM.Machine;
    begin
-      EM.Start (Run, False, 0, 0, 0, Obs);
+      EM.Start (Run, False, 0, 0, Obs);
       Expect_Stop (Run, EM.No_Handler, 0, False, "no handler stops with No_Handler");
    end Test_No_Handler_Stops_At_Once;
 
@@ -217,13 +217,13 @@ package body Aclida_Execution_Machine_Tests is
       Act     : EM.Action;
       Restore : EM.Restore_Choice;
    begin
-      EM.Start (Run, True, 1, 0, 0, Obs);
+      EM.Start (Run, True, 1, 0, Obs);
       EM.Next (Run, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the pre-stage middleware runs");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Raised, Obs, True, Restore);
       Assert (Restore = EM.From_Snapshot, "a frame that did not call Next restores its snapshot");
-      EM.Stage_Done (Run, Obs);
+      EM.Stage_Done (Run, Obs, 0);
       --  A raise in the pre stage: callback error, exit 3, and the run stops with no post hooks.
       Expect_Stop (Run, EM.Callback_Error, 3, True, "a pre-stage raise is a callback error, with no post hooks");
    end Test_Pre_Stage_Raise_Stops_Without_Post_Hooks;
@@ -235,14 +235,14 @@ package body Aclida_Execution_Machine_Tests is
       Act     : EM.Action;
       Restore : EM.Restore_Choice;
    begin
-      EM.Start (Run, True, 1, 0, 0, Obs);
+      EM.Start (Run, True, 1, 0, Obs);
       EM.Next (Run, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the pre-stage middleware runs");
       EM.Frame_Returned
         (Run, EM.Token_Of (Run, 1), EM.Returned, Obs (EM.Phase_Error, 1, True, 1, True), False, Restore);
       Assert (Restore = EM.Keep, "a normal return restores nothing");
-      EM.Stage_Done (Run, Obs (EM.Phase_Error, 1, True, 1, True));
+      EM.Stage_Done (Run, Obs (EM.Phase_Error, 1, True, 1, True), 0);
       Expect_Stop (Run, EM.Middleware_Error, 1, False, "a pre-stage error is a middleware error");
    end Test_Pre_Stage_Error_Stops_With_Middleware_Error;
 
@@ -261,7 +261,7 @@ package body Aclida_Execution_Machine_Tests is
       Expect_Kind (Act, EM.Run_Handler, "its Next runs the handler");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Raised, Obs, True, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Obs, False, Restore);
-      EM.Stage_Done (Run, Obs);
+      EM.Stage_Done (Run, Obs, 0);
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Hooks, "a handler raise runs the post hooks");
       EM.Report_Hooks (Run, EM.Hook_Continue, Obs, False);
@@ -331,7 +331,7 @@ package body Aclida_Execution_Machine_Tests is
       --  The middleware then sets exit code 9 and raises: its own effect is discarded.
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Raised, Obs (Exit_Code => 9), True, Restore);
       Assert (Restore = EM.From_Checkpoint, "a frame that called Next restores its checkpoint");
-      EM.Stage_Done (Run, Obs (Exit_Code => 9));
+      EM.Stage_Done (Run, Obs (Exit_Code => 9), 0);
       EM.Next (Run, Act);
       EM.Report_Hooks (Run, EM.Hook_Continue, Obs (Exit_Code => 2), False);
       --  The chain below kept exit 2: success with exit 2, and the raise is recorded.
@@ -353,7 +353,7 @@ package body Aclida_Execution_Machine_Tests is
       --  The outer middleware then sets an error and returns normally.
       EM.Frame_Returned
         (Run, EM.Token_Of (Run, 1), EM.Returned, Obs (EM.Phase_Error, 1, True, 1, True), False, Restore);
-      EM.Stage_Done (Run, Obs (EM.Phase_Error, 1, True, 1, True));
+      EM.Stage_Done (Run, Obs (EM.Phase_Error, 1, True, 1, True), 0);
       EM.Next (Run, Act);
       EM.Report_Hooks (Run, EM.Hook_Continue, Obs (EM.Phase_Error, 1, True, 1, True), False);
       --  The inner raise is the first failure: a callback error with exit 3.
@@ -368,7 +368,7 @@ package body Aclida_Execution_Machine_Tests is
       Restore : EM.Restore_Choice;
       Stale   : EM.Token;
    begin
-      EM.Start (Run, True, 1, 0, 0, Obs);
+      EM.Start (Run, True, 1, 0, Obs);
       EM.Next (Run, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Stale := EM.Token_Of (Run, 1);
@@ -398,7 +398,7 @@ package body Aclida_Execution_Machine_Tests is
       Assert (not EM.Context_Frozen (Run), "a failure written before Next is not frozen");
       EM.Frame_Returned
         (Run, EM.Token_Of (Run, 1), EM.Returned, Obs (EM.Phase_Error, 4, True, 1, True), False, Restore);
-      EM.Stage_Done (Run, Obs (EM.Phase_Error, 4, True, 1, True));
+      EM.Stage_Done (Run, Obs (EM.Phase_Error, 4, True, 1, True), 0);
       EM.Next (Run, Act);
       EM.Report_Hooks (Run, EM.Hook_Continue, Obs (EM.Phase_Error, 4, True, 1, True), False);
       --  Known limitation (pinned): the handler's exit 4 overwrites the recorded exit code; a middleware error.
@@ -439,7 +439,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Failed, False, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Failed, False, Restore);
-      EM.Stage_Done (Run, Failed);
+      EM.Stage_Done (Run, Failed, 0);
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Hooks, "the post hooks run after the failed handler stage");
       EM.Report_Hooks (Run, EM.Hook_Rejected_After_Failure, Failed, True);
@@ -515,7 +515,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Failed, False, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Failed, False, Restore);
-      EM.Stage_Done (Run, Failed);
+      EM.Stage_Done (Run, Failed, 0);
       EM.Next (Run, Act);
       EM.Report_Hooks (Run, EM.Hook_Continue, Failed, False);
       --  The handler's error with a handler-stage middleware is a middleware error.
@@ -528,10 +528,10 @@ package body Aclida_Execution_Machine_Tests is
       Run : EM.Machine;
       Act : EM.Action;
    begin
-      EM.Start (Run, True, 0, 0, 0, Obs);
+      EM.Start (Run, True, 0, 0, Obs);
       EM.Next (Run, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Stage_Done (Run, Obs (Exit_Code => 5, Should_Exit => True));
+      EM.Stage_Done (Run, Obs (Exit_Code => 5, Should_Exit => True), 0);
       Expect_Stop (Run, EM.Success, 5, False, "a request to exit after the pre stage is a success with its code");
    end Test_Should_Exit_After_Pre_Stage_Is_Success;
 
@@ -586,7 +586,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler runs");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Failed, False, Restore);
-      EM.Stage_Done (Run, Failed);
+      EM.Stage_Done (Run, Failed, 0);
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Hooks, "the post hooks run after the handler");
       EM.Report_Hooks (Run, EM.Hook_Callback_Raised, Failed, True);
@@ -607,7 +607,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler runs");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Requested, False, Restore);
-      EM.Stage_Done (Run, Requested);
+      EM.Stage_Done (Run, Requested, 0);
       EM.Next (Run, Act);
       EM.Report_Hooks (Run, EM.Hook_Continue, Requested, False);
       Expect_Stop (Run, EM.Success, 4, False, "a handler's exit request with no failure is a success with its code");
@@ -621,7 +621,7 @@ package body Aclida_Execution_Machine_Tests is
       Restore : EM.Restore_Choice;
       Failed  : constant EM.Observed := Obs (EM.Phase_Error, 1, True, 1, True);
    begin
-      EM.Start (Run, True, 2, 0, 0, Obs);
+      EM.Start (Run, True, 2, 0, Obs);
       EM.Next (Run, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
@@ -630,7 +630,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Failed, False, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Raised, Failed, True, Restore);
       Assert (Restore = EM.From_Checkpoint, "the raising frame restores its checkpoint");
-      EM.Stage_Done (Run, Failed);
+      EM.Stage_Done (Run, Failed, 0);
       --  The recorded failure is the outcome: a middleware error, not a callback error.
       Expect_Stop (Run, EM.Middleware_Error, 1, True, "a raise after a recorded failure is a middleware error");
    end Test_Pre_Stage_Raise_After_Failure_Is_Middleware_Error;
@@ -711,7 +711,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler runs");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Exited, False, Restore);
-      EM.Stage_Done (Run, Exited);
+      EM.Stage_Done (Run, Exited, 0);
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Hooks, "the post hooks run after the handler");
       EM.Report_Hooks (Run, EM.Hook_Callback_Raised, Exited, True);
@@ -727,14 +727,14 @@ package body Aclida_Execution_Machine_Tests is
       Restore : EM.Restore_Choice;
       Exited  : constant EM.Observed := Obs (Exit_Code => 2);
    begin
-      EM.Start (Run, True, 2, 0, 0, Obs);
+      EM.Start (Run, True, 2, 0, Obs);
       EM.Next (Run, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       --  The inner middleware sets exit code 2 and returns; the outer one then raises after its Next.
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Exited, False, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Raised, Exited, True, Restore);
-      EM.Stage_Done (Run, Exited);
+      EM.Stage_Done (Run, Exited, 0);
       Expect_Stop (Run, EM.Success, 2, True, "a pre-stage raise with exit code 2 keeps the exit code");
    end Test_Pre_Stage_Raise_With_Exit_Code_Keeps_Exit;
 
@@ -754,7 +754,7 @@ package body Aclida_Execution_Machine_Tests is
       --  The handler raises: its effects are discarded, and the exit code 2 set before it is kept.
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Raised, Obs (Exit_Code => 9), True, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Exited, False, Restore);
-      EM.Stage_Done (Run, Exited);
+      EM.Stage_Done (Run, Exited, 0);
       EM.Next (Run, Act);
       EM.Report_Hooks (Run, EM.Hook_Continue, Exited, False);
       Expect_Stop (Run, EM.Success, 2, True, "a handler raise with exit code 2 keeps the exit code");
@@ -776,7 +776,7 @@ package body Aclida_Execution_Machine_Tests is
       Expect_Kind (Act, EM.Run_Handler, "the handler runs after the recorded error");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Raised, Failed, True, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Failed, False, Restore);
-      EM.Stage_Done (Run, Failed);
+      EM.Stage_Done (Run, Failed, 0);
       EM.Next (Run, Act);
       EM.Report_Hooks (Run, EM.Hook_Continue, Failed, False);
       --  A phase transition keeps a recorded failure (main b6861651): the handler's entry keeps the error phase, so
@@ -792,7 +792,7 @@ package body Aclida_Execution_Machine_Tests is
       Restore : EM.Restore_Choice;
    begin
       --  A pre stage has no handler: after its one middleware calls Next, the chain ends; no handler is selected.
-      EM.Start (Run, True, 1, 0, 0, Obs);
+      EM.Start (Run, True, 1, 0, Obs);
       EM.Next (Run, Act);
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the middleware of the stage runs");
@@ -800,7 +800,7 @@ package body Aclida_Execution_Machine_Tests is
       Expect_Kind (Act, EM.Chain_End, "a stage without a handler ends its chain after its middleware");
       Assert (Act.Kind /= EM.Run_Handler, "no handler is selected for a stage without one");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Obs, False, Restore);
-      EM.Stage_Done (Run, Obs);
+      EM.Stage_Done (Run, Obs, 0);
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Hooks, "after the stage, the run goes on to the pre hooks");
    end Test_Stage_Without_Handler_Ends_At_Chain_End;

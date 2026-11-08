@@ -172,6 +172,17 @@ package body Aclida_CLI_Prerequisites_Tests is
       Exec.Proceed (Next, Context);
    end Bypass_Prerequisites_Middleware;
 
+   --  The command a pre-stage middleware installs in place of the run's own, through the public
+   --  Context.Command_Definition (E-pull step 6, review P1: the predicates are those of the command the run has
+   --  when the predicates start).
+   Replacement_Command : Cmd.Command;
+
+   procedure Swap_Command_Middleware (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
+   begin
+      Context.Command_Definition := Replacement_Command;
+      Exec.Proceed (Next, Context);
+   end Swap_Command_Middleware;
+
    ---------------------------------------------------------------------------
    --  Helpers
    ---------------------------------------------------------------------------
@@ -837,6 +848,92 @@ package body Aclida_CLI_Prerequisites_Tests is
          "Middleware should be able to switch the prerequisite mode to Bypass_All");
    end Test_Pre_Prerequisite_Middleware_Can_Bypass_Checks;
 
+   --  A pre-stage middleware swaps in a command with FEWER prerequisites. The predicates are those of the command
+   --  the run has when they start: the holding one only, then the handler runs (as on main, where the predicates
+   --  were evaluated after the pre stage).
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Pre_Stage_Command_Swap_To_Fewer_Prerequisites_Uses_Current_Command (T : in out Prerequisites_Test) is
+      --@covers llr_1_cmd.30
+      pragma Unreferenced (T);
+      Engine             : Exec.Execution_Engine := Exec.Create_Engine;
+      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Exec.Execution_Result;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Predicates.Require_Predicate
+           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Predicates.Require_Predicate
+           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => To_String_Type ("second")));
+      Context.Command_Definition := Command_Definition;
+
+      Replacement_Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Cmd.Add_Prerequisite
+        (Replacement_Command,
+         Pri.Predicates.Require_Predicate
+           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+
+      Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
+      Exec.Register_Middleware
+        (Engine     => Engine,
+         Command_Id => 1,
+         Mw         => Swap_Command_Middleware'Access,
+         Stage      => Exec.Stage_Pre_Prerequisites);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert (Result.Status = Exec.Exec_Success, "The replacement command's only prerequisite holds: success");
+      Assert (Handler_Called, "The handler should run after the replacement command's predicates hold");
+      Assert (First_Predicate_Call_Count = 1, "The replacement command's predicate should be evaluated once");
+      Assert (Second_Predicate_Call_Count = 0, "The replaced command's second predicate must not run");
+   end Test_Pre_Stage_Command_Swap_To_Fewer_Prerequisites_Uses_Current_Command;
+
+   --  A pre-stage middleware swaps in a command with MORE prerequisites: the one that does not hold is evaluated and
+   --  the run stops with a prerequisite error, as on main.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Pre_Stage_Command_Swap_To_More_Prerequisites_Uses_Current_Command (T : in out Prerequisites_Test) is
+      --@covers llr_1_cmd.30
+      pragma Unreferenced (T);
+      Engine             : Exec.Execution_Engine := Exec.Create_Engine;
+      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Exec.Execution_Result;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Predicates.Require_Predicate
+           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+      Context.Command_Definition := Command_Definition;
+
+      Replacement_Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
+      Cmd.Add_Prerequisite
+        (Replacement_Command,
+         Pri.Predicates.Require_Predicate
+           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+      Cmd.Add_Prerequisite
+        (Replacement_Command,
+         Pri.Predicates.Require_Predicate
+           (First_Predicate_Fails'Access, Predicate_Name => To_String_Type ("workspace_clean")));
+
+      Exec.Attach_Handler (Engine, 1, Recording_Handler'Access);
+      Exec.Register_Middleware
+        (Engine     => Engine,
+         Command_Id => 1,
+         Mw         => Swap_Command_Middleware'Access,
+         Stage      => Exec.Stage_Pre_Prerequisites);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert
+        (Result.Status = Exec.Exec_Prerequisite_Error,
+         "The replacement command's second prerequisite does not hold: prerequisite error");
+      Assert (not Handler_Called, "The handler must not run when a replacement prerequisite does not hold");
+      Assert (First_Predicate_Call_Count = 2, "Both replacement predicates should be evaluated, in order");
+   end Test_Pre_Stage_Command_Swap_To_More_Prerequisites_Uses_Current_Command;
+
    ---------------------------------------------------------------------------
    --  Test Cases - SPARK Compatibility (FUNC-CMD-021)
    ---------------------------------------------------------------------------
@@ -930,6 +1027,14 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Caller.Create
            ("Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate",
             Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Pre_Stage_Command_Swap_To_Fewer_Prerequisites_Uses_Current_Command",
+            Test_Pre_Stage_Command_Swap_To_Fewer_Prerequisites_Uses_Current_Command'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Pre_Stage_Command_Swap_To_More_Prerequisites_Uses_Current_Command",
+            Test_Pre_Stage_Command_Swap_To_More_Prerequisites_Uses_Current_Command'Access));
       S.Add_Test
         (Caller.Create ("Test_Raising_Predicate_Exits_Internal", Test_Raising_Predicate_Exits_Internal'Access));
       S.Add_Test

@@ -248,22 +248,22 @@ is
    ---------------------------------------------------------------------------
    --  Run
 
-   --  A run starts with the observed status of the context, the counts of its
-   --  stage chains and of its predicates. Has_Handler is False when no handler
-   --  is attached: the run stops at once with No_Handler.
+   --  A run starts with the observed status of the context and the counts of its
+   --  stage chains. Has_Handler is False when no handler is attached: the run
+   --  stops at once with No_Handler. The predicates are not counted yet: their
+   --  number is given when the pre stage returns (Stage_Done).
    procedure Start
-     (Run             : out Machine;
-      Has_Handler     : Boolean;
-      Pre_Count       : Middleware_Count;
-      Handler_Count   : Middleware_Count;
-      Predicate_Total : Predicate_Count;
-      Initial         : Observed)
+     (Run           : out Machine;
+      Has_Handler   : Boolean;
+      Pre_Count     : Middleware_Count;
+      Handler_Count : Middleware_Count;
+      Initial       : Observed)
    with
      Global => null,
      Post   =>
        Run.Pre_Count = Pre_Count
        and then Run.Handler_Count = Handler_Count
-       and then Run.Predicate_Total = Predicate_Total
+       and then Run.Predicate_Total = 0
        and then Run.Has_Stage_Middleware = (Handler_Count > 0)
        and then Run.Current.Status = Initial
        and then not Run.Current.Frozen
@@ -393,11 +393,19 @@ is
 
    --  The driver reports the end of the chain (after the stage entry, frame 0,
    --  returned). The run moves on: to the predicates, the post hooks, or it stops.
-   procedure Stage_Done (Run : in out Machine; Observed_In : Observed)
+   --  Predicate_Total is the number of prerequisites of the command the run has
+   --  when the pre stage returns (after any middleware that replaced the command).
+   --  The predicates count from it; the other stages do not use it.
+   procedure Stage_Done (Run : in out Machine; Observed_In : Observed; Predicate_Total : Predicate_Count)
    with
      Global => null,
      Pre    => Run.Wait = Chain_Running and then Well_Formed (Run) and then Run.Activation = 0,
-     Post   => Run.Wait = Ready or else Run.Wait = Stopped;
+     Post   =>
+       (Run.Wait = Ready or else Run.Wait = Stopped)
+       and then (if Run'Old.Stage = Stage_Pre_Chain and then Run.Wait = Ready
+                 then Run.Stage = Stage_Predicates and then Run.Predicate_Total = Predicate_Total)
+       and then (if Run'Old.Stage /= Stage_Pre_Chain or else Run.Wait = Stopped
+                 then Run.Predicate_Total = Run'Old.Predicate_Total);
 
    ---------------------------------------------------------------------------
    --  Queries for the driver

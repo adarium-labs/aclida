@@ -74,6 +74,12 @@ package Aclida_CLI_Prerequisites_Tests is
    procedure Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate (T : in out Prerequisites_Test);
 
    --  @relation(FUNC-CMD-018)
+   procedure Test_Pre_Stage_Command_Swap_To_Fewer_Prerequisites_Uses_Current_Command (T : in out Prerequisites_Test);
+
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Pre_Stage_Command_Swap_To_More_Prerequisites_Uses_Current_Command (T : in out Prerequisites_Test);
+
+   --  @relation(FUNC-CMD-018)
    procedure Test_Raising_Predicate_Is_Callback_Raised (T : in out Prerequisites_Test);
 
    --  @relation(FUNC-CMD-020)

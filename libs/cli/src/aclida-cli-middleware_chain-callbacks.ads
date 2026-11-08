@@ -87,12 +87,11 @@ is
    with Global => null;
 
    procedure Drive_Start
-     (Run             : out Mach.Machine;
-      Has_Handler     : Boolean;
-      Pre_Count       : Mach.Middleware_Count;
-      Handler_Count   : Mach.Middleware_Count;
-      Predicate_Total : Mach.Predicate_Count;
-      Initial         : Mach.Observed)
+     (Run           : out Mach.Machine;
+      Has_Handler   : Boolean;
+      Pre_Count     : Mach.Middleware_Count;
+      Handler_Count : Mach.Middleware_Count;
+      Initial       : Mach.Observed)
    with Global => null;
 
    procedure Drive_Next (Run : in out Mach.Machine; Act : out Mach.Action)
@@ -111,7 +110,8 @@ is
       Restore      : out Mach.Restore_Choice)
    with Global => null;
 
-   procedure Drive_Stage_Done (Run : in out Mach.Machine; Observed_In : Mach.Observed)
+   procedure Drive_Stage_Done
+     (Run : in out Mach.Machine; Observed_In : Mach.Observed; Predicate_Total : Mach.Predicate_Count)
    with Global => null;
 
    procedure Drive_Report_Predicate

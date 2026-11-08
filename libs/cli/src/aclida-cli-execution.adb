@@ -435,7 +435,12 @@ is
             Adopt_Raised_State (Context, Chain.Raised_State, Mw_Result);
          end if;
 
-         Mw_Callbacks.Drive_Stage_Done (Chain.Run, Mw_Callbacks.Drive_Observe (Context));
+         --  The predicates count the prerequisites the command has now: a pre-stage middleware may have replaced
+         --  the command (the public Context.Command_Definition), so the count is taken when the stage returns.
+         Mw_Callbacks.Drive_Stage_Done
+           (Chain.Run,
+            Mw_Callbacks.Drive_Observe (Context),
+            (if Stage = Stage_Pre_Prerequisites then Cmd.Prerequisite_Count (Context.Command_Definition) else 0));
 
          if Stage = Stage_Pre_Prerequisites then
             if Chain.Run.Wait = Mach.Stopped then
@@ -474,6 +479,13 @@ is
          Evaluation : Pre.Evaluation_Result;
          Failure    : String_Type;
       begin
+         --  The machine counts the predicates from the command the run has when the pre stage returns, and no user
+         --  code runs between that count and this call, so the index is in range: a failure is a driver fault.
+         if Index > Cmd.Prerequisite_Count (Context.Command_Definition) then
+            raise Mw_Callbacks.Driver_Fault
+              with "driver fault: the predicate index is past the command's prerequisites";
+         end if;
+
          Pre.Predicates.Evaluate_Predicate (Context.Command_Definition, Context, Index, Evaluation);
 
          if Pre.Is_Satisfied (Evaluation) then
@@ -658,11 +670,10 @@ is
 
       Mw_Callbacks.Drive_Start
         (Chain.Run,
-         Has_Handler     => True,
-         Pre_Count       => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Pre_Prerequisites),
-         Handler_Count   => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler),
-         Predicate_Total => Cmd.Prerequisite_Count (Context.Command_Definition),
-         Initial         => Mw_Callbacks.Drive_Observe (Context));
+         Has_Handler   => True,
+         Pre_Count     => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Pre_Prerequisites),
+         Handler_Count => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler),
+         Initial       => Mw_Callbacks.Drive_Observe (Context));
 
       loop
          Mw_Callbacks.Drive_Next (Chain.Run, Act);

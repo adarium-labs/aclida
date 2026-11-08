@@ -168,12 +168,11 @@ is
    --  Run
 
    procedure Start
-     (Run             : out Machine;
-      Has_Handler     : Boolean;
-      Pre_Count       : Middleware_Count;
-      Handler_Count   : Middleware_Count;
-      Predicate_Total : Predicate_Count;
-      Initial         : Observed) is
+     (Run           : out Machine;
+      Has_Handler   : Boolean;
+      Pre_Count     : Middleware_Count;
+      Handler_Count : Middleware_Count;
+      Initial       : Observed) is
    begin
       Run :=
         (Stage                => Stage_Pre_Chain,
@@ -181,7 +180,7 @@ is
          Has_Stage_Middleware => Handler_Count > 0,
          Pre_Count            => Pre_Count,
          Handler_Count        => Handler_Count,
-         Predicate_Total      => Predicate_Total,
+         Predicate_Total      => 0,
          Predicate_Done       => 0,
          Mw_Raised            => False,
          Mw_Status            => Success,
@@ -468,7 +467,7 @@ is
       end if;
    end Frame_Returned;
 
-   procedure Stage_Done (Run : in out Machine; Observed_In : Observed) is
+   procedure Stage_Done (Run : in out Machine; Observed_In : Observed; Predicate_Total : Predicate_Count) is
       Status_Of : Stop_Status;
       Exit_Of   : Integer;
    begin
@@ -491,8 +490,9 @@ is
             Stop (Run, Success, Run.Current.Status.Exit_Code, False);
 
          else
-            --  The prerequisites start (Set_Phase Prerequisites).
+            --  The prerequisites start (Set_Phase Prerequisites), with the count the pre stage returned.
             Run.Stage := Stage_Predicates;
+            Run.Predicate_Total := Predicate_Total;
             Set_Phase (Run.Current.Status, Phase_Prerequisites);
             Run.Wait := Ready;
          end if;

@@ -809,7 +809,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "E-pull step 6 (2026-11-08): the machine asks for one predicate at a time and the driver evaluates only that predicate (Evaluate_Predicate); ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; prerequisites in registration order (hlr_1_cli_commands.5)"
+      decision: "E-pull step 6 (2026-11-08): the machine asks for one predicate at a time and the driver evaluates only that predicate (Evaluate_Predicate). The number of predicates is the command's count when the pre stage returns, so a pre-stage middleware that replaces the command decides the predicates (Stage_Done, review P1). ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; prerequisites in registration order (hlr_1_cli_commands.5)"
   31:
     text: |-
       When a prerequisite predicate does not hold, the execution machine shall decide a prerequisite error and select no pre-handler hook after it.

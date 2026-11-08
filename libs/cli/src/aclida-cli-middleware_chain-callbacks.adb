@@ -87,14 +87,13 @@ is
    end Drive_Observe;
 
    procedure Drive_Start
-     (Run             : out Mach.Machine;
-      Has_Handler     : Boolean;
-      Pre_Count       : Mach.Middleware_Count;
-      Handler_Count   : Mach.Middleware_Count;
-      Predicate_Total : Mach.Predicate_Count;
-      Initial         : Mach.Observed) is
+     (Run           : out Mach.Machine;
+      Has_Handler   : Boolean;
+      Pre_Count     : Mach.Middleware_Count;
+      Handler_Count : Mach.Middleware_Count;
+      Initial       : Mach.Observed) is
    begin
-      Mach.Start (Run, Has_Handler, Pre_Count, Handler_Count, Predicate_Total, Initial);
+      Mach.Start (Run, Has_Handler, Pre_Count, Handler_Count, Initial);
    exception
       when Error : Ada.Assertions.Assertion_Error =>
          raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
@@ -131,9 +130,10 @@ is
          raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
    end Drive_Frame_Returned;
 
-   procedure Drive_Stage_Done (Run : in out Mach.Machine; Observed_In : Mach.Observed) is
+   procedure Drive_Stage_Done
+     (Run : in out Mach.Machine; Observed_In : Mach.Observed; Predicate_Total : Mach.Predicate_Count) is
    begin
-      Mach.Stage_Done (Run, Observed_In);
+      Mach.Stage_Done (Run, Observed_In, Predicate_Total);
    exception
       when Error : Ada.Assertions.Assertion_Error =>
          raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
