@@ -123,18 +123,34 @@ unchanged, so the NEW count is 3, not 5. The Error_Msg findings of `Get_Error_Me
 Reachability. The first message is stored without concatenation (`Set_Error` and `Record_Failure` assign it directly), so
 `Append_Failure_Text` runs only for later texts.
 
-* **Items 5 and 6.** `Entry_Key` is built on every call, before the early return. It overflows only when a single later
-  `Text` has more than `Natural'Last - 2` characters (about 2.1e9). That is the same magnitude as the audited Later
-  concatenation, which overflows on a later text plus separator of the same size. Reaching it needs a text of about
-  2 GB, and the memory cost is the host's, as recorded for items 1 to 4.
-* **Item 7.** `Reported_Texts` holds each keyed later text plus two marks. Its length is the sum of the later texts plus
-  2 characters per text. The Later message holds the same texts with 2 characters per separator, so the two lengths differ
-  by about 2 characters, and `Reported_Texts` overflows at the same input (within 2 characters of the Later bound). The
-  Later concatenation (`adb:415`, audited above) is evaluated first in the same call, so the first overflow is the
-  audited one.
+Which concatenation fails first. Let `N` be `Natural'Last` = 2147483647. For a later text `T` appended to a display message
+of length `Dprev` (`Dprev` = 0 for the first later text), let `Dnew` be the display length after the append
+(`Dnew = Dprev + 2 + |T|` when `Dprev > 0`, else `Dnew = |T|`). `Append_Failure_Text` evaluates, in this order, on every call
+that reaches the declarations:
+
+1. `Entry_Key := Mark & T & Mark` (`adb:400`): `Mark & T` (400:48) overflows when `|T| >= N`; `(Mark & T) & Mark`
+   (400:55) overflows when `|T| >= N - 1`. This happens before the early return, so a repeated text also evaluates it.
+2. Only for `Dprev > 0`, the display: `Later & Separator` (415:65) overflows when `Dprev > N - 2`, and
+   `(Later & Separator) & T` (415:77) overflows when `Dnew > N`.
+3. Only when the text is keyed, the key: `Reported_Texts & Entry_Key` (418:63). `Reported_Texts` has length `Dprev + 2` and
+   `Entry_Key` has length `|T| + 2`, so the concatenation overflows when `Dnew > N - 2`, that is `Dnew >= N - 1`.
+
+Consequences, with the thresholds in characters:
+
+* **A single later text (the first later text, `Dprev = 0`).** No display concatenation. The key overflows at
+  `|T| >= N - 1` (400:55), or at `|T| >= N` (400:48). Items 5 and 6, about 2.1e9 characters in one text.
+* **Two or more later texts, `|T| <= N - 2` for each.** The display stays within `N - 2` after every step that succeeded,
+  so 415:65 cannot be the first failure. The key (418:63) fails first when `Dnew` is `N - 1` or `N`: the display
+  (`Dnew <= N`) is still valid, the key is not. The display (415:77) fails first only when one text jumps `Dnew` past `N`
+  (`Dnew >= N + 1`); the key is not reached then. So the display is not always first: it is first only for the jump.
+  Item 7 (418:63) is the one that reaches the bound first for the normal growth of the message, by two characters.
+* **Partial write.** Line 415 assigns `Later_Error_Msg` before line 418 raises. When 418:63 is the failure, the display
+  already holds the new text and `Reported_Texts` does not. The frame-boundary restore that follows (`Run_Middleware`,
+  `Run_Handler`) was not traced for this audit; whether it restores the state is therefore open. The statement "the write
+  that raised is not applied" holds for 415 and for the existing `Set_Error` sites, not for 418.
 * **Memory.** The key copies the later texts, so the stored text volume of a run roughly doubles (the message and the
   key). Each state copy (`Before_State`, `Checkpoint_State`, `Raised_State`) carries the key too. This is a memory cost,
-  not a new bound: the reachable input for the bound is the same order as before, and the host decides when the memory
+  not a new bound: the bound is reached by inputs of the same order as before, and the host decides when the memory
   runs out, as recorded above.
 
 The accepted position is the same as for items 1 to 4: the root fix is the anystrings length postconditions and the
