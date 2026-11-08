@@ -102,7 +102,8 @@ the machine LLRs (`llr_1_cmd.25` to `llr_1_cmd.49` state only what the machine d
 
 ## Decisions needed from a human (not decided here)
 
-* **Step 5, driver precondition failures.** Choose one: (a) the chain re-raises `Assert_Failure` unchanged (a
+* **Step 5, driver precondition failures — DECIDED (human, 2026-11-08): option (a), the chain re-raises
+  `Assert_Failure` unchanged.** Original alternatives, kept for the record: (a) the chain re-raises `Assert_Failure` unchanged (a
   contract failure is a driver fault, not a callback error); (b) driver checks become results, not exceptions.
   Option (a) is the smaller change. Either way the pinned test changes in step 5.
 * **Step 8, the two limitations.** Choose the behaviour (see above). The pins flip only with that decision.
