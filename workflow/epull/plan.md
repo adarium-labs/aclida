@@ -205,7 +205,10 @@ enclosing frame. Hooks and predicates keep their own conversion (not in scope of
   `Assert_Failure` unchanged.** Original alternatives, kept for the record: (a) the chain re-raises `Assert_Failure` unchanged (a
   contract failure is a driver fault, not a callback error); (b) driver checks become results, not exceptions.
   Option (a) is the smaller change. Either way the pinned test changes in step 5.
-* **Step 8, the two limitations.** Choose the behaviour (see above). The pins flip only with that decision.
+* **Step 8, the two limitations — DECIDED (human, 2026-11-08).** (1) Outer error before `Next`, then handler
+  exit 4: keep the recorded error's exit code (strict first failure wins; the exit code is frozen for the handler
+  and everything after it once an enclosing frame has recorded a failure). (2) Repeated failure texts: deduplicate
+  all texts, whatever their position (`b; c`, never `b; c; b`). The pins flip in the commits that implement them.
 
 ## Phase 1 scope (this commit)
 
