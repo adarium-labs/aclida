@@ -186,7 +186,10 @@ is
       Hks.Execute_Hooks_At_Point (Engine.Hooks, Hook_Point, Command_Id, Context, Outcome, Error_Msg, Scope);
    end Execute_Hooks_At_Point;
 
-   procedure Insert_Middleware_Entry (Engine : in out Execution_Engine; Entry_Val : Middleware_Entry);
+   procedure Insert_Middleware_Entry (Engine : in out Execution_Engine; Entry_Val : Middleware_Entry)
+   with
+     Pre  => Middleware_Count (Engine) < Max_Middleware,
+     Post => Middleware_Count (Engine) = Middleware_Count (Engine)'Old + 1;
 
    procedure Register_Middleware
      (Engine     : in out Execution_Engine;
@@ -223,6 +226,7 @@ is
       Insert_Pos : Positive := Natural (Middleware_Vectors.Length (Engine.Middleware)) + 1;
    begin
       for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
+         pragma Loop_Invariant (Insert_Pos <= Natural (Middleware_Vectors.Length (Engine.Middleware)) + 1);
          if Entry_Val.Priority < Middleware_Vectors.Element (Engine.Middleware, I).Priority then
             Insert_Pos := I;
             exit;
