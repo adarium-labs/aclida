@@ -533,7 +533,7 @@ description:
     implemented_by:
       - Aclida.CLI.Middleware_Chain
       - Aclida.CLI.Middleware_Chain.Callbacks.Proceed
-      - Aclida.CLI.Execution.Run_Middleware_Stage
+      - Aclida.CLI.Execution.Execute_Command
     meta:
       priority: must
       status: implemented
@@ -721,9 +721,11 @@ description:
       - method: proof
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; machine refinement of llr_1_cmd.20 (one-shot Next, human decision 2026-11-05, ADR-0042 § 3 layer 3)"
   26:
@@ -734,9 +736,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the driver checks liveness before it uses a continuation (wiring-step obligation, workflow/epull/plan.md)"
   27:
@@ -749,9 +753,11 @@ description:
       - method: proof
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the chain runs in registration order (llr_1_cmd.17 keeps each run's chain local)"
   28:
@@ -764,9 +770,11 @@ description:
       - method: proof
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the after-parts of the enclosing frames then run in reverse registration order"
   29:
@@ -777,9 +785,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07"
   30:
@@ -792,9 +802,11 @@ description:
       - method: proof
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; prerequisites in registration order (hlr_1_cli_commands.5)"
   31:
@@ -807,9 +819,11 @@ description:
       - method: proof
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the rejection is recorded as a failure by the driver (llr_1_cmd.22, first failure 2026-11-07)"
   32:
@@ -820,9 +834,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; a raising predicate is a callback error (llr_2_cmd_prerequisites.10, ADR-0042 § 3, human decision 2026-11-05)"
   33:
@@ -833,9 +849,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins, decided at the raise (llr_1_cmd.22, human decision 2026-11-07)"
   34:
@@ -846,9 +864,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; freeze rule of llr_1_cmd.22 (human decision 2026-11-07, review of acebdf9); the context enforces the freeze at wiring. Known limitation (c7f4fe7d, 2026-11-07): a failure written before Next is not frozen, pinned by Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites"
   35:
@@ -859,9 +879,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; hook rejection (llr_3_hooks.14 for the rejection after a failure)"
   36:
@@ -872,9 +894,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07; llr_3_hooks.14); the message text stays with the context (driver obligation, wiring step)"
   37:
@@ -885,9 +909,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; ADR-0042 § 3 exception policy (human decision 2026-11-05), llr_3_hooks.18"
   38:
@@ -898,9 +924,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; ADR-0042 § 3 exception policy (human decision 2026-11-05), llr_3_hooks.18"
   39:
@@ -911,9 +939,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; hook rejection and first failure (llr_3_hooks.14, human decision 2026-11-07)"
   40:
@@ -924,9 +954,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; ADR-0042 § 3 (human decision 2026-11-05), first failure (llr_1_cmd.22, 2026-11-07)"
   41:
@@ -937,9 +969,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07)"
   42:
@@ -950,9 +984,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; ADR-0042 § 3 applied to the handler (layer 4, human decision 2026-11-05), llr_1_cmd.24"
   43:
@@ -963,9 +999,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07)"
   44:
@@ -976,9 +1014,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the exit code propagates unchanged (llr_7_exit_codes, hlr_1_cli_commands.9)"
   45:
@@ -989,9 +1029,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07"
   46:
@@ -1002,9 +1044,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the hook flag freezes a recorded failure (llr_1_cmd.22, human decision 2026-11-07); the context enforces it at wiring"
   47:
@@ -1015,9 +1059,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; machine refinement of llr_1_cmd.17 (per-invocation chain state)"
   48:
@@ -1029,9 +1075,11 @@ description:
       - method: proof
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; proved by the postcondition of Next, which fixes the action kind for every Ready stage (including the pre hooks) and for each predicate count; the no-callback claim is separate (llr_1_cmd.50)"
   49:
@@ -1042,9 +1090,11 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Execution_Machine
+      - Aclida.CLI.Middleware_Chain.Callbacks
+      - Aclida.CLI.Execution
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07); ADR-0042 § 3 (human decision 2026-11-05)"
   50:

@@ -13,20 +13,14 @@ package body Aclida.CLI.Middleware_Chain
   with SPARK_Mode => Off
 is
 
-   procedure Init (Item : out Chain; Handler : Handler_Handle.Handle) is
+   procedure Begin_Stage (Item : in out Chain; Handler : Handler_Handle.Handle) is
    begin
       Item.Mws := [others => No_Handle];
       Item.Count := 0;
-      Item.Index := 0;
-      Item.Activation := 0;
-      Item.Consumed := [others => False];
-      Item.Finished := False;
-      Item.Raised := False;
-      Item.Recording := False;
       Item.Handler := Handler;
+      Item.Recording := False;
       Item.Raised_Message := Empty_String;
-      Item.Checkpoint_Diag := Empty_Snapshot;
-   end Init;
+   end Begin_Stage;
 
    procedure Add (Item : in out Chain; Middleware : Handle) is
    begin

@@ -8,6 +8,7 @@
 with Ada.Exceptions;
 
 with Aclida.CLI.Command;
+with Aclida.CLI.Context.Observation;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.I18n.Call_Sites;
@@ -19,9 +20,10 @@ is
    package Cmd renames Aclida.CLI.Command;
    package Diag renames Aclida.CLI.Diagnostics;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Obs renames Aclida.CLI.Context.Observation;
 
-   use type Ctx.Execution_Phase;
-   use type Ctx.Write_Count;
+   use type Mach.Observed;
+   use type Mach.Restore_Choice;
 
    function To_Handle (Middleware : Middleware_Procedure) return Handle is
    begin
@@ -70,125 +72,154 @@ is
              & Exception_Message);
    end Handler_Raised_Text;
 
-   --  The handler is the last step. A handler that raises is caught here: its
-   --  effects are discarded and the failure is recorded as the outcome of this
-   --  frame's inner chain, so no exception leaves the run (ADR-0042, § 3).
-   procedure Run_Handler (Next : in out Chain; Context : in out Ctx.Execution_Context) is
-      --  The outcome of the run before the handler: a handler that raised
-      --  has its own effects discarded (ADR-0042, § 3), as for hooks.
-      Before_State : constant Ctx.Execution_State := Context.State;
-      Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
+   procedure Settle (Next : in out Chain; Context : in out Ctx.Execution_Context) is
    begin
-      Handler_Handle.Callbacks.Invoke (Next.Handler, Context);
-   exception
-      when Error : others =>
+      Context.State.Frozen_Below := Next.Run.Current.Frozen;
+      pragma Assert (Obs.Observe (Context) = Next.Run.Current.Status, "driver context disagrees with the machine");
+   end Settle;
+
+   --  A frame returned normally: the machine takes the context as it is now.
+   procedure Frame_Done (Next : in out Chain; Context : in out Ctx.Execution_Context; Child : Mach.Token) is
+      Restore : Mach.Restore_Choice;
+   begin
+      Mach.Frame_Returned (Next.Run, Child, Mach.Returned, Obs.Observe (Context), False, Restore);
+      Settle (Next, Context);
+   end Frame_Done;
+
+   --  A frame raised. The machine says which state it restores: the checkpoint
+   --  of its own Next, or its entry snapshot. The driver restores that state and
+   --  keeps the message of the first raise (the frame's message is built under
+   --  Recording, so a failure while building it propagates).
+   procedure Frame_Raised
+     (Next           : in out Chain;
+      Context        : in out Ctx.Execution_Context;
+      Child          : Mach.Token;
+      Before_State   : Ctx.Execution_State;
+      Before_Diag    : Diag.Diagnostic_List;
+      Is_Handler     : Boolean;
+      Exception_Name : String_Type;
+      Exception_Text : String_Type)
+   is
+      Restore : Mach.Restore_Choice;
+      First   : constant Boolean := not Next.Run.Raised;
+   begin
+      Mach.Frame_Returned (Next.Run, Child, Mach.Raised, Obs.Observe (Context), True, Restore);
+
+      if Restore = Mach.From_Checkpoint then
+         Context.State := Next.Checkpoint_State;
+         Diag.Restore_Reported (Diag.Diagnostic_List (Next.Checkpoint_Diag));
+      else
          Context.State := Before_State;
          Diag.Restore_Reported (Before_Diag);
+      end if;
+      Settle (Next, Context);
 
-         --  The message is built before Raised is set. A failure while building
-         --  it is not a handler failure: Recording makes every frame re-raise it
-         --  (ADR-0042, layer 4).
+      if First then
          Next.Recording := True;
-         Next.Raised_Message :=
-           Handler_Raised_Text
-             (Context,
-              To_String_Type (Ada.Exceptions.Exception_Name (Error)),
-              To_String_Type (Ada.Exceptions.Exception_Message (Error)));
-         Next.Raised_State := Context.State;
-
-         --  The handler's failure is the outcome of this frame's inner chain:
-         --  Next returns normally, and a middleware around it continues.
-         Next.Raised := True;
-         Next.Recording := False;
-   end Run_Handler;
-
-   --  Run the middleware at Next.Index as the frame Activation + 1. The
-   --  middleware's own raise is caught here, and the outcome restored (see
-   --  the package note); the run then stops (Raised).
-   procedure Run_Middleware (Next : in out Chain; Context : in out Ctx.Execution_Context) is
-      Frame         : constant Frame_Count := Next.Activation + 1;
-      Middleware    : constant Handle := Next.Mws (Next.Index);
-      Before_State  : constant Ctx.Execution_State := Context.State;
-      Before_Diag   : constant Diag.Diagnostic_List := Diag.Reported;
-      --  The freeze flag of the caller: a middleware's own freeze ends with its frame.
-      Frozen_Before : constant Boolean := Context.State.Frozen_Below;
-   begin
-      Next.Activation := Frame;
-      Middleware.all (Context, Next);
-      Context.State.Frozen_Below := Frozen_Before;
-      Next.Activation := Frame - 1;
-   exception
-      when Error : others =>
-         Next.Activation := Frame - 1;
-
-         --  A failure while the outcome of a raise below is recorded is not
-         --  this frame's failure: it propagates unchanged (ADR-0042, layer 4).
-         if Next.Recording then
-            raise;
-         end if;
-
-         if Next.Consumed (Frame) then
-            Context.State := Next.Checkpoint_State;
-            Diag.Restore_Reported (Diag.Diagnostic_List (Next.Checkpoint_Diag));
+         if Is_Handler then
+            Next.Raised_Message := Handler_Raised_Text (Context, Exception_Name, Exception_Text);
          else
-            Context.State := Before_State;
-            Diag.Restore_Reported (Before_Diag);
+            Next.Raised_Message := Middleware_Raised_Text (Context, Exception_Name, Exception_Text);
          end if;
-
-         Context.State.Frozen_Below := Frozen_Before;
-
-         --  First failure wins: a failure below this frame (a raise or the
-         --  handler's) keeps its message. The message is built before Raised
-         --  is set, under Recording (see Run_Handler).
-         Next.Recording := True;
-         if not Next.Raised then
-            Next.Raised_Message :=
-              Middleware_Raised_Text
-                (Context,
-                 To_String_Type (Ada.Exceptions.Exception_Name (Error)),
-                 To_String_Type (Ada.Exceptions.Exception_Message (Error)));
-            Next.Raised_State := Context.State;
-         end if;
-         Next.Raised := True;
+         Next.Raised_State := Context.State;
          Next.Recording := False;
+      end if;
+   end Frame_Raised;
+
+   --  Run the middleware of frame Frame, the machine's Enter_Middleware. Its own
+   --  raise is caught here (see the package note); a failure while the outcome of
+   --  a raise below is recorded is not this frame's, and propagates unchanged.
+   procedure Run_Middleware (Next : in out Chain; Context : in out Ctx.Execution_Context; Frame : Mach.Frame_Index) is
+      Middleware   : constant Handle := Next.Mws (Positive (Frame));
+      Child        : constant Mach.Token := Mach.Token_Of (Next.Run, Frame);
+      Before_State : constant Ctx.Execution_State := Context.State;
+      Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
+      Failed       : Boolean := False;
+      Name         : String_Type := Empty_String;
+      Text         : String_Type := Empty_String;
+   begin
+      begin
+         Middleware.all (Context, Next);
+      exception
+         when Error : others =>
+            if Next.Recording then
+               raise;
+            end if;
+            Failed := True;
+            Name := To_String_Type (Ada.Exceptions.Exception_Name (Error));
+            Text := To_String_Type (Ada.Exceptions.Exception_Message (Error));
+      end;
+
+      if Failed then
+         Frame_Raised (Next, Context, Child, Before_State, Before_Diag, False, Name, Text);
+      else
+         Frame_Done (Next, Context, Child);
+      end if;
    end Run_Middleware;
 
-   procedure Proceed (Next : in out Chain; Context : in out Ctx.Execution_Context) is
-      Frame         : constant Frame_Count := Next.Activation;
-      Writes_Before : constant Ctx.Write_Count := Ctx.Error_Write_Count (Context);
+   --  Run the handler, the machine's Run_Handler. A handler that raises is
+   --  caught here: its effects are discarded, and the failure is the outcome of
+   --  this frame's inner chain, so no exception leaves the run (ADR-0042, § 3).
+   procedure Run_Handler (Next : in out Chain; Context : in out Ctx.Execution_Context; Frame : Mach.Frame_Index) is
+      Child        : constant Mach.Token := Mach.Token_Of (Next.Run, Frame);
+      Before_State : constant Ctx.Execution_State := Context.State;
+      Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
+      Failed       : Boolean := False;
+      Name         : String_Type := Empty_String;
+      Text         : String_Type := Empty_String;
    begin
-      --  A second call from the same frame, a call once a middleware raised,
-      --  or a call after the handler ran is a no-op.
-      if Next.Finished or else Next.Raised or else Next.Consumed (Frame) then
-         return;
-      end if;
-      Next.Consumed (Frame) := True;
+      begin
+         Handler_Handle.Callbacks.Invoke (Next.Handler, Context);
+      exception
+         when Error : others =>
+            Failed := True;
+            Name := To_String_Type (Ada.Exceptions.Exception_Name (Error));
+            Text := To_String_Type (Ada.Exceptions.Exception_Message (Error));
+      end;
 
-      if Next.Index >= Next.Count then
-         Next.Finished := True;
-         if not Handler_Handle.Is_Null (Next.Handler) then
-            Ctx.Set_Phase (Context, Ctx.Phase_Handler);
-            Run_Handler (Next, Context);
-         end if;
+      if Failed then
+         Frame_Raised (Next, Context, Child, Before_State, Before_Diag, True, Name, Text);
       else
-         Next.Index := Next.Index + 1;
-         Ctx.Set_Phase (Context, Ctx.Phase_Middleware);
-         Run_Middleware (Next, Context);
+         Frame_Done (Next, Context, Child);
+      end if;
+   end Run_Handler;
+
+   procedure Proceed (Next : in out Chain; Context : in out Ctx.Execution_Context) is
+      Caller : constant Mach.Token := Mach.Token_Of (Next.Run, Next.Run.Activation);
+      Act    : Mach.Action;
+   begin
+      --  Liveness (llr_1_cmd.26): the driver checks the continuation before it runs
+      --  anything. A continuation that is not live is a driver fault, not a callback error.
+      if not Mach.Is_Live (Next.Run, Caller) then
+         raise Program_Error with "driver fault: continuation of a frame that is not running";
       end if;
 
-      --  The outcome of the chain below this frame, for a middleware that
-      --  raises after this Next returned.
+      Mach.Chain_Next (Next.Run, Caller, Obs.Observe (Context), Act);
+
+      case Act.Kind is
+         when Mach.Noop             =>
+            --  One-shot: nothing changes, and the checkpoint is kept.
+            return;
+
+         when Mach.Chain_End        =>
+            null;
+
+         when Mach.Enter_Middleware =>
+            Ctx.Set_Phase (Context, Ctx.Phase_Middleware);
+            Run_Middleware (Next, Context, Act.Frame);
+
+         when Mach.Run_Handler      =>
+            Ctx.Set_Phase (Context, Ctx.Phase_Handler);
+            Run_Handler (Next, Context, Act.Frame);
+
+         when others                =>
+            raise Program_Error with "driver fault: the machine asked the chain for a stage action";
+      end case;
+
+      --  The Next of this frame returns now: its checkpoint, then its freeze.
       Next.Checkpoint_State := Context.State;
       Next.Checkpoint_Diag := Diagnostic_Snapshot (Diag.Reported);
-
-      --  From here on, in the middleware frame that called Proceed (not at the stage entry, frame 0), a failure
-      --  recorded below is frozen: its exit code and its state cannot be changed by Clear_Error or Set_Exit_Code
-      --  (review of c51982c, point 1). Only a failure written while this Next ran is below the frame: when Next
-      --  succeeds with no failure below, the frame's own writer keeps its choice of exit code (review of acebdf9,
-      --  point 1). The frame's own flag is restored when the frame returns.
-      if Frame > 0 and then Ctx.Error_Write_Count (Context) /= Writes_Before and then Ctx.Has_Failure (Context) then
-         Context.State.Frozen_Below := True;
-      end if;
+      Settle (Next, Context);
    end Proceed;
 
 end Aclida.CLI.Middleware_Chain.Callbacks;

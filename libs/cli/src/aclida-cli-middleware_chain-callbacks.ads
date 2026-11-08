@@ -14,9 +14,12 @@
 --  the root command (ADR-0042, human decision 2026-11-05).
 --
 --  Design Notes:
---    The spec is SPARK_Mode On, so SPARK callers can name Proceed. Only the
---    body is SPARK_Mode Off: the dispatch is outside the proof. This is
---    boundary B-CB-1 (docs/proof/boundaries.md, ADR-0042).
+--    The driver of the machine (Off driver, boundary B-CB-2). Proceed asks the
+--    machine what the call does (Chain_Next), performs that action (runs the
+--    next middleware, or the handler, or nothing), reports the frame's return
+--    (Frame_Returned) and settles the context to the machine's status
+--    (Settle). The machine decides the sequencing; the driver supplies the
+--    messages and the state it restores.
 --
 --    Nesting rule (ADR-0042, layer 3). A middleware's own raise is caught at
 --    the boundary of its own frame:
@@ -54,14 +57,21 @@ is
    --  Turn a middleware into the handle the chain stores.
    function To_Handle (Middleware : Middleware_Procedure) return Handle;
 
-   --  Advance the chain by one step: call the next middleware, or the handler
-   --  after the last one. The first call of a frame runs the rest of the
-   --  chain; any later call from the same frame is a no-op (llr_1_cmd.20).
-   --  Next.Activation is the same before and after the call.
+   --  Advance the chain by one step: the machine decides what the call does.
+   --  The first call of a frame runs the rest of the chain; any later call from
+   --  the same frame is a no-op (llr_1_cmd.20). Next.Run.Activation is the same
+   --  before and after the call.
    procedure Proceed (Next : in out Chain; Context : in out Aclida.CLI.Context.Execution_Context)
    with
-     Pre    => Next.Activation < Max_Chain,
-     Post   => Next.Activation = Next.Activation'Old and then Next.Count = Next.Count'Old,
+     Pre    => Next.Run.Activation < Max_Chain,
+     Post   => Next.Run.Activation = Next.Run.Activation'Old and then Next.Count = Next.Count'Old,
      Global => (In_Out => Aclida.CLI.User_Code.World);
+
+   --  Make the context agree with the machine: the freeze flag of the context is
+   --  the machine's, and the observed status of the context is the machine's
+   --  current status (the mirror check, enforced by an assertion in every build
+   --  that enables assertions).
+   procedure Settle (Next : in out Chain; Context : in out Aclida.CLI.Context.Execution_Context)
+   with Global => null;
 
 end Aclida.CLI.Middleware_Chain.Callbacks;

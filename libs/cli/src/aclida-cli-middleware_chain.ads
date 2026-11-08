@@ -7,25 +7,28 @@
 
 --  Package: Aclida.CLI.Middleware_Chain
 --
---  Purpose: Hold the position of one middleware chain run as a value (the
---  Chain), and carry each middleware as an opaque Handle (ADR-0042, layer 3).
---  The chain replaces the former package variable Chain_State: a nested run
---  or a middleware that runs another command owns its own Chain.
+--  Purpose: Hold one run's continuation (the Chain) and carry each middleware
+--  as an opaque Handle (ADR-0042, layer 3). The Chain holds the run's
+--  execution machine (Aclida.CLI.Execution_Machine.Machine): the sequencing and
+--  the status of the run are the machine's, and the driver performs what it
+--  returns. A middleware receives the Chain as its continuation, so the
+--  machine is reachable only through the continuation.
 --
 --  Design Notes:
 --    A Chain is limited. The continuation a middleware receives is the Chain
 --    itself, passed as an in out parameter, so a middleware cannot copy it
 --    and no access value to it is exposed. A stale continuation therefore
---    cannot be built, and a second call from one middleware is a no-op
---    (llr_1_cmd.20), tracked per frame by Consumed.
+--    cannot be built (ADR-0042, layer 2). The machine rejects a continuation
+--    of a frame that is not running (llr_1_cmd.26), and the driver checks it
+--    before it uses the continuation (Proceed).
 --
---    Handle must be declared before Chain, which holds an array of them, and
---    the full view of Handle names Chain. Both are therefore in this package:
---    the full view of Handle is in the SPARK_Mode Off private part.
+--    The Chain holds the messages and the snapshots of the driver (the
+--    raised message and state, the checkpoint and its diagnostics). The
+--    machine holds no text. The middleware of one stage are set with
+--    Begin_Stage and Add; the run's machine spans the stages.
 --
---    The dispatch (Proceed, Middleware_Procedure's call) is in the Off child
---    Aclida.CLI.Middleware_Chain.Callbacks. This package holds the SPARK-On
---    value operations only.
+--    The dispatch (Proceed) is in the Off child Aclida.CLI.Middleware_Chain.Callbacks.
+--    This package holds the SPARK-On value operations only.
 --
 --    There is no table, no index and no package-level state.
 --
@@ -37,6 +40,7 @@
 with String_Types; use String_Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Execution_Machine;
 with Aclida.CLI.Handler_Handle;
 with Aclida_Cli_Config;
 
@@ -46,6 +50,7 @@ is
 
    package Ctx renames Aclida.CLI.Context;
    package Diag renames Aclida.CLI.Diagnostics;
+   package Mach renames Aclida.CLI.Execution_Machine;
 
    Max_Chain : constant := Aclida_Cli_Config.Max_Middleware;
 
@@ -60,40 +65,28 @@ is
 
    type Handle_Array is array (Positive range 1 .. Max_Chain) of Handle;
 
-   type Frame_Flags is array (Natural range 0 .. Max_Chain) of Boolean;
-
    --  A copy of the reported diagnostics, opaque to SPARK: the list is package
    --  state of Diagnostics, and its full view is Off (see the private part).
    type Diagnostic_Snapshot is private;
 
    Empty_Snapshot : constant Diagnostic_Snapshot;
 
-   --  The position of one chain run. Count is the number of middleware
-   --  carried; Index is the number entered so far; Activation is the frame of
-   --  the middleware running now (0 at the stage entry point, so a frame n
-   --  is the n-th middleware entered).
-   --
-   --  Consumed (n) is set by the first Proceed call of frame n. Checkpoint_*
-   --  is the outcome after the most recent completed Proceed call: a
-   --  middleware that raises after its Next returned keeps the outcome of
-   --  the chain below it (ADR-0042, nesting rule).
+   --  The continuation of one run. Run is the machine of the run; Mws, Count and
+   --  Handler are the middleware and the handler of the stage running now; the
+   --  rest are the driver's: the message and the state of the first raise, and
+   --  the checkpoint of the latest completed Next.
    type Chain is limited record
+      Run              : Mach.Machine;
       Mws              : Handle_Array := [others => No_Handle];
       Count            : Frame_Count := 0;
-      Index            : Frame_Count := 0;
-      Activation       : Frame_Count := 0;
-      Consumed         : Frame_Flags := [others => False];
-      Finished         : Boolean := False;
-      Raised           : Boolean := False;
-      --  True while the outcome of a raise is being recorded (the message is
-      --  built, then Raised is set). A failure in there is not a middleware
-      --  failure: every enclosing frame re-raises it (ADR-0042, layer 4).
-      Recording        : Boolean := False;
       Handler          : Handler_Handle.Handle := Handler_Handle.No_Handle;
+      --  True while the outcome of a raise is being recorded (the message is
+      --  built, then the machine records the raise). A failure in there is not a
+      --  middleware failure: every enclosing frame re-raises it (ADR-0042, layer 4).
+      Recording        : Boolean := False;
       Raised_Message   : String_Type := Empty_String;
       --  The state of the first raise, as the raising frame restored it: the
-      --  outcome of the raise is decided on it, so a later frame does not
-      --  change it (first failure wins, llr_1_cmd.22).
+      --  outcome of the raise is decided on it (first failure wins, llr_1_cmd.22).
       Raised_State     : Ctx.Execution_State :=
         (Phase           => Ctx.Execution_Phase'First,
          Error_Msg       => Empty_String,
@@ -105,6 +98,8 @@ is
          Appended_Last   => Empty_String,
          Error_Writes    => 0,
          Frozen_Below    => False);
+      --  The state after the latest completed Next: a middleware that raises after
+      --  its Next returned keeps the outcome of the chain below it (ADR-0042).
       Checkpoint_State : Ctx.Execution_State :=
         (Phase           => Ctx.Execution_Phase'First,
          Error_Msg       => Empty_String,
@@ -119,22 +114,21 @@ is
       Checkpoint_Diag  : Diagnostic_Snapshot := Empty_Snapshot;
    end record;
 
-   --  Start a chain that calls Handler (possibly No_Handle) once every
-   --  middleware has been entered. The chain carries no middleware yet.
-   procedure Init (Item : out Chain; Handler : Handler_Handle.Handle)
-   with Post => Item.Count = 0 and then Item.Index = 0 and then Item.Activation = 0 and then not Item.Raised;
+   --  Set the handler and the middleware of the stage about to run: No_Handle for
+   --  the pre-prerequisites stage. The middleware are then appended with Add.
+   procedure Begin_Stage (Item : in out Chain; Handler : Handler_Handle.Handle)
+   with Post => Item.Count = 0;
 
    --  Append one middleware, in dispatch order.
    procedure Add (Item : in out Chain; Middleware : Handle)
-   with
-     Pre  => not Is_Null (Middleware) and then Item.Count < Max_Chain,
-     Post => Item.Count = Item.Count'Old + 1 and then Item.Index = Item.Index'Old;
+   with Pre => not Is_Null (Middleware) and then Item.Count < Max_Chain, Post => Item.Count = Item.Count'Old + 1;
 
    function Count_Of (Item : Chain) return Natural
    is (Item.Count);
 
+   --  A middleware or the handler raised in this run (the machine's Raised).
    function Has_Raised (Item : Chain) return Boolean
-   is (Item.Raised);
+   is (Item.Run.Raised);
 
 private
 

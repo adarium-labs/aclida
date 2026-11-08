@@ -8,6 +8,8 @@
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
+with Aclida.CLI.Context.Observation;
+with Aclida.CLI.Execution_Machine;
 with Aclida.Defaults;
 
 package body Aclida.CLI.Execution
@@ -15,6 +17,15 @@ package body Aclida.CLI.Execution
 is
 
    package Pre renames Aclida.CLI.Prerequisites;
+
+   package Mach renames Aclida.CLI.Execution_Machine;
+
+   package Obs renames Aclida.CLI.Context.Observation;
+
+   use type Mach.Hook_Point;
+   use type Mach.Stage_Kind;
+   use type Mach.Stop_Status;
+   use type Mach.Wait_Kind;
 
    package Handler_Handle renames Aclida.CLI.Handler_Handle;
 
@@ -352,45 +363,31 @@ is
          others          => <>);
    end Recorded_Failure;
 
-   procedure Run_Middleware_Stage
-     (Engine       : Execution_Engine;
-      Command_Id   : Cmd.Command_Id;
-      Stage        : Middleware_Stage;
-      Handler      : Handler_Handle.Handle;
-      Context      : in out Ctx.Execution_Context;
-      Raised       : out Boolean;
-      Message      : out String_Type;
-      Raised_State : out Ctx.Execution_State)
-   is
-      --  The chain of this run: the applicable middleware in registry order,
-      --  then the handler. It is a local value, so a run nested in a
-      --  middleware owns its own chain (llr_1_cmd.17).
-      Stage_Chain : Mw_Chain.Chain;
+   --  The outcome of a hook point, as the machine reads it.
+   function Machine_Outcome (Outcome : Hks.Hook_Outcome) return Mach.Hook_Outcome is
    begin
-      Mw_Chain.Init (Stage_Chain, Handler);
+      case Outcome is
+         when Hks.Outcome_Continue | Hks.Outcome_Short_Circuit =>
+            return Mach.Hook_Continue;
 
-      for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
-         declare
-            Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
-         begin
-            if Entry_Val.Stage = Stage
-              and then (Entry_Val.Command_Id = Cmd.No_Command
-                        or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
-            then
-               Mw_Chain.Add (Stage_Chain, Entry_Val.Middleware);
-            end if;
-         end;
-      end loop;
+         when Hks.Outcome_Error                                =>
+            return Mach.Hook_Error;
 
-      --  The stage entry point is frame 0. With no middleware it runs the
-      --  handler directly.
-      Mw_Callbacks.Proceed (Stage_Chain, Context);
+         when Hks.Outcome_Callback_Raised                      =>
+            return Mach.Hook_Callback_Raised;
 
-      Raised := Mw_Chain.Has_Raised (Stage_Chain);
-      Message := Stage_Chain.Raised_Message;
-      Raised_State := Stage_Chain.Raised_State;
-   end Run_Middleware_Stage;
+         when Hks.Outcome_Rejected_After_Failure               =>
+            return Mach.Hook_Rejected_After_Failure;
+      end case;
+   end Machine_Outcome;
 
+   --  One command run (ADR-0042 § 4, E-pull). The machine (Aclida.CLI.Execution_Machine) decides the sequence and
+   --  the status of the run; this procedure is the Off driver (boundary B-CB-2). It asks the machine for the next
+   --  action, performs it (the middleware and the handler through Proceed, the predicates, the hooks), reports
+   --  what it observed, and settles the context to the machine's status, until the machine stops. The machine
+   --  holds no text: the messages are the driver's, taken from the raise, the predicate and the hook.
+   --
+   --  The machine lives in the continuation (Chain), so a middleware reaches it only through Proceed.
    procedure Execute_Command
      (Engine : Execution_Engine; Context : in out Ctx.Execution_Context; Result : out Execution_Result)
    is
@@ -398,303 +395,296 @@ is
       Handler              : constant Handler_Handle.Handle := Get_Handler (Engine, Command_Id);
       Had_Stage_Middleware : constant Boolean :=
         Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler) > 0;
-      Evaluation           : Pre.Evaluation_Result;
-      Mw_Raised            : Boolean;
-      Mw_Message           : String_Type;
-      Mw_State             : Ctx.Execution_State;
-      Mw_Result            : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
-      --  A raising predicate: the handler does not run, the post-handler hooks
-      --  and the finalizers do (human decision 2026-11-07).
-      Predicate_Raised     : Boolean := False;
+
+      --  The continuation of this run. It holds the machine of the run.
+      Chain       : Mw_Chain.Chain;
+      Act         : Mach.Action;
+      Evaluation  : Pre.Evaluation_Result;
+      Mw_Raised   : Boolean := False;
+      Mw_Message  : String_Type := Empty_String;
+      Mw_Result   : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
+      Hook_Raised : Boolean := False;
+      Hook_Text   : String_Type := Empty_String;
+      Final       : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
+
+      --  Run one stage: its middleware, then the handler (the handler stage only). The stage entry is frame 0, so
+      --  its Proceed runs the chain and returns when the chain has ended.
+      procedure Run_Stage (Stage : Middleware_Stage) is
+      begin
+         Mw_Chain.Begin_Stage (Chain, (if Stage = Stage_Handler then Handler else Handler_Handle.No_Handle));
+         for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
+            declare
+               Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
+            begin
+               if Entry_Val.Stage = Stage
+                 and then (Entry_Val.Command_Id = Cmd.No_Command
+                           or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
+               then
+                  Mw_Chain.Add (Chain, Entry_Val.Middleware);
+               end if;
+            end;
+         end loop;
+
+         Mw_Callbacks.Proceed (Chain, Context);
+
+         if Mw_Chain.Has_Raised (Chain) then
+            Mw_Raised := True;
+            Mw_Message := Chain.Raised_Message;
+            Mw_Result := Raised_Outcome (Context, Chain.Raised_State, Mw_Message);
+            Adopt_Raised_State (Context, Chain.Raised_State, Mw_Result);
+         end if;
+
+         Mach.Stage_Done (Chain.Run, Obs.Observe (Context));
+
+         if Stage = Stage_Pre_Prerequisites then
+            if Chain.Run.Wait = Mach.Stopped then
+               if Mw_Raised then
+                  Final := Mw_Result;
+
+               elsif Chain.Run.Result.Status = Mach.Middleware_Error then
+                  Final :=
+                    (Status          => Exec_Middleware_Error,
+                     Error_Exit_Code => Ctx.Get_Exit_Code (Context),
+                     Error_Msg       => Ctx.Get_Error_Message (Context),
+                     others          => <>);
+
+               else
+                  Ctx.Set_Phase (Context, Ctx.Phase_Completed);
+                  Final := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context), others => <>);
+               end if;
+
+            else
+               --  The prerequisites start. Every predicate is evaluated here, once: the machine asks for
+               --  each of them in turn, and each answer is the real result of this evaluation.
+               Ctx.Set_Phase (Context, Ctx.Phase_Prerequisites);
+               Pre.Predicates.Evaluate_All (Context.Command_Definition, Context, Evaluation);
+
+               if Pre.Is_Satisfied (Evaluation) then
+                  Context.Prerequisites.Last_Index := 0;
+                  Context.Prerequisites.Failed := False;
+                  Context.Prerequisites.Failure_Message := Empty_String;
+               else
+                  Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
+                  Context.Prerequisites.Failed := True;
+                  Context.Prerequisites.Failure_Message := Pre.Error_Message_Of (Evaluation);
+               end if;
+            end if;
+         end if;
+
+         Mw_Callbacks.Settle (Chain, Context);
+      end Run_Stage;
+
+      --  Report the outcome of predicate Index. A predicate before the failed one holds; the failed one is a raise
+      --  or a rejection (the Failure message is its text).
+      procedure Predicate_Reported (Index : Positive) is
+         Failure : String_Type;
+      begin
+         if Pre.Is_Satisfied (Evaluation) or else Index < Pre.Failed_Index_Of (Evaluation) then
+            Mach.Report_Predicate (Chain.Run, Mach.Predicate_Holds, Obs.Observe (Context), False);
+
+         else
+            Failure := Pre.Error_Message_Of (Evaluation);
+
+            if Pre.Is_Callback_Raised (Evaluation) then
+               --  A raising predicate: the handler does not run; the post hooks and the finalizers do.
+               Mw_Raised := True;
+               Mw_Message := Failure;
+               Mw_Result := Raised_Callback_Result (Context, Failure);
+               Mach.Report_Predicate (Chain.Run, Mach.Predicate_Raised, Obs.Observe (Context), Length (Failure) > 0);
+               Record_Raised_Outcome (Context, Mw_Result);
+
+            else
+               Mach.Report_Predicate (Chain.Run, Mach.Predicate_Not_Holds, Obs.Observe (Context), Length (Failure) > 0);
+               Ctx.Set_Error (Context, Failure);
+               Final :=
+                 (Status          => Exec_Prerequisite_Error,
+                  Error_Exit_Code => Ctx.Get_Exit_Code (Context),
+                  Error_Msg       => Failure,
+                  others          => <>);
+            end if;
+         end if;
+
+         Mw_Callbacks.Settle (Chain, Context);
+      end Predicate_Reported;
+
+      --  The pre-handler hooks. A rejection after a failure keeps the failure; a raising hook is the run's raise.
+      procedure Pre_Hooks is
+         Outcome : Hks.Hook_Outcome;
+         Msg     : String_Type;
+      begin
+         Ctx.Set_Phase (Context, Ctx.Phase_Pre_Hooks);
+         Hks.Execute_Hooks_At_Point
+           (Hooks      => Engine.Hooks,
+            Hook_Point => Hks.On_Pre_Handler,
+            Command_Id => Command_Id,
+            Context    => Context,
+            Outcome    => Outcome,
+            Error_Msg  => Msg);
+         Mach.Report_Hooks (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
+
+         if Outcome = Hks.Outcome_Callback_Raised then
+            Final := Raised_Callback_Result (Context, Msg);
+            Record_Raised_Outcome (Context, Final);
+         end if;
+
+         if Chain.Run.Wait = Mach.Stopped then
+            case Chain.Run.Result.Status is
+               when Mach.Pre_Hook_Error    =>
+                  Final :=
+                    (Status          => Exec_Pre_Hook_Error,
+                     Error_Exit_Code => Ctx.Get_Exit_Code (Context),
+                     Error_Msg       => Ctx.Get_Error_Message (Context),
+                     others          => <>);
+
+               when Mach.Pre_Hook_Rejected =>
+                  Final := (Status => Exec_Pre_Hook_Rejected, Error_Msg => Msg, others => <>);
+
+               when Mach.Success           =>
+                  if Outcome /= Hks.Outcome_Callback_Raised then
+                     Ctx.Set_Phase (Context, Ctx.Phase_Completed);
+                     Final := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context), others => <>);
+                  end if;
+
+               when others                 =>
+                  --  A raise: Final is the outcome Raised_Callback_Result gave it above.
+                  null;
+            end case;
+         end if;
+
+         Mw_Callbacks.Settle (Chain, Context);
+      end Pre_Hooks;
+
+      --  The post-handler hooks, then the end of the run. The status is the machine's; the messages are the
+      --  driver's (the raise, the hook, the failure recorded below).
+      procedure Post_Hooks is
+         Outcome : Hks.Hook_Outcome;
+         Msg     : String_Type;
+      begin
+         Hks.Execute_Hooks_At_Point
+           (Hooks      => Engine.Hooks,
+            Hook_Point => Hks.On_Post_Handler,
+            Command_Id => Command_Id,
+            Context    => Context,
+            Outcome    => Outcome,
+            Error_Msg  => Msg);
+         Mach.Report_Hooks (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
+
+         if Outcome = Hks.Outcome_Callback_Raised then
+            Hook_Raised := True;
+            Hook_Text := Msg;
+            if not Mw_Raised and then not Chain.Run.Had_Error and then Chain.Run.Result.Status = Mach.Callback_Error
+            then
+               Final := Raised_Callback_Result (Context, Msg);
+               Record_Raised_Outcome (Context, Final);
+            end if;
+         end if;
+
+         if Mw_Raised then
+            Final := Mw_Result;
+            if Outcome = Hks.Outcome_Error or else Outcome = Hks.Outcome_Rejected_After_Failure then
+               Final.Callback_Message :=
+                 (if Length (Msg) = 0 then Mw_Message else Join_Failure_Message (Mw_Message, Msg));
+            elsif Hook_Raised then
+               Final.Callback_Message := Join_Failure_Message (Mw_Message, Hook_Text);
+            end if;
+
+         elsif Outcome = Hks.Outcome_Rejected_After_Failure then
+            if Chain.Run.Had_Error then
+               Final := Recorded_Failure (Context, Had_Stage_Middleware);
+            else
+               Final :=
+                 (Status          => Exec_Post_Hook_Error,
+                  Error_Exit_Code => Ctx.Get_Exit_Code (Context),
+                  Error_Msg       => Ctx.Get_Error_Message (Context),
+                  others          => <>);
+            end if;
+            Final.Error_Msg := Ctx.Get_Error_Message (Context);
+
+         elsif Outcome = Hks.Outcome_Error then
+            Final := (Status => Exec_Post_Hook_Rejected, Error_Msg => Msg, others => <>);
+
+         elsif Chain.Run.Result.Status = Mach.Callback_Error then
+            null;
+
+         elsif Chain.Run.Result.Status = Mach.Post_Hook_Error then
+            Final :=
+              (Status           => Exec_Post_Hook_Error,
+               Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
+               Error_Msg        => Ctx.Get_Error_Message (Context),
+               Callback_Raised  => Hook_Raised,
+               Callback_Message => Hook_Text);
+
+         else
+            Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
+            if Chain.Run.Had_Error then
+               if Had_Stage_Middleware then
+                  Final :=
+                    (Status           => Exec_Middleware_Error,
+                     Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
+                     Error_Msg        => Ctx.Get_Error_Message (Context),
+                     Callback_Raised  => Hook_Raised,
+                     Callback_Message => Hook_Text);
+               else
+                  Final :=
+                    (Status           => Exec_Handler_Error,
+                     Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
+                     Error_Msg        => Ctx.Get_Error_Message (Context),
+                     Callback_Raised  => Hook_Raised,
+                     Callback_Message => Hook_Text);
+               end if;
+            else
+               Ctx.Set_Phase (Context, Ctx.Phase_Completed);
+               Final :=
+                 (Status            => Exec_Success,
+                  Success_Exit_Code => Ctx.Get_Exit_Code (Context),
+                  Callback_Raised   => Hook_Raised,
+                  Callback_Message  => Hook_Text);
+            end if;
+         end if;
+
+         Mw_Callbacks.Settle (Chain, Context);
+      end Post_Hooks;
+
    begin
       if Handler_Handle.Is_Null (Handler) then
          Result := (Status => Exec_No_Handler, Error_Msg => No_Handler_Message, others => <>);
          return;
       end if;
 
-      Run_Middleware_Stage
-        (Engine,
-         Command_Id,
-         Stage_Pre_Prerequisites,
-         Handler_Handle.No_Handle,
-         Context,
-         Mw_Raised,
-         Mw_Message,
-         Mw_State);
+      Mach.Start
+        (Chain.Run,
+         Has_Handler     => True,
+         Pre_Count       => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Pre_Prerequisites),
+         Handler_Count   => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler),
+         Predicate_Total => Cmd.Prerequisite_Count (Context.Command_Definition),
+         Initial         => Obs.Observe (Context));
 
-      --  A middleware that raised ends the run at once: the predicates, the
-      --  pre hooks and the handler do not run (ADR-0042). The outcome is the one
-      --  at the raise (first failure wins).
-      if Mw_Raised then
-         Mw_Result := Raised_Outcome (Context, Mw_State, Mw_Message);
-         Adopt_Raised_State (Context, Mw_State, Mw_Result);
-         Result := Mw_Result;
-         return;
-      end if;
+      loop
+         Mach.Next (Chain.Run, Act);
 
-      if Ctx.Has_Failure (Context) then
-         Result :=
-           (Status          => Exec_Middleware_Error,
-            Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg       => Ctx.Get_Error_Message (Context),
-            others          => <>);
-         return;
-      end if;
+         case Act.Kind is
+            when Mach.Stop                                                             =>
+               exit;
 
-      if Ctx.Should_Exit (Context) then
-         Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context), others => <>);
-         return;
-      end if;
+            when Mach.Run_Stage                                                        =>
+               Run_Stage (if Act.Stage = Mach.Stage_Pre_Chain then Stage_Pre_Prerequisites else Stage_Handler);
 
-      Ctx.Set_Phase (Context, Ctx.Phase_Prerequisites);
-      Pre.Predicates.Evaluate_All (Context.Command_Definition, Context, Evaluation);
+            when Mach.Evaluate_Predicate                                               =>
+               Predicate_Reported (Act.Predicate);
 
-      if Pre.Is_Satisfied (Evaluation) then
-         Context.Prerequisites.Last_Index := 0;
-         Context.Prerequisites.Failed := False;
-         Context.Prerequisites.Failure_Message := Empty_String;
-      else
-         declare
-            Failure_Message : constant String_Type := Pre.Error_Message_Of (Evaluation);
-         begin
-            Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
-            Context.Prerequisites.Failed := True;
-            Context.Prerequisites.Failure_Message := Failure_Message;
-
-            --  A raising predicate is an internal error, not a failed
-            --  prerequisite: the raise is recorded for the later hooks and the
-            --  finalizers, and it exits with Exit_Internal (ADR-0042).
-            if Pre.Is_Callback_Raised (Evaluation) then
-               --  A raising predicate is a raise: the handler does not run, the
-               --  post-handler hooks and the finalizers do (llr_2_cmd_prerequisites.10).
-               --  No frame has run, so the state is the current one.
-               Mw_Raised := True;
-               Mw_Message := Failure_Message;
-               Mw_Result := Raised_Callback_Result (Context, Failure_Message);
-               Record_Raised_Outcome (Context, Mw_Result);
-               Predicate_Raised := True;
-            else
-               Ctx.Set_Error (Context, Failure_Message);
-               Result :=
-                 (Status          => Exec_Prerequisite_Error,
-                  Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => Failure_Message,
-                  others          => <>);
-               return;
-            end if;
-         end;
-      end if;
-
-      if not Predicate_Raised then
-         --  The named point now also carries the legacy pre hooks (mapped at
-         --  registration), so one sorted pass runs both.  Only an Error is a
-         --  rejection; a Short_Circuit at On_Pre_Handler proceeds to the next
-         --  phase (llr_3_hooks.4), and a legacy hook that set context error
-         --  state is classified by the Has_Error check below.
-         Ctx.Set_Phase (Context, Ctx.Phase_Pre_Hooks);
-         declare
-            Outcome   : Hks.Hook_Outcome;
-            Error_Msg : String_Type;
-         begin
-            Hks.Execute_Hooks_At_Point
-              (Hooks      => Engine.Hooks,
-               Hook_Point => Hks.On_Pre_Handler,
-               Command_Id => Command_Id,
-               Context    => Context,
-               Outcome    => Outcome,
-               Error_Msg  => Error_Msg);
-
-            --  A rejection after a failure already recorded does not replace it: the
-            --  recorded failure keeps its status and exit code (first failure wins).
-            if Outcome = Hks.Outcome_Rejected_After_Failure then
-               Result :=
-                 (Status          => Exec_Pre_Hook_Error,
-                  Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg       => Ctx.Get_Error_Message (Context),
-                  others          => <>);
-               return;
-            end if;
-
-            if Outcome = Hks.Outcome_Error then
-               Result := (Status => Exec_Pre_Hook_Rejected, Error_Msg => Error_Msg, others => <>);
-               return;
-            end if;
-
-            --  A raising hook is an internal error, not a rejection (ADR-0042).  The
-            --  raise is recorded for the later hooks and the finalizers (human
-            --  decision 2026-11-06).
-            if Outcome = Hks.Outcome_Callback_Raised then
-               Result := Raised_Callback_Result (Context, Error_Msg);
-               Record_Raised_Outcome (Context, Result);
-               return;
-            end if;
-         end;
-
-         if Ctx.Has_Failure (Context) then
-            Result :=
-              (Status          => Exec_Pre_Hook_Error,
-               Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-               Error_Msg       => Ctx.Get_Error_Message (Context),
-               others          => <>);
-            return;
-         end if;
-
-         if Ctx.Should_Exit (Context) then
-            Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-            Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context), others => <>);
-            return;
-         end if;
-
-         Run_Middleware_Stage (Engine, Command_Id, Stage_Handler, Handler, Context, Mw_Raised, Mw_Message, Mw_State);
-
-         --  A middleware or the handler that raised ends the chain. Its status is
-         --  fixed now, from the state at the raise (ADR-0042, nesting rule; a
-         --  raising handler has its effects discarded, layer 4; first failure
-         --  wins). The post-handler hooks still run, as after a middleware error
-         --  (human decision 2026-11-05), and the result is returned after them.
-         if Mw_Raised then
-            Mw_Result := Raised_Outcome (Context, Mw_State, Mw_Message);
-            Adopt_Raised_State (Context, Mw_State, Mw_Result);
-         end if;
-      end if;
-
-      --  A raising predicate has recorded its outcome; the post-handler hooks
-      --  and the finalizers run after it, as after a raising middleware.
-      declare
-         Had_Error   : constant Boolean := Ctx.Has_Failure (Context);
-         Hook_Raised : Boolean := False;
-         Hook_Text   : String_Type := Empty_String;
-      begin
-         declare
-            Outcome   : Hks.Hook_Outcome;
-            Error_Msg : String_Type;
-         begin
-            Hks.Execute_Hooks_At_Point
-              (Hooks      => Engine.Hooks,
-               Hook_Point => Hks.On_Post_Handler,
-               Command_Id => Command_Id,
-               Context    => Context,
-               Outcome    => Outcome,
-               Error_Msg  => Error_Msg);
-
-            --  A rejecting post hook does not replace a raising middleware's
-            --  status: first failure wins (the raise, an earlier failure or a
-            --  non-zero exit code of the handler).  The rejection is reported
-            --  in the same message.
-            if (Outcome = Hks.Outcome_Error or else Outcome = Hks.Outcome_Rejected_After_Failure) and then Mw_Raised
-            then
-               Result := Mw_Result;
-               if Length (Error_Msg) = 0 then
-                  Result.Callback_Message := Mw_Message;
+            when Mach.Run_Hooks                                                        =>
+               if Act.Point = Mach.Point_Pre_Handler then
+                  Pre_Hooks;
                else
-                  Result.Callback_Message := Join_Failure_Message (Mw_Message, Error_Msg);
+                  Post_Hooks;
                end if;
-               return;
-            end if;
 
-            --  First failure wins: a rejection after a failure already recorded
-            --  keeps that failure's status and exit code; the rejection is
-            --  reported after "; ". The recorded failure is the run's, or the one
-            --  an earlier hook of this point recorded.
-            if Outcome = Hks.Outcome_Rejected_After_Failure then
-               if Had_Error then
-                  Result := Recorded_Failure (Context, Had_Stage_Middleware);
-               else
-                  Result :=
-                    (Status          => Exec_Post_Hook_Error,
-                     Error_Exit_Code => Ctx.Get_Exit_Code (Context),
-                     Error_Msg       => Ctx.Get_Error_Message (Context),
-                     others          => <>);
-               end if;
-               Result.Error_Msg := Ctx.Get_Error_Message (Context);
-               return;
-            end if;
+            when Mach.Noop | Mach.Chain_End | Mach.Enter_Middleware | Mach.Run_Handler =>
+               raise Program_Error with "driver fault: a chain action at the top of the run";
+         end case;
+      end loop;
 
-            if Outcome = Hks.Outcome_Error then
-               Result := (Status => Exec_Post_Hook_Rejected, Error_Msg => Error_Msg, others => <>);
-               return;
-            end if;
-
-            --  A raising hook (ADR-0042, human decision 2026-11-05) is carried
-            --  in the result whatever the status, so the root command reports
-            --  it before any diagnostic-driven return.  When the handler
-            --  already failed -- an error, or a non-zero exit code it chose --
-            --  its status is kept (first failure wins); otherwise it is the
-            --  internal error.  After a raising middleware the status is the
-            --  one fixed above, so the hook only adds its message.
-            if Outcome = Hks.Outcome_Callback_Raised then
-               Hook_Raised := True;
-               Hook_Text := Error_Msg;
-               if not Mw_Raised and then not Had_Error then
-                  Result := Raised_Callback_Result (Context, Error_Msg);
-                  if Result.Status = Exec_Callback_Error then
-                     Record_Raised_Outcome (Context, Result);
-                     return;
-                  end if;
-               end if;
-            end if;
-         end;
-
-         --  The status fixed for a raising middleware is the result; a raising
-         --  post hook that followed it only adds its message to the report.
-         if Mw_Raised then
-            Result := Mw_Result;
-            if Hook_Raised then
-               Result.Callback_Message := Join_Failure_Message (Mw_Message, Hook_Text);
-            end if;
-            return;
-         end if;
-
-         if Ctx.Has_Failure (Context) and then not Had_Error then
-            Result :=
-              (Status           => Exec_Post_Hook_Error,
-               Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-               Error_Msg        => Ctx.Get_Error_Message (Context),
-               Callback_Raised  => Hook_Raised,
-               Callback_Message => Hook_Text);
-            return;
-         end if;
-
-         --  The post-handler hooks observed the phase of the work they follow
-         --  (Phase_Handler, or Phase_Middleware when middleware stopped the
-         --  chain).  Enter the post-hook phase only now, so a post hook that
-         --  set an error is still reported as Exec_Post_Hook_Error above. A
-         --  recorded failure keeps the error phase through this transition
-         --  (Set_Phase, first failure wins).
-         Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
-
-         if Had_Error then
-            if Had_Stage_Middleware then
-               Result :=
-                 (Status           => Exec_Middleware_Error,
-                  Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-                  Error_Msg        => Ctx.Get_Error_Message (Context),
-                  Callback_Raised  => Hook_Raised,
-                  Callback_Message => Hook_Text);
-            else
-               Result :=
-                 (Status           => Exec_Handler_Error,
-                  Error_Exit_Code  => Ctx.Get_Exit_Code (Context),
-                  Error_Msg        => Ctx.Get_Error_Message (Context),
-                  Callback_Raised  => Hook_Raised,
-                  Callback_Message => Hook_Text);
-            end if;
-
-            --  The recorded failure keeps the error phase, so the finalizers observe it: first failure wins
-            --  (human decision 2026-11-06).
-            return;
-         end if;
-
-         --  A hook that raised while the handler left a non-zero exit code
-         --  keeps that code; the root command reports the exception.
-         Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result :=
-           (Status            => Exec_Success,
-            Success_Exit_Code => Ctx.Get_Exit_Code (Context),
-            Callback_Raised   => Hook_Raised,
-            Callback_Message  => Hook_Text);
-      end;
+      Result := Final;
    end Execute_Command;
 
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result

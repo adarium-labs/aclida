@@ -371,18 +371,4 @@ is
 
 private
 
-   --  Run the middleware of one stage, then the handler when Stage is
-   --  Stage_Handler and Handler is not null. Raised is True when a middleware
-   --  raised; Message then carries its message and Raised_State the state the
-   --  raising frame restored (the outcome of the raise is decided on it).
-   procedure Run_Middleware_Stage
-     (Engine       : Execution_Engine;
-      Command_Id   : Cmd.Command_Id;
-      Stage        : Middleware_Stage;
-      Handler      : Handler_Handle.Handle;
-      Context      : in out Ctx.Execution_Context;
-      Raised       : out Boolean;
-      Message      : out String_Type;
-      Raised_State : out Ctx.Execution_State);
-
 end Aclida.CLI.Execution;
