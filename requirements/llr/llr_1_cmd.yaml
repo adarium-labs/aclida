@@ -861,7 +861,7 @@ description:
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins, decided at the raise (llr_1_cmd.22, human decision 2026-11-07)"
   34:
     text: |-
-      When a failure is written during a middleware frame's ``Next``, the execution machine shall indicate that the exit code of that frame is frozen until the frame returns.
+      When a middleware frame calls its ``Next`` while a failure is recorded, the execution machine shall indicate that the exit code is frozen for the frame that Next enters and for everything after it in the run.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -873,7 +873,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; freeze rule of llr_1_cmd.22 (human decision 2026-11-07, review of acebdf9); the context enforces the freeze at wiring. Known limitation (c7f4fe7d, 2026-11-07): a failure written before Next is not frozen, pinned by Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites"
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; freeze rule of llr_1_cmd.22 (human decision 2026-11-07, review of acebdf9); the context enforces the freeze at wiring. E-pull step 8 (2026-11-08, human decision, plan step 8): strict first failure wins. A failure recorded before the Next freezes the exit code too, so the handler's exit 4 does not overwrite the recorded error's exit code (pinned by Test_Outer_Error_Before_Next_Freezes_Exit and Test_Outer_Error_Then_Handler_Exit_Is_Frozen; the earlier known limitation c7f4fe7d is fixed)"
   35:
     text: |-
       When a post-handler hook rejects on a run with no recorded failure, the execution machine shall decide a post-hook rejection.

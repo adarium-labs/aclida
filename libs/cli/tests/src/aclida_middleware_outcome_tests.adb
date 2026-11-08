@@ -774,11 +774,10 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Handler, "without a failure the phase is set");
    end Test_Set_Phase_Keeps_Recorded_Failure;
 
-   --  known limitation, pinned for E-pull migration (human decision 2026-11-07): an outer middleware's error is
-   --  recorded before its Next, the handler then sets exit code 4, and that exit code overwrites the recorded
-   --  failure's code (1). The message stays the outer one. The E-pull migration must decide this case; this test
-   --  records today's behaviour and is not a target.
-   procedure Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code (T : in out Outcome_Test) is
+   --  Changed by human decision 2026-11-08 (plan step 8, strict first failure wins): an outer middleware's error is
+   --  recorded before its Next, and the handler's set of exit code 4 is refused: the frozen exit code stays the
+   --  recorded failure's code (1). The message stays the outer one.
+   procedure Test_Outer_Error_Then_Handler_Exit_Is_Frozen (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
@@ -791,14 +790,14 @@ package body Aclida_Middleware_Outcome_Tests is
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
       Assert
-        (Exec.Exit_Code_Of (Result) = 4,
-         "known limitation: the handler's exit code 4 overwrites the recorded failure's code; got"
+        (Exec.Exit_Code_Of (Result) = 1,
+         "the recorded failure's exit code is frozen for the handler; got"
          & Integer'Image (Exec.Exit_Code_Of (Result)));
       Assert
         (Exec.Error_Message_Of (Result) = To_String_Type ("outer error"),
          "the outer middleware's message is kept; got: " & As_UTF_8 (Exec.Error_Message_Of (Result)));
       Assert (Get_Log = "mw_before,handler,mw_after", "the handler ran after the outer error was recorded");
-   end Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code;
+   end Test_Outer_Error_Then_Handler_Exit_Is_Frozen;
 
    procedure Test_Handler_Error_Then_Outer_Error_Keeps_First_Error (T : in out Outcome_Test) is
       --@covers llr_1_cmd.22
@@ -1586,8 +1585,7 @@ package body Aclida_Middleware_Outcome_Tests is
             Test_Middleware_Error_Then_Handler_Error_Keeps_First_Error'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code",
-            Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code'Access));
+           ("Test_Outer_Error_Then_Handler_Exit_Is_Frozen", Test_Outer_Error_Then_Handler_Exit_Is_Frozen'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Handler_Error_Then_Outer_Error_Keeps_First_Error",

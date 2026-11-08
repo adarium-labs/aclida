@@ -78,7 +78,7 @@ package Aclida_Execution_Machine_Tests is
 
    --  Known limitation (pinned, c7f4fe7d): an error written before Next, then the handler's exit code 4: the run ends
    --  with exit 4 as a middleware error. The failure was not frozen.
-   procedure Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites (T : in out Machine_Test);
+   procedure Test_Outer_Error_Before_Next_Freezes_Exit (T : in out Machine_Test);
 
    --  A failure written during a middleware's Next freezes the frame's exit code (Frozen flag).
    procedure Test_Failure_During_Next_Freezes_Exit (T : in out Machine_Test);

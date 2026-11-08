@@ -29,10 +29,10 @@
 --
 --    First failure wins (llr_1_cmd.22). A raised chain is decided on the state
 --    at its first raise (the restored snapshot), not on the state at the end
---    of the chain. A failure written during a middleware's Next freezes that
---    frame's exit code and failure state (Frozen_Below); a failure written
---    before its Next does not (the known limitation of the E-pull migration,
---    workflow/epull/plan.md, pinned by Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code).
+--    of the chain. Once a middleware frame has a failure recorded and calls its
+--    Next, the exit code is frozen for the frame entered by that Next and for
+--    everything after it (Frozen_Below), whether the failure was written before
+--    or during the Next (human decision 2026-11-08, workflow/epull/plan.md, step 8).
 --
 --    One-shot. A frame's first Next is the only one that acts. A later call
 --    from that frame, or any call after a raise, is Noop (llr_1_cmd.20).
@@ -181,7 +181,6 @@ is
    type Frame_Array is array (Frame_Index) of Generation;
    type Snapshot_Array is array (Frame_Index) of Snapshot;
    type Flag_Array is array (Frame_Index) of Boolean;
-   type Writes_Array is array (Frame_Index) of Write_Count;
 
    type Wait_Kind is (Ready, Chain_Running, Await_Predicate, Await_Hooks, Stopped);
 
@@ -218,8 +217,6 @@ is
       Checkpoints     : Snapshot_Array := [others => (others => <>)];
       --  The freeze flag of the caller of frame F, restored when F returns.
       Saved_Frozen    : Flag_Array := [others => False];
-      --  Writes at the call of frame F's Next (for the freeze of a failure during it).
-      Writes_At_Next  : Writes_Array := [others => 0];
       Raised          : Boolean := False;
       Raised_By       : Frame_Index := 0;
       Raised_Snapshot : Snapshot;

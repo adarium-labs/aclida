@@ -73,7 +73,7 @@ package Aclida_Middleware_Outcome_Tests is
 
    --  known limitation, pinned for E-pull migration (human decision 2026-11-07): an outer middleware's error before its
    --  Next is overwritten in exit code by the handler's exit code 4; the message is kept. Records today's behaviour.
-   procedure Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code (T : in out Outcome_Test);
+   procedure Test_Outer_Error_Then_Handler_Exit_Is_Frozen (T : in out Outcome_Test);
 
    --  A handler error, then an outer middleware error: the handler's error is kept.
    procedure Test_Handler_Error_Then_Outer_Error_Keeps_First_Error (T : in out Outcome_Test);

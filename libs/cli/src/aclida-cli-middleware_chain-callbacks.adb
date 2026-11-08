@@ -316,10 +316,13 @@ is
 
          when Mach.Enter_Middleware =>
             Ctx.Set_Phase (Context, Ctx.Phase_Middleware);
+            --  The freeze the machine decided at this Next holds while the frame it enters runs (llr_1_cmd.34).
+            Settle (Next, Context);
             Run_Middleware (Next, Context, Act.Frame);
 
          when Mach.Run_Handler      =>
             Ctx.Set_Phase (Context, Ctx.Phase_Handler);
+            Settle (Next, Context);
             Run_Handler (Next, Context, Act.Frame);
 
          when others                =>

@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- A failure recorded by a middleware before its `Next` now freezes the exit code for the handler and everything after
+  it: a handler's `Set_Exit_Code` no longer overwrites the recorded error's exit code (strict first failure wins,
+  human decision 2026-11-08; E-pull step 8, `llr_1_cmd.34`). A run that a middleware fails before its `Next` and that
+  the handler then sets to exit code 4 now exits with the recorded error's code (1).
 - `Prerequisites.Predicates.Evaluate_All` is replaced by `Evaluate_Predicate (Command, Context, Index, Evaluation)`,
   which evaluates the prerequisite at `Index` alone. The execution machine asks for the predicates one at a time, in
   declaration order, and stops at the first one that does not hold or raises (E-pull step 6, `llr_1_cmd.30` to

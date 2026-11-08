@@ -380,7 +380,10 @@ package body Aclida_Execution_Machine_Tests is
    ---------------------------------------------------------------------------
    --  Status corners
 
-   procedure Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites (T : in out Machine_Test) is
+   --  Changed by human decision 2026-11-08 (plan step 8): a failure recorded before the Next of a middleware freezes
+   --  the exit code for the handler and everything after it, so the handler's exit 4 does not overwrite the recorded
+   --  error's exit code 1.
+   procedure Test_Outer_Error_Before_Next_Freezes_Exit (T : in out Machine_Test) is
       --@covers llr_1_cmd.34
       pragma Unreferenced (T);
       Run     : EM.Machine;
@@ -390,20 +393,19 @@ package body Aclida_Execution_Machine_Tests is
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
       EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      --  The middleware records its error before its Next (1 write, exit 1).
+      --  The middleware records its error before its Next (1 write, exit 1); its Next freezes the exit code.
       EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs (EM.Phase_Error, 1, True, 1, True), Act);
-      --  The handler sets exit code 4; no write during the Next, so nothing is frozen.
+      Assert (EM.Context_Frozen (Run), "a failure recorded before Next freezes the exit code for the handler");
+      --  The handler's set of exit code 4 is refused by the frozen context: the observed state keeps exit 1.
       EM.Frame_Returned
-        (Run, EM.Token_Of (Run, 2), EM.Returned, Obs (EM.Phase_Error, 4, True, 1, True), False, Restore);
-      Assert (not EM.Context_Frozen (Run), "a failure written before Next is not frozen");
+        (Run, EM.Token_Of (Run, 2), EM.Returned, Obs (EM.Phase_Error, 1, True, 1, True), False, Restore);
       EM.Frame_Returned
-        (Run, EM.Token_Of (Run, 1), EM.Returned, Obs (EM.Phase_Error, 4, True, 1, True), False, Restore);
-      EM.Stage_Done (Run, Obs (EM.Phase_Error, 4, True, 1, True), 0);
+        (Run, EM.Token_Of (Run, 1), EM.Returned, Obs (EM.Phase_Error, 1, True, 1, True), False, Restore);
+      EM.Stage_Done (Run, Obs (EM.Phase_Error, 1, True, 1, True), 0);
       EM.Next (Run, Act);
-      EM.Report_Hooks (Run, EM.Hook_Continue, Obs (EM.Phase_Error, 4, True, 1, True), False);
-      --  Known limitation (pinned): the handler's exit 4 overwrites the recorded exit code; a middleware error.
-      Expect_Stop (Run, EM.Middleware_Error, 4, False, "known limitation: exit 4 overwrites the recorded failure");
-   end Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites;
+      EM.Report_Hooks (Run, EM.Hook_Continue, Obs (EM.Phase_Error, 1, True, 1, True), False);
+      Expect_Stop (Run, EM.Middleware_Error, 1, False, "the recorded error's exit code 1 is kept");
+   end Test_Outer_Error_Before_Next_Freezes_Exit;
 
    procedure Test_Failure_During_Next_Freezes_Exit (T : in out Machine_Test) is
       --@covers llr_1_cmd.34
@@ -844,9 +846,7 @@ package body Aclida_Execution_Machine_Tests is
            ("Test_Outer_Error_After_Inner_Raise_Is_Not_Kept", Test_Outer_Error_After_Inner_Raise_Is_Not_Kept'Access));
       S.Add_Test (Caller.Create ("Test_Stale_Token_Is_Not_Live", Test_Stale_Token_Is_Not_Live'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites",
-            Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites'Access));
+        (Caller.Create ("Test_Outer_Error_Before_Next_Freezes_Exit", Test_Outer_Error_Before_Next_Freezes_Exit'Access));
       S.Add_Test
         (Caller.Create ("Test_Failure_During_Next_Freezes_Exit", Test_Failure_During_Next_Freezes_Exit'Access));
       S.Add_Test

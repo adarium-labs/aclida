@@ -200,7 +200,6 @@ is
          Snapshots            => [others => (others => <>)],
          Checkpoints          => [others => (others => <>)],
          Saved_Frozen         => [others => False],
-         Writes_At_Next       => [others => 0],
          Raised               => False,
          Raised_By            => 0,
          Raised_Snapshot      => (others => <>),
@@ -370,12 +369,11 @@ is
    ---------------------------------------------------------------------------
    --  Chains
 
-   --  The freeze of a failure written during the Next of the caller (Proceed):
-   --  when the caller is a middleware frame and a failure was written while its Next ran.
+   --  The freeze of the exit code (strict first failure wins, human decision 2026-11-08, plan step 8): the caller is a
+   --  middleware frame and a failure is recorded when its Next is called or returns. The frame entered by that Next,
+   --  and everything after it, keep the recorded failure's exit code.
    function Freeze_Due (Run : Machine; Caller : Frame_Index) return Boolean
-   is (Caller > 0
-       and then Run.Current.Status.Writes /= Run.Writes_At_Next (Caller)
-       and then Has_Failure (Run.Current.Status));
+   is (Caller > 0 and then Has_Failure (Run.Current.Status));
 
    procedure Chain_Next (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Action) is
       Caller : constant Frame_Index := Continuation.Frame;
@@ -389,7 +387,9 @@ is
 
       Run.Current.Status := Observed_In;
       Run.Consumed (Caller) := True;
-      Run.Writes_At_Next (Caller) := Observed_In.Writes;
+      if Freeze_Due (Run, Caller) then
+         Run.Current.Frozen := True;
+      end if;
 
       if Run.Entered < Run.Chain_Count then
          Run.Entered := Run.Entered + 1;
