@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- `Prerequisites.Predicates.Evaluate_All` is replaced by `Evaluate_Predicate (Command, Context, Index, Evaluation)`,
+  which evaluates the prerequisite at `Index` alone. The execution machine asks for the predicates one at a time, in
+  declaration order, and stops at the first one that does not hold or raises (E-pull step 6, `llr_1_cmd.30` to
+  `llr_1_cmd.32`). No public caller of `Evaluate_All` existed outside the library: the test suites were adapted.
 - First failure wins for every failure (ADR-0042, 2026-11-07). A later error, exit code or post-handler hook
   rejection no longer replaces the failure already recorded in a run: the run keeps that failure's status, message
   and exit code, and a rejection's message follows after `"; "`. A raising custom predicate runs the post-handler hooks
@@ -104,7 +108,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   procedure with an `out` result and an effect on `User_Code.World`, because
   evaluating a custom predicate calls user code (ADR-0042). Callers write
   `Prerequisites.Predicates.Require_Predicate (Foo'Access)` and
-  `Prerequisites.Predicates.Evaluate_All (Command, Context, Evaluation)`
+  `Prerequisites.Predicates.Evaluate_Predicate (Command, Context, Index, Evaluation)` (see the entry below)
 - A custom prerequisite predicate that raises an exception is reported as an
   internal error with the exception name and message, diagnostic code
   `callback-error`, exit code 3, and the handler does not run. It is no longer

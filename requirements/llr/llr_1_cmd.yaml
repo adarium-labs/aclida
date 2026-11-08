@@ -804,11 +804,12 @@ description:
       - Aclida.CLI.Execution_Machine
       - Aclida.CLI.Middleware_Chain.Callbacks
       - Aclida.CLI.Execution
+      - Aclida.CLI.Prerequisites.Predicates
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; prerequisites in registration order (hlr_1_cli_commands.5)"
+      decision: "E-pull step 6 (2026-11-08): the machine asks for one predicate at a time and the driver evaluates only that predicate (Evaluate_Predicate); ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; prerequisites in registration order (hlr_1_cli_commands.5)"
   31:
     text: |-
       When a prerequisite predicate does not hold, the execution machine shall decide a prerequisite error and select no pre-handler hook after it.
@@ -821,11 +822,12 @@ description:
       - Aclida.CLI.Execution_Machine
       - Aclida.CLI.Middleware_Chain.Callbacks
       - Aclida.CLI.Execution
+      - Aclida.CLI.Prerequisites.Predicates
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the rejection is recorded as a failure by the driver (llr_1_cmd.22, first failure 2026-11-07)"
+      decision: "E-pull step 6 (2026-11-08): the outcome of the predicate the driver evaluated alone (Evaluate_Predicate) is reported to the machine; ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the rejection is recorded as a failure by the driver (llr_1_cmd.22, first failure 2026-11-07)"
   32:
     text: |-
       When a prerequisite predicate raises, the execution machine shall skip the pre-handler hooks and the handler, select the post-handler hooks, and decide the outcome from the state at the raise: a callback error with exit code 3 when no error is recorded and the exit code is 0; the recorded non-zero exit code, with the raise recorded as an error, when no error is recorded and the exit code is not 0; and the recorded error's status and exit code when an error is recorded.
@@ -836,11 +838,12 @@ description:
       - Aclida.CLI.Execution_Machine
       - Aclida.CLI.Middleware_Chain.Callbacks
       - Aclida.CLI.Execution
+      - Aclida.CLI.Prerequisites.Predicates
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; a raising predicate is a callback error (llr_2_cmd_prerequisites.10, ADR-0042 § 3, human decision 2026-11-05)"
+      decision: "E-pull step 6 (2026-11-08): the raise of the predicate evaluated alone (Evaluate_Predicate) is the Callback_Raised outcome; ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; a raising predicate is a callback error (llr_2_cmd_prerequisites.10, ADR-0042 § 3, human decision 2026-11-05)"
   33:
     text: |-
       When a middleware raises after its ``Next``, the execution machine shall decide the run's outcome on the restored state of the first raise, so that a failure or exit code written by an enclosing frame afterwards does not change that outcome.

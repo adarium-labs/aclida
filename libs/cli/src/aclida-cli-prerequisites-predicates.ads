@@ -13,14 +13,15 @@
 --  Design Notes:
 --    The two operations that need the full Execution_Context view or the
 --    callback dispatch live here: Require_Predicate (registration) and
---    Evaluate_All (evaluation). The parent Aclida.CLI.Prerequisites does not
+--    Evaluate_Predicate (evaluation). The parent Aclida.CLI.Prerequisites does not
 --    depend on Predicate_Handle.Callbacks, so the chain
 --    Context -> Command -> Prerequisites stays acyclic (ADR-0042, layer 1).
 --
---    Evaluate_All is a procedure, not a function: evaluating a custom
---    predicate calls user code, which may read and write User_Code.World.
+--    Evaluate_Predicate is a procedure, not a function: evaluating a custom
+--    predicate calls user code, which may read and write User_Code.World. The
+--    execution machine asks for one predicate at a time (E-pull, step 6).
 --
---  External Effects: Evaluate_All calls the registered predicates (World).
+--  External Effects: Evaluate_Predicate calls the registered predicate (World).
 --  Thread Safety:    Not thread-safe; intended for single-command execution.
 --  SPARK Status:     Spec analysed; the body is SPARK_Mode Off (boundary
 --                    B-CB-1, docs/proof/boundaries.md).
@@ -43,13 +44,18 @@ is
       Spark_Compatible : Boolean := False) return Prerequisite_Definition
    with SPARK_Mode => Off;
 
-   --  Evaluate the prerequisites of Command_Definition in order, with
-   --  short-circuit failure. The predicates are user code: the effect is
-   --  declared on User_Code.World (boundary B-CB-1).
-   procedure Evaluate_All
+   --  Evaluate the prerequisite at Index (declaration order) and nothing else.
+   --  The predicate is user code: the effect is declared on User_Code.World
+   --  (boundary B-CB-1). A failure is reported at Index (Failed_Index = Index);
+   --  a raised predicate is reported as Callback_Raised. Under Bypass_All the
+   --  prerequisite holds without a call.
+   procedure Evaluate_Predicate
      (Command_Definition : Aclida.CLI.Command.Command;
       Context            : Aclida.CLI.Context.Execution_Context;
+      Index              : Positive;
       Evaluation         : out Evaluation_Result)
-   with Global => (In_Out => Aclida.CLI.User_Code.World);
+   with
+     Global => (In_Out => Aclida.CLI.User_Code.World),
+     Pre    => Index <= Aclida.CLI.Command.Prerequisite_Count (Command_Definition);
 
 end Aclida.CLI.Prerequisites.Predicates;

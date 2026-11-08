@@ -401,7 +401,6 @@ is
       --  The continuation of this run. It holds the machine of the run.
       Chain       : Mw_Chain.Chain;
       Act         : Mach.Action;
-      Evaluation  : Pre.Evaluation_Result;
       Mw_Raised   : Boolean := False;
       Mw_Message  : String_Type := Empty_String;
       Mw_Result   : Execution_Result := (Status => Exec_Success, Success_Exit_Code => 0, others => <>);
@@ -456,37 +455,36 @@ is
                end if;
 
             else
-               --  The prerequisites start. Every predicate is evaluated here, once: the machine asks for
-               --  each of them in turn, and each answer is the real result of this evaluation.
+               --  The prerequisites start. The machine asks for each predicate in turn (Predicate_Reported); no
+               --  predicate is called here.
                Ctx.Set_Phase (Context, Ctx.Phase_Prerequisites);
-               Pre.Predicates.Evaluate_All (Context.Command_Definition, Context, Evaluation);
-
-               if Pre.Is_Satisfied (Evaluation) then
-                  Context.Prerequisites.Last_Index := 0;
-                  Context.Prerequisites.Failed := False;
-                  Context.Prerequisites.Failure_Message := Empty_String;
-               else
-                  Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
-                  Context.Prerequisites.Failed := True;
-                  Context.Prerequisites.Failure_Message := Pre.Error_Message_Of (Evaluation);
-               end if;
+               Context.Prerequisites.Last_Index := 0;
+               Context.Prerequisites.Failed := False;
+               Context.Prerequisites.Failure_Message := Empty_String;
             end if;
          end if;
 
          Mw_Callbacks.Settle (Chain, Context);
       end Run_Stage;
 
-      --  Report the outcome of predicate Index. A predicate before the failed one holds; the failed one is a raise
-      --  or a rejection (the Failure message is its text).
+      --  Evaluate the predicate at Index and report its outcome: the predicate holds, does not hold (a rejection,
+      --  the failure is its text), or raises (the handler does not run; the post hooks and the finalizers do).
+      --  The predicate is called here, through the dispatch of Evaluate_Predicate (B-CB-1); no wrapper encloses it.
       procedure Predicate_Reported (Index : Positive) is
-         Failure : String_Type;
+         Evaluation : Pre.Evaluation_Result;
+         Failure    : String_Type;
       begin
-         if Pre.Is_Satisfied (Evaluation) or else Index < Pre.Failed_Index_Of (Evaluation) then
+         Pre.Predicates.Evaluate_Predicate (Context.Command_Definition, Context, Index, Evaluation);
+
+         if Pre.Is_Satisfied (Evaluation) then
             Mw_Callbacks.Drive_Report_Predicate
               (Chain.Run, Mach.Predicate_Holds, Mw_Callbacks.Drive_Observe (Context), False);
 
          else
             Failure := Pre.Error_Message_Of (Evaluation);
+            Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
+            Context.Prerequisites.Failed := True;
+            Context.Prerequisites.Failure_Message := Failure;
 
             if Pre.Is_Callback_Raised (Evaluation) then
                --  A raising predicate: the handler does not run; the post hooks and the finalizers do.

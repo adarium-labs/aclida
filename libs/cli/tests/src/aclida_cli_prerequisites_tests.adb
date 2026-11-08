@@ -66,6 +66,19 @@ package body Aclida_CLI_Prerequisites_Tests is
    Pre_Hook_Called             : Boolean := False;
    Bypass_Middleware_Called    : Boolean := False;
 
+   --  Evaluate the whole chain one predicate at a time, in declaration order, stopping at the first failure: the
+   --  sequence the execution machine drives (Execute_Command answers each Evaluate_Predicate action).
+   procedure Evaluate_Chain
+     (Command_Definition : Cmd.Command; Context : Ctx.Execution_Context; Result : out Pri.Evaluation_Result) is
+   begin
+      Result := (Satisfied => True);
+
+      for Index in 1 .. Cmd.Prerequisite_Count (Command_Definition) loop
+         Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, Index, Result);
+         exit when not Pri.Is_Satisfied (Result);
+      end loop;
+   end Evaluate_Chain;
+
    procedure Reset_Test_State is
    begin
       Evaluation_Sequence := 0;
@@ -399,7 +412,7 @@ package body Aclida_CLI_Prerequisites_Tests is
          Pri.Predicates.Require_Predicate
            (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
       Context.Command_Definition := Command_Definition;
-      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
+      Evaluate_Chain (Command_Definition, Context, Result);
       Assert (Pri.Is_Satisfied (Result), "The chain must be satisfied");
 
       begin
@@ -423,7 +436,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-CMD-018)
-   procedure Test_Evaluate_All_Uses_Registration_Order (T : in out Prerequisites_Test) is
+   procedure Test_Evaluate_Chain_Uses_Registration_Order (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.3
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("verify"), To_String_Type ("Verify state"));
@@ -441,7 +454,7 @@ package body Aclida_CLI_Prerequisites_Tests is
            (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second")));
       Context.Command_Definition := Command_Definition;
 
-      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
+      Evaluate_Chain (Command_Definition, Context, Result);
 
       --  A satisfied result carries no failure index any more (Track 2 A7 N1);
       --  Test_Satisfied_Evaluation_Rejects_Failure_Accessors pins the guarded
@@ -451,10 +464,10 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (Second_Predicate_Call_Count = 1, "Second predicate should be evaluated exactly once");
       Assert (First_Predicate_Order = 1, "First registered predicate should run first");
       Assert (Second_Predicate_Order = 2, "Second registered predicate should run second");
-   end Test_Evaluate_All_Uses_Registration_Order;
+   end Test_Evaluate_Chain_Uses_Registration_Order;
 
    --  @relation(FUNC-CMD-018)
-   procedure Test_Evaluate_All_Short_Circuits_On_Failure (T : in out Prerequisites_Test) is
+   procedure Test_Evaluate_Chain_Short_Circuits_On_Failure (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.3
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command :=
@@ -475,7 +488,7 @@ package body Aclida_CLI_Prerequisites_Tests is
            (Second_Predicate_Must_Not_Run'Access, Predicate_Name => To_String_Type ("never_runs")));
       Context.Command_Definition := Command_Definition;
 
-      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
+      Evaluate_Chain (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "A failing prerequisite should fail evaluation");
       Assert (Pri.Failed_Index_Of (Result) = 1, "Failure should report the first failing prerequisite index");
@@ -483,7 +496,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (Second_Predicate_Call_Count = 0, "Later predicates should not run after short-circuit");
       Assert (First_Predicate_Order = 1, "First predicate should run before short-circuit");
       Assert (Second_Predicate_Order = 0, "Second predicate should not receive an execution order");
-   end Test_Evaluate_All_Short_Circuits_On_Failure;
+   end Test_Evaluate_Chain_Short_Circuits_On_Failure;
 
    --  A Custom_Predicate record built by hand, without Require_Predicate, holds
    --  No_Handle. It must fail its prerequisite, and no predicate may run
@@ -507,12 +520,40 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite (Command_Definition, Unregistered);
       Context.Command_Definition := Command_Definition;
 
-      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
+      Evaluate_Chain (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "A predicate-less custom record should fail evaluation");
       Assert (Pri.Failed_Index_Of (Result) = 1, "The predicate-less record should be the reported failure");
       Assert (First_Predicate_Call_Count = 0, "No predicate should run for the predicate-less record");
    end Test_Predicate_Record_Without_Registration_Is_Not_Satisfied;
+
+   --  The execution machine asks for one predicate at a time: Evaluate_Predicate calls only the predicate at its
+   --  index.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate (T : in out Prerequisites_Test) is
+      --@covers llr_1_cmd.30
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("verify"), To_String_Type ("Verify state"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Predicates.Require_Predicate
+           (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first")));
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Predicates.Require_Predicate
+           (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second")));
+      Context.Command_Definition := Command_Definition;
+
+      Pri.Predicates.Evaluate_Predicate (Command_Definition, Context, 2, Result);
+
+      Assert (Pri.Is_Satisfied (Result), "The second predicate should hold");
+      Assert (First_Predicate_Call_Count = 0, "The first predicate must not be called");
+      Assert (Second_Predicate_Call_Count = 1, "The second predicate should be called exactly once");
+   end Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Failure Reporting (FUNC-CMD-019)
@@ -534,7 +575,7 @@ package body Aclida_CLI_Prerequisites_Tests is
             Message => To_String_Type ("release metadata is required before deployment")));
       Context.Command_Definition := Command_Definition;
 
-      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
+      Evaluate_Chain (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "Missing metadata should fail the prerequisite chain");
       Assert
@@ -554,7 +595,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Environment (To_String_Type ("ACLIDA_TOKEN")));
       Context.Command_Definition := Command_Definition;
 
-      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
+      Evaluate_Chain (Command_Definition, Context, Result);
       declare
          Message_Text : constant String := To_Latin_1 (Pri.Error_Message_Of (Result));
       begin
@@ -581,7 +622,7 @@ package body Aclida_CLI_Prerequisites_Tests is
          Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")));
       Context.Command_Definition := Command_Definition;
 
-      Pri.Predicates.Evaluate_All (Command_Definition, Context, Result);
+      Evaluate_Chain (Command_Definition, Context, Result);
 
       Assert (not Pri.Is_Satisfied (Result), "A raising predicate should not satisfy the chain");
       Assert (Pri.Is_Callback_Raised (Result), "A raising predicate should be reported as Callback_Raised");
@@ -854,10 +895,11 @@ package body Aclida_CLI_Prerequisites_Tests is
            ("Test_Satisfied_Evaluation_Rejects_Failure_Accessors",
             Test_Satisfied_Evaluation_Rejects_Failure_Accessors'Access));
       S.Add_Test
-        (Caller.Create ("Test_Evaluate_All_Uses_Registration_Order", Test_Evaluate_All_Uses_Registration_Order'Access));
+        (Caller.Create
+           ("Test_Evaluate_Chain_Uses_Registration_Order", Test_Evaluate_Chain_Uses_Registration_Order'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Evaluate_All_Short_Circuits_On_Failure", Test_Evaluate_All_Short_Circuits_On_Failure'Access));
+           ("Test_Evaluate_Chain_Short_Circuits_On_Failure", Test_Evaluate_Chain_Short_Circuits_On_Failure'Access));
       S.Add_Test
         (Caller.Create ("Test_Custom_Failure_Message_Is_Reported", Test_Custom_Failure_Message_Is_Reported'Access));
       S.Add_Test
@@ -884,6 +926,10 @@ package body Aclida_CLI_Prerequisites_Tests is
             Test_Predicate_Record_Without_Registration_Is_Not_Satisfied'Access));
       S.Add_Test
         (Caller.Create ("Test_Raising_Predicate_Is_Callback_Raised", Test_Raising_Predicate_Is_Callback_Raised'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate",
+            Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate'Access));
       S.Add_Test
         (Caller.Create ("Test_Raising_Predicate_Exits_Internal", Test_Raising_Predicate_Exits_Internal'Access));
       S.Add_Test

@@ -66,10 +66,11 @@ reports what it observed to the machine, and settles the context to the machine'
 
 * `Run_Stage` (the pre-prerequisite stage, then the handler stage): `Begin_Stage`, the middleware added, then `Proceed` on the
   chain (frame 0, the stage entry). When the chain raised, the raise is adopted (`Adopt_Raised_State`). `Stage_Done` reports
-  the stage. The pre-prerequisite stage ends the run on a stop, otherwise the predicates start (`Evaluate_All`, once).
-* `Evaluate_Predicate`: the machine asks for each predicate in turn. The driver answers from the one `Evaluate_All` result:
-  the predicates before the failing index hold, and the failing one is a rejection (`Predicate_Not_Holds`, the error is set)
-  or a raise (`Predicate_Raised`, the outcome is recorded).
+  the stage. The pre-prerequisite stage ends the run on a stop, otherwise the predicates start (no predicate is called there).
+* `Evaluate_Predicate`: the machine asks for each predicate in turn, and `Predicate_Reported` evaluates the predicate at
+  that index alone (`Pre.Predicates.Evaluate_Predicate`). It holds (`Predicate_Holds`), does not hold (`Predicate_Not_Holds`,
+  the failure is recorded as an error and the run stops), or raises (`Predicate_Raised`, the outcome is recorded and the
+  handler does not run). The first predicate that does not hold or raises ends the predicates.
 * `Run_Hooks`: the pre-handler point (`Ctx.Set_Phase` to pre hooks, then `Execute_Hooks_At_Point`) and the post-handler point.
   `Report_Hooks` receives the real hook outcome; the driver sets the final result from the status the machine stopped on.
 

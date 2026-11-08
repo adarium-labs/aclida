@@ -891,9 +891,9 @@ violations: 0
 | `llr_1_cmd.27` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the chain runs in registration order (llr_1_cmd.17 keeps each run's chain local) |
 | `llr_1_cmd.28` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the after-parts of the enclosing frames then run in reverse registration order |
 | `llr_1_cmd.29` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07 |
-| `llr_1_cmd.30` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; prerequisites in registration order (hlr_1_cli_commands.5) |
-| `llr_1_cmd.31` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the rejection is recorded as a failure by the driver (llr_1_cmd.22, first failure 2026-11-07) |
-| `llr_1_cmd.32` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; a raising predicate is a callback error (llr_2_cmd_prerequisites.10, ADR-0042 § 3, human decision 2026-11-05) |
+| `llr_1_cmd.30` | implemented | E-pull step 6 (2026-11-08): the machine asks for one predicate at a time and the driver evaluates only that predicate (Evaluate_Predicate); ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; prerequisites in registration order (hlr_1_cli_commands.5) |
+| `llr_1_cmd.31` | implemented | E-pull step 6 (2026-11-08): the outcome of the predicate the driver evaluated alone (Evaluate_Predicate) is reported to the machine; ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the rejection is recorded as a failure by the driver (llr_1_cmd.22, first failure 2026-11-07) |
+| `llr_1_cmd.32` | implemented | E-pull step 6 (2026-11-08): the raise of the predicate evaluated alone (Evaluate_Predicate) is the Callback_Raised outcome; ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; a raising predicate is a callback error (llr_2_cmd_prerequisites.10, ADR-0042 § 3, human decision 2026-11-05) |
 | `llr_1_cmd.33` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins, decided at the raise (llr_1_cmd.22, human decision 2026-11-07) |
 | `llr_1_cmd.34` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; freeze rule of llr_1_cmd.22 (human decision 2026-11-07, review of acebdf9); the context enforces the freeze at wiring. Known limitation (c7f4fe7d, 2026-11-07): a failure written before Next is not frozen, pinned by Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites |
 | `llr_1_cmd.35` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; hook rejection (llr_3_hooks.14 for the rejection after a failure) |

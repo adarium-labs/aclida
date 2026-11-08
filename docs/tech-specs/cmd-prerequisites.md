@@ -265,18 +265,21 @@ type Evaluation_Result is record
 end record;
 
 --  In Aclida.CLI.Prerequisites.Predicates (ADR-0042 amendment, 2026-11-05).
-procedure Evaluate_All
+procedure Evaluate_Predicate
   (Command_Definition : Aclida.CLI.Command.Command;
    Context            : Aclida.CLI.Context.Execution_Context;
+   Index              : Positive;
    Evaluation         : out Evaluation_Result)
-with Global => (In_Out => Aclida.CLI.User_Code.World);
+with Global => (In_Out => Aclida.CLI.User_Code.World),
+     Pre    => Index <= Aclida.CLI.Command.Prerequisite_Count (Command_Definition);
 ```
 
-Semantics:
+Semantics (E-pull step 6, 2026-11-08: `Evaluate_All` is replaced by this one-predicate operation):
 
-- evaluates in registration order;
-- stops at first failure;
-- returns `Satisfied = True` if command has no prerequisites or bypass is active;
+- evaluates only the prerequisite at `Index`; the caller (the execution machine's driver) asks for the
+  prerequisites in registration order and stops at the first one that does not hold or raises;
+- a failure is reported at `Index` (`Failed_Index = Index`);
+- returns `Satisfied = True` when bypass is active or the prerequisite holds;
 - uses custom failure message when supplied, otherwise generates one from
   `Prerequisite_Definition`.
 
@@ -388,7 +391,7 @@ No new Alire dependency is needed.
 Prerequisite failures use the same high-level error path as other execution
 failures:
 
-1. `Evaluate_All` sets `Evaluation` to an `Evaluation_Result` with `Satisfied = False`.
+1. `Evaluate_Predicate` sets `Evaluation` to an `Evaluation_Result` with `Satisfied = False` for the failing prerequisite.
 2. `Execution.Execute_Command` converts that to `Exec_Prerequisite_Error`.
 3. The context error message is set to the prerequisite failure message.
 4. `Root_Command.Run` prints `Error: <message>` on `stderr` and returns a

@@ -62,13 +62,16 @@ package Aclida_CLI_Prerequisites_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-CMD-018)
-   procedure Test_Evaluate_All_Uses_Registration_Order (T : in out Prerequisites_Test);
+   procedure Test_Evaluate_Chain_Uses_Registration_Order (T : in out Prerequisites_Test);
 
    --  @relation(FUNC-CMD-018)
-   procedure Test_Evaluate_All_Short_Circuits_On_Failure (T : in out Prerequisites_Test);
+   procedure Test_Evaluate_Chain_Short_Circuits_On_Failure (T : in out Prerequisites_Test);
 
    --  @relation(FUNC-CMD-018)
    procedure Test_Predicate_Record_Without_Registration_Is_Not_Satisfied (T : in out Prerequisites_Test);
+
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Evaluate_Predicate_Calls_Only_The_Named_Predicate (T : in out Prerequisites_Test);
 
    --  @relation(FUNC-CMD-018)
    procedure Test_Raising_Predicate_Is_Callback_Raised (T : in out Prerequisites_Test);

@@ -278,51 +278,44 @@ is
              & Exception_Message);
    end Callback_Message;
 
-   procedure Evaluate_All
-     (Command_Definition : Cmd.Command; Context : Ctx.Execution_Context; Evaluation : out Evaluation_Result)
+   procedure Evaluate_Predicate
+     (Command_Definition : Cmd.Command;
+      Context            : Ctx.Execution_Context;
+      Index              : Positive;
+      Evaluation         : out Evaluation_Result)
    is
-      Count : constant Natural := Cmd.Prerequisite_Count (Command_Definition);
+      Item              : constant Prerequisite_Definition := Cmd.Get_Prerequisite (Command_Definition, Index);
+      Outcome           : Check_Outcome;
+      Exception_Name    : String_Type;
+      Exception_Message : String_Type;
    begin
-      if Context.Prerequisites.Mode = Bypass_All or else Count = 0 then
+      if Context.Prerequisites.Mode = Bypass_All then
          Evaluation := (Satisfied => True);
          return;
       end if;
 
-      for Index in 1 .. Count loop
-         declare
-            Item              : constant Prerequisite_Definition := Cmd.Get_Prerequisite (Command_Definition, Index);
-            Outcome           : Check_Outcome;
-            Exception_Name    : String_Type;
-            Exception_Message : String_Type;
-         begin
-            Check (Item, Context, Outcome, Exception_Name, Exception_Message);
+      Check (Item, Context, Outcome, Exception_Name, Exception_Message);
 
-            case Outcome is
-               when Passed =>
-                  null;
+      case Outcome is
+         when Passed =>
+            Evaluation := (Satisfied => True);
 
-               when Failed =>
-                  Evaluation :=
-                    (Satisfied       => False,
-                     Failed_Index    => Index,
-                     Error_Message   => Failure_Message (Command_Definition, Item),
-                     Callback_Raised => False,
-                     Exception_Name  => Empty_String);
-                  return;
+         when Failed =>
+            Evaluation :=
+              (Satisfied       => False,
+               Failed_Index    => Index,
+               Error_Message   => Failure_Message (Command_Definition, Item),
+               Callback_Raised => False,
+               Exception_Name  => Empty_String);
 
-               when Raised =>
-                  Evaluation :=
-                    (Satisfied       => False,
-                     Failed_Index    => Index,
-                     Error_Message   => Callback_Message (Command_Definition, Item, Exception_Name, Exception_Message),
-                     Callback_Raised => True,
-                     Exception_Name  => Exception_Name);
-                  return;
-            end case;
-         end;
-      end loop;
-
-      Evaluation := (Satisfied => True);
-   end Evaluate_All;
+         when Raised =>
+            Evaluation :=
+              (Satisfied       => False,
+               Failed_Index    => Index,
+               Error_Message   => Callback_Message (Command_Definition, Item, Exception_Name, Exception_Message),
+               Callback_Raised => True,
+               Exception_Name  => Exception_Name);
+      end case;
+   end Evaluate_Predicate;
 
 end Aclida.CLI.Prerequisites.Predicates;
