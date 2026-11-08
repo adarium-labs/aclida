@@ -144,9 +144,7 @@ What happens when one fails. The run-time library ignores the precondition, and 
 the concatenation, which raises `Constraint_Error` inside `Append_Failure_Text`. The assignment whose right-hand side
 raised is not performed; an assignment performed earlier in the same call is kept. `Append_Failure_Text` is reached from
 `Set_Error` and `Record_Failure` for a later text, and from the hook engine's rejection path
-(`aclida-cli-hooks.adb:371`). The exception escapes to the callback boundary of the frame that made the call
-(`Run_Middleware`, `Run_Handler`), which records it as that callback's error. The hook boundary and
-`Record_Raised_Outcome` are as described for the existing items above.
+(`aclida-cli-hooks.adb:371`). Where the exception is raised, call site by call site, is listed in the table of the next section.
 
 Fix. (1) The anystrings length postconditions: `&` (all overloads) gets
 `Post => Length ("&"'Result) = Length (Left) + Length (Right)`, so the prover can discharge each of the five from its
@@ -173,6 +171,51 @@ delimited key. It is matched only by exact equality with the first failure messa
 comparison; a later text equal to the first message is therefore still reported once.
 A key entry then never contains an inner NUL, so a match of `Mark & Text & Mark` for a NUL-free text is exact (the whole
 entry, not a part of another). A text with a NUL can repeat in the message, which is the old behaviour for that text.
+
+## Where an overflow in the failure text is raised, per call site (E-pull step 8)
+
+Scope: every direct call site of `Append_Failure_Text`, of `Get_Error_Message` (the concatenation at
+`aclida-cli-context.ads:329-333`), and of the routines that reach them (`Set_Error`, `Record_Failure`, and `Report` through
+`Set_Error`). Found by search of `libs/cli/src` (`Get_Last_Error_Message` and `Error_Message_Of` are field reads without a
+concatenation and are not listed). User code is not enumerated: a user callback that calls one of these routines is
+inside the boundary of the callback it implements (rows B1 to B4).
+
+Boundaries, each converts an exception raised inside the callback into a callback error (B) or a raise outcome:
+
+* **B1 middleware**: `Run_Middleware`, `when Error : others` (`aclida-cli-middleware_chain-callbacks.adb:252`).
+* **B2 handler**: `Run_Handler`, `when Error : others` (`aclida-cli-middleware_chain-callbacks.adb:284`).
+* **B3 hook**: `Hook_Handle.Callbacks.Invoke`, `when Error : others` (`aclida-cli-hook_handle-callbacks.adb:38`); the legacy
+  pre and post hooks (`aclida-cli-legacy_pre_hook_handle-callbacks.adb:33`, `aclida-cli-legacy_post_hook_handle-callbacks.adb:33`).
+* **B4 predicate**: `Predicate_Handle.Callbacks.Evaluate`, `when Error : others` (`aclida-cli-predicate_handle-callbacks.adb:39`).
+
+Outside a boundary, the exception escapes the library. `Execute_Command` (`aclida-cli-execution.adb`) has no exception
+handler. `Run_Core` (`aclida-cli-commands-root_command.adb`, the handler at line 7973) emits the `internal-error`
+diagnostic and re-raises. `Run_With_Argv` runs the finalizers and re-raises the original (lines 8076 and 8210). `Run`
+restores the standard streams and re-raises (line 8283). So the exception leaves `Run`. If `Run` is itself called from a user
+callback, that callback's boundary catches it instead. Escape path: E.
+
+| Site | Enclosing routine | Inside a boundary? | If a `Constraint_Error` is raised there |
+|---|---|---|---|
+| `aclida-cli-context.adb:428` (`Append_Failure_Text (Ctx, Message)`) | `Set_Error` | as its caller | as the caller of `Set_Error` (rows S1 to S4) |
+| `aclida-cli-context.adb:445` (`Append_Failure_Text (Ctx, Message)`) | `Record_Failure` | as its caller | as the caller of `Record_Failure` (rows R1 to R4) |
+| `aclida-cli-hooks.adb:371` | `Execute_Hooks_At_Point`, rejection path, after `Invoke_Hook_Entry` returned | **outside B3** | escapes `Execute_Hooks_At_Point` to its callers (E) |
+| S1 `aclida-cli-execution.adb:303` (`Ctx.Set_Error`) | `Record_Raised_Outcome`, called from `Adopt_Raised_State` (`:451`, in `Run_Stage`), `Predicate_Reported` (`:524`), `Pre_Hooks` (`:561`), `Post_Hooks` (`:615`) | **outside**: each call follows a returned callback | E |
+| S2 `aclida-cli-execution.adb:529` (`Ctx.Set_Error`) | `Predicate_Reported`, predicate rejected | **outside B4**: `Evaluate_Predicate` returned | E |
+| S3 `aclida-cli-commands-root_command.adb:6373` (`Ctx.Set_Error`) | `Run_Core`, before the argv-error hook point | **outside**: no callback is running | E |
+| S4 `aclida-cli-context.adb:519` (`Set_Error` from `Report`) | `Report`; callers: `Handle_Help` (root `:2547`) and `Report_Error` (no library caller) | `Handle_Help` is attached as a handler (root `:2852`), so **inside B2**; `Report_Error` is called only by user code | as B2 (callback error) for `Handle_Help`; as the user's caller for `Report_Error` |
+| R1 `aclida-cli-execution.adb:301` (`Ctx.Record_Failure`) | `Record_Raised_Outcome` (as S1) | **outside** | E |
+| R2 `aclida-cli-commands-root_command.adb:2756`, `:2762` (`Ctx.Record_Failure`) | `Handle_Shortcut_List`, attached as a handler (root `:9342`) | **inside B2** | callback error (B2) |
+| R3 `aclida-cli-commands-root_command.adb:8024` (`Ctx.Record_Failure`) | `Run_With_Argv`, outside any callback | **outside** | E (re-raised; `Run` re-raises at `:8283`) |
+| R4 `aclida-cli-commands-root_command.adb:9051` (`Ctx.Record_Failure`) | `Handle_Dump_Registry`, attached as a handler (root `:8478`) | **inside B2** | callback error (B2) |
+| G1 `aclida-cli-execution.adb:268` (`Get_Error_Message`) | `Raised_Callback_Result` (driver) | **outside** | E |
+| G2 `aclida-cli-execution.adb:356`, `:363` | `Recorded_Failure` (driver) | **outside** | E |
+| G3 `aclida-cli-execution.adb:470` | `Run_Stage` (driver) | **outside** | E |
+| G4 `aclida-cli-execution.adb:570` | `Pre_Hooks` (driver) | **outside** | E |
+| G5 `aclida-cli-execution.adb:635`, `:638`, `:650`, `:661`, `:668` | `Post_Hooks` (driver) | **outside** | E |
+| G6 `aclida-cli-commands-root_command.adb:3699` (`Get_Error_Message`) | `Process_Early_Exit`, called from `Run_Core` (`:6696`) | **outside** | E |
+
+Notes. `Get_Error_Message` concatenates only when `Later_Error_Msg` is non-empty. The rows marked "inside" are covered by the
+boundary for an exception raised in that routine's own call; the state left by a raise is not traced here.
 
 ## Known limitations
 
