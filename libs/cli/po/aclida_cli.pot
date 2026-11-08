@@ -349,7 +349,7 @@ msgctxt "error"
 msgid "never"
 msgstr ""
 
-#: src/aclida-cli-execution.adb:45
+#: src/aclida-cli-execution.adb:40
 msgctxt "error"
 msgid "no handler is registered for the command"
 msgstr ""
