@@ -705,3 +705,354 @@ description:
         context before the post-handler hooks and the finalizers run, so they
         observe the callback error, its message and exit code 3 (first failure
         wins); a failure while the outcome is recorded propagates unconverted.
+  25:
+    text: |-
+      When the execution machine receives a second ``Next`` from one middleware frame, or a ``Next`` after a raise, the execution machine shall return a no-op action and leave its state unchanged.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; machine refinement of llr_1_cmd.20 (one-shot Next, human decision 2026-11-05, ADR-0042 § 3 layer 3)"
+  26:
+    text: |-
+      When the execution machine is given a continuation whose frame has already returned, the execution machine shall report that the continuation is not live.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the driver checks liveness before it uses a continuation (wiring-step obligation, workflow/epull/plan.md)"
+  27:
+    text: |-
+      When a live frame makes its first ``Next`` call while a middleware of its stage remains, the execution machine shall select the next middleware of that stage in registration order.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the chain runs in registration order (llr_1_cmd.17 keeps each run's chain local)"
+  28:
+    text: |-
+      When a middleware or handler frame returns, the execution machine shall make the frame that entered it the active frame.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the after-parts of the enclosing frames then run in reverse registration order"
+  29:
+    text: |-
+      When a live frame makes its first ``Next`` call and no middleware of its stage remains, the execution machine shall select the handler when its stage has one, and otherwise the chain end.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07"
+  30:
+    text: |-
+      The execution machine shall select the prerequisite predicates one at a time, in declaration order, before any pre-handler hook.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; prerequisites in registration order (hlr_1_cli_commands.5)"
+  31:
+    text: |-
+      When a prerequisite predicate does not hold, the execution machine shall decide a prerequisite error and select no pre-handler hook after it.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the rejection is recorded as a failure by the driver (llr_1_cmd.22, first failure 2026-11-07)"
+  32:
+    text: |-
+      When a prerequisite predicate raises, the execution machine shall skip the pre-handler hooks and the handler, select the post-handler hooks, and decide the outcome from the state at the raise: a callback error with exit code 3 when no error is recorded and the exit code is 0; the recorded non-zero exit code, with the raise recorded as an error, when no error is recorded and the exit code is not 0; and the recorded error's status and exit code when an error is recorded.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; a raising predicate is a callback error (llr_2_cmd_prerequisites.10, ADR-0042 § 3, human decision 2026-11-05)"
+  33:
+    text: |-
+      When a middleware raises after its ``Next``, the execution machine shall decide the run's outcome on the restored state of the first raise, so that a failure or exit code written by an enclosing frame afterwards does not change that outcome.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins, decided at the raise (llr_1_cmd.22, human decision 2026-11-07)"
+  34:
+    text: |-
+      When a failure is written during a middleware frame's ``Next``, the execution machine shall indicate that the exit code of that frame is frozen until the frame returns.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; freeze rule of llr_1_cmd.22 (human decision 2026-11-07, review of acebdf9); the context enforces the freeze at wiring. Known limitation (c7f4fe7d, 2026-11-07): a failure written before Next is not frozen, pinned by Test_Outer_Error_Before_Next_Then_Exit_Four_Overwrites"
+  35:
+    text: |-
+      When a post-handler hook rejects on a run with no recorded failure, the execution machine shall decide a post-hook rejection.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; hook rejection (llr_3_hooks.14 for the rejection after a failure)"
+  36:
+    text: |-
+      When a post-handler hook rejects on a run with a recorded failure, the execution machine shall keep the recorded failure's status and exit code.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07; llr_3_hooks.14); the message text stays with the context (driver obligation, wiring step)"
+  37:
+    text: |-
+      When a pre-handler hook raises, the execution machine shall select no post-handler hook and decide the outcome from the state at the raise: a callback error with exit code 3 when no error is recorded and the exit code is 0; the recorded non-zero exit code, with the raise recorded as an error, when no error is recorded and the exit code is not 0; and the recorded error's status and exit code when an error is recorded.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; ADR-0042 § 3 exception policy (human decision 2026-11-05), llr_3_hooks.18"
+  38:
+    text: |-
+      When a post-handler hook raises, the execution machine shall decide the outcome from the state at the raise: a callback error with exit code 3 when no error is recorded and the exit code is 0; the recorded non-zero exit code, with the raise reported in the result, when no error is recorded and the exit code is not 0; and the recorded error's status and exit code when an error is recorded.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; ADR-0042 § 3 exception policy (human decision 2026-11-05), llr_3_hooks.18"
+  39:
+    text: |-
+      When a pre-handler hook rejects, the execution machine shall decide a pre-hook rejection, or a pre-hook error when a failure is already recorded, and select no stage after it.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; hook rejection and first failure (llr_3_hooks.14, human decision 2026-11-07)"
+  40:
+    text: |-
+      When a pre-stage middleware raises, the execution machine shall select no post-handler hook and decide the outcome on the restored state of the raise: a callback error with exit code 3 when no error is recorded and the exit code is 0; the recorded non-zero exit code, with the raise recorded as an error, when no error is recorded and the exit code is not 0; and the recorded error's status and exit code when an error is recorded.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; ADR-0042 § 3 (human decision 2026-11-05), first failure (llr_1_cmd.22, 2026-11-07)"
+  41:
+    text: |-
+      When a pre-stage middleware records a failure without raising, the execution machine shall decide a middleware error.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07)"
+  42:
+    text: |-
+      When the handler raises, the execution machine shall select the post-handler hooks once and then decide the outcome from the restored state at the raise, which records no error (the handler's frame entry clears the error phase, limitation 0 in workflow/epull/plan.md): a callback error with exit code 3 when the exit code is 0, and otherwise the restored non-zero exit code, with the raise recorded as an error.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; ADR-0042 § 3 applied to the handler (layer 4, human decision 2026-11-05), llr_1_cmd.24"
+  43:
+    text: |-
+      When the handler records a failure and the handler stage has a middleware, the execution machine shall decide a middleware error.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07)"
+  44:
+    text: |-
+      When a stage ends with a request to exit and no failure is recorded, the execution machine shall decide a success with the requested exit code.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the exit code propagates unchanged (llr_7_exit_codes, hlr_1_cli_commands.9)"
+  45:
+    text: |-
+      When no handler is attached to a command, the execution machine shall decide the no-handler status before selecting any stage.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07"
+  46:
+    text: |-
+      While a hook point runs, the execution machine shall indicate that the hook flag is held.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the hook flag freezes a recorded failure (llr_1_cmd.22, human decision 2026-11-07); the context enforces it at wiring"
+  47:
+    text: |-
+      The execution machine shall keep the state of each run in that run's own machine value, so that independent machine values share no state.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; machine refinement of llr_1_cmd.17 (per-invocation chain state)"
+  48:
+    text: |-
+      The execution machine shall select the kind of each action returned by its Next from the stage, the wait state and the predicate counts of the run alone.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification:
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; proved by the postcondition of Next, which fixes the action kind for every Ready stage (including the pre hooks) and for each predicate count; the no-callback claim is separate (llr_1_cmd.50)"
+  49:
+    text: |-
+      When a post-handler hook raises on a run with a recorded failure, the execution machine shall keep the recorded failure's status and exit code.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07); ADR-0042 § 3 (human decision 2026-11-05)"
+  50:
+    text: |-
+      The execution machine shall call no subprogram outside its own unit and the constant packages named in its with clauses, and shall hold no access-to-subprogram value, so that it never invokes a callback.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification:
+      - method: review
+        justification: "Human sign-off. Check: the unit is SPARK_Mode On (the aspect in the spec), so GNATprove legality rejects any call through an access-to-subprogram value; the unit's with clauses name only Aclida.Defaults and Aclida_Cli_Config (constants) and the body has no with clause, read at each change to this unit. The trace layer has no anchor for a restriction pragma or a SPARK_Mode aspect, so no machine evidence is cited. A statement that a static check or a test covers this needs a tool or a test first."
+    implemented_by:
+      - Aclida.CLI.Execution_Machine
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; checked by review (accepted by the human): the unit is SPARK_Mode On, so GNATprove legality forbids a call through an access-to-subprogram value; the with clauses name only Aclida.Defaults and Aclida_Cli_Config (constants), and the body has no with clause. Reviewer checklist item: workflow/epull/plan.md, section Reviewer checklist."
