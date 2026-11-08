@@ -1,0 +1,121 @@
+# E-pull migration: plan
+
+Feature: move the `libs/cli` execution sequence (prerequisites, pre hooks, middleware frames,
+handler, post hooks, finalization signal) to the E-pull shape of ADR-0042 § 4.
+Study: `docs/plans/studies/s1-middleware-next-2026-11.md` (§ 6–11). Boundaries: `docs/proof/boundaries.md`
+(B-CB-1 user code, B-CB-2 the Off driver).
+
+Phase 1 is the proved core only. Nothing is wired into `Execute_Command`, so there is no behaviour change.
+
+## Baseline facts (checked on `ebee6f4b`)
+
+* The S1 spike predates first-failure-general. On `main`, a raised chain is decided on the state at the
+  raise (`Raised_Outcome` in `aclida-cli-execution.adb`, `Raised_State`), not on the state at the end of the
+  chain. The spike's `Stage_Done` / `Chain_Kind_Of` model is therefore stale for the raise path. The machine
+  follows `main`, not the spike.
+* `main` freezes a frame's exit code and failure state only for a failure written during that frame's `Next`
+  (`Frozen_Below`, set in `Proceed`), and while a hook runs (`In_Hook`). A failure written before `Next` is not
+  frozen. This is the source of the first known limitation below.
+* Phase `Error` is cleared by any `Set_Phase`. `Has_Failure` is `Phase = Error` or a non-empty recorded message,
+  so it depends on text. The machine carries a `Message_Recorded` bit for that.
+* In `Execute_Command` the post-handler `Phase_Middleware` branch is unreachable. `Set_Phase (Post_Hooks)` runs
+  before the test, so the status is `Exec_Middleware_Error` exactly when a handler-stage middleware exists.
+  The machine encodes that rule and the plan records it as a dead branch to delete in step 3.
+* The baseline `libs/cli` build passes (`alr build`, 47 s). Its one warning comes from `shared.gpr` ("no sources
+  of language Ada") and predates this phase.
+
+## Steps
+
+Each step ends at its gate. A step does not start until the previous gate is green. Every step is its own commit.
+
+| # | Step | Units | Gate |
+|---|------|-------|------|
+| 1 | **Machine (this phase).** Pure SPARK core. No text, no access, no package state. Plus AUnit traces. | new `Aclida.CLI.Execution_Machine` (spec and body), new test package `aclida_execution_machine_tests` | proof of the new unit: 0 unproved; `prove_diff cli` NEW 0; tests on standard and every backend |
+| 2 | Observed summary. A SPARK-readable function gives the machine the context's `Phase`, `Exit_Code`, `Should_Exit`, `Error_Writes`, `Message_Recorded`. Mirror check in test builds. | `aclida-cli-context` (child or function) | mirror check on every existing test |
+| 3 | `Execute_Command` runs the machine loop (Off driver, B-CB-2). Behaviour unchanged. Removes the dead `Phase_Middleware` branch. | `aclida-cli-execution.adb` | every existing execution, middleware and hook test passes unchanged; **flips `llr_1_cmd.25` to `llr_1_cmd.49` from `approved` to `implemented`** (the machine LLRs stay `approved` until this step: the trace accepts `approved` items with covering tests, and `implemented` is claimed only once the driver runs the machine) |
+| 4 | Middleware chain: `Proceed` becomes the Off driver over `Chain_Next` / `Frame_Returned` / `Stage_Done`. The continuation is the limited `Chain` value that holds the machine. No access value, no table. `Chain_State` removed. | `aclida-cli-middleware_chain*` | all middleware tests pass; `Test_Escaped_*` ported from the spike |
+| 5 | Driver preconditions outside the chain (§ 8.2). Deliberate change of the pinned test. Recording failures keep the `Recording` rule. | `middleware_chain-callbacks.adb`, pinned test | see the gate table; the pinned test is changed in this commit and nowhere else |
+| 6 | Predicates through the machine (`Next_Action` loop, B-CB-1 / B-CB-2). | `aclida-cli-prerequisites*`, `Evaluate_All` removed | predicate tests; the `Callback_Raised` path |
+| 7 | Hooks and handler through the machine (pre, post, `In_Hook` per point). Finalization signal: the `Stop` action carries the result; finalizers stay in the root command. | `aclida-cli-hooks.adb`, `execution.adb` | hook tests; `llr_3_hooks.*` |
+| 8 | Known limitations (below): fixes as separate behaviour-change commits, each with a human decision and a flipped pin. | `middleware_chain-callbacks.adb`, `aclida-cli-context.adb` | the pins flip in the same commit as the fix |
+
+## Gate mapping (ADR-0042 § 4 migration gates, study § 11)
+
+| ADR gate | Step | Concrete test or check |
+|----------|------|------------------------|
+| Driver precondition failures checked outside the chain (§ 8.2) | 5 | `Test_Precondition_Failure_In_Middleware_Is_Callback_Error` (pinned, `aclida_middleware_outcome_tests.adb:993`) changed deliberately in step 5. New test: a driver precondition failure is reported as a driver fault, not a callback error. Decision needed (see below). |
+| Status corners (§ 8.6) | 1, 3 | machine traces: outer `Set_Error` after an inner raise (`Test_Outer_Error_After_Inner_Raise_Is_Kept` family); post hook rejects after a raise (`Test_Raise_After_Next_Rejecting_Post_Hook_Keeps_Message`); the `Had_Error` / middleware-error rule. |
+| Predicates (§ 8.5) | 1 (core), 6 | machine trace `Predicate_Raised_Skips_Pre_And_Handler`, `Predicate_Rejected_Stops`; then `aclida_cli_prerequisites_tests`. |
+| String-backend matrix | 3, 4, 6, 7 | `libs/cli` tests on `standard`, `uxstring`, `wide_wide_string` (`run-all-backends.sh`). Machine has no text, so step 1 needs only the standard build; the matrix runs at every text-touching step. |
+| Recording failures (ADR-0042 layer 4) | 4, 5 | new: a raise whose message construction fails propagates unchanged; the machine has no text, so this is driver-only. |
+| Continuation lifetime for the chosen representation | 1 (shape), 4 | shape (a): the continuation is the limited `Chain` value, a local, so an escaped copy is a compile error and an escaped reference is an accessibility error. Machine trace `Stale_Token_Is_Rejected` (a token of a returned frame is not live). Spike tests `Test_Escaped_*` ported in step 4. |
+| No package-level slot table | 1, 4 | the machine has no package variable (the spec has `Global => null` everywhere, and the test package asserts the machine runs twice in one process with independent results). The spike's `Max_Slots` table is not carried over. Cleanup on exception: the run record is a local in `Execute_Command` (step 3). |
+| Checkpoints (§ 11.2 rows) | 4 | `Test_Middleware_Raise_Discards_Own_Effects_After_Next` (existing); new: checkpoint after two `Next` calls with a raise between them; a diagnostic reported before `Next` and kept after a raise below it. |
+
+## Driver obligations for the wiring step (not claimed by the machine LLRs)
+
+The machine decides; the driver and the context act. These obligations are checked at step 3 and step 4, not by
+the machine LLRs (`llr_1_cmd.25` to `llr_1_cmd.49` state only what the machine decides).
+
+* **Liveness before use** (llr_1_cmd.26): the driver checks `Is_Live` before it runs a continuation, and reports a
+  stale one as a driver fault, not as a callback error.
+* **Actual outcome reported** (ADR-0042 § 4, B-CB-2): the driver runs the action the machine returned and reports the
+  real result of that call (the Boolean, the raise, the hook outcome), never a value it chose.
+* **Freeze and hook flag enforced by the context** (llr_1_cmd.34, llr_1_cmd.46): the driver sets the context's
+  `Frozen_Below` and `In_Hook` from the machine's indication before user code runs, and `Set_Exit_Code`,
+  `Request_Exit` and `Clear_Error` consult them.
+* **Messages and diagnostics stay with the driver** (llr_1_cmd.36, llr_1_cmd.40): the machine keeps no text; the
+  driver keeps the failure text and the diagnostics it restores on a raise (checkpoint and snapshot).
+* **Callback exclusivity** (llr_1_cmd.48): user code runs only through the driver's dispatch (B-CB-1, B-CB-2).
+* **Reconcile the hook LLRs** (llr_1_cmd.35 to llr_1_cmd.39, llr_1_cmd.49 against `llr_3_hooks`): before the flip, the
+  hook statements and the machine statements must agree on the rejection and raise rules.
+* **Mirror check** in test builds: after each machine call, the driver compares the context's observed status with
+  the machine's, as the spike's `Finish` did.
+
+## Known limitations (on `main`, pinned)
+
+0. **Handler raise after an earlier error (new, found in the machine traces).** A middleware records an error, then
+   its `Next` runs the handler, which raises. `Set_Phase (Handler)` at the handler's frame entry clears the error
+   phase, so the restored state at the raise records no error. The outcome is a success with the exit code 1 kept,
+   and the error text stays recorded (`Test_Handler_Raise_After_Earlier_Error_Keeps_Main_Outcome` pins it).
+   The first-failure rule (llr_1_cmd.22) would keep the error's status.
+   **Status (human decision):** the fix is being made now on `main` in a separate branch, `track3/handler-phase-error`,
+   by another agent. It is not fixed in this branch. When it lands, the machine and `llr_1_cmd.42` are rebased on it:
+   `.42` will gain the recorded-error branch once that fix has landed, with a test asserting the status and exit code are kept (that test cannot be
+   written here, because the restored state at a handler raise records no error until the fix).
+
+## Reviewer checklist (E-pull machine LLRs)
+
+* **`llr_1_cmd.50` (no callback):** the unit is `SPARK_Mode On`, and its with clauses name only `Aclida.Defaults` and
+  `Aclida_Cli_Config` (constants). The body has no with clause. Any change adds a with clause or an access type to the
+  unit: stop and re-check that no callback can be reached before approving it.
+* **`llr_1_cmd.48` (action kinds):** a change to `Next`'s postcondition or precondition must keep the proof at 0 unproved.
+
+1. **Outer error, then handler exit 4.** A middleware writes an error before its `Next`; the handler sets exit
+   code 4; the run ends with exit 4 and the outer message. The pin is
+   `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code` (`c7f4fe7d`). The cause is the freeze rule: a failure
+   written before `Next` is not frozen. **Fix step: 8.** This is a behaviour change. Decision needed: freeze the
+   outer frame's exit code at its failure write (then the pin expects exit 1). It does not belong in the
+   migration commits, because a migration must not change behaviour.
+2. **Non-adjacent repeated failure texts.** `Append_Failure_Text` skips a text only when it equals the first
+   message or the text appended last. The texts `b`, `c`, `b` (with `b` not the first) report `b; c; b`. No pin
+   exists yet. **Fix step: 8,** with a new pin (the test is added in step 8 with the fix). Decision needed: a
+   dedupe over the whole reported list, or keep the current rule.
+
+## Decisions needed from a human (not decided here)
+
+* **Step 5, driver precondition failures.** Choose one: (a) the chain re-raises `Assert_Failure` unchanged (a
+  contract failure is a driver fault, not a callback error); (b) driver checks become results, not exceptions.
+  Option (a) is the smaller change. Either way the pinned test changes in step 5.
+* **Step 8, the two limitations.** Choose the behaviour (see above). The pins flip only with that decision.
+
+## Phase 1 scope (this commit)
+
+* `Aclida.CLI.Execution_Machine`: `Start`, `Next` (top-level sequencing), `Report_Predicate`, `Report_Hooks`,
+  `Chain_Next`, `Frame_Returned`, `Stage_Done`. SPARK On, `Global => null`, no text, no access type, no package
+  variable.
+* `aclida_execution_machine_tests`: traces that mirror the spike scenarios and the status-corner pins of
+  `aclida_middleware_outcome_tests`. Traces are pure: the test plays the driver and reports the outcomes.
+* Proof: `gnatprove --level=2` on the new unit, 0 unproved. `prove_diff cli` NEW 0.
+* Not in phase 1: wiring, the continuation representation in `Chain`, predicates through the machine, the two
+  limitation fixes.
