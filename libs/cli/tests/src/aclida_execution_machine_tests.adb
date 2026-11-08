@@ -760,7 +760,7 @@ package body Aclida_Execution_Machine_Tests is
       Expect_Stop (Run, EM.Success, 2, True, "a handler raise with exit code 2 keeps the exit code");
    end Test_Handler_Raise_With_Exit_Code_Keeps_Exit;
 
-   procedure Test_Handler_Raise_After_Earlier_Error_Keeps_Main_Outcome (T : in out Machine_Test) is
+   procedure Test_Handler_Raise_After_Earlier_Error_Keeps_Error (T : in out Machine_Test) is
       --@covers llr_1_cmd.42
       pragma Unreferenced (T);
       Run     : EM.Machine;
@@ -779,11 +779,10 @@ package body Aclida_Execution_Machine_Tests is
       EM.Stage_Done (Run, Failed);
       EM.Next (Run, Act);
       EM.Report_Hooks (Run, EM.Hook_Continue, Failed, False);
-      --  Known limitation (main behaviour, not a target): the handler's frame entry sets the phase to Handler, which
-      --  clears the error phase, so the restored state at the raise has no error. The raise is then a success with
-      --  the exit code 1 kept, and the error text stays recorded. Pinned until a human decides the rule.
-      Expect_Stop (Run, EM.Success, 1, True, "known limitation: a handler raise after an earlier error reports exit 1");
-   end Test_Handler_Raise_After_Earlier_Error_Keeps_Main_Outcome;
+      --  A phase transition keeps a recorded failure (main b6861651): the handler's entry keeps the error phase, so
+      --  the restored state at the raise records the error, and its status and exit code are kept.
+      Expect_Stop (Run, EM.Middleware_Error, 1, True, "a handler raise after a recorded error keeps the error");
+   end Test_Handler_Raise_After_Earlier_Error_Keeps_Error;
 
    procedure Test_Stage_Without_Handler_Ends_At_Chain_End (T : in out Machine_Test) is
       --@covers llr_1_cmd.29
@@ -895,8 +894,7 @@ package body Aclida_Execution_Machine_Tests is
 
       S.Add_Test
         (Caller.Create
-           ("Test_Predicate_Raise_With_Exit_Code_Keeps_Exit",
-            Test_Predicate_Raise_With_Exit_Code_Keeps_Exit'Access));
+           ("Test_Predicate_Raise_With_Exit_Code_Keeps_Exit", Test_Predicate_Raise_With_Exit_Code_Keeps_Exit'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Predicate_Raise_After_Recorded_Error_Is_Middleware_Error",
@@ -919,8 +917,8 @@ package body Aclida_Execution_Machine_Tests is
            ("Test_Handler_Raise_With_Exit_Code_Keeps_Exit", Test_Handler_Raise_With_Exit_Code_Keeps_Exit'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Handler_Raise_After_Earlier_Error_Keeps_Main_Outcome",
-            Test_Handler_Raise_After_Earlier_Error_Keeps_Main_Outcome'Access));
+           ("Test_Handler_Raise_After_Earlier_Error_Keeps_Error",
+            Test_Handler_Raise_After_Earlier_Error_Keeps_Error'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Stage_Without_Handler_Ends_At_Chain_End", Test_Stage_Without_Handler_Ends_At_Chain_End'Access));

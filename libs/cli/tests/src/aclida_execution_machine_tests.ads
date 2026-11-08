@@ -132,8 +132,8 @@ package Aclida_Execution_Machine_Tests is
    --  Exception states: the raise after a recorded error is the recorded error's status (middleware error).
    procedure Test_Predicate_Raise_After_Recorded_Error_Is_Middleware_Error (T : in out Machine_Test);
    procedure Test_Pre_Hook_Raise_After_Recorded_Error_Is_Middleware_Error (T : in out Machine_Test);
-   --  Handler raise after an earlier error: pins the main outcome (Set_Phase Handler clears the error phase).
-   procedure Test_Handler_Raise_After_Earlier_Error_Keeps_Main_Outcome (T : in out Machine_Test);
+   --  Handler raise after an earlier error: the restored state records it, and its status is kept (llr_1_cmd.42).
+   procedure Test_Handler_Raise_After_Earlier_Error_Keeps_Error (T : in out Machine_Test);
 
    --  A stage without a handler ends its chain after its middleware (llr_1_cmd.29).
    procedure Test_Stage_Without_Handler_Ends_At_Chain_End (T : in out Machine_Test);

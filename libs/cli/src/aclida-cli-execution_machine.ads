@@ -278,9 +278,7 @@ is
    procedure Next (Run : in out Machine; Act : out Action)
    with
      Global => null,
-     Pre    =>
-       (Run.Wait = Ready or else Run.Wait = Stopped)
-       and then Run.Predicate_Done <= Run.Predicate_Total,
+     Pre    => (Run.Wait = Ready or else Run.Wait = Stopped) and then Run.Predicate_Done <= Run.Predicate_Total,
      --@covers llr_1_cmd.30
      --@covers llr_1_cmd.48
      Post   =>
@@ -298,11 +296,13 @@ is
                  then Act.Kind = Run_Stage and then Act.Stage = Stage_Handler_Chain)
        and then (if Run'Old.Wait = Ready and then Run'Old.Stage = Stage_Post_Hooks
                  then Act.Kind = Run_Hooks and then Act.Point = Point_Post_Handler)
-       and then (if Run'Old.Wait = Ready and then Run'Old.Stage = Stage_Predicates
-                    and then Run'Old.Predicate_Done < Run'Old.Predicate_Total
+       and then (if Run'Old.Wait = Ready
+                   and then Run'Old.Stage = Stage_Predicates
+                   and then Run'Old.Predicate_Done < Run'Old.Predicate_Total
                  then Act.Kind = Evaluate_Predicate)
-       and then (if Run'Old.Wait = Ready and then Run'Old.Stage = Stage_Predicates
-                    and then Run'Old.Predicate_Done = Run'Old.Predicate_Total
+       and then (if Run'Old.Wait = Ready
+                   and then Run'Old.Stage = Stage_Predicates
+                   and then Run'Old.Predicate_Done = Run'Old.Predicate_Total
                  then Act.Kind = Run_Hooks and then Act.Point = Point_Pre_Handler)
        and then (if Run'Old.Wait = Ready and then Run'Old.Stage = Stage_Pre_Hooks
                  then Act.Kind = Run_Hooks and then Act.Point = Point_Pre_Handler);

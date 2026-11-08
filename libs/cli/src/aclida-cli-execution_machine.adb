@@ -93,6 +93,19 @@ is
    ---------------------------------------------------------------------------
    --  Helpers on the run
 
+   --  A phase transition never erases a recorded failure (Aclida.CLI.Context.Set_Phase, fix on main b6861651,
+   --  first failure wins): while a failure is recorded the phase stays Phase_Error.
+   procedure Set_Phase (Status : in out Observed; Phase : Run_Phase)
+   with Global => null, Post => Status.Phase = (if Has_Failure (Status'Old) then Phase_Error else Phase)
+   is
+   begin
+      if Has_Failure (Status) then
+         Status.Phase := Phase_Error;
+      else
+         Status.Phase := Phase;
+      end if;
+   end Set_Phase;
+
    procedure Stop (Run : in out Machine; Status : Stop_Status; Exit_Code : Integer; Callback_Raised : Boolean)
    with
      Global => null,
@@ -214,7 +227,7 @@ is
             else
                --  Every predicate holds (prerequisites satisfied): the pre hooks run.
                Run.Stage := Stage_Pre_Hooks;
-               Run.Current.Status.Phase := Phase_Pre_Hooks;
+               Set_Phase (Run.Current.Status, Phase_Pre_Hooks);
                Emit_Hooks (Run, Point_Pre_Handler, Act);
             end if;
 
@@ -288,7 +301,7 @@ is
                if Has_Failure (Run.Current.Status) then
                   Stop (Run, Pre_Hook_Error, Run.Current.Status.Exit_Code, False);
                elsif Run.Current.Status.Should_Exit then
-                  Run.Current.Status.Phase := Phase_Completed;
+                  Set_Phase (Run.Current.Status, Phase_Completed);
                   Stop (Run, Success, Run.Current.Status.Exit_Code, False);
                else
                   Run.Stage := Stage_Handler_Chain;
@@ -336,7 +349,7 @@ is
                Stop (Run, Post_Hook_Error, Run.Current.Status.Exit_Code, Run.Hook_Raised);
 
             else
-               Run.Current.Status.Phase := Phase_Post_Hooks;
+               Set_Phase (Run.Current.Status, Phase_Post_Hooks);
                if Run.Had_Error then
                   Stop
                     (Run,
@@ -347,7 +360,7 @@ is
                   --  recorded failure is restored, so the finalizers observe it.
                   Run.Current.Status.Phase := Phase_Error;
                else
-                  Run.Current.Status.Phase := Phase_Completed;
+                  Set_Phase (Run.Current.Status, Phase_Completed);
                   Stop (Run, Success, Run.Current.Status.Exit_Code, Run.Hook_Raised);
                end if;
             end if;
@@ -383,7 +396,7 @@ is
          Run.Entered := Run.Entered + 1;
          Run.Activation := Run.Entered;
          --  Set_Phase (Middleware) runs before the frame; its snapshot is taken then.
-         Run.Current.Status.Phase := Phase_Middleware;
+         Set_Phase (Run.Current.Status, Phase_Middleware);
          Run.Snapshots (Run.Entered) := Run.Current;
          Run.Saved_Frozen (Run.Entered) := Run.Current.Frozen;
          Act := (Kind => Enter_Middleware, Frame => Run.Entered, others => <>);
@@ -391,7 +404,7 @@ is
       elsif Run.Chain_Handler and then Run.Entered = Run.Chain_Count then
          Run.Entered := Run.Chain_Count + 1;
          Run.Activation := Run.Entered;
-         Run.Current.Status.Phase := Phase_Handler;
+         Set_Phase (Run.Current.Status, Phase_Handler);
          Run.Snapshots (Run.Entered) := Run.Current;
          Act := (Kind => Run_Handler, Frame => Run.Entered, others => <>);
 
@@ -474,13 +487,13 @@ is
             Stop (Run, Middleware_Error, Run.Current.Status.Exit_Code, False);
 
          elsif Run.Current.Status.Should_Exit then
-            Run.Current.Status.Phase := Phase_Completed;
+            Set_Phase (Run.Current.Status, Phase_Completed);
             Stop (Run, Success, Run.Current.Status.Exit_Code, False);
 
          else
             --  The prerequisites start (Set_Phase Prerequisites).
             Run.Stage := Stage_Predicates;
-            Run.Current.Status.Phase := Phase_Prerequisites;
+            Set_Phase (Run.Current.Status, Phase_Prerequisites);
             Run.Wait := Ready;
          end if;
 

@@ -944,7 +944,7 @@ description:
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07)"
   42:
     text: |-
-      When the handler raises, the execution machine shall select the post-handler hooks once and then decide the outcome from the restored state at the raise, which records no error (the handler's frame entry clears the error phase, limitation 0 in workflow/epull/plan.md): a callback error with exit code 3 when the exit code is 0, and otherwise the restored non-zero exit code, with the raise recorded as an error.
+      When the handler raises, the execution machine shall select the post-handler hooks once and then decide the outcome from the restored state at the raise: a callback error with exit code 3 when no error is recorded and the exit code is 0; the restored non-zero exit code, with the raise recorded as an error, when no error is recorded and the exit code is not 0; and the recorded error's status and exit code when the restored state records an error.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test

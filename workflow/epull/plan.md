@@ -74,15 +74,13 @@ the machine LLRs (`llr_1_cmd.25` to `llr_1_cmd.49` state only what the machine d
 
 ## Known limitations (on `main`, pinned)
 
-0. **Handler raise after an earlier error (new, found in the machine traces).** A middleware records an error, then
-   its `Next` runs the handler, which raises. `Set_Phase (Handler)` at the handler's frame entry clears the error
-   phase, so the restored state at the raise records no error. The outcome is a success with the exit code 1 kept,
-   and the error text stays recorded (`Test_Handler_Raise_After_Earlier_Error_Keeps_Main_Outcome` pins it).
-   The first-failure rule (llr_1_cmd.22) would keep the error's status.
-   **Status (human decision):** the fix is being made now on `main` in a separate branch, `track3/handler-phase-error`,
-   by another agent. It is not fixed in this branch. When it lands, the machine and `llr_1_cmd.42` are rebased on it:
-   `.42` will gain the recorded-error branch once that fix has landed, with a test asserting the status and exit code are kept (that test cannot be
-   written here, because the restored state at a handler raise records no error until the fix).
+0. **Handler raise after an earlier error (fixed on `main`, commit b6861651).** A middleware records an error, then
+   its `Next` runs the handler, which raises. `Set_Phase (Handler)` used to clear the error phase at the handler's
+   frame entry, so the restored state at the raise recorded no error and the run ended as a success with the exit
+   code kept. `Set_Phase` now keeps `Phase_Error` while a failure is recorded (first failure wins, llr_1_cmd.22).
+   The machine's `Set_Phase` follows that rule, so `llr_1_cmd.42`'s recorded-error branch holds, and
+   `Test_Handler_Raise_After_Earlier_Error_Keeps_Error` asserts the error's status and exit code are kept.
+   This branch (`track3/epull-phase1b`) is based on `main` after that fix.
 
 ## Reviewer checklist (E-pull machine LLRs)
 
