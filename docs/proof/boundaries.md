@@ -68,6 +68,11 @@ The serializer's direct calls of `Name` and `List` are gone: the serializer read
 
 * **Unit**: the Off driver of the E-pull machine. The run loop is `Aclida.CLI.Execution.Execute_Command`: it calls `Execution_Machine.Next`, performs the action the machine returned (the predicates through `Pre.Predicates.Evaluate_All`, the hooks through `Hks.Execute_Hooks_At_Point`, each stage through `Proceed`), and reports to the machine (`Report_Predicate`, `Report_Hooks`, `Stage_Done`) until it stops. The chain frames are driven by `Aclida.CLI.Middleware_Chain.Callbacks` (`Proceed`, `Run_Middleware`, `Run_Handler`, `Settle`), which calls `Chain_Next` and `Frame_Returned`. The machine is `Aclida.CLI.Execution_Machine` (SPARK On, proved, B-CB-2 is not part of its proof).
 * **Status**: in force (E-pull, steps 3 and 4 merged; commit `4ede99e5` on `track3/epull-step3-wiring`). Predicates are still evaluated as one `Evaluate_All` per run; the machine asks for each predicate in turn and the driver answers from that one result, so step 6 (predicates through the machine) is still open.
+* **Body of `Execute_Command`**: `SPARK_Mode => Off`, as part of this driver. It is the driver loop (B-CB-2): it performs the
+  dispatches (`Proceed`, `Evaluate_All`, `Execute_Hooks_At_Point`) and reports to the machine, so its body calls Off code and
+  cannot be a SPARK body. Its specification stays `SPARK_Mode` On with the `Pre` of the spec. The machine (`Execution_Machine`)
+  and the contracts it returns are proved, and the other units the body calls are analysed on their own. The driver's obligations
+  are the ones listed above; none of them is discharged by the proof of the body, because the body is not proved.
 * **Why Off**: the driver calls the callback dispatches (B-CB-1) and runs the user code they reach. It is the only caller of user code for the prerequisite, hook and handler sequence.
 * **Contract shape**: the driver has no contract of its own. The machine declares `Next`, `Report_Predicate`, `Report_Hooks`, `Chain_Next`, `Frame_Returned` and `Stage_Done`. The sequencing property (the handler is requested only after every predicate reports success) is a `Post` of `Next`.
 * **Trust premise** (trusted, not proved):

@@ -151,6 +151,19 @@ to its earlier expectation. Pins added: a user assertion in a middleware and in 
 fault injected inside a frame propagating through an enclosing middleware. The message-construction pin now goes through an
 enclosing frame. Hooks and predicates keep their own conversion (not in scope of this decision; the frame boundaries are).
 
+## Proof of the wiring (2026-11-08, orchestrator decision)
+
+* `Execute_Command`: the body is `SPARK_Mode => Off`, as part of the B-CB-2 driver (`boundaries.md`). This removes the three
+  legality errors of the body from the proof (FIXED in the baseline).
+* `Insert_Middleware_Entry`: `Pre` (the registry is below `Max_Middleware`), `Post` (the count grows by one), and a loop
+  invariant on the search position. The capacity check and the two `Register_*` postconditions that depend on it now prove
+  (`execution.adb`, `execution.ads`).
+* `Join_Failure_Message`: two NEW `precondition might fail` checks on the `String_Type` concatenation remain in SPARK. They are
+  audited in `workflow/epull/join-failure-audit.md`, with the same reachability reasoning as the four accepted in
+  `workflow/t3-3/first-failure-general-audit.md`. The root fix is the anystrings length postconditions.
+* `prove_diff cli`: 81 findings now, 82 before; FIXED 3 (the legality errors), NEW 2 (audited). The baseline records exactly
+  these.
+
 ## Known limitations (on `main`, pinned)
 
 0. **Handler raise after an earlier error (fixed on `main`, commit b6861651).** A middleware records an error, then
