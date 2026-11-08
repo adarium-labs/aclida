@@ -195,9 +195,10 @@ is
       --  True while a hook runs. A hook (and a middleware after its Next, see
       --  the chain) cannot change the exit code once a failure is recorded.
       In_Hook         : Boolean := False;
-      --  The text most recently appended to the reported failure, or the first
-      --  message. A later text equal to it is not appended again (review of c51982c, point 3).
-      Appended_Last   : String_Type := Empty_String;
+      --  The later failure texts reported so far, each as an entry between two NUL
+      --  characters, so a text is matched whole. A text already in it is not appended
+      --  again, wherever it stands (human decision 2026-11-08, plan step 8).
+      Reported_Texts  : String_Type := Empty_String;
       --  Number of Set_Error and Record_Failure calls of the run. A hook compares it
       --  before and after its invocation: a change means the hook supplied its own text.
       Error_Writes    : Write_Count := 0;

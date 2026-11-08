@@ -774,6 +774,38 @@ package body Aclida_Middleware_Outcome_Tests is
       Assert (Ctx.Get_Phase (Context) = Ctx.Phase_Handler, "without a failure the phase is set");
    end Test_Set_Phase_Keeps_Recorded_Failure;
 
+   --  Added by human decision 2026-11-08 (plan step 8): a later failure text is reported once, wherever it stands
+   --  in the message. The texts "b", "c", "b" after "a" report "a; b; c" (the repeat is not appended again).
+   procedure Test_Repeated_Failure_Text_Is_Reported_Once (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.22
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Create_Test_Context;
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("a"));
+      Ctx.Set_Error (Context, To_String_Type ("b"));
+      Ctx.Set_Error (Context, To_String_Type ("c"));
+      Ctx.Set_Error (Context, To_String_Type ("b"));
+      Assert
+        (Ctx.Get_Error_Message (Context) = To_String_Type ("a; b; c"),
+         "a repeated later text is not reported again; got: " & As_UTF_8 (Ctx.Get_Error_Message (Context)));
+      --  A text is matched whole: "y" is not a repeat of the text "x; y" reported before it.
+      Ctx.Clear_Error (Context);
+      Ctx.Set_Error (Context, To_String_Type ("a"));
+      Ctx.Set_Error (Context, To_String_Type ("x; y"));
+      Ctx.Set_Error (Context, To_String_Type ("y"));
+      Assert
+        (Ctx.Get_Error_Message (Context) = To_String_Type ("a; x; y; y"),
+         "a text inside a reported text is still reported; got: " & As_UTF_8 (Ctx.Get_Error_Message (Context)));
+      --  A text with a NUL is not matched through the NUL-delimited key: "b" after "x<NUL>b" is a new text.
+      Ctx.Clear_Error (Context);
+      Ctx.Set_Error (Context, To_String_Type ("a"));
+      Ctx.Set_Error (Context, To_String_Type ("x" & Character'Val (0) & "b"));
+      Ctx.Set_Error (Context, To_String_Type ("b"));
+      Assert
+        (Ctx.Get_Error_Message (Context) = To_String_Type ("a; x" & Character'Val (0) & "b; b"),
+         "a text after one with a NUL is not dropped as a repeat");
+   end Test_Repeated_Failure_Text_Is_Reported_Once;
+
    --  Changed by human decision 2026-11-08 (plan step 8, strict first failure wins): an outer middleware's error is
    --  recorded before its Next, and the handler's set of exit code 4 is refused: the frozen exit code stays the
    --  recorded failure's code (1). The message stays the outer one.
@@ -1661,6 +1693,9 @@ package body Aclida_Middleware_Outcome_Tests is
             Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure'Access));
       S.Add_Test
         (Caller.Create ("Test_Set_Phase_Keeps_Recorded_Failure", Test_Set_Phase_Keeps_Recorded_Failure'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Repeated_Failure_Text_Is_Reported_Once", Test_Repeated_Failure_Text_Is_Reported_Once'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Raise_Message_Failure_Propagates_Unchanged", Test_Raise_Message_Failure_Propagates_Unchanged'Access));

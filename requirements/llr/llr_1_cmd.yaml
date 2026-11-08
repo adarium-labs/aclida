@@ -559,13 +559,13 @@ description:
       * The same rule holds for every failure, not only for a raise: a later
         error does not replace the failure already recorded; each later error
         text, from a plain error or a rejection, is reported after the first, after
-        "; ", once; and a later post-handler hook rejection keeps the recorded
+        "; ", once wherever it stands in the message; and a later post-handler hook rejection keeps the recorded
         failure's status.
       * The exit code of a recorded failure is frozen: an exit code set by a hook
-        after the failure, or by a middleware after its Next returned and the failure
-        was written while that Next ran, does not change the run's exit code. A middleware
-        whose Next wrote no failure, and the frame that records a failure itself, may
-        still choose its exit code.
+        after the failure, or by a frame entered by a Next that is called while a
+        failure is recorded (strict first failure wins, human decision 2026-11-08),
+        does not change the run's exit code. A frame may still choose its exit code
+        before its own Next.
       * A raise whose status keeps a non-zero exit code is still recorded as an
         error, so the post-handler hooks and the finalizers observe the callback
         error and its message; the exit code is the one kept.
@@ -603,6 +603,9 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
+        E-pull step 8 (2026-11-08, human decision): strict first failure wins for the exit code (the freeze of
+        llr_1_cmd.34) and every later failure text is reported once, wherever it stands in the message. The pins:
+        Test_Outer_Error_Then_Handler_Exit_Is_Frozen, Test_Repeated_Failure_Text_Is_Reported_Once.
         human decision 2026-11-05, ADR-0042 §3 applied to middleware: the
         hook and predicate exception policy.  Human decision 2026-11-05 (layer 3
         review): a raising middleware is aligned on a middleware error, so the

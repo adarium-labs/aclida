@@ -95,7 +95,7 @@ is
          Last_Error_Msg  => Empty_String,
          Later_Error_Msg => Empty_String,
          In_Hook         => False,
-         Appended_Last   => Empty_String,
+         Reported_Texts  => Empty_String,
          Error_Writes    => 0,
          Frozen_Below    => False);
       --  The state after the latest completed Next: a middleware that raises after
@@ -108,7 +108,7 @@ is
          Last_Error_Msg  => Empty_String,
          Later_Error_Msg => Empty_String,
          In_Hook         => False,
-         Appended_Last   => Empty_String,
+         Reported_Texts  => Empty_String,
          Error_Writes    => 0,
          Frozen_Below    => False);
       Checkpoint_Diag  : Diagnostic_Snapshot := Empty_Snapshot;

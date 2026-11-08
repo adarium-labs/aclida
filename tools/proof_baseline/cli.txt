@@ -52,7 +52,10 @@ cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error a
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|parameter of Model function must allow for of iteration in SPARK
+cli|aclida-cli-context.adb|check|medium|precondition might fail
 cli|aclida-cli-context.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-context.ads:N should mention Ctx in a precondition]
+cli|aclida-cli-context.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-context.ads:N should mention Ctx in a precondition]
+cli|aclida-cli-context.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-context.ads:N should mention Text in a precondition]
 cli|aclida-cli-context.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-context.ads:N should mention Text in a precondition]
 cli|aclida-cli-context.ads|check|medium|precondition might fail [possible fix: subprogram at line N should mention Ctx in a precondition]
 cli|aclida-cli-context.ads|check|medium|precondition might fail [possible fix: subprogram at line N should mention Ctx in a precondition]

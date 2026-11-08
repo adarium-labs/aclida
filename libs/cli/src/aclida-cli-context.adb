@@ -49,7 +49,7 @@ is
             Last_Error_Msg  => Empty_String,
             Later_Error_Msg => Empty_String,
             In_Hook         => False,
-            Appended_Last   => Empty_String,
+            Reported_Texts  => Empty_String,
             Error_Writes    => 0,
             Frozen_Below    => False),
          Metadata           => Metadata_Vectors.Empty_Vector (Max_Metadata),
@@ -392,10 +392,18 @@ is
    --  human decision 2026-11-07): after "; ", and only once per text.
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
       Separator : constant String_Type := To_String_Type ("; ");
+      --  An entry of Reported_Texts is a text between two NUL characters, so a whole text is matched, never a part
+      --  of another text. A text that carries a NUL has no exact entry: it is not keyed, so it is never dropped as
+      --  a repeat.
+      Mark      : constant String_Type := To_String_Type (String'(1 => Character'Val (0)));
+      Keyed     : constant Boolean := Index (Text, Mark) = 0;
+      Entry_Key : constant String_Type := Mark & Text & Mark;
    begin
-      --  A text is skipped only when it equals the first message or the text appended last
-      --  (review of c51982c, point 3). Texts are compared whole, never as parts of the message.
-      if Length (Text) = 0 or else Text = Ctx.State.Error_Msg or else Text = Ctx.State.Appended_Last then
+      --  Each text is reported once, wherever it stands in the message (human decision 2026-11-08, plan step 8).
+      if Length (Text) = 0
+        or else Text = Ctx.State.Error_Msg
+        or else (Keyed and then Index (Ctx.State.Reported_Texts, Entry_Key) > 0)
+      then
          return;
       end if;
 
@@ -406,7 +414,9 @@ is
       else
          Ctx.State.Later_Error_Msg := Ctx.State.Later_Error_Msg & Separator & Text;
       end if;
-      Ctx.State.Appended_Last := Text;
+      if Keyed then
+         Ctx.State.Reported_Texts := Ctx.State.Reported_Texts & Entry_Key;
+      end if;
    end Append_Failure_Text;
 
    --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
@@ -418,7 +428,6 @@ is
          Append_Failure_Text (Ctx, Message);
       else
          Ctx.State.Error_Msg := Message;
-         Ctx.State.Appended_Last := Message;
          if Ctx.State.Exit_Code = 0 then
             Ctx.State.Exit_Code := 1;  --  Default error exit code
 
@@ -436,7 +445,6 @@ is
          Append_Failure_Text (Ctx, Message);
       else
          Ctx.State.Error_Msg := Message;
-         Ctx.State.Appended_Last := Message;
          Ctx.State.Exit_Code := Exit_Code;
       end if;
       Ctx.State.Phase := Phase_Error;
@@ -480,7 +488,7 @@ is
       Ctx.State.Error_Msg := Empty_String;
       Ctx.State.Last_Error_Msg := Empty_String;
       Ctx.State.Later_Error_Msg := Empty_String;
-      Ctx.State.Appended_Last := Empty_String;
+      Ctx.State.Reported_Texts := Empty_String;
       Ctx.State.Should_Exit := False;
       Ctx.State.Exit_Code := 0;
    end Clear_Error;

@@ -103,20 +103,69 @@ Until (1) and (2) land, these four obligations stay open and are reported as NEW
   a rejection reports its own text, or the default text of its point, once, after the recorded failure.
 * `Test_Later_Text_Equal_To_A_Part_Is_Appended`: a later text equal to a part of an earlier one is still reported.
 
+## E-pull step 8: the NUL-delimited key of later texts (3 NEW, accepted)
+
+Human decision 2026-11-08 (plan step 8, limitation 2): a later failure text is reported once, wherever it stands in the
+message. To match a whole text, `Append_Failure_Text` keeps each reported later text as an entry between two NUL
+characters in `Execution_State.Reported_Texts`; `Index (Reported_Texts, Mark & Text & Mark) > 0` is the membership test.
+The display message (`Later_Error_Msg`) is unchanged. `prove_diff cli` reports 84 against 81 in the baseline: 3 NEW, all
+`precondition might fail` on `&` on `String_Type` in `Append_Failure_Text`, the same class as items 1 to 4 above.
+
+| # | Line (col) | Expression | Operand whose length is unknown |
+|---|---|---|---|
+| 5 | `aclida-cli-context.adb:400:48` | `Mark & Text` (in `Entry_Key := Mark & Text & Mark`) | `Mark` (left) is known; `Text` (right) is not |
+| 6 | `aclida-cli-context.adb:400:55` | `(Mark & Text) & Mark` | the intermediate result (left), `Mark` (right) |
+| 7 | `aclida-cli-context.adb:418:63` | `Reported_Texts & Entry_Key` | `Reported_Texts` (left) |
+
+The existing findings of the Later concatenation (`adb:415:65` and `adb:415:77`, `Later_Error_Msg & Separator & Text`) are
+unchanged, so the NEW count is 3, not 5. The Error_Msg findings of `Get_Error_Message` are unchanged too.
+
+Reachability. The first message is stored without concatenation (`Set_Error` and `Record_Failure` assign it directly), so
+`Append_Failure_Text` runs only for later texts.
+
+* **Items 5 and 6.** `Entry_Key` is built on every call, before the early return. It overflows only when a single later
+  `Text` has more than `Natural'Last - 2` characters (about 2.1e9). That is the same magnitude as the audited Later
+  concatenation, which overflows on a later text plus separator of the same size. Reaching it needs a text of about
+  2 GB, and the memory cost is the host's, as recorded for items 1 to 4.
+* **Item 7.** `Reported_Texts` holds each keyed later text plus two marks. Its length is the sum of the later texts plus
+  2 characters per text. The Later message holds the same texts with 2 characters per separator, so the two lengths differ
+  by about 2 characters, and `Reported_Texts` overflows at the same input (within 2 characters of the Later bound). The
+  Later concatenation (`adb:415`, audited above) is evaluated first in the same call, so the first overflow is the
+  audited one.
+* **Memory.** The key copies the later texts, so the stored text volume of a run roughly doubles (the message and the
+  key). Each state copy (`Before_State`, `Checkpoint_State`, `Raised_State`) carries the key too. This is a memory cost,
+  not a new bound: the reachable input for the bound is the same order as before, and the host decides when the memory
+  runs out, as recorded above.
+
+The accepted position is the same as for items 1 to 4: the root fix is the anystrings length postconditions and the
+length bound of the planned fix below. Until then these obligations stay open and are reported as NEW by `prove_diff`.
+
+### The NUL question
+
+A failure text may itself contain NUL (`Character'Val (0)`). Before the fix this could be wrong, and not only cosmetically:
+the key `NUL t1 NUL NUL t2 NUL` contains `NUL x NUL b NUL` when `t1` is `x NUL b`, so a later text `b` matched inside the
+entry of `x NUL b` and was dropped. The message then lost a text. `Test_Repeated_Failure_Text_Is_Reported_Once` pins this
+case (`a`, then `x NUL b`, then `b` must report `a; x NUL b; b`); it failed before the fix.
+
+The fix: a text that contains a NUL is not keyed (`Keyed := Index (Text, Mark) = 0`), so it is never dropped as a repeat.
+A key entry then never contains an inner NUL, so a match of `Mark & Text & Mark` for a NUL-free text is exact (the whole
+entry, not a part of another). A text with a NUL can repeat in the message, which is the old behaviour for that text.
+
 ## Known limitations
 
-* **Outer error, then handler exit code 4 (accepted, human decision 2026-11-07).** A middleware records an error before
-  its `Next`; the handler then sets exit code 4. The handler's code overwrites the recorded failure's code (1). The
-  message stays the outer one. This is a known limitation, to be fixed by the E-pull migration. It is pinned by
-  `Test_Outer_Error_Then_Handler_Exit_Four_Overwrites_Code`, which expects today's behaviour (exit 4) and is not a target.
+* **Outer error, then handler exit code 4: fixed in E-pull step 8 (commit `c3e985ec`, human decision 2026-11-08).** A
+  middleware records an error before its `Next`; the handler then sets exit code 4. The recorded failure's exit code is
+  now frozen for the handler and everything after it: the run exits with 1. Pinned by
+  `Test_Outer_Error_Then_Handler_Exit_Is_Frozen` (was `..._Exit_Four_Overwrites_Code`). This limitation is removed.
 * **Handler raise after an outer error (fixed 2026-11-08, human decision).** The phase transition into the handler
   erased the outer middleware's recorded failure, so a handler raise after `Next` ended as a success with exit 1. Fixed
   in `Aclida.CLI.Context.Set_Phase` (a recorded failure keeps the error phase); pinned by
   `Test_Middleware_Error_Then_Handler_Raise_Keeps_First_Failure` and
   `Test_Middleware_Error_Then_Pass_Through_Then_Handler_Raise_Keeps_First_Failure`. This limitation is removed.
-* **Non-adjacent repeated failure texts may be appended twice.** `Append_Failure_Text` skips a text only when it equals the
-  first message or the text appended last. A text that repeats after a different text is appended again: texts `b`,
-  `c`, `b` (with `b` not the first message) report `b; c; b`. No test pins this in the current commit.
+* **Non-adjacent repeated failure texts were appended twice: fixed in E-pull step 8 (human decision 2026-11-08).** Texts `b`,
+  `c`, `b` after a first message now report `a; b; c`. `Append_Failure_Text` keys each reported later text (section
+  "E-pull step 8" above). Pinned by `Test_Repeated_Failure_Text_Is_Reported_Once`, which also pins the NUL case. This
+  limitation is removed.
 
 ## Gate for this commit
 
