@@ -611,7 +611,7 @@ Decisions:
    re-raises unchanged. It is raised for the driver's own checks: a continuation of a frame that is not running, a chain
    action where the run expects a decision, and a mismatch between the context and the machine. A failed assertion of the
    framework that the driver's own calls to the machine trigger (`Ada.Assertions.Assertion_Error`) is converted to
-   `Driver_Fault` at the driver's boundary (`Proceed`, `Execute_Command`), so no frame can mistake it for a callback's. A
+   `Driver_Fault` by the one-call wrappers `Drive_*` (`Middleware_Chain.Callbacks`) around each of the driver's own machine, observation and chain calls. No wrapper covers user code, so a user exception keeps its identity (the Recording rule). A
    failed assertion or precondition raised by user code (a `pragma Assert` of a middleware or a handler, or a library
    precondition violated by the user's call) is a callback exception and stays a `callback-error` (exit 3), as in section 3.
    This amends section 3 for the frame boundaries only. The Recording rule is unchanged: a failure while a raise message is

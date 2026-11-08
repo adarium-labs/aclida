@@ -111,7 +111,7 @@ exception a middleware or handler frame re-raises unchanged (human decision 2026
 step 5; the orchestrator's narrowing of 2026-11-08): no frame turns it into a callback error, and the run ends with it.
 
 A failed assertion of the framework that the driver's own calls trigger (a contract of the machine, `Ada.Assertions.Assertion_Error`)
-is converted to `Driver_Fault` at the driver's boundary (`Proceed`, `Execute_Command`). A failed assertion or precondition that user
+is converted to `Driver_Fault` by the one-call wrappers `Drive_*` around each of the driver's own machine, observation and chain calls. No wrapper covers user code, so a user exception (including the translation seam, which runs during raise-message construction) keeps its identity. A failed assertion or precondition that user
 code causes (a `pragma Assert` in a middleware or a handler, or a library precondition the user's call violates) is a callback
 exception: it is caught by its frame and reported as `callback-error` (exit 3), as before.
 

@@ -144,7 +144,7 @@ it (`Test_Diagnostic_Before_Next_Survives_Raise_Below`). The `Test_Escaped_*` ca
 Step 5 (commit `5f8eae10`, narrowed by the orchestrator ruling of 2026-11-08, commit to follow), under the human's step-5
 decision (option (a)): only `Middleware_Chain.Callbacks.Driver_Fault` is re-raised unchanged at a middleware or handler frame.
 The driver's own checks raise it: the continuation check, the `Settle` mirror check (an explicit check, in every build), and
-the conversion of a framework assertion that the driver's calls to the machine trigger (in `Proceed` and `Execute_Command`).
+the conversion of a framework assertion that the driver's calls to the machine trigger (by the one-call wrappers `Drive_*` in `Middleware_Chain.Callbacks`, around each machine, observation and chain call). No wrapper covers user code: the translation seam and the raise-message construction keep a user exception's identity.
 A user's `pragma Assert` or a library precondition violated by user code is a callback exception: a callback error, exit 3,
 as before. The Recording rule is unchanged. The pinned test `Precondition_Failure_In_Middleware_Is_Callback_Error` is restored
 to its earlier expectation. Pins added: a user assertion in a middleware and in the handler (callback error), and a driver
@@ -152,6 +152,13 @@ fault injected inside a frame propagating through an enclosing middleware. The m
 enclosing frame. Hooks and predicates keep their own conversion (not in scope of this decision; the frame boundaries are).
 
 ## Proof of the wiring (2026-11-08, orchestrator decision)
+
+* Driver-fault conversion (orchestrator ruling after the P1 review of `c5dbefb`): the broad `Assertion_Error` handlers of
+  `Proceed` and `Execute_Command` are removed, because they also caught user exceptions raised during raise-message
+  construction. The conversion is now one-call wrappers, `Drive_*` in `Middleware_Chain.Callbacks`: `Drive_Observe`,
+  `Drive_Start`, `Drive_Next`, `Drive_Chain_Next`, `Drive_Frame_Returned`, `Drive_Stage_Done`, `Drive_Report_Predicate`,
+  `Drive_Report_Hooks`, `Drive_Begin_Stage` and `Drive_Add`. `Settle` raises `Driver_Fault` explicitly. No wrapper encloses a
+  callback, the translation seam, or a hook or predicate.
 
 * `Execute_Command`: the body is `SPARK_Mode => Off`, as part of the B-CB-2 driver (`boundaries.md`). This removes the three
   legality errors of the body from the proof (FIXED in the baseline).
