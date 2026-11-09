@@ -237,3 +237,20 @@ boundary for an exception raised in that routine's own call; the state left by a
 
 See the commit message and the final report. The baseline is not updated: the proof baseline update is the human's,
 after this review.
+
+## RESOLVED (2026-11-09): FIXED-9, bounded failure text
+
+Status: **RESOLVED**. The five `precondition might fail` findings of `Append_Failure_Text` (`aclida-cli-context.adb`) and the
+two of `Get_Error_Message` (`aclida-cli-context.ads`) are no longer reported; the sections above describe the state before
+this change and are kept as the record.
+
+* **What fixed them.** The failure text is bounded by contract, not by a buffer or an exception (human decision
+  2026-11-09, FIXED-9). `MAX_FAILURE_TEXT_LENGTH = 65 536` characters; `Failure_Text` is a predicated subtype, so every
+  write of `Error_Msg`, `Last_Error_Msg` and `Later_Error_Msg` is checked by GNATprove; the dedupe key `Reported_Texts` is a
+  `Reported_Key` bounded by `MAX_REPORTED_TEXTS_LENGTH = 262 144`. Incoming texts are cut by `Bounded_Failure_Text` (the marker
+  ` [truncated]` inside the bound); later texts fill the message to the bound, then are ignored. The length contracts come
+  from anystrings `feat/length-contracts` commit `6e1b617` (pinned in `tools/ci/siblings.txt`). `Get_Error_Message` is
+  at most `2 * MAX + 2`. Decision and policy: ADR-0042, amendment 2026-11-09; requirement `llr_1_cmd.51`.
+* **Proof result.** `tools/prove.sh cli -- -k`, then `tools/prove_diff.sh cli`: **FIXED 9, NEW 0**. The 9 lines are removed
+  from `tools/proof_baseline/cli.txt` (`gmake prove-baseline-update`, the only change to that file).
+* **Not changed.** The other findings of `aclida-cli-context` and of the crate are not in scope of this section.

@@ -648,7 +648,48 @@ commit with its pin flipped.
   Proof: `Append_Failure_Text` adds three `precondition might fail` findings on `&` of `String_Type` (the audit of
   `workflow/t3-3/first-failure-general-audit.md`, section "E-pull step 8"); the same class and the same reachability as the
   audited findings, with a memory cost (the key copies the later texts). The root fix is the anystrings length postconditions
-  (planned, not done).
+  and a bound on the text: both are done (amendment of 2026-11-09 below).
+
+## Amendment (2026-11-09): bounded failure text
+
+Human decision 2026-11-09 (FIXED-9). It closes the nine findings audited as NEW in `tools/proof_baseline/cli.txt`:
+the concatenations on `String_Type` in `Append_Failure_Text` (5), `Get_Error_Message` (2) and `Join_Failure_Message` (2).
+Requirement: `llr_1_cmd.51` (new, under `hlr_1_cli_commands.4`). Audits: `workflow/t3-3/first-failure-general-audit.md` and
+`workflow/epull/join-failure-audit.md`, both RESOLVED. The anystrings length contracts it relies on are the commit
+`6e1b617` of `feat/length-contracts`, pinned in `tools/ci/siblings.txt`.
+
+* **Decision.** The failure text is bounded by contract, with no fixed buffer, no `SPARK_Mode => Off` island, no
+  `pragma Assume` and no suppressed check. The bound is `MAX_FAILURE_TEXT_LENGTH = 65 536` characters of `String_Type`
+  (`Aclida.CLI.Context`). `Failure_Text` is a subtype with `Dynamic_Predicate => Length (Failure_Text) <=
+  MAX_FAILURE_TEXT_LENGTH`; `Error_Msg`, `Last_Error_Msg` and `Later_Error_Msg` have that subtype. The dedupe key
+  `Reported_Texts` has the subtype `Reported_Key`, bounded by `MAX_REPORTED_TEXTS_LENGTH = 262 144`.
+* **Why a predicate, not Pre/Post on each writer.** GNATprove checks the predicate at every assignment, conversion and
+  aggregate of the type, so a writer that does not bound its text does not prove. A Pre/Post pair with a ghost
+  `Is_Bounded (State)` would have to be restated on every writer and on every whole-record copy (checkpoints, restores).
+* **Truncation (total, never raises).** `Bounded_Failure_Text (Text)` keeps a text of at most the bound whole. A longer one
+  is cut to its prefix and ends with `TRUNCATION_MARKER` (` [truncated]`, 12 characters), the marker inside the bound: the
+  result is exactly the bound long. `Set_Error`, `Record_Failure` and `Append_Failure_Text` apply it on entry, so the
+  first failure and `Last_Error_Msg` are bounded too.
+* **Later texts.** Each later text is added after `"; "`, as far as it fits in the room left: `bound - 12 - Length
+  (Later_Error_Msg)`. The marker is reserved, so a text that does not fit whole is cut and ends with the marker, and the
+  message is then exactly the bound long. A message of the bound length is full: later texts are ignored from then on. The
+  marker is never written over existing text.
+* **Dedupe key.** A key entry is added only while it fits `MAX_REPORTED_TEXTS_LENGTH`. Through the public API the key is in
+  fact never full: its entries are the first failure (at most the bound plus 2), the later texts that were appended whole
+  (at most the bound plus 2 in total), and at most one cut text (at most the bound plus 2), so at most
+  `3 * (MAX_FAILURE_TEXT_LENGTH + 2)` = 196 614 characters. The full-key branch is therefore a defensive path: a text
+  that does not fit is reported without a key, and a repeated one may be reported again. `Test_Full_Dedupe_Key_Does_Not_Raise`
+  fills the key by construction to reach it.
+* **Limits.** The tail of a text cut at the bound is lost, by design. A non-keyed text (one that holds a NUL) is matched
+  only against the first failure, so a repeated one may be reported again (as before this amendment). The joined message
+  of `Get_Error_Message` and of `Join_Failure_Message` is at most `2 * MAX_FAILURE_TEXT_LENGTH + 2` characters and is not
+  stored.
+* **Proof.** `aclida-cli-context.adb` and `aclida-cli-execution.adb` prove with 0 unproved checks (`gmake prove-unit`).
+  The crate result, against the baseline, is recorded in the RESOLVED sections of the two audits.
+* **Pins.** `Aclida_Failure_Text_Bound_Tests` (`--@covers llr_1_cmd.51`): a long first failure is cut to the bound with the
+  marker; a text of exactly the bound is kept whole; later texts fill the message to the bound and then are ignored; the
+  joined message is at most `2 * MAX + 2`; dedupe holds below the bound; a full key does not raise; `Record_Failure` keeps
+  the bound.
 
 ## Links
 

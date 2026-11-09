@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
 
 ### Changed
+- A failure text is bounded to 65 536 characters (`MAX_FAILURE_TEXT_LENGTH`): a longer text is cut and ends with
+  ` [truncated]`, inside the bound, and a long failure text never raises (human decision 2026-11-09, FIXED-9,
+  `llr_1_cmd.51`). The dedupe key of the later texts is bounded by `MAX_REPORTED_TEXTS_LENGTH`. The concatenations that
+  build the message are proved (the nine audited `String_Type` findings are closed; the anystrings length contracts,
+  commit `6e1b617`, are pinned in `tools/ci/siblings.txt`).
 - A failure recorded by a middleware before its `Next` now freezes the exit code for the handler and everything after
   it: a handler's `Set_Exit_Code` no longer overwrites the recorded error's exit code (strict first failure wins,
   human decision 2026-11-08; E-pull step 8, `llr_1_cmd.34`). A run that a middleware fails before its `Next` and that

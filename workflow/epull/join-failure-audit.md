@@ -57,3 +57,17 @@ records them as audited NEW.
 
 The proof baseline is updated only with these two findings as NEW and the three legality errors of the `Execute_Command` body as
 FIXED. See the commit `build(prove): record the E-pull wiring baseline (2 audited NEW)` and the final report.
+
+## RESOLVED (2026-11-09): FIXED-9, bounded failure text
+
+Status: **RESOLVED**. The two `precondition might fail` findings of `Join_Failure_Message` (`aclida-cli-execution.adb`) are no
+longer reported. The sections above describe the state before this change and are kept as the record.
+
+* **What fixed them.** `Join_Failure_Message` bounds both operands first (`Bounded_Failure_Text`, human decision 2026-11-09,
+  FIXED-9), so its joined text is at most `2 * MAX_FAILURE_TEXT_LENGTH + 2` characters, and it joins with a `String` literal
+  (`String'("; ")`, length 2 by construction). The length contracts are those of anystrings `feat/length-contracts` commit
+  `6e1b617`. No Pre is added to any caller. Decision: ADR-0042, amendment 2026-11-09; requirement `llr_1_cmd.51`.
+* **Proof result.** Part of the crate run of `tools/prove_diff.sh cli`: **FIXED 9, NEW 0** (the two findings of this audit are
+  among the nine). `aclida-cli-execution.adb` proves with 0 unproved checks (`gmake prove-unit`).
+* **Not changed.** The `Execute_Command` legality errors and the `Insert_Middleware_Entry` capacity proof of the E-pull wiring
+  are outside this section.
