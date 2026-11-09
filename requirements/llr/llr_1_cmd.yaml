@@ -1118,3 +1118,25 @@ description:
       status: approved
       origin: synthesized
       decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; checked by review (accepted by the human): the unit is SPARK_Mode On, so GNATprove legality forbids a call through an access-to-subprogram value; the with clauses name only Aclida.Defaults and Aclida_Cli_Config (constants), and the body has no with clause. Reviewer checklist item: workflow/epull/plan.md, section Reviewer checklist."
+  51:
+    text: |-
+      When a failure text is recorded, the framework shall keep it within MAX_FAILURE_TEXT_LENGTH characters, and shall never raise on a long text.
+
+      * A text longer than the bound is cut to a prefix that ends with TRUNCATION_MARKER, the marker counted inside the bound.
+      * A later failure text is appended after "; " as far as it fits; a text that does not fit whole is cut, its marker reserved inside the bound. Once the message is full, a later text is ignored.
+      * The message a run reports is at most 2 * MAX_FAILURE_TEXT_LENGTH + 2 characters.
+      * The dedupe key of the later texts holds at most MAX_REPORTED_TEXTS_LENGTH characters: a text whose key does not fit is reported without a key, so dedupe is limited to the keyed texts and a repeated unkeyed text may be reported again.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context.Bounded_Failure_Text
+      - Aclida.CLI.Context.Append_Failure_Text
+      - Aclida.CLI.Context.Set_Error
+      - Aclida.CLI.Context.Record_Failure
+      - Aclida.CLI.Execution
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-09 (FIXED-9: bounded failure text): the bound is a named constant (MAX_FAILURE_TEXT_LENGTH = 65 536 characters of String_Type, MAX_REPORTED_TEXTS_LENGTH = 262 144 for the dedupe key); Failure_Text is a predicated subtype, so GNATprove proves the bound at every write; no SPARK_Mode Off island, no fixed buffer, no pragma Assume. Truncation is total (never an error, AoRTE). Pins: Aclida_Failure_Text_Bound_Tests (ADR-0042 amendment 2026-11-09)."
