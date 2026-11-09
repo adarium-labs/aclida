@@ -678,6 +678,10 @@ Requirement: `llr_1_cmd.51` (new, under `hlr_1_cli_commands.4`). Audits: `workfl
   is written, the message is full and a later text is ignored, so no text is ever appended after the marker. A message of
   exactly the bound that is not cut is not full: the next text replaces its last 12 characters. The same rule applies to a
   single incoming text longer than the bound (`Bounded_Failure_Text`: its prefix of `MAX - 12` characters and the marker).
+  The raw text reaches `Append_Failure_Text` (`Set_Error` and `Record_Failure` pass it unbounded when a failure is already
+  recorded), so a cut is known whatever the text before it: a later text longer than the bound makes the message full, and
+  a distinct text after it is ignored (review P1, `Test_Oversized_Later_Text_Is_Full_*`). A first failure that is cut
+  (`Error_Msg`) ends with the marker but does not make the later texts full; they are still appended after it.
 * **Dedupe key.** A key entry is added only while it fits `MAX_REPORTED_TEXTS_LENGTH`. Through the public API the key is in
   fact never full: its entries are the first failure (at most the bound plus 2), the later texts that were appended whole
   (at most the bound plus 2 in total), and at most one cut text (at most the bound plus 2), so at most
