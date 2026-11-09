@@ -307,6 +307,78 @@ package body Aclida_Failure_Text_Bound_Tests is
       end;
    end Test_Exact_Bound_Then_Text_Replaces_Tail;
 
+   procedure Test_Oversized_Later_Text_Is_Full_Append (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Make_Context;
+      Before  : String_Type;
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("first"));
+      --  A first later text longer than the bound: stored cut, with the marker, and the message is full.
+      Ctx.Append_Failure_Text (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'));
+
+      declare
+         Message : constant String_Type := Ctx.Get_Error_Message (Context);
+      begin
+         Assert
+           (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
+            "the oversized later text is stored cut to the bound");
+         Assert (Ends_With (Message, Marker_Text), "the cut later text ends with the marker");
+         Assert (Context.State.Later_Truncated, "a cut later text makes the message full");
+         Before := Message;
+      end;
+
+      Ctx.Append_Failure_Text (Context, To_String_Type ("zz"));
+      Assert
+        (Ctx.Get_Error_Message (Context) = Before,
+         "after a cut later text, a distinct text is ignored and the marker stays intact");
+   end Test_Oversized_Later_Text_Is_Full_Append;
+
+   procedure Test_Oversized_Later_Text_Is_Full_Set_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Make_Context;
+      Before  : String_Type;
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("first"));
+      Ctx.Set_Error (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'));
+
+      Before := Ctx.Get_Error_Message (Context);
+      Assert
+        (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH
+         and then Ends_With (Before, Marker_Text)
+         and then Context.State.Later_Truncated,
+         "Set_Error with an oversized later text stores it cut, and the message is full");
+
+      Ctx.Set_Error (Context, To_String_Type ("zz"));
+      Assert
+        (Ctx.Get_Error_Message (Context) = Before,
+         "after a cut later text, a distinct Set_Error text is ignored and the marker stays intact");
+   end Test_Oversized_Later_Text_Is_Full_Set_Error;
+
+   procedure Test_Oversized_Later_Text_Is_Full_Record_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Make_Context;
+      Before  : String_Type;
+   begin
+      Ctx.Record_Failure (Context, To_String_Type ("first"), 3);
+      Ctx.Record_Failure (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH + 100, 'y'), 4);
+
+      Before := Ctx.Get_Error_Message (Context);
+      Assert
+        (Length (Before) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH
+         and then Ends_With (Before, Marker_Text)
+         and then Context.State.Later_Truncated,
+         "Record_Failure with an oversized later text stores it cut, and the message is full");
+
+      Ctx.Record_Failure (Context, To_String_Type ("zz"), 5);
+      Assert
+        (Ctx.Get_Error_Message (Context) = Before,
+         "after a cut later text, a distinct Record_Failure text is ignored and the marker stays intact");
+      Assert (Ctx.Get_Exit_Code (Context) = 3, "the first exit code is kept");
+   end Test_Oversized_Later_Text_Is_Full_Record_Failure;
+
    ---------------------------------------------------------------------------
    --  AUnit Test Case registration
    ---------------------------------------------------------------------------
@@ -371,6 +443,18 @@ package body Aclida_Failure_Text_Bound_Tests is
         (T,
          (Test_Exact_Bound_Then_Text_Replaces_Tail'Access,
           AUnit.Format ("A message of exactly the bound: a new text replaces the last 12 characters")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Oversized_Later_Text_Is_Full_Append'Access,
+          AUnit.Format ("An oversized later text makes the message full (Append_Failure_Text)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Oversized_Later_Text_Is_Full_Set_Error'Access,
+          AUnit.Format ("An oversized later text makes the message full (Set_Error)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Oversized_Later_Text_Is_Full_Record_Failure'Access,
+          AUnit.Format ("An oversized later text makes the message full (Record_Failure)")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

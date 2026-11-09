@@ -67,6 +67,16 @@ package Aclida_Failure_Text_Bound_Tests is
    --  A message of exactly the bound, not full, then a new text: the marker replaces its last 12 characters.
    procedure Test_Exact_Bound_Then_Text_Replaces_Tail (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  A later text longer than the bound is cut and makes the message full: a distinct
+   --  text after it is ignored, the marker intact. Through Append_Failure_Text.
+   procedure Test_Oversized_Later_Text_Is_Full_Append (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  The same through Set_Error.
+   procedure Test_Oversized_Later_Text_Is_Full_Set_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  The same through Record_Failure; the first exit code is kept.
+   procedure Test_Oversized_Later_Text_Is_Full_Record_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
 end Aclida_Failure_Text_Bound_Tests;
