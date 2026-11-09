@@ -330,15 +330,18 @@ is
    --  The message of a later rejection or raise that follows a failure already
    --  recorded: the first failure's message, then the later text after "; "
    --  (first failure wins). A later text that is empty or repeats the first is
-   --  not added again.
+   --  not added again. Total (human decision 2026-11-09, FIXED-9): both texts are bounded
+   --  first, so the joined text is at most 2 * MAX_FAILURE_TEXT_LENGTH + 2 characters.
    function Join_Failure_Message (First : String_Type; Later : String_Type) return String_Type is
+      Head : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (First);
+      Tail : constant Ctx.Failure_Text := Ctx.Bounded_Failure_Text (Later);
    begin
-      if Length (First) = 0 then
-         return Later;
-      elsif Length (Later) = 0 or else Later = First then
-         return First;
+      if Length (Head) = 0 then
+         return Tail;
+      elsif Length (Tail) = 0 or else Tail = Head then
+         return Head;
       else
-         return First & To_String_Type ("; ") & Later;
+         return Head & String'("; ") & Tail;
       end if;
    end Join_Failure_Message;
 

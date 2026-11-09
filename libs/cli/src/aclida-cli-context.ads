@@ -180,25 +180,63 @@ is
    --  Count of error writes of a run: modular, so incrementing it needs no overflow proof.
    type Write_Count is mod 2**32;
 
+   ---------------------------------------------------------------------------
+   --  Failure Text Bound
+   ---------------------------------------------------------------------------
+
+   --  Maximum length, in characters of String_Type, of one failure text: the
+   --  first failure message, the message of the latest Set_Error, and the
+   --  later texts joined to it. Every stored failure text is kept within it, so
+   --  the concatenations that build the reported message have a provable length
+   --  and the run never raises on a long text (AoRTE, human decision 2026-11-09).
+   --  A longer text is truncated: its prefix is kept and TRUNCATION_MARKER ends it,
+   --  inside the bound. Get_Error_Message joins two such texts: at most 2 * MAX + 2.
+   MAX_FAILURE_TEXT_LENGTH : constant := 65_536;
+
+   --  Maximum length of the dedupe key Reported_Texts: four full failure texts
+   --  (each keyed text is wrapped in two NUL marks). A text that does not fit is
+   --  reported without a new key: dedupe is then limited to the texts already keyed.
+   MAX_REPORTED_TEXTS_LENGTH : constant := 262_144;
+
+   --  Appended to a failure text cut at its bound. Its length is inside the bound.
+   TRUNCATION_MARKER : constant String := " [truncated]";
+
+   --  A failure text: at most MAX_FAILURE_TEXT_LENGTH characters at all times.
+   subtype Failure_Text is String_Type with Dynamic_Predicate => Length (Failure_Text) <= MAX_FAILURE_TEXT_LENGTH;
+
+   --  The dedupe key of the later texts: at most MAX_REPORTED_TEXTS_LENGTH characters.
+   subtype Reported_Key is String_Type with Dynamic_Predicate => Length (Reported_Key) <= MAX_REPORTED_TEXTS_LENGTH;
+
+   --  Total truncation (never raises): the text itself when it fits, otherwise
+   --  its prefix followed by TRUNCATION_MARKER, exactly MAX_FAILURE_TEXT_LENGTH long.
+   function Bounded_Failure_Text (Text : String_Type) return Failure_Text
+   is (if Length (Text) <= MAX_FAILURE_TEXT_LENGTH
+       then Failure_Text (Text)
+       else Slice (Text, 1, MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length) & TRUNCATION_MARKER);
+
    --  Execution state record
    type Execution_State is record
       Phase           : Execution_Phase;
-      Error_Msg       : String_Type;  --  Error message if Phase = Phase_Error
+      Error_Msg       : Failure_Text;  --  Error message if Phase = Phase_Error
       Exit_Code       : Integer;      --  Requested exit code (0 = success)
       Should_Exit     : Boolean;      --  True if execution should terminate
       --  The message of the latest Set_Error. Error_Msg keeps the first failure
       --  of the run (llr_1_cmd.22); this one is the text a later rejection reports.
-      Last_Error_Msg  : String_Type := Empty_String;
-      --  The later failure texts of the run, each once, separated by "; ": a later
-      --  plain error or rejection is reported after the first one (first failure wins).
-      Later_Error_Msg : String_Type := Empty_String;
+      Last_Error_Msg  : Failure_Text := Empty_String;
+      --  The later failure texts of the run, separated by "; ": a later plain error
+      --  or rejection is reported after the first one (first failure wins). The
+      --  text is full once it is MAX_FAILURE_TEXT_LENGTH long (its last part is then
+      --  TRUNCATION_MARKER): a later text is ignored from then on.
+      Later_Error_Msg : Failure_Text := Empty_String;
       --  True while a hook runs. A hook (and a middleware after its Next, see
       --  the chain) cannot change the exit code once a failure is recorded.
       In_Hook         : Boolean := False;
       --  The later failure texts reported so far, each as an entry between two NUL
       --  characters, so a text is matched whole. A text already in it is not appended
-      --  again, wherever it stands (human decision 2026-11-08, plan step 8).
-      Reported_Texts  : String_Type := Empty_String;
+      --  again, wherever it stands (human decision 2026-11-08, plan step 8). A key
+      --  that would overflow MAX_REPORTED_TEXTS_LENGTH is not added: the text is then
+      --  reported without a key, and may be reported again later.
+      Reported_Texts  : Reported_Key := Empty_String;
       --  Number of Set_Error and Record_Failure calls of the run. A hook compares it
       --  before and after its invocation: a change means the hook supplied its own text.
       Error_Writes    : Write_Count := 0;
@@ -328,10 +366,12 @@ is
 
    --  Get error message.
    --  The failure's message: the first failure, then the later texts after "; ".
+   --  At most 2 * MAX_FAILURE_TEXT_LENGTH + 2 characters: two bounded texts and "; ".
    function Get_Error_Message (Ctx : Execution_Context) return String_Type
    is (if Length (Ctx.State.Later_Error_Msg) = 0
        then Ctx.State.Error_Msg
-       else Ctx.State.Error_Msg & To_String_Type ("; ") & Ctx.State.Later_Error_Msg);
+       else Ctx.State.Error_Msg & String'("; ") & Ctx.State.Later_Error_Msg)
+   with Post => Length (Get_Error_Message'Result) <= 2 * MAX_FAILURE_TEXT_LENGTH + 2;
 
    --  Check if execution had error.
    function Has_Error (Ctx : Execution_Context) return Boolean
@@ -522,7 +562,10 @@ is
 
    --  Add a later failure text (a plain error or a rejection) to the reported
    --  message, after "; ". Empty text, the first message, and a text already
-   --  reported are not added again.
+   --  reported are not added again. The text is bounded first (Bounded_Failure_Text);
+   --  a later text that does not fit is cut and ends with TRUNCATION_MARKER, inside
+   --  MAX_FAILURE_TEXT_LENGTH; once the message is full, later texts are ignored.
+   --  Total: never raises.
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type);
 
    --  Request exit with code (sets Should_Exit = True).

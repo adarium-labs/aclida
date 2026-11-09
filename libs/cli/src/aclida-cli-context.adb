@@ -390,31 +390,48 @@ is
    --  is kept as the last one, for the rejection that reports it.
    --  Add a later failure text to the reported message (first failure wins,
    --  human decision 2026-11-07): after "; ", and only once per text.
+   --  Total (human decision 2026-11-09, FIXED-9): the text is bounded first. A later
+   --  text is cut to the room left, its marker reserved inside MAX_FAILURE_TEXT_LENGTH;
+   --  once the message is full, a later text is ignored. A text that is not keyed (it
+   --  holds a NUL) may be reported more than once: its dedupe is exact equality only.
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
-      Separator : constant String_Type := To_String_Type ("; ");
+      Bounded   : constant Failure_Text := Bounded_Failure_Text (Text);
       --  An entry of Reported_Texts is a text between two NUL characters, so a whole text is matched, never a part
       --  of another text. A text containing a NUL is never looked up in the delimited key: it is matched only by
       --  exact equality with the first failure message, and it is not keyed.
-      Mark      : constant String_Type := To_String_Type (String'(1 => Character'Val (0)));
-      Keyed     : constant Boolean := Index (Text, Mark) = 0;
-      Entry_Key : constant String_Type := Mark & Text & Mark;
+      Mark      : constant String_Type := Empty_String & Character_Type'Val (0);
+      Keyed     : constant Boolean := Index (Bounded, Mark) = 0;
+      Entry_Key : constant Reported_Key := Mark & Bounded & Mark;
    begin
       --  Each text is reported once, wherever it stands in the message (human decision 2026-11-08, plan step 8).
-      if Length (Text) = 0
-        or else Text = Ctx.State.Error_Msg
+      if Length (Bounded) = 0
+        or else Bounded = Ctx.State.Error_Msg
         or else (Keyed and then Index (Ctx.State.Reported_Texts, Entry_Key) > 0)
       then
          return;
       end if;
 
       if Length (Ctx.State.Error_Msg) = 0 then
-         Ctx.State.Error_Msg := Text;
-      elsif Length (Ctx.State.Later_Error_Msg) = 0 then
-         Ctx.State.Later_Error_Msg := Text;
+         Ctx.State.Error_Msg := Bounded;
+      elsif Length (Ctx.State.Later_Error_Msg) + TRUNCATION_MARKER'Length < MAX_FAILURE_TEXT_LENGTH then
+         declare
+            Later    : constant Failure_Text := Ctx.State.Later_Error_Msg;
+            Appended : constant String_Type := (if Length (Later) = 0 then Bounded else String'("; ") & Bounded);
+            --  The marker is reserved: a cut text ends inside the bound.
+            Room     : constant Natural := MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length - Length (Later);
+         begin
+            if Length (Appended) <= Room then
+               Ctx.State.Later_Error_Msg := Failure_Text (Later & Appended);
+            else
+               Ctx.State.Later_Error_Msg := Failure_Text (Later & Slice (Appended, 1, Room) & TRUNCATION_MARKER);
+            end if;
+         end;
       else
-         Ctx.State.Later_Error_Msg := Ctx.State.Later_Error_Msg & Separator & Text;
+         return;  --  Full: the marker has been written, later texts are ignored.
       end if;
-      if Keyed then
+
+      --  A key that would overflow MAX_REPORTED_TEXTS_LENGTH is not added (dedupe limited to the keyed texts).
+      if Keyed and then Length (Ctx.State.Reported_Texts) + Length (Entry_Key) <= MAX_REPORTED_TEXTS_LENGTH then
          Ctx.State.Reported_Texts := Ctx.State.Reported_Texts & Entry_Key;
       end if;
    end Append_Failure_Text;
@@ -422,33 +439,35 @@ is
    --  First failure wins (llr_1_cmd.22, human decision 2026-11-07): a failure
    --  already recorded keeps its exit code; a later text is added to the message.
    procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type) is
+      Bounded : constant Failure_Text := Bounded_Failure_Text (Message);
    begin
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
       if Has_Failure (Ctx) then
-         Append_Failure_Text (Ctx, Message);
+         Append_Failure_Text (Ctx, Bounded);
       else
-         Ctx.State.Error_Msg := Message;
+         Ctx.State.Error_Msg := Bounded;
          if Ctx.State.Exit_Code = 0 then
             Ctx.State.Exit_Code := 1;  --  Default error exit code
 
          end if;
       end if;
       Ctx.State.Phase := Phase_Error;
-      Ctx.State.Last_Error_Msg := Message;
+      Ctx.State.Last_Error_Msg := Bounded;
       Ctx.State.Should_Exit := True;
    end Set_Error;
 
    procedure Record_Failure (Ctx : in out Execution_Context; Message : String_Type; Exit_Code : Integer) is
+      Bounded : constant Failure_Text := Bounded_Failure_Text (Message);
    begin
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
       if Has_Failure (Ctx) then
-         Append_Failure_Text (Ctx, Message);
+         Append_Failure_Text (Ctx, Bounded);
       else
-         Ctx.State.Error_Msg := Message;
+         Ctx.State.Error_Msg := Bounded;
          Ctx.State.Exit_Code := Exit_Code;
       end if;
       Ctx.State.Phase := Phase_Error;
-      Ctx.State.Last_Error_Msg := Message;
+      Ctx.State.Last_Error_Msg := Bounded;
       Ctx.State.Should_Exit := True;
    end Record_Failure;
 
