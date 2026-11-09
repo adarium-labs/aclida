@@ -25,7 +25,8 @@
 # (libs/common and libs/style require `~0.1.1`).
 #
 # name|remote|commit
-anystring|https://github.com/adarium-labs/anystring.git|648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66
+# anystring pin: feat/length-contracts 6e1b617 (SPARK length contracts on String_Types, FIXED-9; 2026-11-09).
+anystring|https://github.com/adarium-labs/anystring.git|6e1b61752a9715f579c0c564f16ea6800e52d571
 umwi|https://github.com/mosteo/umwi.git|9b9bd64ddf6692fe91eed3961d289f635e171705
 radix_literals|https://github.com/adarium-labs/radix_literals.git|7fcdeb1e5f81acda27cd79aa1a64c53510afaa33
 termicap|https://github.com/adarium-labs/termicap.git|2883ec6f3ba8fb2b5a9bf8d7c9ef3e9eebaa620d
