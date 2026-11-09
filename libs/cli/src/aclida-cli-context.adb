@@ -48,6 +48,7 @@ is
             Should_Exit     => False,
             Last_Error_Msg  => Empty_String,
             Later_Error_Msg => Empty_String,
+            Later_Truncated => False,
             In_Hook         => False,
             Reported_Texts  => Empty_String,
             Error_Writes    => 0,
@@ -390,10 +391,11 @@ is
    --  is kept as the last one, for the rejection that reports it.
    --  Add a later failure text to the reported message (first failure wins,
    --  human decision 2026-11-07): after "; ", and only once per text.
-   --  Total (human decision 2026-11-09, FIXED-9): the text is bounded first. A later
-   --  text is cut to the room left, its marker reserved inside MAX_FAILURE_TEXT_LENGTH;
-   --  once the message is full, a later text is ignored. A text that is not keyed (it
-   --  holds a NUL) may be reported more than once: its dedupe is exact equality only.
+   --  Total (human decision 2026-11-09, FIXED-9): the text is bounded first. The joined
+   --  message is stored whole while it fits MAX_FAILURE_TEXT_LENGTH; otherwise it is cut to
+   --  its longest prefix that fits with TRUNCATION_MARKER, and it is then full: later texts
+   --  are ignored. A text that is not keyed (it holds a NUL) may be reported more than once:
+   --  its dedupe is exact equality only.
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
       Bounded   : constant Failure_Text := Bounded_Failure_Text (Text);
       --  An entry of Reported_Texts is a text between two NUL characters, so a whole text is matched, never a part
@@ -413,21 +415,24 @@ is
 
       if Length (Ctx.State.Error_Msg) = 0 then
          Ctx.State.Error_Msg := Bounded;
-      elsif Length (Ctx.State.Later_Error_Msg) + TRUNCATION_MARKER'Length < MAX_FAILURE_TEXT_LENGTH then
+      elsif Ctx.State.Later_Truncated then
+         return;  --  The message ends with TRUNCATION_MARKER: a later text is ignored.
+      else
          declare
             Later    : constant Failure_Text := Ctx.State.Later_Error_Msg;
             Appended : constant String_Type := (if Length (Later) = 0 then Bounded else String'("; ") & Bounded);
-            --  The marker is reserved: a cut text ends inside the bound.
-            Room     : constant Natural := MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length - Length (Later);
+            --  The untruncated joined message: stored whole while it fits. Otherwise its
+            --  longest prefix that fits with the marker is stored, and the message is full.
+            Full     : constant String_Type := Later & Appended;
          begin
-            if Length (Appended) <= Room then
-               Ctx.State.Later_Error_Msg := Failure_Text (Later & Appended);
+            if Length (Full) <= MAX_FAILURE_TEXT_LENGTH then
+               Ctx.State.Later_Error_Msg := Failure_Text (Full);
             else
-               Ctx.State.Later_Error_Msg := Failure_Text (Later & Slice (Appended, 1, Room) & TRUNCATION_MARKER);
+               Ctx.State.Later_Error_Msg :=
+                 Failure_Text (Slice (Full, 1, MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length) & TRUNCATION_MARKER);
+               Ctx.State.Later_Truncated := True;
             end if;
          end;
-      else
-         return;  --  Full: the marker has been written, later texts are ignored.
       end if;
 
       --  A key that would overflow MAX_REPORTED_TEXTS_LENGTH is not added (dedupe limited to the keyed texts).
@@ -507,6 +512,7 @@ is
       Ctx.State.Error_Msg := Empty_String;
       Ctx.State.Last_Error_Msg := Empty_String;
       Ctx.State.Later_Error_Msg := Empty_String;
+      Ctx.State.Later_Truncated := False;
       Ctx.State.Reported_Texts := Empty_String;
       Ctx.State.Should_Exit := False;
       Ctx.State.Exit_Code := 0;

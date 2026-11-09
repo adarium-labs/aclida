@@ -225,9 +225,13 @@ is
       Last_Error_Msg  : Failure_Text := Empty_String;
       --  The later failure texts of the run, separated by "; ": a later plain error
       --  or rejection is reported after the first one (first failure wins). The
-      --  text is full once it is MAX_FAILURE_TEXT_LENGTH long (its last part is then
-      --  TRUNCATION_MARKER): a later text is ignored from then on.
+      --  stored text is the untruncated joined text while it fits MAX_FAILURE_TEXT_LENGTH;
+      --  otherwise it is its prefix ending with TRUNCATION_MARKER (see Later_Truncated).
       Later_Error_Msg : Failure_Text := Empty_String;
+      --  True once Later_Error_Msg has been cut and ends with TRUNCATION_MARKER: the
+      --  message is then full, and a later text is ignored. Explicit, not inferred from
+      --  the text: a message of MAX_FAILURE_TEXT_LENGTH characters that is not cut is not full.
+      Later_Truncated : Boolean := False;
       --  True while a hook runs. A hook (and a middleware after its Next, see
       --  the chain) cannot change the exit code once a failure is recorded.
       In_Hook         : Boolean := False;
