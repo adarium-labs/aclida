@@ -452,6 +452,7 @@ is
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
       if Has_Failure (Ctx) then
          Append_Failure_Text (Ctx, Message);  --  raw: Append_Failure_Text tracks the cut
+
       else
          Ctx.State.Error_Msg := Bounded;
          if Ctx.State.Exit_Code = 0 then
@@ -470,6 +471,7 @@ is
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
       if Has_Failure (Ctx) then
          Append_Failure_Text (Ctx, Message);  --  raw: Append_Failure_Text tracks the cut
+
       else
          Ctx.State.Error_Msg := Bounded;
          Ctx.State.Exit_Code := Exit_Code;
