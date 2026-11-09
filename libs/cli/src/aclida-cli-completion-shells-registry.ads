@@ -190,7 +190,7 @@ is
    --  @param Backend  Output: the matching backend, or null.
    --  @relation(FUNC-SHELL-009)
    procedure Find (Registry : Shell_Backend_Registry; Name : String_Type; Backend : out Nullable_Shell_Backend_Access)
-   with Pre => Is_Valid (Registry), Extensions_Visible => True;
+   with Pre => Is_Valid (Registry);
 
    --  Return the number of registered backends.
    --

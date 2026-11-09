@@ -148,14 +148,13 @@ package body Aclida.CLI.Completion.Shells.Registry is
       Reason            : out Rejection_Reason;
       Colliding         : out String_Type)
    with
-     SPARK_Mode         => On,
-     Extensions_Visible => True,
-     Pre                =>
+     SPARK_Mode => On,
+     Pre        =>
        Is_Valid (Registry)
        and then Length (Registry) <= Max_Registered_Backends
        and then Length (Candidate_Name) <= Max_Name_Length
        and then (for all Index in Candidate_Aliases'Range => Length (Candidate_Aliases (Index)) <= Max_Name_Length),
-     Post               =>
+     Post       =>
        Length (Colliding) <= Max_Name_Length
        and then (if Reason = Accepted then Length (Registry) < Max_Registered_Backends)
    is
@@ -180,20 +179,26 @@ package body Aclida.CLI.Completion.Shells.Registry is
       Reason := Name_Collision;
       for I in 1 .. Length (Registry) loop
          declare
-            Existing : constant Shell_Backend_Access := Element (Registry, I);
+            Existing  : constant Shell_Backend_Access := Element (Registry, I);
+            --  Local copies: a formal cannot be the actual of Matches_Name (Extensions_Visible, uxstring).
+            Name_Copy : constant String_Type := Candidate_Name;
          begin
-            Existing.Matches_Name (Candidate_Name, Matched);
+            Existing.Matches_Name (Name_Copy, Matched);
             if Matched then
                Colliding := Candidate_Name;
                return;
             end if;
 
             for Index in Candidate_Aliases'Range loop
-               Existing.Matches_Name (Candidate_Aliases (Index), Matched);
-               if Matched then
-                  Colliding := Candidate_Aliases (Index);
-                  return;
-               end if;
+               declare
+                  Alias_Copy : constant String_Type := Candidate_Aliases (Index);
+               begin
+                  Existing.Matches_Name (Alias_Copy, Matched);
+                  if Matched then
+                     Colliding := Alias_Copy;
+                     return;
+                  end if;
+               end;
             end loop;
          end;
       end loop;
@@ -266,13 +271,15 @@ package body Aclida.CLI.Completion.Shells.Registry is
    procedure Find (Registry : Shell_Backend_Registry; Name : String_Type; Backend : out Nullable_Shell_Backend_Access)
    with SPARK_Mode => On
    is
-      Matched : Boolean;
+      --  A local copy: a formal cannot be the actual of Matches_Name (Extensions_Visible, uxstring).
+      Name_Copy : constant String_Type := Name;
+      Matched   : Boolean;
    begin
       for I in 1 .. Length (Registry) loop
          declare
             B : constant Shell_Backend_Access := Element (Registry, I);
          begin
-            B.Matches_Name (Name, Matched);
+            B.Matches_Name (Name_Copy, Matched);
             if Matched then
                Backend := B;
                return;
