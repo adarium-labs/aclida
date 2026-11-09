@@ -212,7 +212,11 @@ is
    function Bounded_Failure_Text (Text : String_Type) return Failure_Text
    is (if Length (Text) <= MAX_FAILURE_TEXT_LENGTH
        then Failure_Text (Text)
-       else Slice (Text, 1, MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length) & TRUNCATION_MARKER);
+       else Slice (Text, 1, MAX_FAILURE_TEXT_LENGTH - TRUNCATION_MARKER'Length) & TRUNCATION_MARKER)
+   with
+     Post =>
+       Length (Bounded_Failure_Text'Result)
+       = (if Length (Text) <= MAX_FAILURE_TEXT_LENGTH then Length (Text) else MAX_FAILURE_TEXT_LENGTH);
 
    --  Execution state record
    type Execution_State is record
@@ -566,9 +570,10 @@ is
 
    --  Add a later failure text (a plain error or a rejection) to the reported
    --  message, after "; ". Empty text, the first message, and a text already
-   --  reported are not added again. The text is bounded first (Bounded_Failure_Text);
-   --  a later text that does not fit is cut and ends with TRUNCATION_MARKER, inside
-   --  MAX_FAILURE_TEXT_LENGTH; once the message is full, later texts are ignored.
+   --  reported are not added again. Text is the raw text, not a bounded one: a text longer
+   --  than the bound makes the message full, so a later text is cut to the longest prefix that
+   --  fits with TRUNCATION_MARKER, inside MAX_FAILURE_TEXT_LENGTH; once the message is full,
+   --  later texts are ignored (Later_Truncated).
    --  Total: never raises.
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type);
 

@@ -397,6 +397,9 @@ is
    --  are ignored. A text that is not keyed (it holds a NUL) may be reported more than once:
    --  its dedupe is exact equality only.
    procedure Append_Failure_Text (Ctx : in out Execution_Context; Text : String_Type) is
+      --  The raw text is longer than the bound. It is kept here, not only its bounded form, so the
+      --  cut is known whatever the text before it: a cut text makes the message full (Later_Truncated).
+      Cut       : constant Boolean := Length (Text) > MAX_FAILURE_TEXT_LENGTH;
       Bounded   : constant Failure_Text := Bounded_Failure_Text (Text);
       --  An entry of Reported_Texts is a text between two NUL characters, so a whole text is matched, never a part
       --  of another text. A text containing a NUL is never looked up in the delimited key: it is matched only by
@@ -421,11 +424,11 @@ is
          declare
             Later    : constant Failure_Text := Ctx.State.Later_Error_Msg;
             Appended : constant String_Type := (if Length (Later) = 0 then Bounded else String'("; ") & Bounded);
-            --  The untruncated joined message: stored whole while it fits. Otherwise its
-            --  longest prefix that fits with the marker is stored, and the message is full.
+            --  The untruncated joined message is longer than the bound exactly when Cut or when the
+            --  bounded joined message is: then its longest prefix that fits with the marker is stored.
             Full     : constant String_Type := Later & Appended;
          begin
-            if Length (Full) <= MAX_FAILURE_TEXT_LENGTH then
+            if not Cut and then Length (Full) <= MAX_FAILURE_TEXT_LENGTH then
                Ctx.State.Later_Error_Msg := Failure_Text (Full);
             else
                Ctx.State.Later_Error_Msg :=
@@ -448,7 +451,7 @@ is
    begin
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
       if Has_Failure (Ctx) then
-         Append_Failure_Text (Ctx, Bounded);
+         Append_Failure_Text (Ctx, Message);  --  raw: Append_Failure_Text tracks the cut
       else
          Ctx.State.Error_Msg := Bounded;
          if Ctx.State.Exit_Code = 0 then
@@ -466,7 +469,7 @@ is
    begin
       Ctx.State.Error_Writes := Ctx.State.Error_Writes + 1;
       if Has_Failure (Ctx) then
-         Append_Failure_Text (Ctx, Bounded);
+         Append_Failure_Text (Ctx, Message);  --  raw: Append_Failure_Text tracks the cut
       else
          Ctx.State.Error_Msg := Bounded;
          Ctx.State.Exit_Code := Exit_Code;
