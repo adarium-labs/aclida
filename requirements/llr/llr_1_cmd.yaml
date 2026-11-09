@@ -1123,7 +1123,7 @@ description:
       When a failure text is recorded, the framework shall keep it within MAX_FAILURE_TEXT_LENGTH characters, and shall never raise on a long text.
 
       * A text longer than the bound is cut to a prefix that ends with TRUNCATION_MARKER, the marker counted inside the bound.
-      * A later failure text is appended after "; " as far as it fits; a text that does not fit whole is cut, its marker reserved inside the bound. Once the message is full, a later text is ignored.
+      * A later failure text is appended after "; ". The joined message is stored whole while it is at most MAX_FAILURE_TEXT_LENGTH characters, an exact fit included, with no marker. Otherwise the stored message is its longest prefix that fits with TRUNCATION_MARKER, so it is exactly MAX_FAILURE_TEXT_LENGTH characters and ends with the marker, overwriting the characters it replaces. Such a message is full: a later text is then ignored, and no text is ever appended after the marker.
       * The message a run reports is at most 2 * MAX_FAILURE_TEXT_LENGTH + 2 characters.
       * The dedupe key of the later texts holds at most MAX_REPORTED_TEXTS_LENGTH characters: a text whose key does not fit is reported without a key, so dedupe is limited to the keyed texts and a repeated unkeyed text may be reported again.
     parent_req:
