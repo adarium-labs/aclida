@@ -670,26 +670,33 @@ Requirement: `llr_1_cmd.51` (new, under `hlr_1_cli_commands.4`). Audits: `workfl
   is cut to its prefix and ends with `TRUNCATION_MARKER` (` [truncated]`, 12 characters), the marker inside the bound: the
   result is exactly the bound long. `Set_Error`, `Record_Failure` and `Append_Failure_Text` apply it on entry, so the
   first failure and `Last_Error_Msg` are bounded too.
-* **Later texts.** Each later text is added after `"; "`, as far as it fits in the room left: `bound - 12 - Length
-  (Later_Error_Msg)`. The marker is reserved, so a text that does not fit whole is cut and ends with the marker, and the
-  message is then exactly the bound long. A message of the bound length is full: later texts are ignored from then on. The
-  marker is never written over existing text.
+* **Later texts (exact rule).** Let `Full` be the untruncated message: the later texts joined by `"; "`, after the
+  dedupe. The stored `Later_Error_Msg` is `Full` while `Length (Full) <= MAX_FAILURE_TEXT_LENGTH`, an exact fit included,
+  with no marker. Otherwise it is the first `MAX - 12` characters of `Full` followed by `TRUNCATION_MARKER`: exactly the bound
+  long. The longest prefix of `Full` that fits with the marker is stored, so when fewer than 12 characters are left the
+  marker overwrites the tail of the stored text. The state is explicit, in `Execution_State.Later_Truncated`: once the marker
+  is written, the message is full and a later text is ignored, so no text is ever appended after the marker. A message of
+  exactly the bound that is not cut is not full: the next text replaces its last 12 characters. The same rule applies to a
+  single incoming text longer than the bound (`Bounded_Failure_Text`: its prefix of `MAX - 12` characters and the marker).
 * **Dedupe key.** A key entry is added only while it fits `MAX_REPORTED_TEXTS_LENGTH`. Through the public API the key is in
   fact never full: its entries are the first failure (at most the bound plus 2), the later texts that were appended whole
   (at most the bound plus 2 in total), and at most one cut text (at most the bound plus 2), so at most
   `3 * (MAX_FAILURE_TEXT_LENGTH + 2)` = 196 614 characters. The full-key branch is therefore a defensive path: a text
   that does not fit is reported without a key, and a repeated one may be reported again. `Test_Full_Dedupe_Key_Does_Not_Raise`
   fills the key by construction to reach it.
-* **Limits.** The tail of a text cut at the bound is lost, by design. A non-keyed text (one that holds a NUL) is matched
+* **Limits.** The tail of the stored message is replaced by the marker when a later text does not fit, by design: the
+  stored text is the longest prefix of the joined message that fits with the marker. A non-keyed text (one that holds a NUL) is matched
   only against the first failure, so a repeated one may be reported again (as before this amendment). The joined message
   of `Get_Error_Message` and of `Join_Failure_Message` is at most `2 * MAX_FAILURE_TEXT_LENGTH + 2` characters and is not
   stored.
 * **Proof.** `aclida-cli-context.adb` and `aclida-cli-execution.adb` prove with 0 unproved checks (`gmake prove-unit`).
   The crate result, against the baseline, is recorded in the RESOLVED sections of the two audits.
 * **Pins.** `Aclida_Failure_Text_Bound_Tests` (`--@covers llr_1_cmd.51`): a long first failure is cut to the bound with the
-  marker; a text of exactly the bound is kept whole; later texts fill the message to the bound and then are ignored; the
-  joined message is at most `2 * MAX + 2`; dedupe holds below the bound; a full key does not raise; `Record_Failure` keeps
-  the bound.
+  marker; a text of exactly the bound is kept whole; a first later text of exactly the bound is kept whole; a later text of
+  exactly the remaining room is kept whole; one character over the room is cut with the marker; fewer characters left than
+  the marker are overwritten by it; a message of exactly the bound is replaced by the marker at its tail; after the marker,
+  later texts are ignored; the joined message is at most `2 * MAX + 2`; dedupe holds below the bound; a full key does not
+  raise; `Record_Failure` keeps the bound.
 
 ## Links
 
