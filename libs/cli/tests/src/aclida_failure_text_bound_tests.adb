@@ -183,6 +183,130 @@ package body Aclida_Failure_Text_Bound_Tests is
          "the last error text is kept within the bound");
    end Test_Record_Failure_Keeps_The_Bound;
 
+   --  Set_Error "first", then later texts that leave the stored message at 65 008 characters:
+   --  "first" (5), "; " (2), 65 000 characters, "; abcdef" (8).
+   procedure Fill_Later_To_65008 (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("first"));
+      Ctx.Append_Failure_Text (Context, Filler_Text (65_000));
+      Ctx.Append_Failure_Text (Context, To_String_Type ("abcdef"));
+   end Fill_Later_To_65008;
+
+   procedure Test_First_Later_Text_Of_Exact_Bound_Kept_Whole (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Make_Context;
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("first"));
+      Ctx.Append_Failure_Text (Context, Filler_Text (Ctx.MAX_FAILURE_TEXT_LENGTH));
+
+      declare
+         Message : constant String_Type := Ctx.Get_Error_Message (Context);
+      begin
+         Assert
+           (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
+            "a first later text of exactly the bound is kept whole");
+         Assert (not Ends_With (Message, Marker_Text), "an exact fit has no marker");
+         Assert (not Context.State.Later_Truncated, "an exact fit is not full");
+      end;
+   end Test_First_Later_Text_Of_Exact_Bound_Kept_Whole;
+
+   procedure Test_Later_Text_Of_Exact_Room_Kept_Whole (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Make_Context;
+   begin
+      Fill_Later_To_65008 (Context);
+      --  "; " and 526 characters: 65 008 + 528 is exactly the bound.
+      Ctx.Append_Failure_Text (Context, Filler_Text (526, 'y'));
+
+      declare
+         Message : constant String_Type := Ctx.Get_Error_Message (Context);
+      begin
+         Assert
+           (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
+            "a later text of exactly the remaining room is kept whole");
+         Assert (not Ends_With (Message, Marker_Text), "an exact fit has no marker");
+         Assert (Ends_With (Message, To_String_Type ("yy")), "the text is kept in full");
+         Assert (not Context.State.Later_Truncated, "an exact fit is not full");
+      end;
+   end Test_Later_Text_Of_Exact_Room_Kept_Whole;
+
+   procedure Test_Later_Text_One_Over_Room_Cut_With_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Make_Context;
+      Before  : String_Type;
+   begin
+      Fill_Later_To_65008 (Context);
+      --  One character over the room: the joined message is 65 537 characters.
+      Ctx.Append_Failure_Text (Context, Filler_Text (527, 'y'));
+
+      declare
+         Message : constant String_Type := Ctx.Get_Error_Message (Context);
+      begin
+         Assert (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH, "the cut message is exactly the bound");
+         Assert
+           (Ends_With (Message, To_String_Type ("y" & Ctx.TRUNCATION_MARKER)),
+            "the longest prefix that fits is followed by the marker");
+         Assert (Context.State.Later_Truncated, "a cut message is full");
+         Before := Message;
+      end;
+
+      Ctx.Append_Failure_Text (Context, To_String_Type ("ignored"));
+      Assert (Ctx.Get_Error_Message (Context) = Before, "after the marker, a later text is ignored");
+   end Test_Later_Text_One_Over_Room_Cut_With_Marker;
+
+   procedure Test_Room_Below_Marker_Length_Overwritten_By_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Make_Context;
+   begin
+      Fill_Later_To_65008 (Context);
+      --  Joined: 65 526 characters, which fit whole: 10 characters are left, fewer than the marker.
+      Ctx.Append_Failure_Text (Context, Filler_Text (516, 'y'));
+      Assert (Length (Ctx.Get_Error_Message (Context)) = 5 + 2 + 65_526, "a text that fits whole is stored whole");
+      Assert (not Context.State.Later_Truncated, "fewer characters than the marker is not yet full");
+
+      --  "; " and ten characters do not fit in the 10 left: the longest prefix that fits with
+      --  the marker overwrites the tail.
+      Ctx.Append_Failure_Text (Context, To_String_Type ("zzzzzzzzzz"));
+      declare
+         Message : constant String_Type := Ctx.Get_Error_Message (Context);
+      begin
+         Assert
+           (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
+            "the marker overwrites the tail: the message is exactly the bound");
+         Assert
+           (Ends_With (Message, To_String_Type ("y" & Ctx.TRUNCATION_MARKER)), "the tail is replaced by the marker");
+         Assert (Index (Message, To_String_Type ("zz")) = 0, "the new text is not appended after the marker");
+         Assert (Context.State.Later_Truncated, "the message is full");
+      end;
+   end Test_Room_Below_Marker_Length_Overwritten_By_Marker;
+
+   procedure Test_Exact_Bound_Then_Text_Replaces_Tail (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.51
+      pragma Unreferenced (T);
+      Context : Ctx.Execution_Context := Make_Context;
+   begin
+      Fill_Later_To_65008 (Context);
+      Ctx.Append_Failure_Text (Context, Filler_Text (526, 'y'));
+      Assert
+        (Length (Ctx.Get_Error_Message (Context)) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH,
+         "the message is exactly the bound");
+      Assert (not Context.State.Later_Truncated, "an exact bound is not full");
+
+      Ctx.Append_Failure_Text (Context, To_String_Type ("zz"));
+      declare
+         Message : constant String_Type := Ctx.Get_Error_Message (Context);
+      begin
+         Assert (Length (Message) = 5 + 2 + Ctx.MAX_FAILURE_TEXT_LENGTH, "the message stays exactly the bound");
+         Assert (Ends_With (Message, Marker_Text), "the marker replaces the last 12 characters");
+         Assert (Index (Message, To_String_Type ("zz")) = 0, "the new text is not appended");
+         Assert (Context.State.Later_Truncated, "the message is full");
+      end;
+   end Test_Exact_Bound_Then_Text_Replaces_Tail;
+
    ---------------------------------------------------------------------------
    --  AUnit Test Case registration
    ---------------------------------------------------------------------------
@@ -227,6 +351,26 @@ package body Aclida_Failure_Text_Bound_Tests is
         (T, (Test_Full_Dedupe_Key_Does_Not_Raise'Access, AUnit.Format ("A full dedupe key does not raise")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Record_Failure_Keeps_The_Bound'Access, AUnit.Format ("Record_Failure keeps the bound")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_First_Later_Text_Of_Exact_Bound_Kept_Whole'Access,
+          AUnit.Format ("A first later text of exactly the bound is kept whole")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Later_Text_Of_Exact_Room_Kept_Whole'Access,
+          AUnit.Format ("A later text of exactly the remaining room is kept whole")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Later_Text_One_Over_Room_Cut_With_Marker'Access,
+          AUnit.Format ("A later text one over the room is cut with the marker")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Room_Below_Marker_Length_Overwritten_By_Marker'Access,
+          AUnit.Format ("Fewer characters than the marker: the marker overwrites the tail")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Exact_Bound_Then_Text_Replaces_Tail'Access,
+          AUnit.Format ("A message of exactly the bound: a new text replaces the last 12 characters")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

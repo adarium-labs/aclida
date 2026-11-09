@@ -51,6 +51,22 @@ package Aclida_Failure_Text_Bound_Tests is
    --  Record_Failure keeps the same bound for the first failure and its last text.
    procedure Test_Record_Failure_Keeps_The_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  A first later text of exactly the bound is kept whole, with no marker.
+   procedure Test_First_Later_Text_Of_Exact_Bound_Kept_Whole (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A later text that exactly fills the room is kept whole: no marker, not full.
+   procedure Test_Later_Text_Of_Exact_Room_Kept_Whole (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A later text one character over the room: its longest prefix that fits with
+   --  the marker is stored (total = the bound), and the message is full.
+   procedure Test_Later_Text_One_Over_Room_Cut_With_Marker (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  Fewer characters left than the marker: a new text overwrites the tail with the marker.
+   procedure Test_Room_Below_Marker_Length_Overwritten_By_Marker (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  A message of exactly the bound, not full, then a new text: the marker replaces its last 12 characters.
+   procedure Test_Exact_Bound_Then_Text_Replaces_Tail (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
 end Aclida_Failure_Text_Bound_Tests;
