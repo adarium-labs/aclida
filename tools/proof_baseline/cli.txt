@@ -52,15 +52,6 @@ cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error a
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|parameter of Model function must allow for of iteration in SPARK
-cli|aclida-cli-context.adb|check|medium|precondition might fail
-cli|aclida-cli-context.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-context.ads:N should mention Ctx in a precondition]
-cli|aclida-cli-context.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-context.ads:N should mention Ctx in a precondition]
-cli|aclida-cli-context.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-context.ads:N should mention Text in a precondition]
-cli|aclida-cli-context.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-context.ads:N should mention Text in a precondition]
-cli|aclida-cli-context.ads|check|medium|precondition might fail [possible fix: subprogram at line N should mention Ctx in a precondition]
-cli|aclida-cli-context.ads|check|medium|precondition might fail [possible fix: subprogram at line N should mention Ctx in a precondition]
-cli|aclida-cli-execution.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention First in a precondition]
-cli|aclida-cli-execution.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Later in a precondition]
 cli|aclida-cli-help-renderer.ads|error|error|function "Render" with output global "Live_Merged_Lists" is not allowed in SPARK [E0005]
 cli|aclida-cli-help-renderer.ads|error|error|function "Render" with output global "Live_Merged_Lists" is not allowed in SPARK [E0005]
 cli|aclida-cli-help-renderer.ads|error|error|launch "gnatprove --explain=E0005" for more information
