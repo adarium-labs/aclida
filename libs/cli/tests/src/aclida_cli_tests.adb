@@ -45,6 +45,7 @@ with Aclida_Help_Pipeline_Tests;
 with Aclida_Handler_Captured_Arg_Access_Tests;
 with Aclida_Validation_Callback_Arg_Ref_Tests;
 with Aclida_Execution_Context_Narrow_Tests;
+with Aclida_Failure_Text_Bound_Tests;
 with Aclida_Types_Constrained_Strings_Tests;
 with Aclida_Unified_Defaults_Tests;
 with Aclida_CLI_Hooks_Tests;
@@ -149,6 +150,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Handler_Captured_Arg_Access_Tests.Suite);
       Result.Add_Test (Aclida_Validation_Callback_Arg_Ref_Tests.Suite);
       Result.Add_Test (Aclida_Execution_Context_Narrow_Tests.Suite);
+      Result.Add_Test (Aclida_Failure_Text_Bound_Tests.Suite);
       Result.Add_Test (Aclida_Types_Constrained_Strings_Tests.Suite);
       Result.Add_Test (Aclida_Unified_Defaults_Tests.Suite);
       Result.Add_Test (Aclida_CLI_Hooks_Tests.Suite);
