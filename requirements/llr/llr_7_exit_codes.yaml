@@ -449,14 +449,16 @@ description:
   19:
     text: |-
       When a help or version request is handled after the environment, the
-      standalone environment and the provider bindings have run, and a callback
-      error (a user validator that raised, or a provider that raised) was recorded
-      before it, the framework shall print the help or version output on standard
-      output, then the callback-error diagnostic on standard error, and exit with
-      code 3 (``Exit_Internal``). A request for which no callback error was recorded
-      keeps its success exit, and an ordinary error recorded before it is not
-      reported (help or version wins, as before). A root ``--help`` or ``--version``
-      is answered before any binding and runs no validator or provider.
+      standalone environment and the provider bindings have run, the request's output
+      is written as before and the diagnostics recorded before it are reported with
+      it: the same first-failure rule as item 18 decides the exit code. The output of
+      the request goes to standard output, the recorded diagnostics to standard error.
+      When the first recorded error carries its own exit code (a validator or a
+      provider that raised, ``Exit_Internal`` 3), the run exits with that code; when
+      it is an ordinary error, the run exits with the usage-error code. A request for
+      which no error was recorded keeps its success exit. The built-in help command
+      (``help SUB`` and ``help TOPIC``) is such a request. A root ``--help`` or
+      ``--version`` is answered before any binding and runs no validator or provider.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -466,4 +468,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "T3-6c 2026-11-13: a callback error recorded before help/version is reported with the help output, exit 3, human decision"
+      decision: "T3-6c 2026-11-13: help/version output keeps first-failure precedence, human decision"

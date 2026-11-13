@@ -601,38 +601,30 @@ package body Aclida.CLI.Commands.Root_Command is
       return Usage_Code (Root, Id);
    end Failure_Exit_Code;
 
-   --  A callback error (an explicit exit code: a validator that raised) is among
-   --  the diagnostics of the run.
-   function Callback_Error_Recorded (Diags : Diag.Diagnostic_List) return Boolean is
-   begin
-      for K in 1 .. Diag.Length (Diags) loop
-         if Diag."=" (Diag.Severity (Diag.Element (Diags, K)), Diag.Error)
-           and then Diag.Has_Explicit_Exit_Code (Diag.Element (Diags, K))
-         then
-            return True;
-         end if;
-      end loop;
-      return False;
-   end Callback_Error_Recorded;
-
-   --  The stop after a handled help or version request (human decision
-   --  2026-11-13: "help + code 3"). A callback error recorded before the request
-   --  (a validator, or a provider that raised) is reported after the request's
-   --  output, on stderr, and the run exits 3. Otherwise the request's success code
-   --  stands, and the diagnostics recorded before it stay unreported, as before.
+   --  The output of a handled help or version request, with the run's recorded
+   --  diagnostics (human decision 2026-11-13: first failure wins everywhere). The
+   --  request's output is already written. Recorded errors are then reported, and the
+   --  exit code is that of the FIRST recorded error: its explicit code (3 for a
+   --  callback error), else the usage code. A provider that raised is reported after
+   --  them and is a callback error; it exits 3 when no error was recorded before it.
+   --  With no error and no provider failure, the request's success code stands.
    function Builtin_Request_Exit
-     (Diags           : Diag.Diagnostic_List;
+     (Root            : Root_Command_Access;
+      Id              : Cmd.Command_Id;
+      Diags           : Diag.Diagnostic_List;
       Provider_Raised : Boolean;
       Provider_Msg    : String_Type;
       Hook_Raised     : access Boolean;
       Success         : Exit_Code) return Exit_Code is
    begin
-      if Provider_Raised then
+      if Diag.Has_Errors (Diags) then
          Emit_Diagnostics (Diags);
+         if Provider_Raised then
+            Report_Raised_Hook (Provider_Msg, Hook_Raised);
+         end if;
+         return Failure_Exit_Code (Root, Id, Diags);
+      elsif Provider_Raised then
          Report_Raised_Hook (Provider_Msg, Hook_Raised);
-         return Exit_Internal;
-      elsif Callback_Error_Recorded (Diags) then
-         Emit_Diagnostics (Diags);
          return Exit_Internal;
       end if;
       return Success;
@@ -7390,7 +7382,14 @@ package body Aclida.CLI.Commands.Root_Command is
                              (Active_Stdout.all,
                               Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return
-                             Builtin_Request_Exit (Diags, Provider_Raised, Provider_Message, Hook_Raised, Exit_Success);
+                             Builtin_Request_Exit
+                               (Root_Cmd,
+                                Resolved_Cmd_Id,
+                                Diags,
+                                Provider_Raised,
+                                Provider_Message,
+                                Hook_Raised,
+                                Exit_Success);
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
                               Ver      : constant String_Type := Get_Version (Root_Cmd);
@@ -7411,9 +7410,37 @@ package body Aclida.CLI.Commands.Root_Command is
                               end if;
                            end;
                            return
-                             Builtin_Request_Exit (Diags, Provider_Raised, Provider_Message, Hook_Raised, Exit_Success);
+                             Builtin_Request_Exit
+                               (Root_Cmd,
+                                Resolved_Cmd_Id,
+                                Diags,
+                                Provider_Raised,
+                                Provider_Message,
+                                Hook_Raised,
+                                Exit_Success);
                         end if;
                      end;
+
+                     --  The built-in help command (help SUB, help TOPIC) is a request for
+                     --  output as well. When an error was recorded, or a provider raised,
+                     --  before it, its output is written here together with the
+                     --  diagnostics, under the same first-failure rule as the help flag
+                     --  (human decision 2026-11-13). Without such a failure the command
+                     --  runs as a handler, below.
+                     if Cmd.Command_Id_Extended (Resolved_Cmd_Id) = Root_Cmd.Builtins.Help_Id
+                       and then (Diag.Has_Errors (Diags) or else Provider_Raised)
+                     then
+                        Handle_Help (Context);
+                        return
+                          Builtin_Request_Exit
+                            (Root_Cmd,
+                             Resolved_Cmd_Id,
+                             Diags,
+                             Provider_Raised,
+                             Provider_Message,
+                             Hook_Raised,
+                             Exit_Success);
+                     end if;
 
                      --  A provider that raised ends the run here, when no help or version
                      --  request was handled above (llr_20_shell.54, .56, .57). An earlier
