@@ -1492,7 +1492,7 @@ package body Aclida_Captured_Run_Tests is
    --  First failure wins (exit code). A required option that is missing, declared
    --  before a raising option: the usage code. The reverse order: exit 3.
    procedure Test_Missing_Required_Then_Raise_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.17 llr_9_val.33
+      --@covers llr_7_exit_codes.18 llr_9_val.33
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -1516,7 +1516,7 @@ package body Aclida_Captured_Run_Tests is
    end Test_Missing_Required_Then_Raise_Keeps_Usage_Code;
 
    procedure Test_Raise_Then_Missing_Required_Keeps_Exit_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.17 llr_9_val.33
+      --@covers llr_7_exit_codes.18 llr_9_val.33
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -1572,7 +1572,7 @@ package body Aclida_Captured_Run_Tests is
    end Lookup;
 
    procedure Test_Env_Validator_Then_Raising_Provider_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.17 llr_20_shell.54 llr_9_val.33
+      --@covers llr_7_exit_codes.18 llr_20_shell.54 llr_9_val.33
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
