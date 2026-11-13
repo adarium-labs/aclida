@@ -601,6 +601,43 @@ package body Aclida.CLI.Commands.Root_Command is
       return Usage_Code (Root, Id);
    end Failure_Exit_Code;
 
+   --  A callback error (an explicit exit code: a validator that raised) is among
+   --  the diagnostics of the run.
+   function Callback_Error_Recorded (Diags : Diag.Diagnostic_List) return Boolean is
+   begin
+      for K in 1 .. Diag.Length (Diags) loop
+         if Diag."=" (Diag.Severity (Diag.Element (Diags, K)), Diag.Error)
+           and then Diag.Has_Explicit_Exit_Code (Diag.Element (Diags, K))
+         then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Callback_Error_Recorded;
+
+   --  The stop after a handled help or version request (human decision
+   --  2026-11-13: "help + code 3"). A callback error recorded before the request
+   --  (a validator, or a provider that raised) is reported after the request's
+   --  output, on stderr, and the run exits 3. Otherwise the request's success code
+   --  stands, and the diagnostics recorded before it stay unreported, as before.
+   function Builtin_Request_Exit
+     (Diags           : Diag.Diagnostic_List;
+      Provider_Raised : Boolean;
+      Provider_Msg    : String_Type;
+      Hook_Raised     : access Boolean;
+      Success         : Exit_Code) return Exit_Code is
+   begin
+      if Provider_Raised then
+         Emit_Diagnostics (Diags);
+         Report_Raised_Hook (Provider_Msg, Hook_Raised);
+         return Exit_Internal;
+      elsif Callback_Error_Recorded (Diags) then
+         Emit_Diagnostics (Diags);
+         return Exit_Internal;
+      end if;
+      return Success;
+   end Builtin_Request_Exit;
+
    --  A parse error found after the run's earlier diagnostics (the binding ones
    --  are not emitted yet). The first failure decides the exit code: when the
    --  first earlier error is a callback error (an explicit code: a validator or
@@ -7270,54 +7307,46 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  phases (Configuration_Provider precedence slot).
                      --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
                      Bind_Config_Providers (Root_Cmd, Diags, Provider_Raised, Provider_Message);
-                     --  A provider that raised ends the run (llr_20_shell.54, .56, .57). An
-                     --  earlier error keeps its diagnostic and its usage exit code (first failure
-                     --  wins); otherwise the run exits with the internal error.
-                     if Provider_Raised then
-                        if Diag.Has_Errors (Diags) then
-                           Emit_Diagnostics (Diags);
-                           Report_Raised_Hook (Provider_Message, Hook_Raised);
-                           return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
-                        end if;
-                        Report_Raised_Hook (Provider_Message, Hook_Raised);
-                        return Exit_Internal;
+                     --  A provider that raised ends the run (llr_20_shell.54, .56, .57). The
+                     --  defaults and the post-parse hooks do not run for it; a help or
+                     --  version request is still handled (Step 7.5), and the stop follows it.
+                     if not Provider_Raised then
+                        --  Step 7.4.8: Apply declared defaults to anything still
+                        --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
+                        Apply_Defaults (Root_Cmd, Resolved_Cmd_Id, Diags);
+
+                        --  On_Post_Parse hooks (FUNC-HOOK-006 amended, KI-025):
+                        --  the values are bound (command line, environment,
+                        --  providers, defaults), validation has not run; global
+                        --  hooks and those of the resolved command.  An abort
+                        --  ends the run with the usage-error code.
+                        --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
+                        declare
+                           Outcome   : Hks.Hook_Outcome;
+                           Error_Msg : String_Type;
+                        begin
+                           Hks.Execute_Hooks_At_Point
+                             (Hooks      => Root_Cmd.Engine.Hooks,
+                              Hook_Point => Hks.On_Post_Parse,
+                              Command_Id => Resolved_Cmd_Id,
+                              Context    => Context,
+                              Outcome    => Outcome,
+                              Error_Msg  => Error_Msg);
+                           if Outcome = Hks.Outcome_Callback_Raised then
+                              Report_Raised_Hook (Error_Msg, Hook_Raised);
+                              return
+                                (if Diag.Has_Errors (Diags)
+                                 then Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags)
+                                 else Exit_Internal);
+                           elsif Outcome /= Hks.Outcome_Continue then
+                              Emit_Hook_Rejection (Error_Msg);
+                              return
+                                (if Diag.Has_Errors (Diags)
+                                 then Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags)
+                                 else Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id));
+                           end if;
+                        end;
                      end if;
-
-                     --  Step 7.4.8: Apply declared defaults to anything still
-                     --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
-                     Apply_Defaults (Root_Cmd, Resolved_Cmd_Id, Diags);
-
-                     --  On_Post_Parse hooks (FUNC-HOOK-006 amended, KI-025):
-                     --  the values are bound (command line, environment,
-                     --  providers, defaults), validation has not run; global
-                     --  hooks and those of the resolved command.  An abort
-                     --  ends the run with the usage-error code.
-                     --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
-                     declare
-                        Outcome   : Hks.Hook_Outcome;
-                        Error_Msg : String_Type;
-                     begin
-                        Hks.Execute_Hooks_At_Point
-                          (Hooks      => Root_Cmd.Engine.Hooks,
-                           Hook_Point => Hks.On_Post_Parse,
-                           Command_Id => Resolved_Cmd_Id,
-                           Context    => Context,
-                           Outcome    => Outcome,
-                           Error_Msg  => Error_Msg);
-                        if Outcome = Hks.Outcome_Callback_Raised then
-                           Report_Raised_Hook (Error_Msg, Hook_Raised);
-                           return
-                             (if Diag.Has_Errors (Diags)
-                              then Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags)
-                              else Exit_Internal);
-                        elsif Outcome /= Hks.Outcome_Continue then
-                           Emit_Hook_Rejection (Error_Msg);
-                           return
-                             (if Diag.Has_Errors (Diags)
-                              then Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags)
-                              else Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id));
-                        end if;
-                     end;
 
                      --  Step 7.5: Built-in help/version dispatch — AST-based.
                      --
@@ -7360,7 +7389,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            Term.Emit
                              (Active_Stdout.all,
                               Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
-                           return Exit_Success;
+                           return
+                             Builtin_Request_Exit (Diags, Provider_Raised, Provider_Message, Hook_Raised, Exit_Success);
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
                               Ver      : constant String_Type := Get_Version (Root_Cmd);
@@ -7380,9 +7410,24 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Default => App_Name & To_String_Type (" (no version set)"))));
                               end if;
                            end;
-                           return Exit_Success;
+                           return
+                             Builtin_Request_Exit (Diags, Provider_Raised, Provider_Message, Hook_Raised, Exit_Success);
                         end if;
                      end;
+
+                     --  A provider that raised ends the run here, when no help or version
+                     --  request was handled above (llr_20_shell.54, .56, .57). An earlier
+                     --  error keeps its diagnostic and its usage exit code (first failure
+                     --  wins); otherwise the run exits with the internal error.
+                     if Provider_Raised then
+                        if Diag.Has_Errors (Diags) then
+                           Emit_Diagnostics (Diags);
+                           Report_Raised_Hook (Provider_Message, Hook_Raised);
+                           return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
+                        end if;
+                        Report_Raised_Hook (Provider_Message, Hook_Raised);
+                        return Exit_Internal;
+                     end if;
 
                      --  A command line that mirrors more occurrences than the
                      --  context holds is a checked usage failure naming the

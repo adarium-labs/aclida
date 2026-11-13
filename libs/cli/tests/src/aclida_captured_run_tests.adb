@@ -1602,6 +1602,158 @@ package body Aclida_Captured_Run_Tests is
          "the validator's diagnostic is printed; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Env_Validator_Then_Raising_Provider_Exits_3;
 
+   --  Human decision 2026-11-13 ("help + code 3"): a callback error recorded before
+   --  a help or version request is reported with the request's output, on
+   --  stderr after stdout is written, and the run exits 3 (llr_7_exit_codes.19).
+   procedure Test_Env_Validator_Then_Sub_Help_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Env      : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_HELP_RAISE");
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Ada.Environment_Variables.Set ("CAPTURED_HELP_RAISE", "boom");
+      Occ.String_Args.Add_Validator (Env, Raising_Output_Validator'Access);
+      Root.Add_Environment_Variable (App, Env);
+      Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
+      Ada.Environment_Variables.Clear ("CAPTURED_HELP_RAISE");
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Integer (Root.Exit_Internal),
+            "a validator error before the help request exits 3, got" & Code'Image);
+         Assert (Has (Out_Text, "Display this help message"), "the help text is on stdout; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "the validator raised the exception 'PROGRAM_ERROR': output check"),
+            "the callback error is on stderr; got: " & Err_Text);
+         Assert (not Has (Err_Text, "Display this help"), "the help text is not on stderr");
+      end;
+   end Test_Env_Validator_Then_Sub_Help_Exits_3;
+
+   procedure Test_Env_Validator_Then_Bundled_Version_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      All_Flag : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"all", Short_Name => 'a', Description => +"All entries");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Env      : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_VERSION_RAISE");
+      Code     : Root.Exit_Code;
+   begin
+      Ada.Environment_Variables.Set ("CAPTURED_VERSION_RAISE", "boom");
+      Root.Add_Flag (App, All_Flag);
+      Occ.String_Args.Add_Validator (Env, Raising_Output_Validator'Access);
+      Root.Add_Environment_Variable (App, Env);
+      --  A bundled -aV is not on the fast path: it is handled after the binding.
+      Code := Root.Run (App, Occ.Argv ("-aV"), Out_Sink, Err_Sink);
+      Ada.Environment_Variables.Clear ("CAPTURED_VERSION_RAISE");
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Integer (Root.Exit_Internal),
+            "a validator error before the version request exits 3, got" & Code'Image);
+         Assert (Has (Out_Text, "app (no version set)"), "the version is on stdout; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "the validator raised the exception 'PROGRAM_ERROR': output check"),
+            "the callback error is on stderr; got: " & Err_Text);
+      end;
+   end Test_Env_Validator_Then_Bundled_Version_Exits_3;
+
+   procedure Test_Provider_Raise_Then_Sub_Help_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_20_shell.54
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Other    : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option (Long_Name => +"other", Description => +"Provider-filled option");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      P        : aliased Raising_Provider;
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Sub_Id, Other);
+      Root.Register_Value_Provider (App, P'Unchecked_Access);
+      Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Integer (Root.Exit_Internal),
+            "a provider error before the help request exits 3, got" & Code'Image);
+         Assert (Has (Out_Text, "Display this help message"), "the help text is on stdout; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "the value provider raised the exception 'PROGRAM_ERROR': provider check"),
+            "the provider error is on stderr; got: " & Err_Text);
+      end;
+   end Test_Provider_Raise_Then_Sub_Help_Exits_3;
+
+   --  Pins: a root --help or --version is answered on the fast path before any
+   --  binding, so no validator runs and nothing is recorded: exit 0, as before.
+   procedure Test_Env_Validator_Root_Help_Fast_Path_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Env      : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_FAST_RAISE");
+      Code     : Root.Exit_Code;
+   begin
+      Ada.Environment_Variables.Set ("CAPTURED_FAST_RAISE", "boom");
+      Occ.String_Args.Add_Validator (Env, Raising_Output_Validator'Access);
+      Root.Add_Environment_Variable (App, Env);
+      Code := Root.Run (App, Occ.Argv ("--help"), Out_Sink, Err_Sink);
+      Ada.Environment_Variables.Clear ("CAPTURED_FAST_RAISE");
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Success, "a root --help exits 0 as before, got" & Code'Image);
+         Assert (Has (Out_Text, "Display this help message"), "the help text is on stdout; got: " & Out_Text);
+         Assert (Err_Text'Length = 0, "no diagnostic is printed for the fast path; got: " & Err_Text);
+      end;
+   end Test_Env_Validator_Root_Help_Fast_Path_Unchanged;
+
+   --  Pin (unchanged): an unknown option is an ordinary parse error that is reported
+   --  before the help request is handled: usage exit 2 and no help on stdout, as on
+   --  main. A callback error is not involved, so the decision of 2026-11-13 does not
+   --  apply.
+   procedure Test_Unknown_Option_Before_Sub_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Code := Root.Run (App, Occ.Argv ("sub --bogus --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "an unknown option before --help is a usage error, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (not Has (Out_Text, "Display this help message"), "no help on stdout; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "unknown option '--bogus'"), "the unknown option is reported on stderr; got: " & Err_Text);
+      end;
+   end Test_Unknown_Option_Before_Sub_Help_Unchanged;
+
    --  KI-023 pin: a surplus positional and an invalid typed value in one argv
    --  print only the unexpected argument, exit 2 (the binding error stays silent).
    type Slot_Number is range 1 .. 16;
@@ -2506,6 +2658,26 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Surplus_Argument_Hides_Invalid_Typed_Value'Access,
           AUnit.Format ("KI-023: a surplus argument hides an invalid typed value (usage only)")));
+      Add_Routine
+        (T,
+         (Test_Env_Validator_Then_Sub_Help_Exits_3'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a validator error before sub --help: help, diagnostic, exit 3")));
+      Add_Routine
+        (T,
+         (Test_Env_Validator_Then_Bundled_Version_Exits_3'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a validator error before -aV: version, diagnostic, exit 3")));
+      Add_Routine
+        (T,
+         (Test_Provider_Raise_Then_Sub_Help_Exits_3'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a provider error before sub --help: help, diagnostic, exit 3")));
+      Add_Routine
+        (T,
+         (Test_Env_Validator_Root_Help_Fast_Path_Unchanged'Access,
+          AUnit.Format ("llr_7_exit_codes.19: root --help is answered before binding, exit 0 as before")));
+      Add_Routine
+        (T,
+         (Test_Unknown_Option_Before_Sub_Help_Unchanged'Access,
+          AUnit.Format ("llr_7_exit_codes.19: an unknown option before sub --help: help, exit 0 as before")));
       Add_Routine
         (T,
          (Test_Raising_Post_Hook_Exits_3'Access, AUnit.Format ("018: a raising post hook exits 3 after the handler")));
