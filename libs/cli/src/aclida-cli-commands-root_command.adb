@@ -243,8 +243,38 @@ package body Aclida.CLI.Commands.Root_Command is
    function Validator_Raised (Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean
    is (not Aclida.CLI.Callback_Outcome.Is_Ok (Arg.Last_Validator_Outcome));
 
+   --  Message of a user validator that raised (llr_9_val.33, ADR-0042 § 3): the
+   --  exception name and its message. For a sensitive argument the message is
+   --  replaced by the redaction marker (llr_17_env.23); the name is still shown.
+   function Validator_Raised_Text
+     (Exception_Name, Exception_Message : String_Type; Sensitive : Boolean) return String_Type
+   is
+      Shown : constant String_Type := (if Sensitive then To_String_Type ("<redacted>") else Exception_Message);
+   begin
+      if Length (Exception_Message) = 0 then
+         return
+           I18n_Calls.Tr_Template
+             (Msgid   => "the validator raised the exception '{0}'",
+              Ctxt    => "error",
+              Params  => [1 => Exception_Name],
+              Default =>
+                To_String_Type ("the validator raised the exception '") & Exception_Name & To_String_Type ("'"));
+      end if;
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "the validator raised the exception '{0}': {1}",
+           Ctxt    => "error",
+           Params  => [1 => Exception_Name, 2 => Shown],
+           Default =>
+             To_String_Type ("the validator raised the exception '") & Exception_Name & To_String_Type ("': ") & Shown);
+   end Validator_Raised_Text;
+
    function Validator_Error (Arg : Aclida.CLI.Arguments.Argument_Access) return Diag.Diagnostic is
-      D : Diag.Diagnostic := Callback_Error_Diagnostic (Arg.Last_Validator_Outcome.Exception_Message);
+      Outcome : constant Aclida.CLI.Callback_Outcome.Outcome := Arg.Last_Validator_Outcome;
+      D       : Diag.Diagnostic :=
+        Callback_Error_Diagnostic
+          (Validator_Raised_Text
+             (Outcome.Exception_Name, Outcome.Exception_Message, Aclida.CLI.Arguments.Is_Sensitive (Arg)));
    begin
       Diag.Set_Exit_Code (D, Integer (Exit_Internal));
       return D;
@@ -549,8 +579,10 @@ package body Aclida.CLI.Commands.Root_Command is
       return Exit_Usage_Error;
    end Usage_Code;
 
-   --  The exit code of a failed parse or binding: the first error that chose
-   --  its own code (a validator that raised: Exit_Internal), else the usage code.
+   --  The exit code of a failed parse or binding (first failure wins): the FIRST
+   --  error diagnostic decides. Its explicit code if it has one (a validator or
+   --  provider that raised: Exit_Internal), else the usage code. Warnings do not
+   --  count. A later error never overrides the first one's code.
    function Failure_Exit_Code
      (Root : Root_Command_Access; Id : Cmd.Command_Id; Diags : Diag.Diagnostic_List) return Exit_Code is
    begin
@@ -558,13 +590,30 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             D : constant Diag.Diagnostic := Diag.Element (Diags, K);
          begin
-            if Diag."=" (Diag.Severity (D), Diag.Error) and then Diag.Has_Explicit_Exit_Code (D) then
-               return Exit_Code (Diag.Exit_Code (D));
+            if Diag."=" (Diag.Severity (D), Diag.Error) then
+               if Diag.Has_Explicit_Exit_Code (D) then
+                  return Exit_Code (Diag.Exit_Code (D));
+               end if;
+               return Usage_Code (Root, Id);
             end if;
          end;
       end loop;
       return Usage_Code (Root, Id);
    end Failure_Exit_Code;
+
+   --  A parse error found after the run's earlier diagnostics (the binding ones
+   --  are not emitted yet): the earlier ones are emitted, and the first failure
+   --  decides the exit code, so a validator or provider that raised keeps 3.
+   --  The late error itself was emitted by the caller.
+   function Late_Failure_Exit_Code
+     (Root : Root_Command_Access; Id : Cmd.Command_Id; Earlier : Diag.Diagnostic_List) return Exit_Code is
+   begin
+      if Diag.Has_Errors (Earlier) then
+         Emit_Diagnostics (Earlier);
+         return Failure_Exit_Code (Root, Id, Earlier);
+      end if;
+      return Usage_Code (Root, Id);
+   end Late_Failure_Exit_Code;
 
    --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
    --  when the command's installed style is Style_Sysexits, otherwise
@@ -7147,7 +7196,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Add_Shortcut_Note (D);
                                  Emit_Diagnostic (D);
                               end;
-                              return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                              return Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
                            end if;
                         end;
 
@@ -7220,7 +7269,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         if Diag.Has_Errors (Diags) then
                            Emit_Diagnostics (Diags);
                            Report_Raised_Hook (Provider_Message, Hook_Raised);
-                           return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                           return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
                         end if;
                         Report_Raised_Hook (Provider_Message, Hook_Raised);
                         return Exit_Internal;
@@ -7249,10 +7298,16 @@ package body Aclida.CLI.Commands.Root_Command is
                            Error_Msg  => Error_Msg);
                         if Outcome = Hks.Outcome_Callback_Raised then
                            Report_Raised_Hook (Error_Msg, Hook_Raised);
-                           return Exit_Internal;
+                           return
+                             (if Diag.Has_Errors (Diags)
+                              then Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags)
+                              else Exit_Internal);
                         elsif Outcome /= Hks.Outcome_Continue then
                            Emit_Hook_Rejection (Error_Msg);
-                           return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
+                           return
+                             (if Diag.Has_Errors (Diags)
+                              then Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags)
+                              else Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id));
                         end if;
                      end;
 
@@ -7347,7 +7402,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Add_Shortcut_Note (D);
                            Emit_Diagnostic (D);
                         end;
-                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                        return Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
                      end if;
 
                      --  Step 7.5.1: Surplus positional check.  Placed after the
@@ -7365,7 +7420,7 @@ package body Aclida.CLI.Commands.Root_Command is
                              (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
                            Emit_Diagnostic (D);
                         end;
-                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                        return Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
                      end if;
 
                      --  Collector collected the surplus arguments at Step
@@ -7438,7 +7493,7 @@ package body Aclida.CLI.Commands.Root_Command is
                              (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
                            Emit_Diagnostic (D);
                         end;
-                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                        return Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
                      end if;
 
                      --  Deprecation warnings (FUNC-DIAG-012, KI-034): a
