@@ -11,6 +11,7 @@
 
 with Aclida_Execution_Mirror;
 with Ada.Calendar;
+with Ada.Environment_Variables;
 with Ada.Directories;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -23,6 +24,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Types;
+with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
@@ -1415,6 +1417,190 @@ package body Aclida_Captured_Run_Tests is
          "stderr carries the validator exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Raising_Option_Validator_Is_Callback_Error;
 
+   --  A validator that raises on a sensitive environment variable, with the value
+   --  in its message: the value is in no output (llr_17_env.23, llr_9_val.33).
+   function Echo_Secret_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      if Value = +"s3cr3t-value" then
+         raise Program_Error with "rejected " & To_UTF_8 (Value);
+      end if;
+      return Aclida.CLI.Types.Validation_Success;
+   end Echo_Secret_Validator;
+
+   procedure Test_Sensitive_Env_Validator_Raise_Leaks_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Env      : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_SECRET", Sensitive => True);
+      Code     : Root.Exit_Code;
+   begin
+      Handler_Calls := 0;
+      Ada.Environment_Variables.Set ("CAPTURED_SECRET", "s3cr3t-value");
+      Occ.String_Args.Add_Validator (Env, Echo_Secret_Validator'Access);
+      Root.Add_Environment_Variable (App, Env);
+      Root.Set_Handler (App, Counting_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Ada.Environment_Variables.Clear ("CAPTURED_SECRET");
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Integer (Root.Exit_Internal), "a raising sensitive validator exits 3, got" & Code'Image);
+         Assert (Handler_Calls = 0, "the handler does not run after a raising validator");
+         Assert
+           (not Has (Out_Text, "s3cr3t") and then not Has (Err_Text, "s3cr3t"),
+            "the sensitive value appears in no output; stdout: " & Out_Text & " stderr: " & Err_Text);
+         Assert (Has (Err_Text, "<redacted>"), "the redaction marker is printed; got: " & Err_Text);
+         Assert (Has (Err_Text, "PROGRAM_ERROR"), "the exception name is printed; got: " & Err_Text);
+      end;
+   end Test_Sensitive_Env_Validator_Raise_Leaks_Nothing;
+
+   --  An exception with an empty message still names the exception (ADR-0042 § 3).
+   function Empty_Message_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      if Value = +"empty" then
+         raise Program_Error;
+      end if;
+      return Aclida.CLI.Types.Validation_Success;
+   end Empty_Message_Validator;
+
+   procedure Test_Raise_With_Empty_Message_Names_The_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Opt      : constant Args.Argument_Access := New_Output;
+      Code     : Root.Exit_Code;
+   begin
+      Handler_Calls := 0;
+      Occ.String_Args.Add_Validator (Opt, Empty_Message_Validator'Access);
+      Root.Add_Option (App, Opt);
+      Root.Set_Handler (App, Counting_Handler'Access);
+      Code := Root.Run (App, Occ.Argv ("--output empty"), Out_Sink, Err_Sink);
+      Assert (Integer (Code) = Integer (Root.Exit_Internal), "an empty-message raise exits 3, got" & Code'Image);
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "the validator raised the exception 'PROGRAM_ERROR'"),
+         "the diagnostic names the exception without a message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raise_With_Empty_Message_Names_The_Exception;
+
+   --  First failure wins (exit code). A required option that is missing, declared
+   --  before a raising option: the usage code. The reverse order: exit 3.
+   procedure Test_Missing_Required_Then_Raise_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Missing  : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option (Long_Name => +"must", Description => +"Required option");
+      Opt      : constant Args.Argument_Access := New_Output;
+      Code     : Root.Exit_Code;
+   begin
+      Args.Set_Required (Args.Option'Class (Missing.all), True);
+      Occ.String_Args.Add_Validator (Opt, Raising_Output_Validator'Access);
+      Root.Add_Option (App, Missing);
+      Root.Add_Option (App, Opt);
+      Code := Root.Run (App, Occ.Argv ("--output boom"), Out_Sink, Err_Sink);
+      Assert
+        (Code = Root.Exit_Usage_Error,
+         "the first error is the missing required option: usage code, got"
+         & Code'Image
+         & " stderr: "
+         & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Missing_Required_Then_Raise_Keeps_Usage_Code;
+
+   procedure Test_Raise_Then_Missing_Required_Keeps_Exit_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Missing  : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option (Long_Name => +"must", Description => +"Required option");
+      Opt      : constant Args.Argument_Access := New_Output;
+      Code     : Root.Exit_Code;
+   begin
+      Args.Set_Required (Args.Option'Class (Missing.all), True);
+      Occ.String_Args.Add_Validator (Opt, Raising_Output_Validator'Access);
+      Root.Add_Option (App, Opt);
+      Root.Add_Option (App, Missing);
+      Code := Root.Run (App, Occ.Argv ("--output boom"), Out_Sink, Err_Sink);
+      Assert
+        (Integer (Code) = Integer (Root.Exit_Internal),
+         "the first error is the raising validator: exit 3, got"
+         & Code'Image
+         & " stderr: "
+         & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raise_Then_Missing_Required_Keeps_Exit_3;
+
+   --  A provider that raises after a validator's callback-error: exit 3, and the
+   --  validator's diagnostic comes first.
+   type Raising_Provider is new Aclida.CLI.Value_Providers.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Raising_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self : Raising_Provider; Long_Name : String_Type; Path : Aclida.CLI.Value_Providers.Command_Path)
+      return Aclida.CLI.Value_Providers.Lookup_Result;
+
+   overriding
+   function Name (Self : Raising_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"raising-provider";
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Raising_Provider; Long_Name : String_Type; Path : Aclida.CLI.Value_Providers.Command_Path)
+      return Aclida.CLI.Value_Providers.Lookup_Result
+   is
+      pragma Unreferenced (Self, Path);
+   begin
+      if Long_Name = +"other" then
+         raise Program_Error with "provider check";
+      end if;
+      return Aclida.CLI.Value_Providers.Make_Skipped;
+   end Lookup;
+
+   procedure Test_Env_Validator_Then_Raising_Provider_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17 llr_20_shell.54 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Env      : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_ENV_RAISE");
+      Other    : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option (Long_Name => +"other", Description => +"Provider-filled option");
+      P        : aliased Raising_Provider;
+      Code     : Root.Exit_Code;
+   begin
+      Ada.Environment_Variables.Set ("CAPTURED_ENV_RAISE", "boom");
+      Occ.String_Args.Add_Validator (Env, Raising_Output_Validator'Access);
+      Root.Add_Environment_Variable (App, Env);
+      Root.Add_Option (App, Other);
+      Root.Register_Value_Provider (App, P'Unchecked_Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Ada.Environment_Variables.Clear ("CAPTURED_ENV_RAISE");
+      Assert
+        (Integer (Code) = Integer (Root.Exit_Internal),
+         "a raising env validator then a raising provider exits 3, got"
+         & Code'Image
+         & " stderr: "
+         & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "the validator raised the exception 'PROGRAM_ERROR': output check"),
+         "the validator's diagnostic is printed; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Env_Validator_Then_Raising_Provider_Exits_3;
+
    --  A raising post-handler hook runs after the handler; the run exits with
    --  exit code 3 and the handler ran exactly once.
    procedure Test_Raising_Post_Hook_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2268,6 +2454,26 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Raising_Option_Validator_Is_Callback_Error'Access,
           AUnit.Format ("llr_9_val.33: a raising option validator exits 3 as callback-error")));
+      Add_Routine
+        (T,
+         (Test_Sensitive_Env_Validator_Raise_Leaks_Nothing'Access,
+          AUnit.Format ("llr_17_env.23: a raising validator on a sensitive env value leaks nothing")));
+      Add_Routine
+        (T,
+         (Test_Raise_With_Empty_Message_Names_The_Exception'Access,
+          AUnit.Format ("llr_9_val.33: a raise with an empty message still names the exception")));
+      Add_Routine
+        (T,
+         (Test_Missing_Required_Then_Raise_Keeps_Usage_Code'Access,
+          AUnit.Format ("llr_7_exit_codes.17: missing required first, then a raise: usage code")));
+      Add_Routine
+        (T,
+         (Test_Raise_Then_Missing_Required_Keeps_Exit_3'Access,
+          AUnit.Format ("llr_7_exit_codes.17: a raise first, then missing required: exit 3")));
+      Add_Routine
+        (T,
+         (Test_Env_Validator_Then_Raising_Provider_Exits_3'Access,
+          AUnit.Format ("llr_20_shell.54: raising env validator, then raising provider: exit 3")));
       Add_Routine
         (T,
          (Test_Raising_Post_Hook_Exits_3'Access, AUnit.Format ("018: a raising post hook exits 3 after the handler")));
