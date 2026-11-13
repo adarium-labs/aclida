@@ -211,6 +211,10 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   of a non-tagged type as the actual for an `Extensions_Visible` parameter (SPARK RM 6.1.7). The standard
   backend compiles it, so only the uxstring proof or build reveals it.
 
+- **Wrong:** A quantified loop invariant that walks a `String_Type` with `Element` inside a loop, e.g. `pragma Loop_Invariant (for all J in 1 .. I => Element (S, J) /= C);` in a scan that has no contract the proof needs.
+  **Right:** Delete it. Keep such an invariant only when a `Pre`/`Post` the proof needs depends on it, and test the scanning helper with a 4096-plus-character input on the vss backend, not only the standard one.
+  **Why:** `-gnata` (the test build) evaluates loop invariants at run time. On vss each `Element` converts the whole Virtual_String, so the invariant makes the scan cubic: a 4096-character option name (llr_8_parse.55) left the vss test binary at 100 % CPU for minutes. The standard backend, where `Element` is O(1), hides it.
+
 <!-- Add entries here as mistakes are encountered -->
 
 ## I/O & Runtime
