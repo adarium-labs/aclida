@@ -553,6 +553,22 @@ four residual functional checks recorded in
 an anystrings contract `Length (Empty_String) = 0`; three `Annotation_Vectors`
 equality parameter checks need a Post on `Details_Equal`).
 
+**Amendment (2026-11-13, T3-6c).** The validator storage of the constrained
+families is fixed. The 14 KI-039 legality lines of `tools/prove.sh cli` are
+gone: the access-to-function vectors of `Constrained.Strings` (in
+`root_command`) and of `Constrained.Enumerations` (in
+`completion-shells-arguments`). `tools/prove.sh cli -- -k`: 134 findings,
+0 errors, 134 unproved checks. `tools/prove_diff.sh cli`: FIXED 14, NEW 0
+(baseline not updated). So **cli has 0 legality errors on the instantiated
+library** (`Constrained.Strings`, `Constrained.Enumerations`, the library
+units). The four numeric generics (`Integers`, `Floats`, `Fixed_Point`,
+`Modular`) are not instantiated in the library, so GNATprove does not analyse
+them. A draft instantiation unit shows **2 051 errors** in their SPARK surface
+(tagged typed rules, access constructors, attributes): measured and classified
+in `workflow/t3-6/t3-6c-numeric-generics-debt.md`, tracked as T3-12 in
+`docs/plans/2026-10-31-track3-spark-prep.md`. The validator store itself has no
+error in those instances.
+
 ---
 
 ## KI-040 — Help extension contracts pass document-sized records by value
