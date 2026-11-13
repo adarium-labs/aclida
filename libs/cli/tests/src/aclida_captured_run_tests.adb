@@ -24,6 +24,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Types;
+with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
@@ -1601,6 +1602,33 @@ package body Aclida_Captured_Run_Tests is
          "the validator's diagnostic is printed; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Env_Validator_Then_Raising_Provider_Exits_3;
 
+   --  KI-023 pin: a surplus positional and an invalid typed value in one argv
+   --  print only the unexpected argument, exit 2 (the binding error stays silent).
+   type Slot_Number is range 1 .. 16;
+   package Slot_Args is new Aclida.CLI.Types.Constrained.Integers (T => Slot_Number);
+
+   procedure Test_Surplus_Argument_Hides_Invalid_Typed_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.55 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Name     : constant Args.Argument_Access := Occ.String_Args.Create_Argument (Name => +"name");
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Argument (App, Name);
+      Root.Add_Option (App, Slot);
+      Code := Root.Run (App, Occ.Argv ("a --slot 17 extra"), Out_Sink, Err_Sink);
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Usage_Error, "a surplus argument exits with the usage code, got" & Code'Image);
+         Assert (Has (Err_Text, "unexpected argument 'extra'"), "the surplus argument is named; got: " & Err_Text);
+         Assert (not Has (Err_Text, "not an integer"), "no value error is printed; got: " & Err_Text);
+      end;
+   end Test_Surplus_Argument_Hides_Invalid_Typed_Value;
+
    --  A raising post-handler hook runs after the handler; the run exits with
    --  exit code 3 and the handler ran exactly once.
    procedure Test_Raising_Post_Hook_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2474,6 +2502,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Env_Validator_Then_Raising_Provider_Exits_3'Access,
           AUnit.Format ("llr_20_shell.54: raising env validator, then raising provider: exit 3")));
+      Add_Routine
+        (T,
+         (Test_Surplus_Argument_Hides_Invalid_Typed_Value'Access,
+          AUnit.Format ("KI-023: a surplus argument hides an invalid typed value (usage only)")));
       Add_Routine
         (T,
          (Test_Raising_Post_Hook_Exits_3'Access, AUnit.Format ("018: a raising post hook exits 3 after the handler")));
