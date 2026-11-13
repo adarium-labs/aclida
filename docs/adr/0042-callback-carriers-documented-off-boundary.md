@@ -164,12 +164,13 @@ A failed P-CB check blocks the layer, except for the known residual of layer 1 d
 ADR-0041 decision 2 said that an exception escaping a user validator propagates, with no catch-all at the boundary. This ADR changes that rule for the dispatch boundary only:
 
 * The body of `Evaluate` (B-CB-1) catches any exception raised by a callback or a validator (`when E : others`) and returns a `Callback_Raised` outcome. The outcome carries the exception name and message.
-* `Callback_Raised` is a distinct outcome. It is never a validation failure (`Validation_Result` failure), and it is never reported as "invalid value".
+* `Callback_Raised` is a distinct outcome. It is never reported as "invalid value", and the run never prints the validation diagnostic for it.
+* A validator that raises has no `Validation_Result` to return. The `Validate` function returns a failure carrying the exception name and message, so a direct caller that reads only the result never takes the value as valid (fail closed). The run reads the outcome, not the result, and reports `callback-error` only (T3-6c, 2026-11-13, layer 8).
 * The proved core receives total results for exceptions caught at the callback boundary: `Callback_Raised` is a value of the outcome type, so no such exception has to cross a SPARK frame. Totality is not claimed beyond that boundary (next bullets).
 * Exceptions that are not caught at the callback boundary are not converted, and they propagate unchanged. This covers exceptions raised while building the outcome, the diagnostics, the driver loop of § 4, and finalization. It also covers `Storage_Error` raised in those places. The fallback is the existing `Run_Core` path (LLR `llr_7_exit_codes`), which prints the exception identity and re-raises.
 * Task abort is not exception propagation and is not handled here. The run is terminated without an outcome.
 * Reporting of `Callback_Raised` is best effort. If building the diagnostic for a `Callback_Raised` itself fails, that failure propagates as stated above.
-* The core maps `Callback_Raised` to an internal-error diagnostic and exit code 3. The diagnostic prints the exception name and message.
+* The core maps `Callback_Raised` to the `callback-error` diagnostic (internal error, code `callback-error`) and exit code 3. The diagnostic prints the exception name and message. Earlier drafts of this section said "internal-error diagnostic"; the code has always emitted `callback-error`, and this text now matches it.
 * What an embedding caller sees changes. Before this ADR, an exception from a callback or validator propagated out of the run entry point. After it, a callback or validator failure returns the internal-error result with exit code 3 and the diagnostic as a value; no exception leaves the run entry point for that failure. This differs from propagation: the caller is not interrupted by an exception and must read the result. Exceptions outside the callback boundary still propagate as stated above.
 * The user contract for validators is unchanged: a validator returns a result to reject a value; raising is a defect.
 

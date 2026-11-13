@@ -57,8 +57,8 @@ Concretely:
 Validators are user code. Their contract is:
 
 * A user validator (`Validator_Function`, `Type_Validator_Access`; they already return `Validation_Result`) **returns a result and never raises** to report a rejected value.
-* An exception that escapes a user validator is a **defect of the user program**. It **propagates**. It is not converted into a validation failure, and no catch-all handler is placed at the boundary (validation, conversion or the Off package of ADR-0040).
-* The contract is documented in the API docs of the validator registration (`Add_Validator`, `Set_Type_Validator`) and in the guide page for validators, with the `Run_Core` behaviour of LLR `llr_7_exit_codes` (an unexpected exception is printed with its identity and re-raised).
+* An exception that escapes a user validator is a **defect of the user program**. It is caught at the validator dispatch boundary and reported as the `callback-error` diagnostic (internal error, exit code 3) naming the exception and its message. It is not a validation failure, and it does not propagate out of the run (ADR-0042 § 3, layer 8; T3-6c, human decision 2026-11-13).
+* The contract is documented in the API docs of the validator registration (`Add_Validator`, `Set_Type_Validator`) and in the guide page for validators, with the `Run_Core` behaviour of LLR `llr_7_exit_codes` (`callback-error`, exit code 3, for validators as for hooks and handlers).
 * This is consistent with ADR-0040: validators are carriers stored by index, and the Off package that holds them does not catch exceptions. ADR-0040 is silent on exception propagation; this ADR fixes that rule for validators and does not amend ADR-0040.
 
 > **Amended by ADR-0042 (decision 2).** The rule above that an exception escaping a user validator propagates, with no catch-all at the boundary, is amended for the Off dispatch only. The Off dispatch body of each callback family catches the exception and returns a distinct `Callback_Raised` outcome that carries the exception name and message. It is never a validation failure, and the core maps it to an internal-error diagnostic with exit code 3. The exception is not swallowed: its name and message are in the diagnostic. An embedding caller no longer sees the exception propagate for a callback or validator failure; it gets the internal-error result with exit code 3 as a value. Exceptions raised outside the callback boundary (while building the outcome or diagnostics, in the driver, or in finalization, `Storage_Error` included) are not converted and still propagate. Task abort is not handled: the run terminates without an outcome. If building the diagnostic for a `Callback_Raised` itself fails, that failure propagates. The validator contract is otherwise unchanged (a validator returns a result to reject a value). History above is kept as written; see [ADR-0042](0042-callback-carriers-documented-off-boundary.md) § 3.
@@ -81,7 +81,7 @@ Validators are user code. Their contract is:
 
 * **Breaking change of a public primitive.** Every override and every call changes shape. Allowed pre-release (AGENTS.md), with no compatibility shim and no `!` / `BREAKING CHANGE` marker in commits.
 * **Every source boundary changes.** Each of the value sources listed above gains an explicit outcome check.
-* **Validators must not raise.** A user validator that raises now terminates the run with the `internal-error` path instead of becoming a validation message. This is intended; it is documented.
+* **Validators must not raise.** A user validator that raises is reported as `callback-error` (exit code 3), naming the exception, and never becomes a validation message (amended by ADR-0042 § 3, layer 8, 2026-11-13). This is intended; it is documented.
 
 ## Measurements
 
@@ -112,7 +112,7 @@ flowchart TD
   F --> D["Source boundary appends the diagnostic<br/>(source name or span, message)"]
   V --> N["Caller continues"]
   U["User validator<br/>returns Validation_Result"] -->|"returns Failure"| D
-  U -.->|"raises: defect, propagates"| X["Run_Core: internal-error diagnostic,<br/>re-raise (LLR llr_7_exit_codes)"]
+  U -.->|"raises: caught at dispatch (ADR-0042 § 3)"| X["callback-error diagnostic, exit 3<br/>(LLR llr_9_val.33)"]
 ```
 
 ## Follow-ups (for the implementation packet)
