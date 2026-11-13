@@ -449,16 +449,16 @@ description:
   19:
     text: |-
       When a help or version request is handled after the environment, the
-      standalone environment and the provider bindings have run, the request's output
-      is written as before and the diagnostics recorded before it are reported with
-      it: the same first-failure rule as item 18 decides the exit code. The output of
-      the request goes to standard output, the recorded diagnostics to standard error.
-      When the first recorded error carries its own exit code (a validator or a
-      provider that raised, ``Exit_Internal`` 3), the run exits with that code; when
-      it is an ordinary error, the run exits with the usage-error code. A request for
-      which no error was recorded keeps its success exit. The built-in help command
-      (``help SUB`` and ``help TOPIC``) is such a request. A root ``--help`` or
-      ``--version`` is answered before any binding and runs no validator or provider.
+      standalone environment and the provider bindings have run, the framework shall
+      write the request's output to standard output and the diagnostics recorded
+      before it to standard error, and decide the exit code by the same
+      first-failure rule as item 18. When the first recorded error carries its own
+      exit code (a validator or a provider that raised, ``Exit_Internal`` 3), the run
+      exits with that code; when it is an ordinary error, the run exits with the
+      usage-error code. A request for which no error was recorded keeps its success
+      exit. The built-in help command (``help SUB`` and ``help TOPIC``) is such a
+      request. A root ``--help`` or ``--version`` is answered before any binding and
+      runs no validator or provider.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
