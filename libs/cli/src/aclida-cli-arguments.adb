@@ -520,12 +520,26 @@ package body Aclida.CLI.Arguments is
    end Has_Consistent_Value_Surface;
 
    overriding
-   function Validate (Argument_Instance : access Argument) return Aclida.CLI.Types.Validation_Result is
+   procedure Check_Validators
+     (Argument_Instance : access Argument;
+      Result            : out Aclida.CLI.Types.Validation_Result;
+      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome)
+   is
       pragma Unreferenced (Argument_Instance);
    begin
       --  Base validation is a no-op.  Typed arguments override with
       --  type-specific validation.
-      return Aclida.CLI.Types.Validation_Success;
+      Result := Aclida.CLI.Types.Validation_Success;
+      Outcome := Aclida.CLI.Callback_Outcome.Success;
+   end Check_Validators;
+
+   function Validate (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Types.Validation_Result is
+      Result  : Aclida.CLI.Types.Validation_Result;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      Argument_Access (Argument_Instance).Check_Validators (Result, Outcome);
+      Record_Validator_Outcome (Argument_Instance, Outcome);
+      return Result;
    end Validate;
 
    function Last_Validator_Outcome
@@ -535,7 +549,7 @@ package body Aclida.CLI.Arguments is
    end Last_Validator_Outcome;
 
    procedure Record_Validator_Outcome
-     (Argument_Instance : access Abstract_Argument; Outcome : Aclida.CLI.Callback_Outcome.Outcome) is
+     (Argument_Instance : access Abstract_Argument'Class; Outcome : Aclida.CLI.Callback_Outcome.Outcome) is
    begin
       Argument_Instance.Validator_Outcome := Outcome;
    end Record_Validator_Outcome;
@@ -608,12 +622,17 @@ package body Aclida.CLI.Arguments is
    end Reset;
 
    overriding
-   function Validate (Flag_Instance : access Flag) return Aclida.CLI.Types.Validation_Result is
-      pragma Unreferenced (Flag_Instance);
+   procedure Check_Validators
+     (Argument_Instance : access Flag;
+      Result            : out Aclida.CLI.Types.Validation_Result;
+      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome)
+   is
+      pragma Unreferenced (Argument_Instance);
    begin
       --  Flags don't require validation - they're always valid.
-      return Aclida.CLI.Types.Validation_Success;
-   end Validate;
+      Result := Aclida.CLI.Types.Validation_Success;
+      Outcome := Aclida.CLI.Callback_Outcome.Success;
+   end Check_Validators;
 
    overriding
    function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type is

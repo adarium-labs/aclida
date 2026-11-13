@@ -22,7 +22,6 @@
 
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
-with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Concrete_Conditions;
 
@@ -1362,15 +1361,12 @@ is
    end Reset;
 
    overriding
-   function Validate (Arg : access String_Argument) return Validation_Result is
-      Result  : Validation_Result;
-      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   procedure Check_Validators
+     (Arg : access String_Argument; Result : out Validation_Result; Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
+   is
    begin
-      --  Built-in constraints first, then the type-level and instance validators
       Check_Values (Arg.Constraints, Arg.Typed_Values, Arg.Type_Validator, Arg.Validators, Result, Outcome);
-      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
-      return Result;
-   end Validate;
+   end Check_Validators;
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Argument) return String_Type is
@@ -1439,15 +1435,11 @@ is
    end Reset;
 
    overriding
-   function Validate (Arg : access String_Option) return Validation_Result is
-      Result  : Validation_Result;
-      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   procedure Check_Validators
+     (Arg : access String_Option; Result : out Validation_Result; Outcome : out Aclida.CLI.Callback_Outcome.Outcome) is
    begin
-      --  Built-in constraints first, then the type-level and instance validators
       Check_Values (Arg.Constraints, Arg.Typed_Values, Arg.Type_Validator, Arg.Validators, Result, Outcome);
-      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
-      return Result;
-   end Validate;
+   end Check_Validators;
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Option) return String_Type is
@@ -2572,15 +2564,13 @@ is
    end Reset;
 
    overriding
-   function Validate (Arg : access String_Environment_Variable) return Validation_Result is
-      Result  : Validation_Result;
-      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   procedure Check_Validators
+     (Arg     : access String_Environment_Variable;
+      Result  : out Validation_Result;
+      Outcome : out Aclida.CLI.Callback_Outcome.Outcome) is
    begin
-      --  Built-in constraints first, then the type-level and instance validators
       Check_Values (Arg.Constraints, Arg.Typed_Values, Arg.Type_Validator, Arg.Validators, Result, Outcome);
-      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
-      return Result;
-   end Validate;
+   end Check_Validators;
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Environment_Variable) return String_Type is

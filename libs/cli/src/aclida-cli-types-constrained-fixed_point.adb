@@ -19,11 +19,12 @@ with Aclida.Conversion;
 with Aclida.Errors;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
-with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Concrete_Conditions;
 
-package body Aclida.CLI.Types.Constrained.Fixed_Point is
+package body Aclida.CLI.Types.Constrained.Fixed_Point
+  with SPARK_Mode => Off
+is
 
    --  I18N-LOCALIZATION (§4.6.W, ctxt "error", D4): the conversion-failure
    --  message is routed through the seam BEFORE the raise (the composed
@@ -57,17 +58,17 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    --  values is not in SPARK; the store is declared in the Validator_Store
    --  package of the specification.  A list is copied, changed and copied back.
 
-   function Empty_Validators return Validator_List with SPARK_Mode => Off is
+   function Empty_Validators return Validator_List is
    begin
       return Validator_List (Validator_Store.Vectors.Empty_Vector);
    end Empty_Validators;
 
-   function Count_Of_Validators (List : Validator_List) return Natural with SPARK_Mode => Off is
+   function Count_Of_Validators (List : Validator_List) return Natural is
    begin
       return Natural (Validator_Store.Vectors.Length (Validator_Store.Vectors.Vector (List)));
    end Count_Of_Validators;
 
-   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function) with SPARK_Mode => Off is
+   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function) is
       Vec : Validator_Store.Vectors.Vector := Validator_Store.Vectors.Vector (List);
    begin
       Validator_Store.Vectors.Append (Vec, Validator);
@@ -90,7 +91,6 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Values         : Value_Vectors.Vector;
       Result         : out Validation_Result;
       Outcome        : out Aclida.CLI.Callback_Outcome.Outcome)
-   with SPARK_Mode => Off
    is
       Vec : constant Validator_Store.Vectors.Vector := Validator_Store.Vectors.Vector (Validators);
    begin
@@ -697,14 +697,11 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    end Reset;
 
    overriding
-   function Validate (Arg : access Fixed_Argument) return Validation_Result with SPARK_Mode => Off is
-      Result  : Validation_Result;
-      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   procedure Check_Validators
+     (Arg : access Fixed_Argument; Result : out Validation_Result; Outcome : out Aclida.CLI.Callback_Outcome.Outcome) is
    begin
       Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
-      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
-      return Result;
-   end Validate;
+   end Check_Validators;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Fixed_Argument) return String_Type is
@@ -769,14 +766,11 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    end Reset;
 
    overriding
-   function Validate (Arg : access Fixed_Option) return Validation_Result with SPARK_Mode => Off is
-      Result  : Validation_Result;
-      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   procedure Check_Validators
+     (Arg : access Fixed_Option; Result : out Validation_Result; Outcome : out Aclida.CLI.Callback_Outcome.Outcome) is
    begin
       Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
-      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
-      return Result;
-   end Validate;
+   end Check_Validators;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Fixed_Option) return String_Type is
@@ -1082,14 +1076,13 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    end Reset;
 
    overriding
-   function Validate (Arg : access Fixed_Point_Environment_Variable) return Validation_Result with SPARK_Mode => Off is
-      Result  : Validation_Result;
-      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   procedure Check_Validators
+     (Arg     : access Fixed_Point_Environment_Variable;
+      Result  : out Validation_Result;
+      Outcome : out Aclida.CLI.Callback_Outcome.Outcome) is
    begin
       Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
-      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
-      return Result;
-   end Validate;
+   end Check_Validators;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Fixed_Point_Environment_Variable) return String_Type is

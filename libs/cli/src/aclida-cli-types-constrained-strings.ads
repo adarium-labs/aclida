@@ -78,6 +78,7 @@ with Aclida.CLI.Arguments; use Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Completion;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.User_Code;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
@@ -1309,8 +1310,9 @@ private
    procedure Reset (Arg : in out String_Argument);
 
    overriding
-   function Validate (Arg : access String_Argument) return Validation_Result
-   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World);
+   procedure Check_Validators
+     (Arg : access String_Argument; Result : out Validation_Result; Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
+   with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Argument) return String_Type;
@@ -1354,8 +1356,9 @@ private
    procedure Reset (Arg : in out String_Option);
 
    overriding
-   function Validate (Arg : access String_Option) return Validation_Result
-   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World);
+   procedure Check_Validators
+     (Arg : access String_Option; Result : out Validation_Result; Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
+   with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Option) return String_Type;
@@ -1399,8 +1402,11 @@ private
    procedure Reset (Arg : in out String_Environment_Variable);
 
    overriding
-   function Validate (Arg : access String_Environment_Variable) return Validation_Result
-   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World);
+   procedure Check_Validators
+     (Arg     : access String_Environment_Variable;
+      Result  : out Validation_Result;
+      Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
+   with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Environment_Variable) return String_Type;

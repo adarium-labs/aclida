@@ -732,22 +732,33 @@ package Aclida.CLI.Arguments is
    --  Resets the argument to its initial state (clears values)
    procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;
 
-   --  Validates the argument's current state and reports the outcome through
-   --  Aclida.CLI.Types.Validation_Result instead of raising (CONOPS §7.1: no
-   --  exception as control flow).
+   --  Runs the argument's validators (built-in and user) and returns the
+   --  outcome: the validation result, and whether a user validator raised.
+   --  The typed families override it; the base overrides have no validator.
    --
    --  A user validator that raises is caught at the validator dispatch
-   --  boundary (ADR-0042 § 3, layer 8).  The result is then a failure carrying
-   --  the exception name and message, so a value is never read as valid, and
-   --  the outcome is recorded on the argument: read it with
-   --  Last_Validator_Outcome.  The run reports the raise as callback-error,
-   --  not as a validation failure.
+   --  boundary (ADR-0042 § 3, layer 8): the result is a failure carrying the
+   --  exception name and message, and the outcome is Callback_Raised.  Clients
+   --  call Validate, which records the outcome; they do not call this
+   --  procedure to read or set the outcome.  @relation(llr_9_val.33)
+   procedure Check_Validators
+     (Argument_Instance : access Abstract_Argument;
+      Result            : out Aclida.CLI.Types.Validation_Result;
+      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome)
+   is abstract
+   with Global => (In_Out => Aclida.CLI.User_Code.World);
+
+   --  Validates the argument's current state and reports the outcome through
+   --  Aclida.CLI.Types.Validation_Result instead of raising (CONOPS §7.1: no
+   --  exception as control flow).  It records the outcome of the call on the
+   --  argument (see Last_Validator_Outcome).  A user validator that raises is
+   --  a failure result, reported by the run as callback-error, not as a
+   --  validation failure (ADR-0042 § 3, llr_9_val.33).
    --
    --  Side_Effects: the call records the outcome on the argument, and it runs
    --  user validators; SPARK code calls it only as the right-hand side of an
-   --  assignment.  @relation(llr_9_val.33)
+   --  assignment.
    function Validate (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Types.Validation_Result
-   is abstract
    with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World);
 
    --  The outcome of the last Validate call on the argument: Ok when no
@@ -756,11 +767,6 @@ package Aclida.CLI.Arguments is
    function Last_Validator_Outcome
      (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Callback_Outcome.Outcome
    with Global => null;
-
-   --  Records the outcome of a Validate call.  Called by the typed argument
-   --  overrides of Validate; the base overrides never raise.
-   procedure Record_Validator_Outcome
-     (Argument_Instance : access Abstract_Argument; Outcome : Aclida.CLI.Callback_Outcome.Outcome);
 
    ---------------------------------------------------------------------------
    --  Value Acceptance (Dispatching)
@@ -1467,6 +1473,12 @@ private
       Validator_Outcome : Aclida.CLI.Callback_Outcome.Outcome := Aclida.CLI.Callback_Outcome.Success;
    end record;
 
+   --  Records the outcome of a Validate call. Private: only Validate (this
+   --  package's body) records; no client and no typed family can set it.
+   --  Not a primitive (class-wide access), so it is not inherited either.
+   procedure Record_Validator_Outcome
+     (Argument_Instance : access Abstract_Argument'Class; Outcome : Aclida.CLI.Callback_Outcome.Outcome);
+
    ---------------------------------------------------------------------------
    --  Argument Type - Private Part
    ---------------------------------------------------------------------------
@@ -1488,7 +1500,10 @@ private
    procedure Reset (Argument_Instance : in out Argument);
 
    overriding
-   function Validate (Argument_Instance : access Argument) return Aclida.CLI.Types.Validation_Result
+   procedure Check_Validators
+     (Argument_Instance : access Argument;
+      Result            : out Aclida.CLI.Types.Validation_Result;
+      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome)
    with Global => null;
 
    ---------------------------------------------------------------------------
@@ -1567,7 +1582,10 @@ private
    procedure Reset (Flag_Instance : in out Flag);
 
    overriding
-   function Validate (Flag_Instance : access Flag) return Aclida.CLI.Types.Validation_Result
+   procedure Check_Validators
+     (Argument_Instance : access Flag;
+      Result            : out Aclida.CLI.Types.Validation_Result;
+      Outcome           : out Aclida.CLI.Callback_Outcome.Outcome)
    with Global => null;
 
    overriding

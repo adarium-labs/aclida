@@ -47,6 +47,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Completion;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.User_Code;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
@@ -56,7 +57,7 @@ with String_Types; use String_Types;
 generic
    --  The enumeration type provided by the user.
    type T is (<>);
-package Aclida.CLI.Types.Constrained.Enumerations is
+package Aclida.CLI.Types.Constrained.Enumerations with SPARK_Mode => On is
 
    ---------------------------------------------------------------------------
    --  Re-exports for convenience
@@ -959,14 +960,11 @@ private
 
    type Validator_List is new Validator_Store.Vectors.Vector;
 
-   function Empty_Validators return Validator_List
-   with SPARK_Mode => Off;
+   function Empty_Validators return Validator_List;
 
-   function Count_Of_Validators (List : Validator_List) return Natural
-   with SPARK_Mode => Off;
+   function Count_Of_Validators (List : Validator_List) return Natural;
 
-   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function)
-   with SPARK_Mode => Off;
+   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function);
 
    ---------------------------------------------------------------------------
    --  Constraint Builder Private Part
@@ -999,8 +997,9 @@ private
    procedure Reset (Arg : in out Enum_Argument);
 
    overriding
-   function Validate (Arg : access Enum_Argument) return Validation_Result
-   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World), SPARK_Mode => Off;
+   procedure Check_Validators
+     (Arg : access Enum_Argument; Result : out Validation_Result; Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
+   with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enum_Argument) return String_Type;
@@ -1050,8 +1049,9 @@ private
    procedure Reset (Arg : in out Enum_Option);
 
    overriding
-   function Validate (Arg : access Enum_Option) return Validation_Result
-   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World), SPARK_Mode => Off;
+   procedure Check_Validators
+     (Arg : access Enum_Option; Result : out Validation_Result; Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
+   with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enum_Option) return String_Type;
@@ -1103,8 +1103,11 @@ private
    procedure Reset (Arg : in out Enumeration_Environment_Variable);
 
    overriding
-   function Validate (Arg : access Enumeration_Environment_Variable) return Validation_Result
-   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World), SPARK_Mode => Off;
+   procedure Check_Validators
+     (Arg     : access Enumeration_Environment_Variable;
+      Result  : out Validation_Result;
+      Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
+   with Global => (In_Out => Aclida.CLI.User_Code.World);
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type;
