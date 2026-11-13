@@ -48,8 +48,9 @@
 --
 --  External Effects: the live merged-list counter (Help.Live_Merged_Lists,
 --    test instrumentation) and the termicap / style caches filled on first
---    render; Render_Section is declared Side_Effects for that reason, the two
---    Render overloads keep the KI-039 debt (the live merged-list counter).
+--    render; both Render overloads and Render_Section are declared
+--    Side_Effects for that reason, and SPARK code calls them only as the
+--    right-hand side of an assignment.
 --  Thread Safety: Not applicable
 --  SPARK Status: SPARK_Mode => On for the default visitor; SPARK_Mode => Off
 --    for the Apply_Override helper (access-to-function dispatch).
@@ -102,6 +103,11 @@ is
    --  never-built or already-freed handle fails the assertion instead of
    --  dereferencing the null IR (Track 2 / A23, W2-RL3 R6).
    --
+   --  Side_Effects: the rendering merges annotations into a heap definition
+   --  list counted by Help.Live_Merged_Lists and styles through the detecting
+   --  Aclida.Style.Render (KI-039); SPARK code calls it only as the right-hand
+   --  side of an assignment.
+   --
    --  @param Doc   The Help_Document to render
    --  @param Root  Optional root command for per-section override dispatch
    --  @return      Formatted help text as String_Type
@@ -110,14 +116,14 @@ is
    function Render
      (Doc : Aclida.CLI.Help.Help_Document; Root : Aclida.CLI.Commands.Root_Command.Root_Command_Access)
       return String_Type
-   with Pre => Aclida.CLI.Help.Is_Built (Doc);
+   with Pre => Aclida.CLI.Help.Is_Built (Doc), Side_Effects;
    --  @relation(FUNC-HELP-001)
 
    --  Convenience overload: render without section-renderer overrides.
    --  Precondition: Doc must own a built IR (Help.Is_Built).
    --  @relation(FUNC-HELP-001)
    function Render (Doc : Aclida.CLI.Help.Help_Document) return String_Type
-   with Pre => Aclida.CLI.Help.Is_Built (Doc);
+   with Pre => Aclida.CLI.Help.Is_Built (Doc), Side_Effects;
 
    ---------------------------------------------------------------------------
    --  Render_Section  @relation(FUNC-HELP-002) @relation(FUNC-HELP-004)
