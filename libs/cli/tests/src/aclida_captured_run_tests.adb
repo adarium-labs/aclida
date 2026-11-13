@@ -22,6 +22,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
@@ -1379,6 +1380,42 @@ package body Aclida_Captured_Run_Tests is
          "stderr carries the pre hook exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Raising_Pre_Hook_Stops_Run;
 
+   --  A user validator that raises on a parsed option: the run reports the
+   --  callback-error naming the exception, exits 3 and never runs the handler
+   --  (ADR-0042 § 3, layer 8, llr_9_val.33).
+   function Raising_Output_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      if Value = +"boom" then
+         raise Program_Error with "output check";
+      end if;
+      return Aclida.CLI.Types.Validation_Success;
+   end Raising_Output_Validator;
+
+   procedure Test_Raising_Option_Validator_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Opt      : constant Args.Argument_Access := New_Output;
+      Code     : Root.Exit_Code;
+   begin
+      Handler_Calls := 0;
+      Occ.String_Args.Add_Validator (Opt, Raising_Output_Validator'Access);
+      Root.Add_Option (App, Opt);
+      Root.Set_Handler (App, Counting_Handler'Access);
+      Code := Root.Run (App, Occ.Argv ("--output boom"), Out_Sink, Err_Sink);
+      Assert
+        (Integer (Code) = Integer (Root.Exit_Internal),
+         "a raising validator exits with 3, got" & Code'Image & " err: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Handler_Calls = 0,
+         "the handler does not run after a raising validator, got" & Natural'Image (Handler_Calls));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "output check"),
+         "stderr carries the validator exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Raising_Option_Validator_Is_Callback_Error;
+
    --  A raising post-handler hook runs after the handler; the run exits with
    --  exit code 3 and the handler ran exactly once.
    procedure Test_Raising_Post_Hook_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2228,6 +2265,10 @@ package body Aclida_Captured_Run_Tests is
       Add_Routine
         (T,
          (Test_Raising_Pre_Hook_Stops_Run'Access, AUnit.Format ("018: a raising pre hook exits 3 before the handler")));
+      Add_Routine
+        (T,
+         (Test_Raising_Option_Validator_Is_Callback_Error'Access,
+          AUnit.Format ("llr_9_val.33: a raising option validator exits 3 as callback-error")));
       Add_Routine
         (T,
          (Test_Raising_Post_Hook_Exits_3'Access, AUnit.Format ("018: a raising post hook exits 3 after the handler")));

@@ -549,6 +549,23 @@ package body Aclida.CLI.Commands.Root_Command is
       return Exit_Usage_Error;
    end Usage_Code;
 
+   --  The exit code of a failed parse or binding: the first error that chose
+   --  its own code (a validator that raised: Exit_Internal), else the usage code.
+   function Failure_Exit_Code
+     (Root : Root_Command_Access; Id : Cmd.Command_Id; Diags : Diag.Diagnostic_List) return Exit_Code is
+   begin
+      for K in 1 .. Diag.Length (Diags) loop
+         declare
+            D : constant Diag.Diagnostic := Diag.Element (Diags, K);
+         begin
+            if Diag."=" (Diag.Severity (D), Diag.Error) and then Diag.Has_Explicit_Exit_Code (D) then
+               return Exit_Code (Diag.Exit_Code (D));
+            end if;
+         end;
+      end loop;
+      return Usage_Code (Root, Id);
+   end Failure_Exit_Code;
+
    --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
    --  when the command's installed style is Style_Sysexits, otherwise
    --  Exit_Hook_Rejected, so that the declared table is true
@@ -7792,7 +7809,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         end;
 
                         Emit_Diagnostics (Diags);
-                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                        return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
                      elsif Diag.Length (Diags) > 0 then
                         --  Warnings only: report them, then run the handler
                         --  (llr_9_val.16).
