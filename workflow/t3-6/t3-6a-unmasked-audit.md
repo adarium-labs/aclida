@@ -1,9 +1,10 @@
 # T3-6a: unmasked proof findings (audit)
 
 - Date: 2026-11-13. Branch: `track3/t3-6a-parse-i18n` (rebased on main 53163683).
-- Scope: the 97 NEW findings of `tools/prove_diff.sh cli` after the legality errors in parser.adb and lexer.adb are gone.
-- Numbers: 155 findings now (14 errors, 141 unproved checks), 75 in the baseline, **FIXED 17** (11 from this branch, 6 from main's help-renderer fix), **NEW 97**.
-- Of the 97 NEW: **90 pre-existing** (code unchanged on main, never analysed) and **7 introduced by this branch** (the message functions moved from SPARK_Mode Off to SPARK on; their caller-data concatenations are now checked). The 7 are marked BRANCH below. The earlier estimate of 96 pre-existing was wrong by these 7.
+- Update, same day (human decision): the 7 findings this branch had introduced are closed by bounding the quoted token at 4 096 characters (`llr_8_parse.55`, `Parsing.Bounded_Token`, `Parsing.Dashed`). The remaining findings are the 90 pre-existing ones listed here.
+- Scope: the NEW findings of `tools/prove_diff.sh cli` on the branch after the legality errors in parser.adb and lexer.adb are gone.
+- Numbers: 148 findings now (14 errors, 134 unproved checks), 75 in the baseline, **FIXED 17** (11 from this branch, 6 from main's help-renderer fix), **NEW 90**. All 90 are on lines outside every changed hunk of the branch (`BRANCH` column: 0).
+- Of the 90 NEW: all pre-existing (code unchanged on main, never analysed before the legality errors were fixed).
 - Baseline: not updated (human decision: accepted as debt after merge, see T3-6a2).
 
 ## Method and evidence
@@ -18,7 +19,7 @@
 |---|---|---:|---|---:|---:|
 | `aclida-cli-parsing-parser.adb` | initialisation | 9 | high 9 | 9 | 0 |
 | `aclida-cli-parsing-parser.adb` | overflow | 10 | medium 10 | 10 | 0 |
-| `aclida-cli-parsing-parser.adb` | precondition | 28 | medium 28 | 22 | 6 |
+| `aclida-cli-parsing-parser.adb` | precondition | 22 | medium 22 | 22 | 0 |
 | `aclida-cli-parsing-parser.adb` | loop-invariant | 2 | medium 2 | 2 | 0 |
 | `aclida-cli-parsing-parser.adb` | termination | 4 | medium 4 | 4 | 0 |
 | `aclida-cli-parsing-lexer.adb` | initialisation | 2 | high 2 | 2 | 0 |
@@ -30,9 +31,8 @@
 | `aclida-cli-parsing-parser.ads` | overflow | 1 | high 1 | 1 | 0 |
 | `aclida-cli-parsing-lexer.ads` | overflow | 1 | medium 1 | 1 | 0 |
 | `aclida-cli-parsing-lexer.ads` | postcondition | 3 | medium 3 | 3 | 0 |
-| `aclida-cli-parsing.ads` | precondition | 1 | medium 1 | 0 | 1 |
 | `spark-containers-parameter_checks.ads` | postcondition | 3 | medium 3 | 3 | 0 |
-| **Total** | | **97** | | **90** | **7** |
+| **Total** | | **90** | | **90** | **0** |
 
 ## Per-family detail
 
@@ -42,7 +42,7 @@ Parse_Result and Tokenize_Result are variant records whose Error part is a Parse
 
 | File | Lines (first 6) | Count | Sample code (first line) | Evidence |
 |---|---|---:|---|---|
-| `aclida-cli-parsing-parser.adb` | 443, 571, 578, 614, 636, 656 | 9 | `return Result;` | main: lines outside every changed hunk |
+| `aclida-cli-parsing-parser.adb` | 449, 577, 584, 620, 642, 662 | 9 | `return Result;` | main: lines outside every changed hunk |
 | `aclida-cli-parsing-lexer.adb` | 520, 546 | 2 | `return Result;` | main: lines outside every changed hunk |
 
 ### flow-OUT
@@ -59,20 +59,19 @@ Natural/Integer arithmetic on positions bounded only by a String_Type length, wh
 
 | File | Lines (first 6) | Count | Sample code (first line) | Evidence |
 |---|---|---:|---|---|
-| `aclida-cli-parsing-parser.adb` | 184, 198, 307, 337, 440, 630 | 10 | `Next_Idx : constant Tok.Token_Index := Index + 1;` | main: lines outside every changed hunk |
+| `aclida-cli-parsing-parser.adb` | 190, 204, 313, 343, 446, 636 | 10 | `Next_Idx : constant Tok.Token_Index := Index + 1;` | main: lines outside every changed hunk |
 | `aclida-cli-parsing-lexer.adb` | 142, 157, 158, 237, 240, 279 | 8 | `Pos := Pos + 1;` | main: lines outside every changed hunk |
 | `aclida-cli-parsing-parser.ads` | 394 | 1 | `is (Index + 1);` | main: lines outside every changed hunk |
 | `aclida-cli-parsing-lexer.ads` | 246 | 1 | `Post => Tok.Length (Result_Tokens) in Tok.Length (Result_Tokens)'Old .. Tok.Length (Result_Tokens)'Old + 2;` | main: lines outside every changed hunk |
 
 ### precondition
 
-Callers do not establish the precondition of a SPARK subprogram: lower bounds on Tok.First_Index, Context fields, and String_Type concatenation bounds (anystrings: Length (Right) <= Natural'Last - Length (Left)). The concatenation ones have no bound on caller data in the framework. Those marked BRANCH are new in this branch: the message functions moved from SPARK_Mode Off to SPARK on, so their concatenations are now proved.
+Callers do not establish the precondition of a SPARK subprogram: lower bounds on Tok.First_Index, Context fields, and String_Type concatenation bounds (anystrings: Length (Right) <= Natural'Last - Length (Left)). The concatenation ones on caller data needed a bound, now given by llr_8_parse.55 where they were introduced. The seven concatenations this branch had introduced (message functions and Dashed) are closed by the bound of llr_8_parse.55.
 
 | File | Lines (first 6) | Count | Sample code (first line) | Evidence |
 |---|---|---:|---|---|
-| `aclida-cli-parsing-parser.adb` | 38, 38, 43, 43, 46, 46 | 28 | `is (To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"));` | mixed: see lines |
+| `aclida-cli-parsing-parser.adb` | 69, 70, 75, 76, 223, 295 | 22 | `& Decimal_Image (AST.Max_Nodes)` | main: lines outside every changed hunk |
 | `aclida-cli-parsing-lexer.adb` | 85, 86, 103, 281, 491 | 5 | `& Decimal_Image (Tok.Max_Tokens)` | main: lines outside every changed hunk |
-| `aclida-cli-parsing.ads` | 71 | 1 | `is ((if Is_Long then To_String_Type ("--") else To_String_Type ("-")) & Token_Value);` | BRANCH: text new on this branch |
 
 ### loop-invariant
 
@@ -80,7 +79,7 @@ Loops without a loop invariant that would carry the precondition inside the loop
 
 | File | Lines (first 6) | Count | Sample code (first line) | Evidence |
 |---|---|---:|---|---|
-| `aclida-cli-parsing-parser.adb` | 505, 508 | 2 | `elsif Def.Level > Option_Vectors.Element (Options, Best).Level then` | main: lines outside every changed hunk |
+| `aclida-cli-parsing-parser.adb` | 511, 514 | 2 | `elsif Def.Level > Option_Vectors.Element (Options, Best).Level then` | main: lines outside every changed hunk |
 | `aclida-cli-parsing-lexer.adb` | 205, 208, 211, 214, 226, 234 | 7 | `Result := Result & LF_CT;` | main: lines outside every changed hunk |
 
 ### termination
@@ -89,7 +88,7 @@ Implicit Always_Terminates aspect on subprograms with loops that have no loop va
 
 | File | Lines (first 6) | Count | Sample code (first line) | Evidence |
 |---|---|---:|---|---|
-| `aclida-cli-parsing-parser.adb` | 54, 422, 562, 688 | 4 | `while First <= Raw'Last and then Raw (First) = ' ' loop` | main: lines outside every changed hunk |
+| `aclida-cli-parsing-parser.adb` | 60, 428, 568, 694 | 4 | `while First <= Raw'Last and then Raw (First) = ' ' loop` | main: lines outside every changed hunk |
 | `aclida-cli-parsing-lexer.adb` | 76, 130, 156, 525, 526 | 5 | `while First <= Raw'Last and then Raw (First) = ' ' loop` | main: lines outside every changed hunk |
 
 ### postcondition
@@ -105,24 +104,30 @@ Postconditions of Tokenize_Args_Leveled / Tokenize_Args_With_Options (lexer.ads)
 
 | File | Line | Code | Verdict and reasoning |
 |---|---:|---|---|
-| `aclida-cli-parsing-parser.adb` | 443 | `return Result;` | flow artefact: the loop-exit path returns Result with Status = Parse_Success; Error is inactive and never read on that path. |
-| `aclida-cli-parsing-parser.adb` | 571 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
-| `aclida-cli-parsing-parser.adb` | 578 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
-| `aclida-cli-parsing-parser.adb` | 614 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
-| `aclida-cli-parsing-parser.adb` | 636 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
-| `aclida-cli-parsing-parser.adb` | 656 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
-| `aclida-cli-parsing-parser.adb` | 694 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
-| `aclida-cli-parsing-parser.adb` | 762 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
-| `aclida-cli-parsing-parser.adb` | 862 | `return Result;` | flow artefact: same as line 443 for Parse_With_Options. |
-| `aclida-cli-parsing-parser.ads` | 394 | `is (Index + 1);` | real contract gap, not reachable at run time: Advance has no precondition, and Index + 1 overflows only at Integer'Last; the token vector cannot hold more than its capacity (Max_Tokens by default), but Advance does not state that bound, so GNATprove cannot discharge it. |
 | `aclida-cli-parsing-lexer.adb` | 520 | `return Result;` | flow artefact: the empty-input path returns Status_Success with Tokens set; Error is inactive. |
 | `aclida-cli-parsing-lexer.adb` | 546 | `return Result;` | flow artefact: the normal return path is Status_Success; Error is inactive. |
+| `aclida-cli-parsing-parser.adb` | 449 | `return Result;` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.adb` | 577 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.adb` | 584 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.adb` | 620 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.adb` | 642 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.adb` | 662 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.adb` | 700 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.adb` | 768 | `if not Room_For_Node then` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.adb` | 868 | `return Result;` | flow artefact: the check fires on the whole-object read of Result inside the nested expression function Room_For_Node, which reads only Result.Tree (assigned on line 558); the inactive Error variant is never read. |
+| `aclida-cli-parsing-parser.ads` | 394 | `is (Index + 1);` | real contract gap, not reachable at run time: Advance has no precondition, and Index + 1 overflows only at Integer'Last; the token vector cannot hold more than its capacity (Max_Tokens by default), but Advance does not state that bound, so GNATprove cannot discharge it. |
 
 Summary: the 11 `initialisation` highs are flow artefacts of the inactive Error variant (the one real wart is the API read of Error_Of on a success result, see that family). The 1 `overflow` high is a real contract gap that the token-capacity bound makes unreachable at run time.
 
-## Not closed on this branch: the 7 BRANCH findings
+## Closed on this branch: the 7 findings introduced by the branch
 
-The `&` of anystrings has `Pre => Length (Right) <= Natural'Last - Length (Left)`. Every message and Dashed concatenation of caller data (Option_Name, Token_Value) therefore needs a bound on caller text that the framework does not have. The bound is a design decision (for example a maximum argv element length enforced by the lexer), not a local contract. The finding in `aclida-cli-parsing.ads:71` (Dashed) is one of these 7; it was not closed in this lot, as agreed in the human decision. No pragma Assume was used.
+The `&` of anystrings has `Pre => Length (Right) <= Natural'Last - Length (Left)`. The seven concatenations of caller text this branch had introduced (the three message functions in parser.adb and Dashed in parsing.ads) had no bound on that text. They are closed by the FIXED-9 pattern (llr_8_parse.55, human decision 2026-11-13):
+
+- `Parsing.Bounded_Token` cuts the quoted token to `MAX_DIAGNOSTIC_TOKEN_LENGTH` (4 096) characters, the prefix plus the marker `" [truncated]"`, with a Post that proves the length and the unchanged case.
+- `Parsing.Dashed` (Post: at most 4 098 characters) and the message builders (Pre: at most 4 098 characters) are proved from it. No pragma Assume.
+- `Parse_Diagnostic.Token` keeps the full token; only the quoted text is bounded.
+
+Pins: eight tests in `aclida_cli_parsing_parser_tests.adb` (`--@covers llr_8_parse.55`): token of exactly the bound quoted whole, token one character longer cut to the bound, for a missing value, an unexpected value and an unknown option, plus the translated text through `Localized_Message` with the identity translator.
 
 ## Appendix: NEW lines copied from `tools/prove_diff.sh cli`
 
@@ -192,17 +197,11 @@ The `&` of anystrings has `Pre => Length (Right) <= Natural'Last - Length (Left)
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-  + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-  + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
-  + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Best in a loop invariant]
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Best in a loop invariant]
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-parsing-parser.ads:N should mention Opt in a precondition]
-  + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Option_Name in a precondition]
-  + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Option_Name in a precondition]
-  + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Token_Value in a precondition]
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
   + cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
@@ -220,7 +219,6 @@ The `&` of anystrings has `Pre => Length (Right) <= Natural'Last - Length (Left)
   + cli|aclida-cli-parsing-parser.ads|check|low|"Error.Position" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Position" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
   + cli|aclida-cli-parsing-parser.ads|check|low|"Error.Token" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Token" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
   + cli|aclida-cli-parsing-parser.ads|check|medium|"Error.Kind" might not be initialized in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Kind" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
-  + cli|aclida-cli-parsing.ads|check|medium|precondition might fail [possible fix: subprogram at line N should mention Token_Value in a precondition]
   + cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
   + cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
   + cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
