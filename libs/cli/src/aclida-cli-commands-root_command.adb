@@ -602,16 +602,24 @@ package body Aclida.CLI.Commands.Root_Command is
    end Failure_Exit_Code;
 
    --  A parse error found after the run's earlier diagnostics (the binding ones
-   --  are not emitted yet): the earlier ones are emitted, and the first failure
-   --  decides the exit code, so a validator or provider that raised keeps 3.
-   --  The late error itself was emitted by the caller.
+   --  are not emitted yet). The first failure decides the exit code: when the
+   --  first earlier error is a callback error (an explicit code: a validator or
+   --  provider that raised), it is emitted and its code is returned, so the
+   --  late error does not override it. Otherwise the earlier diagnostics stay
+   --  unemitted, as before, and the usage code is returned. The late error
+   --  itself was emitted by the caller.
    function Late_Failure_Exit_Code
      (Root : Root_Command_Access; Id : Cmd.Command_Id; Earlier : Diag.Diagnostic_List) return Exit_Code is
    begin
-      if Diag.Has_Errors (Earlier) then
-         Emit_Diagnostics (Earlier);
-         return Failure_Exit_Code (Root, Id, Earlier);
-      end if;
+      for K in 1 .. Diag.Length (Earlier) loop
+         if Diag."=" (Diag.Severity (Diag.Element (Earlier, K)), Diag.Error) then
+            if Diag.Has_Explicit_Exit_Code (Diag.Element (Earlier, K)) then
+               Emit_Diagnostics (Earlier);
+               return Failure_Exit_Code (Root, Id, Earlier);
+            end if;
+            exit;
+         end if;
+      end loop;
       return Usage_Code (Root, Id);
    end Late_Failure_Exit_Code;
 
