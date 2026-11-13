@@ -557,9 +557,12 @@ is
    --  does; the leveled tokenizer records the token locations.
    function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result is
       --  Every element at level 0 (no command path): one level per element
-      Levels : constant Level_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Args))) := [others => 0];
+      Levels  : constant Level_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Args))) := [others => 0];
+      --  No definitions: the empty array, with every component given explicitly
+      No_Defs : constant Leveled_Option_Def_Array (1 .. 0) :=
+        [others => (Def => (Character_Type'Val (0), False), Level => 0, Inherited => True)];
    begin
-      return Tokenize_Args_Leveled (Args, Leveled_Option_Def_Array'(1 .. 0 => <>), Levels);
+      return Tokenize_Args_Leveled (Args, No_Defs, Levels);
    end Tokenize_Args;
 
    ---------------------------------------------------------------------------
