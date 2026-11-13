@@ -1084,3 +1084,34 @@ description:
       status: implemented
       origin: synthesized
       decision: "Human decision 2026-11-03: a capacity is never bounded silently; Split_By_Delimiter is the public splitting API and its fixed-capacity Value_List now carries an explicit Truncated indicator (KI-045)"
+
+  # --- Quoted token of a parser diagnostic is bounded (T3-6a, FIXED-9 precedent) ---
+  55:
+    text: |-
+      When a parser diagnostic quotes an option token, the framework shall quote
+      at most MAX_DIAGNOSTIC_TOKEN_LENGTH (4 096) characters of the token's name,
+      without its dashes, and shall never raise on a long token.
+
+      * A token of at most MAX_DIAGNOSTIC_TOKEN_LENGTH characters is quoted whole.
+      * A longer token is cut to its longest prefix that fits with
+        TOKEN_TRUNCATION_MARKER (" [truncated]"), the marker counted inside the
+        bound, so the quoted name is exactly MAX_DIAGNOSTIC_TOKEN_LENGTH characters
+        and ends with the marker.
+      * The bound applies to the quoted text only: Parse_Diagnostic.Token keeps the
+        full token, and the Kind, Loc and Position of the diagnostic are unchanged.
+      * The quoted name, with its one or two dashes, is the parameter of the default
+        text and of the translated text (Localized_Message) of the missing-value,
+        unexpected-value and unknown-option diagnostics, so both quote the same text.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Bounded_Token
+      - Aclida.CLI.Parsing.Dashed
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.I18n.Parse_Messages
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "T3-6a 2026-11-13: quoted token bounded at 4096 characters like FIXED-9, human decision"

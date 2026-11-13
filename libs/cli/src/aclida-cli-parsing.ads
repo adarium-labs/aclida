@@ -65,17 +65,50 @@ is
       Error_Too_Many_Arguments, --  token/node/collector capacity exceeded
       Error_Unexpected_Value);  --  an attached value on a value-less flag
 
+   --  Maximum length, in characters, of the token a diagnostic quotes (the
+   --  name without its dashes).  A longer token is cut like a FIXED-9 failure
+   --  text: its prefix followed by TOKEN_TRUNCATION_MARKER, inside the bound
+   --  (llr_8_parse.55, human decision 2026-11-13).
+   MAX_DIAGNOSTIC_TOKEN_LENGTH : constant := 4_096;
+
+   --  Appended to a quoted token cut at its bound.  The same text as the
+   --  FIXED-9 marker of Aclida.CLI.Context.TRUNCATION_MARKER.
+   TOKEN_TRUNCATION_MARKER : constant String := " [truncated]";
+
+   --  The token as a diagnostic quotes it: the token itself when it fits
+   --  MAX_DIAGNOSTIC_TOKEN_LENGTH, otherwise its longest prefix that fits
+   --  with TOKEN_TRUNCATION_MARKER, so the result is exactly the bound long.
+   --  Total: it never raises, and the bound is proved for every caller.
+   --  @relation(FUNC-DIAG-001)
+   function Bounded_Token (Token_Value : String_Type) return String_Type
+   is (if Length (Token_Value) <= MAX_DIAGNOSTIC_TOKEN_LENGTH
+       then Token_Value
+       else
+         Slice (Token_Value, 1, MAX_DIAGNOSTIC_TOKEN_LENGTH - TOKEN_TRUNCATION_MARKER'Length)
+         & To_String_Type (TOKEN_TRUNCATION_MARKER))
+   with
+     Post =>
+       Length (Bounded_Token'Result)
+       = (if Length (Token_Value) <= MAX_DIAGNOSTIC_TOKEN_LENGTH
+          then Length (Token_Value)
+          else MAX_DIAGNOSTIC_TOKEN_LENGTH)
+       and then (if Length (Token_Value) <= MAX_DIAGNOSTIC_TOKEN_LENGTH then Bounded_Token'Result = Token_Value);
+
    --  The option as the user typed it: "--name" for a long token, "-n" for a
-   --  short one (Token_Value carries the name without its dashes).
+   --  short one (Token_Value carries the name without its dashes).  The quoted
+   --  name is Bounded_Token, so the result is at most two characters longer
+   --  than MAX_DIAGNOSTIC_TOKEN_LENGTH.
    function Dashed (Token_Value : String_Type; Is_Long : Boolean) return String_Type
-   is ((if Is_Long then To_String_Type ("--") else To_String_Type ("-")) & Token_Value);
+   is ((if Is_Long then To_String_Type ("--") else To_String_Type ("-")) & Bounded_Token (Token_Value))
+   with Post => Length (Dashed'Result) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
 
    --  The single shape a parsing failure is reported through: it cannot be
    --  built without a kind and a message, and it carries the faulty token
-   --  (its text without dashes for an option), its argv location and the
+   --  (its text without dashes for an option, in full: only the quoted text
+   --  in Message is bounded, by Bounded_Token), its argv location and the
    --  token index.  Message is the UNTRANSLATED default English text; the
    --  parser never consults the translation seam.  The text a user sees is
-   --  Aclida.CLI.I18n.Call_Sites.Localized_Message (Diagnostic), which
+   --  Aclida.CLI.I18n.Parse_Messages.Localized_Message (Diagnostic), which
    --  translates Message from Kind, Token and Is_Long at render time.
    --  @relation(FUNC-DIAG-001)
    type Parse_Diagnostic is record

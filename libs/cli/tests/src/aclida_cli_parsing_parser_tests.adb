@@ -18,6 +18,8 @@ with Aclida.CLI.Parsing;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.I18n;
+with Aclida.CLI.I18n.Parse_Messages;
 with Aclida.CLI.Parsing.Tokens;
 with String_Types; use String_Types;
 
@@ -1269,6 +1271,172 @@ package body Aclida_CLI_Parsing_Parser_Tests is
 
    package Caller is new AUnit.Test_Caller (Parser_Test);
 
+   ---------------------------------------------------------------------------
+   --  Quoted token bound (T3-6a, llr_8_parse.55, FIXED-9 precedent)
+   ---------------------------------------------------------------------------
+
+   --  An option name of Count letters.
+   function Name_Of_Length (Count : Positive) return String_Type is
+   begin
+      return To_String_Type (String'(1 .. Count => 'a'));
+   end Name_Of_Length;
+
+   --  The quoted form of a name longer than the bound: the prefix that fits
+   --  with the marker, then the marker.
+   function Cut_Quoted_Name return String_Type is
+      Marker : constant String := " [truncated]";
+   begin
+      return Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH - Marker'Length) & To_String_Type (Marker);
+   end Cut_Quoted_Name;
+
+   --  The default text of a missing value for the long option Name.
+   function Missing_Text (Quoted : String_Type) return String_Type
+   is (To_String_Type ("the option '--") & Quoted & To_String_Type ("' has no value"));
+
+   procedure Test_Bounded_Token_Keeps_Bound_Length_Token (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
+   begin
+      Assert (Parsing.Bounded_Token (Name) = Name, "llr_8_parse.55: a token of exactly the bound is quoted whole");
+   end Test_Bounded_Token_Keeps_Bound_Length_Token;
+
+   procedure Test_Bounded_Token_Cuts_Longer_Token (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+   begin
+      Assert
+        (Length (Parsing.Bounded_Token (Name)) = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH,
+         "llr_8_parse.55: a longer token is cut to exactly the bound");
+      Assert
+        (Parsing.Bounded_Token (Name) = Cut_Quoted_Name,
+         "llr_8_parse.55: the cut keeps a prefix and ends with the marker");
+   end Test_Bounded_Token_Cuts_Longer_Token;
+
+   procedure Test_Missing_Value_Token_At_Bound (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name);
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
+      Par.Option_Vectors.Append (Options, Par.Def_Option ('o', Name, True));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "llr_8_parse.55: a missing value is a parse error");
+         Assert (Error_Kind (Result) = Parsing.Error_Missing_Value, "llr_8_parse.55: the kind is missing value");
+         Assert
+           (Error_Message (Result) = Missing_Text (Name),
+            "llr_8_parse.55: a token of exactly the bound is quoted whole");
+      end;
+   end Test_Missing_Value_Token_At_Bound;
+
+   procedure Test_Missing_Value_Token_Cut (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name);
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
+      Par.Option_Vectors.Append (Options, Par.Def_Option ('o', Name, True));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "llr_8_parse.55: a missing value is a parse error");
+         Assert
+           (Error_Message (Result) = Missing_Text (Cut_Quoted_Name),
+            "llr_8_parse.55: a longer token is quoted cut, with the marker");
+         Assert
+           (Length (Par.Error_Of (Result).Token) = Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1,
+            "llr_8_parse.55: the diagnostic keeps the full token");
+      end;
+   end Test_Missing_Value_Token_Cut;
+
+   procedure Test_Unexpected_Value_Token_At_Bound (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name & To_String_Type ("=x"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the attached value");
+      Par.Option_Vectors.Append (Options, Par.Def_Flag ('v', Name, Empty_String));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "llr_8_parse.55: an attached value on a flag is a parse error");
+         Assert (Error_Kind (Result) = Parsing.Error_Unexpected_Value, "llr_8_parse.55: the kind is unexpected value");
+         Assert
+           (Error_Message (Result) = To_String_Type ("option '--") & Name & To_String_Type ("' does not take a value"),
+            "llr_8_parse.55: a token of exactly the bound is quoted whole");
+      end;
+   end Test_Unexpected_Value_Token_At_Bound;
+
+   procedure Test_Unexpected_Value_Token_Cut (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name & To_String_Type ("=x"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the attached value");
+      Par.Option_Vectors.Append (Options, Par.Def_Flag ('v', Name, Empty_String));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "llr_8_parse.55: an attached value on a flag is a parse error");
+         Assert
+           (Error_Message (Result)
+            = To_String_Type ("option '--") & Cut_Quoted_Name & To_String_Type ("' does not take a value"),
+            "llr_8_parse.55: a longer token is quoted cut, with the marker");
+      end;
+   end Test_Unexpected_Value_Token_Cut;
+
+   procedure Test_Unknown_Option_Token_Cut (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name);
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "llr_8_parse.55: an unknown option is a parse error");
+         Assert (Error_Kind (Result) = Parsing.Error_Unknown_Option, "llr_8_parse.55: the kind is unknown option");
+         Assert
+           (Error_Message (Result)
+            = To_String_Type ("the option '--") & Cut_Quoted_Name & To_String_Type ("' is not defined"),
+            "llr_8_parse.55: a longer token is quoted cut, with the marker");
+      end;
+   end Test_Unknown_Option_Token_Cut;
+
+   --  The translated text (Localized_Message) quotes the same bounded token as
+   --  the default text, through the identity translator (no callback installed).
+   procedure Test_Localized_Missing_Value_Token_Cut (T : in out Parser_Test) is
+      --@covers llr_8_parse.55
+      pragma Unreferenced (T);
+      Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name);
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Aclida.CLI.I18n.Deactivate;
+      Par.Option_Vectors.Append (Options, Par.Def_Option ('o', Name, True));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "llr_8_parse.55: a missing value is a parse error");
+         Assert
+           (Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result)) = Missing_Text (Cut_Quoted_Name),
+            "llr_8_parse.55: the translated text quotes the same bounded token");
+      end;
+   end Test_Localized_Missing_Value_Token_Cut;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -1389,6 +1557,22 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test
         (Caller.Create ("Nodes_Equal: flag, argument and markers", Test_Nodes_Equal_Flag_Argument_Markers'Access));
       S.Add_Test (Caller.Create ("Unknown_Params_Equal: every field", Test_Unknown_Params_Equal'Access));
+
+      --  Quoted token bound (T3-6a, llr_8_parse.55)
+      S.Add_Test
+        (Caller.Create
+           ("055: Bounded_Token keeps a token of the bound", Test_Bounded_Token_Keeps_Bound_Length_Token'Access));
+      S.Add_Test
+        (Caller.Create ("055: Bounded_Token cuts a longer token", Test_Bounded_Token_Cuts_Longer_Token'Access));
+      S.Add_Test (Caller.Create ("055: missing value, token of the bound", Test_Missing_Value_Token_At_Bound'Access));
+      S.Add_Test (Caller.Create ("055: missing value, token cut", Test_Missing_Value_Token_Cut'Access));
+      S.Add_Test
+        (Caller.Create ("055: unexpected value, token of the bound", Test_Unexpected_Value_Token_At_Bound'Access));
+      S.Add_Test (Caller.Create ("055: unexpected value, token cut", Test_Unexpected_Value_Token_Cut'Access));
+      S.Add_Test (Caller.Create ("055: unknown option, token cut", Test_Unknown_Option_Token_Cut'Access));
+      S.Add_Test
+        (Caller.Create
+           ("055: Localized_Message quotes the same bounded token", Test_Localized_Missing_Value_Token_Cut'Access));
 
       return S;
    end Suite;

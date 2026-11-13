@@ -31,19 +31,25 @@ is
    is (Result.Error);
 
    --  The default English text of the three option diagnostics.  The
-   --  parameter is the option spelling with its dashes, as typed (Dashed).
-   --  The parser stores this text untranslated; Localized_Message (Call_Sites)
-   --  translates it at render time from the same Kind, Token and Is_Long.
+   --  parameter is the option spelling with its dashes, as typed (Dashed,
+   --  at most MAX_DIAGNOSTIC_TOKEN_LENGTH + 2 characters: the bound makes
+   --  each concatenation provable, llr_8_parse.55).
+   --  The parser stores this text untranslated; Localized_Message
+   --  (Parse_Messages) translates it at render time from the same Kind,
+   --  Token and Is_Long.
    function Missing_Value_Message (Option_Name : String_Type) return String_Type
-   is (To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"));
+   is (To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"))
+   with Pre => Length (Option_Name) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
 
    --  B8 / llr_8_parse.51: a flag declared without a value given an attached
    --  value.
    function Unexpected_Value_Message (Option_Name : String_Type) return String_Type
-   is (To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"));
+   is (To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"))
+   with Pre => Length (Option_Name) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
 
-   function Unknown_Option_Message (Token_Value : String_Type) return String_Type
-   is (To_String_Type ("the option '") & Token_Value & To_String_Type ("' is not defined"));
+   function Unknown_Option_Message (Option_Name : String_Type) return String_Type
+   is (To_String_Type ("the option '") & Option_Name & To_String_Type ("' is not defined"))
+   with Pre => Length (Option_Name) <= MAX_DIAGNOSTIC_TOKEN_LENGTH + 2;
 
    --  Decimal image without a leading space; the capacity diagnostics must
    --  read "limit 1000 tokens", never "limit  1000" (llr_8_parse.50).
