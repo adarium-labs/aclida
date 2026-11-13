@@ -703,6 +703,25 @@ signature mismatch.
   fallback to the default text), then apply it at the seam.
 - **Cost**: **S/M**. Order: after T3-6c; no API decision taken yet.
 
+### T3-12 — Numeric Constrained generics under SPARK (added 2026-11-13)
+
+- **Origin**: T3-6c (human decision 2026-11-13) moved the validator storage of
+  the six constrained families to an opaque store, so the 14 KI-039 legality
+  lines are gone for the instantiated families (Strings, Enumerations). The four
+  numeric generics (Integers, Floats, Fixed_Point, Modular) are still not
+  instantiated in the library, so the proof does not reach them. A draft
+  instantiation unit (`workflow/t3-6/t3-6c-proof-instances.ads.draft`) shows
+  2 051 errors in their SPARK surface. Measured and classified in
+  `workflow/t3-6/t3-6c-numeric-generics-debt.md`.
+- **Goal**: 0 legality errors through a library-level instantiation unit of the
+  four families (the draft is the starting point), then the proof of their
+  bodies. Causes in order: the tagged `Validation.Typed_Rules` layer reached
+  through `Typed_Constraints` (240 lines), the access constructors `Create_*`
+  (132 lines), the global outputs of `Create_*` (48), the Off dependencies (45),
+  the attributes (16), then the rest.
+- **Cost**: **L**. Order: after T3-6a2 (the parser and lexer proofs do not depend
+  on it).
+
 ### Explicitly out of S2
 
 From the Track 2 queue, still open but not SPARK: the per-run argument storage
