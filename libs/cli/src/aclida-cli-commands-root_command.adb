@@ -237,6 +237,19 @@ package body Aclida.CLI.Commands.Root_Command is
       return Diag.Error ("callback-error", Message);
    end Callback_Error_Diagnostic;
 
+   --  A user validator of Arg raised on its last Validate (ADR-0042 layer 8,
+   --  llr_9_val.33): the run reports callback-error with Exit_Internal instead
+   --  of the validation diagnostic.
+   function Validator_Raised (Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean
+   is (not Aclida.CLI.Callback_Outcome.Is_Ok (Arg.Last_Validator_Outcome));
+
+   function Validator_Error (Arg : Aclida.CLI.Arguments.Argument_Access) return Diag.Diagnostic is
+      D : Diag.Diagnostic := Callback_Error_Diagnostic (Arg.Last_Validator_Outcome.Exception_Message);
+   begin
+      Diag.Set_Exit_Code (D, Integer (Exit_Internal));
+      return D;
+   end Validator_Error;
+
    --  Message of a value provider that raised (llr_20_shell.54): the exception
    --  name and its message. The provider's name is not used: Name may be the
    --  operation that raised.
@@ -5284,7 +5297,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                        V_Result : constant Aclida.CLI.Types.Validation_Result :=
                                          Args.Validate (Reg_Arg);
                                     begin
-                                       if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                                       if Validator_Raised (Reg_Arg) then
+                                          Diag.Append (Diags, Validator_Error (Reg_Arg));
+                                       elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                           declare
                                              D : Diag.Diagnostic :=
                                                Diag.Error
@@ -5448,7 +5463,9 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
                begin
-                  if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                  if Validator_Raised (Entity) then
+                     Diag.Append (Diags, Validator_Error (Entity));
+                  elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                      Diag.Append (Diags, Env_Validation_Error (Entity, Env_Name, V_Result));
                   end if;
                end;
@@ -6014,7 +6031,9 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
                begin
-                  if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                  if Validator_Raised (Entity) then
+                     Diag.Append (Diags, Validator_Error (Entity));
+                  elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                      Diag.Append (Diags, Env_Validation_Error (Entity, Args.Get_Env_Name (Entity), V_Result));
                   end if;
                end;
@@ -7665,7 +7684,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                  declare
                                     V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Reg_Arg);
                                  begin
-                                    if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                                    if Validator_Raised (Reg_Arg) then
+                                       Diag.Append (Diags, Validator_Error (Reg_Arg));
+                                    elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                        declare
                                           D : Diag.Diagnostic;
                                        begin

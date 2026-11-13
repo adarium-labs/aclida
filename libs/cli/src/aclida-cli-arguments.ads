@@ -116,9 +116,11 @@
 
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Types;
+with Aclida.CLI.User_Code;
 with Aclida.CLI.Value_Source;
 with String_Types; use String_Types;
 
@@ -732,10 +734,33 @@ package Aclida.CLI.Arguments is
 
    --  Validates the argument's current state and reports the outcome through
    --  Aclida.CLI.Types.Validation_Result instead of raising (CONOPS §7.1: no
-   --  exception as control flow).  A genuinely unexpected exception raised by
-   --  a user validator still propagates (this channel catches nothing).
+   --  exception as control flow).
+   --
+   --  A user validator that raises is caught at the validator dispatch
+   --  boundary (ADR-0042 § 3, layer 8).  The result is then a failure carrying
+   --  the exception name and message, so a value is never read as valid, and
+   --  the outcome is recorded on the argument: read it with
+   --  Last_Validator_Outcome.  The run reports the raise as callback-error,
+   --  not as a validation failure.
+   --
+   --  Side_Effects: the call records the outcome on the argument, and it runs
+   --  user validators; SPARK code calls it only as the right-hand side of an
+   --  assignment.  @relation(llr_9_val.33)
    function Validate (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Types.Validation_Result
-   is abstract;
+   is abstract
+   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World);
+
+   --  The outcome of the last Validate call on the argument: Ok when no
+   --  validator raised (also before any call), Callback_Raised with the
+   --  exception name and message otherwise.  @relation(llr_9_val.33)
+   function Last_Validator_Outcome (Argument_Instance : access Abstract_Argument)
+      return Aclida.CLI.Callback_Outcome.Outcome
+   with Global => null;
+
+   --  Records the outcome of a Validate call.  Called by the typed argument
+   --  overrides of Validate; the base overrides never raise.
+   procedure Record_Validator_Outcome
+     (Argument_Instance : access Abstract_Argument; Outcome : Aclida.CLI.Callback_Outcome.Outcome);
 
    ---------------------------------------------------------------------------
    --  Value Acceptance (Dispatching)
@@ -1436,6 +1461,10 @@ private
       --  never binds a value.  Replaces the removed List_Delimiter
       --  (ADR-0031 §3).
       Default_Hint : String_Type := Empty_String;  --  @relation(FUNC-HELP-020)
+
+      --  Outcome of the last Validate call (ADR-0042 layer 8): Callback_Raised
+      --  when a user validator raised.  Written only by Record_Validator_Outcome.
+      Validator_Outcome : Aclida.CLI.Callback_Outcome.Outcome := Aclida.CLI.Callback_Outcome.Success;
    end record;
 
    ---------------------------------------------------------------------------
@@ -1459,7 +1488,8 @@ private
    procedure Reset (Argument_Instance : in out Argument);
 
    overriding
-   function Validate (Argument_Instance : access Argument) return Aclida.CLI.Types.Validation_Result;
+   function Validate (Argument_Instance : access Argument) return Aclida.CLI.Types.Validation_Result
+   with Global => null;
 
    ---------------------------------------------------------------------------
    --  Option Type - Private Part
@@ -1537,7 +1567,8 @@ private
    procedure Reset (Flag_Instance : in out Flag);
 
    overriding
-   function Validate (Flag_Instance : access Flag) return Aclida.CLI.Types.Validation_Result;
+   function Validate (Flag_Instance : access Flag) return Aclida.CLI.Types.Validation_Result
+   with Global => null;
 
    overriding
    function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type;
