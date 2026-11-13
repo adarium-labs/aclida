@@ -556,8 +556,10 @@ is
    --  clusters split into flags (Process_Short_Options), as Process_Argument
    --  does; the leveled tokenizer records the token locations.
    function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result is
+      --  Every element at level 0 (no command path): one level per element
+      Levels : constant Level_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Args))) := [others => 0];
    begin
-      return Tokenize_Args_Leveled (Args, Leveled_Option_Def_Array'(1 .. 0 => <>), Level_Array'(1 .. 0 => 0));
+      return Tokenize_Args_Leveled (Args, Leveled_Option_Def_Array'(1 .. 0 => <>), Levels);
    end Tokenize_Args;
 
    ---------------------------------------------------------------------------
@@ -568,11 +570,13 @@ is
      (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
    is
       Leveled : Leveled_Option_Def_Array (Option_Defs'Range);
+      --  Every element at level 0 (no command path): one level per element
+      Levels  : constant Level_Array (1 .. Natural (Aclida.Containers.String_Vectors.Length (Args))) := [others => 0];
    begin
       for I in Option_Defs'Range loop
          Leveled (I) := (Def => Option_Defs (I), Level => 0, Inherited => True);
       end loop;
-      return Tokenize_Args_Leveled (Args, Leveled, Level_Array'(1 .. 0 => 0));
+      return Tokenize_Args_Leveled (Args, Leveled, Levels);
    end Tokenize_Args_With_Options;
 
    ---------------------------------------------------------------------------
@@ -685,7 +689,7 @@ is
          declare
             --  No UTF-8 byte round-trip (see Tokenize_Args).
             Arg   : constant String_Type := Get_String (Args, I);
-            Level : constant Natural := (if I in Levels'Range then Levels (I) else 0);
+            Level : constant Natural := Levels (I);
             From  : constant Positive := Natural (Tok.Last_Index (Result.Tokens)) + 1;
          begin
             if Context.State = State_After_Delimiter then

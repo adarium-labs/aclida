@@ -175,8 +175,6 @@ package body Aclida_Optional_Value_Tests is
      [(Def => (Short_Name => 'c', Requires_Value => True), Level => 0, Inherited => True),
       (Def => (Short_Name => 'v', Requires_Value => False), Level => 0, Inherited => True)];
 
-   NO_LEVELS : constant Lex.Level_Array (1 .. 0) := [others => 0];
-
    --  Parser view: --color / -c optional value, -v / --verbose flag
    function Color_Defs return Par.Option_Vector is
       Defs : Par.Option_Vector (Par.Max_Options);
@@ -188,7 +186,8 @@ package body Aclida_Optional_Value_Tests is
 
    --  Tokenize (leveled, argv locations recorded) and parse an argv
    function Parse_Argv (V : Str_Vec.Vector) return Par.Parse_Result is
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (V, LEX_DEFS, NO_LEVELS);
+      Levels     : constant Lex.Level_Array (1 .. Natural (Str_Vec.Length (V))) := [others => 0];
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (V, LEX_DEFS, Levels);
    begin
       Assert (Lex.Is_Success (Lex_Result), "the lexer must succeed");
       return Par.Parse_With_Options (Lex_Result.Tokens, Color_Defs);

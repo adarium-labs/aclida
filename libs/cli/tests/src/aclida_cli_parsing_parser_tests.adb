@@ -905,7 +905,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    function Parse_Argv (Args : SV.Vector; Options : Par.Option_Vector) return Par.Parse_Result is
       Defs       : constant Lex.Leveled_Option_Def_Array :=
         [(Def => (Short_Name => 'm', Requires_Value => True), Level => 0, Inherited => True)];
-      No_Levels  : constant Lex.Level_Array (1 .. 0) := [others => 0];
+      No_Levels  : constant Lex.Level_Array (1 .. Natural (SV.Length (Args))) := [others => 0];
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (Args, Defs, No_Levels);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");

@@ -3551,6 +3551,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Levels        : out Lex.Level_Array;
       Result        : out Par.Parse_Result;
       Conflict      : out String_Type)
+   with Pre => Levels'First = 1 and then Levels'Length = Natural (Str_Vec.Length (Argv))
    is
       Word_Args : array (1 .. Cmd.Max_Path_Depth) of Natural := [others => 0];
    begin
@@ -3646,6 +3647,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Version_Short : Character_Type;
       Should_Return : out Boolean;
       Exit_Code_Out : out Exit_Code)
+   with Pre => Levels'First = 1 and then Levels'Length = Natural (Str_Vec.Length (Argv))
    is
       Arg_Count : constant Natural := Natural (Str_Vec.Length (Argv));
    begin
@@ -3662,7 +3664,7 @@ package body Aclida.CLI.Commands.Root_Command is
             for I in 1 .. Arg_Count loop
                declare
                   Arg   : constant String_Type := Str_Vec.Element (Argv, I);
-                  Level : constant Natural := (if I in Levels'Range then Levels (I) else 0);
+                  Level : constant Natural := Levels (I);
                begin
                   if Level > 0
                     and then ((String_Types."=" (Arg, To_String_Type ("--version"))

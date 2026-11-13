@@ -11,6 +11,7 @@
 --    @relation(FUNC-PARSE-021) @relation(FUNC-PARSE-022)
 --    @relation(FUNC-PARSE-030) @relation(FUNC-PARSE-029)
 
+with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with Aclida.CLI.Parsing.Lexer;
@@ -585,7 +586,28 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       (Def => (Short_Name => 'o', Requires_Value => True), Level => 0, Inherited => True),
       (Def => (Short_Name => 'v', Requires_Value => False), Level => 0, Inherited => True)];
 
-   ROOT_LEVELS : constant Level_Array (1 .. 0) := [others => 0];
+   --  Levels of an argv with no command path: every element at level 0.
+   --  Tokenize_Args_Leveled takes one level per argv element (its Pre).
+   function Zero_Levels (Args : SV.Vector) return Level_Array is
+      Levels : constant Level_Array (1 .. Natural (SV.Length (Args))) := [others => 0];
+   begin
+      return Levels;
+   end Zero_Levels;
+
+   --  True when Tokenize_Args_Leveled refuses Levels for Args (its Pre fails
+   --  when Levels does not give one level per argv element).
+   function Levels_Refused (Args : SV.Vector; Levels : Level_Array) return Boolean is
+   begin
+      declare
+         Result : constant Tokenize_Result := Tokenize_Args_Leveled (Args, LEVELED_DEFS, Levels);
+         pragma Unreferenced (Result);
+      begin
+         return False;
+      end;
+   exception
+      when Ada.Assertions.Assertion_Error =>
+         return True;
+   end Levels_Refused;
 
    --  An empty argv element is an Argument token holding "" with a
    --  whole-element location, alone, between words, and after "--".
@@ -599,7 +621,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result  : Tokenize_Result;
    begin
       SV.Append_String (Alone, Empty_String);
-      Result := Tokenize_Args_Leveled (Alone, LEVELED_DEFS, ROOT_LEVELS);
+      Result := Tokenize_Args_Leveled (Alone, LEVELED_DEFS, Zero_Levels (Alone));
       Assert (Is_Success (Result), "030: [""""] tokenizes");
       Assert_Token_Count (Result.Tokens, 1, "030: [""""] gives one token");
       Assert_Token (Result.Tokens, 1, Tok.Argument, "", "030: the empty element is an Argument holding ''");
@@ -610,7 +632,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       SV.Append_String (Between, To_String_Type ("--name"));
       SV.Append_String (Between, Empty_String);
       SV.Append_String (Between, To_String_Type ("b"));
-      Result := Tokenize_Args_Leveled (Between, LEVELED_DEFS, ROOT_LEVELS);
+      Result := Tokenize_Args_Leveled (Between, LEVELED_DEFS, Zero_Levels (Between));
       Assert (Is_Success (Result), "030: [--name, """", b] tokenizes");
       Assert_Token_Count (Result.Tokens, 3, "030: the empty element is not dropped");
       Assert_Token (Result.Tokens, 1, Tok.Long_Option, "name", "030: --name");
@@ -622,7 +644,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
       SV.Append_String (Operand, To_String_Type ("--"));
       SV.Append_String (Operand, Empty_String);
-      Result := Tokenize_Args_Leveled (Operand, LEVELED_DEFS, ROOT_LEVELS);
+      Result := Tokenize_Args_Leveled (Operand, LEVELED_DEFS, Zero_Levels (Operand));
       Assert (Is_Success (Result), "030: [--, """"] tokenizes");
       Assert_Token_Count (Result.Tokens, 2, "030: delimiter and empty operand");
       Assert_Token (Result.Tokens, 2, Tok.Argument, "", "030: the empty operand after -- is an Argument");
@@ -641,7 +663,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
          Result : Tokenize_Result;
       begin
          SV.Append_String (Args, To_String_Type (Element));
-         Result := Tokenize_Args_Leveled (Args, LEVELED_DEFS, ROOT_LEVELS);
+         Result := Tokenize_Args_Leveled (Args, LEVELED_DEFS, Zero_Levels (Args));
          Assert (Is_Success (Result), String'("030: ") & Element & String'(" tokenizes"));
          Assert_Token_Count (Result.Tokens, Count, String'("030: ") & Element);
          Assert_Token
@@ -670,7 +692,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    begin
       SV.Append_String (Args, To_String_Type ("-vc"));
       SV.Append_String (Args, To_String_Type ("never"));
-      Result := Tokenize_Args_Leveled (Args, LEVELED_DEFS, ROOT_LEVELS);
+      Result := Tokenize_Args_Leveled (Args, LEVELED_DEFS, Zero_Levels (Args));
       Assert (Is_Success (Result), "029: -vc never tokenizes");
       Assert_Token_Count (Result.Tokens, 3, "029: -v, -c, never");
       Assert_Token (Result.Tokens, 1, Tok.Short_Option, "v", "029: flag v");
@@ -678,6 +700,21 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token (Result.Tokens, 3, Tok.Argument, "never", "029: the next element stays an Argument");
       Assert (Tok.Element (Result.Tokens, 3).Loc.Arg = 2, "029: 'never' comes from element 2");
    end Test_Leveled_Short_Option_Last_In_Cluster;
+
+   --  Tokenize_Args_Leveled has no level-0 fallback: Levels must give the
+   --  level of every argv element, so a shorter Levels fails its Pre (strict
+   --  contract, T3-7); one level per element is accepted.
+   procedure Test_Leveled_Levels_Must_Match_Argv (T : in out Lexer_Test) is
+      --@covers llr_8_parse.41
+      pragma Unreferenced (T);
+      Args  : SV.Vector := SV.Create (10);
+      Short : constant Level_Array (1 .. 1) := [others => 0];
+   begin
+      SV.Append_String (Args, To_String_Type ("a"));
+      SV.Append_String (Args, To_String_Type ("b"));
+      Assert (Levels_Refused (Args, Short), "T3-7: one level for two argv elements fails the Pre");
+      Assert (not Levels_Refused (Args, Zero_Levels (Args)), "T3-7: one level per argv element is accepted");
+   end Test_Leveled_Levels_Must_Match_Argv;
 
    ---------------------------------------------------------------------------
    --  POSIX Option-Aware Tokenization Tests (Guideline 5)
@@ -1122,13 +1159,13 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Val_Result : Tokenize_Result;
    begin
       SV.Append_String (Equals_Arg, To_String_Type ("-="));
-      Eq_Result := Tokenize_Args_Leveled (Equals_Arg, Flag_Defs, ROOT_LEVELS);
+      Eq_Result := Tokenize_Args_Leveled (Equals_Arg, Flag_Defs, Zero_Levels (Equals_Arg));
       Assert (Is_Success (Eq_Result), "B6: -= tokenizes");
       Assert_Token_Count (Eq_Result.Tokens, 1, "B6: -= is one option token");
       Assert_Token (Eq_Result.Tokens, 1, Tok.Short_Option, "=", "B6: '=' is a declared short option");
 
       SV.Append_String (Value_Arg, To_String_Type ("-o=val"));
-      Val_Result := Tokenize_Args_Leveled (Value_Arg, Val_Defs, ROOT_LEVELS);
+      Val_Result := Tokenize_Args_Leveled (Value_Arg, Val_Defs, Zero_Levels (Value_Arg));
       Assert (Is_Success (Val_Result), "B6: -o=val tokenizes");
       Assert_Token_Count (Val_Result.Tokens, 2, "B6: option and value");
       Assert_Token (Val_Result.Tokens, 1, Tok.Short_Option, "o", "B6: option o");
@@ -1270,6 +1307,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test
         (Caller.Create
            ("029: -vc leaves the next element an Argument", Test_Leveled_Short_Option_Last_In_Cluster'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("T3-7: Levels must give one level per argv element", Test_Leveled_Levels_Must_Match_Argv'Access));
 
       --  POSIX Option-Aware Tokenization tests (Guideline 5)
       Result.Add_Test (Caller.Create ("Test_Option_Aware_Numeric_Value", Test_Option_Aware_Numeric_Value'Access));

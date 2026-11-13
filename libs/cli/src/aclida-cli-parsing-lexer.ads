@@ -185,7 +185,8 @@ is
    type Level_Array is array (Positive range <>) of Natural;
 
    --  Tokenize_Args_With_Options, reading each element with the definitions
-   --  visible at its level (Levels (I), 0 when I is out of Levels'Range):
+   --  visible at its level (Levels (I) is the level of argv element I; Levels
+   --  is as long as Args):
    --  the definition of the greatest level <= that level, own level or
    --  inherited.  Every token records its level (Tok.Token.Level).
    --  An empty element yields an Argument token holding "" (whole-element
@@ -196,6 +197,7 @@ is
      (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Leveled_Option_Def_Array; Levels : Level_Array)
       return Tokenize_Result
    with
+     Pre  => Levels'First = 1 and then Levels'Length = Natural (Aclida.Containers.String_Vectors.Length (Args)),
      Post => (if Is_Success (Tokenize_Args_Leveled'Result) then Tok.Length (Tokenize_Args_Leveled'Result.Tokens) >= 1);
 
    --  Value splitting is not a lexer concern (ADR-0031 §3): the binder splits
