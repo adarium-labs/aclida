@@ -52,26 +52,99 @@ cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error a
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|instantiation error at spark-containers-formal-unbounded_vectors.ads:N
 cli|aclida-cli-completion-shells-arguments.ads|error|error|parameter of Model function must allow for of iteration in SPARK
-cli|aclida-cli-help-renderer.ads|error|error|function "Render" with output global "Live_Merged_Lists" is not allowed in SPARK [E0005]
-cli|aclida-cli-help-renderer.ads|error|error|function "Render" with output global "Live_Merged_Lists" is not allowed in SPARK [E0005]
-cli|aclida-cli-help-renderer.ads|error|error|launch "gnatprove --explain=E0005" for more information
-cli|aclida-cli-help-renderer.ads|error|error|launch "gnatprove --explain=E0005" for more information
-cli|aclida-cli-help-renderer.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-help-renderer.ads|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-parsing-lexer.adb|error|error|box notation without default or relaxed initialization is not allowed in SPARK (SPARK RM 4.3(1))
-cli|aclida-cli-parsing-lexer.adb|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-parsing-parser.adb|error|error|"Missing_Value_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
-cli|aclida-cli-parsing-parser.adb|error|error|"Unexpected_Value_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
-cli|aclida-cli-parsing-parser.adb|error|error|"Unknown_Option_Message" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
-cli|aclida-cli-parsing-parser.adb|error|error|separate subprogram declaration from subprogram body to allow calling it from SPARK code
-cli|aclida-cli-parsing-parser.adb|error|error|separate subprogram declaration from subprogram body to allow calling it from SPARK code
-cli|aclida-cli-parsing-parser.adb|error|error|separate subprogram declaration from subprogram body to allow calling it from SPARK code
-cli|aclida-cli-parsing-parser.adb|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-parsing-parser.adb|error|error|violation of aspect SPARK_Mode at line N
-cli|aclida-cli-parsing-parser.adb|error|error|violation of aspect SPARK_Mode at line N
+cli|aclida-cli-parsing-lexer.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-lexer.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Decimal_Image" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Looks_Like_Negative_Number" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Skip_Whitespace" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Tokenize" could be incorrect, call to "Extract_Word" might be nonterminating [possible fix: annotate "Extract_Word" with aspect Always_Terminates]
+cli|aclida-cli-parsing-lexer.adb|check|medium|implicit aspect Always_Terminates on "Tokenize" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Input_Len + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Input_Len + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Name_Start + Eq_Pos [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 (e.g. when Pos = Positive'Last) [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 (e.g. when Pos = Positive'Last) [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-lexer.adb|check|medium|overflow check might fail, cannot prove upper bound for Pos + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: loop invariant at line N should mention Result]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail [possible fix: subprogram at line N should mention Tokens in a precondition]
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail, cannot prove High <= Length (Source)
+cli|aclida-cli-parsing-lexer.adb|check|medium|precondition might fail, cannot prove Starts_With (Arg, To_String_Type (")) [possible fix: subprogram at aclida-cli-parsing-lexer.ads:N should mention Arg in a precondition]
+cli|aclida-cli-parsing-lexer.ads|check|medium|overflow check might fail, cannot prove upper bound for Tok.Length (Result_Tokens)'Old + 2 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: use pragma Overflow_Mode or switch -gnato13 or unit SPARK.Big_Integers]
+cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail
+cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail [possible fix: call at aclida-cli-parsing-lexer.adb:N should mention Tokens (for argument Result_Tokens) in a postcondition]
+cli|aclida-cli-parsing-lexer.ads|check|medium|postcondition might fail, cannot prove Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old)
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|high|"Result.Error.Kind" is not initialized
+cli|aclida-cli-parsing-parser.adb|check|medium|implicit aspect Always_Terminates on "Decimal_Image" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+cli|aclida-cli-parsing-parser.adb|check|medium|implicit aspect Always_Terminates on "Parse" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+cli|aclida-cli-parsing-parser.adb|check|medium|implicit aspect Always_Terminates on "Parse_With_Options" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+cli|aclida-cli-parsing-parser.adb|check|medium|implicit aspect Always_Terminates on "Parse_With_Options" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Context.Current_Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1 (e.g. when Index = Token_Index'Last and Next_Idx = 0) [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at aclida-cli-parsing-parser.ads:N]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Index + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at aclida-cli-parsing-parser.ads:N]
+cli|aclida-cli-parsing-parser.adb|check|medium|overflow check might fail, cannot prove upper bound for Taken + Ari.Delimited_Field_Count (Lookahead.Value, Opt_Def.Delimiters) [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: you should consider adding a postcondition to function Delimited_Field_Count or turning it into an expression function in its unit spec]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Best in a loop invariant]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: loop at line N should mention Best in a loop invariant]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail [possible fix: subprogram at aclida-cli-parsing-parser.ads:N should mention Opt in a precondition]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens)
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
+cli|aclida-cli-parsing-parser.adb|check|medium|precondition might fail, cannot prove Index >= Tok.First_Index (Tokens) [possible fix: precondition of subprogram at aclida-cli-parsing-parser.ads:N should mention Context and Tokens]
+cli|aclida-cli-parsing-parser.ads|check|high|overflow check might fail, cannot prove upper bound for Index + 1 (e.g. when Index = Token_Index'Last) [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Index <= Integer'Last - 1) to subprogram at line N]
+cli|aclida-cli-parsing-parser.ads|check|low|"Error.Is_Long" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Is_Long" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+cli|aclida-cli-parsing-parser.ads|check|low|"Error.Loc.Arg" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Loc.Arg" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+cli|aclida-cli-parsing-parser.ads|check|low|"Error.Loc.First" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Loc.First" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+cli|aclida-cli-parsing-parser.ads|check|low|"Error.Loc.Last" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Loc.Last" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+cli|aclida-cli-parsing-parser.ads|check|low|"Error.Message" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Message" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+cli|aclida-cli-parsing-parser.ads|check|low|"Error.Position" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Position" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+cli|aclida-cli-parsing-parser.ads|check|low|"Error.Token" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Token" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+cli|aclida-cli-parsing-parser.ads|check|medium|"Error.Kind" might not be initialized in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Kind" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command-options.ads:N [possible fix: you should consider adding a postcondition to function Extended_Options_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command-options.ads:N [possible fix: you should consider adding a postcondition to function Extended_Options_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command-options.ads:N [possible fix: you should consider adding a postcondition to function Extended_Options_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
 cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
+cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
+cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
+cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-vectors.ads:N, in instantiation at aclida-cli-parsing-parser.ads:N [possible fix: you should consider adding a postcondition to function Options_Equal or turning it into an expression function]
