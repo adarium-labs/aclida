@@ -155,6 +155,15 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Right:** Format the declared delta without converting it to T: `Float_IO (Long_Long_Float).Put (Buffer, Long_Long_Float (T'Delta), Aft => T'Aft, Exp => 0)` then trim.
   **Why:** In every instance whose delta is not a multiple of T'Small (no `Small` clause) GNAT warns "static fixed-point value is not a multiple of Small" [-gnatwb] — an error for applications built with `-gnatwe` — and the value is rounded to a multiple of small. The library alone compiles clean, only instances (tests, applications) show it.
 
+- **Wrong:** Defaulting a record component of a subtype with a predicate to a FUNCTION call that returns a
+  controlled value (`Text : Failure_Text := Empty_String;` where `Empty_String` is a function, as anystrings'
+  uxstring backend had it).
+  **Right:** Keep `Empty_String` a constant on every anystrings backend (and default such components from a
+  constant, never from a function returning a controlled type).
+  **Why:** GNAT 15 builds the default in place without calling `Adjust` on the predicated component, so two
+  objects share one buffer and the second `Finalize` frees it again: double free and heap corruption under
+  `uxstring` (aclida `MAX_FAILURE_TEXT_LENGTH` work, FIXED-9; anystring 95a76cf).
+
 ## SPARK / Contracts
 
 - **Wrong:** An expression function declared BELOW a subprogram whose `Pre`/`Post` calls it, e.g. `function Create_Engine return Execution_Engine with Post => Handler_Count (Create_Engine'Result) = 0;` followed by `function Handler_Count (Engine : Execution_Engine) return Natural is (...);`, when `Create_Engine` is called during package-body elaboration.
@@ -185,6 +194,22 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   use `--no-subprojects` per crate to see one crate's own errors.
   **Why:** gnatprove stops dispatching units once one fails, and gnatprove.out keeps stale results of units not
   re-analysed: the "3 errors" in aclida-terminal/termicap hid ~600 legality errors in libs/cli.
+
+- **Wrong:** A constant in a SPARK spec initialised by a function whose body is `SPARK_Mode => Off` in the same
+  package (anystrings `Empty_String : constant String_Type := To_String_Type ("");` with the conversion in an
+  Off body).
+  **Right:** Put the function in a separate package that carries `pragma Elaborate_Body`, and initialise the
+  constant from it (anystrings `UXString_Wrapper`).
+  **Why:** The constant is elaborated before the body of its own package, so the call fails with
+  `Program_Error: access before elaboration` at program start (wide_string and wide_wide_string suites,
+  FIXED-9). An `Elaborate_Body` package is elaborated in full before any unit that withs it.
+
+- **Wrong:** Passing a `String_Type` formal of the caller (e.g. `Message : String_Type`) straight on as the
+  actual of a subprogram declared `with Extensions_Visible => True`.
+  **Right:** Copy it to a local first (`Local : constant String_Type := Message;`) and pass the local.
+  **Why:** Under the `uxstring` backend `String_Type` is a private wrapper type, and SPARK rejects a formal
+  of a non-tagged type as the actual for an `Extensions_Visible` parameter (SPARK RM 6.1.7). The standard
+  backend compiles it, so only the uxstring proof or build reveals it.
 
 <!-- Add entries here as mistakes are encountered -->
 
