@@ -12,6 +12,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.Errors;
 with String_Types;          use String_Types;
 
@@ -508,6 +509,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raising_Validator_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Validator_Test_Case) return AUnit.Message_String is
@@ -523,6 +525,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
         (T, (Test_Custom_Validator_Success'Access, AUnit.Format ("Custom validator passes valid value")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Custom_Validator_Failure'Access, AUnit.Format ("Custom validator rejects invalid value")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raising_Validator_Is_Callback_Error'Access,
+          AUnit.Format ("Raising custom validator fails closed, outcome carries the exception")));
    end Register_Tests;
 
    --  Custom validator: Only allow production-safe log levels (no Debug)
@@ -564,6 +570,37 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
          & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
          & "'");
    end Test_Custom_Validator_Failure;
+
+   --  A raising validator fails closed and its outcome carries the exception
+   --  (ADR-0042 layer 8, llr_9_val.33).
+   function Raise_On_Debug (Value : Log_Level) return Validation_Result is
+   begin
+      if Value = Debug then
+         raise Program_Error with "debug check";
+      end if;
+      return Validation_Success;
+   end Raise_On_Debug;
+
+   procedure Test_Raising_Validator_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33
+      pragma Unreferenced (T);
+      Log_Opt : constant Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+   begin
+      Log_Args.Add_Validator (Log_Opt, Raise_On_Debug'Access);
+      Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("debug"));
+      Assert
+        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Log_Opt)),
+         "a raising validator fails closed: the value is not read as valid");
+      declare
+         Outcome : constant Aclida.CLI.Callback_Outcome.Outcome :=
+           Aclida.CLI.Arguments.Last_Validator_Outcome (Log_Opt);
+      begin
+         Assert (not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome), "the raise is recorded on the argument");
+         Assert
+           (As_UTF_8 (Outcome.Exception_Message) = "debug check",
+            "the outcome carries the exception message, got " & As_UTF_8 (Outcome.Exception_Message));
+      end;
+   end Test_Raising_Validator_Is_Callback_Error;
 
    ---------------------------------------------------------------------------
    --  Test Case: Output Format Type
