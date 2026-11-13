@@ -528,8 +528,8 @@ package body Aclida.CLI.Arguments is
       return Aclida.CLI.Types.Validation_Success;
    end Validate;
 
-   function Last_Validator_Outcome (Argument_Instance : access Abstract_Argument)
-      return Aclida.CLI.Callback_Outcome.Outcome is
+   function Last_Validator_Outcome
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Callback_Outcome.Outcome is
    begin
       return Argument_Instance.Validator_Outcome;
    end Last_Validator_Outcome;

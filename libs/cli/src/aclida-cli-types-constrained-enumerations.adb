@@ -865,23 +865,17 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  values is not in SPARK; the store is declared in the Validator_Store
    --  package of the specification.  A list is copied, changed and copied back.
 
-   function Empty_Validators return Validator_List
-   with SPARK_Mode => Off
-   is
+   function Empty_Validators return Validator_List with SPARK_Mode => Off is
    begin
       return Validator_List (Validator_Store.Vectors.Empty_Vector);
    end Empty_Validators;
 
-   function Count_Of_Validators (List : Validator_List) return Natural
-   with SPARK_Mode => Off
-   is
+   function Count_Of_Validators (List : Validator_List) return Natural with SPARK_Mode => Off is
    begin
       return Natural (Validator_Store.Vectors.Length (Validator_Store.Vectors.Vector (List)));
    end Count_Of_Validators;
 
-   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function)
-   with SPARK_Mode => Off
-   is
+   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function) with SPARK_Mode => Off is
       Vec : Validator_Store.Vectors.Vector := Validator_Store.Vectors.Vector (List);
    begin
       Validator_Store.Vectors.Append (Vec, Validator);
@@ -1020,9 +1014,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Reset;
 
    overriding
-   function Validate (Arg : access Enum_Argument) return Validation_Result
-   with SPARK_Mode => Off
-   is
+   function Validate (Arg : access Enum_Argument) return Validation_Result with SPARK_Mode => Off is
       Result  : Validation_Result;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
@@ -1108,9 +1100,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Reset;
 
    overriding
-   function Validate (Arg : access Enum_Option) return Validation_Result
-   with SPARK_Mode => Off
-   is
+   function Validate (Arg : access Enum_Option) return Validation_Result with SPARK_Mode => Off is
       Result  : Validation_Result;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
@@ -1396,9 +1386,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    end Reset;
 
    overriding
-   function Validate (Arg : access Enumeration_Environment_Variable) return Validation_Result
-   with SPARK_Mode => Off
-   is
+   function Validate (Arg : access Enumeration_Environment_Variable) return Validation_Result with SPARK_Mode => Off is
       Result  : Validation_Result;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
@@ -1702,8 +1690,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  spelling, Ada image, aliases, description), case-insensitive input,
    --  the validators.
    function Enumeration_Type_Info
-     (Validators : Validator_List; Type_Validator : Type_Validator_Access)
-      return Aclida.CLI.Arguments.Type_Info
+     (Validators : Validator_List; Type_Validator : Type_Validator_Access) return Aclida.CLI.Arguments.Type_Info
    is
       package Info_Vectors renames Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors;
       Info : Aclida.CLI.Arguments.Type_Info :=

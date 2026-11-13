@@ -1266,8 +1266,8 @@ private
    package Validator_Store
      with SPARK_Mode => Off
    is
-      package Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
-        (Index_Type => Positive, Element_Type => Validator_Function);
+      package Vectors is new
+        SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Validator_Function);
    end Validator_Store;
 
    type Validator_List is new Validator_Store.Vectors.Vector;

@@ -1380,7 +1380,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Raise_Stops_Later_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.33
       pragma Unreferenced (T);
-      Arg : constant String_Args.Argument_Access :=
+      Arg     : constant String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => To_String_Type ("username"));
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin

@@ -530,23 +530,17 @@ is
    --  values is not in SPARK; the store is declared in the Validator_Store
    --  package of the specification.  A list is copied, changed and copied back.
 
-   function Empty_Validators return Validator_List
-   with SPARK_Mode => Off
-   is
+   function Empty_Validators return Validator_List with SPARK_Mode => Off is
    begin
       return Validator_List (Validator_Store.Vectors.Empty_Vector);
    end Empty_Validators;
 
-   function Count_Of_Validators (List : Validator_List) return Natural
-   with SPARK_Mode => Off
-   is
+   function Count_Of_Validators (List : Validator_List) return Natural with SPARK_Mode => Off is
    begin
       return Natural (Validator_Store.Vectors.Length (Validator_Store.Vectors.Vector (List)));
    end Count_Of_Validators;
 
-   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function)
-   with SPARK_Mode => Off
-   is
+   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function) with SPARK_Mode => Off is
       Vec : Validator_Store.Vectors.Vector := Validator_Store.Vectors.Vector (List);
    begin
       Validator_Store.Vectors.Append (Vec, Validator);
@@ -2991,9 +2985,8 @@ is
    --  The facts shared by the three entity types: the built-in string
    --  constraints and the validators.
    function String_Type_Info
-     (Constraints    : String_Constraint_Set;
-      Validators     : Validator_List;
-      Type_Validator : Type_Validator_Access) return Aclida.CLI.Arguments.Type_Info
+     (Constraints : String_Constraint_Set; Validators : Validator_List; Type_Validator : Type_Validator_Access)
+      return Aclida.CLI.Arguments.Type_Info
    is
       package Text_Vectors renames Aclida.CLI.Arguments.String_Type_Vectors;
 

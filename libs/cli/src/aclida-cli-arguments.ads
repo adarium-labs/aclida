@@ -753,8 +753,8 @@ package Aclida.CLI.Arguments is
    --  The outcome of the last Validate call on the argument: Ok when no
    --  validator raised (also before any call), Callback_Raised with the
    --  exception name and message otherwise.  @relation(llr_9_val.33)
-   function Last_Validator_Outcome (Argument_Instance : access Abstract_Argument)
-      return Aclida.CLI.Callback_Outcome.Outcome
+   function Last_Validator_Outcome
+     (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Callback_Outcome.Outcome
    with Global => null;
 
    --  Records the outcome of a Validate call.  Called by the typed argument

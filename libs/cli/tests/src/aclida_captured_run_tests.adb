@@ -1409,8 +1409,7 @@ package body Aclida_Captured_Run_Tests is
         (Integer (Code) = Integer (Root.Exit_Internal),
          "a raising validator exits with 3, got" & Code'Image & " err: " & To_UTF_8 (Term.Captured (Err_Sink)));
       Assert
-        (Handler_Calls = 0,
-         "the handler does not run after a raising validator, got" & Natural'Image (Handler_Calls));
+        (Handler_Calls = 0, "the handler does not run after a raising validator, got" & Natural'Image (Handler_Calls));
       Assert
         (Has (To_UTF_8 (Term.Captured (Err_Sink)), "output check"),
          "stderr carries the validator exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));

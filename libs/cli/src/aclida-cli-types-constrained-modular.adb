@@ -33,8 +33,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    package Radix is new Aclida.Conversion.Modular_Conversion (T);
 
    --  @relation(FUNC-VAL-016)
-   procedure Try_Value (S : String_Type; Result : out T; Ok : out Boolean)
-   is
+   procedure Try_Value (S : String_Type; Result : out T; Ok : out Boolean) is
       R : constant Radix.Modular_Results.Result := Radix.To_Modular (S);
    begin
       Result := (if Radix.Modular_Results.Is_Success (R) then Radix.Modular_Results.Get_Value (R) else T'First);
@@ -526,23 +525,17 @@ package body Aclida.CLI.Types.Constrained.Modular is
    --  values is not in SPARK; the store is declared in the Validator_Store
    --  package of the specification.  A list is copied, changed and copied back.
 
-   function Empty_Validators return Validator_List
-   with SPARK_Mode => Off
-   is
+   function Empty_Validators return Validator_List with SPARK_Mode => Off is
    begin
       return Validator_List (Validator_Store.Vectors.Empty_Vector);
    end Empty_Validators;
 
-   function Count_Of_Validators (List : Validator_List) return Natural
-   with SPARK_Mode => Off
-   is
+   function Count_Of_Validators (List : Validator_List) return Natural with SPARK_Mode => Off is
    begin
       return Natural (Validator_Store.Vectors.Length (Validator_Store.Vectors.Vector (List)));
    end Count_Of_Validators;
 
-   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function)
-   with SPARK_Mode => Off
-   is
+   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function) with SPARK_Mode => Off is
       Vec : Validator_Store.Vectors.Vector := Validator_Store.Vectors.Vector (List);
    begin
       Validator_Store.Vectors.Append (Vec, Validator);
@@ -653,9 +646,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   function Validate (Arg : access Modular_Argument) return Validation_Result
-   with SPARK_Mode => Off
-   is
+   function Validate (Arg : access Modular_Argument) return Validation_Result with SPARK_Mode => Off is
       Result  : Validation_Result;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
@@ -729,9 +720,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   function Validate (Arg : access Modular_Option) return Validation_Result
-   with SPARK_Mode => Off
-   is
+   function Validate (Arg : access Modular_Option) return Validation_Result with SPARK_Mode => Off is
       Result  : Validation_Result;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
@@ -1045,9 +1034,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   function Validate (Arg : access Modular_Environment_Variable) return Validation_Result
-   with SPARK_Mode => Off
-   is
+   function Validate (Arg : access Modular_Environment_Variable) return Validation_Result with SPARK_Mode => Off is
       Result  : Validation_Result;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
@@ -1330,8 +1317,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    --  The facts shared by the three entity types: the bounds in the help's
    --  "[lo .. hi]" form, T'Modulus, the radix front end, the validators.
    function Modular_Type_Info
-     (Validators : Validator_List; Type_Validator : Type_Validator_Access)
-      return Aclida.CLI.Arguments.Type_Info
+     (Validators : Validator_List; Type_Validator : Type_Validator_Access) return Aclida.CLI.Arguments.Type_Info
    is ((Kind               => Aclida.CLI.Arguments.Kind_Modular,
         Minimum            => Numeric.Image (T'First),
         Maximum            => Numeric.Image (T'Last),
