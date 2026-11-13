@@ -1841,17 +1841,17 @@ package body Aclida_Captured_Run_Tests is
    procedure Test_Provider_Raise_Then_Bare_Help_Keeps_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.19 llr_20_shell.54
       pragma Unreferenced (T);
-      Clean_Out : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Clean_Err : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Clean_App : constant Root.Root_Command_Access := New_App;
-      Clean_Sub : constant Cmd.Command_Id := Occ.Add_Sub (Clean_App, "sub", Occ.Sub_Handler'Access);
+      Clean_Out  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Clean_Err  : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Clean_App  : constant Root.Root_Command_Access := New_App;
+      Clean_Sub  : constant Cmd.Command_Id := Occ.Add_Sub (Clean_App, "sub", Occ.Sub_Handler'Access);
       Clean_Code : Root.Exit_Code;
-      App      : constant Root.Root_Command_Access := New_App;
-      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
-      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      P        : aliased Raising_All_Provider;
-      Code     : Root.Exit_Code;
+      App        : constant Root.Root_Command_Access := New_App;
+      Sub_Id     : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      P          : aliased Raising_All_Provider;
+      Code       : Root.Exit_Code;
       pragma Unreferenced (Sub_Id, Clean_Sub);
    begin
       Clean_Code := Root.Run (Clean_App, Occ.Argv ("help"), Clean_Out, Clean_Err);
