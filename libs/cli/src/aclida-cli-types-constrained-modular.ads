@@ -46,6 +46,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Completion;
+with Aclida.CLI.User_Code;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -87,18 +88,18 @@ package Aclida.CLI.Types.Constrained.Modular is
 
    --  Type-level validator applied to all values of this type.
    --
-   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
-   --  returning a failure result, never by raising.  An exception that escapes a
-   --  validator is a defect of the user program: it propagates (internal-error,
-   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
+   --  Contract (ADR-0041, llr_9_val.33, ADR-0042 § 3): a validator reports a rejected
+   --  value by returning a failure result, never by raising.  An exception that escapes
+   --  a validator is caught at the dispatch boundary and reported as callback-error
+   --  (exit 3); it is not a validation failure.  @relation(llr_9_val.33)
    type Type_Validator_Access is access function (Value : T) return Validation_Result;
 
    --  Instance-level validator function type.
    --
-   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
-   --  returning a failure result, never by raising.  An exception that escapes a
-   --  validator is a defect of the user program: it propagates (internal-error,
-   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
+   --  Contract (ADR-0041, llr_9_val.33, ADR-0042 § 3): a validator reports a rejected
+   --  value by returning a failure result, never by raising.  An exception that escapes
+   --  a validator is caught at the dispatch boundary and reported as callback-error
+   --  (exit 3); it is not a validation failure.  @relation(llr_9_val.33)
    type Validator_Function is access function (Value : T) return Validation_Result;
 
    ---------------------------------------------------------------------------
@@ -719,18 +720,18 @@ package Aclida.CLI.Types.Constrained.Modular is
 
    --  Adds a custom validator to this argument.
    --
-   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
-   --  returning a failure result, never by raising.  An exception that escapes a
-   --  validator is a defect of the user program: it propagates (internal-error,
-   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
+   --  Contract (ADR-0041, llr_9_val.33, ADR-0042 § 3): a validator reports a rejected
+   --  value by returning a failure result, never by raising.  An exception that escapes
+   --  a validator is caught at the dispatch boundary and reported as callback-error
+   --  (exit 3); it is not a validation failure.  @relation(llr_9_val.33)
    procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function);
 
    --  Sets the type-level validator.
    --
-   --  Contract (ADR-0041, llr_9_val.33): a validator reports a rejected value by
-   --  returning a failure result, never by raising.  An exception that escapes a
-   --  validator is a defect of the user program: it propagates (internal-error,
-   --  exit 3) and is not turned into a validation failure.  @relation(llr_9_val.33)
+   --  Contract (ADR-0041, llr_9_val.33, ADR-0042 § 3): a validator reports a rejected
+   --  value by returning a failure result, never by raising.  An exception that escapes
+   --  a validator is caught at the dispatch boundary and reported as callback-error
+   --  (exit 3); it is not a validation failure.  @relation(llr_9_val.33)
    procedure Set_Type_Validator (Arg : Argument_Access; Validator : Type_Validator_Access);
 
    ---------------------------------------------------------------------------
@@ -831,8 +832,27 @@ package Aclida.CLI.Types.Constrained.Modular is
 
 private
 
-   package Validator_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Validator_Function);
+   --  The validators are an opaque list (ADR-0042 layer 8).  A formal vector of
+   --  access-to-function values is not in SPARK (equality on access types), so
+   --  the only instance lives in an Off package; SPARK code sees Validator_List
+   --  and the operations below, whose bodies are Off.
+   package Validator_Store
+     with SPARK_Mode => Off
+   is
+      package Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
+        (Index_Type => Positive, Element_Type => Validator_Function);
+   end Validator_Store;
+
+   type Validator_List is new Validator_Store.Vectors.Vector;
+
+   function Empty_Validators return Validator_List
+   with SPARK_Mode => Off;
+
+   function Count_Of_Validators (List : Validator_List) return Natural
+   with SPARK_Mode => Off;
+
+   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function)
+   with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
    --  Constraint Builder Private Part
@@ -849,7 +869,7 @@ private
    type Modular_Argument is new Aclida.CLI.Arguments.Argument with record
       Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
       Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
-      Validators     : Validator_Vectors.Vector := Validator_Vectors.Empty_Vector;
+      Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;
    end record;
 
@@ -864,7 +884,8 @@ private
    procedure Reset (Arg : in out Modular_Argument);
 
    overriding
-   function Validate (Arg : access Modular_Argument) return Validation_Result;
+   function Validate (Arg : access Modular_Argument) return Validation_Result
+   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World), SPARK_Mode => Off;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Modular_Argument) return String_Type;
@@ -888,7 +909,7 @@ private
    type Modular_Option is new Aclida.CLI.Arguments.Option with record
       Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
       Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
-      Validators     : Validator_Vectors.Vector := Validator_Vectors.Empty_Vector;
+      Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;
    end record;
 
@@ -903,7 +924,8 @@ private
    procedure Reset (Arg : in out Modular_Option);
 
    overriding
-   function Validate (Arg : access Modular_Option) return Validation_Result;
+   function Validate (Arg : access Modular_Option) return Validation_Result
+   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World), SPARK_Mode => Off;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Modular_Option) return String_Type;
@@ -927,7 +949,7 @@ private
    type Modular_Environment_Variable is new Aclida.CLI.Arguments.Environment_Variable with record
       Typed_Values   : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
       Default_Values : Value_Vectors.Vector := Value_Vectors.Empty_Vector;
-      Validators     : Validator_Vectors.Vector := Validator_Vectors.Empty_Vector;
+      Validators     : Validator_List := Empty_Validators;
       Type_Validator : Type_Validator_Access := null;
    end record;
 
@@ -942,7 +964,8 @@ private
    procedure Reset (Arg : in out Modular_Environment_Variable);
 
    overriding
-   function Validate (Arg : access Modular_Environment_Variable) return Validation_Result;
+   function Validate (Arg : access Modular_Environment_Variable) return Validation_Result
+   with Side_Effects, Global => (In_Out => Aclida.CLI.User_Code.World), SPARK_Mode => Off;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Modular_Environment_Variable) return String_Type;

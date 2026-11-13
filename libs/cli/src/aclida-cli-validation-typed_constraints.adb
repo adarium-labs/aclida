@@ -25,11 +25,12 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  (the typed option package) to provide a way to retrieve typed values.
    --  For now, we'll work with the string representation and parse it.
 
-   function Try_Get_Value
+   procedure Try_Get_Value
      (Option_Ref : Argument_Access;
       Is_Present : not null Cond_If.Argument_Present_Function;
       Get_Value  : Cond_If.Argument_Value_Function;
-      Result     : out T) return Boolean
+      Result     : out T;
+      Present    : out Boolean)
    is
       --  Get_Value is part of the generic callback contract but the typed
       --  value is read through the generic formal Get_Typed_Value below, so
@@ -40,17 +41,19 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       --  Has_Typed_Value true, but it is not presence, so a value-indexed
       --  condition must not fire on it.
       if not Is_Present (Option_Ref) then
-         return False;
+         Present := False;
+         return;
       end if;
 
       --  Check if the option has a typed value using the generic formal accessor
       if not Has_Typed_Value (Option_Ref) then
-         return False;
+         Present := False;
+         return;
       end if;
 
       --  Retrieve the typed value directly using the generic formal accessor
       Result := Get_Typed_Value (Option_Ref);
-      return True;
+      Present := True;
    end Try_Get_Value;
 
    ---------------------------------------------------------------------------
@@ -64,9 +67,11 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
    is
       Actual_Value : T;
+      Present      : Boolean;
    begin
       --  First check if option is present and get its typed value
-      if not Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value) then
+      Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value, Present);
+      if not Present then
          return False;  --  Not present means condition is false
 
       end if;
@@ -104,13 +109,15 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome
    is
       Actual_Value : T;
+      Present      : Boolean;
       Satisfied    : Boolean;
    begin
       if Conversion_Failed /= null and then Conversion_Failed (Self.Option_Ref) then
          return Cond_If.Condition_Unknown;
       end if;
 
-      if not Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value) then
+      Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value, Present);
+      if not Present then
          return Cond_If.Condition_False;
       end if;
 
@@ -177,8 +184,10 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
    is
       Actual_Value : T;
+      Present      : Boolean;
    begin
-      if not Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value) then
+      Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value, Present);
+      if not Present then
          return False;
       end if;
 
@@ -195,12 +204,14 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome
    is
       Actual_Value : T;
+      Present      : Boolean;
    begin
       if Conversion_Failed /= null and then Conversion_Failed (Self.Option_Ref) then
          return Cond_If.Condition_Unknown;
       end if;
 
-      if not Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value) then
+      Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value, Present);
+      if not Present then
          return Cond_If.Condition_False;
       end if;
 

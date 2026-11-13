@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.Errors;
 with String_Types;          use String_Types;
 
@@ -290,7 +291,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    procedure Register_Tests (T : in out Validator_Test_Case);
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Validator_Exception_Propagates (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Validator_Exception_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Rejected_Value_Leaves_Argument_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -314,7 +315,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
           AUnit.Format ("llr_9_val.32: a rejected value leaves the argument unchanged")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Validator_Exception_Propagates'Access,
+         (Test_Validator_Exception_Is_Callback_Error'Access,
           AUnit.Format ("llr_9_val.33: an exception escaping a validator propagates")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Custom_Validator_Failure'Access, AUnit.Format ("Custom validator rejects invalid value")));
@@ -367,24 +368,38 @@ package body Aclida_Types_Constrained_Integers_Tests is
       return Validation_Success;
    end Validate_Defect;
 
-   procedure Test_Validator_Exception_Propagates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Validator_Exception_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.33
       pragma Unreferenced (T);
       Port_Opt : constant Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Raised   : Boolean := False;
+      Result   : Validation_Result;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Defect'Access);
       Aclida_Value_Support.Add_Accepted (Port_Opt.all, To_String_Type ("8443"));
+      --  The raise is caught at the dispatch boundary: no exception leaves Validate.
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "a raising validator fails closed: no value is read as valid");
+      declare
+         Outcome : constant Aclida.CLI.Callback_Outcome.Outcome :=
+           Aclida.CLI.Arguments.Last_Validator_Outcome (Port_Opt);
       begin
          Assert
-           (Aclida.CLI.Types.Validation_Results.Is_Ok (Aclida.CLI.Arguments.Validate (Port_Opt)),
-            "unreached: the validator raises");
-      exception
-         when Program_Error =>
-            Raised := True;
+           (not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome),
+            "the raise is recorded on the argument, so the run reports callback-error");
+         Assert
+           (As_UTF_8 (Outcome.Exception_Name) = "PROGRAM_ERROR",
+            "the callback-error names the exception, got " & As_UTF_8 (Outcome.Exception_Name));
+         Assert
+           (As_UTF_8 (Outcome.Exception_Message) = "validator defect",
+            "the callback-error carries the exception message, got " & As_UTF_8 (Outcome.Exception_Message));
       end;
-      Assert (Raised, "an exception escaping a user validator propagates, it is not a validation failure");
-   end Test_Validator_Exception_Propagates;
+      Assert
+        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "a second Validate that raises again still fails closed");
+      Assert
+        (not Aclida.CLI.Callback_Outcome.Is_Ok (Aclida.CLI.Arguments.Last_Validator_Outcome (Port_Opt)),
+         "a second Validate that raises again still records the raise");
+   end Test_Validator_Exception_Is_Callback_Error;
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7

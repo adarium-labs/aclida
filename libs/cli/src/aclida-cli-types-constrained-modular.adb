@@ -12,10 +12,12 @@
 --    @relation(FUNC-VAL-011)
 
 with Ada.Containers;
+with Ada.Exceptions;
 with Aclida.Conversion;
 with Aclida.Errors;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Concrete_Conditions;
 
@@ -31,70 +33,17 @@ package body Aclida.CLI.Types.Constrained.Modular is
    package Radix is new Aclida.Conversion.Modular_Conversion (T);
 
    --  @relation(FUNC-VAL-016)
-   function Try_Value (S : String_Type; Result : out T) return Boolean is
+   procedure Try_Value (S : String_Type; Result : out T; Ok : out Boolean)
+   is
       R : constant Radix.Modular_Results.Result := Radix.To_Modular (S);
    begin
       Result := (if Radix.Modular_Results.Is_Success (R) then Radix.Modular_Results.Get_Value (R) else T'First);
-      return Radix.Modular_Results.Is_Success (R);
+      Ok := Radix.Modular_Results.Is_Success (R);
    end Try_Value;
 
    ---------------------------------------------------------------------------
-   --  Internal: Apply all validators
+   --  Validator dispatch (ADR-0042 layer 8)
    ---------------------------------------------------------------------------
-
-   function Apply_Validators (Arg : access Modular_Argument'Class; Value : T) return Validation_Result is
-   begin
-      --  First apply the type-level validator if set
-      if Arg.Type_Validator /= null then
-         declare
-            Result : constant Validation_Result := Arg.Type_Validator (Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return Result;
-            end if;
-         end;
-      end if;
-
-      --  Then apply instance validators in order
-      for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
-         declare
-            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
-            Result    : constant Validation_Result := Validator (Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return Result;
-            end if;
-         end;
-      end loop;
-
-      return Validation_Success;
-   end Apply_Validators;
-
-   function Apply_Validators_Option (Arg : access Modular_Option'Class; Value : T) return Validation_Result is
-   begin
-      if Arg.Type_Validator /= null then
-         declare
-            Result : constant Validation_Result := Arg.Type_Validator (Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return Result;
-            end if;
-         end;
-      end if;
-
-      for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
-         declare
-            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
-            Result    : constant Validation_Result := Validator (Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return Result;
-            end if;
-         end;
-      end loop;
-
-      return Validation_Success;
-   end Apply_Validators_Option;
 
    ---------------------------------------------------------------------------
    --  Argument/Option Creation
@@ -522,11 +471,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
    procedure Add_Validator (Arg : Argument_Access; Validator : not null Validator_Function) is
    begin
       if Arg.all in Modular_Argument'Class then
-         Validator_Vectors.Append (Modular_Argument'Class (Arg.all).Validators, Validator);
+         Append_Validator (Modular_Argument'Class (Arg.all).Validators, Validator);
       elsif Arg.all in Modular_Option'Class then
-         Validator_Vectors.Append (Modular_Option'Class (Arg.all).Validators, Validator);
+         Append_Validator (Modular_Option'Class (Arg.all).Validators, Validator);
       elsif Arg.all in Modular_Environment_Variable'Class then
-         Validator_Vectors.Append (Modular_Environment_Variable'Class (Arg.all).Validators, Validator);
+         Append_Validator (Modular_Environment_Variable'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 
@@ -573,6 +522,101 @@ package body Aclida.CLI.Types.Constrained.Modular is
    function Validation_Failed_Message (Inner : String_Type) return String_Type
    is (Inner);
 
+   --  The validator store (ADR-0042 layer 8).  Off: the formal vector of access
+   --  values is not in SPARK; the store is declared in the Validator_Store
+   --  package of the specification.  A list is copied, changed and copied back.
+
+   function Empty_Validators return Validator_List
+   with SPARK_Mode => Off
+   is
+   begin
+      return Validator_List (Validator_Store.Vectors.Empty_Vector);
+   end Empty_Validators;
+
+   function Count_Of_Validators (List : Validator_List) return Natural
+   with SPARK_Mode => Off
+   is
+   begin
+      return Natural (Validator_Store.Vectors.Length (Validator_Store.Vectors.Vector (List)));
+   end Count_Of_Validators;
+
+   procedure Append_Validator (List : in out Validator_List; Validator : Validator_Function)
+   with SPARK_Mode => Off
+   is
+      Vec : Validator_Store.Vectors.Vector := Validator_Store.Vectors.Vector (List);
+   begin
+      Validator_Store.Vectors.Append (Vec, Validator);
+      List := Validator_List (Vec);
+   end Append_Validator;
+
+   --  The outcome of a user validator that raised (ADR-0042 § 3).
+   function Raised_By (Error : Ada.Exceptions.Exception_Occurrence) return Aclida.CLI.Callback_Outcome.Outcome
+   is (Aclida.CLI.Callback_Outcome.Raised_Outcome
+         (String_Types.To_String_Type (Ada.Exceptions.Exception_Name (Error)),
+          String_Types.To_String_Type (Ada.Exceptions.Exception_Message (Error))));
+
+   --  Checks each value: the type-level validator, then the instance validators,
+   --  in order, and stops at the first failure or raise.  A failure is wrapped as
+   --  the validation diagnostic; a raise is reported as Outcome, with a failure
+   --  Result so that the value is never read as valid.
+   procedure Check_Values
+     (Type_Validator : Type_Validator_Access;
+      Validators     : Validator_List;
+      Values         : Value_Vectors.Vector;
+      Result         : out Validation_Result;
+      Outcome        : out Aclida.CLI.Callback_Outcome.Outcome)
+   with SPARK_Mode => Off
+   is
+      Vec : constant Validator_Store.Vectors.Vector := Validator_Store.Vectors.Vector (Validators);
+   begin
+      Result := Validation_Success;
+      Outcome := Aclida.CLI.Callback_Outcome.Success;
+
+      for I in 1 .. Natural (Value_Vectors.Length (Values)) loop
+         declare
+            Value : constant T := Value_Vectors.Element (Values, I);
+         begin
+            if Type_Validator /= null then
+               begin
+                  Result := Type_Validator (Value);
+               exception
+                  when Error : others =>
+                     Outcome := Raised_By (Error);
+                     Result := Validation_Failure (Outcome.Exception_Message);
+                     return;
+               end;
+
+               if Validation_Results.Is_Failure (Result) then
+                  Result :=
+                    Validation_Failure
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                  return;
+               end if;
+            end if;
+
+            for J in 1 .. Natural (Validator_Store.Vectors.Length (Vec)) loop
+               declare
+                  Validator : constant Validator_Function := Validator_Store.Vectors.Element (Vec, J);
+               begin
+                  Result := Validator (Value);
+               exception
+                  when Error : others =>
+                     Outcome := Raised_By (Error);
+                     Result := Validation_Failure (Outcome.Exception_Message);
+                     return;
+               end;
+
+               if Validation_Results.Is_Failure (Result) then
+                  Result :=
+                    Validation_Failure
+                      (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+                  return;
+               end if;
+            end loop;
+         end;
+      end loop;
+   end Check_Values;
+
    ---------------------------------------------------------------------------
    --  Modular_Argument Overrides
    ---------------------------------------------------------------------------
@@ -588,9 +632,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
      (Arg : in out Modular_Argument; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       Parsed_Value : T;
+      Parsed_Ok    : Boolean;
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
-      if not Try_Value (Value, Parsed_Value) then
+      Try_Value (Value, Parsed_Value, Parsed_Ok);
+      if not Parsed_Ok then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
@@ -607,21 +653,15 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   function Validate (Arg : access Modular_Argument) return Validation_Result is
+   function Validate (Arg : access Modular_Argument) return Validation_Result
+   with SPARK_Mode => Off
+   is
+      Result  : Validation_Result;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
-      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
-         declare
-            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
-            Result : constant Validation_Result := Apply_Validators (Arg, Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return
-                 Validation_Failure
-                   (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
-            end if;
-         end;
-      end loop;
-      return Validation_Success;
+      Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
+      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
+      return Result;
    end Validate;
 
    overriding
@@ -668,9 +708,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
      (Arg : in out Modular_Option; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       Parsed_Value : T;
+      Parsed_Ok    : Boolean;
    begin
       --  A rejected value leaves Arg unchanged (ADR-0041): parse before storing
-      if not Try_Value (Value, Parsed_Value) then
+      Try_Value (Value, Parsed_Value, Parsed_Ok);
+      if not Parsed_Ok then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
@@ -687,21 +729,15 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   function Validate (Arg : access Modular_Option) return Validation_Result is
+   function Validate (Arg : access Modular_Option) return Validation_Result
+   with SPARK_Mode => Off
+   is
+      Result  : Validation_Result;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
-      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
-         declare
-            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
-            Result : constant Validation_Result := Apply_Validators_Option (Arg, Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return
-                 Validation_Failure
-                   (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
-            end if;
-         end;
-      end loop;
-      return Validation_Success;
+      Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
+      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
+      return Result;
    end Validate;
 
    overriding
@@ -899,31 +935,6 @@ package body Aclida.CLI.Types.Constrained.Modular is
    --  Modular_Environment_Variable Bodies  @relation(FUNC-ENV-002)
    ---------------------------------------------------------------------------
 
-   function Apply_Validators_Env (Arg : access Modular_Environment_Variable'Class; Value : T) return Validation_Result
-   is
-   begin
-      if Arg.Type_Validator /= null then
-         declare
-            Result : constant Validation_Result := Arg.Type_Validator (Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return Result;
-            end if;
-         end;
-      end if;
-      for I in 1 .. Natural (Validator_Vectors.Length (Arg.Validators)) loop
-         declare
-            Validator : constant Validator_Function := Validator_Vectors.Element (Arg.Validators, I);
-            Result    : constant Validation_Result := Validator (Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return Result;
-            end if;
-         end;
-      end loop;
-      return Validation_Success;
-   end Apply_Validators_Env;
-
    function Create_Environment_Variable
      (Name            : String_Type;
       Description     : String_Type := Empty_String;
@@ -1014,8 +1025,10 @@ package body Aclida.CLI.Types.Constrained.Modular is
      (Arg : in out Modular_Environment_Variable; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
       Parsed_Value : T;
+      Parsed_Ok    : Boolean;
    begin
-      if not Try_Value (Value, Parsed_Value) then
+      Try_Value (Value, Parsed_Value, Parsed_Ok);
+      if not Parsed_Ok then
          Outcome := Aclida.CLI.Types.Validation_Failure (Invalid_Modular_Message (Value));
          return;
       end if;
@@ -1032,21 +1045,15 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   function Validate (Arg : access Modular_Environment_Variable) return Validation_Result is
+   function Validate (Arg : access Modular_Environment_Variable) return Validation_Result
+   with SPARK_Mode => Off
+   is
+      Result  : Validation_Result;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
-      for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
-         declare
-            Value  : constant T := Value_Vectors.Element (Arg.Typed_Values, I);
-            Result : constant Validation_Result := Apply_Validators_Env (Arg, Value);
-         begin
-            if Validation_Results.Is_Failure (Result) then
-               return
-                 Validation_Failure
-                   (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
-            end if;
-         end;
-      end loop;
-      return Validation_Success;
+      Check_Values (Arg.Type_Validator, Arg.Validators, Arg.Typed_Values, Result, Outcome);
+      Aclida.CLI.Arguments.Record_Validator_Outcome (Argument_Access (Arg), Outcome);
+      return Result;
    end Validate;
 
    overriding
@@ -1323,14 +1330,14 @@ package body Aclida.CLI.Types.Constrained.Modular is
    --  The facts shared by the three entity types: the bounds in the help's
    --  "[lo .. hi]" form, T'Modulus, the radix front end, the validators.
    function Modular_Type_Info
-     (Validators : Validator_Vectors.Vector; Type_Validator : Type_Validator_Access)
+     (Validators : Validator_List; Type_Validator : Type_Validator_Access)
       return Aclida.CLI.Arguments.Type_Info
    is ((Kind               => Aclida.CLI.Arguments.Kind_Modular,
         Minimum            => Numeric.Image (T'First),
         Maximum            => Numeric.Image (T'Last),
         Modulus            => Modulus_Image,
         Accepts_Radix      => True,
-        Validator_Count    => Natural (Validator_Vectors.Length (Validators)),
+        Validator_Count    => Count_Of_Validators (Validators),
         Has_Type_Validator => Type_Validator /= null,
         others             => <>));
 
