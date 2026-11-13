@@ -777,18 +777,30 @@ description:
 
   33:
     text: |-
-      The framework shall propagate, as a defect and without conversion into a
-      validation failure, any exception that escapes a user validator, the
-      validator contract being that a rejected value is reported by returning a
-      failure result and never by raising an exception.
+      The framework shall catch, at the validator dispatch boundary, any exception
+      that escapes a user validator, and report it as the callback-error diagnostic
+      with exit code 3, naming the exception and its message. Such an exception is
+      never a validation failure and never propagates out of the run. A validator
+      that raises gives the caller a failure result that carries the exception name
+      and message, so a value is never read as valid; the run reports the
+      callback-error diagnostic in place of the validation diagnostic. The validator
+      contract stays that a rejected value is reported by returning a failure
+      result, and a validator that returns a failure result is a validation failure
+      as before.
     parent_req:
       - hlr_3_cli_validation.4
     verification: test
     implemented_by:
       - Aclida.CLI.Validation
       - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Types.Constrained.Strings
+      - Aclida.CLI.Types.Constrained.Enumerations
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Floats
+      - Aclida.CLI.Types.Constrained.Fixed_Point
+      - Aclida.CLI.Types.Constrained.Modular
     meta:
       origin: synthesized
       priority: must
       status: implemented
-      decision: "human decision 2026-11-03, ADR-0041: user validators return a result and never raise to reject a value; an escaping exception propagates (no catch-all at the validation, conversion or Off-package boundary); traced to CONOPS §7.1"
+      decision: "human decision 2026-11-03, ADR-0041: user validators return a result and never raise to reject a value; an escaping exception propagates (no catch-all at the validation, conversion or Off-package boundary); traced to CONOPS §7.1. T3-6c 2026-11-13: validator exceptions follow ADR-0042 § 3, human decision"
