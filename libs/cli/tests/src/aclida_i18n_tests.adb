@@ -43,6 +43,7 @@ with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Context;
 with Aclida.CLI.I18n;
+with Aclida.CLI.I18n.Parse_Messages;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
@@ -1252,15 +1253,15 @@ package body Aclida_I18n_Tests is
    end Test_Parser_Unknown_Option_Message_Identity;
 
    --  @relation(FUNC-I18N-004)
-   --  The parser missing-value msgid carries the bare option name (no
-   --  dashes, per the current composition) as its single parameter.
-   --  Template assertions fail until routing.
+   --  The parser missing-value msgid carries the option name as typed (with
+   --  its dashes) as its single parameter, consulted at render time.
    procedure Test_Parser_Missing_Value_Callback_Params (T : in out I18n_Test) is
       --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--out"));
       Options    : Par.Option_Vector (Par.Max_Options);
       Result     : Par.Parse_Result;
+      Rendered   : String_Type;
    begin
       I18n.Deactivate;
       I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
@@ -1271,14 +1272,21 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
 
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
+      Assert (Callback_Call_Count = 0, "The parser shall never consult the translation seam (ADR-0003 SPARK island)");
       Assert
         (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--out' has no value",
-         String'("Rendered parser message with substituting host callback mismatch, got '")
+         String'("Parser diagnostic must store the untranslated default, got '")
          & To_Latin_1 (Par.Error_Of (Result).Message)
          & String'("'"));
+
+      --  The translation happens at render time, through the seam, exactly once.
+      Rendered := Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result));
       Assert
-        (Callback_Call_Count = 1,
-         "The parser shall consult the translation seam exactly once (fails until the call site is routed)");
+        (To_Latin_1 (Rendered) = "the option '--out' has no value",
+         String'("Rendered parser message with substituting host callback mismatch, got '")
+         & To_Latin_1 (Rendered)
+         & String'("'"));
+      Assert (Callback_Call_Count = 1, "The rendered parser message shall consult the translation seam exactly once");
       Assert
         (To_Latin_1 (Last_Msgid) = "the option '{0}' has no value",
          String'("The parser missing-value msgid template shall travel untouched, got '")

@@ -12,7 +12,6 @@
 --    @relation(FUNC-PARSE-027)
 
 with Aclida.CLI.Arity;
-with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Lexer;
 
 package body Aclida.CLI.Parsing.Parser
@@ -24,8 +23,6 @@ is
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Ari renames Aclida.CLI.Arity;
 
-   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
-
    ---------------------------------------------------------------------------
    --  Error_Of Implementation
    ---------------------------------------------------------------------------
@@ -33,46 +30,20 @@ is
    function Error_Of (Result : Parse_Result) return Parse_Diagnostic
    is (Result.Error);
 
-   --  I18N-LOCALIZATION (§4.6.M): D4-routed parser diagnostics (ctxt
-   --  "error", ADR-0027).  SPARK_Mode Off islands per ADR-0003 — the seam
-   --  consultation is an indirect call through process-wide state.
-   --  The option as the user typed it: "--name" for a long token, "-n" for
-   --  a short one (Token_Value carries the name without its dashes).
-   function Dashed (Token_Value : String_Type; Is_Long : Boolean) return String_Type
-   is ((if Is_Long then To_String_Type ("--") else To_String_Type ("-")) & Token_Value);
-
-   function Missing_Value_Message (Option_Name : String_Type) return String_Type with SPARK_Mode => Off is
-   begin
-      --  The parameter is the option name with its dashes, as typed.
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "the option '{0}' has no value",
-           Ctxt    => "error",
-           Params  => [1 => Option_Name],
-           Default => To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"));
-   end Missing_Value_Message;
+   --  The default English text of the three option diagnostics.  The
+   --  parameter is the option spelling with its dashes, as typed (Dashed).
+   --  The parser stores this text untranslated; Localized_Message (Call_Sites)
+   --  translates it at render time from the same Kind, Token and Is_Long.
+   function Missing_Value_Message (Option_Name : String_Type) return String_Type
+   is (To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"));
 
    --  B8 / llr_8_parse.51: a flag declared without a value given an attached
-   --  value.  The parameter is the option spelling with its dashes.
-   function Unexpected_Value_Message (Option_Name : String_Type) return String_Type with SPARK_Mode => Off is
-   begin
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "option '{0}' does not take a value",
-           Ctxt    => "error",
-           Params  => [1 => Option_Name],
-           Default => To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"));
-   end Unexpected_Value_Message;
+   --  value.
+   function Unexpected_Value_Message (Option_Name : String_Type) return String_Type
+   is (To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"));
 
-   function Unknown_Option_Message (Token_Value : String_Type) return String_Type with SPARK_Mode => Off is
-   begin
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "the option '{0}' is not defined",
-           Ctxt    => "error",
-           Params  => [1 => Token_Value],
-           Default => To_String_Type ("the option '") & Token_Value & To_String_Type ("' is not defined"));
-   end Unknown_Option_Message;
+   function Unknown_Option_Message (Token_Value : String_Type) return String_Type
+   is (To_String_Type ("the option '") & Token_Value & To_String_Type ("' is not defined"));
 
    --  Decimal image without a leading space; the capacity diagnostics must
    --  read "limit 1000 tokens", never "limit  1000" (llr_8_parse.50).

@@ -30,6 +30,7 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.I18n.Parse_Messages;
 with String_Types.Environment;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Types;
@@ -106,6 +107,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package APH renames Aclida.CLI.Arguments.Handle;
    package Term renames Aclida.Terminal;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Parse_Messages renames Aclida.CLI.I18n.Parse_Messages;
    package Diag renames Aclida.CLI.Diagnostics;
    package Diag_Render renames Aclida.CLI.Diagnostics.Rendering;
 
@@ -6786,7 +6788,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  (B8/llr_8_parse.51): the parser's diagnostic already
                      --  names the flag; emit it on the same usage-error path.
                      declare
-                        D : Diag.Diagnostic := Diag.Error ("unexpected-value", Diagnostic.Message);
+                        D : Diag.Diagnostic :=
+                          Diag.Error ("unexpected-value", Parse_Messages.Localized_Message (Diagnostic));
                      begin
                         Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
                         Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
@@ -6796,7 +6799,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
                   else
                      declare
-                        D : Diag.Diagnostic := Diag.Error ("parse-error", Diagnostic.Message);
+                        D : Diag.Diagnostic :=
+                          Diag.Error ("parse-error", Parse_Messages.Localized_Message (Diagnostic));
                      begin
                         Fire_Error_Hooks (Hks.On_Parse_Error, Diag.Message (D).Text);
                         Diag.Add_Span (D, Span_Of (Diagnostic.Loc));

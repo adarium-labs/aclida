@@ -65,10 +65,19 @@ is
       Error_Too_Many_Arguments, --  token/node/collector capacity exceeded
       Error_Unexpected_Value);  --  an attached value on a value-less flag
 
+   --  The option as the user typed it: "--name" for a long token, "-n" for a
+   --  short one (Token_Value carries the name without its dashes).
+   function Dashed (Token_Value : String_Type; Is_Long : Boolean) return String_Type
+   is ((if Is_Long then To_String_Type ("--") else To_String_Type ("-")) & Token_Value);
+
    --  The single shape a parsing failure is reported through: it cannot be
    --  built without a kind and a message, and it carries the faulty token
    --  (its text without dashes for an option), its argv location and the
-   --  token index.  @relation(FUNC-DIAG-001)
+   --  token index.  Message is the UNTRANSLATED default English text; the
+   --  parser never consults the translation seam.  The text a user sees is
+   --  Aclida.CLI.I18n.Call_Sites.Localized_Message (Diagnostic), which
+   --  translates Message from Kind, Token and Is_Long at render time.
+   --  @relation(FUNC-DIAG-001)
    type Parse_Diagnostic is record
       Kind     : Parse_Error_Kind;
       Message  : String_Type;
