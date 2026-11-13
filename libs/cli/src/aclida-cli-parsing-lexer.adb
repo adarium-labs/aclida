@@ -29,7 +29,10 @@ is
    --  Internal Helper Functions
    ---------------------------------------------------------------------------
 
-   --  Find position of character in string, returns 0 if not found (1-indexed)
+   --  Find position of character in string, returns 0 if not found (1-indexed).
+   --  No loop invariant: -gnata evaluates it at run time, and its scan over
+   --  Element is cubic on the vss backend (each Element converts the whole
+   --  string), so a 4096-character option name took minutes (llr_8_parse.55).
    function Find_Char (S : String_Type; C : Character_Type) return Natural is
       S_Len : constant Natural := Length (S);
    begin
@@ -37,7 +40,6 @@ is
          if Element (S, I) = C then
             return I;
          end if;
-         pragma Loop_Invariant (for all J in 1 .. I => Element (S, J) /= C);
       end loop;
       return 0;
    end Find_Char;
