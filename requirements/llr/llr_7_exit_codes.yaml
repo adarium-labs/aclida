@@ -427,3 +427,22 @@ description:
         T3-6c 2026-11-13: validator exceptions follow ADR-0042 § 3, human decision
         (llr_9_val.33): a validator exception is caught at its dispatch boundary
         and does not reach this rule; item 17 text corrected to match.
+  18:
+    text: |-
+      The framework shall decide the exit code of a failed parse or binding by its
+      first error diagnostic: when that error carries an explicit exit code (a
+      validator or a provider that raised, ``Exit_Internal`` 3), the run returns that
+      code; otherwise it returns the usage-error code. A later error, a later raise
+      or a later hook rejection does not change the code. A parse error found after
+      the binding diagnostics emits them before it returns, so no earlier failure is
+      lost.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "T3-6c 2026-11-13 (Terra review P1-b, P1-c): the first error diagnostic decides the exit code; validator and provider raises keep 3"

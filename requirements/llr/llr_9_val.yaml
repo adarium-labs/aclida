@@ -779,14 +779,16 @@ description:
     text: |-
       The framework shall catch, at the validator dispatch boundary, any exception
       that escapes a user validator, and report it as the callback-error diagnostic
-      with exit code 3, naming the exception and its message. Such an exception is
-      never a validation failure and never propagates out of the run. A validator
-      that raises gives the caller a failure result that carries the exception name
-      and message, so a value is never read as valid; the run reports the
-      callback-error diagnostic in place of the validation diagnostic. The validator
-      contract stays that a rejected value is reported by returning a failure
-      result, and a validator that returns a failure result is a validation failure
-      as before.
+      with exit code 3, naming the exception and its message; the exception name is
+      named even when the message is empty, and for a sensitive argument the message
+      is replaced by the redaction marker (llr_17_env.23). Such an exception is never
+      a validation failure and never propagates out of the run. A validator that
+      raises gives the caller a failure result that carries the exception name and
+      message, so a value is never read as valid; the run reports the callback-error
+      diagnostic in place of the validation diagnostic, and its exit code is decided
+      by the first failure (llr_7_exit_codes.17). The validator contract stays that a
+      rejected value is reported by returning a failure result, and a validator that
+      returns a failure result is a validation failure as before.
     parent_req:
       - hlr_3_cli_validation.4
     verification: test
@@ -803,4 +805,4 @@ description:
       origin: synthesized
       priority: must
       status: implemented
-      decision: "human decision 2026-11-03, ADR-0041: user validators return a result and never raise to reject a value; an escaping exception propagates (no catch-all at the validation, conversion or Off-package boundary); traced to CONOPS §7.1. T3-6c 2026-11-13: validator exceptions follow ADR-0042 § 3, human decision"
+      decision: "human decision 2026-11-03, ADR-0041: user validators return a result and never raise to reject a value; an escaping exception propagates (no catch-all at the validation, conversion or Off-package boundary); traced to CONOPS §7.1. T3-6c 2026-11-13: validator exceptions follow ADR-0042 § 3, human decision. T3-6c 2026-11-13: a raising validator fails closed and is reported as callback-error, exit 3, human decision. T3-6c 2026-11-13 (review): Record_Validator_Outcome is private to Aclida.CLI.Arguments, Validate records the outcome and the typed families only override Check_Validators; name and redaction in the diagnostic, human decision"

@@ -513,7 +513,7 @@ description:
       legacy_parent: FUNC-ENV-001
       priority: must
       status: implemented
-      decision: "merged: the FUNC-ENV-008 statement on sensitive binding-phase errors duplicated this masking rule; split: masking in diagnostics is independent of masking in help and of raw-value retention"
+      decision: "merged: the FUNC-ENV-008 statement on sensitive binding-phase errors duplicated this masking rule; split: masking in diagnostics is independent of masking in help and of raw-value retention. T3-6c 2026-11-13 (Terra review P1-a): the callback-error diagnostic of a validator that raised on a sensitive argument shows the redaction marker instead of the exception message (llr_9_val.33)"
 
   24:
     text: |-
