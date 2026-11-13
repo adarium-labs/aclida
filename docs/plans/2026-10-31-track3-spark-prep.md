@@ -682,6 +682,27 @@ signature mismatch.
 - **Cost**: **S** (decision plus a short edit), **M** if it absorbs T3-8's API.
 - **Risk**: leaving it undecided keeps two ways to read a registry.
 
+### T3-6a2 — Prove the parser and the lexer (added 2026-11-13)
+
+- **Origin**: T3-6a cleared the parser/lexer legality errors, so GNATprove analysed
+  `aclida-cli-parsing-parser.adb`/`-lexer.adb` for the first time: 90 unproved checks,
+  pre-existing, audited in `workflow/t3-6/t3-6a-unmasked-audit.md` and recorded in the
+  baseline (human decision 2026-11-13).
+- **Goal**: those 90 lines FIXED (contracts, loop invariants, `Always_Terminates`,
+  index bounds); the inactive-variant initialisation reports resolved without
+  `pragma Assume`.
+- **Cost**: **M/L**. Order: after T3-6c.
+
+### T3-11 — The i18n translator under the errors-as-values policy (added 2026-11-13)
+
+- **Current state**: an exception raised by the user's translator propagates out of
+  `Aclida.CLI.I18n.Parse_Messages.Localized_Message` and the seam (B-I18N-1), as it
+  already did before T3-6a; the B-CB dispatches turn a callback exception into
+  `callback-error` (exit 3, ADR-0042 § 3).
+- **Goal**: decide (human) whether the translator follows ADR-0042 § 3 (outcome or
+  fallback to the default text), then apply it at the seam.
+- **Cost**: **S/M**. Order: after T3-6c; no API decision taken yet.
+
 ### Explicitly out of S2
 
 From the Track 2 queue, still open but not SPARK: the per-run argument storage
