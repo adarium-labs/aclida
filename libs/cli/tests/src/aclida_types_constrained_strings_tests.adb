@@ -8,6 +8,8 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
+with Ada.Unchecked_Deallocation;
+with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Arguments;
@@ -1179,6 +1181,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Type_Validator_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Type_Validator_Rejects_Invalid (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Validation_Order_Builtin_Then_Type_Then_Instance (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Instance_Validator_Raise_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Type_Validator_Raise_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Raise_Stops_Later_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Copy_Of_Validated_Argument_Finalizes_Cleanly (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Validator_Test_Case) return AUnit.Message_String is
@@ -1210,6 +1216,22 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Validation_Order_Builtin_Then_Type_Then_Instance'Access,
           AUnit.Format ("Validation order: built-in, then type-level, then instance")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Instance_Validator_Raise_Is_Callback_Error'Access,
+          AUnit.Format ("Raising instance validator: fails closed, outcome carries the exception")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Type_Validator_Raise_Is_Callback_Error'Access,
+          AUnit.Format ("Raising type-level validator: fails closed, outcome carries the exception")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Raise_Stops_Later_Validators'Access,
+          AUnit.Format ("A raise ends the validator chain: later validators do not run")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Copy_Of_Validated_Argument_Finalizes_Cleanly'Access,
+          AUnit.Format ("A copy of a validated argument validates and finalizes cleanly")));
    end Register_Tests;
 
    --  Validator: value must not be "admin"
@@ -1290,6 +1312,111 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("bob"));
       Assert (not Validation_Fails (Arg), "'bob' must pass both validators");
    end Test_Multiple_Instance_Validators_Order;
+
+   --  A raising validator: the run never sees an exception, the value fails
+   --  closed and the outcome carries the exception (ADR-0042 layer 8).
+   function Raise_On_Admin (Value : String_Type) return Validation_Result is
+   begin
+      if Value = To_String_Type ("admin") then
+         raise Program_Error with "admin check";
+      end if;
+      return Validation_Success;
+   end Raise_On_Admin;
+
+   function Raise_On_Type_Check (Value : String_Type) return Validation_Result is
+   begin
+      if Value = To_String_Type ("boom") then
+         raise Program_Error with "type check";
+      end if;
+      return Validation_Success;
+   end Raise_On_Type_Check;
+
+   --  @relation(llr_9_val.33)
+   procedure Test_Instance_Validator_Raise_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("username"));
+   begin
+      String_Args.Add_Validator (Arg, Raise_On_Admin'Access);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
+      Assert (Validation_Fails (Arg), "a raising instance validator fails closed");
+      declare
+         Outcome : constant Aclida.CLI.Callback_Outcome.Outcome := Aclida.CLI.Arguments.Last_Validator_Outcome (Arg);
+      begin
+         Assert (not Aclida.CLI.Callback_Outcome.Is_Ok (Outcome), "the raise is recorded on the argument");
+         Assert
+           (As_UTF_8 (Outcome.Exception_Name) = "PROGRAM_ERROR",
+            "the outcome names the exception, got " & As_UTF_8 (Outcome.Exception_Name));
+         Assert
+           (As_UTF_8 (Outcome.Exception_Message) = "admin check",
+            "the outcome carries the exception message, got " & As_UTF_8 (Outcome.Exception_Message));
+      end;
+      Aclida.CLI.Arguments.Reset (Arg.all);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("alice"));
+      Assert
+        (not Validation_Fails (Arg),
+         "a value the validator accepts is valid: the recorded raise is per call, not sticky");
+      Assert
+        (Aclida.CLI.Callback_Outcome.Is_Ok (Aclida.CLI.Arguments.Last_Validator_Outcome (Arg)),
+         "a Validate call that does not raise records Ok");
+   end Test_Instance_Validator_Raise_Is_Callback_Error;
+
+   --  @relation(llr_9_val.33)
+   procedure Test_Type_Validator_Raise_Is_Callback_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("slug"));
+   begin
+      String_Args.Set_Type_Validator (Arg, Raise_On_Type_Check'Access);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("boom"));
+      Assert (Validation_Fails (Arg), "a raising type-level validator fails closed");
+      Assert
+        (not Aclida.CLI.Callback_Outcome.Is_Ok (Aclida.CLI.Arguments.Last_Validator_Outcome (Arg)),
+         "the type-level raise is recorded on the argument");
+   end Test_Type_Validator_Raise_Is_Callback_Error;
+
+   --  @relation(llr_9_val.33)
+   procedure Test_Raise_Stops_Later_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("username"));
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      String_Args.Add_Validator (Arg, Raise_On_Admin'Access);
+      String_Args.Add_Validator (Arg, Reject_Admin'Access);
+      Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("admin"));
+      Assert (Validation_Fails (Arg), "'admin' fails");
+      Outcome := Aclida.CLI.Arguments.Last_Validator_Outcome (Arg);
+      Assert
+        (As_UTF_8 (Outcome.Exception_Message) = "admin check",
+         "the first raise ends the chain: Reject_Admin does not run, got " & As_UTF_8 (Outcome.Exception_Message));
+   end Test_Raise_Stops_Later_Validators;
+
+   type Option_Pointer is access all String_Args.String_Option;
+   procedure Free_Option is new Ada.Unchecked_Deallocation (String_Args.String_Option, Option_Pointer);
+
+   --  A copy of a validated argument owns its own validator store: both copies
+   --  validate, and freeing the copy finalizes its store without a double free.
+   procedure Test_Copy_Of_Validated_Argument_Finalizes_Cleanly (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.33
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("username"));
+   begin
+      String_Args.Add_Validator (Arg, Reject_Admin'Access);
+      declare
+         --  A heap copy: a local object cannot be named through the library-level access type.
+         Copy : Option_Pointer := new String_Args.String_Option'(String_Args.String_Option (Arg.all));
+      begin
+         Aclida_Value_Support.Add_Accepted (Copy.all, To_String_Type ("admin"));
+         Assert (Validation_Fails (String_Args.Argument_Access (Copy)), "the copy keeps the validator");
+         Free_Option (Copy);
+         Assert (not Validation_Fails (Arg), "the original has no value and is valid");
+      end;
+      Assert (not Validation_Fails (Arg), "the original still validates after the copy is finalized");
+   end Test_Copy_Of_Validated_Argument_Finalizes_Cleanly;
 
    --  @relation(FUNC-CS-007)
    procedure Test_Type_Validator_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
