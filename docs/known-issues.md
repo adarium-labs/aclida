@@ -915,3 +915,33 @@ linear. The
 stop once the field count is final, if the rest is not needed for the error.
 Add a regression test that parses a 4,000-field value under the `uxstring`
 back end and asserts the usage error within a fixed budget.
+
+## KI-047 — Recording order of failures: saturation ties and nested runs
+
+**Status:** open, accepted (human decision 2026-11-14, T3-6c review round 8).
+Both limits are documented here, and no code change is planned before A15.
+
+**Context.** Since T3-6c, every failure a run records gets a recording number
+from a per-run counter (`Aclida.CLI.Recording`, a private child): binding
+errors, hook and provider reports, a pending provider failure or hook
+rejection or raise, and help's own diagnostics. On a help or version run,
+`Builtin_Request_Exit` (`libs/cli/src/aclida-cli-commands-root_command.adb`)
+emits the failures sorted by that number, and the exit code is the code of
+the lowest-numbered error (`llr_7_exit_codes.18`, `.19`).
+
+**Limit 1: saturation ties.** The counter saturates at its maximum instead of
+raising (AoRTE). Once it has saturated, several failures share the same
+number, and the sort breaks the tie by category: binding block, then
+reported diagnostics, then the pending failure. The result is deterministic,
+but it is not always the true chronological order. Reaching the limit takes
+about `Long_Long_Integer'Last` recordings in one run.
+
+**Limit 2: nested runs.** `Start_Run` resets the recording state at the start
+of every `Run`. A `Run` nested inside another one (from user code) therefore
+resets the outer run's recording state, and the outer help or version output
+can lose or misorder its earlier failures. Full `Run` re-entrancy is item A15
+of the Track 2 queue, explicitly outside Track 3 S2; this limit belongs to it.
+
+**Not affected.** The non-help path, which renders the reported list in
+recording order at the end of the run, and runs without help or version
+requests.
