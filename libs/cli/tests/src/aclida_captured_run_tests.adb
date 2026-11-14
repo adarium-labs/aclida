@@ -118,6 +118,34 @@ package body Aclida_Captured_Run_Tests is
       Result := Hks.Hook_Types.Hook_Error;
    end Rejecting_Named_Hook;
 
+   --  The code of the error that Reporting_Named_Hook reports: not one of the
+   --  framework's own, so that no exit code is mistaken for another.
+   Reported_Error_Code : constant := 42;
+
+   --  A named hook that reports an error with its own exit code and continues.
+   procedure Reporting_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+      D : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("hook report check"));
+   begin
+      Diag.Set_Exit_Code (D, Reported_Error_Code);
+      Ctx.Report (Context, D);
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Reporting_Named_Hook;
+
+   --  A named hook that reports an error with its own exit code (as above), then
+   --  rejects the run with a message.
+   procedure Reporting_Then_Rejecting_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      D : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("hook report check"));
+   begin
+      Diag.Set_Exit_Code (D, Reported_Error_Code);
+      Ctx.Report (Context, D);
+      Rejecting_Named_Hook (Context, Hook_Ctx, Result);
+   end Reporting_Then_Rejecting_Named_Hook;
+
    --  A handler that chooses exit code 4 and returns normally.
    procedure Exit_Four_Program_Handler (Context : in out Ctx.Execution_Context) is
    begin
@@ -2216,6 +2244,198 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Ordinary_Error_Then_Help_Unknown_Target_Reports_Both;
 
+   --  The position of Needle in Text, 0 when absent.
+   function Position (Text : String; Needle : String) return Natural
+   is (Ada.Strings.Fixed.Index (Text, Needle));
+
+   --  A post-parse hook reports an error with its own code (42), then rejects (code 4):
+   --  the report is recorded first, so it is printed first and decides the exit code.
+   procedure Test_Hook_Report_Then_Rejection_Then_Help_Exits_Report_Code (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Sub_Flag_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Then_Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the report is the first failure: its code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert (Has (Err_Text, "hook report check"), "the hook's report is on stderr; got: " & Err_Text);
+         Assert (Has (Err_Text, "hook rejection check"), "the hook's rejection is on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "hook report check") < Position (Err_Text, "hook rejection check"),
+            "the report is printed before the rejection; got: " & Err_Text);
+      end;
+   end Test_Hook_Report_Then_Rejection_Then_Help_Exits_Report_Code;
+
+   --  An ordinary binding error, then a hook that reports (42) and rejects: the
+   --  binding error is the first failure (usage code); the three are in order.
+   procedure Test_Ordinary_Error_Then_Hook_Report_And_Rejection_Exits_Usage
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Mixed_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Then_Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the first failure is the binding error: the usage code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "not an integer")
+            and then Has (Err_Text, "hook report check")
+            and then Has (Err_Text, "hook rejection check"),
+            "the three diagnostics are on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "not an integer") < Position (Err_Text, "hook report check")
+            and then Position (Err_Text, "hook report check") < Position (Err_Text, "hook rejection check"),
+            "binding error, hook report, hook rejection in that order; got: " & Err_Text);
+      end;
+   end Test_Ordinary_Error_Then_Hook_Report_And_Rejection_Exits_Usage;
+
+   --  A lifecycle hook that ran before the binding reported an error (42): it is
+   --  recorded before the binding error, so it is printed first and decides the code.
+   procedure Test_Init_Hook_Report_Then_Binding_Error_Then_Help_Exits_Report_Code
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Mixed_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Reporting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the hook's report is the first failure: its code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "hook report check") and then Has (Err_Text, "not an integer"),
+            "both diagnostics are on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "hook report check") < Position (Err_Text, "not an integer"),
+            "the hook's report is printed before the binding error; got: " & Err_Text);
+      end;
+   end Test_Init_Hook_Report_Then_Binding_Error_Then_Help_Exits_Report_Code;
+
+   --  A post-parse hook reports an error (42) and continues; "help nonexistent" then
+   --  reports its own: both are on stderr in recording order, the first decides.
+   procedure Test_Hook_Report_Then_Help_Unknown_Target_Keeps_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("help nonexistent"), Out_Sink, Err_Sink);
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the hook's report is the first failure: its code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Has (Err_Text, "hook report check") and then Has (Err_Text, "unknown command 'nonexistent'"),
+            "both diagnostics are on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "hook report check") < Position (Err_Text, "unknown command"),
+            "the hook's report is printed first; got: " & Err_Text);
+      end;
+   end Test_Hook_Report_Then_Help_Unknown_Target_Keeps_Order;
+
+   --  A post-parse hook reports an error (42) and continues; "help sub" still prints
+   --  the help, the report follows it, and the exit code is the report's.
+   procedure Test_Hook_Report_Then_Help_Subcommand_Keeps_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Help_Sub_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("help sub"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the hook's report decides the code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert (Has (Err_Text, "hook report check"), "the hook's report is on stderr; got: " & Err_Text);
+      end;
+   end Test_Hook_Report_Then_Help_Subcommand_Keeps_Output;
+
+   --  A provider that raised, then "help nonexistent": the callback error first, then
+   --  the unknown target; exit 3.
+   procedure Test_Provider_Raise_Then_Help_Unknown_Target_Keeps_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18 llr_20_shell.54
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      P        : aliased Raising_All_Provider;
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Register_Value_Provider (App, P'Unchecked_Access);
+      Code := Root.Run (App, Occ.Argv ("help nonexistent"), Out_Sink, Err_Sink);
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Internal, "the provider's callback error is first: exit 3, got" & Code'Image);
+         Assert
+           (Has (Err_Text, "the value provider raised the exception 'PROGRAM_ERROR': provider check")
+            and then Has (Err_Text, "unknown command 'nonexistent'"),
+            "both diagnostics are on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "the value provider raised") < Position (Err_Text, "unknown command"),
+            "the callback error is printed first; got: " & Err_Text);
+      end;
+   end Test_Provider_Raise_Then_Help_Unknown_Target_Keeps_Order;
+
    --  KI-023 pin: a surplus positional and an invalid typed value in one argv
    --  print only the unexpected argument, exit 2 (the binding error stays silent).
 
@@ -3188,6 +3408,31 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Ordinary_Error_Then_Help_Unknown_Target_Reports_Both'Access,
           AUnit.Format ("llr_7_exit_codes.19: ordinary error then help nonexistent: both diagnostics, usage code")));
+      Add_Routine
+        (T,
+         (Test_Hook_Report_Then_Rejection_Then_Help_Exits_Report_Code'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a hook reports then rejects, --help: report first, its code")));
+      Add_Routine
+        (T,
+         (Test_Ordinary_Error_Then_Hook_Report_And_Rejection_Exits_Usage'Access,
+          AUnit.Format
+            ("llr_7_exit_codes.19: ordinary error, hook report and rejection, --help: usage code, in order")));
+      Add_Routine
+        (T,
+         (Test_Init_Hook_Report_Then_Binding_Error_Then_Help_Exits_Report_Code'Access,
+          AUnit.Format ("llr_7_exit_codes.19: an init hook's report before a binding error, --help: report first")));
+      Add_Routine
+        (T,
+         (Test_Hook_Report_Then_Help_Unknown_Target_Keeps_Order'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a hook's report then help nonexistent: in order, first code")));
+      Add_Routine
+        (T,
+         (Test_Hook_Report_Then_Help_Subcommand_Keeps_Output'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a hook's report then help sub: help, report, the report's code")));
+      Add_Routine
+        (T,
+         (Test_Provider_Raise_Then_Help_Unknown_Target_Keeps_Order'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a provider error then help nonexistent: in order, exit 3")));
       Add_Routine
         (T,
          (Test_Raising_Post_Hook_Exits_3'Access, AUnit.Format ("018: a raising post hook exits 3 after the handler")));
