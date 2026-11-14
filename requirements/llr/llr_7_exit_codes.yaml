@@ -469,15 +469,21 @@ description:
 
       The order of the diagnostics and the choice of the exit code both follow the
       order in which the failures were recorded, whatever their kind and whichever
-      hook or stage recorded them: each failure is numbered when it is recorded (a
+      hook or stage recorded them: each failure is given a number, from a counter
+      that belongs to the run and starts again at each Run, when it is recorded (a
       binding error, an error a hook reported through the execution context, a
       hook rejection or raise, a provider that raised, a diagnostic the help command
-      reports itself); the diagnostics are written in the order of those numbers and
-      the exit code is that of the lowest-numbered error. A diagnostic that a hook
-      removed from the reported list is not written and does not decide the code;
-      the numbers of the others do not change. An error that a hook reported counts
-      as a recorded error: the built-in help command prints its output after it
-      too.
+      reports itself). Reporting a diagnostic again, including a copy of one that
+      was reported before, records a new failure and takes a new number. The
+      diagnostics are written in the order of those numbers, whatever the order of
+      the lists that hold them, and the exit code is that of the lowest-numbered
+      error. The counter stops at its largest value instead of failing. The binding
+      errors are written as one block, sorted by position as for any other run,
+      placed at the number of its first entry; the exit code still follows the
+      lowest number overall. A diagnostic that a hook removed from the reported list
+      is not written and does not decide the code; the numbers of the others do not
+      change. An error that a hook reported counts as a recorded error: the
+      built-in help command prints its output after it too.
 
       A root ``--help`` or ``--version`` is answered before any binding and runs no
       validator, provider or ``On_Post_Parse`` hook.
@@ -490,4 +496,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "T3-6c 2026-11-13: help/version output keeps first-failure precedence, human decision. T3-6c 2026-11-13: a rejecting or raising post-parse hook does not suppress help/version output; first failure wins, human decision"
+      decision: "T3-6c 2026-11-13: help/version output keeps first-failure precedence, human decision. T3-6c 2026-11-13: a rejecting or raising post-parse hook does not suppress help/version output; first failure wins, human decision. T3-6c 2026-11-14: per-run saturating recording counter; binding errors render as one block placed at its first number, human decision"
