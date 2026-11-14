@@ -202,9 +202,24 @@ package body Aclida.CLI.Diagnostics is
       D.Pending.Clear;
    end Clear_Pending;
 
-   procedure Append (List : in out Diagnostic_List; D : Diagnostic) is
+   Last_Sequence : Sequence_Number := 0;
+
+   function Take_Sequence return Sequence_Number is
    begin
-      List.Items.Append (D);
+      Last_Sequence := Last_Sequence + 1;
+      return Last_Sequence;
+   end Take_Sequence;
+
+   function Sequence (D : Diagnostic) return Sequence_Number
+   is (D.Recorded_As);
+
+   procedure Append (List : in out Diagnostic_List; D : Diagnostic) is
+      Item : Diagnostic := D;
+   begin
+      if Item.Recorded_As = 0 then
+         Item.Recorded_As := Take_Sequence;
+      end if;
+      List.Items.Append (Item);
    end Append;
 
    function Length (List : Diagnostic_List) return Natural

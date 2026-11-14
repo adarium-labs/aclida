@@ -223,6 +223,25 @@ is
 
    function Has_Explicit_Exit_Code (D : Diagnostic) return Boolean;
 
+   ---------------------------------------------------------------------------
+   --  Recording order
+   ---------------------------------------------------------------------------
+
+   --  The order in which the failures of a process were recorded. Append
+   --  stamps a diagnostic with the next number the first time it enters a list
+   --  (a binding error, a reported diagnostic), and a failure that is not a
+   --  diagnostic (a hook rejection, a provider that raised) takes one with
+   --  Take_Sequence. The numbers only grow: a list that is cleared, restored or
+   --  copied never makes one come back, so they compare the same way whatever
+   --  became of the entries in between.
+   type Sequence_Number is new Long_Long_Integer range 0 .. Long_Long_Integer'Last;
+
+   --  The number of D, 0 when it was never recorded.
+   function Sequence (D : Diagnostic) return Sequence_Number;
+
+   --  The next number, for a failure that is not a diagnostic.
+   function Take_Sequence return Sequence_Number;
+
    --  Argv index of the first primary span, or of the first span, or
    --  Natural'Last when the diagnostic has no span: the sort key of
    --  FUNC-DIAG-006.
@@ -319,6 +338,7 @@ private
       Pending       : Pending_Vectors.Vector;
       Highlights    : Highlight_Vectors.Vector;
       Redacted      : Natural_Vectors.Vector;
+      Recorded_As   : Sequence_Number := 0;
    end record;
 
    package Diagnostic_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Diagnostic);
