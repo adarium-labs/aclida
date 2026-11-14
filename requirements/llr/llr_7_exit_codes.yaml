@@ -467,6 +467,15 @@ description:
       code of an earlier error when there is one, else the hook rejection's own code
       (llr_3_hooks.14) or 3 for a hook that raised.
 
+      The order of the diagnostics and the choice of the exit code both follow the
+      order in which the failures were recorded, whatever their kind: what a
+      lifecycle hook reported before the binding (an error it reported through the
+      execution context, with its own exit code or the usage code), the binding
+      errors, what a hook reported before it rejected or raised, the rejection or
+      the raise, then what is reported after it, such as the help command's own
+      diagnostic. An error that a hook reported counts as a recorded error: the
+      built-in help command prints its output after it too.
+
       A root ``--help`` or ``--version`` is answered before any binding and runs no
       validator, provider or ``On_Post_Parse`` hook.
     parent_req:
