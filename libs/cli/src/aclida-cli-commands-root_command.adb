@@ -6402,53 +6402,67 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The diagnostics that a handler reported (FUNC-DIAG-009; the unknown-target
    --  error of the built-in help command is one): their handle points become spans,
-   --  then they are rendered and cleared. Failed is True when one of them is an
+   --  then they are rendered and removed from the list. Only the first Count of
+   --  them are taken (all of them for Natural'Last); the others stay reported, in
+   --  order, so that a caller can interleave other diagnostics with them in the
+   --  order they were recorded. Failed is True when one of the taken ones is an
    --  error, and Failure_Code is the exit code of the first such error: its explicit
    --  code, else the usage code of the command Id.
    procedure Emit_Reported_Diagnostics
-     (Root_Cmd : Root_Command_Access; Id : Cmd.Command_Id; Failed : out Boolean; Failure_Code : out Exit_Code)
+     (Root_Cmd     : Root_Command_Access;
+      Id           : Cmd.Command_Id;
+      Count        : Natural;
+      Failed       : out Boolean;
+      Failure_Code : out Exit_Code)
    is
-      Reported : Diag.Diagnostic_List := Diag.Reported;
+      Reported : constant Diag.Diagnostic_List := Diag.Reported;
+      Taken    : constant Natural := Natural'Min (Count, Diag.Length (Reported));
+      Head     : Diag.Diagnostic_List := Diag.Empty_List;
+      Rest     : Diag.Diagnostic_List := Diag.Empty_List;
       First    : Natural := 0;
    begin
       Failed := False;
       Failure_Code := Exit_Success;
+      if Taken = 0 then
+         return;
+      end if;
+
       for K in 1 .. Diag.Length (Reported) loop
          declare
             D : Diag.Diagnostic := Diag.Element (Reported, K);
          begin
-            for P in 1 .. Diag.Pending_Count (D) loop
-               declare
-                  Point : constant Diag.Pending_Point := Diag.Pending_At (D, P);
-                  J     : constant Natural := Index_Of (Root_Cmd, Point.Handle);
-               begin
-                  if J > 0 then
-                     Point_At_Argument (Root_Cmd, D, J, Point.Primary, Point.Label);
-                  end if;
-               end;
-            end loop;
-            Diag.Clear_Pending (D);
-            Diag.Replace_Element (Reported, K, D);
-            if First = 0 and then Diag."=" (Diag.Severity (D), Diag.Error) then
-               First := K;
+            if K > Taken then
+               Diag.Append (Rest, D);
+            else
+               for P in 1 .. Diag.Pending_Count (D) loop
+                  declare
+                     Point : constant Diag.Pending_Point := Diag.Pending_At (D, P);
+                     J     : constant Natural := Index_Of (Root_Cmd, Point.Handle);
+                  begin
+                     if J > 0 then
+                        Point_At_Argument (Root_Cmd, D, J, Point.Primary, Point.Label);
+                     end if;
+                  end;
+               end loop;
+               Diag.Clear_Pending (D);
+               Diag.Append (Head, D);
+               if First = 0 and then Diag."=" (Diag.Severity (D), Diag.Error) then
+                  First := K;
+               end if;
             end if;
          end;
       end loop;
 
-      if Diag.Length (Reported) > 0 then
-         Diag.Clear_Reported;
-         Emit_Diagnostics (Reported);
-         if First > 0 then
-            declare
-               D : constant Diag.Diagnostic := Diag.Element (Reported, First);
-            begin
-               Failed := True;
-               Failure_Code :=
-                 (if Diag.Has_Explicit_Exit_Code (D)
-                  then Exit_Code (Diag.Exit_Code (D))
-                  else Usage_Code (Root_Cmd, Id));
-            end;
-         end if;
+      Diag.Restore_Reported (Rest);
+      Emit_Diagnostics (Head);
+      if First > 0 then
+         declare
+            D : constant Diag.Diagnostic := Diag.Element (Head, First);
+         begin
+            Failed := True;
+            Failure_Code :=
+              (if Diag.Has_Explicit_Exit_Code (D) then Exit_Code (Diag.Exit_Code (D)) else Usage_Code (Root_Cmd, Id));
+         end;
       end if;
    end Emit_Reported_Diagnostics;
 
@@ -6467,31 +6481,55 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The end of a handled help or version request (the flags, the bundled
    --  forms, the built-in help command), whose output is already written. First
    --  failure wins everywhere (human decisions 2026-11-13): the run's recorded
-   --  diagnostics are reported, in recording order (the binding errors, the failure
-   --  of Pending, what the help command reported), and the exit code is that of
-   --  the FIRST failure: the code of the first recorded error (its explicit code,
-   --  3 for a callback error, else the usage code), else the code of Pending (a hook
-   --  rejection's own, 3 for a callback that raised), else that of the first error
-   --  the help command reported. With no failure, the request's Success code stands.
+   --  diagnostics are reported in the order they were recorded, and the exit code
+   --  is that of the FIRST failure in that order, whatever its kind: an error
+   --  with its explicit code (3 for a callback error) or else the usage code, a
+   --  hook rejection's own code, 3 for a callback that raised. The order is:
+   --    1. what the lifecycle hooks before the binding reported (Reported_Binding
+   --       of them),
+   --    2. the binding errors (Diags),
+   --    3. what the post-parse hooks reported (the Reported_Hooks - Reported_Binding
+   --       that follow, so that a hook's report precedes its own rejection),
+   --    4. the failure of Pending,
+   --    5. everything reported after it, the help command's own included.
+   --  With no failure, the request's Success code stands.
    function Builtin_Request_Exit
-     (Root        : Root_Command_Access;
-      Id          : Cmd.Command_Id;
-      Diags       : Diag.Diagnostic_List;
-      Pending     : Run_Failure;
-      Hook_Raised : access Boolean;
-      Success     : Exit_Code) return Exit_Code
+     (Root             : Root_Command_Access;
+      Id               : Cmd.Command_Id;
+      Diags            : Diag.Diagnostic_List;
+      Reported_Binding : Natural;
+      Reported_Hooks   : Natural;
+      Pending          : Run_Failure;
+      Hook_Raised      : access Boolean;
+      Success          : Exit_Code) return Exit_Code
    is
-      Result          : Exit_Code := Success;
-      Decided         : Boolean := False;
-      Reported_Failed : Boolean;
-      Reported_Code   : Exit_Code;
+      Result  : Exit_Code := Success;
+      Decided : Boolean := False;
+
+      --  Report the next Count reported diagnostics; the first error among them
+      --  decides the exit code when nothing did before.
+      procedure Take_Reported (Count : Natural) is
+         Failed : Boolean;
+         Code   : Exit_Code;
+      begin
+         Emit_Reported_Diagnostics (Root, Id, Count, Failed, Code);
+         if Failed and then not Decided then
+            Result := Code;
+            Decided := True;
+         end if;
+      end Take_Reported;
    begin
+      Take_Reported (Reported_Binding);
+
       if Diag.Has_Errors (Diags) then
          Emit_Diagnostics (Diags);
-         Result := Failure_Exit_Code (Root, Id, Diags);
-         Decided := True;
+         if not Decided then
+            Result := Failure_Exit_Code (Root, Id, Diags);
+            Decided := True;
+         end if;
       end if;
 
+      Take_Reported (Natural'Max (Reported_Hooks, Reported_Binding) - Reported_Binding);
       case Pending.Kind is
          when No_Failure                                        =>
             null;
@@ -6511,10 +6549,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
       end case;
 
-      Emit_Reported_Diagnostics (Root, Id, Reported_Failed, Reported_Code);
-      if Reported_Failed and then not Decided then
-         Result := Reported_Code;
-      end if;
+      Take_Reported (Natural'Last);
       return Result;
    end Builtin_Request_Exit;
 
@@ -6550,6 +6585,12 @@ package body Aclida.CLI.Commands.Root_Command is
       --  had its say: a provider or an On_Post_Parse hook that raised, or a hook
       --  that rejected.
       Pending_Failure   : Run_Failure;
+      --  How many diagnostics the lifecycle hooks before the binding had reported
+      --  (On_Initialize, On_Pre_Parse): they precede the binding errors.
+      Reported_Binding  : Natural := 0;
+      --  How many it had reported once the providers and the post-parse hooks had
+      --  run: the ones past Reported_Binding came from those hooks.
+      Reported_Hooks    : Natural := 0;
       Args_Vector       : constant Str_Vec.Vector :=
         Bind_Shortcuts
           (Root_Cmd,
@@ -6849,6 +6890,8 @@ package body Aclida.CLI.Commands.Root_Command is
             return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
       end;
+
+      Reported_Binding := Diag.Length (Diag.Reported);
 
       --  Steps 1-6: classification by level (FUNC-PARSE-027 and FUNC-CMD-006,
       --  amended), then the early help / version exit, the shortcut errors,
@@ -7428,6 +7471,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            end if;
                         end;
                      end if;
+                     Reported_Hooks := Diag.Length (Diag.Reported);
 
                      --  Step 7.5: Built-in help/version dispatch — AST-based.
                      --
@@ -7472,7 +7516,14 @@ package body Aclida.CLI.Commands.Root_Command is
                               Term.Plain (Generate_Help (Root_Cmd, Resolved_Cmd_Id, Resolution.Path)));
                            return
                              Builtin_Request_Exit
-                               (Root_Cmd, Resolved_Cmd_Id, Diags, Pending_Failure, Hook_Raised, Exit_Success);
+                               (Root_Cmd,
+                                Resolved_Cmd_Id,
+                                Diags,
+                                Reported_Binding,
+                                Reported_Hooks,
+                                Pending_Failure,
+                                Hook_Raised,
+                                Exit_Success);
                         elsif Version_Wanted and then Resolved_Cmd_Id = Root_Cmd.Root_Id then
                            declare
                               Ver      : constant String_Type := Get_Version (Root_Cmd);
@@ -7494,24 +7545,41 @@ package body Aclida.CLI.Commands.Root_Command is
                            end;
                            return
                              Builtin_Request_Exit
-                               (Root_Cmd, Resolved_Cmd_Id, Diags, Pending_Failure, Hook_Raised, Exit_Success);
+                               (Root_Cmd,
+                                Resolved_Cmd_Id,
+                                Diags,
+                                Reported_Binding,
+                                Reported_Hooks,
+                                Pending_Failure,
+                                Hook_Raised,
+                                Exit_Success);
                         end if;
                      end;
 
                      --  The built-in help command (help SUB, help TOPIC) is a request for
                      --  output as well. When a failure was recorded before it (an error,
-                     --  a provider or a post-parse hook that raised, a hook rejection),
+                     --  an error a hook reported, a provider or a post-parse hook that
+                     --  raised, a hook rejection),
                      --  its output is written here together with the diagnostics, under
                      --  the same first-failure rule as the help flag (human decisions
                      --  2026-11-13). Without such a failure the command runs as a
                      --  handler, below.
                      if Cmd.Command_Id_Extended (Resolved_Cmd_Id) = Root_Cmd.Builtins.Help_Id
-                       and then (Diag.Has_Errors (Diags) or else Pending_Failure.Kind /= No_Failure)
+                       and then (Diag.Has_Errors (Diags)
+                                 or else Diag.Has_Errors (Diag.Reported)
+                                 or else Pending_Failure.Kind /= No_Failure)
                      then
                         Handle_Help (Context);
                         return
                           Builtin_Request_Exit
-                            (Root_Cmd, Resolved_Cmd_Id, Diags, Pending_Failure, Hook_Raised, Exit_Success);
+                            (Root_Cmd,
+                             Resolved_Cmd_Id,
+                             Diags,
+                             Reported_Binding,
+                             Reported_Hooks,
+                             Pending_Failure,
+                             Hook_Raised,
+                             Exit_Success);
                      end if;
 
                      --  A provider or a post-parse hook that raised, or a hook that
@@ -8111,7 +8179,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         Reported_Failed : Boolean;
                         Reported_Code   : Exit_Code;
                      begin
-                        Emit_Reported_Diagnostics (Root_Cmd, Resolved_Cmd_Id, Reported_Failed, Reported_Code);
+                        Emit_Reported_Diagnostics
+                          (Root_Cmd, Resolved_Cmd_Id, Natural'Last, Reported_Failed, Reported_Code);
                         if Reported_Failed then
                            return Reported_Code;
                         end if;
