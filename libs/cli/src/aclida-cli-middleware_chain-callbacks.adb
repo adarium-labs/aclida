@@ -13,6 +13,7 @@ with Aclida.CLI.Context.Observation;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Recording;
 
 package body Aclida.CLI.Middleware_Chain.Callbacks
   with SPARK_Mode => Off
@@ -213,10 +214,10 @@ is
 
       if Restore = Mach.From_Checkpoint then
          Context.State := Next.Checkpoint_State;
-         Diag.Restore_Reported (Diag.Diagnostic_List (Next.Checkpoint_Diag));
+         Aclida.CLI.Recording.Restore (Diag.Diagnostic_List (Next.Checkpoint_Diag));
       else
          Context.State := Before_State;
-         Diag.Restore_Reported (Before_Diag);
+         Aclida.CLI.Recording.Restore (Before_Diag);
       end if;
       Settle (Next, Context);
 

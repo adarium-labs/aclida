@@ -11,6 +11,7 @@
 --    @relation(FUNC-DIAG-009)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Recording;
 
 package body Aclida.CLI.Diagnostics is
 
@@ -202,21 +203,13 @@ package body Aclida.CLI.Diagnostics is
       D.Pending.Clear;
    end Clear_Pending;
 
-   Last_Sequence : Sequence_Number := 0;
-
-   function Take_Sequence return Sequence_Number is
-   begin
-      Last_Sequence := Successor (Last_Sequence);
-      return Last_Sequence;
-   end Take_Sequence;
-
    function Sequence (D : Diagnostic) return Sequence_Number
    is (D.Recorded_As);
 
    procedure Append_New (List : in out Diagnostic_List; D : Diagnostic) is
       Item : Diagnostic := D;
    begin
-      Item.Recorded_As := Take_Sequence;
+      Item.Recorded_As := Aclida.CLI.Recording.Take_Sequence;
       List.Items.Append (Item);
    end Append_New;
 
@@ -224,7 +217,7 @@ package body Aclida.CLI.Diagnostics is
       Item : Diagnostic := D;
    begin
       if Item.Recorded_As = 0 then
-         Item.Recorded_As := Take_Sequence;
+         Item.Recorded_As := Aclida.CLI.Recording.Take_Sequence;
       end if;
       List.Items.Append (Item);
    end Append;
@@ -236,8 +229,10 @@ package body Aclida.CLI.Diagnostics is
    is (List.Items.Element (Index));
 
    procedure Replace_Element (List : in out Diagnostic_List; Index : Positive; D : Diagnostic) is
+      Item : Diagnostic := D;
    begin
-      List.Items.Replace_Element (Index, D);
+      Item.Recorded_As := List.Items.Element (Index).Recorded_As;
+      List.Items.Replace_Element (Index, Item);
    end Replace_Element;
 
    procedure Clear (List : in out Diagnostic_List) is
@@ -274,31 +269,17 @@ package body Aclida.CLI.Diagnostics is
       return False;
    end Has_Errors;
 
-   --  The diagnostics that handlers reported during the current run
-   Reported_List : Diagnostic_List;
-
    procedure Record_Reported (D : Diagnostic) is
    begin
-      Append_New (Reported_List, D);
+      Aclida.CLI.Recording.Record_Reported (D);
    end Record_Reported;
 
    function Reported return Diagnostic_List
-   is (Reported_List);
+   is (Aclida.CLI.Recording.Reported);
 
    procedure Clear_Reported is
    begin
-      Clear (Reported_List);
+      Aclida.CLI.Recording.Clear_Reported;
    end Clear_Reported;
-
-   procedure Start_Run is
-   begin
-      Clear (Reported_List);
-      Last_Sequence := 0;
-   end Start_Run;
-
-   procedure Restore_Reported (S : Diagnostic_List) is
-   begin
-      Reported_List := S;
-   end Restore_Reported;
 
 end Aclida.CLI.Diagnostics;

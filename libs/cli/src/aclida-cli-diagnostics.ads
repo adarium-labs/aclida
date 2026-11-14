@@ -31,7 +31,9 @@
 --      exit-code style (FUNC-DIAG-011).
 --
 --  External Effects: None.
---  Thread Safety:   Values only; no shared state.
+--  Thread Safety:   Values, except the reported list and the recording
+--                   counter of the current run (Aclida.CLI.Recording),
+--                   process-wide like Run itself.
 --  SPARK Status:    SPARK_Mode Off (Ada.Containers vectors, argument
 --                   handles; no proof obligations).
 --
@@ -230,15 +232,16 @@ is
    --  The order in which the failures of a run were recorded. A failure takes the
    --  next number when it is RECORDED: Append_New (a binding error), Record_Reported
    --  (what a handler, a hook or the help command reports, whether or not the
-   --  diagnostic had a number before) and Take_Sequence (a failure that is not a
-   --  diagnostic: a hook rejection, a provider that raised). The numbers of a run
-   --  only grow: clearing a list never makes one come back, and Start_Run, at the
-   --  beginning of each Run, restarts them. Copies keep their number (Append,
-   --  Element, Replace_Element, Restore_Reported), so a list is not assumed to be in
-   --  order: whoever merges lists sorts on Sequence. The counter saturates at the
-   --  largest number (Successor): later failures then tie with it, and stay in the
-   --  order they were recorded. The counter is process-wide state like Reported, with
-   --  the same single-threaded assumption as Run.
+   --  diagnostic had a number before) and, for a failure that is not a diagnostic
+   --  (a hook rejection, a provider that raised), the framework. The numbers of a
+   --  run only grow, and they restart only when the framework starts a run. A client
+   --  cannot choose a number: there is no setter, Append keeps the number of the copy
+   --  it is given only in a list of the client's own, Replace_Element keeps the
+   --  number of the entry it replaces, and the framework operations that set the
+   --  counter or put a saved list back (Aclida.CLI.Recording) are a private child that
+   --  client code cannot name. Whoever merges lists still sorts on Sequence. The
+   --  counter saturates at the largest number (Successor): later failures then tie
+   --  with it, and stay in the order they were recorded.
    type Sequence_Number is new Long_Long_Integer range 0 .. Long_Long_Integer'Last;
 
    --  The number after N: N + 1, or N itself at the largest number (total, no
@@ -248,12 +251,6 @@ is
 
    --  The number of D, 0 when it was never recorded.
    function Sequence (D : Diagnostic) return Sequence_Number;
-
-   --  The next number, for a failure that is not a diagnostic.
-   function Take_Sequence return Sequence_Number;
-
-   --  Start a run: nothing is reported, and the numbers start again.
-   procedure Start_Run;
 
    --  Argv index of the first primary span, or of the first span, or
    --  Natural'Last when the diagnostic has no span: the sort key of
@@ -297,6 +294,8 @@ is
    function Element (List : Diagnostic_List; Index : Positive) return Diagnostic
    with Pre => Index <= Length (List);
 
+   --  The entry keeps the number of the one it replaces: replacing a diagnostic does
+   --  not change when its place in the list was recorded.
    procedure Replace_Element (List : in out Diagnostic_List; Index : Positive; D : Diagnostic)
    with Pre => Index <= Length (List);
 
@@ -314,18 +313,20 @@ is
    ---------------------------------------------------------------------------
 
    --  Aclida.CLI.Context.Report records a handler's diagnostic here;
-   --  Root_Command renders the list after the handler and clears it at the
-   --  start of each run.  Process-wide, like the active translation seam.
+   --  Root_Command renders the list after the handler and starts it empty at
+   --  each run.  Process-wide, like the active translation seam. The list is held
+   --  by Aclida.CLI.Recording, which only the framework can name.
+
+   --  Record D as a new reported failure: it takes the next recording number,
+   --  whether or not D had one (a copy reported again is a new failure).
    procedure Record_Reported (D : Diagnostic);
 
+   --  A copy of what has been reported so far in the run, in recording order.
    function Reported return Diagnostic_List;
 
+   --  Remove what has been reported. The recording numbers do not restart, so
+   --  what is reported next still comes after everything recorded before.
    procedure Clear_Reported;
-
-   --  Replace the reported list by S, a value taken earlier with Reported: a
-   --  hook that raised has its reports discarded (llr_3_hooks.18).  Total:
-   --  whatever the hook did to the list meanwhile (Clear_Reported included).
-   procedure Restore_Reported (S : Diagnostic_List);
 
 private
 

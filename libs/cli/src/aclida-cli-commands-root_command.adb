@@ -47,6 +47,7 @@ with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Diagnostics.Rendering;
+with Aclida.CLI.Recording;
 with Aclida.CLI.Parsing;
 with Termicap.Dimensions;
 
@@ -6462,7 +6463,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  does not hide (human decisions 2026-11-13): a value provider that raised, or
    --  an On_Post_Parse hook that raised or rejected. The hook failures are reported
    --  after the output when a help or version request is handled, else where the
-   --  run would have stopped. Sequence is its recording number (Diag.Take_Sequence),
+   --  run would have stopped. Sequence is its recording number (Aclida.CLI.Recording.Take_Sequence),
    --  taken when it was recorded.
    type Run_Failure_Kind is (No_Failure, Provider_Callback_Raised, Post_Parse_Hook_Raised, Post_Parse_Hook_Rejected);
 
@@ -6821,7 +6822,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for J in Run_Provider_Name'Range loop
          Run_Provider_Name (J) := Empty_String;
       end loop;
-      Diag.Start_Run;
+      Aclida.CLI.Recording.Start_Run;
 
       --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
       --  the root's stored callback + effective locale become the
@@ -7487,7 +7488,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  defaults and the post-parse hooks do not run for it; a help or
                      --  version request is still handled (Step 7.5), and the stop follows it.
                      if Provider_Raised then
-                        Pending_Failure := (Provider_Callback_Raised, Provider_Message, Diag.Take_Sequence);
+                        Pending_Failure :=
+                          (Provider_Callback_Raised, Provider_Message, Aclida.CLI.Recording.Take_Sequence);
                      else
                         --  Step 7.4.8: Apply declared defaults to anything still
                         --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
@@ -7513,9 +7515,11 @@ package body Aclida.CLI.Commands.Root_Command is
                               Outcome    => Outcome,
                               Error_Msg  => Error_Msg);
                            if Outcome = Hks.Outcome_Callback_Raised then
-                              Pending_Failure := (Post_Parse_Hook_Raised, Error_Msg, Diag.Take_Sequence);
+                              Pending_Failure :=
+                                (Post_Parse_Hook_Raised, Error_Msg, Aclida.CLI.Recording.Take_Sequence);
                            elsif Outcome /= Hks.Outcome_Continue then
-                              Pending_Failure := (Post_Parse_Hook_Rejected, Error_Msg, Diag.Take_Sequence);
+                              Pending_Failure :=
+                                (Post_Parse_Hook_Rejected, Error_Msg, Aclida.CLI.Recording.Take_Sequence);
                            end if;
                         end;
                      end if;

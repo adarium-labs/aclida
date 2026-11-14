@@ -19,6 +19,7 @@
 
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Recording;
 
 package body Aclida.CLI.Hooks is
 
@@ -189,7 +190,7 @@ package body Aclida.CLI.Hooks is
 
       if Raised then
          Context.State := Outcome_Before;
-         Aclida.CLI.Diagnostics.Restore_Reported (Reported_Before);
+         Aclida.CLI.Recording.Restore (Reported_Before);
       end if;
       Context.State.In_Hook := In_Hook_Before;
    end Invoke_Hook_Entry;
