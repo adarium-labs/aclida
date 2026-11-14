@@ -485,6 +485,14 @@ description:
       change. An error that a hook reported counts as a recorded error: the
       built-in help command prints its output after it too.
 
+      The numbers cannot be chosen or replayed by client code (an application, a
+      hook, a callback). The operations that restart the counter, that hand out a
+      number for a failure that is not a diagnostic, and that put a saved reported
+      list back (the framework's undo of a hook or middleware that raised) belong to
+      a package that only the framework can name; the public diagnostics operations
+      give a number only to what they record, and replacing an entry of a list keeps
+      the number of the entry it replaces.
+
       A root ``--help`` or ``--version`` is answered before any binding and runs no
       validator, provider or ``On_Post_Parse`` hook.
     parent_req:
@@ -496,4 +504,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "T3-6c 2026-11-13: help/version output keeps first-failure precedence, human decision. T3-6c 2026-11-13: a rejecting or raising post-parse hook does not suppress help/version output; first failure wins, human decision. T3-6c 2026-11-14: per-run saturating recording counter; binding errors render as one block placed at its first number, human decision"
+      decision: "T3-6c 2026-11-13: help/version output keeps first-failure precedence, human decision. T3-6c 2026-11-13: a rejecting or raising post-parse hook does not suppress help/version output; first failure wins, human decision. T3-6c 2026-11-14: per-run saturating recording counter; binding errors render as one block placed at its first number, human decision. T3-6c 2026-11-14: Start_Run, Restore_Reported and the counter are framework-only (private child Aclida.CLI.Recording); recording numbers cannot be forged or replayed by clients"
