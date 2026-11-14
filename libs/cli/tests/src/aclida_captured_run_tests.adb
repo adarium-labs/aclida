@@ -148,6 +148,72 @@ package body Aclida_Captured_Run_Tests is
       Result := Hks.Hook_Types.Hook_Continue;
    end Clearing_Reporting_Named_Hook;
 
+   --  The diagnostic that Saving_Reporting_Named_Hook reported, kept for later.
+   Saved_Report : Diag.Diagnostic;
+
+   --  The recording number that the last report of Reporting_Numbering_Named_Hook got.
+   Observed_Report_Number : Diag.Sequence_Number := 0;
+
+   --  A named hook that reports an error with its own exit code, keeps a copy of
+   --  what it reported (with its recording number), then clears the reported list.
+   procedure Saving_Reporting_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+      D : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("saved hook report"));
+   begin
+      Diag.Set_Exit_Code (D, Reported_Error_Code);
+      Ctx.Report (Context, D);
+      Saved_Report := Diag.Element (Diag.Reported, Diag.Length (Diag.Reported));
+      Diag.Clear_Reported;
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Saving_Reporting_Named_Hook;
+
+   --  A named hook that reports again the copy that Saving_Reporting_Named_Hook kept.
+   procedure Rereporting_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Report (Context, Saved_Report);
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Rereporting_Named_Hook;
+
+   --  A named hook that reports two errors (codes 42 then 43), then restores the
+   --  reported list with the two entries in reverse order.
+   procedure Reversing_Reporting_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+      First  : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("alpha report"));
+      Second : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("bravo report"));
+   begin
+      Diag.Set_Exit_Code (First, Reported_Error_Code);
+      Diag.Set_Exit_Code (Second, Reported_Error_Code + 1);
+      Ctx.Report (Context, First);
+      Ctx.Report (Context, Second);
+      declare
+         Both     : constant Diag.Diagnostic_List := Diag.Reported;
+         Reversed : Diag.Diagnostic_List := Diag.Empty_List;
+      begin
+         Diag.Append (Reversed, Diag.Element (Both, Diag.Length (Both)));
+         Diag.Append (Reversed, Diag.Element (Both, Diag.Length (Both) - 1));
+         Diag.Restore_Reported (Reversed);
+      end;
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Reversing_Reporting_Named_Hook;
+
+   --  A named hook that reports an error and notes the number it was recorded with.
+   procedure Reporting_Numbering_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Report (Context, Diag.Error ("hook-diag", To_String_Type ("numbered hook report")));
+      Observed_Report_Number := Diag.Sequence (Diag.Element (Diag.Reported, Diag.Length (Diag.Reported)));
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Reporting_Numbering_Named_Hook;
+
    --  A named hook that reports an error with its own exit code (as above), then
    --  rejects the run with a message.
    procedure Reporting_Then_Rejecting_Named_Hook
@@ -2435,6 +2501,103 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Cleared_Report_Is_Gone_And_Order_Holds;
 
+   --  A report that a hook saved, cleared, and reports again after the binding error
+   --  is a NEW failure: it takes a fresh number, so it comes after the binding error
+   --  and does not decide the exit code with the number it had before.
+   procedure Test_Rereported_Copy_Takes_A_Fresh_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Mixed_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Saving_Reporting_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rereporting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the binding error was recorded first: the usage code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "not an integer") and then Has (Err_Text, "saved hook report"),
+            "both diagnostics are on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "not an integer") < Position (Err_Text, "saved hook report"),
+            "the binding error is printed before the report made again; got: " & Err_Text);
+      end;
+   end Test_Rereported_Copy_Takes_A_Fresh_Number;
+
+   --  The reported list restored in reverse order: the output follows the recording
+   --  numbers, and the exit code is that of the lowest-numbered error.
+   procedure Test_Restored_Reverse_Order_Is_Sorted_By_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Sub_Flag_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reversing_Reporting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the lowest-numbered error decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "alpha report") and then Has (Err_Text, "bravo report"),
+            "both reports are on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "alpha report") < Position (Err_Text, "bravo report"),
+            "the reports are in number order, not in list order; got: " & Err_Text);
+      end;
+   end Test_Restored_Reverse_Order_Is_Sorted_By_Number;
+
+   --  The recording numbers belong to the run: a second Run on the same root starts
+   --  again at 1, and the counter saturates instead of overflowing.
+   procedure Test_Recording_Numbers_Restart_Each_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      First    : Diag.Sequence_Number;
+      pragma Unreferenced (Sub_Id);
+      use type Diag.Sequence_Number;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Reporting_Numbering_Named_Hook'Access);
+      Observed_Report_Number := 0;
+      Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
+      Assert (Code'Valid, "the first run returns a code");
+      First := Observed_Report_Number;
+      Assert (First = 1, "the first failure of a run is number 1, got" & First'Image);
+      Observed_Report_Number := 0;
+      Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
+      Assert
+        (Observed_Report_Number = First,
+         "a second Run on the same root restarts the numbers, got" & Observed_Report_Number'Image);
+      Assert
+        (Diag.Successor (Diag.Sequence_Number'Last) = Diag.Sequence_Number'Last and then Diag.Successor (5) = 6,
+         "the numbers saturate at the largest one");
+      Assert (Code'Valid, "the second run returns a code");
+   end Test_Recording_Numbers_Restart_Each_Run;
+
    --  A post-parse hook reports an error (42) and continues; "help nonexistent" then
    --  reports its own: both are on stderr in recording order, the first decides.
    procedure Test_Hook_Report_Then_Help_Unknown_Target_Keeps_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -3514,6 +3677,18 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Cleared_Report_Is_Gone_And_Order_Holds'Access,
           AUnit.Format ("llr_7_exit_codes.19: a cleared report is gone, the binding error is first, usage code")));
+      Add_Routine
+        (T,
+         (Test_Rereported_Copy_Takes_A_Fresh_Number'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a saved report made again is a new failure: binding error first")));
+      Add_Routine
+        (T,
+         (Test_Restored_Reverse_Order_Is_Sorted_By_Number'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a reported list restored in reverse is output in number order")));
+      Add_Routine
+        (T,
+         (Test_Recording_Numbers_Restart_Each_Run'Access,
+          AUnit.Format ("llr_7_exit_codes.19: the recording numbers restart at each Run and saturate")));
       Add_Routine
         (T,
          (Test_Hook_Report_Then_Help_Unknown_Target_Keeps_Order'Access,
