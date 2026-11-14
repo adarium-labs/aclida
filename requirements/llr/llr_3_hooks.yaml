@@ -281,7 +281,10 @@ description:
       point fires.
       * ``On_Post_Parse``: after the command line, the environment, the providers
         and the defaults are bound, before validation (global hooks and the hooks
-        of the resolved command).
+        of the resolved command). A rejection or a raise ends the run, but not
+        before a help or version request is answered: that output is written and
+        the hook's diagnostic follows it, the first failure deciding the exit code
+        (llr_7_exit_codes.19).
       * ``On_Finalize``: after every path that follows ``On_Initialize`` —
         success, handler error, parse error, validation error, unknown command,
         and the help and version exits (topic dispatch keeps its documented
@@ -316,6 +319,8 @@ description:
         (W2-RF T3): the error-hook context must carry the failing diagnostic,
         the argv and the resolved command when known — recorded here; the
         exact metadata key and setters are implementation detail.
+        T3-6c 2026-11-13: a rejecting or raising post-parse hook does not
+        suppress help/version output; first failure wins, human decision.
   11:
     text: |-
       The framework shall let each named hook point accept multiple hook

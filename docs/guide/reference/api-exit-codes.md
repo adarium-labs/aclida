@@ -77,6 +77,11 @@ from the usage-error status, and the run always prints a diagnostic first.
 The style that applies is the one of the resolved command once the command
 path is known, else the one of the root.
 
+A rejection or a raise at `On_Post_Parse` does not hide a help or version
+request (`--help`, `-V`, `help SUB`, `help TOPIC`): the output is written, the
+diagnostics follow on standard error in the order they were recorded, and the
+exit status is that of the first failure (`llr_7_exit_codes.19`).
+
 ## Reserved Codes
 
 The codes the framework emits for its own reasons are **reserved** under every
