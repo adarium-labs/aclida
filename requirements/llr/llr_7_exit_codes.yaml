@@ -468,13 +468,16 @@ description:
       (llr_3_hooks.14) or 3 for a hook that raised.
 
       The order of the diagnostics and the choice of the exit code both follow the
-      order in which the failures were recorded, whatever their kind: what a
-      lifecycle hook reported before the binding (an error it reported through the
-      execution context, with its own exit code or the usage code), the binding
-      errors, what a hook reported before it rejected or raised, the rejection or
-      the raise, then what is reported after it, such as the help command's own
-      diagnostic. An error that a hook reported counts as a recorded error: the
-      built-in help command prints its output after it too.
+      order in which the failures were recorded, whatever their kind and whichever
+      hook or stage recorded them: each failure is numbered when it is recorded (a
+      binding error, an error a hook reported through the execution context, a
+      hook rejection or raise, a provider that raised, a diagnostic the help command
+      reports itself); the diagnostics are written in the order of those numbers and
+      the exit code is that of the lowest-numbered error. A diagnostic that a hook
+      removed from the reported list is not written and does not decide the code;
+      the numbers of the others do not change. An error that a hook reported counts
+      as a recorded error: the built-in help command prints its output after it
+      too.
 
       A root ``--help`` or ``--version`` is answered before any binding and runs no
       validator, provider or ``On_Post_Parse`` hook.
