@@ -243,7 +243,9 @@ jobs:
           REPO: ${{ github.repository }}
           INPUT_FULL: ${{ inputs.full }}
           INPUT_ONLY: ${{ inputs.only }}
-          RUNNER_LABELS: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]') }}
+          # A string, not fromJSON (...): an env value cannot be a sequence
+          # (GitHub rejects the template; act accepts it). Display only.
+          RUNNER_LABELS: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.ACLIDA_RUNNER_LABELS || '["ubuntu-latest"]' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           bash tools/ci/ci_plan.sh
