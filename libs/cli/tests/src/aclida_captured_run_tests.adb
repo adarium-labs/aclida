@@ -179,29 +179,27 @@ package body Aclida_Captured_Run_Tests is
       Result := Hks.Hook_Types.Hook_Continue;
    end Rereporting_Named_Hook;
 
-   --  A named hook that reports two errors (codes 42 then 43), then restores the
-   --  reported list with the two entries in reverse order.
-   procedure Reversing_Reporting_Named_Hook
+   --  The numbers that Replaying_Named_Hook saw: the saved copy's, and the one its
+   --  report was recorded with.
+   Saved_Number    : Diag.Sequence_Number := 0;
+   Replayed_Number : Diag.Sequence_Number := 0;
+
+   --  A named hook that tries to replay the copy that Saving_Reporting_Named_Hook
+   --  kept, through the public list operations: it puts the copy in a list of its
+   --  own (Append, Replace_Element), then reports what the list holds.
+   procedure Replaying_Named_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
       pragma Unreferenced (Hook_Ctx);
-      First  : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("alpha report"));
-      Second : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("bravo report"));
+      Own : Diag.Diagnostic_List := Diag.Empty_List;
    begin
-      Diag.Set_Exit_Code (First, Reported_Error_Code);
-      Diag.Set_Exit_Code (Second, Reported_Error_Code + 1);
-      Ctx.Report (Context, First);
-      Ctx.Report (Context, Second);
-      declare
-         Both     : constant Diag.Diagnostic_List := Diag.Reported;
-         Reversed : Diag.Diagnostic_List := Diag.Empty_List;
-      begin
-         Diag.Append (Reversed, Diag.Element (Both, Diag.Length (Both)));
-         Diag.Append (Reversed, Diag.Element (Both, Diag.Length (Both) - 1));
-         Diag.Restore_Reported (Reversed);
-      end;
+      Diag.Append (Own, Saved_Report);
+      Diag.Replace_Element (Own, 1, Saved_Report);
+      Saved_Number := Diag.Sequence (Saved_Report);
+      Ctx.Report (Context, Diag.Element (Own, 1));
+      Replayed_Number := Diag.Sequence (Diag.Element (Diag.Reported, Diag.Length (Diag.Reported)));
       Result := Hks.Hook_Types.Hook_Continue;
-   end Reversing_Reporting_Named_Hook;
+   end Replaying_Named_Hook;
 
    --  A named hook that reports an error and notes the number it was recorded with.
    procedure Reporting_Numbering_Named_Hook
@@ -2535,37 +2533,41 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Rereported_Copy_Takes_A_Fresh_Number;
 
-   --  The reported list restored in reverse order: the output follows the recording
-   --  numbers, and the exit code is that of the lowest-numbered error.
-   procedure Test_Restored_Reverse_Order_Is_Sorted_By_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   --  A hook cannot make a copy jump ahead through the public list operations: the
+   --  copy it saved (number 1) is put in a list of its own and reported again after
+   --  a binding error; Ctx.Report records it as a new failure, so the binding error
+   --  stays the first failure (usage code) and the copy gets a later number.
+   procedure Test_Replayed_List_Entry_Cannot_Jump_Ahead (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
       pragma Unreferenced (T);
-      Expected : constant String := Clean_Sub_Flag_Help_Output;
+      use type Diag.Sequence_Number;
+      Expected : constant String := Clean_Mixed_Help_Output;
       App      : constant Root.Root_Command_Access := New_App;
-      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Code     : Root.Exit_Code;
-      pragma Unreferenced (Sub_Id);
    begin
-      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reversing_Reporting_Named_Hook'Access);
-      Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Saving_Reporting_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Replaying_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
       declare
          Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
          Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
       begin
          Assert
-           (Integer (Code) = Reported_Error_Code,
-            "the lowest-numbered error decides, got" & Code'Image & " stderr: " & Err_Text);
+           (Code = Root.Exit_Usage_Error,
+            "the binding error stays the first failure: the usage code, got" & Code'Image & " stderr: " & Err_Text);
          Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
          Assert
-           (Has (Err_Text, "alpha report") and then Has (Err_Text, "bravo report"),
-            "both reports are on stderr; got: " & Err_Text);
+           (Replayed_Number > Saved_Number and then Saved_Number > 0,
+            "the replayed copy took a new number:" & Saved_Number'Image & " ->" & Replayed_Number'Image);
          Assert
-           (Position (Err_Text, "alpha report") < Position (Err_Text, "bravo report"),
-            "the reports are in number order, not in list order; got: " & Err_Text);
+           (Position (Err_Text, "not an integer") < Position (Err_Text, "saved hook report"),
+            "the binding error is printed before the replayed copy; got: " & Err_Text);
       end;
-   end Test_Restored_Reverse_Order_Is_Sorted_By_Number;
+   end Test_Replayed_List_Entry_Cannot_Jump_Ahead;
 
    --  The recording numbers belong to the run: a second Run on the same root starts
    --  again at 1, and the counter saturates instead of overflowing.
@@ -3683,8 +3685,8 @@ package body Aclida_Captured_Run_Tests is
           AUnit.Format ("llr_7_exit_codes.19: a saved report made again is a new failure: binding error first")));
       Add_Routine
         (T,
-         (Test_Restored_Reverse_Order_Is_Sorted_By_Number'Access,
-          AUnit.Format ("llr_7_exit_codes.19: a reported list restored in reverse is output in number order")));
+         (Test_Replayed_List_Entry_Cannot_Jump_Ahead'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a copy replayed through the public list API cannot jump ahead")));
       Add_Routine
         (T,
          (Test_Recording_Numbers_Restart_Each_Run'Access,

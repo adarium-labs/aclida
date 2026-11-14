@@ -213,6 +213,14 @@ run_backend () {
       printf 'error: backend %s — execution-context narrowing probe failed\n' "$backend" >&2
       return 1
    fi
+
+   #  The framework-only recording state (T3-6c / llr_7_exit_codes.19): a hook
+   #  or an application must not restart the recording numbers, put a saved
+   #  reported list back, or name the private package that holds them.
+   if ! "$SCRIPT_DIR/check_framework_only.sh" "$backend"; then
+      printf 'error: backend %s — framework-only recording probe failed\n' "$backend" >&2
+      return 1
+   fi
    return 0
 }
 
