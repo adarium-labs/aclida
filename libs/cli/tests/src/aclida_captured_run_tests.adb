@@ -108,6 +108,16 @@ package body Aclida_Captured_Run_Tests is
       raise Program_Error with "hook boom";
    end Raising_Named_Hook;
 
+   --  A named hook that rejects the run with a message.
+   procedure Rejecting_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("hook rejection check"));
+      Result := Hks.Hook_Types.Hook_Error;
+   end Rejecting_Named_Hook;
+
    --  A handler that chooses exit code 4 and returns normally.
    procedure Exit_Four_Program_Handler (Context : in out Ctx.Execution_Context) is
    begin
@@ -1982,6 +1992,230 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Unknown_Option_Before_Sub_Help_Unchanged;
 
+   --  The stdout of "sub --help" on a clean run: the expected output.
+   function Clean_Sub_Flag_Help_Output return String is
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
+      Assert (Code = Root.Exit_Success, "the clean help run succeeds, got" & Code'Image);
+      return To_UTF_8 (Term.Captured (Out_Sink));
+   end Clean_Sub_Flag_Help_Output;
+
+   --  Ordinary binding error alone, then --help (P3): the help, the diagnostic
+   --  after it, and the usage code. On main this printed the help and exited 0.
+   procedure Test_Ordinary_Error_Then_Help_Exits_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Mixed_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "an ordinary error before --help exits with the usage code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert (Has (Err_Text, "not an integer"), "the value error is on stderr; got: " & Err_Text);
+      end;
+   end Test_Ordinary_Error_Then_Help_Exits_Usage;
+
+   --  A post-parse hook that rejects, then sub --help: the help is printed, the
+   --  hook's diagnostic follows on stderr, and the exit code is the hook rejection's
+   --  own (it is the first failure). Human decision 2026-11-13 (b).
+   procedure Test_Rejecting_Post_Parse_Hook_Then_Help_Keeps_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Sub_Flag_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Hook_Rejected,
+            "the hook rejection is the first failure: its code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert (Has (Err_Text, "hook rejection check"), "the hook diagnostic is on stderr; got: " & Err_Text);
+      end;
+   end Test_Rejecting_Post_Parse_Hook_Then_Help_Keeps_Output;
+
+   --  A post-parse hook that raises, then sub --help: the help, the callback
+   --  error after it, exit 3.
+   procedure Test_Raising_Post_Parse_Hook_Then_Help_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Sub_Flag_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("sub --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Internal, "a raising hook before --help exits 3, got" & Code'Image);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert (Has (Err_Text, "hook boom"), "the callback error is on stderr; got: " & Err_Text);
+      end;
+   end Test_Raising_Post_Parse_Hook_Then_Help_Exits_3;
+
+   --  A post-parse hook that rejects, then the built-in help command: the same.
+   procedure Test_Rejecting_Post_Parse_Hook_Then_Help_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Help_Sub_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("help sub"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Hook_Rejected,
+            "the hook rejection is the first failure: its code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert (Has (Err_Text, "hook rejection check"), "the hook diagnostic is on stderr; got: " & Err_Text);
+      end;
+   end Test_Rejecting_Post_Parse_Hook_Then_Help_Subcommand;
+
+   --  An ordinary error, then a rejecting post-parse hook, then --help: the help,
+   --  both diagnostics in recording order, and the ordinary error's usage code.
+   procedure Test_Ordinary_Error_Then_Hook_Rejection_Then_Help_Exits_Usage (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Mixed_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the first failure is the ordinary error: the usage code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert (Has (Err_Text, "not an integer"), "the value error is on stderr; got: " & Err_Text);
+         Assert (Has (Err_Text, "hook rejection check"), "the hook diagnostic follows it; got: " & Err_Text);
+         Assert
+           (Ada.Strings.Fixed.Index (Err_Text, "not an integer")
+            < Ada.Strings.Fixed.Index (Err_Text, "hook rejection check"),
+            "the first error is printed first; got: " & Err_Text);
+      end;
+   end Test_Ordinary_Error_Then_Hook_Rejection_Then_Help_Exits_Usage;
+
+   --  "help nonexistent" after a callback error: the unknown-target diagnostic is
+   --  reported after the callback error, and the first failure (exit 3) decides.
+   procedure Test_Callback_Error_Then_Help_Unknown_Target_Reports_Both (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18 llr_9_val.33
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Env      : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Environment_Variable (Name => +"CAPTURED_HELP_UNKNOWN_RAISE");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Ada.Environment_Variables.Set ("CAPTURED_HELP_UNKNOWN_RAISE", "boom");
+      Occ.String_Args.Add_Validator (Env, Raising_Output_Validator'Access);
+      Root.Add_Environment_Variable (App, Env);
+      Code := Root.Run (App, Occ.Argv ("help nonexistent"), Out_Sink, Err_Sink);
+      Ada.Environment_Variables.Clear ("CAPTURED_HELP_UNKNOWN_RAISE");
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Internal, "the first failure is the callback error: exit 3, got" & Code'Image);
+         Assert (Out_Text'Length = 0, "no help for an unknown target; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "the validator raised the exception 'PROGRAM_ERROR': output check"),
+            "the callback error is on stderr; got: " & Err_Text);
+         Assert
+           (Has (Err_Text, "unknown command 'nonexistent'"),
+            "the unknown-target diagnostic is reported too; got: " & Err_Text);
+         Assert
+           (Ada.Strings.Fixed.Index (Err_Text, "the validator raised")
+            < Ada.Strings.Fixed.Index (Err_Text, "unknown command"),
+            "the first error is printed first; got: " & Err_Text);
+      end;
+   end Test_Callback_Error_Then_Help_Unknown_Target_Reports_Both;
+
+   --  "help nonexistent" after an ordinary binding error: both diagnostics, the
+   --  first error's code (usage).
+   procedure Test_Ordinary_Error_Then_Help_Unknown_Target_Reports_Both (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Add_Option (App, Slot);
+      Code := Root.Run (App, Occ.Argv ("--slot 17 help nonexistent"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the first failure is the ordinary error: the usage code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text'Length = 0, "no help for an unknown target; got: " & Out_Text);
+         Assert (Has (Err_Text, "not an integer"), "the value error is on stderr; got: " & Err_Text);
+         Assert
+           (Has (Err_Text, "unknown command 'nonexistent'"),
+            "the unknown-target diagnostic is reported too; got: " & Err_Text);
+         Assert
+           (Ada.Strings.Fixed.Index (Err_Text, "not an integer")
+            < Ada.Strings.Fixed.Index (Err_Text, "unknown command"),
+            "the first error is printed first; got: " & Err_Text);
+      end;
+   end Test_Ordinary_Error_Then_Help_Unknown_Target_Reports_Both;
+
    --  KI-023 pin: a surplus positional and an invalid typed value in one argv
    --  print only the unexpected argument, exit 2 (the binding error stays silent).
 
@@ -2924,6 +3158,36 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Unknown_Option_Before_Sub_Help_Unchanged'Access,
           AUnit.Format ("llr_7_exit_codes.19: an unknown option before sub --help: help, exit 0 as before")));
+      Add_Routine
+        (T,
+         (Test_Ordinary_Error_Then_Help_Exits_Usage'Access,
+          AUnit.Format ("llr_7_exit_codes.19: an ordinary error then --help: help, diagnostic, usage code")));
+      Add_Routine
+        (T,
+         (Test_Rejecting_Post_Parse_Hook_Then_Help_Keeps_Output'Access,
+          AUnit.Format
+            ("llr_7_exit_codes.19: a rejecting post-parse hook then sub --help: help, diagnostic, hook code")));
+      Add_Routine
+        (T,
+         (Test_Raising_Post_Parse_Hook_Then_Help_Exits_3'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a raising post-parse hook then sub --help: help, diagnostic, exit 3")));
+      Add_Routine
+        (T,
+         (Test_Rejecting_Post_Parse_Hook_Then_Help_Subcommand'Access,
+          AUnit.Format
+            ("llr_7_exit_codes.19: a rejecting post-parse hook then help sub: help, diagnostic, hook code")));
+      Add_Routine
+        (T,
+         (Test_Ordinary_Error_Then_Hook_Rejection_Then_Help_Exits_Usage'Access,
+          AUnit.Format ("llr_7_exit_codes.19: ordinary error, hook rejection, --help: usage code, both diagnostics")));
+      Add_Routine
+        (T,
+         (Test_Callback_Error_Then_Help_Unknown_Target_Reports_Both'Access,
+          AUnit.Format ("llr_7_exit_codes.19: callback error then help nonexistent: both diagnostics, exit 3")));
+      Add_Routine
+        (T,
+         (Test_Ordinary_Error_Then_Help_Unknown_Target_Reports_Both'Access,
+          AUnit.Format ("llr_7_exit_codes.19: ordinary error then help nonexistent: both diagnostics, usage code")));
       Add_Routine
         (T,
          (Test_Raising_Post_Hook_Exits_3'Access, AUnit.Format ("018: a raising post hook exits 3 after the handler")));
