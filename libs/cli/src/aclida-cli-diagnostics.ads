@@ -227,20 +227,33 @@ is
    --  Recording order
    ---------------------------------------------------------------------------
 
-   --  The order in which the failures of a process were recorded. Append
-   --  stamps a diagnostic with the next number the first time it enters a list
-   --  (a binding error, a reported diagnostic), and a failure that is not a
-   --  diagnostic (a hook rejection, a provider that raised) takes one with
-   --  Take_Sequence. The numbers only grow: a list that is cleared, restored or
-   --  copied never makes one come back, so they compare the same way whatever
-   --  became of the entries in between.
+   --  The order in which the failures of a run were recorded. A failure takes the
+   --  next number when it is RECORDED: Append_New (a binding error), Record_Reported
+   --  (what a handler, a hook or the help command reports, whether or not the
+   --  diagnostic had a number before) and Take_Sequence (a failure that is not a
+   --  diagnostic: a hook rejection, a provider that raised). The numbers of a run
+   --  only grow: clearing a list never makes one come back, and Start_Run, at the
+   --  beginning of each Run, restarts them. Copies keep their number (Append,
+   --  Element, Replace_Element, Restore_Reported), so a list is not assumed to be in
+   --  order: whoever merges lists sorts on Sequence. The counter saturates at the
+   --  largest number (Successor): later failures then tie with it, and stay in the
+   --  order they were recorded. The counter is process-wide state like Reported, with
+   --  the same single-threaded assumption as Run.
    type Sequence_Number is new Long_Long_Integer range 0 .. Long_Long_Integer'Last;
+
+   --  The number after N: N + 1, or N itself at the largest number (total, no
+   --  overflow).
+   function Successor (N : Sequence_Number) return Sequence_Number
+   is (if N = Sequence_Number'Last then N else N + 1);
 
    --  The number of D, 0 when it was never recorded.
    function Sequence (D : Diagnostic) return Sequence_Number;
 
    --  The next number, for a failure that is not a diagnostic.
    function Take_Sequence return Sequence_Number;
+
+   --  Start a run: nothing is reported, and the numbers start again.
+   procedure Start_Run;
 
    --  Argv index of the first primary span, or of the first span, or
    --  Natural'Last when the diagnostic has no span: the sort key of
@@ -272,7 +285,12 @@ is
 
    Empty_List : constant Diagnostic_List;
 
+   --  Add a COPY of D: it keeps its number. A diagnostic without one (never
+   --  recorded) takes the next.
    procedure Append (List : in out Diagnostic_List; D : Diagnostic);
+
+   --  Add D as a NEW failure: it takes the next number, whatever it had before.
+   procedure Append_New (List : in out Diagnostic_List; D : Diagnostic);
 
    function Length (List : Diagnostic_List) return Natural;
 

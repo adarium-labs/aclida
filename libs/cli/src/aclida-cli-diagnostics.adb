@@ -206,12 +206,19 @@ package body Aclida.CLI.Diagnostics is
 
    function Take_Sequence return Sequence_Number is
    begin
-      Last_Sequence := Last_Sequence + 1;
+      Last_Sequence := Successor (Last_Sequence);
       return Last_Sequence;
    end Take_Sequence;
 
    function Sequence (D : Diagnostic) return Sequence_Number
    is (D.Recorded_As);
+
+   procedure Append_New (List : in out Diagnostic_List; D : Diagnostic) is
+      Item : Diagnostic := D;
+   begin
+      Item.Recorded_As := Take_Sequence;
+      List.Items.Append (Item);
+   end Append_New;
 
    procedure Append (List : in out Diagnostic_List; D : Diagnostic) is
       Item : Diagnostic := D;
@@ -272,7 +279,7 @@ package body Aclida.CLI.Diagnostics is
 
    procedure Record_Reported (D : Diagnostic) is
    begin
-      Append (Reported_List, D);
+      Append_New (Reported_List, D);
    end Record_Reported;
 
    function Reported return Diagnostic_List
@@ -282,6 +289,12 @@ package body Aclida.CLI.Diagnostics is
    begin
       Clear (Reported_List);
    end Clear_Reported;
+
+   procedure Start_Run is
+   begin
+      Clear (Reported_List);
+      Last_Sequence := 0;
+   end Start_Run;
 
    procedure Restore_Reported (S : Diagnostic_List) is
    begin

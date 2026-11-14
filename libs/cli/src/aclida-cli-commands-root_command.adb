@@ -5023,7 +5023,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Default =>
                                             To_String_Type ("for the argument ") & Quoted (Display_Name (Reg_Arg)))));
                                  Add_Value_Suggestion (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
-                                 Diag.Append (Diags, D);
+                                 Diag.Append_New (Diags, D);
                                  Run_Conversion_Failed (J) := True;
                               end;
                            else
@@ -5071,7 +5071,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                   & Quoted (Display_Name (Reg_Arg)))));
                                        Add_Value_Suggestion
                                          (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
-                                       Diag.Append (Diags, D);
+                                       Diag.Append_New (Diags, D);
                                        Run_Conversion_Failed (J) := True;
                                     end;
                                  else
@@ -5183,7 +5183,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                      Diag.Add_Span (D, Span_Of (Value_Loc));
                      Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
-                     Diag.Append (Diags, D);
+                     Diag.Append_New (Diags, D);
                      Run_Conversion_Failed (J) := True;
                   end;
                else
@@ -5218,7 +5218,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                            Diag.Add_Span (D, Span_Of (Value_Loc));
                            Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
-                           Diag.Append (Diags, D);
+                           Diag.Append_New (Diags, D);
                            Run_Conversion_Failed (J) := True;
                         end;
                      else
@@ -5373,7 +5373,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                          Args.Validate (Reg_Arg);
                                     begin
                                        if Validator_Raised (Reg_Arg) then
-                                          Diag.Append (Diags, Validator_Error (Reg_Arg));
+                                          Diag.Append_New (Diags, Validator_Error (Reg_Arg));
                                        elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                           declare
                                              D : Diag.Diagnostic :=
@@ -5383,7 +5383,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                     (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                           begin
                                              Point_At_Argument (Root_Cmd, D, Target);
-                                             Diag.Append (Diags, D);
+                                             Diag.Append_New (Diags, D);
                                           end;
                                        end if;
                                     end;
@@ -5476,7 +5476,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")),
                            Outcome);
                         if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                           Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                           Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
                         else
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                            Bound := True;
@@ -5506,7 +5506,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                       (Values, Args.String_Type_Vectors.Extended_Index (J)),
                                     Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                                    Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                                    Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
                                  end if;
                               end;
                            end loop;
@@ -5519,7 +5519,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         begin
                            Args.Add_Value_From_String (Entity.all, Reading.Value, Outcome);
                            if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                              Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                              Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
                            else
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                               Bound := True;
@@ -5539,9 +5539,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
                begin
                   if Validator_Raised (Entity) then
-                     Diag.Append (Diags, Validator_Error (Entity));
+                     Diag.Append_New (Diags, Validator_Error (Entity));
                   elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
-                     Diag.Append (Diags, Env_Validation_Error (Entity, Env_Name, V_Result));
+                     Diag.Append_New (Diags, Env_Validation_Error (Entity, Env_Name, V_Result));
                   end if;
                end;
             end if;
@@ -5624,7 +5624,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   D : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
                begin
                   Diag.Add_Note (D, Source_Note);
-                  Diag.Append (Diags, D);
+                  Diag.Append_New (Diags, D);
                end;
             end if;
          end;
@@ -5680,7 +5680,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                      Failed := True;
                      if Length (Env_Var) > 0 then
-                        Diag.Append (Diags, Env_Value_Error (Entity, Env_Var, Outcome));
+                        Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Var, Outcome));
                      else
                         --  llr_20_shell.14 (A84): an effectively sensitive value
                         --  must not leak through the coercion error either; emit
@@ -5712,7 +5712,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
                            end if;
                            Diag.Add_Note (D, Source_Note);
-                           Diag.Append (Diags, D);
+                           Diag.Append_New (Diags, D);
                         end;
                      end if;
                   end if;
@@ -5728,7 +5728,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         D : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
                      begin
                         Diag.Add_Note (D, Source_Note);
-                        Diag.Append (Diags, D);
+                        Diag.Append_New (Diags, D);
                      end;
                   end if;
                end;
@@ -5918,7 +5918,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               if not VP.Is_Sensitive (Result) then
                                  Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
                               end if;
-                              Diag.Append (Diags, D);
+                              Diag.Append_New (Diags, D);
                            end;
                         else
                            --  Absent or Skipped: fall through to next provider.
@@ -6093,7 +6093,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Params  => [1 => Display_Name (Entity)],
                               Default =>
                                 To_String_Type ("the value is the default of ") & Quoted (Display_Name (Entity))));
-                        Diag.Append (Diags, D);
+                        Diag.Append_New (Diags, D);
                      end;
                   end if;
                end;
@@ -6107,9 +6107,9 @@ package body Aclida.CLI.Commands.Root_Command is
                   V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
                begin
                   if Validator_Raised (Entity) then
-                     Diag.Append (Diags, Validator_Error (Entity));
+                     Diag.Append_New (Diags, Validator_Error (Entity));
                   elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
-                     Diag.Append (Diags, Env_Validation_Error (Entity, Args.Get_Env_Name (Entity), V_Result));
+                     Diag.Append_New (Diags, Env_Validation_Error (Entity, Args.Get_Env_Name (Entity), V_Result));
                   end if;
                end;
             end if;
@@ -6474,17 +6474,19 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The end of a handled help or version request (the flags, the bundled
    --  forms, the built-in help command), whose output is already written. First
-   --  failure wins everywhere (human decisions 2026-11-13). Every failure of the
-   --  run carries its recording number: the binding errors (Diags), what the hooks
-   --  and the help command reported (Diag.Reported), and Pending. They are
-   --  reported in the order of those numbers, and the exit code is that of the
-   --  lowest-numbered one that is an error, whatever its kind: an error with its
-   --  explicit code (3 for a callback error) or else the usage code, a hook
-   --  rejection's own code, 3 for a callback that raised. What a hook cleared from
-   --  the reported list is gone, and the numbers of the others do not change. A
-   --  consecutive run of binding errors is rendered as one block, sorted by position
-   --  as usual; the reported diagnostics are rendered as recorded. With no failure,
-   --  the request's Success code stands.
+   --  failure wins everywhere (human decisions 2026-11-13, 2026-11-14). Every
+   --  failure of the run is numbered when it is recorded (Aclida.CLI.Diagnostics,
+   --  Sequence_Number): the binding errors (Diags), what the hooks and the help
+   --  command reported (Diag.Reported), and Pending. They are reported in the order
+   --  of their numbers, and the exit code is that of the lowest-numbered error,
+   --  whatever its kind: an error with its explicit code (3 for a callback error) or
+   --  else the usage code, a hook rejection's own code, 3 for a callback that raised.
+   --  The order is decided here by sorting on the numbers, so that it does not depend
+   --  on how the reported list was built or restored. The binding errors are rendered
+   --  as one block, sorted by position as usual, placed at the number of its first
+   --  entry; each reported diagnostic is rendered on its own, as recorded. What a hook
+   --  removed from the reported list is gone, and the numbers of the others do not
+   --  change. With no failure, the request's Success code stands.
    function Builtin_Request_Exit
      (Root        : Root_Command_Access;
       Id          : Cmd.Command_Id;
@@ -6495,89 +6497,114 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       use type Diag.Sequence_Number;
 
-      Never        : constant Diag.Sequence_Number := Diag.Sequence_Number'Last;
-      Binding      : constant Diag.Diagnostic_List := (if Diag.Has_Errors (Diags) then Diags else Diag.Empty_List);
-      Reported     : constant Diag.Diagnostic_List := Take_Reported_Diagnostics (Root);
-      Next_Binding : Natural := 1;
-      Next_Report  : Natural := 1;
-      Pending_Done : Boolean := Pending.Kind = No_Failure;
-      Result       : Exit_Code := Success;
-      Decided      : Boolean := False;
+      Binding     : constant Diag.Diagnostic_List := (if Diag.Has_Errors (Diags) then Diags else Diag.Empty_List);
+      Reported    : constant Diag.Diagnostic_List := Take_Reported_Diagnostics (Root);
+      Has_Binding : constant Boolean := Diag.Length (Binding) > 0;
+      Has_Pending : constant Boolean := Pending.Kind /= No_Failure;
 
-      --  The recording number of the entry at Index of List, Never past its end.
-      function Number_At (List : Diag.Diagnostic_List; Index : Natural) return Diag.Sequence_Number
-      is (if Index <= Diag.Length (List) then Diag.Sequence (Diag.Element (List, Index)) else Never);
+      --  What is written: the block of the binding errors, one reported diagnostic,
+      --  or the pending failure. Index is the entry of Reported.
+      type Item_Kind is (Binding_Block, Reported_Entry, Pending_Entry);
 
-      --  Render the entries of List from Index up to, not including, the first one
-      --  numbered Limit or more (the first is always taken): they are the next
-      --  failures in recording order. The binding errors are rendered as one block,
-      --  sorted by position as usual; the reported ones one by one, as recorded,
-      --  since they come from different places (hooks, the help command).
-      procedure Emit_Run
-        (List : Diag.Diagnostic_List; Index : in out Natural; Limit : Diag.Sequence_Number; By_Position : Boolean)
-      is
-         Run : Diag.Diagnostic_List := Diag.Empty_List;
+      type Item is record
+         Kind   : Item_Kind := Binding_Block;
+         Index  : Natural := 0;
+         Number : Diag.Sequence_Number := 0;
+      end record;
+
+      Count : constant Natural :=
+        (if Has_Binding then 1 else 0) + Diag.Length (Reported) + (if Has_Pending then 1 else 0);
+      Items : array (1 .. Count) of Item;
+      Last  : Natural := 0;
+
+      Result        : Exit_Code := Success;
+      Result_Number : Diag.Sequence_Number := 0;
+      Decided       : Boolean := False;
+
+      procedure Add (Kind : Item_Kind; Index : Natural; Number : Diag.Sequence_Number) is
       begin
-         loop
+         Last := Last + 1;
+         Items (Last) := (Kind, Index, Number);
+      end Add;
+
+      --  An error numbered Number with exit code Code: the lowest number decides,
+      --  and the first one considered at a tie.
+      procedure Consider (Number : Diag.Sequence_Number; Code : Exit_Code) is
+      begin
+         if not Decided or else Number < Result_Number then
+            Result := Code;
+            Result_Number := Number;
+            Decided := True;
+         end if;
+      end Consider;
+
+      Pending_Code : constant Exit_Code :=
+        (if Pending.Kind = Post_Parse_Hook_Rejected then Hook_Rejection_Code (Root, Id) else Exit_Internal);
+   begin
+      if Has_Binding then
+         Add (Binding_Block, 0, Diag.Sequence (Diag.Element (Binding, 1)));
+         for K in 1 .. Diag.Length (Binding) loop
             declare
-               D : constant Diag.Diagnostic := Diag.Element (List, Index);
+               D : constant Diag.Diagnostic := Diag.Element (Binding, K);
             begin
-               Diag.Append (Run, D);
-               if not By_Position then
-                  Emit_Diagnostics (Run);
-                  Diag.Clear (Run);
-               end if;
-               if not Decided and then Diag."=" (Diag.Severity (D), Diag.Error) then
-                  Result := Error_Exit_Code (Root, Id, D);
-                  Decided := True;
+               if Diag."=" (Diag.Severity (D), Diag.Error) then
+                  Consider (Diag.Sequence (D), Error_Exit_Code (Root, Id, D));
                end if;
             end;
-            Index := Index + 1;
-            exit when Number_At (List, Index) >= Limit;
          end loop;
-         if By_Position then
-            Emit_Diagnostics (Run);
-         end if;
-      end Emit_Run;
+      end if;
 
-      procedure Emit_Pending is
-      begin
-         case Pending.Kind is
-            when No_Failure                                        =>
-               null;
-
-            when Provider_Callback_Raised | Post_Parse_Hook_Raised =>
-               Report_Raised_Hook (Pending.Message, Hook_Raised);
-               if not Decided then
-                  Result := Exit_Internal;
-                  Decided := True;
-               end if;
-
-            when Post_Parse_Hook_Rejected                          =>
-               Emit_Hook_Rejection (Pending.Message);
-               if not Decided then
-                  Result := Hook_Rejection_Code (Root, Id);
-                  Decided := True;
-               end if;
-         end case;
-         Pending_Done := True;
-      end Emit_Pending;
-   begin
-      while Next_Binding <= Diag.Length (Binding) or else Next_Report <= Diag.Length (Reported) or else not Pending_Done
-      loop
+      for K in 1 .. Diag.Length (Reported) loop
          declare
-            Binding_Number : constant Diag.Sequence_Number := Number_At (Binding, Next_Binding);
-            Report_Number  : constant Diag.Sequence_Number := Number_At (Reported, Next_Report);
-            Pending_Number : constant Diag.Sequence_Number := (if Pending_Done then Never else Pending.Sequence);
+            D : constant Diag.Diagnostic := Diag.Element (Reported, K);
          begin
-            if Pending_Number < Binding_Number and then Pending_Number < Report_Number then
-               Emit_Pending;
-            elsif Binding_Number <= Report_Number then
-               Emit_Run (Binding, Next_Binding, Diag.Sequence_Number'Min (Report_Number, Pending_Number), True);
-            else
-               Emit_Run (Reported, Next_Report, Diag.Sequence_Number'Min (Binding_Number, Pending_Number), False);
+            Add (Reported_Entry, K, Diag.Sequence (D));
+            if Diag."=" (Diag.Severity (D), Diag.Error) then
+               Consider (Diag.Sequence (D), Error_Exit_Code (Root, Id, D));
             end if;
          end;
+      end loop;
+
+      if Has_Pending then
+         Add (Pending_Entry, 0, Pending.Sequence);
+         Consider (Pending.Sequence, Pending_Code);
+      end if;
+
+      --  Stable insertion sort by number: the lists are short and are not
+      --  assumed to be in order.
+      for I in 2 .. Count loop
+         declare
+            Key : constant Item := Items (I);
+            J   : Natural := I - 1;
+         begin
+            while J >= 1 and then Items (J).Number > Key.Number loop
+               Items (J + 1) := Items (J);
+               J := J - 1;
+            end loop;
+            Items (J + 1) := Key;
+         end;
+      end loop;
+
+      for I in 1 .. Count loop
+         case Items (I).Kind is
+            when Binding_Block  =>
+               Emit_Diagnostics (Binding);
+
+            when Reported_Entry =>
+               declare
+                  One : Diag.Diagnostic_List := Diag.Empty_List;
+               begin
+                  Diag.Append (One, Diag.Element (Reported, Items (I).Index));
+                  Emit_Diagnostics (One);
+               end;
+
+            when Pending_Entry  =>
+               if Pending.Kind = Post_Parse_Hook_Rejected then
+                  Emit_Hook_Rejection (Pending.Message);
+               else
+                  Report_Raised_Hook (Pending.Message, Hook_Raised);
+               end if;
+         end case;
       end loop;
       return Result;
    end Builtin_Request_Exit;
@@ -6794,7 +6821,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for J in Run_Provider_Name'Range loop
          Run_Provider_Name (J) := Empty_String;
       end loop;
-      Diag.Clear_Reported;
+      Diag.Start_Run;
 
       --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
       --  the root's stored callback + effective locale become the
@@ -7782,7 +7809,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     if Length (Cmd.Get_Deprecation_Message (Path_Cmd)) > 0 then
                                        Diag.Add_Note (D, Cmd.Get_Deprecation_Message (Path_Cmd));
                                     end if;
-                                    Diag.Append (Warnings, D);
+                                    Diag.Append_New (Warnings, D);
                                  end;
                               end if;
                            end;
@@ -7814,7 +7841,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     if Length (Args.Get_Deprecation_Message (Reg_Arg)) > 0 then
                                        Diag.Add_Note (D, Args.Get_Deprecation_Message (Reg_Arg));
                                     end if;
-                                    Diag.Append (Warnings, D);
+                                    Diag.Append_New (Warnings, D);
                                  end;
                               end if;
                            end;
@@ -7874,14 +7901,14 @@ package body Aclida.CLI.Commands.Root_Command is
                                                     & To_String_Type (" is required")));
                                        begin
                                           Diag.Add_Span (D, Diag.Insertion_Span (Last_Token));
-                                          Diag.Append (Diags, D);
+                                          Diag.Append_New (Diags, D);
                                        end;
                                     elsif not Arity_Result.Is_Valid then
                                        declare
                                           D : Diag.Diagnostic := Arity_Error (Reg_Arg, Arity_Result.Error_Message);
                                        begin
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
-                                          Diag.Append (Diags, D);
+                                          Diag.Append_New (Diags, D);
                                        end;
                                     end if;
                                  end;
@@ -7926,7 +7953,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                   Arity_Error (Reg_Arg, Arity_Result.Error_Message);
                                              begin
                                                 Diag.Add_Span (D, Span_Of (Occurrence_Log.Entries (K).Word_Loc));
-                                                Diag.Append (Diags, D);
+                                                Diag.Append_New (Diags, D);
                                              end;
                                           end if;
                                        end;
@@ -7984,7 +8011,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                To_String_Type ("to give the value from the environment, set ")
                                                & Quoted (Env_Name)));
                                     end if;
-                                    Diag.Append (Diags, D);
+                                    Diag.Append_New (Diags, D);
                                  end;
                               end if;
 
@@ -7997,7 +8024,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Reg_Arg);
                                  begin
                                     if Validator_Raised (Reg_Arg) then
-                                       Diag.Append (Diags, Validator_Error (Reg_Arg));
+                                       Diag.Append_New (Diags, Validator_Error (Reg_Arg));
                                     elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                        declare
                                           D : Diag.Diagnostic;
@@ -8034,7 +8061,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                     (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                           end if;
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
-                                          Diag.Append (Diags, D);
+                                          Diag.Append_New (Diags, D);
                                        end;
                                     end if;
                                  end;
@@ -8061,7 +8088,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                    Rel_Conversion_Failed'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
-                                 Diag.Append (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result));
+                                 Diag.Append_New (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result));
                                  --  A declared Fatal rule, or a rule whose
                                  --  evaluated condition was Unknown (a
                                  --  value-dependent leaf actually read a
