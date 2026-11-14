@@ -134,6 +134,20 @@ package body Aclida_Captured_Run_Tests is
       Result := Hks.Hook_Types.Hook_Continue;
    end Reporting_Named_Hook;
 
+   --  A named hook that clears the reported diagnostics, then reports another error
+   --  with its own exit code.
+   procedure Clearing_Reporting_Named_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+      D : Diag.Diagnostic := Diag.Error ("hook-diag", To_String_Type ("fresh hook report"));
+   begin
+      Diag.Clear_Reported;
+      Diag.Set_Exit_Code (D, Reported_Error_Code + 1);
+      Ctx.Report (Context, D);
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Clearing_Reporting_Named_Hook;
+
    --  A named hook that reports an error with its own exit code (as above), then
    --  rejects the run with a message.
    procedure Reporting_Then_Rejecting_Named_Hook
@@ -2351,6 +2365,76 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Init_Hook_Report_Then_Binding_Error_Then_Help_Exits_Report_Code;
 
+   --  A hook scoped to the resolved command runs after the root's lifecycle hooks:
+   --  its report (42) is recorded before the binding error of the same run, so it
+   --  is printed first and decides the exit code.
+   procedure Test_Scoped_Init_Hook_Report_Then_Binding_Error_Then_Help_Exits_Report_Code
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub_Id   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Sub_Id, Slot);
+      Root.Register_Hook (App, Hks.On_Initialize, Reporting_Named_Hook'Access, Sub_Id);
+      Code := Root.Run (App, Occ.Argv ("sub --slot 17 --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the hook's report is the first failure: its code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Has (Out_Text, "--slot"), "the help of sub is on stdout; got: " & Out_Text);
+         Assert
+           (Has (Err_Text, "hook report check") and then Has (Err_Text, "not an integer"),
+            "both diagnostics are on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "hook report check") < Position (Err_Text, "not an integer"),
+            "the hook's report is printed before the binding error; got: " & Err_Text);
+      end;
+   end Test_Scoped_Init_Hook_Report_Then_Binding_Error_Then_Help_Exits_Report_Code;
+
+   --  A report that a later hook cleared is gone: the binding error recorded after
+   --  it is the first failure left (usage code), and the cleared report is not
+   --  printed. The report that replaces it follows the binding error.
+   procedure Test_Cleared_Report_Is_Gone_And_Order_Holds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_7_exit_codes.18
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Mixed_Help_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Reporting_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Clearing_Reporting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot 17 --help"), Out_Sink, Err_Sink);
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the binding error is the first failure left: the usage code, got" & Code'Image & " stderr: " & Err_Text);
+         Assert (Out_Text = Expected, "the help output is written unchanged; got: " & Out_Text);
+         Assert (not Has (Err_Text, "hook report check"), "the cleared report is gone; got: " & Err_Text);
+         Assert
+           (Has (Err_Text, "not an integer") and then Has (Err_Text, "fresh hook report"),
+            "the binding error and the new report are on stderr; got: " & Err_Text);
+         Assert
+           (Position (Err_Text, "not an integer") < Position (Err_Text, "fresh hook report"),
+            "the binding error is printed before the new report; got: " & Err_Text);
+      end;
+   end Test_Cleared_Report_Is_Gone_And_Order_Holds;
+
    --  A post-parse hook reports an error (42) and continues; "help nonexistent" then
    --  reports its own: both are on stderr in recording order, the first decides.
    procedure Test_Hook_Report_Then_Help_Unknown_Target_Keeps_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -3421,6 +3505,15 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Init_Hook_Report_Then_Binding_Error_Then_Help_Exits_Report_Code'Access,
           AUnit.Format ("llr_7_exit_codes.19: an init hook's report before a binding error, --help: report first")));
+      Add_Routine
+        (T,
+         (Test_Scoped_Init_Hook_Report_Then_Binding_Error_Then_Help_Exits_Report_Code'Access,
+          AUnit.Format
+            ("llr_7_exit_codes.19: a command-scoped init hook's report before a binding error: report first")));
+      Add_Routine
+        (T,
+         (Test_Cleared_Report_Is_Gone_And_Order_Holds'Access,
+          AUnit.Format ("llr_7_exit_codes.19: a cleared report is gone, the binding error is first, usage code")));
       Add_Routine
         (T,
          (Test_Hook_Report_Then_Help_Unknown_Target_Keeps_Order'Access,
