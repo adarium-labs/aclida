@@ -30,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an option given bare with no implicit value binds nothing, but its occurrence
   stops the environment, configuration-provider and default values, which were
   applied before. The value source of such an occurrence is `CLI`.
+- An absent flag takes the `Default` value source (ADR-0043 D17): every flag carries a declared
+  default (`False` unless declared `True`), so an absent flag reports `Default` with no value bound.
+  Before, it reported `Unset`. `Is_Set` and `Get_Flag` are unchanged.
+- A configuration provider that answers `Found` with no value leaves the source `Unset`, so the
+  declared default applies (ADR-0043 D18). Before, the provider stamped its source and the default
+  was not applied.
 - A failure text is bounded to 65 536 characters (`MAX_FAILURE_TEXT_LENGTH`): a longer text is cut and ends with
   ` [truncated]`, inside the bound, and a long failure text never raises (human decision 2026-11-09, FIXED-9,
   `llr_1_cmd.51`). The dedupe key of the later texts is bounded by `MAX_REPORTED_TEXTS_LENGTH`. The concatenations that

@@ -329,7 +329,9 @@ description:
       never issuing a `Lookup` for an already-satisfied argument, taking the
       first provider in registration order that returns **Found** and
       consulting no further provider for that argument, and never merging,
-      concatenating or otherwise combining values across providers.
+      concatenating or otherwise combining values across providers. A provider
+      answer that carries no value leaves the entity Unset, so the declared
+      default applies (ADR-0043 D18).
     parent_req:
       - hlr_7_cli_shell.1
     verification:
@@ -343,6 +345,7 @@ description:
       legacy_parent: [llr_20_shell.9]
       priority: must
       status: implemented
+      decision: "ADR-0043 D18: a Found answer with no value does not stamp the source (wording change of L3, not a split)"
 
   13:
     text: |-

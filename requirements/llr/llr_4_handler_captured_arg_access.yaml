@@ -105,3 +105,21 @@ description:
       priority: must
       status: implemented
       decision: "synthesized: ADR-0043 D1, D9, D15 (per-occurrence state of the handle; no legacy UID)"
+  7:
+    text: |-
+      When no command-line, environment or configuration-provider source sets a
+      flag, the framework shall report the flag's value source as ``Default``
+      with no value bound: every flag carries a declared default, the value that
+      ``Get_Flag`` returns while the flag is absent (``False`` unless declared
+      ``True``), so an absent flag is ``Absent`` in its state and not ``Is_Set``.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "synthesized: ADR-0043 D17 (an absent flag takes the Default source; a flag always has a declared default, so no flag stays Unset by absence alone; the interpretation of 'declared default' is recorded in the study)"
