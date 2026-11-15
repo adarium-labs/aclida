@@ -329,6 +329,12 @@ crate_sources() {
       ( cd "$REPO_ROOT/libs/$crate" &&
          alr exec -- gprls -P "$(project_of "$crate")" -U -s 2>/dev/null ) |
          grep "^$REPO_ROOT/libs/$crate/" | sort -u >"$cache.found" || true
+         #  gprls -U lists a unit's body and not its spec: add the spec of every
+         #  listed body, so that --unit FILE.ads selects the unit as --unit FILE.adb does.
+         sed -n 's/\.adb$/.ads/p' "$cache.found" | while IFS= read -r spec; do
+            [ -f "$spec" ] && printf '%s\n' "$spec"
+         done >>"$cache.found"
+         sort -u -o "$cache.found" "$cache.found"
       if [ -s "$cache.found" ]; then
          mv "$cache.found" "$cache"
       else
