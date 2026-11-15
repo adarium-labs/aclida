@@ -309,6 +309,8 @@ package body Aclida.CLI.Arguments is
    procedure Reset (Argument_Instance : in out Argument) is
    begin
       String_Type_Vectors.Clear (Argument_Instance.Values);
+      Argument_Instance.Occurrence := Aclida.CLI.Value_State.Absent;
+      Argument_Instance.Arg_Value_Source := Aclida.CLI.Value_Source.Unset;
    end Reset;
 
    ---------------------------------------------------------------------------
@@ -619,6 +621,8 @@ package body Aclida.CLI.Arguments is
       Flag_Instance.Set := False;
       Flag_Instance.Value := False;
       Flag_Instance.Occurrence_Count := 0;
+      Flag_Instance.Occurrence := Aclida.CLI.Value_State.Absent;
+      Flag_Instance.Arg_Value_Source := Aclida.CLI.Value_Source.Unset;
    end Reset;
 
    overriding
@@ -870,5 +874,21 @@ package body Aclida.CLI.Arguments is
    begin
       return Argument_Instance.Arg_Value_Source;
    end Get_Value_Source;
+
+   procedure Set_Value_State
+     (Argument_Instance : in out Abstract_Argument'Class; New_State : Aclida.CLI.Value_State.Value_State) is
+   begin
+      Argument_Instance.Occurrence := New_State;
+   end Set_Value_State;
+
+   function State (Argument_Instance : Argument_Access) return Aclida.CLI.Value_State.Value_State is
+   begin
+      return Argument_Instance.Occurrence;
+   end State;
+
+   function State (Flag_Instance : Flag_Access) return Aclida.CLI.Value_State.Value_State is
+   begin
+      return Flag_Instance.Occurrence;
+   end State;
 
 end Aclida.CLI.Arguments;

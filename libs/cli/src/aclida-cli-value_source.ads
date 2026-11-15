@@ -45,7 +45,11 @@ is
    --
    --  The enumeration literals are ordered from highest to lowest priority.
    --  A parser or resolver walking the precedence chain stops at the first
-   --  source that yields a value and records it here.
+   --  source that yields a value and records it here.  A command-line
+   --  occurrence stops the chain whether it is bare or valued: a bare
+   --  occurrence without implicit value binds nothing but still stamps CLI,
+   --  so the environment, the provider and the default do not apply
+   --  (ADR-0043 D12).
    --
    --  Configuration_Provider is populated by registered Value_Provider
    --  implementations (FUNC-SHELL-003), consulted only for arguments left
@@ -58,6 +62,6 @@ is
       Environment,              --  Value read from an environment variable
       Configuration_Provider,   --  Value resolved by a registered Value_Provider (FUNC-SHELL-003)
       Default,                  --  Value comes from the argument's default
-      Unset);                   --  No value has been assigned yet
+      Unset);                   --  No command-line occurrence and no lower source bound a value
 
 end Aclida.CLI.Value_Source;

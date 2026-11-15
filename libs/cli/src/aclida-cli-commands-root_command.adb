@@ -36,6 +36,7 @@ with Aclida.CLI.Environment;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
+with Aclida.CLI.Value_State;
 with Aclida.Conversion;
 with Aclida.Errors;
 with Aclida.CLI.Completion.Engine;
@@ -4980,6 +4981,16 @@ package body Aclida.CLI.Commands.Root_Command is
                      begin
                         Next_Positional_Index := Next_Positional_Index + 1;
                         Run_Locations (J).Append (Arg_Location'(Word => Aclida.CLI.Parsing.No_Loc, Value => Value_Loc));
+                        --  A supplied positional is a command-line value (ADR-0043 D15)
+                        Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+                        --  The first supplied value sets the state (ADR-0043 D15)
+                        if K = 1 then
+                           Args.Set_Value_State
+                             (Reg_Arg.all,
+                              (if Is_Empty (Positional_Value)
+                               then Aclida.CLI.Value_State.Empty
+                               else Aclida.CLI.Value_State.Given));
+                        end if;
 
                         --  A registry-aware selector reports rejection through
                         --  Rejection_Message instead of raising (A68); the
@@ -5075,13 +5086,6 @@ package body Aclida.CLI.Commands.Root_Command is
                                        Diag.Append_New (Diags, D);
                                        Run_Conversion_Failed (J) := True;
                                     end;
-                                 else
-                                    --  Gap B: record that this positional was sourced
-                                    --  from the command line so the precedence chain
-                                    --  (CLI > Environment > Configuration_Provider >
-                                    --  Default) can short-circuit later phases.
-                                    --  @relation(FUNC-SHELL-002-C)
-                                    Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
                                  end if;
                               end;
                            end if;
@@ -5104,6 +5108,8 @@ package body Aclida.CLI.Commands.Root_Command is
       --  (never on a handle), so nothing needs a reset between runs.
       --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
       declare
+         use type Aclida.CLI.Occurrences.Occurrence_Policy;
+
          Occ_Count          : array (1 .. Max_Custom_Args) of Natural := [others => 0];
          --  Node index of the first occurrence of each declaration (FUNC-PARSE-025)
          First_Node         : array (1 .. Max_Custom_Args) of Natural := [others => 0];
@@ -5222,10 +5228,6 @@ package body Aclida.CLI.Commands.Root_Command is
                            Diag.Append_New (Diags, D);
                            Run_Conversion_Failed (J) := True;
                         end;
-                     else
-                        --  Gap B: this option's value came from the command line.
-                        --  @relation(FUNC-SHELL-002-C)
-                        Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
                      end if;
                   end;
                end if;
@@ -5292,9 +5294,6 @@ package body Aclida.CLI.Commands.Root_Command is
                Args.Reset (Reg_Arg.all);
                Args.Set_Flag_Value (Args.Flag (Reg_Arg.all), False);
             end if;
-            --  Gap B: this flag (or its --no- form) was set on the command
-            --  line.  @relation(FUNC-SHELL-002-C)
-            Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
             Mirror
               (Args.Get_Short_Name (Reg_Arg),
                Args.Get_Name (Reg_Arg),
@@ -5303,6 +5302,22 @@ package body Aclida.CLI.Commands.Root_Command is
                Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id,
                Label        => Display_Name (Reg_Arg));
          end Bind_Flag;
+
+         --  State of a counted occurrence, read from its first node
+         --  (ADR-0043 D1, D9): a flag is Given; an option with no value token
+         --  is Bare; an empty value token is Empty; any other is Given.
+         function Occurrence_State (Node : AST.AST_Node) return Aclida.CLI.Value_State.Value_State is
+         begin
+            if Node.Kind = AST.Node_Flag then
+               return Aclida.CLI.Value_State.Given;
+            elsif not Node.Option_Data.Has_Value then
+               return Aclida.CLI.Value_State.Bare;
+            elsif Is_Empty (AST.Get_Value (Node.Option_Data)) then
+               return Aclida.CLI.Value_State.Empty;
+            else
+               return Aclida.CLI.Value_State.Given;
+            end if;
+         end Occurrence_State;
       begin
          for I in AST.First_Index (Parse_Tree.Nodes) .. AST.Last_Index (Parse_Tree.Nodes) loop
             exit when not Is_Empty (Context_Overflow);
@@ -5419,6 +5434,20 @@ package body Aclida.CLI.Commands.Root_Command is
                               Bind_Implicit_Values (Target, Node.Option_Data.Name_Loc);
                            end if;
                         end if;
+
+                        --  One CLI stamp per counted occurrence, bare included (ADR-0043 D12).
+                        --  The state: the last occurrence under Last_Wins (reset above),
+                        --  the first under Repeatable.
+                        if Bind_It then
+                           Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
+                           --  A flag is Given on every occurrence; an option takes the state of
+                           --  its first counted occurrence (Repeatable) or of its last (Last_Wins).
+                           if Node.Kind = AST.Node_Flag or else Policy = Aclida.CLI.Occurrences.Last_Wins
+                             or else Occ_Count (Target) = 1
+                           then
+                              Args.Set_Value_State (Reg_Arg.all, Occurrence_State (Node));
+                           end if;
+                        end if;
                      end;
 
                   else
@@ -5496,6 +5525,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Values : constant Args.String_Type_Vectors.Vector :=
                              Env.Decode_Multi_Value (Reading.Value, ':');
+                           Stored : Boolean := False;
                         begin
                            for J in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
                               declare
@@ -5508,11 +5538,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                                     Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                                 else
+                                    Stored := True;
                                  end if;
                               end;
                            end loop;
-                           Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
-                           Bound := True;
+                           if Stored then
+                              Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                              Bound := True;
+                           end if;
                         end;
                      else
                         declare
@@ -5665,6 +5699,7 @@ package body Aclida.CLI.Commands.Root_Command is
         Args.Is_Option (Entity)
         and then Args.Effective_Occurrences (Entity, Root_Cmd.Default_Occurrences) = Aclida.CLI.Occurrences.Repeatable;
       Total      : Natural := 0;
+      Stored     : Boolean := False;
       Failed     : Boolean := False;
    begin
       for Element of Elements loop
@@ -5716,6 +5751,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            Diag.Append_New (Diags, D);
                         end;
                      end if;
+                  else
+                     Stored := True;
                   end if;
                end;
             end loop;
@@ -5739,7 +5776,9 @@ package body Aclida.CLI.Commands.Root_Command is
       if Failed and then not Stamp_Always then
          return;
       end if;
-      Args.Set_Value_Source (Entity.all, Source);
+      if Stored then
+         Args.Set_Value_Source (Entity.all, Source);
+      end if;
       --  Single / Last_Wins: the whole source is ONE occurrence
       Validate_Source_Arity (Root_Cmd, Entity, Total, Source_Note, Diags);
    end Bind_Source_Elements;

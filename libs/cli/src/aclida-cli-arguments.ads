@@ -122,6 +122,7 @@ with Aclida.CLI.Occurrences;
 with Aclida.CLI.Types;
 with Aclida.CLI.User_Code;
 with Aclida.CLI.Value_Source;
+with Aclida.CLI.Value_State;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Arguments is
@@ -686,6 +687,19 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-SHELL-002-C)
    function Get_Value_Source (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Value_Source.Value_Source;
 
+   use type Aclida.CLI.Value_Source.Value_Source;
+   use type Aclida.CLI.Value_State.Value_State;
+
+   --  Record the state of the counted command-line occurrence (ADR-0043 D1).
+   --  Called by the parser's binding phase once per occurrence, after the
+   --  occurrence is bound; Reset clears it.
+   --
+   --  @param Argument_Instance The argument to update.
+   --  @param New_State        The occurrence state.
+   --  @relation(llr_4_handler_captured_arg_access.6)
+   procedure Set_Value_State
+     (Argument_Instance : in out Abstract_Argument'Class; New_State : Aclida.CLI.Value_State.Value_State);
+
    ---------------------------------------------------------------------------
    --  Inheritance Control (Option and Flag only)
    ---------------------------------------------------------------------------
@@ -718,6 +732,36 @@ package Aclida.CLI.Arguments is
    --  or flag was supplied on the command line (FUNC-HCAA-002, FUNC-HCAA-003).
    --  @relation(FUNC-HCAA-002)
    function Is_Set (Argument_Instance : access Abstract_Argument) return Boolean is abstract;
+
+   --  Return the state of the counted command-line occurrence held by an
+   --  option or positional (ADR-0043 D1, D15).  Absent when no command-line
+   --  occurrence counted; the last occurrence under Last_Wins, the first
+   --  under Repeatable.  Bare is possible for an option with no value token,
+   --  whether or not it declares implicit values.
+   --
+   --  The postconditions tie the state to the value source (D11, D12):
+   --    * a counted occurrence stamps Source = CLI;
+   --    * a bound CLI value implies a counted occurrence;
+   --    * an uncounted handle with a bound value took it from a lower source.
+   --
+   --  @param Argument_Instance The argument to query.
+   --  @return The occurrence state.
+   --  @relation(llr_4_handler_captured_arg_access.6)
+   function State (Argument_Instance : Argument_Access) return Aclida.CLI.Value_State.Value_State
+   with
+     Post =>
+       (if State'Result /= Aclida.CLI.Value_State.Absent
+        then Get_Value_Source (Argument_Instance) = Aclida.CLI.Value_Source.CLI)
+       and then
+         (if Is_Set (Argument_Instance) and then Get_Value_Source (Argument_Instance) = Aclida.CLI.Value_Source.CLI
+          then State'Result /= Aclida.CLI.Value_State.Absent)
+       and then
+         (if State'Result = Aclida.CLI.Value_State.Absent and then Is_Set (Argument_Instance)
+          then
+            Get_Value_Source (Argument_Instance)
+            in Aclida.CLI.Value_Source.Environment
+             | Aclida.CLI.Value_Source.Configuration_Provider
+             | Aclida.CLI.Value_Source.Default);
 
    --  Converts and stores a value from string input (conversion handled by
    --  type). On success the value is stored and Outcome is Ok; on failure
@@ -1148,6 +1192,16 @@ package Aclida.CLI.Arguments is
    type Flag is new Abstract_Argument with private;
    type Flag_Access is access all Flag;
 
+   --  State of a flag (ADR-0043 D9): Given when a counted occurrence set the
+   --  flag, in either spelling (--x or --no-x); Absent otherwise.  Only
+   --  Absent and Given occur for a flag.
+   --
+   --  @param Flag_Instance The flag to query.
+   --  @return The occurrence state.
+   --  @relation(llr_4_handler_captured_arg_access.6)
+   function State (Flag_Instance : Flag_Access) return Aclida.CLI.Value_State.Value_State
+   with Post => State'Result in Aclida.CLI.Value_State.Absent | Aclida.CLI.Value_State.Given;
+
    --  Creates a new boolean flag and returns a capturable handle.
    --
    --  The returned Flag_Access MUST be captured by the caller and retained
@@ -1456,6 +1510,12 @@ private
       --  Initialised to Unset; updated by the parser's binding phase.
       Arg_Value_Source : Aclida.CLI.Value_Source.Value_Source :=
         Aclida.CLI.Value_Source.Unset;  --  @relation(FUNC-SHELL-002-C)
+
+      --  State of the counted command-line occurrence that the handle holds
+      --  (ADR-0043 D1, D9, D15).  Written only by the binder, once per
+      --  occurrence; cleared by Reset.  Absent for environment, provider and
+      --  default values.
+      Occurrence : Aclida.CLI.Value_State.Value_State := Aclida.CLI.Value_State.Absent;
 
       --  Declared occurrence policy (options and flags; ignored by
       --  positionals and environment entities).  Root_Default = no explicit
