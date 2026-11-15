@@ -27,6 +27,13 @@ Second amendment (2026-11-15), after the framework survey `workflow/t3-8/framewo
   - Environment, provider and default values keep `State = Absent`.
   - `Found` for them keeps today's behaviour: they never reach `Ctx.Options` (`Mirror` is called only from the CLI binders at `root_command.adb:5233, 5298, 5332`), so `Found = False`. This does not contradict D10, which is stated for CLI occurrences. Whether `Option_Result` can carry their `Source` at all is open (Q19).
 
+Third amendment (2026-11-15):
+
+- **D12 (Q20):** a CLI occurrence, even bare without implicit value, blocks environment, provider and default fill. Result for bare-without-implicit: `State = Bare`, `Is_Set = False`, `Get_Value = ""`, `Source = CLI`. This is a behaviour change. Evidence (`existing/frameworks/`, via the survey): commander `command.js:1978-1998` (environment never overrides `'cli'`); clap `parser.rs:1524-1529` (the bare occurrence is registered with source `CommandLine`); click COMMANDLINE.
+  - Which `Source` is right: `CLI`, not `Unset`. `Source` records the source that decided the precedence chain. D12 says the chain stops at a CLI occurrence, and the three fill guards only fill an entity whose source is `Unset` (`root_command.adb:5795-5803` provider, `5965-5974` option environment, `5456` standalone environment skips `CLI`). Keeping `Unset` would let environment fill the occurrence, which D12 rules out. The alternative, keeping `Unset` and making the guards also check `State`, was considered and rejected: it splits "what decided" from "what was bound" for no gain.
+  - Two code doc sentences conflict with D12 and are amended in L3b: the `Aclida.CLI.Value_Source` package comment ("stops at the first source that yields a value", `aclida-cli-value_source.ads:47`) and the `Unset` literal ("no value has been assigned yet"), which keeps its meaning only for entities with no CLI occurrence.
+- **D13 (Q19):** option C plus a private record. The context stays command-line only: environment, provider and default values are never mirrored into `Ctx.Options`; they are read, with their `Source`, from the handle via `Get_Value_Source`. `Option_Result` becomes a PRIVATE type carrying `State`, `Source`, `Value` and a bound-value fact. Public expression functions (completed in the private part, § 4): `On_Command_Line (R) is (State (R) /= Absent)`, `Has_Bound_Value (R)`, `State (R)`, `Source (R)`, `Get_Value (R)` with `Pre => Has_Bound_Value (R)`. The stored `Found` component disappears: `On_Command_Line` is the `Found` of D10. No illegal combination is constructible, since the fields are private and a `Type_Invariant` rejects inconsistent states. `No_Option` stays a constant of the private type. Cross-review record: Terra and GLM (neuralwatt/glm-5.3) both ranked C first, A second; the two-stored-booleans idea (B) was rejected because it duplicates `State`; Gemini could not run (expired key). Level-aware visibility of env values is deferred to LEVEL-AWARE-CAPTURED-OPTIONS (ADR-0015).
+
 Derived consequences of D1–D2 (Q13 and Q15 are now decided by D10 and D8):
 
 - `Found` (context) ⇔ `State /= Absent`. A bare occurrence with no implicit value binds no value, so the context records the occurrence with `Set_Present` and no value (`Found = True`, `Value = ""`, `State = Bare`).
@@ -36,7 +43,7 @@ Derived consequences of D1–D2 (Q13 and Q15 are now decided by D10 and D8):
 
 1. **FG-1 is real, but the defect sits in two places.** `Get_Option_Value` lives in `Aclida.CLI.Parsing.AST` (not in the arguments package). It has no production caller; its only callers are 26 test call sites. It returns `""` for absent, empty and bare, and it returns the first occurrence whatever the policy. The production path is the typed handles, where the bare case is bound as the declared implicit value. The public `Context.Get_Option` returns the first occurrence even under `Last_Wins`, so it disagrees with the handle. The data already carries the three states (`Parsed_Option.Has_Value`, `Values`), so no parser change is needed.
 2. **KI-037 is fixed on the help path; the registry is still copied for the test suite and for `Get_Registry` callers.** The `Root_Command.Internal` seam brought the help builder frame from 9,108,448 B to 38,592 B. The largest frame on an executed path in `libs/cli` is now the **1.94 MB `Section_Group` `Swap`** (`help-builder.adb:300,314`, in `help.su`); the next is 0.89 MB (`Fire_Error_Hooks`). Both are below 8 MiB, but the Swap is in scope for T3-8 (D7). The 47 sampled example runs under an 8 MiB stack succeed, but they do not cover every shipped path. The public `Get_Registry` has zero production callers; its 6 call sites (4 test files) are tests. A caller that passes the result straight into an argument gets a 9,000,016 B temporary (measured with a spike).
-3. **Decision (a) (D1–D3, D8–D11):** `Value_State = Absent | Bare | Empty | Given` on the captured handle, for command-line occurrences (`Flag_Access` too, as `Given | Absent`), set once per occurrence by the binder (last under `Last_Wins`, first under `Repeatable`). `Source` is the existing `Value_Source` axis (CLI, Environment, Configuration_Provider, Default, Unset), made occurrence-exact in L3b. The context entry and `Option_Result` carry the same state and `Last_Wins` superseded entries are removed (D2). `AST.Get_Option_Value` is deleted; its 26 test call sites move to tree nodes or handles (D3). X3 is not the presence type; no `Required_Value` in this lot.
+3. **Decision (a) (D1–D3, D8–D13):** a CLI occurrence, bare included, blocks the lower sources (D12); the context result is a private type with `On_Command_Line`, `Has_Bound_Value`, `State`, `Source`, `Get_Value` (D13; the context stays command-line only); `Value_State = Absent | Bare | Empty | Given` on the captured handle, for command-line occurrences (`Flag_Access` too, as `Given | Absent`), set once per occurrence by the binder (last under `Last_Wins`, first under `Repeatable`). `Source` is the existing `Value_Source` axis (CLI, Environment, Configuration_Provider, Default, Unset), made occurrence-exact in L3b. The context entry and `Option_Result` carry the same state and `Last_Wins` superseded entries are removed (D2). `AST.Get_Option_Value` is deleted; its 26 test call sites move to tree nodes or handles (D3). X3 is not the presence type; no `Required_Value` in this lot.
 4. **Decision (b) (D4–D5):** targeted public queries `Has_Root (Root)`, `Command_Count (Root)`, `Get_Command (Root, Id)`, and the existing `Is_Topic_Command`; `Get_Registry` removed; `Root_Command.Internal` kept as the private copy-out seam of the help builder (documented as the only internal path). The registry is never exposed.
 5. Acceptance: "`tools/stack_limit.sh` no longer needed for the shipped examples" is **met by measurement** (3.3). "No 8.9 MB by-value return in the public API" becomes true with D5. "`stack_limit.sh` no longer sourced by the test scripts" is lot L6 (D6), not yet done.
 
@@ -218,9 +225,22 @@ function State (Flag_Instance : Flag_Access) return Value_State
 
 --  Source: no new function. Get_Value_Source (aclida-cli-arguments.ads:687)
 --  returns Aclida.CLI.Value_Source.Value_Source: CLI | Environment |
---  Configuration_Provider | Default | Unset (Unset = no value bound).
---  Proposed post, enforced in L3b: (Get_Value_Source (A) = Unset) = not Is_Set (A)
---  for argument handles.
+--  Configuration_Provider | Default | Unset (Unset = no CLI occurrence and no
+--  lower source bound it). Proposed posts, enforced in L3b (D12):
+--    Is_Set (A)                          => Get_Value_Source (A) /= Unset
+--    Get_Value_Source (A) = Unset        => not Is_Set (A)
+--  The converse of the second does not hold: a bare occurrence with no implicit
+--  value has Source = CLI and Is_Set = False.
+
+--  Context result (D13), private type; the context is SPARK_Mode On:
+type Option_Result is private;
+No_Option : constant Option_Result;
+function State (R : Option_Result) return Value_State;
+function On_Command_Line (R : Option_Result) return Boolean is (State (R) /= Absent);
+function Has_Bound_Value (R : Option_Result) return Boolean;
+function Source (R : Option_Result) return Aclida.CLI.Value_Source.Value_Source;
+function Get_Value (R : Option_Result) return String_Type
+  with Pre => Has_Bound_Value (R);
 ```
 
 The contract is one-way on purpose. `Is_Set => State /= Absent` holds. The converse does not: a bare occurrence with no implicit value has `State = Bare` and `Is_Set = False`. The equivalence the previous draft wrote was false for that case.
@@ -242,11 +262,10 @@ Maintenance (the state is per occurrence, never per value):
 
 ### A1b: Source (D11), the existing axis
 
-- Occurrence rule: at each counted occurrence start the source is reset to `Unset`, then set to `CLI` when a command-line value is stored (`Bind_One_Value` success path, `root_command.adb:5225-5229`; `Bind_Flag`, `5297`). A bare occurrence with no implicit value stores nothing, so the source stays `Unset`.
-- `Last_Wins`: `Args.Reset` (`arguments.adb:309-312`, flag `617-622`) must also reset the source. Today it does not: `--opt a --opt` keeps `CLI` from the first occurrence with `Is_Set = False`, a stale value (fixed in L3b).
-- Environment, provider and default binders set their source only when a value is stored. Today the environment failure branches set `Environment` even when the conversion failed (`root_command.adb:5482, 5514, 5525`); fixed in L3b.
-- Precedence is unchanged: CLI > Environment > Configuration_Provider > Default. `Bind_Source_Elements` (`root_command.adb:5652-5745`) stamps the source; `Apply_Defaults` (`6046-6104`) applies a default only when the source is `Unset`.
-- Open: a bare CLI occurrence with no implicit value leaves the source `Unset`, so environment, provider and default may still fill it (today's behaviour). Q20.
+- Occurrence rule (D12): at each counted CLI occurrence start the source is set to `CLI`, whether or not a value is stored (a bare occurrence with no implicit value included). The stamp moves from `Bind_One_Value` (`root_command.adb:5225-5229`) to the occurrence-start branch (`5323-5421`), so there is one site; `Bind_Flag` (`5297`) and the positional stamp (`5084`) are already `CLI`.
+- `Last_Wins` (D8): the reset clears the value and the source (`Args.Reset`, `arguments.adb:309-312`, flag `617-622`), and the new occurrence then stamps `CLI`. Today the source is not reset, so `--opt a --opt` keeps `CLI` from the first occurrence (fixed in L3b; with D12 the result is `CLI` again, for the right reason).
+- Environment, provider and default binders stamp their source only when a value is stored. Today the environment failure branches stamp `Environment` even when the conversion failed (`root_command.adb:5482, 5514, 5525`); fixed in L3b.
+- Precedence (D12): CLI occurrence > Environment > Configuration_Provider > Default. The guards already implement it: the standalone environment binder skips a `CLI` entity (`5456`); the provider phase (`5795-5803`) and the option-environment phase (`5965-5974`) act only on `Unset`; `Apply_Defaults` (`6046-6104`, stamp at `6102`) acts only on `Unset`. A bare occurrence stamps `CLI`, so these guards already stop there.
 
 ### A2: X3 "require a value" (parked, not in any lot; D1)
 
@@ -266,8 +285,50 @@ Not built. D3 deletes `AST.Get_Option_Value` and moves its 26 test call sites to
 ### Context-level fix (decided, D2)
 
 - (i) On a `Last_Wins` replacement, remove the superseded `Ctx.Options` entries of that declaration (`Bind_One_Value`, `root_command.adb:5365-5392`). `Get_Option` and `Get_Option_Chain` then see the last occurrence. Public behaviour change, accepted.
-- (ii) `Option_Result` (`context.ads:414-417`, `Found`, `Value`) gains `State : Value_State`. Each `Ctx.Options` entry carries its occurrence state (set on the occurrence's first entry; a bare occurrence with no value is recorded with `Set_Present` only). `Found` ⇔ `State /= Absent` for CLI occurrences (D10).
-- (iii) D11: `Option_Result` also gains `Source : Aclida.CLI.Value_Source.Value_Source`. For CLI entries it is the occurrence's source; environment, provider and default values have no context entry, so they are not reported there (Q19).
+- (ii) `Option_Result` (`context.ads:414-417`, `Found`, `Value`) gains `State : Value_State`. Each `Ctx.Options` entry carries its occurrence state (set on the occurrence's first entry; a bare occurrence with no value is recorded with `Set_Present` only). `On_Command_Line` (the `Found` of D10) ⇔ `State /= Absent`.
+- (iii) D11 and D13: `Option_Result` also carries `Source`. Under D12 every context entry is a CLI occurrence, so its `Source` is always `CLI`. The function is kept because D13 asks for it and it keeps the result uniform for the deferred level-aware work (ADR-0015). Environment, provider and default values have no context entry and are read from the handle (Q19, resolved by D13).
+
+### Option_Result: private type (D13), SPARK and tests
+
+Replacing the stored `Found` with a private type. The public surface is expression functions and one constant; the representation is in the private part.
+
+```ada
+--  Visible part (package Aclida.CLI.Context, SPARK_Mode On), declared before the
+--  expression functions that use them:
+type Option_Result is private;
+No_Option : constant Option_Result;
+function State (R : Option_Result) return Value_State;
+function On_Command_Line (R : Option_Result) return Boolean is (State (R) /= Absent);
+function Has_Bound_Value (R : Option_Result) return Boolean;
+function Source (R : Option_Result) return Aclida.CLI.Value_Source.Value_Source;
+function Get_Value (R : Option_Result) return String_Type
+  with Pre => Has_Bound_Value (R);
+
+private
+type Option_Result is record
+   Occ_State  : Value_State := Absent;
+   Origin     : Aclida.CLI.Value_Source.Value_Source := Aclida.CLI.Value_Source.Unset;
+   Value_Text : String_Type := Empty_String;
+   Bound      : Boolean := False;
+end record
+with Type_Invariant =>
+  (if Bound then Occ_State /= Absent)
+  and then (if Occ_State = Absent then not Bound and then Origin = Aclida.CLI.Value_Source.Unset)
+  and then (if Occ_State /= Absent then Origin = Aclida.CLI.Value_Source.CLI);
+
+function State (R : Option_Result) return Value_State is (R.Occ_State);
+function Has_Bound_Value (R : Option_Result) return Boolean is (R.Bound);
+function Source (R : Option_Result) return Aclida.CLI.Value_Source.Value_Source is (R.Origin);
+function Get_Value (R : Option_Result) return String_Type is (R.Value_Text);
+
+No_Option : constant Option_Result := (others => <>);
+```
+
+- **Invariant (no illegal combination):** a bound value implies a counted occurrence; no occurrence implies no value and `Unset`; a counted occurrence implies `CLI` (D12). The invariant is checked by GNATprove at the private boundary, so an inconsistent value cannot be built outside the package.
+- **Constructors:** none public. The only producers are the package body (`To_Option_Result` and the mirror lookup in `context.adb`, lines 96-107 and 112-126). `No_Option` is the default aggregate.
+- **SPARK (answer to the review question):** fine. Expression functions whose body is in the private part are the completion of a visible declaration; GNATprove uses that completion when it proves the package body, and client code proves against the visible contracts only (`Pre => Has_Bound_Value (R)` on `Get_Value`). The repo already relies on the same pattern: `Aclida.Results` (`libs/common/src/aclida-results.ads:53-70`) declares `Success`, `Failure`, `Ok` as expression functions over the discriminant of an instantiated type. `Type_Invariant` is in SPARK. Proof units affected: `aclida-cli-context` (SPARK On); its baseline has no entries (§ 2.3), so the gate is "no new unproved checks" on the diff.
+- **Tests:** no test builds an `Option_Result` by hand (grep: no aggregate in `libs/cli/tests/src`). Test call sites read results through the package. If a future test needs a value, use a test-only child unit `Aclida.CLI.Context.Test_Support` (not in the public API), which may call a body-local constructor through a child package; no public constructor is added.
+- **Migration:** 21 `Ctx.Has_Value (Result)` call sites in 5 test files become `On_Command_Line` (presence assertions) or `Has_Bound_Value` (value assertions), decided per assertion; 24 `Ctx.Get_Value (Result)` sites stay (their `Pre` now reads `Has_Bound_Value`). Inside `context.adb`, the six `.Found` tests (lines 145, 162, 184, 210, 228, 274) become `On_Command_Line`.
 - Flags: `State` is `Given` when the occurrence is present (`--flag` or `--no-flag`) and `Absent` otherwise (D9).
 - `options.ads`/`.adb` are SPARK On and `Extended_Option` gains a field, so L4 runs the proof diff on `aclida-cli-command-options`.
 - Tests that pin the old behaviour: `aclida_conflict_resolution_tests.adb` (33 lines) and `aclida_execution_context_narrow_tests.adb` (44 lines) must be updated.
@@ -356,12 +417,21 @@ Second amendment, orchestrator notes:
 - **Q17 (b): decided inside L5.** The two whole-registry tests use `Command_Count` plus per-id `Get_Command`. Any further public query name goes back to the human.
 - **Q18 (c): as written.** The L6 `libs/cli` GNATprove check decides whether `prove.sh` keeps the helper.
 
-Still open (new in this amendment):
+Recorded in the second amendment and resolved in the third (Q19 by D13, Q20 by D12; the text is kept as the question record):
 
 - **Q19 (a): `Option_Result.Source` for values with no context entry.** Today environment, provider and default values are never mirrored into `Ctx.Options`, so `Found = False` and `Option_Result` cannot report them. Options: (1) keep it: `Found = False`, the origin is read from the handle with `Get_Value_Source`, and `Option_Result.Source` covers CLI entries only; (2) mirror non-CLI sources into `Ctx.Options`, so `Found = True` with `State = Absent` and `Source = Environment`. (2) changes `Found` for those values and would need D10 restated as `Found ⇔ State /= Absent or Source /= Unset`. Not decided here.
 - **Q20 (a): a bare CLI occurrence with no implicit value and the lower sources.** Such an occurrence leaves `Source = Unset`, so environment, provider and default may fill it (today's behaviour): `State = Bare` with `Source = Environment` or `Default`. Options: (1) keep: the bare occurrence does not block lower sources; (2) a bare occurrence counts as command-line supply and blocks them, so `Source = CLI` with no value bound, which conflicts with "where the bound value came from" unless `Source` is redefined as "where the occurrence came from". Not decided here.
 
 Resolved in this amendment (not repeated above): Q14 by D11, Q15 by D8, Q16 by D9.
+
+**Open questions after the third amendment: none.**
+
+Notes, not questions (decided by the decisions above, listed for the reviewer):
+
+- Under D12 every context entry is a CLI occurrence, so `Option_Result.Source` is always `CLI` (§ 4). It is kept because D13 asks for it; it costs nothing and keeps the result uniform for the level-aware work.
+- `Unset` as the source of a bare CLI occurrence was considered and rejected (§ H, D12), because it would let environment fill the occurrence.
+- Level-aware visibility of environment and provider values in the context is deferred to LEVEL-AWARE-CAPTURED-OPTIONS (ADR-0015, D13).
+- Q18 was decided as written: the L6 `libs/cli` GNATprove run decides whether `prove.sh` keeps the helper (not yet run for `libs/cli`).
 
 Risks:
 
@@ -398,34 +468,42 @@ Every lot runs these gates: `gmake validate-reqs` (requirement corpus, EARS, mig
 Why a separate lot: `Source` touches the environment, provider and default binders (`Bind_Source_Elements`, `Apply_Defaults`, `Reset_Run_State`), which L3 does not. The axis itself exists (`Aclida.CLI.Value_Source`, `Get_Value_Source`), so L3b makes it occurrence-exact and fixes its stale and false cases; it adds no type.
 
 - Binding sites to touch (`libs/cli/src/aclida-cli-commands-root_command.adb` unless noted):
-  - reset to `Unset` on each counted CLI occurrence under `Last_Wins`: `Argument` and `Flag` `Reset` (`arguments.adb:309-312`, `617-622`). Today only `Reset_Run_State` (`6134-6142`) clears it, so `--opt a --opt` keeps `CLI` (stale).
-  - CLI: positional stamp (`5084`), `Bind_One_Value` success path (`5225-5229`), `Bind_Flag` (`5297`). A bare occurrence with no implicit value stamps nothing (it stays `Unset`).
+  - `Last_Wins` reset clears the source with the value: `Argument` and `Flag` `Reset` (`arguments.adb:309-312`, `617-622`). Today only `Reset_Run_State` (`6134-6142`) clears it, so `--opt a --opt` keeps `CLI` from the first occurrence (the right result for a wrong reason; D12 makes it explicit).
+  - CLI (D12): one stamp at the counted occurrence start (`5323-5421`, after the `Bind_It` decision), for every counted occurrence including bare without implicit value. The `Bind_One_Value` stamp (`5225-5229`) is removed. `Bind_Flag` (`5297`) and the positional stamp (`5084`) already stamp `CLI`; keep them.
   - environment: standalone entity binding (`5476-5486`, `5510-5528`, failure branches stamp `Environment` even when the conversion failed: fix so the source is stamped only when a value is stored) and `Bind_Source_Elements` callers with `Environment` (`6002-6024`, flags included).
   - configuration provider: `Bind_Source_Elements` caller with `Configuration_Provider` (`5874-5878`).
   - `Bind_Source_Elements` itself (`5652-5745`, stamp at `5742` after the `Failed and not Stamp_Always` return): stamp only when a value was stored.
   - default: `Apply_Defaults` (`6046-6104`, stamp at `6102`), only when `Unset` (unchanged).
-  - proposed contract, enforced here: `(Get_Value_Source (A) = Unset) = not Is_Set (A)` for argument handles.
+  - proposed contracts, enforced here (D12): `Is_Set (A) => Get_Value_Source (A) /= Unset` and `Get_Value_Source (A) = Unset => not Is_Set (A)`. Amend the `Aclida.CLI.Value_Source` package comment (`aclida-cli-value_source.ads:47-48`, "stops at the first source that yields a value") to say a supplied CLI occurrence stops the chain, bare or valued; amend the `Unset` literal to "no CLI occurrence and no lower source bound a value".
 - Distinguishing tests (State × Source; each row on the five backends):
   1. Absent × Environment: env set, no CLI → `State = Absent`, `Source = Environment`, `Found = False` (today's behaviour).
   2. Absent × Default: declared default, no CLI → `Absent`, `Default`, `Found = False`.
   3. Absent × Configuration_Provider: provider value → `Absent`, `Configuration_Provider`, `Found = False`.
-  4. Bare with implicit × CLI: `--opt` → `Bare`, `CLI`, `Is_Set`, `Found = True`.
+  4. Bare with implicit × CLI: `--opt` → `Bare`, `CLI`, `Is_Set`, `On_Command_Line = True`.
   5. Bare with implicit × Environment: `--opt` plus env → `Bare`, `CLI` (env not applied).
-  6. Bare without implicit × CLI: `--opt` → `Bare`, `Unset`, not `Is_Set`, `Found = True`, `Value = ""` (D8/D10).
-  7. Bare without implicit × Environment: `--opt` plus env → `Bare`, `Environment`, `Is_Set` (Q20 option 1 pins today's behaviour; the test changes if Q20 goes to option 2).
-  8. Bare without implicit × Default: `--opt` plus default → `Bare`, `Default`, `Is_Set`.
+  6. Bare without implicit × CLI: `--opt` → `Bare`, `CLI`, not `Is_Set`, `On_Command_Line = True`, `Has_Bound_Value = False` (D8/D10/D12).
+  7. Bare without implicit × Environment: `--opt` plus env → `Bare`, `CLI`, not `Is_Set`; the environment value is not applied (D12; the behaviour change).
+  8. Bare without implicit × Default: `--opt` plus default → `Bare`, `CLI`, not `Is_Set`; the default is not applied (D12).
   9. Empty × CLI: `--opt=` → `Empty`, `CLI`; Empty × Environment: CLI wins.
   10. Given × CLI: `--opt v` → `Given`, `CLI`; Given × Environment: CLI wins; Given × Default: default not applied.
-  11. `Last_Wins`: `--opt a --opt` (bare, no implicit, no env) → `Bare`, `Unset`, `Get_Value = ""` (D8; fixes the stale `CLI`); `--opt a --opt=` → `Empty`, `CLI`; `--opt= --opt a` → `Given`, `CLI`.
+  11. `Last_Wins`: `--opt a --opt` (bare, no implicit, env set) → `Bare`, `CLI`, `Get_Value = ""`, not `Is_Set`, env not applied (D8, D12; the first value is gone and the source is the new occurrence's); `--opt a --opt=` → `Empty`, `CLI`; `--opt= --opt a` → `Given`, `CLI`.
   12. `Repeatable`: `--opt= --opt v` → `Empty`, `CLI` (first occurrence); `--opt a b` (continuation) → `Given`, one occurrence.
   13. Failing environment conversion: a value the type rejects → `Source = Unset`, the diagnostic is emitted (fix of the stamp at `5482/5514/5525`).
   14. Flags (D9, D11): `--flag` → `Given`, `CLI`; `--no-flag` → `Given`; absent × Environment (flag set from env) → `Absent`, `Environment`; absent × Default → `Absent`, `Default`.
-- Requirements: `requirements/llr/llr_20_shell.yaml` (FUNC-SHELL-002-C precedence, `Value_Source`), `requirements/hlr/hlr_6_cli_env_config.yaml` (its parent), `requirements/llr/llr_17_env.yaml` (FUNC-ENV-004, FUNC-ENV-014, KI-028 default stamp), `requirements/llr/llr_18_env_prefix_binding.yaml` (prefix binding rows), `requirements/llr/llr_19_config.yaml` (provider source), `requirements/llr/llr_4_handler_captured_arg_access.yaml` (the `Source` accessor on handles, FUNC-HCAA-002).
+- Requirements to adjust for D12 (a behaviour change, so the statements change, not only the tests):
+  - `requirements/llr/llr_20_shell.yaml` item for FUNC-SHELL-002-C (precedence, `implemented_by` `Aclida.CLI.Value_Source` and `Root_Command`, text lines ~58-66): "a command-line value causes the mapped environment variable to be ignored" becomes "a command-line occurrence, bare or valued, …"; "a registered `Value_Provider` is consulted only when neither CLI nor environment supplies the value" keeps its shape with the same change.
+  - `requirements/llr/llr_20_shell.yaml` item for the environment name mapping (lines ~38-40): "When the option is not supplied on the command line" becomes "When no command-line occurrence of the option is present (a bare occurrence counts)".
+  - `requirements/llr/llr_8_parse.yaml`, optional-value statements (FUNC-PARSE-029): new sentence that a bare occurrence with no implicit value is a counted occurrence with `State = Bare`, binds nothing, and blocks lower sources.
+  - `requirements/llr/llr_17_env.yaml` (FUNC-ENV-004, FUNC-ENV-014) and `requirements/llr/llr_19_config.yaml` (provider phase): review the wording that a CLI value suppresses the lower source and align it with "CLI occurrence".
+  - `requirements/llr/llr_18_env_prefix_binding.yaml` (line ~12, phase ordering): review only.
+  - `requirements/hlr/hlr_6_cli_env_config.yaml` (parent of FUNC-SHELL-002-C and FUNC-ENV-*): review the precedence sentence.
+- Requirements (unchanged list, for the State and Source tests): `requirements/hlr/hlr_6_cli_env_config.yaml` (its parent), `requirements/llr/llr_17_env.yaml` (FUNC-ENV-004, FUNC-ENV-014, KI-028 default stamp), `requirements/llr/llr_18_env_prefix_binding.yaml` (prefix binding rows), `requirements/llr/llr_19_config.yaml` (provider source), `requirements/llr/llr_4_handler_captured_arg_access.yaml` (the `Source` accessor on handles, FUNC-HCAA-002).
 - Gate: common gates; the five backends; `check_execution_context.sh`; coverage on the changed bodies (`gmake check-coverage`); no proof change expected (`arguments` and `root_command` are not SPARK), so `prove-diff` on `aclida-cli-command-options` and `aclida-cli-context` must stay as after L4.
 
 ### L4: context fix (i) + `Option_Result.State` and `Source` (size M; after L3b)
 
-- Scope: remove superseded `Last_Wins` entries from `Ctx.Options` (`Bind_One_Value`, `root_command.adb:5365-5392`); `Option_Result` gains `State` (`context.ads:414-417`) and `Source` (D11, from the CLI entry; Q19 decides the non-CLI case); `Extended_Option` entries carry the occurrence state (`options.ads`, SPARK On: proof diff); `Get_Option_Chain` stops returning superseded values; update `aclida_conflict_resolution_tests.adb` (33) and `aclida_execution_context_narrow_tests.adb` (44).
+- Scope: remove superseded `Last_Wins` entries from `Ctx.Options` (Sync path, `root_command.adb:5365-5392`); `Option_Result` becomes a private type (D13, § 4: `On_Command_Line`, `Has_Bound_Value`, `State`, `Source`, `Get_Value` with `Pre`) replacing the stored `Found` (`context.ads:414-430`; `context.adb:96-107`, `112-126`, the six `.Found` tests at `145-274`); the 21 `Ctx.Has_Value` test sites migrate to `On_Command_Line` or `Has_Bound_Value` per assertion, and the 24 `Ctx.Get_Value` sites stay; `Extended_Option` entries carry the occurrence state (`options.ads`, SPARK On: proof diff); `Get_Option_Chain` stops returning superseded values; update `aclida_conflict_resolution_tests.adb` (33) and `aclida_execution_context_narrow_tests.adb` (44).
+- Requirements to adjust for D13: `requirements/llr/llr_6_execution_context_narrow.yaml` and `requirements/hlr/hlr_1_cli_commands.yaml` (FUNC-ECN-011: the accessor results; the `Has_Value`/`Get_Value` wording becomes `On_Command_Line`/`Has_Bound_Value`/`Get_Value`); `requirements/llr/llr_8_parse.yaml` (FUNC-PARSE-005: the level-aware result); `docs/guide/reference/api-command.md:368-370` (guide; L1 review); the deferred level-aware visibility is recorded in ADR-0015 as the LEVEL-AWARE-CAPTURED-OPTIONS note (L1).
 - Requirements: `requirements/llr/llr_6_execution_context_narrow.yaml` (FUNC-ECN-010, the level-aware accessors); `requirements/llr/llr_8_parse.yaml` (FUNC-PARSE-005 level-aware accessors, FUNC-PARSE-025 `Last_Wins`); `requirements/hlr/hlr_2_cli_parsing.yaml` if the parent link changes.
 - Gate: common gates; the five backends; `gmake prove` (or `tools/prove.sh cli`) diff on `aclida-cli-command-options` and `aclida-cli-context`: no new unproved checks; `gmake check-coverage` on the changed bodies.
 
@@ -467,6 +545,6 @@ Source: `workflow/t3-8/frameworks-presence.md` (commit `7035cdcd`). Its citation
 - **Bare without an implicit value.** clap reports presence with no value unless `default_missing_value` is declared (survey §1). D8 (`Is_Set = False`) and D10 (`Found = True`) keep the same split: presence in the context, no bound value in the handle. click errors when a default is set; that is an open discrepancy (survey §1, unverified). Aclida has no error case: the bare occurrence is a counted occurrence.
 - **Source.** A separate axis in clap (`value_source`, `ValueSource`), click (`ParameterSource`) and commander (`getOptionValueSource`) (survey §3). Aclida's `Aclida.CLI.Value_Source` has the same shape (CLI, Environment, a configuration-provider slot, Default; `Unset` for "no value"). D11 adopts it unchanged, with the name `Value_Source` rather than `Source`.
 - **Repeated options.** Last wins is the majority for repeated scalars: click, commander, clap with an override, picocli when `overwrittenOptionsAllowed` (survey §4). Aclida's `Single` rejects a repeat, as clap's and picocli's defaults do. `State` and `Source` follow the same occurrence (D1, D11).
-- **Environment after a bare occurrence.** The survey does not cover this combination. It is Q20.
-- **Non-CLI values in the context.** The survey recommends keeping environment and provider values out of `Found` (survey §6). Aclida does the same today: no context mirror for those bindings (§2.2 and § H). Q19 stays open because `Option_Result` cannot report a `Source` for values with no context entry.
+- **Environment after a bare occurrence.** The survey covers it indirectly: commander's environment never overrides `'cli'` (`command.js:1978-1998`), and clap registers the bare occurrence with source `CommandLine` (`parser.rs:1524-1529`). D12 follows them: a CLI occurrence, bare included, blocks the lower sources.
+- **Non-CLI values in the context.** The survey recommends keeping environment and provider values out of `Found` (survey §6). Aclida does the same today: no context mirror for those bindings (§2.2 and § H). Q19 is resolved by D13: the context stays command-line only, and the other sources are read from the handle.
 - **Caveats.** cliffy, oclif, optparse and pflag semantics are unverified in the survey. The feature matrix row `existing/frameworks-analysis/01_feature_matrix.md:60-61` is unreliable (survey §5), so this section does not cite it.
