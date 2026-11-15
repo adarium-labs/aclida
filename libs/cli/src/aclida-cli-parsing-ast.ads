@@ -497,9 +497,6 @@ is
    --  Check if an option with given name exists
    function Has_Option (Tree : Parse_Tree; Name : String_Type) return Boolean;
 
-   --  Get option value by name (returns empty string if not found)
-   function Get_Option_Value (Tree : Parse_Tree; Name : String_Type) return String_Type;
-
    --  Check if a flag with given name is present
    function Has_Flag (Tree : Parse_Tree; Name : String_Type) return Boolean;
 

@@ -162,20 +162,6 @@ is
       return False;
    end Has_Option;
 
-   function Get_Option_Value (Tree : Parse_Tree; Name : String_Type) return String_Type is
-   begin
-      for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
-         declare
-            Node : constant AST_Node := Element (Tree.Nodes, I);
-         begin
-            if Node.Kind = Node_Option and then Node.Option_Data.Name = Name then
-               return Node.Option_Data.Value;
-            end if;
-         end;
-      end loop;
-      return Empty_String;
-   end Get_Option_Value;
-
    function Has_Flag (Tree : Parse_Tree; Name : String_Type) return Boolean is
    begin
       for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop

@@ -10,13 +10,14 @@ with Ada.Environment_Variables;
 
 with Aclida.CLI.Arity;
 with Aclida.CLI.Command.Options;
-with Aclida.CLI.Parsing.AST;
 
 package body Aclida_Occurrence_Test_Support is
 
    package Arity renames Aclida.CLI.Arity;
    package Opts renames Aclida.CLI.Command.Options;
    package AST renames Aclida.CLI.Parsing.AST;
+
+   use type AST.AST_Node_Kind;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -262,6 +263,24 @@ package body Aclida_Occurrence_Test_Support is
          return To_Latin_1 (Result);
       end;
    end Values_Image;
+
+   ---------------------------------------------------------------------------
+   --  Parse-tree reads
+   ---------------------------------------------------------------------------
+
+   function First_Option_Value (Tree : AST.Parse_Tree; Name : String_Type) return String_Type is
+   begin
+      for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
+         declare
+            Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
+         begin
+            if Node.Kind = AST.Node_Option and then Node.Option_Data.Name = Name then
+               return Node.Option_Data.Value;
+            end if;
+         end;
+      end loop;
+      return Empty_String;
+   end First_Option_Value;
 
    ---------------------------------------------------------------------------
    --  Environment helpers

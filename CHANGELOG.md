@@ -221,6 +221,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `To_Long_Float`. The 80-bit `Long_Long_Float` of x86_64 is outside GNATprove's
   float model (KI-044), so the public float surface is `Float` and `Long_Float`
   only (`llr_9_val.27`).
+- `Aclida.CLI.Parsing.AST.Get_Option_Value` is removed. It returned the first
+  occurrence's value and could not tell an absent option from an empty or bare
+  one; read the parse tree's option nodes (`Has_Value`) instead.
 
 ### Fixed
 

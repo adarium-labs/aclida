@@ -27,6 +27,7 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.Containers.String_Vectors;
+with Aclida_Occurrence_Test_Support;
 with String_Types; use String_Types;
 
 package body Aclida_POSIX_Compliance_Tests is
@@ -36,6 +37,7 @@ package body Aclida_POSIX_Compliance_Tests is
    package Tok renames Aclida.CLI.Parsing.Tokens;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package AST renames Aclida.CLI.Parsing.AST;
+   package Occ_Support renames Aclida_Occurrence_Test_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
    package SV renames Aclida.Containers.String_Vectors;
 
@@ -217,7 +219,9 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a");
    begin
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
-      Assert (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a"), "Value should be 'a'");
+      Assert
+        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a"),
+         "Value should be 'a'");
    end Test_Long_Option_Equals_Arg;
 
    procedure Test_Long_Option_Negative_Float (T : in out POSIX_Test) is
@@ -237,7 +241,7 @@ package body Aclida_POSIX_Compliance_Tests is
    begin
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
       Assert
-        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("-2.5"),
+        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("-2.5"),
          "Value should be '-2.5'");
    end Test_Long_Option_Equals_Negative;
 
@@ -248,7 +252,8 @@ package body Aclida_POSIX_Compliance_Tests is
    begin
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("foo")), "Should have option 'foo'");
       Assert
-        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String, "Value should be empty string");
+        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String,
+         "Value should be empty string");
    end Test_Long_Option_Empty_Value;
 
    ---------------------------------------------------------------------------
@@ -508,7 +513,8 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
       Assert
-        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String, "Should accept empty string value");
+        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("foo")) = Empty_String,
+         "Should accept empty string value");
    end Test_Empty_String_Argument;
 
    procedure Test_Argument_With_Equals (T : in out POSIX_Test) is
@@ -517,7 +523,7 @@ package body Aclida_POSIX_Compliance_Tests is
       Result : constant Par.Parse_Result := Parse_OK ("--foo=a=b=c");
    begin
       Assert
-        (AST.Get_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a=b=c"),
+        (Occ_Support.First_Option_Value (Result.Tree, To_String_Type ("foo")) = To_String_Type ("a=b=c"),
          "Value should preserve all equals signs");
    end Test_Argument_With_Equals;
 

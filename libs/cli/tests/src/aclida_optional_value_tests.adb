@@ -715,6 +715,33 @@ package body Aclida_Optional_Value_Tests is
       Check ("-c=", "");
    end Test_Parser_Attached_Forms;
 
+   --  Absent, empty and bare are three parse-tree states of --color: no
+   --  option node, a node with Has_Value True and Value "" (--color=), and a
+   --  node with Has_Value False (bare --color).  The value alone cannot tell
+   --  the last two apart; Has_Value does (FUNC-PARSE-029 / FUNC-PARSE-030).
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-030)
+   procedure Test_Parser_Absent_Empty_Bare_Distinct (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.46 llr_8_parse.48
+      pragma Unreferenced (T);
+      Absent : constant Par.Parse_Result := Parse_Argv (Argv ("--verbose"));
+      Empty  : constant Par.Parse_Result := Parse_Argv (Argv ("--color="));
+      Bare   : constant Par.Parse_Result := Parse_Argv (Argv ("--color"));
+   begin
+      Assert (Par.Is_Success (Absent), "absent: --verbose parses");
+      Assert (Par.Is_Success (Empty), "empty: --color= parses");
+      Assert (Par.Is_Success (Bare), "bare: --color parses");
+
+      Assert (not AST.Has_Option (Absent.Tree, +"color"), "absent: no --color option node");
+
+      Assert (AST.Has_Option (Empty.Tree, +"color"), "empty: --color= has an option node");
+      Assert (Option_Node (Empty.Tree).Has_Value, "empty: --color= carries a value (Has_Value True)");
+      Assert (Option_Node (Empty.Tree).Value = Empty_String, "empty: --color= carries the empty value");
+
+      Assert (AST.Has_Option (Bare.Tree, +"color"), "bare: --color has an option node");
+      Assert (not Option_Node (Bare.Tree).Has_Value, "bare: --color carries no value (Has_Value False)");
+      Assert (Option_Node (Bare.Tree).Value = Empty_String, "bare: --color value is empty");
+   end Test_Parser_Absent_Empty_Bare_Distinct;
+
    --  AC5 at parser level: -vc (c last in its cluster) is a bare
    --  occurrence; -cv attaches 'v'.
    --  @relation(FUNC-PARSE-029)
@@ -1191,6 +1218,10 @@ package body Aclida_Optional_Value_Tests is
       Add_Routine
         (T,
          (Test_Parser_Attached_Forms'Access, AUnit.Format ("Parser: --color=never, -cnever, -c=never, --color=, -c=")));
+      Add_Routine
+        (T,
+         (Test_Parser_Absent_Empty_Bare_Distinct'Access,
+          AUnit.Format ("Parser: absent, --color= and bare --color differ by Has_Value")));
       Add_Routine (T, (Test_Parser_Short_Cluster'Access, AUnit.Format ("Parser: -vc bare, -cv attached")));
       Add_Routine
         (T,

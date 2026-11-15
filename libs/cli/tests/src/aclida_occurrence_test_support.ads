@@ -37,6 +37,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Context;
 with Aclida.CLI.Execution;
 with Aclida.CLI.I18n;
@@ -173,6 +174,15 @@ package Aclida_Occurrence_Test_Support is
    --  The string values bound to a typed string handle, joined with ", "
    --  ("" when none).
    function Values_Image (Arg : Args.Argument_Access) return String;
+
+   ---------------------------------------------------------------------------
+   --  Parse-tree reads
+   ---------------------------------------------------------------------------
+
+   --  The value of the first option node named Name in Tree, or the empty
+   --  string when no option node has that name.  A test that needs the
+   --  presence of a value reads the node's Has_Value directly.
+   function First_Option_Value (Tree : Aclida.CLI.Parsing.AST.Parse_Tree; Name : String_Type) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Environment helpers

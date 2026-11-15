@@ -166,8 +166,8 @@ package Aclida_CLI_Parsing_Parser_Tests is
    --  Test Has_Option query
    procedure Test_Has_Option_Query (T : in out Parser_Test);
 
-   --  Test Get_Option_Value query
-   procedure Test_Get_Option_Value_Query (T : in out Parser_Test);
+   --  Test the first option node value by name
+   procedure Test_Option_Node_Value_Query (T : in out Parser_Test);
 
    --  Test Has_Flag query
    procedure Test_Has_Flag_Query (T : in out Parser_Test);
