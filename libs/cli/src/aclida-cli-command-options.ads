@@ -56,12 +56,15 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Value_State;
 
 package Aclida.CLI.Command.Options
   with SPARK_Mode
 is
 
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Vs renames Aclida.CLI.Value_State;
+   use type Vs.Value_State;
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -179,6 +182,14 @@ is
       --  No_Command means "unknown origin" (backward compat).
       --  @relation(FUNC-PARSE-005)
       Origin_Command_Id : Command_Id_Extended := No_Command;
+
+      --  Context entries only (ADR-0043 D2, D13): the state of the counted
+      --  occurrence the entry belongs to, and whether the entry is one of its
+      --  continuations (values 2..n, later delimiter fields, later implicit
+      --  values) rather than its first entry.  Absent and False for every
+      --  option definition.
+      Occurrence      : Vs.Value_State := Vs.Absent;
+      Is_Continuation : Boolean := False;
    end record;
 
    ---------------------------------------------------------------------------
@@ -198,7 +209,8 @@ is
      Post =>
        Make_Flag'Result.Kind = Flag_Standard
        and then Make_Flag'Result.Short_Name = Short
-       and then Make_Flag'Result.Scope = Scope;
+       and then Make_Flag'Result.Scope = Scope
+       and then Value_Vectors.Length (Make_Flag'Result.Values) = 0;
 
    --  Create a negatable flag option (--flag/--no-flag).
    --  At least one of Short or Long must be provided.
@@ -238,7 +250,10 @@ is
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with
      Pre  => Length (Long) > 0 or else Short /= No_Short,
-     Post => Make_Option'Result.Kind = Option_Single and then Make_Option'Result.Short_Name = Short;
+     Post =>
+       Make_Option'Result.Kind = Option_Single
+       and then Make_Option'Result.Short_Name = Short
+       and then Value_Vectors.Length (Make_Option'Result.Values) = 0;
 
    --  Create a long-only option (no short form)
    function Make_Long_Option
@@ -384,6 +399,7 @@ is
 
    --  Get value by index (1-based)
    function Get_Value_At (Opt : Extended_Option; Index : Positive) return String_Type
+   is (Value_Vectors.Element (Opt.Values, Index))
    with Pre => Index <= Value_Count (Opt);
 
    ---------------------------------------------------------------------------
@@ -409,7 +425,10 @@ is
    ---------------------------------------------------------------------------
 
    --  Equality for extended options (by long name)
-   function Extended_Options_Equal (Left, Right : Extended_Option) return Boolean;
+   function Extended_Options_Equal (Left, Right : Extended_Option) return Boolean
+   is (if not Is_Empty (Left.Long_Name) or else not Is_Empty (Right.Long_Name)
+       then Left.Long_Name = Right.Long_Name
+       else Left.Short_Name = Right.Short_Name);
 
    --  Bounded vector of extended options
    package Extended_Option_Vectors is new
@@ -423,6 +442,86 @@ is
    --  Get number of options in vector
    function Option_Count (Opts : Extended_Option_Vector) return Natural
    is (Natural (Extended_Option_Vectors.Length (Opts)));
+
+   ---------------------------------------------------------------------------
+   --  Recorded Occurrences (ADR-0043 D2, D13, D14)
+   --
+   --  The context vector holds only well-formed entries: every element is a
+   --  Recorded_Option, so the facts below hold for every element by type.
+   --  Nothing about the vector contents has to be proved after the fact.
+   ---------------------------------------------------------------------------
+
+   --  First stored value of an entry, or the empty string when it stores none
+   function First_Text (Opt : Extended_Option) return String_Type
+   is (if Value_Count (Opt) >= 1 then Get_Value_At (Opt, 1) else Empty_String);
+
+   --  An entry of the context: a counted command-line occurrence (or one of
+   --  its continuations).  A flag is Given with no value.  An Empty entry
+   --  holds an empty first value unless it is a continuation.  A Bare
+   --  entry holds no clause on its values: it does not know whether implicit
+   --  values were declared (ADR-0043 D1, D8, D10).
+   function Is_Recorded (Opt : Extended_Option) return Boolean
+   is (Opt.Is_Present
+       and then Opt.Occurrence /= Vs.Absent
+       and then (if Is_Flag (Opt)
+                 then Opt.Occurrence = Vs.Given and then Value_Count (Opt) = 0 and then not Opt.Is_Continuation
+                 else
+                   (if Opt.Is_Continuation then Value_Count (Opt) >= 1)
+                   and then (if Opt.Occurrence = Vs.Empty
+                             then
+                               Value_Count (Opt) >= 1
+                               and then (Opt.Is_Continuation or else Length (First_Text (Opt)) = 0)
+                             elsif Opt.Occurrence = Vs.Given
+                             then Value_Count (Opt) >= 1)));
+
+   --  The element type of the context vector
+   subtype Recorded_Option is Extended_Option with Dynamic_Predicate => Is_Recorded (Recorded_Option);
+
+   package Recorded_Option_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Recorded_Option,
+        "="          => Extended_Options_Equal);
+
+   subtype Recorded_Option_Vector is Recorded_Option_Vectors.Vector;
+
+   --  Consistent inputs of one occurrence entry.  Every (flag, state, value
+   --  token, continuation) combination outside this set is rejected by the
+   --  constructor's precondition.
+   function Consistent_Occurrence
+     (Is_Flag_Node    : Boolean;
+      State           : Vs.Value_State;
+      Has_Value       : Boolean;
+      Value           : String_Type;
+      Is_Continuation : Boolean) return Boolean
+   is (State /= Vs.Absent
+       and then (if Is_Flag_Node
+                 then State = Vs.Given and then not Is_Continuation
+                 else
+                   (Has_Value or else State = Vs.Bare)
+                   and then (if Is_Continuation then Has_Value)
+                   and then (if State = Vs.Empty
+                             then Has_Value and then (Is_Continuation or else Length (Value) = 0))));
+
+   --  Total classifier: the state is derived from the token the parser owns
+   --  (no token = Bare, empty token = Empty, any other token or a flag = Given)
+   function Classify_Occurrence (Is_Flag_Node, Has_Token : Boolean; Token : String_Type) return Vs.Value_State
+   with Post => Consistent_Occurrence (Is_Flag_Node, Classify_Occurrence'Result, Has_Token, Token, False);
+
+   --  The one constructor of recorded entries
+   function Make_Occurrence
+     (Short           : Character_Type;
+      Long            : String_Type;
+      Is_Flag_Node    : Boolean;
+      State           : Vs.Value_State;
+      Has_Value       : Boolean;
+      Value           : String_Type;
+      Origin_Id       : Command_Id_Extended;
+      Is_Continuation : Boolean) return Recorded_Option
+   with
+     Pre =>
+       (Length (Long) > 0 or else Short /= No_Short)
+       and then Consistent_Occurrence (Is_Flag_Node, State, Has_Value, Value, Is_Continuation);
 
    ---------------------------------------------------------------------------
    --  Option Collection Operations
@@ -523,7 +622,9 @@ private
          Is_Present        => False,
          Is_Negated        => False,
          Values            => Value_Vectors.Empty_Vector (Max_Stored_Values),
-         Origin_Command_Id => No_Command),
+         Origin_Command_Id => No_Command,
+         Occurrence        => Vs.Absent,
+         Is_Continuation   => False),
       Source_Id => No_Command);
 
 end Aclida.CLI.Command.Options;

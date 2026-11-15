@@ -36,7 +36,7 @@ is
    end Equal_Case_Insensitive;
 
    --  Create empty option with defaults
-   function Empty_Option return Extended_Option is
+   function Empty_Option return Extended_Option with Post => Value_Vectors.Length (Empty_Option'Result.Values) = 0 is
    begin
       return
         (Short_Name        => No_Short,
@@ -53,7 +53,9 @@ is
          Is_Present        => False,
          Is_Negated        => False,
          Values            => Value_Vectors.Empty_Vector (Max_Stored_Values),
-         Origin_Command_Id => No_Command);
+         Origin_Command_Id => No_Command,
+         Occurrence        => Vs.Absent,
+         Is_Continuation   => False);
    end Empty_Option;
 
    ---------------------------------------------------------------------------
@@ -337,11 +339,6 @@ is
       end if;
    end Get_Value;
 
-   function Get_Value_At (Opt : Extended_Option; Index : Positive) return String_Type is
-   begin
-      return Value_Vectors.Element (Opt.Values, Index);
-   end Get_Value_At;
-
    ---------------------------------------------------------------------------
    --  Option Value Modification
    ---------------------------------------------------------------------------
@@ -368,20 +365,49 @@ is
       Opt.Is_Present := False;
       Opt.Is_Negated := False;
       Opt.Values := Value_Vectors.Empty_Vector (Max_Stored_Values);
+      Opt.Occurrence := Vs.Absent;
+      Opt.Is_Continuation := False;
    end Clear_State;
 
    ---------------------------------------------------------------------------
-   --  Extended Option Equality
+   --  Recorded Occurrences (ADR-0043 D2, D13, D14)
    ---------------------------------------------------------------------------
 
-   function Extended_Options_Equal (Left, Right : Extended_Option) return Boolean is
+   function Classify_Occurrence (Is_Flag_Node, Has_Token : Boolean; Token : String_Type) return Vs.Value_State is
    begin
-      if not Is_Empty (Left.Long_Name) or else not Is_Empty (Right.Long_Name) then
-         return Left.Long_Name = Right.Long_Name;
+      if Is_Flag_Node then
+         return Vs.Given;
+      elsif not Has_Token then
+         return Vs.Bare;
+      elsif Length (Token) = 0 then
+         return Vs.Empty;
+      else
+         return Vs.Given;
       end if;
-      --  Both are short-only: compare by short name
-      return Left.Short_Name = Right.Short_Name;
-   end Extended_Options_Equal;
+   end Classify_Occurrence;
+
+   function Make_Occurrence
+     (Short           : Character_Type;
+      Long            : String_Type;
+      Is_Flag_Node    : Boolean;
+      State           : Vs.Value_State;
+      Has_Value       : Boolean;
+      Value           : String_Type;
+      Origin_Id       : Command_Id_Extended;
+      Is_Continuation : Boolean) return Recorded_Option
+   is
+      Result : Extended_Option :=
+        (if Is_Flag_Node then Make_Flag (Short => Short, Long => Long) else Make_Option (Short => Short, Long => Long));
+   begin
+      Result.Is_Present := True;
+      if not Is_Flag_Node and then Has_Value then
+         Value_Vectors.Append (Result.Values, Value);
+      end if;
+      Result.Origin_Command_Id := Origin_Id;
+      Result.Occurrence := State;
+      Result.Is_Continuation := Is_Continuation;
+      return Result;
+   end Make_Occurrence;
 
    ---------------------------------------------------------------------------
    --  Option Collection Operations
