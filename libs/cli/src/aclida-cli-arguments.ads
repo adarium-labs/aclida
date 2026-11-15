@@ -752,16 +752,15 @@ package Aclida.CLI.Arguments is
      Post =>
        (if State'Result /= Aclida.CLI.Value_State.Absent
         then Get_Value_Source (Argument_Instance) = Aclida.CLI.Value_Source.CLI)
-       and then
-         (if Is_Set (Argument_Instance) and then Get_Value_Source (Argument_Instance) = Aclida.CLI.Value_Source.CLI
-          then State'Result /= Aclida.CLI.Value_State.Absent)
-       and then
-         (if State'Result = Aclida.CLI.Value_State.Absent and then Is_Set (Argument_Instance)
-          then
-            Get_Value_Source (Argument_Instance)
-            in Aclida.CLI.Value_Source.Environment
-             | Aclida.CLI.Value_Source.Configuration_Provider
-             | Aclida.CLI.Value_Source.Default);
+       and then (if Is_Set (Argument_Instance)
+                   and then Get_Value_Source (Argument_Instance) = Aclida.CLI.Value_Source.CLI
+                 then State'Result /= Aclida.CLI.Value_State.Absent)
+       and then (if State'Result = Aclida.CLI.Value_State.Absent and then Is_Set (Argument_Instance)
+                 then
+                   Get_Value_Source (Argument_Instance)
+                   in Aclida.CLI.Value_Source.Environment
+                    | Aclida.CLI.Value_Source.Configuration_Provider
+                    | Aclida.CLI.Value_Source.Default);
 
    --  Converts and stores a value from string input (conversion handled by
    --  type). On success the value is stored and Outcome is Ok; on failure

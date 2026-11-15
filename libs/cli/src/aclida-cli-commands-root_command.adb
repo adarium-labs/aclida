@@ -5442,7 +5442,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
                            --  A flag is Given on every occurrence; an option takes the state of
                            --  its first counted occurrence (Repeatable) or of its last (Last_Wins).
-                           if Node.Kind = AST.Node_Flag or else Policy = Aclida.CLI.Occurrences.Last_Wins
+                           if Node.Kind = AST.Node_Flag
+                             or else Policy = Aclida.CLI.Occurrences.Last_Wins
                              or else Occ_Count (Target) = 1
                            then
                               Args.Set_Value_State (Reg_Arg.all, Occurrence_State (Node));

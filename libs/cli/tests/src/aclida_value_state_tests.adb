@@ -49,7 +49,8 @@ package body Aclida_Value_State_Tests is
    type Fixed_Provider is new VP.Value_Provider with null record;
 
    overriding
-   function Name (Self : Fixed_Provider) return String_Type is (To_String_Type ("fixed"));
+   function Name (Self : Fixed_Provider) return String_Type
+   is (To_String_Type ("fixed"));
 
    overriding
    function Lookup (Self : Fixed_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
@@ -97,10 +98,7 @@ package body Aclida_Value_State_Tests is
    --  --opt taking one or more words (continuation values), repeatable.
    function Many_Words return Args.Argument_Access
    is (String_Args.Create_Option
-         (Long_Name   => +"opt",
-          Description => +"opt",
-          Arity_In    => Ari.One_Plus,
-          Occurrences => Occ.Repeatable));
+         (Long_Name => +"opt", Description => +"opt", Arity_In => Ari.One_Plus, Occurrences => Occ.Repeatable));
 
    --  The argument vector of a line, plus one explicit empty argument at the end.
    function Argv_With_Empty (Line : String) return Str_Vec.Vector is
@@ -128,10 +126,7 @@ package body Aclida_Value_State_Tests is
    end Assert_Contract;
 
    procedure Assert_Option
-     (Arg    : Args.Argument_Access;
-      State  : VST.Value_State;
-      Source : VS.Value_Source;
-      Label  : String) is
+     (Arg : Args.Argument_Access; State : VST.Value_State; Source : VS.Value_Source; Label : String) is
    begin
       Assert (Args.State (Arg) = State, Label & ": state must be " & State'Image & ", got " & Args.State (Arg)'Image);
       Assert
@@ -193,7 +188,7 @@ package body Aclida_Value_State_Tests is
    --  Row 1: Absent x Environment.
    --  @relation(FUNC-SHELL-002-C)
    procedure Test_Row01_Absent_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_4_handler_captured_arg_access.6 llr_20_shell.3 llr_20_shell.2
+      --@covers llr_4_handler_captured_arg_access.6 llr_18_env_prefix_binding.1 llr_20_shell.3
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := Plain;
@@ -235,8 +230,7 @@ package body Aclida_Value_State_Tests is
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "row 3: the run must succeed");
       Assert_Option (Opt, VST.Absent, VS.Configuration_Provider, "row 3");
       Assert
-        (Values_Image (Opt) = "from-provider",
-         "row 3: the provider value is bound, got '" & Values_Image (Opt) & "'");
+        (Values_Image (Opt) = "from-provider", "row 3: the provider value is bound, got '" & Values_Image (Opt) & "'");
    end Test_Row03_Absent_Configuration_Provider;
 
    ---------------------------------------------------------------------------
@@ -310,8 +304,7 @@ package body Aclida_Value_State_Tests is
       Assert (Root.Run (App, Argv ("--opt=")) = Root.Exit_Success, "row 9: the run must succeed");
       Assert_Option (Opt, VST.Empty, VS.CLI, "row 9");
       Assert
-        (Values_Image (Opt) = "",
-         "row 9: the empty value wins over the environment, got '" & Values_Image (Opt) & "'");
+        (Values_Image (Opt) = "", "row 9: the empty value wins over the environment, got '" & Values_Image (Opt) & "'");
    end Test_Row09_Empty_Cli_And_Environment;
 
    --  Row 10: Given x CLI, Given x Environment (CLI wins), Given x Default (not applied).
@@ -460,12 +453,9 @@ package body Aclida_Value_State_Tests is
       --  state of a repeatable flag must still be Given.
       --@covers llr_4_handler_captured_arg_access.6
       declare
-         Rep : constant Args.Flag_Access :=
+         Rep     : constant Args.Flag_Access :=
            Args.New_Flag
-             (Long_Name   => +"quiet",
-              Short_Name  => 'q',
-              Description => +"quiet",
-              Occurrences => Occ.Repeatable);
+             (Long_Name => +"quiet", Short_Name => 'q', Description => +"quiet", Occurrences => Occ.Repeatable);
          App_Rep : constant Root.Root_Command_Access := New_App;
       begin
          Root.Add_Flag (App_Rep, Rep);
