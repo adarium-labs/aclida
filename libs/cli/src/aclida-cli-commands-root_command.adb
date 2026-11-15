@@ -5777,11 +5777,13 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
          end;
       end loop;
-      if Failed and then not Stamp_Always then
-         return;
-      end if;
+      --  D19: stamp as soon as one field is stored, even when a later field failed
+      --  (the run still reports the conversion error; the lower sources then do not apply)
       if Stored then
          Args.Set_Value_Source (Entity.all, Source);
+      end if;
+      if Failed and then not Stamp_Always then
+         return;
       end if;
       --  Single / Last_Wins: the whole source is ONE occurrence
       Validate_Source_Arity (Root_Cmd, Entity, Total, Source_Note, Diags);

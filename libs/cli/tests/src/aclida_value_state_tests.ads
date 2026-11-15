@@ -16,7 +16,8 @@
 --  Requirements Coverage: llr_4_handler_captured_arg_access.6,
 --                         llr_4_handler_captured_arg_access.7,
 --                         llr_8_parse.34, llr_8_parse.46, llr_8_parse.47,
---                         llr_18_env_prefix_binding.1, llr_20_shell.3
+--                         llr_18_env_prefix_binding.1, llr_20_shell.3,
+--                         llr_8_parse.45, llr_17_env.14
 --  SPARK Status: Not Applicable (test code).
 
 with AUnit.Test_Suites;

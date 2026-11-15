@@ -282,7 +282,7 @@ package body Aclida_Value_State_Tests is
    --  Row 4: Bare with implicit value x CLI.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Row04_Bare_Implicit_Cli (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_4_handler_captured_arg_access.6 llr_8_parse.46 llr_20_shell.3
+      --@covers llr_4_handler_captured_arg_access.6 llr_8_parse.45 llr_8_parse.46 llr_20_shell.3
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := With_Implicit;
@@ -297,7 +297,7 @@ package body Aclida_Value_State_Tests is
    --  Row 5: Bare with implicit value x Environment: the environment is blocked.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-SHELL-002-C)
    procedure Test_Row05_Bare_Implicit_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_4_handler_captured_arg_access.6 llr_8_parse.46 llr_20_shell.3
+      --@covers llr_4_handler_captured_arg_access.6 llr_8_parse.45 llr_8_parse.46 llr_20_shell.3
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := With_Implicit;
@@ -451,6 +451,32 @@ package body Aclida_Value_State_Tests is
       Assert (not Level.Is_Set, "row 13: nothing is bound");
    end Test_Row13_Failing_Environment_Conversion;
 
+   --  Row 13b (ADR-0043 D19): a delimiter-split environment value whose second
+   --  field fails.  The first field is stored, so the source is Environment; the
+   --  run reports the conversion error and the lower sources do not apply.
+   --  @relation(FUNC-SHELL-002-H)
+   procedure Test_Row13b_Env_Split_Partly_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.6 llr_17_env.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Lvl : constant Args.Argument_Access :=
+        Int_Args.Create_Option
+          (Long_Name   => +"level",
+           Description => +"level",
+           Arity_In    => Ari.One_Plus,
+           Delimiters  => Args.To_Delimiter_Set (","));
+   begin
+      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Add_Option (App, Lvl);
+      Set_Env (ENV_LEVEL, "3,abc");
+      Assert (Root.Run (App, Argv ("")) /= Root.Exit_Success, "row 13b: the failing second field fails the run");
+      Assert (Lvl.Is_Set, "row 13b: the stored first field binds the option");
+      Assert
+        (Int_Args.Value_Count (Lvl) = 1,
+         "row 13b: one value is stored, got" & Int_Args.Value_Count (Lvl)'Image);
+      Assert_Option (Lvl, VST.Absent, VS.Environment, "row 13b");
+   end Test_Row13b_Env_Split_Partly_Stored;
+
    ---------------------------------------------------------------------------
    --  Row 14: flags (Given | Absent)
    ---------------------------------------------------------------------------
@@ -575,6 +601,8 @@ package body Aclida_Value_State_Tests is
       Register_Routine
         (T, Test_Row12_Repeatable_First_Wins_And_Continuation'Access, "row 12: Repeatable and continuation");
       Register_Routine (T, Test_Row13_Failing_Environment_Conversion'Access, "row 13: failing environment conversion");
+      Register_Routine
+        (T, Test_Row13b_Env_Split_Partly_Stored'Access, "row 13b: split environment value partly stored");
       Register_Routine (T, Test_Row14_Flags'Access, "row 14: flags");
       Register_Routine (T, Test_Row15_Positionals'Access, "row 15: positionals");
    end Register_Tests;
