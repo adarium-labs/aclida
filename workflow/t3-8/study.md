@@ -1,18 +1,33 @@
 # T3-8 study: the accessor states and the no-copy registry
 
-- Status: study, docs only. No production code changed. The human chooses the API.
-- Date: 2026-11-15. Base: `main` at `57f503c9`, branch `t3-8/study`.
+- Status: study, docs only. No production code changed. Decisions recorded below; implementation is in the lots of § 8.
+- Date: 2026-11-15. Base: `main` at `57f503c9`. Amended after review (see § H and § 9).
 - Toolchain: Alire GNAT 15.2.1 (`gnat_native_15.2.1_4640d4b3`). KI-037 was measured on GNAT 15.1.2; the numbers below are re-measured.
 - Build flags of the aclida crate: `-O3 -gnatn` (`libs/cli/config/aclida_cli_config.gpr`), default debug mode, `STRING_TYPE=vss`.
 - Plan refs: `docs/plans/2026-10-31-track3-spark-prep.md` § T3-8, § T3-10; `docs/known-issues.md` KI-037, KI-047; `workflow/track2-review-campaign/plan.md:98` (FG-1); ADR-0015, ADR-0041.
 
+## H. Human decisions (2026-11-15)
+
+- **D1 (FG-1, handle):** per-occurrence state `Value_State = Absent | Bare | Empty | Given` on `Argument_Access`. It describes the raw occurrence that counts: the LAST occurrence under `Last_Wins`, the FIRST under `Repeatable` (same rule as `Get_Value`). `Bare` = an occurrence without a value token, whether or not implicit values are declared (so `Bare` is possible with `Is_Set = False` when no implicit value exists). `Is_Set` and `Get_Value` are unchanged. Delimiter-split values and multiple implicit values: the state describes the occurrence, not each value. No X3 `Required_Value` in this lot.
+- **D2 (Context):** (i) superseded `Last_Wins` entries are removed from `Ctx.Options` so `Get_Option` and `Get_Option_Chain` see the last occurrence; (ii) `Option_Result` carries the same `Value_State`. Public behaviour change, accepted pre-release.
+- **D3:** delete `AST.Get_Option_Value`; the 26 test call sites move to tree nodes or handles. No occurrence-index API.
+- **D4 (KI-037 / T3-10):** option B2, targeted public queries (`Has_Root (Root)`, `Command_Count (Root)`, `Get_Command (Root, Id)` returning `Command`, existing `Is_Topic_Command`). The registry is never exposed. T3-10: `Root_Command.Internal` STAYS the private copy-out seam of the help builder, documented as the only internal path (not absorbed).
+- **D5:** `Root.Get_Registry` is REMOVED (not deprecated). CHANGELOG note without `!` / `BREAKING` markers.
+- **D6:** lot L6 is inside T3-8: test `Command_Registry` locals move to the heap or to the queries; then `run-all-backends.sh` and `run_e2e.sh` stop sourcing `stack_limit.sh`, proven with the default 8 MiB stack on the 5 backends. The script stays only for `prove.sh` if GNATprove still needs it (measured in § 3.6: partial, see there).
+- **D7:** the 1.94 MB `Section_Group` `Swap` (`help-builder.adb:300,314`) is fixed INSIDE T3-8 (sort by index or on the heap; `.su` check).
+
+Implementation consequences of D1–D2, derived here, to confirm (Q13–Q15):
+
+- `Found` (context) ⇔ `State /= Absent`. A bare occurrence with no implicit value binds no value, so the context records the occurrence with `Set_Present` and no value (`Found = True`, `Value = ""`, `State = Bare`).
+- The state is set once per occurrence, at the occurrence's first node (`Is_Continuation = False`), from that node: no value token → `Bare`; token `""` → `Empty`; otherwise `Given`. Continuation nodes and delimiter-split fields never change it. Under `Repeatable` only the first occurrence sets it (`Occ_Count = 1`); under `Last_Wins` the reset at the new occurrence sets it again; under `Single` the rejected repeat changes nothing.
+
 ## 0. Summary
 
-1. **FG-1 is real, but the defect sits in two places.** `Get_Option_Value` lives in `Aclida.CLI.Parsing.AST` (not in the arguments package). It has no production caller; its only callers are 26 test call sites. It returns `""` for absent, empty and bare, and it returns the first occurrence whatever the policy. The production path is the typed handles, and there the bare case is bound as the declared implicit value. The public `Context.Get_Option` returns the first occurrence even under `Last_Wins`, so it disagrees with the handle. Each of the three states is already present in the data (`Parsed_Option.Has_Value`, `Values`), so no parser change is needed.
-2. **KI-037 is already fixed for the shipped code.** After the `Root_Command.Internal` seam, the largest frame in `libs/cli` that is on an executed path is 0.89 MB. All 26 example projects run 47 invocations under an 8 MiB soft stack with no overflow. The public `Get_Registry` has zero production callers left; its 6 callers (4 test files) are all tests. The "by-value" frame is still there for any caller that passes the result straight into an argument (measured: 9,000,016 B).
-3. **Recommendation (a):** an occurrence value state on the captured handle (`Value_State = Absent | Empty | Bare | Given`), set by the binder and reset per occurrence, so `Last_Wins` is honoured. Plus: replace the AST accessor with an occurrence-index API (or delete it), and make the context mirror honour `Last_Wins`. X3 is the right shape for requirements and conversions, not for presence.
-4. **Recommendation (b):** an in-place generic seam, `With_Registry` (generic formal procedure or query function, taking `Command_Registry` as `in`/`in out`, which GNAT passes by reference). Remove `Get_Registry`. Absorb `Root_Command.Internal` into the same seam (T3-10: absorb). Keep `tools/stack_limit.sh` until the test suite stops declaring 125 registry locals.
-5. The acceptance line "`tools/stack_limit.sh` no longer needed for the shipped examples" is **already met** by measurement. The line "8.9 MB by-value return gone from the public API" is not.
+1. **FG-1 is real, but the defect sits in two places.** `Get_Option_Value` lives in `Aclida.CLI.Parsing.AST` (not in the arguments package). It has no production caller; its only callers are 26 test call sites. It returns `""` for absent, empty and bare, and it returns the first occurrence whatever the policy. The production path is the typed handles, where the bare case is bound as the declared implicit value. The public `Context.Get_Option` returns the first occurrence even under `Last_Wins`, so it disagrees with the handle. The data already carries the three states (`Parsed_Option.Has_Value`, `Values`), so no parser change is needed.
+2. **KI-037 is fixed on the help path; the registry is still copied for the test suite and for `Get_Registry` callers.** The `Root_Command.Internal` seam brought the help builder frame from 9,108,448 B to 38,592 B. The largest frame on an executed path in `libs/cli` is now the **1.94 MB `Section_Group` `Swap`** (`help-builder.adb:300,314`, in `help.su`); the next is 0.89 MB (`Fire_Error_Hooks`). Both are below 8 MiB, but the Swap is in scope for T3-8 (D7). The 47 sampled example runs under an 8 MiB stack succeed, but they do not cover every shipped path. The public `Get_Registry` has zero production callers; its 6 call sites (4 test files) are tests. A caller that passes the result straight into an argument gets a 9,000,016 B temporary (measured with a spike).
+3. **Decision (a) (D1–D3):** `Value_State = Absent | Bare | Empty | Given` on the captured handle, set once per occurrence by the binder (last under `Last_Wins`, first under `Repeatable`). The context entry and `Option_Result` carry the same state and `Last_Wins` superseded entries are removed (D2). `AST.Get_Option_Value` is deleted; its 26 test call sites move to tree nodes or handles (D3). X3 is not the presence type; no `Required_Value` in this lot.
+4. **Decision (b) (D4–D5):** targeted public queries `Has_Root (Root)`, `Command_Count (Root)`, `Get_Command (Root, Id)`, and the existing `Is_Topic_Command`; `Get_Registry` removed; `Root_Command.Internal` kept as the private copy-out seam of the help builder (documented as the only internal path). The registry is never exposed.
+5. Acceptance: "`tools/stack_limit.sh` no longer needed for the shipped examples" is **met by measurement** (3.3). "No 8.9 MB by-value return in the public API" becomes true with D5. "`stack_limit.sh` no longer sourced by the test scripts" is lot L6 (D6), not yet done.
 
 ## 1. Inventory
 
@@ -35,7 +50,7 @@ Production callers (`libs/cli/src`, `examples`, other libs, `tools`): **none.**
 
 Sibling accessors:
 
-- `Has_Option` / `Has_Flag` (parse tree): production use at `aclida-cli-commands-root_command.adb:7555-7562` (built-in help/version detection); tests: `posix_compliance` 11 lines, `parser_tests` 31, `unknown_parameter` 2. Presence only, so no state conflation.
+- `Has_Option` / `Has_Flag` (parse tree): production use at `aclida-cli-commands-root_command.adb:7555-7562` (built-in help/version detection); tests: `posix_compliance` 11 lines, `parser_tests` 31, `unknown_parameter` 2. Presence only, so no state conflation. Kept (D3 deletes only `Get_Option_Value`).
 - `Get_Option_Values`: no symbol exists (only the README prose above).
 - Context accessors (`Aclida.CLI.Context`): `Get_Option (Ctx, Name, Strategy)`, `Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option`, `Get_Option_Chain` (`aclida-cli-context.ads:458-493`). Production callers in `src`: none. Examples: none (their headers state "no `Ctx.Get_Option` calls"). Test lines per file: `execution_context_narrow_tests.adb` 44, `conflict_resolution_tests.adb` 33, `command_options_tests.adb` 9, `execution_tests.adb` 8, `occurrence_test_support.adb` 3, `integration_tests.adb` 1, plus the `.ads` specs (2 + 9 + 9 + 2). Guide: `docs/guide/reference/api-command.md:368-370`.
 - Handle accessors (production path): `Get_Value (Argument_Access)`, `Get_Values`, `Is_Set` (`aclida-cli-arguments.ads:1254, 1261, 1493, 1575`), `Implicit_Count` (`:1082`), `Has_Value` on the constrained families.
@@ -44,13 +59,13 @@ Sibling accessors:
 
 | file:line | kind | what it does with the value |
 |---|---|---|
-| `libs/cli/src/aclida-cli-commands-root_command.ads:269` and `.adb:1398-1401` | src | the public function, returns `Command_Registry` by value |
+| `libs/cli/src/aclida-cli-commands-root_command.ads:269` and `.adb:1398-1401` | src | the public function, returns `Command_Registry` by value (removed by D5) |
 | `libs/cli/src/aclida-cli-commands-root_command.ads:271-274` | src doc | says "a Get_Registry copy (about 9 MB under vss) … overflows (KI-037)" |
 | `libs/cli/tests/src/aclida_root_command_tests.adb:140, 908, 933` (139 is a comment) | test | `Has_Root (Root.Get_Registry (R))`, `Get_Command (Root.Get_Registry (R), …)` |
 | `libs/cli/tests/src/aclida_help_topic_tests.adb:336` | test | `Get_Command (Root.Get_Registry (R), …)` (argument temp) |
 | `libs/cli/tests/src/aclida_run_reset_tests.adb:756` | test | `Regist : constant Command_Registry := Root.Get_Registry (App)` |
 | `libs/cli/tests/src/aclida_command_serialization_tests.adb:1713` | test | `Regist := Root.Get_Registry (R)` |
-| `libs/cli/src/aclida-cli-commands-root_command-internal.ads:50`, `.adb:13-19` | src | `Copy_Registry (Root; Registry : out Command_Registry)`, `Root.Registry` assigned in place |
+| `libs/cli/src/aclida-cli-commands-root_command-internal.ads:50`, `.adb:13-19` | src | `Copy_Registry (Root; Registry : out Command_Registry)`, `Root.Registry` assigned in place; kept (D4) |
 | `libs/cli/src/aclida-cli-help-builder.adb:23, 1571-1578` | src | `Internal.Copy_Registry (Root_Cmd, Copies.Registry)`, then `Cmd.Get_Command (Copies.Registry, Id)` |
 | `libs/cli/src/aclida-cli-commands-root_command.adb:9202` (`Handle_Dump_Registry`) | src | reads `Current_Root.Registry` in place (no copy) |
 | `libs/cli/src/aclida-cli-commands-root_command.adb:1403` (`Is_Topic_Command`) | src | reads in place (frame 35,600 B) |
@@ -81,8 +96,8 @@ Yes, the data already carries it, and the accessor ignores it:
 |---|---|---|---|
 | absent | `""` | `Found => False` (`No_Option`, `context.ads:419`) | `Is_Set = False`, `Get_Value = ""` |
 | empty `--opt=` / `--opt ""` | `""` (Has_Value True) | `Found => True`, `Value => ""` (`Mirror` appends `""`, `root_command.adb:5137-5142`, `5412-5417`) | `Is_Set = True` (one empty value), `Get_Value = ""` |
-| bare `--opt` (optional-value option) | `""` (Has_Value False) | `Found => True` with the first declared implicit value; **no** `Found` if no implicit value is declared (nothing is bound, `Bind_Implicit_Values` 5271-5278) | `Is_Set = True`, `Get_Value = implicit value`; the handle cannot tell it from `--opt=<implicit>` |
-| repeated `--opt a --opt b` | first node's first value (`a`): first occurrence, regardless of policy | depends on policy (see 2.2) | Single: second bound? no (`root_command.adb:5353-5363`). Repeatable: `Get_Value = a`, `Get_Values = [a,b]`. Last_Wins: `Get_Value = b` (handle reset at `5365-5392`) |
+| bare `--opt` (optional-value option) | `""` (Has_Value False) | `Found => True` with the first declared implicit value; **no** `Found` if no implicit value is declared (nothing is bound, `Bind_Implicit_Values` 5271-5278) | `Is_Set = True`, `Get_Value = implicit value`; the handle cannot tell it from `--opt=<implicit>`. With no implicit value: `Is_Set = False` |
+| repeated `--opt a --opt b` | first node's first value (`a`): first occurrence, regardless of policy | depends on policy (see 2.2) | Single: second not bound (`root_command.adb:5353-5363`). Repeatable: `Get_Value = a`, `Get_Values = [a,b]`. Last_Wins: `Get_Value = b` (handle reset at `5365-5392`) |
 
 Result: the AST accessor maps **absent, empty and bare to the same `""`**. Under `Last_Wins` the handle returns the last occurrence, the AST accessor the first, and the context mirror the first (see 2.2).
 
@@ -96,7 +111,7 @@ Result: the AST accessor maps **absent, empty and bare to the same `""`**. Under
 
 ### 2.3 Contracts and proof status
 
-- `AST.Get_Option_Value`, `Has_Option`, `Has_Flag`: no `Pre` / `Post` (`ast.ads:498-504`). Unit is `SPARK_Mode` On. `tools/proof_baseline/cli.txt` has **no** entries for `aclida-cli-parsing-ast.*`, so the recorded baseline has no unproved checks there. This is baseline evidence, not a fresh GNATprove run (not run here).
+- `AST.Get_Option_Value`, `Has_Option`, `Has_Flag`: no `Pre` / `Post` (`ast.ads:498-504`). Unit is `SPARK_Mode` On. `tools/proof_baseline/cli.txt` has **no** entries for `aclida-cli-parsing-ast.*`. This is baseline evidence, not a fresh GNATprove run of `cli`.
 - `Context.Get_Option`, `Get_Local_Option`, `Get_Option_Chain`: no contract on the function; `Get_Value (Option_Result)` has `Pre => Has_Value`. Context units are `SPARK_Mode` On; no baseline entries for `aclida-cli-context.*`.
 - `Argument`/`Option`/`Flag` handle accessors: no `SPARK_Mode` (not in SPARK).
 - `root_command.ads/.adb`: no `SPARK_Mode` (out of SPARK). `aclida-cli-help-builder.adb`: `SPARK_Mode => Off`. `aclida-cli-command-options.adb` has 6 baseline entries (unrelated to the accessors).
@@ -117,8 +132,8 @@ Result: the AST accessor maps **absent, empty and bare to the same `""`**. Under
 |---|---|---|
 | 9,105,536 | `a-coinho.adb:339` `Read` (Indefinite_Holders instance, `aclida-cli-command-serialization.adb`) | qualifier `dynamic,bounded`; the instance is of `Command_Registry` (`serialization.ads:402`); KI-037 says never called |
 | 9,105,456 | `a-coinho.adb:323` `Put_Image` (same instance) | never called (KI-037); not on an executed path |
-| 1,937,184 | `spark-containers-formal-vectors.adb:1195` `REVERSE_ELEMENTS` (in `aclida-cli-help.adb`) | Section_Group vector instance |
-| 1,937,168 | `spark-containers-formal-vectors.adb:1259` `SWAP` (in `aclida-cli-help.adb`) | executed: `Group_Vectors.Swap` in `aclida-cli-help-builder.adb:300, 314` (sort of Section_Group, large element) |
+| 1,937,184 | `spark-containers-formal-vectors.adb:1195` `REVERSE_ELEMENTS` (in `aclida-cli-help.adb`) | `Section_Group` vector instance; reached only through `Swap` / sort |
+| 1,937,168 | `spark-containers-formal-vectors.adb:1259` `SWAP` (in `aclida-cli-help.adb`) | **executed**: `Group_Vectors.Swap` in `aclida-cli-help-builder.adb:300, 314` (sort of `Section_Group`, large element). In scope for T3-8 (D7) |
 
 Notable below 1 MiB, on the run path: `Fire_Error_Hooks` 888,608 B (`root_command.adb:6663`); `Classify_Levels` 795,920 B (`:3635`); `Run_Core.Constprop` 772,816 B (`:6615`); `Process_Early_Exit` 446,208 B (`:3731`).
 
@@ -140,7 +155,7 @@ Help path: `Build_Help_Document_With_Capabilities` = **38,592 B** (`help-builder
 
 ### 3.4 Spike: how GNAT passes a 9 MB record (`/tmp`, not committed)
 
-Record of 9,000,000 characters, library-level object, `-O3 -gnatn` (the aclida flags):
+Record of 9,000,000 characters, library-level object, `-O3 -gnatn` (the aclida flags), GNAT 15.2.1 only:
 
 | shape | frame |
 |---|---|
@@ -150,190 +165,230 @@ Record of 9,000,000 characters, library-level object, `-O3 -gnatn` (the aclida f
 | `Caller_Temp`: `Use_In (Get_Copy)` where `Get_Copy` is a non-inlined function returning `Big` | **9,000,016 B**: the function result becomes a temporary in the caller's frame |
 | `Caller_Object`: `Local : constant Big := Get_Copy;` then `Use_In (Local)` | 8 B (not in the frame; placement not verified) |
 
-At `-O0` the same pattern also shows `Make` with a 9 MB frame. Conclusion: `in`-mode parameters are passed by reference; the 9 MB cost comes from **a function result used directly as an argument**, which is exactly the `Get_Registry (Root)` pattern in the seven test call sites.
+At `-O0` the same pattern also shows `Make` with a 9 MB frame. Conclusion: GNAT (this version, these flags) passes `in`-mode records by reference, and the 9 MB cost comes from **a function result used directly as an argument**, which is the `Get_Registry (Root)` pattern in the six test call sites. **By-reference passing is a GNAT implementation choice, not a language guarantee** (Ada leaves the mechanism to the implementation for non-limited types). Decisions that depend on it must be gated by the `.su` check, not argued from the language.
 
 ### 3.5 Limits of this measurement
 
 - Static `.su` numbers are per function, not per call path; the 1 MiB list is not a worst-case stack bound.
-- The runtime test covers `--help` and one typical argv per example, not every path.
+- **The 47 sampled runs do not cover every shipped path.** They are `--help` and one typical argv per example. A passing sample does not prove every command, error path or nested help under 8 MiB.
 - Test binaries (`libs/cli/tests`) were **not** built; their registry locals and `Get_Registry` callers are not measured, only inferred from the spike.
 - GNAT 15.2.1 here; KI-037 was on 15.1.2.
+
+### 3.6 GNATprove under 8 MiB (D6 input, partial)
+
+- `ulimit -S -s 8192` in a subshell, then `alr exec -- gnatprove -P aclida_common.gpr --no-subprojects -j1 --mode=prove` in `libs/common` (standard backend). Completed; the log ends with the summary, with no stack, storage or segmentation error (`/tmp/t3-8-measure/prove-common-8mib.log`). Only ordinary `medium` unproved checks.
+- Not measured: `libs/cli`, the largest crate and the one the `prove.sh` comment is about (`prove.sh:582-585`). The run was direct GNATprove, not `prove.sh`, because `prove.sh` sources the helper and would raise the limit itself.
+- Consequence for D6: `prove.sh` keeps its `source` of `stack_limit.sh` until L6 runs `gnatprove -P aclida_cli.gpr --no-subprojects` under `ulimit -S -s 8192` and passes. If it passes, the source goes; if not, the helper stays for `prove.sh` only.
 
 ## 4. Options for (a): accessor states and occurrence policy
 
 Common constraints: `String_Type` only (never `String` / `Unbounded_String`); captured `Argument_Access` / `Flag_Access` handles, no name or index lookup for new public accessors (ADR-0015, FUNC-ECN-010); the `check_execution_context.sh` negative probe requires the name-only `Get_Option (Ctx, Name)` to stay rejected.
 
-### A1: value state on the captured handle (recommended for production)
+### A1: value state on the captured handle (decided, D1)
 
 ```ada
-type Value_State is (Absent, Empty, Bare, Given);
+type Value_State is (Absent, Bare, Empty, Given);
 
-function State (Argument_Instance : Argument_Access) return Value_State;
---  Absent: Is_Set = False.  Empty: one value "".  Bare: bound from the
---  declared implicit values (FUNC-PARSE-029).  Given: an attached value.
---  The state of the last occurrence under Last_Wins, of the first under
---  Repeatable (the same rule as Get_Value).
+function State (Argument_Instance : Argument_Access) return Value_State
+  with Post =>
+    (if State'Result = Absent then not Is_Set (Argument_Instance))
+    and then (if Is_Set (Argument_Instance) then State'Result /= Absent);
+--  Absent: no counted occurrence.
+--  Bare:   the occurrence had no value token (bound from the implicit values,
+--          if any; with no implicit value nothing is bound and Is_Set = False).
+--  Empty:  the occurrence's value token is "".
+--  Given:  the occurrence's value token is non-empty.
+--  Which occurrence: the last under Last_Wins, the first under Repeatable.
 ```
 
-Implementation sketch: store `Last_State : Value_State := Absent` in `Argument` (`arguments.ads:1486-1489`); set it in `Bind_One_Value`/`Bind_Implicit_Values` (`root_command.adb:5148-5240, 5271-5278`); reset in `Args.Reset`. Contract sketch: `Post => (State'Result = Absent) = not Is_Set (Argument_Instance)`.
+The contract is one-way on purpose. `Is_Set => State /= Absent` holds. The converse does not: a bare occurrence with no implicit value has `State = Bare` and `Is_Set = False`. The equivalence the previous draft wrote was false for that case.
 
-- Occurrence returned: first for Repeatable, last for Last_Wins (follows the handle, already consistent with `Get_Value`).
-- Migration: additive. No existing call site changes. The new field touches ~5 binder sites and `Reset`.
+Maintenance (the state is per occurrence, never per value):
+
+- Storage: a field `Occurrence : Value_State := Absent` on `Argument` (`arguments.ads:1486-1489`), reset to `Absent` by `Reset`.
+- Set in `Sync_AST_To_Handles` (`root_command.adb:5307-5431`) at the occurrence start branch (`Node_Option`/`Node_Flag` with `Is_Continuation = False`, `5323-5421`), once, from that node: `not Has_Value` → `Bare`; `Value = ""` → `Empty`; else `Given`.
+- Continuation nodes (`Is_Continuation = True`, values 2..n) and delimiter-split fields (`Bind_Option_Value`, `5246-5264`) never change it.
+- `Repeatable`: set only when `Occ_Count (Target) = 1` (`5348-5351`). Later occurrences bind values but do not overwrite it.
+- `Last_Wins`: `Args.Reset` (`5392`) then set at the new occurrence. The last occurrence wins even when it is bare with no implicit value: the reset also clears the earlier values, so `Is_Set = False` and `State = Bare`.
+- `Single`: the rejected repeat (`Bind_It = False`, `5353-5363`) changes nothing.
+
+- Migration: additive. No existing call site changes. The field is set in the occurrence branch and in `Reset`.
 - SPARK: `arguments.ads` is not in SPARK, so no proof burden; the enum is trivially SPARK-friendly.
-- Test that separates the states: four invocations (`prog`, `prog --opt=`, `prog --opt` with an implicit value, `prog --opt v`), plus `prog --opt a --opt=` under Last_Wins → `Empty`.
+- Test that separates the states (L3): `prog` (Absent); `prog --opt=` (Empty); `prog --opt` with an implicit value (Bare, `Is_Set`); `prog --opt` with no implicit value (Bare, not `Is_Set`); `prog --opt v` (Given); `Last_Wins`: `--opt a --opt=` → Empty; `Last_Wins`: `--opt a --opt` (no implicit) → Bare, not `Is_Set`; `Repeatable`: `--opt= --opt v` → Empty (first wins); `Repeatable` with a continuation value (`--opt a b`) → Given (one occurrence).
 
-### A2: X3-typed "require a value" (complement, not a presence accessor)
+### A2: X3 "require a value" (parked, not in any lot; D1)
 
 ```ada
 function Required_Value (Argument_Instance : Argument_Access) return Option_Value_Result;
---  Option_Value_Result = Aclida.Results instance: Success_Type = String_Type,
---  Error_Type = Aclida.Errors.String_Error (the Parse_Results pattern, types.ads:86-100).
---  Failure: absent, or bare with no implicit value.
+--  Aclida.Results instance (the Parse_Results pattern, types.ads:86-100).
+--  Failure: no value bound. A bare occurrence with no implicit value fails;
+--  a bare occurrence with an implicit value succeeds with that value.
 ```
 
-- Why not as the presence accessor: absence is a valid state of an optional option, not an error. Using X3 for presence makes "absent" a failure and forces callers to branch on the message. ADR-0041 uses X3 for conversion and requirement failures; this is the same shape.
-- Occurrence: as A1. Migration: additive. Test: absent → failure with translated message; bare without implicit → failure; empty → success `""`.
+Not built in this round (D1). Recorded because the earlier draft said every bare occurrence fails, which is wrong. It would add a failure for absence only if a caller asks for a required value.
 
-### A3: occurrence-index API on the parse tree (for tests, and to retire the by-name accessor)
+### A3: occurrence-index API (rejected, D3)
 
-```ada
-type Occurrence_Value_Kind is (Empty_Value, Bare_Value, Attached_Value);
-function Occurrence_Count (Tree : Parse_Tree; Name : String_Type) return Natural;
-function Occurrence_Kind (Tree : Parse_Tree; Name : String_Type; Index : Positive)
-  return Occurrence_Value_Kind
-  with Pre => Index <= Occurrence_Count (Tree, Name);
-function Occurrence_Value (Tree : Parse_Tree; Name : String_Type; Index : Positive)
-  return String_Type with Pre => Index <= Occurrence_Count (Tree, Name);
-```
+Not built. D3 deletes `AST.Get_Option_Value` and moves its 26 test call sites to tree nodes or handles. No occurrence-index API. The earlier AoRTE concern about `Pre`-based indexing is moot for the same reason: there is no new indexed API.
 
-- Policy-free by construction: the caller decides first or last. The AST has no `Last_Wins` knowledge (that lives in binding).
-- SPARK: `ast` is SPARK On; the contracts above are provable by the same bounded-vector reasoning already used (`Get_Argument` has `Pre => Index <= Tree.Argument_Count`). Not proved here.
-- Migration: 26 test call sites in 3 files; 0 production. Alternative: **delete** `AST.Get_Option_Value` (no production caller; pre-release, so no shim).
+### Context-level fix (decided, D2)
 
-### Context-level fix (applies to all three)
-
-Public `Context.Get_Option` returns the first occurrence under `Last_Wins`. Two fixes:
-
-- (i) On a `Last_Wins` replacement, remove the superseded `Ctx.Options` entries of that declaration (`Bind_One_Value` path, `root_command.adb:5365-5392`). Behaviour change for the public API; `Get_Option_Chain` then stops returning superseded values.
-- (ii) Add a state field to `Option_Result` (`context.ads:414-417`: `Found`, `Value`) so absent / empty / bare are distinguishable there too.
-
-Conflict tests: `aclida_conflict_resolution_tests.adb` (33 lines), `aclida_execution_context_narrow_tests.adb` (44 lines) cover this and must be updated.
+- (i) On a `Last_Wins` replacement, remove the superseded `Ctx.Options` entries of that declaration (`Bind_One_Value`, `root_command.adb:5365-5392`). `Get_Option` and `Get_Option_Chain` then see the last occurrence. Public behaviour change, accepted.
+- (ii) `Option_Result` (`context.ads:414-417`, `Found`, `Value`) gains `State : Value_State`. Each `Ctx.Options` entry carries its occurrence state (set on the occurrence's first entry; a bare occurrence with no value is recorded with `Set_Present` only). `Found` ⇔ `State /= Absent` (consequence above).
+- Flags: `State` = `Given` when present, `Absent` otherwise (assumption, Q16).
+- `options.ads`/`.adb` are SPARK On and `Extended_Option` gains a field, so L4 runs the proof diff on `aclida-cli-command-options`.
+- Tests that pin the old behaviour: `aclida_conflict_resolution_tests.adb` (33 lines) and `aclida_execution_context_narrow_tests.adb` (44 lines) must be updated.
 
 ### Option comparison (a)
 
-| | A1 handle state | A2 X3 require | A3 occurrence index | Context fix |
+| | A1 handle state (D1) | A2 X3 require (parked) | A3 occurrence index (rejected, D3) | Context fix (D2) |
 |---|---|---|---|---|
-| addresses FG-1 in production | yes | partly (needs A1 to branch) | no (tests only) | yes (public API) |
-| honours Last_Wins | yes | yes | caller chooses | after fix (i) |
-| distinguishes bare from empty | yes | yes (bare → failure) | yes | after (ii) |
-| changes call sites | 0 | 0 | 26 tests | 33 + 44 + 9 + 9 + 8 + 3 + 1 (context test lines) |
-| SPARK impact | none | none | contracts on SPARK-On `ast` | none |
+| addresses FG-1 in production | yes | no (presence is not an error) | no | yes (public API) |
+| honours Last_Wins | yes | n/a | n/a | yes, via (i) |
+| distinguishes bare from empty | yes | n/a | n/a | yes, via (ii) |
+| changes call sites | 0 | 0 | n/a | 33 + 44 + 9 + 9 + 8 + 3 + 1 (context test lines) |
+| SPARK impact | none | none | n/a | `options` proof diff |
 
 ## 5. Options for (b): the no-copy registry
 
-Facts used: `in`, `out`, `in out` of a large record are passed by reference (spike 3.4); `Is_Topic_Command` already reads in place; `Copy_Registry` already assigns in place.
+Facts used: `in` records are passed by reference by this GNAT (spike 3.4, implementation choice, not a guarantee); `Is_Topic_Command` already reads in place; `Copy_Registry` already assigns in place.
 
-### B1: in-place generic seam (recommended)
+### B2: targeted public queries (decided, D4)
+
+```ada
+function Has_Root (Root : Root_Command_Access) return Boolean;
+function Command_Count (Root : Root_Command_Access) return Natural;
+function Get_Command (Root : Root_Command_Access; Id : Command_Id) return Aclida.CLI.Command.Command;
+--  Is_Topic_Command (Root, Command_Id) already exists (root_command.ads:275).
+```
+
+- Each query reads `Root.Registry` in place inside the `Root_Command` body. The registry is never returned.
+- `Get_Command` returns one `Command`, about 35 KB under vss (`Command` holds 100 `Option_Def`s). That is not a KI-037 frame; the largest frame remains the 256-slot registry.
+- Migration: the six test call sites move to the queries (`Has_Root (R)` at 140; `Get_Command (R, Id)` at 908, 933, 336). Two sites need more than the three names: `aclida_run_reset_tests.adb:756` and `aclida_command_serialization_tests.adb:1713` hold a whole registry (`Regist`). L5 reads each test and uses `Command_Count` plus `Get_Command` per id, or adds one more query if that is not enough. Any extra query is a new decision.
+- `Root_Command.Internal` (D4) stays. Its `Copy_Registry` is the only copy-out path and the help builder's snapshot (`help-builder.adb:1577`). It stays a public child unit, because a private child is invisible to the help builder (its own header says so), and is documented as framework-internal, not used by applications.
+- `Get_Registry`: removed (D5). CHANGELOG note, no `!` / `BREAKING` markers.
+- Requirements: no LLR covers the registry queries; `llr_1_cmd.yaml` (command registry) gets one in L5, under `hlr_1_cli_commands.yaml`.
+- Gate for the 9 MB frame: no executed-path frame over 1 MiB from `Get_Registry` callers, since none remain (L5 `.su` scan).
+
+### Rejected: B1 generic in-place seam
 
 ```ada
 generic
-   type State is limited private;  --  or a result type
+   type State is limited private;
    with procedure Visit (Registry : Aclida.CLI.Command.Command_Registry; S : in out State);
-procedure Aclida.CLI.Commands.Root_Command.With_Registry
-  (Root : Root_Command_Access; S : in out State);
---  Body: Visit (Root.Registry, S);
-
---  Query form, small result:
-generic
-   type Result is private;
-   with function Query (Registry : Aclida.CLI.Command.Command_Registry) return Result;
-function Aclida.CLI.Commands.Root_Command.Query_Registry (Root : Root_Command_Access) return Result;
+procedure Aclida.CLI.Commands.Root_Command.With_Registry (Root : Root_Command_Access; S : in out State);
 ```
 
-- No registry escapes; no temporary; reads `Root.Registry` by reference.
-- Frame: removes the 9 MB result because no `Command_Registry` is returned. Justified by spike 3.4 (`Caller_Ref`, `Use_In` 8–16 B).
-- SPARK: generic formal subprograms are SPARK-compatible. The `Root_Command` body is not in SPARK today, so no proof change. Access-to-subprogram would not be SPARK; this option avoids it.
-- Internal seam (T3-10): **absorb.** The help builder can instantiate `With_Registry` once and copy inside the `Visit`, so `Root_Command.Internal` has no remaining reason to exist. Two ways to read a registry becomes one.
-- `Get_Registry`: remove (pre-release; AGENTS.md: no deprecation cycle, no `!` marker). 6 test call sites move to `Query_Registry` or `With_Registry`.
-- `stack_limit.sh`: keep until the 125 test registry locals move to heap or the new seam (lot L6).
+Rejected, with the reason stated: it claimed no escape and no temporary, which exceeded the evidence. The no-copy result depends on GNAT passing `in` records by reference (an implementation choice, 3.4), and the spike measured only this GNAT version. The public seam would also expose the whole registry to every adopter, which D4 rules out. Kept here only as the alternative considered.
 
-### B2: narrow query functions
-
-`Command_Count (Root)`, `Command_Ids (Root)`, `Get_Command (Root, Id) : Command`, plus existing `Is_Topic_Command`.
-
-- Nothing large is returned except `Command` (about 35 KB under vss: `Command` holds 100 `Option_Def`s; not a KI-037 problem).
-- Pro: the simplest public surface. Con: the help builder needs the whole registry snapshot; either many queries or an IR export. Migration: 6 test sites plus the help builder rewrite.
-
-### B3: access-to-constant view
+### Rejected: B3 access-to-constant view
 
 ```ada
 function Registry_Ref (Root : Root_Command_Access) return access constant Command_Registry;
 ```
 
-- No copy (returns an access); caller uses `Registry_Ref (Root).all`. Not spike-measured.
-- Con: a reference that is invalidated by `Add_Command` and dies with `Root`; the one-reading-path rule and the handle philosophy argue against it for the public API. Acceptable as an internal detail only.
+Rejected: the reference is invalidated by `Add_Command` and dies with `Root`, and the registry is exposed (D4). Not spike-measured.
 
 ### Comparison (b)
 
-| | B1 generic seam | B2 narrow queries | B3 access-constant |
+| | B1 generic seam (rejected) | B2 targeted queries (decided) | B3 access-constant (rejected) |
 |---|---|---|---|
-| removes 9 MB frame | yes | yes | yes |
-| registry escapes | no | no | yes (lifetime) |
-| SPARK | generic formals OK | OK | access types: keep off the public spec |
-| absorbs `Internal` (T3-10) | yes | no (help builder rewrite) | no |
-| `Get_Registry` fate | remove | remove | remove |
-| migration | 6 tests + help builder | 6 tests + help builder | 6 tests + help builder |
+| removes the 9 MB result | yes, if GNAT passes by reference | yes (no registry result) | yes |
+| registry exposed | yes (to the instance) | no | yes (lifetime) |
+| relies on an implementation choice | yes | no | no |
+| absorbs `Internal` | would | no (D4: Internal stays) | no |
+| `Get_Registry` fate | remove | remove (D5) | remove |
+| migration | 6 tests + help builder | 6 tests (2 may need more queries) | 6 tests |
 
 ### What happens to the other pieces
 
-- `Root_Command.Internal`: absorb into B1 (recommended), then delete the unit and its header (T3-10 decision: absorb).
-- `tools/stack_limit.sh`: the examples no longer need it (measured, 3.3). It stays for `run-all-backends.sh` and `run_e2e.sh` until the tests stop declaring 125 `Command_Registry` locals. `prove.sh` uses it only for the gnatprove recursion; keep it there, or drop it if gnatprove runs with a larger stack. Decision for the human (Q10).
-- The 1.9 MB `Section_Group` swap (`help-builder.adb:300, 314`) and the 9.1 MB unused `Indefinite_Holders` instance (`serialization.ads:402`) are separate follow-ups; the holder frames are never called (KI-037), so they do not contribute to any path, but they still show in `.su` scans.
+- `Root_Command.Internal`: stays, documented as the only internal copy-out path (D4, T3-10 decision). Gate: its header updated (L1), no new callers.
+- `tools/stack_limit.sh`: the examples no longer need it (3.3). L6 removes it from `run-all-backends.sh` and `run_e2e.sh` (D6). `prove.sh` keeps its source until the 3.6 check on `libs/cli` decides it (D6).
+- The 1.94 MB `Section_Group` `Swap` (`help-builder.adb:300, 314`) is fixed in L7 (D7). The 9.1 MB unused `Indefinite_Holders` instance (`serialization.ads:402`) stays as a known static frame, never called (KI-037); the `.su` gate excludes it by name.
 
-## 6. Recommendation
+## 6. Recommendation (as decided)
 
-- (a): **A1** for the production answer (`State` on the handle, binder-set, `Last_Wins`-aware), **A3** for the parse tree (replace the 26 test call sites; or delete `AST.Get_Option_Value` outright), **Context fix (i)+(ii)**, and use **A2** only for "require a value" call sites. X3 is not the presence type.
-- (b): **B1** (`With_Registry` generic seam plus `Query_Registry`), remove `Get_Registry`, absorb `Root_Command.Internal`, keep `tools/stack_limit.sh` until lot L6.
+- (a): `Value_State` on the handle (D1); context fix (i)+(ii) (D2); delete `AST.Get_Option_Value` and migrate its tests (D3). No X3 in this round.
+- (b): `Has_Root`, `Command_Count`, `Get_Command` queries plus `Is_Topic_Command` (D4); remove `Get_Registry` (D5); keep `Root_Command.Internal` documented (D4); remove the test registry locals and the test scripts' stack helper (D6); fix the `Section_Group` swap (D7).
 
-Why not B3: it reintroduces the lifetime question the handle pattern was made to avoid. Why not B2 alone: the help builder needs a snapshot.
+## 7. Open questions for the human
 
-## 7. Risks and open questions for the human
+Resolved by § H: Q1–Q8, Q10 (D1–D6).
 
-Questions (each changes what gets built):
+Still open:
 
-- **Q1 (a):** Should bare be a distinct state on the handle (A1), or is `--opt` defined as its implicit value (FUNC-PARSE-029 today)? The three-state requirement only matters if apps need to know "given bare".
-- **Q2 (a):** Under `Last_Wins`, should `Context.Get_Option` return the last occurrence (fix i)? This is a public behaviour change, and `Get_Option_Chain` would stop returning superseded values.
-- **Q3 (a):** Replace `Option_Result (Found, Value)` with a state-carrying result? Pre-release, so a breaking change is allowed.
-- **Q4 (a):** Delete `AST.Get_Option_Value` (no production caller) or keep it as a test helper (A3)?
-- **Q5 (a):** For a "required value" call site, is absence a failure (A2) or a state (A1)?
-- **Q6 (b):** B1 (generic seam) or B2 (narrow queries) as the public style?
-- **Q7 (b):** Confirm T3-10 = absorb `Root_Command.Internal` into the new seam (my recommendation) rather than keeping it private.
-- **Q8 (b):** Confirm `Get_Registry` is removed, not deprecated (pre-release).
-- **Q9 (b):** Shrink `Max_Commands` (256) as an independent lever? ADR-0031 note: about 2.2 MB per registry under vss. This is a configuration change, not an API one.
-- **Q10 (b):** `tools/stack_limit.sh`: keep for the test harness until lot L6, or accept a larger stack for tests now and delete it earlier?
-- **Q11 (docs):** Update KI-037 ("exactly one production call site") and the README's `Get_Option_Values` mention. OK to edit `docs/known-issues.md` in lot L1?
+- **Q9 (b):** Shrink `Max_Commands` (256) as an independent lever? ADR-0031 note: about 2.2 MB per registry under vss. A configuration change, not an API one; not decided here.
+- **Q11 (docs):** KI-037 text and the README `Get_Option_Values` fix happen in L1. Confirm the edit to `docs/known-issues.md` is approved.
 - **Q12 (ops):** The sibling worktrees (`anystring` 1, `umwi` 4, `vss_text` 1) are dirty from other sessions. Who owns them?
+- **Q13 (a):** Confirm `Found ⇔ State /= Absent`, i.e. a bare occurrence with no implicit value is visible to `Get_Option` as `Found = True`, `Value = ""`, `State = Bare` (consequence of D1+D2).
+- **Q14 (a):** Scope of `Value_State`: CLI occurrences only. Environment variables, provider/config values and declared defaults leave the state `Absent`. Confirm, or name the sources that must carry a state.
+- **Q15 (a):** The `Last_Wins` bare occurrence with no implicit value clears earlier values (reset), so the result is `Bare`, not `Is_Set`. Confirm this is the intended end state, or should the arity diagnostic (`llr_20_shell` / FUNC-PARSE-025) be the only visible effect?
+- **Q16 (a):** Flags: is `State` `Given` when present and `Absent` otherwise, or is it not defined for flags at all (presence stays `Is_Set`)?
+- **Q17 (b):** Two test sites (`aclida_run_reset_tests.adb:756`, `aclida_command_serialization_tests.adb:1713`) hold whole registries. Are `Command_Count` plus per-id `Get_Command` enough, or is one more query expected? (Decided per lot in L5; flagged because it is a new public name.)
+- **Q18 (c):** `prove.sh` and the `libs/cli` GNATprove run under 8 MiB (3.6): the L6 check is the decider. Confirm that a failing `libs/cli` run keeps the helper for `prove.sh` only.
 
 Risks:
 
-- Breaking public API (`Get_Registry`, `Option_Result`, `Get_Option_Chain`) for adopters: acceptable pre-release; announce in the CHANGELOG without `!` markers.
-- The context mirror change affects 33 + 44 + 9 + 9 + 8 + 3 + 1 test lines; these pin the first-occurrence behaviour indirectly. Expect rewrites, not just new tests.
-- B1 relies on GNAT passing `in` records by reference. Measured on GNAT 15.2.1 at `-O0` and `-O3`. A regression would show as a frame increase; gate it with a `.su` check (L5).
-- The `.su` list cannot distinguish never-called frames; the L5 gate must scan the executed call paths (or the runtime examples), not only the static list.
-- Measurements are not from a full test-suite build (3.5). A passing examples run does not prove the test binaries are safe at 8 MiB.
+- Breaking public API (`Get_Registry`, `Option_Result`, `Get_Option_Chain` behaviour) for adopters: accepted pre-release (D2, D5); CHANGELOG note without `!` markers.
+- The context mirror change (D2) affects 33 + 44 + 9 + 9 + 8 + 3 + 1 test lines; these pin the first-occurrence behaviour indirectly. Expect rewrites, not just new tests.
+- B2 needs no registry return, so the 9 MB frame does not depend on GNAT's by-reference choice. The `Internal` copy-out seam still does (`Copy_Registry` takes `out`): the `.su` gate (L5) guards it.
+- The `.su` list cannot tell never-called frames from executed ones; each gate scans executed paths (help, run, example runs), and the holder instances are excluded by name.
+- Sampling: 3.5. A passing sample does not prove every shipped path or the test binaries at 8 MiB; L6 runs the full suite at 8 MiB.
 
-## 8. Proposed implementation lots (each with a gate)
+## 8. Implementation lots
 
-| lot | scope | size | gate |
-|---|---|---|---|
-| L1 | decision record: ADR amendment (option state and registry seam); KI-037 text fix; README `Get_Option_Values` fix; the stale `help-builder.adb` comments | S | `gmake validate-reqs` only if requirement files change; `gmake check-workflow`; docs review |
-| L2 | parse tree: replace `AST.Get_Option_Value` with A3 (or delete), migrate 26 test call sites; distinguishing test for the four states | S | CLI suite on `standard` and `vss` (`gmake test`, vss binary); `tools/prove.sh cli` shows no new unproved checks in `aclida-cli-parsing-ast` |
-| L3 | handle state (A1): `Last_Wins`/`Repeatable`/`Bare`/`Empty` tests; binder sets and resets the state | M | CLI suite on `standard`, `uxstring`, `vss`; `check_execution_context.sh` still rejects `Get_Option (Ctx, Name)` |
-| L4 | context mirror fix (i) and `Option_Result` state (ii); update conflict tests | M | CLI suite on all backends; `check_execution_context.sh`; coverage on changed bodies (`gmake check-coverage`) |
-| L5 | registry seam: `With_Registry` / `Query_Registry` (B1); remove `Get_Registry`; help builder moves to the seam; delete `Root_Command.Internal`; 6 test call sites migrate | M | help stack-probe tests pass at 8 MiB; examples re-run with `run-examples` at `ulimit -s 8192` (no overflow); `.su` scan of executed help/run paths shows no frame over 1 MiB except the holder instances |
-| L6 | tests: move 125 `Command_Registry` locals to the heap or the seam; drop `stack_limit.sh` from `run-all-backends.sh` and `run_e2e.sh` (keep `prove.sh` if still needed) | M | `run-all-backends.sh` on all backends with the default 8 MiB stack |
-| L7 (follow-up) | `Section_Group` sort (`help-builder.adb:300, 314`) and the unused `Indefinite_Holders` instance (`serialization.ads:402`) | S | `.su` scan; help output golden tests |
+Every lot runs these gates: `gmake validate-reqs` (requirement corpus, EARS, migration lineage), `gmake trace-check` (the CI traceability gate), `gmake check-workflow`, and the CLI suite on the five backends (`standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`, via `libs/cli/tests/scripts/run-all-backends.sh`). A lot that touches requirement files also updates their `@relation` tags in tests (the `--@covers` convention; `tools/relation_to_covers.py`). Lots are small and separate; each lands on its own commit.
 
-Order: L1 (human decides Q1–Q8 first) → L2 → L3 → L4 → L5 → L6. L7 optional.
+### L1: docs, ADR and KI-037 text (size S)
 
-Commit: `docs(t3-8): study of the accessor states and the no-copy registry` (docs only; no code change in this lot).
+- Scope: an ADR recording D1–D7 (new file under `docs/adr/`, next free number after 0042); `docs/known-issues.md` KI-037 (stale "one production call site", now zero; registry-seam decision); `README.md` in `libs/cli/examples/env_mapping` (`Get_Option_Values` does not exist); the help-builder comments that describe `Get_Registry` (`help-builder.adb:1571-1574`); `root_command.ads:271-274` comment; `docs/guide/reference/api-command.md:368-370` (context accessors, pending L4).
+- Requirements: none changed in this lot; the ADR is the decision record. `docs/requirements/` is untouched.
+- Gate: common gates; docs review. No code change, so the five-backend suite is a no-op check that must still pass.
+
+### L2: delete `AST.Get_Option_Value`, migrate its 26 test call sites (size S)
+
+- Scope: remove `aclida-cli-parsing-ast.ads:500-501` and `.adb:165-177`; rewrite the 26 call sites (`aclida_cli_parsing_parser_tests.adb` 19, `aclida_posix_compliance_tests.adb` 5, `aclida_unknown_parameter_tests.adb` 2) to read tree nodes (`Parsed_Option.Has_Value`, `Option_Data.Value`) or handles. The `.ads` mentions (5) are test names; rename the ones that name the deleted function.
+- Requirements: `requirements/llr/llr_8_parse.yaml` (FUNC-PARSE-029 bare, FUNC-PARSE-030 empty; the tests `@covers` these); no requirement text changes.
+- Gate: common gates; `tools/prove.sh cli` shows no new unproved checks in `aclida-cli-parsing-ast` (run `prove-diff` on the unit); the AST unit proof baseline is unchanged or smaller.
+
+### L3: handle `Value_State` (size M)
+
+- Scope: `Value_State` type and `State` function (A1 contract); the `Occurrence` field on `Argument` (`arguments.ads:1486-1489`); binder set and `Reset` (`root_command.adb:5307-5431`, `5246-5264`, `5392`); tests for the states of § A1 (Absent, Bare with and without implicit, Empty, Given; `Last_Wins` and `Repeatable` cases, continuation and delimiter cases).
+- Requirements: new LLR under `requirements/llr/llr_4_handler_captured_arg_access.yaml` (the handle state, parent FUNC-HCAA-002 via `hlr_1_cli_commands.yaml`); `requirements/llr/llr_8_parse.yaml` (FUNC-PARSE-024/025 occurrence policy: the state follows it; add the `Repeatable` first-wins statement if not already explicit at lines ~620-650).
+- Gate: common gates; the five backends; `check_execution_context.sh` still rejects the name-only `Get_Option (Ctx, Name)`; coverage on the changed bodies (`gmake check-coverage`).
+
+### L4: context fix (i) + `Option_Result.State` (size M)
+
+- Scope: remove superseded `Last_Wins` entries from `Ctx.Options` (`Bind_One_Value`, `root_command.adb:5365-5392`); `Option_Result` gains `State` (`context.ads:414-417`); `Extended_Option` entries carry the occurrence state (`options.ads`, SPARK On: proof diff); `Get_Option_Chain` stops returning superseded values; update `aclida_conflict_resolution_tests.adb` (33) and `aclida_execution_context_narrow_tests.adb` (44).
+- Requirements: `requirements/llr/llr_6_execution_context_narrow.yaml` (FUNC-ECN-010, the level-aware accessors); `requirements/llr/llr_8_parse.yaml` (FUNC-PARSE-005 level-aware accessors, FUNC-PARSE-025 `Last_Wins`); `requirements/hlr/hlr_2_cli_parsing.yaml` if the parent link changes.
+- Gate: common gates; the five backends; `gmake prove` (or `tools/prove.sh cli`) diff on `aclida-cli-command-options` and `aclida-cli-context`: no new unproved checks; `gmake check-coverage` on the changed bodies.
+
+### L5: targeted queries, remove `Get_Registry`, document `Internal` (size M)
+
+- Scope: `Has_Root (Root)`, `Command_Count (Root)`, `Get_Command (Root, Id)` in `aclida-cli-commands-root_command.ads/.adb` (D4), reading `Root.Registry` in place; delete `Get_Registry` (`.ads:269`, `.adb:1398-1401`); migrate the six test call sites (`root_command_tests.adb` 140, 908, 933; `help_topic_tests.adb` 336; `run_reset_tests.adb` 756; `command_serialization_tests.adb` 1713); `Root_Command.Internal` header documents it as the only internal copy-out path (D4); CHANGELOG note, no `!` or `BREAKING` (D5).
+- Requirements: a new LLR in `requirements/llr/llr_1_cmd.yaml` (the registry queries; none exists), under `requirements/hlr/hlr_1_cli_commands.yaml`; `requirements/llr/llr_13_help_topics.yaml` (REQ-TOPIC-003, `Is_Topic_Command`) is unchanged but re-traced.
+- Gate: common gates; the five backends; help stack-probe tests pass at 8 MiB; the examples re-run with the 3.3 runner at `ulimit -S -s 8192` (no overflow); a `.su` scan of the executed help and run paths: no frame over 1 MiB except the `Indefinite_Holders` instances (the Swap is still open until L7, so L5 alone is not the final T3-8 gate).
+
+### L6: test registry locals and the test scripts' stack helper (size M, D6)
+
+- Scope: the 125 `Command_Registry` local declarations in 15 test files move to the heap or to the queries; `libs/cli/tests/scripts/run-all-backends.sh` and `tools/run_e2e.sh` stop sourcing `tools/stack_limit.sh` (D6); `tools/prove.sh` keeps the source only if the check in 3.6 fails for `libs/cli`, and the check is run and reported.
+- Requirements: `requirements/llr/llr_12_help.yaml` (the nested-help statement at ~748-759 requires `Storage_Error`-free help under an 8 MiB task stack; it stays and is now checked by the default-stack run). Optional: a non-functional LLR in `requirements/llr/llr_39_nfr.yaml` if the team wants the 8 MiB default written down (decision for the human; not added here).
+- Gate: `run-all-backends.sh` on all five backends with the default 8 MiB stack and no stack helper; `run_e2e.sh` likewise; `gmake prove` under 8 MiB for `libs/cli` (3.6) reported with the result.
+
+### L7: `Section_Group` swap (size S, D7)
+
+- Scope: `help-builder.adb:300, 314` sorts `Group_Vectors` (element `Section_Group`, large). Sort an index vector (natural elements) and assemble the output from it, or keep the groups on the heap; order must stay the one `llr_12_help.yaml` specifies for section groups (text at ~682: "exposes its groups in the builder's order, the uncategorised …").
+- Requirements: `requirements/llr/llr_12_help.yaml` (section group order); `requirements/llr/llr_17_env.yaml` mentions `Section_Group` and is re-traced.
+- Gate: common gates; the five backends; help golden tests (group order unchanged); `.su` scan: `aclida-cli-help.su` shows no frame over 1 MiB; the final T3-8 acceptance is the L5 `.su` scan with L7 applied (no executed-path frame over 1 MiB except the `Indefinite_Holders` instances).
+
+Order: L1 → L2 → L3 → L4 → L5 → L6 → L7. L1 lands first so the decision record exists before code changes.
+
+## 9. Review amendments (this round)
+
+- **P1 (A1 contract):** the previous `(State = Absent) = not Is_Set` was false for a bare occurrence without implicit values (`root_command.adb:5271` binds zero values; `arguments.adb:294` tests the stored value count). Restated in § A1 as a one-way pair (`Absent ⇒ not Is_Set`, `Is_Set ⇒ /= Absent`).
+- **P1 (A2 comparison):** the previous line "bare → failure" is corrected: a bare occurrence with no implicit value fails, with an implicit value it succeeds. A2 is parked anyway (D1).
+- **P1 (B1):** the no-escape and no-temporary claims exceeded the evidence. By-reference passing is a GNAT implementation choice (3.4). B1 is now a rejected alternative with that reason; B2 (D4) is chosen.
+- **P2 (summary):** "largest executed frame 0.89 MB" was wrong: the executed 1.94 MB `Section_Group` `Swap` is the largest. Summary item 2 corrected; the Swap is in scope (D7).
+- **P2 (L5 gate):** rewritten to "no frame over 1 MiB on executed paths except the never-called holder instances", with the Swap moved to L7 (so the final T3-8 gate is after L7). The 47 sampled runs are stated as not covering every shipped path (3.5).
+- **P2 (state maintenance):** specified in § A1 (per occurrence, set once at the occurrence's first node; `Repeatable` first wins; `Last_Wins` reset then set; continuation and delimiter fields never change it).
+- **P2 (A3 Pre vs AoRTE):** moot after D3. There is no occurrence-index API, so no `Pre`-based indexing is introduced.
