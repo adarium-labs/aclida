@@ -11,7 +11,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
-| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` callers still copy; `tools/stack_limit.sh` kept |
+| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | open: help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` still copies until T3-8 L5 (targeted queries, ADR-0043); `tools/stack_limit.sh` kept until L6 |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
@@ -421,12 +421,37 @@ which this change deliberately did not add. `tools/stack_limit.sh` therefore
 stays, and so does the durable reduction (shrinking `Command_Registry` under
 `vss`, about 2.2 MB per registry, the ADR-0031 follow-up).
 
-**Other production callers.** `Get_Registry` has exactly one production call
-site (the help builder, now fixed). The Command IR dump path does not use it:
-`Handle_Dump_Registry` reads `Current_Root.Registry` in place from inside
-`Aclida.CLI.Commands.Root_Command`'s own body and hands
+**Other callers.** `Get_Registry` has no production call site. The help builder
+now copies through `Root_Command.Internal.Copy_Registry` (the fix above), and
+the six remaining call sites are in tests. The Command IR dump path does not use
+it either: `Handle_Dump_Registry` reads `Current_Root.Registry` in place from
+inside `Aclida.CLI.Commands.Root_Command`'s own body and hands
 `Ser.Make_Dump_Input` a `Registry_Holders.Holder` (`Emit`/`Make_Dump_Input`
 frames measure 144 B and 46,224 B under `vss`), so it needs no change.
+
+**Measured state (2026-11-15, GNAT 15.2.1, `vss`).** The help path frame is
+38,592 B (`Build_Help_Document_With_Capabilities`, `help-builder.adb`), down
+from 9,108,448 B. The largest frame on an executed path is the 1.94 MB
+`Section_Group` `Swap` (`help-builder.adb:300, 314`); the next is 0.89 MB
+(`Fire_Error_Hooks`). In 47 sampled example invocations under an 8 MiB stack,
+with `tools/stack_limit.sh` not sourced, there is no `STORAGE_ERROR`. The sample
+does not cover every shipped path (study § 3).
+
+**Decision (2026-11-15, [ADR-0043](adr/0043-option-occurrence-state-and-registry-queries.md)).**
+
+* The registry is never exposed. Callers use the targeted queries
+  `Has_Root (Root)`, `Command_Count (Root)` and `Get_Command (Root, Id)`,
+  together with the existing `Is_Topic_Command`.
+* `Root.Get_Registry` is removed (not deprecated) in lot L5.
+* `Root_Command.Internal` stays the private copy-out seam of the help builder,
+  documented as the only internal path. This is the T3-10 decision.
+* `tools/stack_limit.sh` is removed from `run-all-backends.sh` and `run_e2e.sh`
+  in lot L6, once the test registry locals no longer need it. `prove.sh` keeps
+  the helper only if its `libs/cli` check under 8 MiB fails.
+* The 1.94 MB `Section_Group` `Swap` is fixed in lot L7.
+
+**Status: OPEN** until lots L5 and L6 land. The help-path fix above is done; the
+public copy and the stack helper are not.
 
 ---
 

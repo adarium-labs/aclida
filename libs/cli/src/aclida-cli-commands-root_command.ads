@@ -269,8 +269,9 @@ package Aclida.CLI.Commands.Root_Command is
    function Get_Registry (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Registry;
 
    --  True when Command_Id names a declared topic (Mode_Topic).  Reads the
-   --  registry in place: a Get_Registry copy (about 9 MB under the vss
-   --  backend) in a precondition overflows the main stack (KI-037).
+   --  registry in place: a copy of the registry (Get_Registry, about 9 MB
+   --  under the vss backend, to be removed in ADR-0043 L5) in a precondition
+   --  would overflow the main stack (KI-037).
    --  @relation(REQ-TOPIC-003)
    function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
 

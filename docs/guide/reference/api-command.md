@@ -369,7 +369,9 @@ Level-aware option lookup: `Get_Option (Ctx, Name, Strategy)`,
 `Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option` and
 `Get_Option_Chain` remain on the context for per-level option history, which
 the captured handles do not expose yet. They take an option name; there is no
-by-name accessor without a strategy or a level (FUNC-ECN-010).
+by-name accessor without a strategy or a level (FUNC-ECN-010). Under `Last_Wins`
+these results change in T3-8 to the last occurrence, as the handles already
+report it ([ADR-0043](../../adr/0043-option-occurrence-state-and-registry-queries.md)).
 
 ## See Also
 

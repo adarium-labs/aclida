@@ -121,7 +121,8 @@ Done.
    is a leaf package.  The framework calls it internally when binding a
    multi-value entity from the environment (the run-pipeline env-binding
    phase, REQ-ENVPREF-001); the example exercises the result via
-   `Get_Option_Values` without needing to call `Decode_Multi_Value` directly.
+   `Get_Values` on the captured option handle without needing to call
+   `Decode_Multi_Value` directly.
    This is clean — no friction.
 
 2. `Set_Sensitive` does not prevent the *example* from printing the value (the

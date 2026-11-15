@@ -1568,10 +1568,11 @@ is
 
       begin
          --  Snapshot the registry into the allocated record through the
-         --  internal copy-out seam: the public Get_Registry returns a
-         --  Command_Registry by value, and GNAT 15.1.2 materialises that
-         --  ~9 MB result in this frame before it reaches the heap object,
-         --  which overflows the 8 MiB stack under vss (KI-037).
+         --  internal copy-out seam: a by-value return of Command_Registry
+         --  (the public Get_Registry, still present until ADR-0043 L5) is
+         --  built in this frame as a ~9 MB temporary, which overflows the
+         --  8 MiB stack under vss (KI-037). Root_Command.Internal stays
+         --  (ADR-0043, T3-10).
          Copies := new Builder_Copies'(Registry => <>, Command => <>);
          Note_Builder_Allocated;
          Aclida.CLI.Commands.Root_Command.Internal.Copy_Registry (Root_Cmd, Copies.Registry);

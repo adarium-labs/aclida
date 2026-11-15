@@ -624,6 +624,7 @@ signature mismatch.
 
 ### T3-8 — FG-1 + the non-copying `Get_Registry` (closes KI-037)
 
+- **Decision record**: [ADR-0043](../adr/0043-option-occurrence-state-and-registry-queries.md) (accepted 2026-11-15); full design and lots in `workflow/t3-8/study.md`.
 - **Definitions**:
   - **FG-1** (`plan.md:98`): `Get_Option_Value` conflates absent / empty / bare
     optional value and returns the first occurrence; accessor semantics were
@@ -669,6 +670,7 @@ signature mismatch.
 
 ### T3-10 — `Root_Command.Internal` status
 
+- **Decision (2026-11-15)**: `Root_Command.Internal` stays as the private copy-out seam of the help builder, documented as the only internal path; it does not absorb the new queries (ADR-0043 D4; `workflow/t3-8/study.md` § H, § 5).
 - **Current state** (measured): `libs/cli/src/aclida-cli-commands-root_command-internal.ads:43`
   declares `with SPARK_Mode => Off`, and the spec carries a
   `SPARK Status: Not applicable (SPARK_Mode => Off)` header. The unit exists as
