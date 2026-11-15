@@ -20,6 +20,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-044 | SPARK / float model | GNATprove does not model the x86_64 80-bit `Long_Long_Float` | fixed: no conversion uses `Long_Long_Float`; the public API exposes `Float` and `Long_Float` only |
 | KI-045 | Parsing / capacities | Fixed capacities reachable from the command line are checked usage errors | bounded until T3-3 (unbounded containers) |
 | KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | open (no workaround; bounded or iterator-based scanning planned) |
+| KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | open (debt before 0.1.0; lots must not add violations on the files they touch) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -971,3 +972,30 @@ of the Track 2 queue, explicitly outside Track 3 S2; this limit belongs to it.
 **Not affected.** The non-help path, which renders the reported list in
 recording order at the end of the run, and runs without help or version
 requests.
+
+## KI-048 — The coverage ratchet fails on main (stale baseline)
+
+**Status:** open, accepted as debt before the 0.1.0 release (human decision
+2026-11-15, T3-8 lot L3). Not part of T3-8.
+
+**Symptom.** `gmake all-coverage && gmake check-coverage` exits 2 on main
+`c1d4c160`: 15 files have more non-exempted violations than
+`tools/coverage_baseline.json`, which was last ratcheted in `e0d508b9`
+(2026-10-14, W4 close). The largest gaps: `aclida-cli-commands-root_command.adb`
+430 → 472, `aclida-cli-prerequisites-predicates.adb` 0 → 16,
+`aclida-cli-middleware_chain-callbacks.adb` 0 → 16,
+`aclida-cli-execution_machine.adb` 0 → 12, `aclida-cli-command-serialization.adb`
+105 → 115, `aclida-cli-hooks.adb` 13 → 21. The ratchet also notes that
+`aclida_cli_config.ads` is measured but not in the expected inventory.
+
+**Cause.** The Track 3 lots merged since 2026-10-14 (callback carriers,
+E-pull execution machine, middleware, prerequisites) added code whose tests
+do not reach every statement and decision, and the baseline was not updated.
+
+**Rule until fixed.** A lot must not add violations, compared with main, on
+the files it touches (T3-8 L3 measured 469 against main's 472 on
+`root_command.adb`, equal elsewhere). Do not regenerate the baseline to hide
+the gap.
+
+**Fix.** Add the missing tests for the 15 files, then ratchet the baseline in
+a separate commit.
