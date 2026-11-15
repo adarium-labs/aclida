@@ -370,8 +370,21 @@ Level-aware option lookup: `Get_Option (Ctx, Name, Strategy)`,
 `Get_Option_Chain` remain on the context for per-level option history, which
 the captured handles do not expose yet. They take an option name; there is no
 by-name accessor without a strategy or a level (FUNC-ECN-010). Under `Last_Wins`
-these results change in T3-8 to the last occurrence, as the handles already
-report it ([ADR-0043](../../adr/0043-option-occurrence-state-and-registry-queries.md)).
+they see the last occurrence only, as the handles already report it
+([ADR-0043](../../adr/0043-option-occurrence-state-and-registry-queries.md)).
+
+The result of these lookups is the private type `Option_Result`. Read it with:
+
+```ada
+function On_Command_Line (Result : Option_Result) return Boolean;  --  the command line supplied the option
+function Has_Bound_Value (Result : Option_Result) return Boolean;   --  a value is bound (a bare occurrence with no implicit value has none)
+function State (Result : Option_Result) return Aclida.CLI.Value_State.Value_State;
+function Source (Result : Option_Result) return Aclida.CLI.Value_Source.Value_Source;  --  CLI for every result
+function Get_Value (Result : Option_Result) return String_Type;  --  requires Has_Bound_Value
+```
+
+`Found` and `Has_Value` on the result are removed: use `On_Command_Line` to
+test that the option was given, and `Has_Bound_Value` before `Get_Value`.
 
 ## See Also
 

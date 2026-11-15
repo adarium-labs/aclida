@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Flags report `Absent` or `Given`; positionals never report `Bare`.
 
 ### Changed
+- The context's level-aware lookups (`Get_Option`, `Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option`,
+  `Get_Option_Chain`) see the last occurrence of a `Last_Wins` option: the superseded entries leave the context
+  (ADR-0043 D2). Before, they returned the first occurrence.
+- `Option_Result` is a private type (ADR-0043 D13). `Found` is removed; `Has_Value` is replaced by
+  `On_Command_Line` (the command line supplied the option) and `Has_Bound_Value` (a value is bound), and `State`
+  and `Source` are added. `Get_Value` requires `Has_Bound_Value`. The context's `Add_Option` is replaced by
+  `Record_Occurrence`, and `Remove_Option_Entries` is added.
 - A command-line occurrence, bare included, blocks the environment, configuration-provider and default
   values (ADR-0043 D12). A bare occurrence of an option without implicit value is not declarable yet; that
   case is lot L3b (D16).

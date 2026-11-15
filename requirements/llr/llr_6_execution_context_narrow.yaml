@@ -220,5 +220,11 @@ description:
       - Aclida.CLI.Execution
     meta:
       legacy: [FUNC-ECN-011]
+      decision: >-
+        ADR-0043 D2 (a Last_Wins replacement removes the superseded context entries, so
+        the accessors see the last occurrence), D13 (the result is the private
+        Option_Result: On_Command_Line, Has_Bound_Value, State, Source, Get_Value with a
+        precondition), D14 (the command parser's call into the context is a
+        run-time-checked boundary, docs/proof/boundaries.md B-OCC-1)
       priority: must
       status: implemented

@@ -130,7 +130,10 @@ description:
       decision: >-
         umbrella: groups FUNC-ECN-001, FUNC-ECN-002, FUNC-ECN-003,
         FUNC-ECN-004, FUNC-ECN-005, FUNC-ECN-006, FUNC-ECN-007,
-        FUNC-ECN-008, FUNC-ECN-009, FUNC-ECN-010, FUNC-ECN-011
+        FUNC-ECN-008, FUNC-ECN-009, FUNC-ECN-010, FUNC-ECN-011.
+        FUNC-ECN-011 decision (ADR-0043 D2, D13, D14): the context result is the
+        private Option_Result (On_Command_Line, Has_Bound_Value, Get_Value) and a
+        Last_Wins option is seen as its last occurrence only
       priority: must
       status: implemented
   9:
