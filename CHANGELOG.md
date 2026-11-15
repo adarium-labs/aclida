@@ -20,8 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Per-crate toolchain policy (`tools/toolchain.expected`, KI-042); the whole
   library family is validated on GNAT 15.1.2
 - `tools/stack_limit.sh` raises the stack limit inside the scripts (KI-037)
+- Captured option, flag and positional handles expose `State` (`Absent`, `Bare`,
+  `Empty`, `Given`, `Aclida.CLI.Value_State`): the state of the counted command-line
+  occurrence, the last under `Last_Wins`, the first under `Repeatable` (ADR-0043).
+  Flags report `Absent` or `Given`; positionals never report `Bare`.
 
 ### Changed
+- A command-line occurrence blocks the lower sources, bare included (ADR-0043 D12):
+  an option given bare with no implicit value binds nothing, but its occurrence
+  stops the environment, configuration-provider and default values, which were
+  applied before. The value source of such an occurrence is `CLI`.
 - A failure text is bounded to 65 536 characters (`MAX_FAILURE_TEXT_LENGTH`): a longer text is cut and ends with
   ` [truncated]`, inside the bound, and a long failure text never raises (human decision 2026-11-09, FIXED-9,
   `llr_1_cmd.51`). The dedupe key of the later texts is bounded by `MAX_REPORTED_TEXTS_LENGTH`. The concatenations that
@@ -227,6 +235,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The value source of a captured handle is stamped once per counted command-line
+  occurrence and only when a value is stored: a failing environment or provider
+  conversion no longer leaves a stale `Environment` or `Configuration_Provider`
+  source, and a `Last_Wins` reset clears the source with the value (ADR-0043).
 - A command line that holds more option, flag and value occurrences than the
   execution context mirrors (`Max_Extended_Options`, 64 by default) ends the run
   with a usage error naming the occurrence and the limit instead of failing a

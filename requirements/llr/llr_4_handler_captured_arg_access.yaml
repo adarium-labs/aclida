@@ -83,3 +83,25 @@ description:
       legacy: [FUNC-HCAA-005]
       priority: must
       status: implemented
+  6:
+    text: |-
+      When a command handler reads a captured option, positional argument or
+      flag, the framework shall provide the state of the counted command-line
+      occurrence through that captured handle using ``State``: ``Absent`` when no
+      counted occurrence exists, ``Bare`` when the occurrence has no value token,
+      ``Empty`` when its value token is the empty string, and ``Given`` otherwise;
+      a flag has only ``Absent`` and ``Given``, and a positional has no ``Bare``.
+      The state describes the occurrence, not each value: the last occurrence
+      under ``Last_Wins``, the first under ``Repeatable``.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Value_State
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: implemented
+      decision: "synthesized: ADR-0043 D1, D9, D15 (per-occurrence state of the handle; no legacy UID)"

@@ -28,8 +28,8 @@ description:
 
   2:
     text: |-
-      When an option or argument has no command-line value, the framework shall
-      fall back to its environment variable — derived from the configured root
+      When an option or argument has no command-line occurrence (a bare
+      occurrence counts as one), the framework shall fall back to its environment variable — derived from the configured root
       prefix or from an explicit mapping — before any configuration provider or
       declared default, and keep the runtime name in agreement with the help
       annotation and the machine-readable description.

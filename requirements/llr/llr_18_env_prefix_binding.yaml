@@ -11,7 +11,9 @@ description:
       The framework shall include an environment-binding phase in the run
       pipeline, between command-line value sync and configuration-provider
       binding, that processes every Option, Argument and Flag entity still
-      `Unset` after command-line binding.
+      `Unset` after command-line binding. A command-line occurrence, bare or
+      valued, stamps `Value_Source.CLI`, so the entity is not `Unset` and is
+      not processed (ADR-0043 D12).
     parent_req:
       - hlr_6_cli_env_config.2
     verification: test

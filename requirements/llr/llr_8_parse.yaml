@@ -667,6 +667,9 @@ description:
       running), append each occurrence's own values in command-line order under
       ``Repeatable``, and under ``Last_Wins`` replace all values of earlier
       occurrences while still converting and validating the replaced values.
+      The value state of the handle (``Absent``, ``Bare``, ``Empty``, ``Given``)
+      is that of the first counted occurrence under ``Repeatable`` and that of
+      the last under ``Last_Wins``.
     parent_req:
       - hlr_2_cli_parsing.7
     verification: test
@@ -679,7 +682,7 @@ description:
       legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-010, FUNC-PARSE-011, FUNC-PARSE-013, FUNC-PARSE-023, FUNC-I18N-003, FUNC-I18N-004, FUNC-PARSE-027]
       priority: must
       status: implemented
-      decision: "split: declaration/root default, the three policy semantics and the counting rules are independent behaviors"
+      decision: "split: declaration/root default, the three policy semantics and the counting rules are independent behaviors; ADR-0043 D1: the value state of the handle follows the first occurrence under Repeatable and the last under Last_Wins (sentence added in L3)"
   35:
     text: |-
       The framework shall count occurrences per bound declaration, treat an
@@ -911,7 +914,9 @@ description:
       following word whatever the arity, and split the attached word on the
       option's declared delimiters before counting the values toward the
       per-occurrence arity, rejecting at declaration an arity maximum greater
-      than 1 without delimiters.
+      than 1 without delimiters. A bare occurrence with no implicit value is a
+      counted occurrence: it binds no value, its state is ``Bare``, and it
+      blocks the environment, configuration-provider and default values.
     parent_req:
       - hlr_2_cli_parsing.8
     verification: test
@@ -924,12 +929,13 @@ description:
       legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-017, FUNC-PARSE-024, FUNC-PARSE-025]
       priority: should
       status: implemented
-      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors"
+      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors; ADR-0043 D10, D12: the bare occurrence without implicit value is counted and blocks the lower sources (sentence added in L3)"
   47:
     text: |-
       The framework shall keep a declared default independent of the implicit
-      values (the default applying only when the option is absent from every
-      source, the implicit values only to a bare command-line occurrence),
+      values (the default applying only when no command-line occurrence, bare
+      included, and no environment or configuration-provider value is present,
+      the implicit values only to a bare command-line occurrence),
       treat environment and configuration-provider values always as values and
       never as bare occurrences, and apply the occurrence policy, the
       ``Required`` declaration, inheritance, level binding and environment
@@ -945,7 +951,7 @@ description:
       legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-017, FUNC-PARSE-024, FUNC-PARSE-025]
       priority: should
       status: implemented
-      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors"
+      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors; ADR-0043 D12: the default is bound only when no command-line occurrence (bare included) and no environment or provider value is present (sentence added in L3)"
 
   # --- FUNC-PARSE-030 (split) ---
   48:

@@ -35,9 +35,10 @@ description:
         Long ("token")
           .Env ("APP_TOKEN")
 
-      When the option is not supplied on the command line, the value of the
-      named variable is used as if it had been supplied as a command-line
-      argument. If no explicit name is given, automatic naming may apply.
+      When no command-line occurrence of the option is present (a bare
+      occurrence counts), the value of the named variable is used as if it had
+      been supplied as a command-line argument. If no explicit name is given,
+      automatic naming may apply.
     parent_req:
       - hlr_6_cli_env_config.2
     verification:
@@ -52,17 +53,19 @@ description:
       legacy_parent: [llr_20_shell.1]
       priority: must
       status: implemented
+      decision: "ADR-0043 D12: 'no command-line occurrence' includes a bare occurrence (wording change of L3, not a split)"
 
   3:
     text: |-
       The framework shall resolve the value of an option or argument in the
-      precedence order explicit command-line value, then environment variable,
-      then configuration provider, then declared default: a command-line value
-      causes the mapped environment variable to be ignored even if it is set;
-      an environment variable is consulted only when the option was not
-      supplied on the command line; a registered `Value_Provider` is consulted
-      only when neither CLI nor environment supplies the value; and the
-      declared static default is used when no higher source provides a value.
+      precedence order explicit command-line occurrence, then environment
+      variable, then configuration provider, then declared default: a
+      command-line occurrence, bare or valued, causes the mapped environment
+      variable to be ignored even if it is set; an environment variable is
+      consulted only when no command-line occurrence of the option is present;
+      a registered `Value_Provider` is consulted only when neither the command
+      line nor the environment supplies the value; and the declared static
+      default is used only when no higher source binds the value.
     parent_req:
       - hlr_6_cli_env_config.2
     verification: test
@@ -74,6 +77,7 @@ description:
       legacy_parent: [llr_20_shell.1]
       priority: must
       status: implemented
+      decision: "ADR-0043 D12: a bare command-line occurrence blocks the environment, provider and default values (behaviour change of L3, not a split)"
 
   4:
     text: |-
