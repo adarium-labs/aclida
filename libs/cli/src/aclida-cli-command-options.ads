@@ -487,7 +487,7 @@ is
 
    --  Consistent inputs of one occurrence entry.  Every (flag, state, value
    --  token, continuation) combination outside this set is rejected by the
-   --  constructor's precondition.
+   --  constructor's precondition.  An Empty entry is not Bare, so Has_Value holds by the first clause.
    function Consistent_Occurrence
      (Is_Flag_Node    : Boolean;
       State           : Vs.Value_State;
@@ -500,8 +500,7 @@ is
                  else
                    (Has_Value or else State = Vs.Bare)
                    and then (if Is_Continuation then Has_Value)
-                   and then (if State = Vs.Empty
-                             then Has_Value and then (Is_Continuation or else Length (Value) = 0))));
+                   and then (if State = Vs.Empty then Is_Continuation or else Length (Value) = 0)));
 
    --  Total classifier: the state is derived from the token the parser owns
    --  (no token = Bare, empty token = Empty, any other token or a flag = Given)

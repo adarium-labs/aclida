@@ -65,6 +65,18 @@ package Aclida_Command_Options_Tests is
    --  Test Cases - Short-Only Options and Flags
    ---------------------------------------------------------------------------
 
+   --  Extended_Options_Equal compares long names, then short names when both are short-only
+   procedure Test_Extended_Options_Equal_Long (T : in out Options_Test);
+
+   --  Is_Recorded accepts exactly the well-formed counted entries (ADR-0043 D2, D13)
+   procedure Test_Is_Recorded_Entries (T : in out Options_Test);
+
+   --  Consistent_Occurrence accepts exactly the constructible occurrence inputs (ADR-0043 D14)
+   procedure Test_Consistent_Occurrence_Table (T : in out Options_Test);
+
+   --  Classify_Occurrence and Make_Occurrence build entries that Is_Recorded accepts
+   procedure Test_Make_Occurrence_Classified (T : in out Options_Test);
+
    --  Test creating short-only flag (no long name)
    procedure Test_Make_Short_Only_Flag (T : in out Options_Test);
 

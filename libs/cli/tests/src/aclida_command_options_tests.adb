@@ -17,6 +17,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Value_State;
 
 package body Aclida_Command_Options_Tests is
 
@@ -26,8 +27,11 @@ package body Aclida_Command_Options_Tests is
    package Opt renames Aclida.CLI.Command.Options;
    package Par renames Aclida.CLI.Parsing.Parser;
 
+   package Vs renames Aclida.CLI.Value_State;
+
    use type Opt.Flag_Kind;
    use type Opt.Option_Scope;
+   use type Vs.Value_State;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Option Creation
@@ -244,6 +248,152 @@ package body Aclida_Command_Options_Tests is
       Assert (not Opt.Extended_Options_Equal (Flag_V, Flag_Q), "Different short-only flags should not be equal");
       Assert (Opt.Extended_Options_Equal (Flag_V, Flag_V2), "Same short-only flags should be equal");
    end Test_Short_Only_Equality;
+
+   procedure Test_Extended_Options_Equal_Long (T : in out Options_Test) is
+      --@covers none: Extended_Options_Equal payload equality; no test-verified requirement
+      pragma Unreferenced (T);
+      Long_A : constant Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"));
+      Long_B : constant Opt.Extended_Option := Opt.Make_Flag ('x', To_String_Type ("verbose"));
+      Long_C : constant Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("quiet"));
+      Short  : constant Opt.Extended_Option := Opt.Make_Flag ('v');
+   begin
+      Assert (Opt.Extended_Options_Equal (Long_A, Long_B), "Same long name should be equal whatever the short name");
+      Assert (not Opt.Extended_Options_Equal (Long_A, Long_C), "Different long names should differ");
+      Assert (not Opt.Extended_Options_Equal (Long_A, Short), "A long name on the left should differ from short-only");
+      Assert (not Opt.Extended_Options_Equal (Short, Long_A), "A long name on the right should differ from short-only");
+   end Test_Extended_Options_Equal_Long;
+
+   --  One entry of the Is_Recorded and Consistent_Occurrence tables
+   function Entry_Of
+     (Flag : Boolean; Present : Boolean; State : Vs.Value_State; Values : Natural; First : String; Continues : Boolean)
+      return Opt.Extended_Option
+   is
+      Result : Opt.Extended_Option :=
+        (if Flag
+         then Opt.Make_Flag ('v', To_String_Type ("verbose"))
+         else Opt.Make_Option ('o', To_String_Type ("out")));
+   begin
+      Result.Occurrence := State;
+      Result.Is_Continuation := Continues;
+      if not Flag then
+         for I in 1 .. Values loop
+            Opt.Add_Value (Result, To_String_Type (if I = 1 then First else "more"));
+         end loop;
+      else
+         --  A flag stores no value: Values > 0 on a flag is set directly on the vector
+         for I in 1 .. Values loop
+            Opt.Value_Vectors.Append (Result.Values, To_String_Type (if I = 1 then First else "more"));
+         end loop;
+      end if;
+      Result.Is_Present := Present;
+      return Result;
+   end Entry_Of;
+
+   procedure Test_Is_Recorded_Entries (T : in out Options_Test) is
+      --@covers none: Is_Recorded truth table of the context entry predicate; the entries are built by hand, no
+      --  occurrence is parsed
+      pragma Unreferenced (T);
+
+      procedure Check
+        (Label     : String;
+         Flag      : Boolean;
+         Present   : Boolean;
+         State     : Vs.Value_State;
+         Values    : Natural;
+         First     : String;
+         Continues : Boolean;
+         Expected  : Boolean) is
+      begin
+         Assert
+           (Opt.Is_Recorded (Entry_Of (Flag, Present, State, Values, First, Continues)) = Expected,
+            "Is_Recorded: " & Label);
+      end Check;
+   begin
+      --  Options
+      Check ("given value", False, True, Vs.Given, 1, "x", False, True);
+      Check ("not present", False, False, Vs.Given, 1, "x", False, False);
+      Check ("absent state", False, True, Vs.Absent, 1, "x", False, False);
+      Check ("bare without value", False, True, Vs.Bare, 0, "", False, True);
+      Check ("bare with value", False, True, Vs.Bare, 1, "x", False, True);
+      Check ("given without value", False, True, Vs.Given, 0, "", False, False);
+      Check ("empty with the empty value", False, True, Vs.Empty, 1, "", False, True);
+      Check ("empty without value", False, True, Vs.Empty, 0, "", False, False);
+      Check ("empty with a non-empty value", False, True, Vs.Empty, 1, "x", False, False);
+      Check ("empty continuation with a non-empty value", False, True, Vs.Empty, 1, "x", True, True);
+      Check ("empty continuation with the empty value", False, True, Vs.Empty, 1, "", True, True);
+      Check ("given continuation", False, True, Vs.Given, 1, "x", True, True);
+      Check ("given continuation without value", False, True, Vs.Given, 0, "", True, False);
+      Check ("bare continuation without value", False, True, Vs.Bare, 0, "", True, False);
+      Check ("bare continuation with value", False, True, Vs.Bare, 1, "x", True, True);
+      --  Flags
+      Check ("given flag", True, True, Vs.Given, 0, "", False, True);
+      Check ("not present flag", True, False, Vs.Given, 0, "", False, False);
+      Check ("absent flag", True, True, Vs.Absent, 0, "", False, False);
+      Check ("bare flag", True, True, Vs.Bare, 0, "", False, False);
+      Check ("flag with a value", True, True, Vs.Given, 1, "x", False, False);
+      Check ("flag continuation", True, True, Vs.Given, 0, "", True, False);
+   end Test_Is_Recorded_Entries;
+
+   procedure Test_Consistent_Occurrence_Table (T : in out Options_Test) is
+      --@covers none: Consistent_Occurrence truth table of the Make_Occurrence precondition; no occurrence is parsed
+      pragma Unreferenced (T);
+
+      procedure Check
+        (Label     : String;
+         Flag      : Boolean;
+         State     : Vs.Value_State;
+         Has_Value : Boolean;
+         Value     : String;
+         Continues : Boolean;
+         Expected  : Boolean) is
+      begin
+         Assert
+           (Opt.Consistent_Occurrence (Flag, State, Has_Value, To_String_Type (Value), Continues) = Expected,
+            "Consistent_Occurrence: " & Label);
+      end Check;
+   begin
+      Check ("given value", False, Vs.Given, True, "x", False, True);
+      Check ("absent state", False, Vs.Absent, True, "x", False, False);
+      Check ("given flag", True, Vs.Given, False, "", False, True);
+      Check ("bare flag", True, Vs.Bare, False, "", False, False);
+      Check ("flag continuation", True, Vs.Given, False, "", True, False);
+      Check ("bare without value", False, Vs.Bare, False, "", False, True);
+      Check ("given without value", False, Vs.Given, False, "", False, False);
+      Check ("bare continuation without value", False, Vs.Bare, False, "", True, False);
+      Check ("bare continuation with value", False, Vs.Bare, True, "x", True, True);
+      Check ("empty with the empty value", False, Vs.Empty, True, "", False, True);
+      Check ("empty with a non-empty value", False, Vs.Empty, True, "x", False, False);
+      Check ("empty continuation with a non-empty value", False, Vs.Empty, True, "x", True, True);
+   end Test_Consistent_Occurrence_Table;
+
+   procedure Test_Make_Occurrence_Classified (T : in out Options_Test) is
+      --@covers none: Classify_Occurrence and Make_Occurrence of the context entry constructor; no occurrence is
+      --  parsed
+      pragma Unreferenced (T);
+      Token : constant String_Type := To_String_Type ("x");
+      Empty : constant String_Type := To_String_Type ("");
+   begin
+      Assert (Opt.Classify_Occurrence (True, False, Empty) = Vs.Given, "A flag is Given");
+      Assert (Opt.Classify_Occurrence (False, False, Empty) = Vs.Bare, "No token is Bare");
+      Assert (Opt.Classify_Occurrence (False, True, Empty) = Vs.Empty, "An empty token is Empty");
+      Assert (Opt.Classify_Occurrence (False, True, Token) = Vs.Given, "A token is Given");
+
+      declare
+         Flag_Entry   : constant Opt.Recorded_Option :=
+           Opt.Make_Occurrence ('v', To_String_Type ("verbose"), True, Vs.Given, False, Empty, Cmd.No_Command, False);
+         Option_Entry : constant Opt.Recorded_Option :=
+           Opt.Make_Occurrence ('o', To_String_Type ("out"), False, Vs.Given, True, Token, Cmd.No_Command, False);
+         Bare_Entry   : constant Opt.Recorded_Option :=
+           Opt.Make_Occurrence ('o', To_String_Type ("out"), False, Vs.Bare, False, Empty, Cmd.No_Command, False);
+      begin
+         Assert (Opt.Is_Recorded (Flag_Entry), "A flag entry should be recorded");
+         Assert (Opt.Value_Count (Flag_Entry) = 0, "A flag entry stores no value");
+         Assert (Opt.Value_Count (Option_Entry) = 1, "An option entry stores its value");
+         Assert (To_Latin_1 (Opt.First_Text (Option_Entry)) = "x", "First_Text should be the value");
+         Assert (Opt.Value_Count (Bare_Entry) = 0, "A bare entry stores no value");
+         Assert (To_Latin_1 (Opt.First_Text (Bare_Entry)) = "", "First_Text of a bare entry is empty");
+      end;
+   end Test_Make_Occurrence_Classified;
 
    procedure Test_Find_Short_Only_By_Name (T : in out Options_Test) is
       --@covers none: Find_By_Name / Find_By_Short option-vector lookup; no test-verified requirement
@@ -860,6 +1010,10 @@ package body Aclida_Command_Options_Tests is
       S.Add_Test (Caller.Create ("Test_Short_Only_No_Long_Match", Test_Short_Only_No_Long_Match'Access));
       S.Add_Test (Caller.Create ("Test_Short_Only_Equality", Test_Short_Only_Equality'Access));
       S.Add_Test (Caller.Create ("Test_Find_Short_Only_By_Name", Test_Find_Short_Only_By_Name'Access));
+      S.Add_Test (Caller.Create ("Test_Extended_Options_Equal_Long", Test_Extended_Options_Equal_Long'Access));
+      S.Add_Test (Caller.Create ("Test_Is_Recorded_Entries", Test_Is_Recorded_Entries'Access));
+      S.Add_Test (Caller.Create ("Test_Consistent_Occurrence_Table", Test_Consistent_Occurrence_Table'Access));
+      S.Add_Test (Caller.Create ("Test_Make_Occurrence_Classified", Test_Make_Occurrence_Classified'Access));
 
       --  Alias tests
       S.Add_Test (Caller.Create ("Test_Add_Long_Alias", Test_Add_Long_Alias'Access));
