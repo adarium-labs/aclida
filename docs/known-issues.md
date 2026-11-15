@@ -333,9 +333,9 @@ backends; nothing in Aclida depended on the old type.
 **Found:** 2026-09-29, S2 end-to-end run (history and the `__dump-registry`
 fix in [improvement-backlog.md](improvement-backlog.md) § KI-037).
 
-**Symptom (current).** Under the `vss` anystrings backend `showcase_app --help`
-(and any example whose help path builds a document) dies on an 8 MiB main
-stack instead of printing:
+**Symptom (before the 2026-10-27 fix).** Under the `vss` anystrings backend
+`showcase_app --help` (and any example whose help path builds a document) died
+on an 8 MiB main stack instead of printing:
 
 ```text
 $ cd libs/cli/examples/showcase_app && STRING_TYPE=vss alr build
@@ -345,13 +345,13 @@ $ ulimit -S -s 8176 && ./bin/showcase_app --help
 
 `__dump-registry` no longer overflows (its snapshot lives in an
 `Indefinite_Holders.Holder`, `48b5ef1`), and the `New_Root_Command` /
-`Set_Handler` frames were reduced in `bd82776`; the help path is the remaining
-one.
+`Set_Handler` frames were reduced in `bd82776`; the help path was the remaining
+one until the fix below.
 
 **Cause.** `Command_Registry` is a bounded vector of 256 commands × 100
 `Option_Def` and is about 8.9 MB under `vss` (where `String_Type` is the
-controlled `VSS.Strings.Virtual_String`). `-fstack-usage` on the vss build
-names the frame:
+controlled `VSS.Strings.Virtual_String`). `-fstack-usage` on the pre-fix vss
+build named the frame:
 
 ```text
  9108496  libs/cli/src/aclida-cli-help-builder.adb:1533:4:Build_Help_Document_With_Capabilities
@@ -359,11 +359,12 @@ names the frame:
  9105472  .../adainclude/a-coinho.adb:323:4:Put_Image        (Indefinite_Holders, never called)
 ```
 
-`Build_Help_Document_With_Capabilities` tries to avoid the temporary by
-building `Builder_Copies` with an allocator aggregate, but
-`Root.Get_Registry (Root_Cmd)` still returns the registry **by value**, so the
-compiler materialises a ~8.9 MB copy in the caller's frame. One such frame
-exceeds the 8 MiB stack macOS gives a process.
+Before the fix, `Build_Help_Document_With_Capabilities` tried to avoid the
+temporary by building `Builder_Copies` with an allocator aggregate, but
+`Root.Get_Registry (Root_Cmd)` returned the registry **by value**, so the
+compiler materialised a ~8.9 MB copy in the caller's frame. One such frame
+exceeded the 8 MiB stack macOS gives a process. The frame listing above is the
+pre-fix build.
 
 **Workaround (2026-10-15).** The scripts that run the example and probe
 binaries raise the soft stack limit through `tools/stack_limit.sh`:
@@ -409,8 +410,8 @@ callers are untouched.
 **The seam is deliberately, visibly internal.** `Aclida.CLI.Commands.Root_Command.Internal`
 is a *public* child unit — a private child would be invisible to
 `Aclida.CLI.Help.Builder` — so applications can `with` it by accident. It is
-therefore labelled framework-internal in its own header ("not part of the
-public API, may change without notice") and is not mentioned in
+therefore labelled framework-internal in its own header (not part of the
+public API; may change or disappear in any release without notice) and is not mentioned in
 `docs/guide/`: the supported surface stays `Aclida.CLI.Commands.Root_Command`,
 and this unit may change or disappear without a deprecation cycle.
 
