@@ -247,7 +247,7 @@ violations: 0
 | FUNC-ECN-008 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.8` | implemented |  |
 | FUNC-ECN-009 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.9` | implemented |  |
 | FUNC-ECN-010 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.10` | implemented |  |
-| FUNC-ECN-011 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.11` | implemented |  |
+| FUNC-ECN-011 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.11` | implemented | ADR-0043 D2 (a Last_Wins replacement removes the superseded context entries, so the accessors see the last occurrence), D13 (the result is the private Option_Result: On_Command_Line, Has_Bound_Value, State, Source, Get_Value with a precondition), D14 (the command parser's call into the context is a run-time-checked boundary, docs/proof/boundaries.md B-OCC-1) |
 
 ## `02-functional/cli/exit-codes.sdoc`
 
@@ -351,7 +351,7 @@ violations: 0
 | FUNC-PARSE-013 | Implemented | Should | 1:1 | `llr_8_parse.15` | implemented | A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands; W5-Q1 follow-up A (human decision 2026-10-14, release-prep follow-up): the built-in --help definition is installed per command on every Run, exactly once, so a sub-command declared after an earlier Run is covered |
 | FUNC-PARSE-014 | Draft | Could | 1:1 | `llr_8_parse.16` | implemented |  |
 | FUNC-PARSE-015 | Draft | Should | split | `llr_8_parse.17`, `llr_8_parse.18` | implemented | split: declaration, and splitting/counting are independent mechanisms |
-| FUNC-PARSE-005 | Implemented | Must | 1:1 | `llr_8_parse.6` | implemented |  |
+| FUNC-PARSE-005 | Implemented | Must | 1:1 | `llr_8_parse.6` | implemented | ADR-0043 D2 (the context keeps one entry per counted occurrence and the Last_Wins superseded entries are removed, so Get_Option and Get_Option_Chain see the last occurrence), D13 (the accessor result is the private Option_Result), D14 (the Mirror call into the context is a run-time-checked boundary, docs/proof/boundaries.md B-OCC-1) |
 | FUNC-PARSE-006 | Implemented | Must | split | `llr_8_parse.7`, `llr_8_parse.8` | implemented | split: sub-command priority and the ``--`` terminator are independent behaviors |
 | FUNC-PARSE-007 | Implemented | Must | 1:1 | `llr_8_parse.9` | implemented |  |
 | FUNC-PARSE-023 | Draft | Must | split | `llr_8_parse.26`, `llr_8_parse.27`, `llr_8_parse.28` | implemented | split: surplus error, unknown-command exception and permissive/collector handling are independent responses |
@@ -792,7 +792,7 @@ violations: 0
 | `hlr_1_cli_commands.5` | implemented | umbrella: groups FUNC-CMD-016, FUNC-CMD-017, FUNC-CMD-018, FUNC-CMD-019, FUNC-CMD-020, FUNC-CMD-021 |
 | `hlr_1_cli_commands.6` | implemented | umbrella: groups FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-003, FUNC-HCAA-004, FUNC-HCAA-005 |
 | `hlr_1_cli_commands.7` | implemented | umbrella: groups FUNC-VCAR-001, FUNC-VCAR-002, FUNC-VCAR-003, FUNC-VCAR-004, FUNC-VCAR-005, FUNC-VCAR-006, FUNC-VCAR-007 |
-| `hlr_1_cli_commands.8` | implemented | umbrella: groups FUNC-ECN-001, FUNC-ECN-002, FUNC-ECN-003, FUNC-ECN-004, FUNC-ECN-005, FUNC-ECN-006, FUNC-ECN-007, FUNC-ECN-008, FUNC-ECN-009, FUNC-ECN-010, FUNC-ECN-011 |
+| `hlr_1_cli_commands.8` | implemented | umbrella: groups FUNC-ECN-001, FUNC-ECN-002, FUNC-ECN-003, FUNC-ECN-004, FUNC-ECN-005, FUNC-ECN-006, FUNC-ECN-007, FUNC-ECN-008, FUNC-ECN-009, FUNC-ECN-010, FUNC-ECN-011. FUNC-ECN-011 decision (ADR-0043 D2, D13, D14): the context result is the private Option_Result (On_Command_Line, Has_Bound_Value, Get_Value) and a Last_Wins option is seen as its last occurrence only |
 | `hlr_1_cli_commands.9` | implemented | umbrella: groups REQ-EXIT-001, REQ-EXIT-002, REQ-EXIT-003, REQ-EXIT-004, REQ-EXIT-005, REQ-EXIT-006, REQ-EXIT-007, REQ-EXIT-008, REQ-EXIT-009 |
 | `hlr_2_cli_parsing.1` | implemented | umbrella: groups FUNC-PARSE-001, FUNC-PARSE-017, FUNC-PARSE-018, FUNC-PARSE-019, FUNC-PARSE-021 |
 | `hlr_2_cli_parsing.2` | implemented | umbrella: groups FUNC-PARSE-002, FUNC-PARSE-003, FUNC-PARSE-006, FUNC-PARSE-020 |
