@@ -914,9 +914,7 @@ description:
       following word whatever the arity, and split the attached word on the
       option's declared delimiters before counting the values toward the
       per-occurrence arity, rejecting at declaration an arity maximum greater
-      than 1 without delimiters. A bare occurrence with no implicit value is a
-      counted occurrence: it binds no value, its state is ``Bare``, and it
-      blocks the environment, configuration-provider and default values.
+      than 1 without delimiters.
     parent_req:
       - hlr_2_cli_parsing.8
     verification: test
@@ -929,7 +927,7 @@ description:
       legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-017, FUNC-PARSE-024, FUNC-PARSE-025]
       priority: should
       status: implemented
-      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors; ADR-0043 D10, D12: the bare occurrence without implicit value is counted and blocks the lower sources (sentence added in L3)"
+      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors; ADR-0043 D16: an optional-value option with zero implicit values is lot L3b; the bare occurrence blocking the lower sources is stated in llr_20_shell.3 (D12)"
   47:
     text: |-
       The framework shall keep a declared default independent of the implicit

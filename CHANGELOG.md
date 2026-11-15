@@ -26,10 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Flags report `Absent` or `Given`; positionals never report `Bare`.
 
 ### Changed
-- A command-line occurrence blocks the lower sources, bare included (ADR-0043 D12):
-  an option given bare with no implicit value binds nothing, but its occurrence
-  stops the environment, configuration-provider and default values, which were
-  applied before. The value source of such an occurrence is `CLI`.
+- A command-line occurrence, bare included, blocks the environment, configuration-provider and default
+  values (ADR-0043 D12). A bare occurrence of an option without implicit value is not declarable yet; that
+  case is lot L3b (D16).
 - An absent flag takes the `Default` value source (ADR-0043 D17): every flag carries a declared
   default (`False` unless declared `True`), so an absent flag reports `Default` with no value bound.
   Before, it reported `Unset`. `Is_Set` and `Get_Flag` are unchanged.
@@ -241,6 +240,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The environment source is stamped as soon as one field of a delimiter-split value is stored, even when a later field fails; the lower sources then do not apply (ADR-0043 D19).
 - The value source of a captured handle is stamped once per counted command-line
   occurrence and only when a value is stored: a failing environment or provider
   conversion no longer leaves a stale `Environment` or `Configuration_Provider`
