@@ -5681,8 +5681,11 @@ package body Aclida.CLI.Commands.Root_Command is
    --  is one occurrence); a Repeatable option without delimiters is not
    --  checked.  Implicit values never apply here (no bare element).
    --  Env_Var names the variable for the conversion diagnostic ("" for a
-   --  provider, whose diagnostic carries Source_Note).  Stamp_Always: stamp
-   --  Source even when a conversion failed (multi-element sources).
+   --  provider, whose diagnostic carries Source_Note).  Stamp_Always: keep
+   --  counting the arity when a conversion failed (multi-element sources).
+   --  The source is stamped only when a value was stored (ADR-0043 D18): a
+   --  provider answer with no value leaves the entity Unset, so the default
+   --  applies.
    --  @relation(FUNC-SHELL-002-H) @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015)
    procedure Bind_Source_Elements
      (Root_Cmd     : Root_Command_Access;
@@ -6083,7 +6086,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Apply each entity's declared default value(s) when no higher-priority
    --  source (CLI, Environment, Configuration_Provider) has supplied a value.
-   --  Defaults re-enter the standard coercion path via Add_Value_From_String
+   --  Defaults re-enter the standard coercion path via Add_Value_From_String.
+   --  An absent flag takes the Default source with no value (ADR-0043 D17).
+   --  A value source that is not Unset (a command-line occurrence, bare or
+   --  valued, or a bound environment or provider value) blocks the default.
    --  and stamp the Default source.  Covers the registered options, flags and
    --  positionals and the standalone environment entities (FUNC-ENV-004:
    --  an unset variable with a default records Value_Source.Default, KI-028)
@@ -6097,6 +6103,12 @@ package body Aclida.CLI.Commands.Root_Command is
       procedure Apply (Entity : Args.Argument_Access) is
          Failed : Boolean := False;
       begin
+         --  A flag carries a declared default (the value Get_Flag returns when it
+         --  is absent; False unless declared True), so an absent flag takes the
+         --  Default source with no value bound (ADR-0043 D17, clap SetTrue, click DEFAULT).
+         if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Entity.all in Args.Flag'Class then
+            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
+         end if;
          if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Args.Default_Count (Entity) > 0 then
             for I in 1 .. Args.Default_Count (Entity) loop
                declare

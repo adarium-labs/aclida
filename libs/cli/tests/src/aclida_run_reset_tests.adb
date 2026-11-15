@@ -225,7 +225,8 @@ package body Aclida_Run_Reset_Tests is
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 3 must succeed");
       Assert (Args.Get_Flag_Count (Verbose) = 0, "run 3: no occurrence counts 0");
       Assert (not Handle.Is_Set, "run 3: the flag must be unset");
-      Assert (Args.Get_Value_Source (Handle) = VS.Unset, "run 3: the source must be Unset");
+      --  ADR-0043 D17: an absent flag takes the Default source
+      Assert (Args.Get_Value_Source (Handle) = VS.Default, "run 3: the source must be Default");
    end Test_Flag_Count_And_Value_Cleared;
 
    --  Positional values do not accumulate across runs.

@@ -1038,9 +1038,11 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       pragma Unreferenced (Code);
 
       Assert (not Args.Is_Set (Flag_Hdl), "With the env variable absent the flag must stay unset");
+      --  ADR-0043 D17: a flag carries a declared default, so an env-absent
+      --  flag reports Value_Source = Default and stays unset.
       Assert
-        (Args.Get_Value_Source (Args.To_Argument_Access (Flag_Hdl)) = VS.Unset,
-         "An env-absent flag must remain Value_Source = Unset");
+        (Args.Get_Value_Source (Args.To_Argument_Access (Flag_Hdl)) = VS.Default,
+         "An env-absent flag takes the Default source (ADR-0043 D17)");
    end Test_Unset_Env_Leaves_Flag_Unset;
 
    --  -------------------------------------------------------------------------

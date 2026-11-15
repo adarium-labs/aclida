@@ -76,6 +76,31 @@ package body Aclida_Value_State_Tests is
    function Plain (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => +"opt", Description => +"opt", Occurrences => Policy));
 
+   --  A provider that answers Found with no value for --opt (ADR-0043 D18).
+   type Empty_Provider is new VP.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Empty_Provider) return String_Type
+   is (To_String_Type ("empty"));
+
+   overriding
+   function Lookup (Self : Empty_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Lookup (Self : Empty_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+      pragma Unreferenced (Self, Path);
+   begin
+      if Long_Name = To_String_Type ("opt") then
+         return VP.Make_Found (VP.Empty_Values);
+      end if;
+      return VP.Make_Absent;
+   end Lookup;
+
+   --  --opt with the default "d", repeatable (no arity check on the source).
+   function Repeatable_With_Default return Args.Argument_Access
+   is (String_Args.Create_Option
+         (Long_Name => +"opt", Description => +"opt", Default => +"d", Occurrences => Occ.Repeatable));
+
    --  --opt with the default "d" and no implicit value.
    function With_Default return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => +"opt", Description => +"opt", Default => +"d"));
@@ -232,6 +257,23 @@ package body Aclida_Value_State_Tests is
       Assert
         (Values_Image (Opt) = "from-provider", "row 3: the provider value is bound, got '" & Values_Image (Opt) & "'");
    end Test_Row03_Absent_Configuration_Provider;
+
+   --  Row 3b: a provider answer with no value leaves the source Unset (ADR-0043 D18),
+   --  so the declared default applies.
+   --  @relation(FUNC-SHELL-003-F)
+   procedure Test_Row03b_Provider_Found_Without_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.6 llr_20_shell.3 llr_8_parse.47
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Opt      : constant Args.Argument_Access := Repeatable_With_Default;
+      Provider : aliased Empty_Provider;
+   begin
+      Root.Add_Option (App, Opt);
+      Root.Register_Value_Provider (App, Provider'Unchecked_Access);
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "row 3b: the run must succeed");
+      Assert_Option (Opt, VST.Absent, VS.Default, "row 3b");
+      Assert (Values_Image (Opt) = "d", "row 3b: the default 'd' is bound, got '" & Values_Image (Opt) & "'");
+   end Test_Row03b_Provider_Found_Without_Value;
 
    ---------------------------------------------------------------------------
    --  Rows 4-8: a bare occurrence (D8, D10, D12)
@@ -416,7 +458,7 @@ package body Aclida_Value_State_Tests is
    --  Row 14: flags, either spelling is Given; environment and default are Absent.
    --  @relation(FUNC-PARSE-010) @relation(FUNC-SHELL-002-C)
    procedure Test_Row14_Flags (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_4_handler_captured_arg_access.6 llr_20_shell.3
+      --@covers llr_4_handler_captured_arg_access.6 llr_4_handler_captured_arg_access.7 llr_20_shell.3
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Verbose : constant Args.Flag_Access :=
@@ -439,6 +481,12 @@ package body Aclida_Value_State_Tests is
       Assert (Root.Run (App, Argv ("--no-verbose")) = Root.Exit_Success, "row 14b: the run must succeed");
       Assert (Args.State (Verbose) = VST.Given, "row 14b: --no-verbose is Given too");
       Assert (not Args.Get_Flag (Verbose), "row 14b: the flag is False");
+
+      --  ADR-0043 D17: every flag carries a declared default (False unless
+      --  declared True); absent, it takes the Default source with no value.
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "row 14f: the run must succeed");
+      Assert_Option (Handle, VST.Absent, VS.Default, "row 14f: an absent flag takes the default source");
+      Assert (not Handle.Is_Set, "row 14f: the default binds no value");
 
       Root.Set_Env_Prefix (App_Env, +ENV_PREFIX);
       Root.Add_Flag (App_Env, Env_Fl);
@@ -464,11 +512,13 @@ package body Aclida_Value_State_Tests is
          Assert_Option (Args.Argument_Access (Rep), VST.Given, VS.CLI, "row 14e");
       end;
 
-      --  A flag's declared default is read by Get_Flag, not bound as a value:
-      --  the source stays Unset (not Default). Recorded as found; see the report.
+      --  ADR-0043 D17: an absent flag with a declared True default reports
+      --  Default; Get_Flag reads the default and no value is bound.
       Assert (Root.Run (App_Def, Argv ("")) = Root.Exit_Success, "row 14d: the run must succeed");
       Assert (Args.State (Def_Fl) = VST.Absent, "row 14d: a default flag is Absent");
-      Assert_Option (Def_H, VST.Absent, VS.Unset, "row 14d");
+      Assert_Option (Def_H, VST.Absent, VS.Default, "row 14d");
+      Assert (Args.Get_Flag (Def_Fl), "row 14d: Get_Flag reads the declared True default");
+      Assert (not Def_H.Is_Set, "row 14d: the default binds no value");
    end Test_Row14_Flags;
 
    ---------------------------------------------------------------------------
@@ -513,6 +563,8 @@ package body Aclida_Value_State_Tests is
       Register_Routine (T, Test_Row01_Absent_Environment'Access, "row 1: Absent x Environment");
       Register_Routine (T, Test_Row02_Absent_Default'Access, "row 2: Absent x Default");
       Register_Routine (T, Test_Row03_Absent_Configuration_Provider'Access, "row 3: Absent x Configuration_Provider");
+      Register_Routine
+        (T, Test_Row03b_Provider_Found_Without_Value'Access, "row 3b: provider Found without value keeps the default");
       Register_Routine (T, Test_Row04_Bare_Implicit_Cli'Access, "row 4: Bare with implicit x CLI");
       Register_Routine (T, Test_Row05_Bare_Implicit_Environment'Access, "row 5: Bare with implicit x Environment");
       Register_Routine (T, Test_Row08_Bare_Implicit_Default'Access, "row 8: Bare with implicit x Default");
