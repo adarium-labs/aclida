@@ -5115,37 +5115,45 @@ package body Aclida.CLI.Commands.Root_Command is
          First_Node         : array (1 .. Max_Custom_Args) of Natural := [others => 0];
          Skip_Continuations : Boolean := False;
          Open_Entry         : Natural := 0;
+         --  State of the open occurrence and the number of its entries recorded
+         --  so far: an entry after the first one is a continuation (ADR-0043 D2)
+         Open_State         : Aclida.CLI.Value_State.Value_State := Aclida.CLI.Value_State.Absent;
+         Open_Entries       : Natural := 0;
 
-         --  Context mirror of one bound (or built-in) node
-         --  The context holds at most Ctx.Max_Options mirrors: the first
-         --  occurrence past that capacity is recorded in Context_Overflow
-         --  (by its spelling Label) and mirrored nowhere, so the caller ends
-         --  the run with a usage error before Add_Option could fail
-         --  (llr_8_parse.53).
+         --  Context mirror of one counted node, one entry per value (ADR-0043 D2,
+         --  D14).  The caller gives the occurrence state and whether the entry is a
+         --  continuation; Ctx.Record_Occurrence checks them.  The context holds at most
+         --  Ctx.Max_Options entries: the first occurrence past that capacity is recorded
+         --  in Context_Overflow (by its spelling Label) and mirrored nowhere, so the
+         --  caller ends the run with a usage error (llr_8_parse.53).
          procedure Mirror
-           (Short        : Character_Type;
-            Long         : String_Type;
-            Value        : String_Type;
-            Is_Flag_Node : Boolean;
-            Origin_Id    : Cmd.Command_Id_Extended;
-            Label        : String_Type)
+           (Short            : Character_Type;
+            Long             : String_Type;
+            Is_Flag_Node     : Boolean;
+            Origin_Id        : Cmd.Command_Id_Extended;
+            Occurrence_State : Aclida.CLI.Value_State.Value_State;
+            Has_Value        : Boolean;
+            Value            : String_Type;
+            Is_Continuation  : Boolean;
+            Label            : String_Type)
          is
-            Ext_Opt : Opt.Extended_Option :=
-              (if Is_Flag_Node
-               then Opt.Make_Flag (Short => Short, Long => Long, Description => Empty_String)
-               else Opt.Make_Option (Short => Short, Long => Long, Description => Empty_String));
+            Added : Boolean;
          begin
-            if Ctx.Option_Count (Context) >= Ctx.Max_Options then
+            Ctx.Record_Occurrence
+              (Ctx              => Context,
+               Short            => Short,
+               Long             => Long,
+               Origin_Id        => Origin_Id,
+               Is_Flag_Node     => Is_Flag_Node,
+               Occurrence_State => Occurrence_State,
+               Has_Value        => Has_Value,
+               Value            => Value,
+               Is_Continuation  => Is_Continuation,
+               Added            => Added);
+            if not Added then
                --  The first and only overflow: every binder stops at it.
                Context_Overflow := Label;
-               return;
             end if;
-            Opt.Set_Present (Ext_Opt);
-            if not Is_Flag_Node then
-               Opt.Add_Value (Ext_Opt, Value);
-            end if;
-            Ext_Opt.Origin_Command_Id := Origin_Id;
-            Ctx.Add_Option (Context, Ext_Opt);
          end Mirror;
 
          --  Bind one value (a field after splitting) onto the handle of
@@ -5235,10 +5243,14 @@ package body Aclida.CLI.Commands.Root_Command is
             Mirror
               (Args.Get_Short_Name (Reg_Arg),
                Args.Get_Name (Reg_Arg),
-               Value,
-               Is_Flag_Node => False,
-               Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id,
-               Label        => Display_Name (Reg_Arg));
+               Is_Flag_Node     => False,
+               Origin_Id        => Root_Cmd.Custom_Args.Args (J).Command_Id,
+               Occurrence_State => Open_State,
+               Has_Value        => True,
+               Value            => Value,
+               Is_Continuation  => Open_Entries > 0,
+               Label            => Display_Name (Reg_Arg));
+            Open_Entries := Open_Entries + 1;
          end Bind_One_Value;
 
          --  Bind one option value node onto the handle of Custom_Args (J):
@@ -5297,10 +5309,13 @@ package body Aclida.CLI.Commands.Root_Command is
             Mirror
               (Args.Get_Short_Name (Reg_Arg),
                Args.Get_Name (Reg_Arg),
-               Empty_String,
-               Is_Flag_Node => True,
-               Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id,
-               Label        => Display_Name (Reg_Arg));
+               Is_Flag_Node     => True,
+               Origin_Id        => Root_Cmd.Custom_Args.Args (J).Command_Id,
+               Occurrence_State => Aclida.CLI.Value_State.Given,
+               Has_Value        => False,
+               Value            => Empty_String,
+               Is_Continuation  => False,
+               Label            => Display_Name (Reg_Arg));
          end Bind_Flag;
 
          --  State of a counted occurrence, read from its first node
@@ -5309,13 +5324,13 @@ package body Aclida.CLI.Commands.Root_Command is
          function Occurrence_State (Node : AST.AST_Node) return Aclida.CLI.Value_State.Value_State is
          begin
             if Node.Kind = AST.Node_Flag then
-               return Aclida.CLI.Value_State.Given;
+               return Opt.Classify_Occurrence (Is_Flag_Node => True, Has_Token => False, Token => Empty_String);
             elsif not Node.Option_Data.Has_Value then
-               return Aclida.CLI.Value_State.Bare;
-            elsif Is_Empty (AST.Get_Value (Node.Option_Data)) then
-               return Aclida.CLI.Value_State.Empty;
+               return Opt.Classify_Occurrence (Is_Flag_Node => False, Has_Token => False, Token => Empty_String);
             else
-               return Aclida.CLI.Value_State.Given;
+               return
+                 Opt.Classify_Occurrence
+                   (Is_Flag_Node => False, Has_Token => True, Token => AST.Get_Value (Node.Option_Data));
             end if;
          end Occurrence_State;
       begin
@@ -5339,6 +5354,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Start of an occurrence
                   Skip_Continuations := False;
                   Open_Entry := 0;
+                  Open_Entries := 0;
 
                   if Target = BUILTIN_TARGET then
                      --  Built-in help/version flags: no handle, context
@@ -5347,10 +5363,13 @@ package body Aclida.CLI.Commands.Root_Command is
                         Mirror
                           (Character_Type'Val (0),
                            AST.Get_Name (Node.Flag_Data),
-                           Empty_String,
-                           Is_Flag_Node => True,
-                           Origin_Id    => Cmd.No_Command,
-                           Label        => To_String_Type ("--") & AST.Get_Name (Node.Flag_Data));
+                           Is_Flag_Node     => True,
+                           Origin_Id        => Cmd.No_Command,
+                           Occurrence_State => Aclida.CLI.Value_State.Given,
+                           Has_Value        => False,
+                           Value            => Empty_String,
+                           Is_Continuation  => False,
+                           Label            => To_String_Type ("--") & AST.Get_Name (Node.Flag_Data));
                      end if;
 
                   elsif Target in 1 .. Root_Cmd.Custom_Args.Count then
@@ -5404,6 +5423,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                        end if;
                                     end;
                                  end if;
+                                 --  The superseded occurrences leave the context too (ADR-0043 D2 i)
+                                 Ctx.Remove_Option_Entries
+                                   (Context,
+                                    Short     => Args.Get_Short_Name (Reg_Arg),
+                                    Long      => Args.Get_Name (Reg_Arg),
+                                    Origin_Id => Root_Cmd.Custom_Args.Args (Target).Command_Id);
                                  Args.Reset (Reg_Arg.all);
 
                               when Aclida.CLI.Occurrences.Repeatable =>
@@ -5424,6 +5449,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                 (Arg_Index => Target, Value_Count => 0, Word_Loc => Node.Option_Data.Name_Loc);
                               Open_Entry := Occurrence_Log.Last;
                            end if;
+                           Open_State := Occurrence_State (Node);
                            if Node.Option_Data.Has_Value then
                               Bind_Option_Value
                                 (Target,

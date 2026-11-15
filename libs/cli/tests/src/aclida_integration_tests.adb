@@ -47,6 +47,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;   use Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Context;   use Aclida.CLI.Context;
+with Aclida.CLI.Value_State;
 with Aclida.CLI.Execution; use Aclida.CLI.Execution;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Types.Constrained.Strings;
@@ -69,6 +70,25 @@ package body Aclida_Integration_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Ctx renames Aclida.CLI.Context;
+
+   --  Test helper: record an option as a given occurrence (a flag has no value;
+   --  an option carries its first value, Set_Present and Add_Value precede the call)
+   procedure Record_Option (Context : in out Ctx.Execution_Context; Option : Opt.Extended_Option) is
+      Added : Boolean;
+   begin
+      Ctx.Record_Occurrence
+        (Context,
+         Short            => Opt.Get_Short (Option),
+         Long             => Opt.Get_Long (Option),
+         Origin_Id        => Option.Origin_Command_Id,
+         Is_Flag_Node     => Opt.Is_Flag (Option),
+         Occurrence_State => Aclida.CLI.Value_State.Given,
+         Has_Value        => not Opt.Is_Flag (Option),
+         Value            => (if Opt.Is_Flag (Option) then Empty_String else Opt.Get_Value_At (Option, 1)),
+         Is_Continuation  => False,
+         Added            => Added);
+      Assert (Added, "the recorded occurrence fits the context");
+   end Record_Option;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package Exe renames Aclida.CLI.Execution;
 
@@ -151,7 +171,7 @@ package body Aclida_Integration_Tests is
         Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
    begin
       Handler_Called := True;
-      if Ctx.Has_Value (Opt_Result) then
+      if Ctx.On_Command_Line (Opt_Result) then
          Handler_Option_Value := +To_Latin_1 (Ctx.Get_Value (Opt_Result));
       end if;
       if Shared_Verbose_Flag /= null then
@@ -337,7 +357,7 @@ package body Aclida_Integration_Tests is
          Ext_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
          Opt.Set_Present (Ext_Opt);
          Opt.Add_Value (Ext_Opt, To_String_Type ("result.txt"));
-         Ctx.Add_Option (Ctx_Obj, Ext_Opt);
+         Record_Option (Ctx_Obj, Ext_Opt);
 
          --  Add flag — also populate captured handle so handler can read it
          Shared_Verbose_Flag :=
@@ -349,7 +369,7 @@ package body Aclida_Integration_Tests is
 
          Ext_Opt := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
          Opt.Set_Present (Ext_Opt);
-         Ctx.Add_Option (Ctx_Obj, Ext_Opt);
+         Record_Option (Ctx_Obj, Ext_Opt);
 
          --  Attach handler and execute
          Exe.Attach_Handler (Engine, Cmd.Path_Leaf (Resolve_Res.Path), Option_Checking_Handler'Access);

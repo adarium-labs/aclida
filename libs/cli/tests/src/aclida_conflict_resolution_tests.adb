@@ -16,6 +16,7 @@ with Aclida.CLI.Command.Options;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context;
+with Aclida.CLI.Value_State;
 with Aclida.CLI.Types.Constrained.Strings;
 with String_Types; use String_Types;
 
@@ -89,18 +90,24 @@ package body Aclida_Conflict_Resolution_Tests is
    --  Helper: Create an Extended_Option with a given origin and name/value
    ---------------------------------------------------------------------------
 
-   function Make_Ext_Option
-     (Name : String; Value : String; Origin_Id : Cmd.Command_Id_Extended) return Opt.Extended_Option
+   procedure Record_Option
+     (Context : in out Ctx.Execution_Context; Name : String; Value : String; Origin_Id : Cmd.Command_Id_Extended)
    is
-      Ext : Opt.Extended_Option :=
-        Opt.Make_Option
-          (Short => Opt.No_Short, Long => To_String_Type (Name), Description => To_String_Type ("test option"));
+      Added : Boolean;
    begin
-      Opt.Set_Present (Ext);
-      Opt.Add_Value (Ext, To_String_Type (Value));
-      Ext.Origin_Command_Id := Origin_Id;
-      return Ext;
-   end Make_Ext_Option;
+      Ctx.Record_Occurrence
+        (Context,
+         Short            => Opt.No_Short,
+         Long             => To_String_Type (Name),
+         Origin_Id        => Origin_Id,
+         Is_Flag_Node     => False,
+         Occurrence_State => Aclida.CLI.Value_State.Given,
+         Has_Value        => True,
+         Value            => To_String_Type (Value),
+         Is_Continuation  => False,
+         Added            => Added);
+      Assert (Added, "the recorded occurrence fits the context");
+   end Record_Option;
 
    ---------------------------------------------------------------------------
    --  Group 1: Strategy Configuration Tests
@@ -258,14 +265,14 @@ package body Aclida_Conflict_Resolution_Tests is
       Context := Build_Context_With_Path (Path);
 
       --  Add option at root level
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
+      Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
 
       --  Add option at leaf level
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Get_Local_Option should return the leaf value only
       Result := Ctx.Get_Local_Option (Context, To_String_Type ("output"));
-      Assert (Ctx.Has_Value (Result), "Get_Local_Option should find the local option");
+      Assert (Ctx.On_Command_Line (Result), "Get_Local_Option should find the local option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
          String'("Get_Local_Option should return leaf command's value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
@@ -292,14 +299,14 @@ package body Aclida_Conflict_Resolution_Tests is
       Context := Build_Context_With_Path (Path);
 
       --  Add option at root level
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
+      Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
 
       --  Add option at leaf level
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Get_Root_Option should return the root value only
       Result := Ctx.Get_Root_Option (Context, To_String_Type ("output"));
-      Assert (Ctx.Has_Value (Result), "Get_Root_Option should find the root option");
+      Assert (Ctx.On_Command_Line (Result), "Get_Root_Option should find the root option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("root-value"),
          String'("Get_Root_Option should return root command's value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
@@ -326,14 +333,14 @@ package body Aclida_Conflict_Resolution_Tests is
       Context := Build_Context_With_Path (Path);
 
       --  Add option at parent level
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "parent-value", Cmd.Command_Id_Extended (Parent_Id)));
+      Record_Option (Context, "output", "parent-value", Cmd.Command_Id_Extended (Parent_Id));
 
       --  Add option at leaf level
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Get_Parent_Option should return the parent value only
       Result := Ctx.Get_Parent_Option (Context, To_String_Type ("output"));
-      Assert (Ctx.Has_Value (Result), "Get_Parent_Option should find the parent option");
+      Assert (Ctx.On_Command_Line (Result), "Get_Parent_Option should find the parent option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("parent-value"),
          String'("Get_Parent_Option should return parent command's value, got: ")
@@ -362,8 +369,8 @@ package body Aclida_Conflict_Resolution_Tests is
 
       --  Insert the two origins in reverse level order (leaf first, root
       --  second): the chain result must still be ordered root to leaf.
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
+      Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
 
       --  Get_Option_Chain should return exactly the two values, root to leaf
       Chain := Ctx.Get_Option_Chain (Context, To_String_Type ("output"));
@@ -406,12 +413,12 @@ package body Aclida_Conflict_Resolution_Tests is
       Context := Build_Context_With_Path (Path);
 
       --  Add same option at root and leaf
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+      Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Local_Priority should return the leaf value
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
-      Assert (Ctx.Has_Value (Result), "Local_Priority should find option");
+      Assert (Ctx.On_Command_Line (Result), "Local_Priority should find option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
          String'("Local_Priority should return leaf value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
@@ -437,12 +444,12 @@ package body Aclida_Conflict_Resolution_Tests is
 
       Context := Build_Context_With_Path (Path);
 
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+      Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Global_Priority should return the root value
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Global_Priority);
-      Assert (Ctx.Has_Value (Result), "Global_Priority should find option");
+      Assert (Ctx.On_Command_Line (Result), "Global_Priority should find option");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("root-value"),
          String'("Global_Priority should return root value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
@@ -469,11 +476,11 @@ package body Aclida_Conflict_Resolution_Tests is
       Context := Build_Context_With_Path (Path);
 
       --  Add option at only one level (leaf)
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       --  Strict_Error with no conflict should return the value
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Strict_Error);
-      Assert (Ctx.Has_Value (Result), "Strict_Error should find option when no conflict");
+      Assert (Ctx.On_Command_Line (Result), "Strict_Error should find option when no conflict");
       Assert
         (Ctx.Get_Value (Result) = To_String_Type ("leaf-value"),
          String'("Strict_Error should return the only value, got: ") & To_Latin_1 (Ctx.Get_Value (Result)));
@@ -502,11 +509,12 @@ package body Aclida_Conflict_Resolution_Tests is
       Context := Build_Context_With_Path (Path);
 
       --  Same option at two distinct origins: a strict-error conflict.
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
+      Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
 
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Strict_Error);
-      Assert (not Ctx.Has_Value (Result), "Strict_Error must return no value when the same option has two origins");
+      Assert
+        (not Ctx.On_Command_Line (Result), "Strict_Error must return no value when the same option has two origins");
    end Test_Strict_Error_Multi_Level_Conflict;
 
    --  @relation(FUNC-PARSE-005)
@@ -532,8 +540,8 @@ package body Aclida_Conflict_Resolution_Tests is
 
       --  Insert in reverse level order (leaf first, root second): a merge
       --  must still yield every value, ordered root to leaf.
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
-      Ctx.Add_Option (Context, Make_Ext_Option ("output", "root-value", Cmd.Command_Id_Extended (Root_Id)));
+      Record_Option (Context, "output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id));
+      Record_Option (Context, "output", "root-value", Cmd.Command_Id_Extended (Root_Id));
 
       --  Merge_Values: Get_Option_Chain should contain exactly the two values
       Chain := Ctx.Get_Option_Chain (Context, To_String_Type ("output"));

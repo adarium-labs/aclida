@@ -96,6 +96,8 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Value_Source;
+with Aclida.CLI.Value_State;
 with String_Types; use String_Types;
 with Aclida_Cli_Config;
 
@@ -105,12 +107,15 @@ is
 
    use type Ada.Containers.Count_Type;
    use type Aclida.CLI.Prerequisites.Evaluation_Mode;
+   use type Aclida.CLI.Value_Source.Value_Source;
 
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
    package Args renames Aclida.CLI.Arguments;
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
+   package Vs renames Aclida.CLI.Value_State;
+   use type Vs.Value_State;
 
    ---------------------------------------------------------------------------
    --  Constants
@@ -120,8 +125,8 @@ is
    Max_Metadata : constant := Aclida_Cli_Config.Max_Metadata;
 
    --  Maximum number of parsed options: the capacity of the Options vector
-   --  (Max_Extended_Options crate configuration), so the precondition of
-   --  Add_Option is exactly the precondition of the vector append.  The
+   --  (Max_Extended_Options crate configuration), which Record_Occurrence
+   --  checks before the vector append (Added).  The
    --  root command refuses a command line past it with a usage error
    --  (llr_8_parse.53).  To be lifted with T3-3 (KI-045).
    Max_Options : constant := Opt.Max_Extended_Options;
@@ -286,9 +291,11 @@ is
       Command_Path       : Cmd.Command_Path (Cmd.Max_Path_Depth);  --  Full command path
       Command_Definition : Cmd.Command;                            --  Resolved command definition
 
-      --  Option values retained for level-aware FUNC-PARSE-005 accessors.
+      --  Option values retained for level-aware FUNC-PARSE-005 accessors.  Every
+      --  element is a recorded occurrence (ADR-0043 D2): the element type carries the
+      --  entry facts, so no vector-wide contract is needed.
       --  @relation(FUNC-PARSE-005)
-      Options : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+      Options : Opt.Recorded_Option_Vector (Opt.Max_Extended_Options);
 
       --  Unknown parameters collected in Collector mode @relation(FUNC-PARSE-007)
       Unknown_Params : AST.Unknown_Parameter_Vector (AST.MAX_UNKNOWN_PARAMETERS);
@@ -409,30 +416,43 @@ is
    --  Option Result Type (used by level-aware FUNC-PARSE-005 APIs)
    ---------------------------------------------------------------------------
 
-   --  Option lookup result returned by the level-aware accessors below.
+   --  Option lookup result returned by the level-aware accessors below.  Private: the
+   --  invariant (ADR-0043 D13) relates the state, the source and the bound value, and the
+   --  accessors below are the only way to read it.
    --  @relation(FUNC-PARSE-005)
-   type Option_Result is record
-      Found : Boolean;
-      Value : String_Type;
-   end record;
+   type Option_Result is private;
 
-   No_Option : constant Option_Result := (Found => False, Value => Empty_String);
+   No_Option : constant Option_Result;
 
-   --  Check if lookup found an option.
+   --  Occurrence state of the option on the command line (ADR-0043 D1).
    --  @relation(FUNC-PARSE-005)
-   function Has_Value (Result : Option_Result) return Boolean
-   is (Result.Found);
+   function State (Result : Option_Result) return Vs.Value_State;
+
+   --  Check if the command line supplied the option (the state is not Absent).
+   --  @relation(FUNC-PARSE-005)
+   function On_Command_Line (Result : Option_Result) return Boolean
+   is (State (Result) /= Vs.Absent);
+
+   --  Check if a value is bound.  A flag always has one; a bare occurrence with no
+   --  implicit value has none.
+   --  @relation(FUNC-PARSE-005)
+   function Has_Bound_Value (Result : Option_Result) return Boolean;
+
+   --  Source of the bound value.  The context records command-line occurrences only,
+   --  so the source is CLI (ADR-0043 D13).
+   --  @relation(FUNC-PARSE-005)
+   function Source (Result : Option_Result) return Aclida.CLI.Value_Source.Value_Source;
 
    --  Get option value.
    --  @relation(FUNC-PARSE-005)
    function Get_Value (Result : Option_Result) return String_Type
-   with Pre => Has_Value (Result);
+   with Pre => Has_Bound_Value (Result);
 
    --  Get number of options in the context's Options vector.
    --  Used internally and by the level-aware accessors.
    --  @relation(FUNC-PARSE-005)
    function Option_Count (Ctx : Execution_Context) return Natural
-   is (Natural (Opt.Extended_Option_Vectors.Length (Ctx.Options)));
+   is (Natural (Opt.Recorded_Option_Vectors.Length (Ctx.Options)));
 
    ---------------------------------------------------------------------------
    --  Level-Aware Option Access (FUNC-PARSE-005)
@@ -544,15 +564,49 @@ is
    --  Context Modification
    ---------------------------------------------------------------------------
 
-   --  Add an option (copies from Extended_Option).
-   --  Called by the framework during parsing to populate the level-aware
-   --  Options vector required by FUNC-PARSE-005 accessors.
+   --  Record one counted occurrence of a declared option, or one of its
+   --  continuations (values 2..n, later delimiter fields, later implicit values),
+   --  for the level-aware FUNC-PARSE-005 accessors.  Called by the run-time-checked
+   --  shim of the command parser (ADR-0043 D14, docs/proof/boundaries.md).
    --
-   --  @param Ctx The execution context (modified in place)
-   --  @param Opt The extended option record to append
+   --  @param Ctx             The execution context (modified in place)
+   --  @param Short           Short name of the declaration (No_Short when none)
+   --  @param Long            Long name of the declaration
+   --  @param Origin_Id       Command that declares the option
+   --  @param Is_Flag_Node    True for a flag, False for an option
+   --  @param Occurrence_State State of the occurrence the entry belongs to
+   --  @param Has_Value       True when the entry carries a value token
+   --  @param Value           The value token (ignored for a flag)
+   --  @param Is_Continuation True when the entry is not the first of its occurrence
+   --  @param Added           False when the vector is full; the entry is then not recorded
    --  @relation(FUNC-PARSE-005)
-   procedure Add_Option (Ctx : in out Execution_Context; Opt : Aclida.CLI.Command.Options.Extended_Option)
-   with Pre => Option_Count (Ctx) < Max_Options, Post => Option_Count (Ctx) = Option_Count (Ctx)'Old + 1;
+   procedure Record_Occurrence
+     (Ctx              : in out Execution_Context;
+      Short            : Character_Type;
+      Long             : String_Type;
+      Origin_Id        : Cmd.Command_Id_Extended;
+      Is_Flag_Node     : Boolean;
+      Occurrence_State : Vs.Value_State;
+      Has_Value        : Boolean;
+      Value            : String_Type;
+      Is_Continuation  : Boolean;
+      Added            : out Boolean)
+   with
+     Pre  =>
+       (Length (Long) > 0 or else Short /= Opt.No_Short)
+       and then Opt.Consistent_Occurrence (Is_Flag_Node, Occurrence_State, Has_Value, Value, Is_Continuation),
+     Post =>
+       Added = (Option_Count (Ctx'Old) < Max_Options)
+       and then Option_Count (Ctx) = Option_Count (Ctx'Old) + (if Added then 1 else 0);
+
+   --  Remove every recorded entry of one declaration at one command level: the
+   --  superseded occurrences of a Last_Wins option (ADR-0043 D2 i), so that the
+   --  level-aware accessors and Get_Option_Chain see only the last occurrence.
+   --
+   --  @relation(FUNC-PARSE-005)
+   procedure Remove_Option_Entries
+     (Ctx : in out Execution_Context; Short : Character_Type; Long : String_Type; Origin_Id : Cmd.Command_Id_Extended)
+   with Post => Option_Count (Ctx) <= Option_Count (Ctx'Old);
 
    --  Set metadata value.
    procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
@@ -609,5 +663,44 @@ is
    procedure Report_Error
      (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
    with SPARK_Mode => Off;
+
+private
+
+   --  The option lookup result (ADR-0043 D13).  The invariant is the proof obligation of
+   --  every lookup return; it reads only the fields below.  Bare: no clause on Bound (the
+   --  entry cannot see the implicit values, ADR-0043 D1).
+   type Option_Result is record
+      Occ_State  : Vs.Value_State := Vs.Absent;
+      Origin     : Aclida.CLI.Value_Source.Value_Source := Aclida.CLI.Value_Source.Unset;
+      Value_Text : String_Type := Empty_String;
+      Bound      : Boolean := False;
+   end record
+   with
+     Type_Invariant =>
+       --  Absent: the entry does not exist; nothing bound, nothing said
+       (if Occ_State = Vs.Absent
+        then not Bound and then Length (Value_Text) = 0 and then Origin = Aclida.CLI.Value_Source.Unset)
+       --  every counted occurrence is sourced from the command line
+       and then (if Occ_State /= Vs.Absent then Origin = Aclida.CLI.Value_Source.CLI)
+       --  Empty and Given always have a mirrored value
+       and then (if Occ_State in Vs.Empty | Vs.Given then Bound)
+       --  an Empty occurrence mirrors the empty token
+       and then (if Occ_State = Vs.Empty then Length (Value_Text) = 0)
+       --  no bound value, no text
+       and then (if not Bound then Length (Value_Text) = 0);
+
+   function State (Result : Option_Result) return Vs.Value_State
+   is (Result.Occ_State);
+
+   function Has_Bound_Value (Result : Option_Result) return Boolean
+   is (Result.Bound);
+
+   function Source (Result : Option_Result) return Aclida.CLI.Value_Source.Value_Source
+   is (Result.Origin);
+
+   function Get_Value (Result : Option_Result) return String_Type
+   is (Result.Value_Text);
+
+   No_Option : constant Option_Result := (others => <>);
 
 end Aclida.CLI.Context;

@@ -33,6 +33,7 @@ with Aclida.CLI.Execution;
 with Aclida.CLI.Handler_Handle;
 with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.Value_State;
 with Aclida.Defaults;
 
 package body Aclida_Execution_Tests is
@@ -491,6 +492,25 @@ package body Aclida_Execution_Tests is
    --  observable option-value semantics.
    ---------------------------------------------------------------------------
 
+   --  Test helper: record an option as a given occurrence (a flag has no value;
+   --  an option carries its first value, Add_Value precedes the call)
+   procedure Record_Option (Context : in out Ctx.Execution_Context; Option : Opt.Extended_Option) is
+      Added : Boolean;
+   begin
+      Ctx.Record_Occurrence
+        (Context,
+         Short            => Opt.Get_Short (Option),
+         Long             => Opt.Get_Long (Option),
+         Origin_Id        => Option.Origin_Command_Id,
+         Is_Flag_Node     => Opt.Is_Flag (Option),
+         Occurrence_State => Aclida.CLI.Value_State.Given,
+         Has_Value        => not Opt.Is_Flag (Option),
+         Value            => (if Opt.Is_Flag (Option) then Empty_String else Opt.Get_Value_At (Option, 1)),
+         Is_Continuation  => False,
+         Added            => Added);
+      Assert (Added, "the recorded occurrence fits the context");
+   end Record_Option;
+
    --  @relation(FUNC-ECN-011)
    procedure Test_Option_Count_After_Add (T : in out Execution_Test) is
       --@covers none: Add_Option/Option_Count bookkeeping on a bare context; no migrated handler or example runs (not
@@ -505,7 +525,7 @@ package body Aclida_Execution_Tests is
       --  Act
       Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
       Opt.Add_Value (Test_Opt, To_String_Type ("result.txt"));
-      Ctx.Add_Option (Context, Test_Opt);
+      Record_Option (Context, Test_Opt);
 
       --  Assert
       Assert (Ctx.Option_Count (Context) = 1, "Option_Count should be 1 after Add_Option");
@@ -524,13 +544,13 @@ package body Aclida_Execution_Tests is
       --  Arrange: populate context via Add_Option (retained mutator)
       Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
       Opt.Add_Value (Test_Opt, To_String_Type ("result.txt"));
-      Ctx.Add_Option (Context, Test_Opt);
+      Record_Option (Context, Test_Opt);
 
       --  Act: look up using Get_Option with explicit Strategy (retained FUNC-PARSE-005 API)
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
 
       --  Assert
-      Assert (Ctx.Has_Value (Result), "Get_Option with Strategy should find 'output' option");
+      Assert (Ctx.On_Command_Line (Result), "Get_Option with Strategy should find 'output' option");
       Assert (Ctx.Get_Value (Result) = To_String_Type ("result.txt"), "Option value should be 'result.txt'");
    end Test_Option_Access_With_Strategy;
 
@@ -545,13 +565,13 @@ package body Aclida_Execution_Tests is
       --  Arrange
       Test_Opt := Opt.Make_Option ('c', To_String_Type ("config"), To_String_Type ("Config file"));
       Opt.Add_Value (Test_Opt, To_String_Type ("app.conf"));
-      Ctx.Add_Option (Context, Test_Opt);
+      Record_Option (Context, Test_Opt);
 
       --  Act
       Result := Ctx.Get_Local_Option (Context, To_String_Type ("config"));
 
       --  Assert
-      Assert (Ctx.Has_Value (Result), "Get_Local_Option should find 'config'");
+      Assert (Ctx.On_Command_Line (Result), "Get_Local_Option should find 'config'");
       Assert (Ctx.Get_Value (Result) = To_String_Type ("app.conf"), "Local option value should be 'app.conf'");
    end Test_Get_Local_Option;
 
@@ -568,7 +588,7 @@ package body Aclida_Execution_Tests is
       Result := Ctx.Get_Option (Context, To_String_Type ("nonexistent"), Opt.Local_Priority);
 
       --  Assert: must return Not-Found — no exception, no crash
-      Assert (not Ctx.Has_Value (Result), "Get_Option with Strategy should return Not-Found for absent option");
+      Assert (not Ctx.On_Command_Line (Result), "Get_Option with Strategy should return Not-Found for absent option");
    end Test_Option_Not_Found_Via_Strategy;
 
    ---------------------------------------------------------------------------
