@@ -719,6 +719,9 @@ package body Aclida_Optional_Value_Tests is
    --  option node, a node with Has_Value True and Value "" (--color=), and a
    --  node with Has_Value False (bare --color).  The value alone cannot tell
    --  the last two apart; Has_Value does (FUNC-PARSE-029 / FUNC-PARSE-030).
+   --  A separate empty element ("") is a value only where a value is
+   --  expected: after a required-value option it is that value (statement 48,
+   --  --name ""); after the bare optional-value --color it is a positional.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-030)
    procedure Test_Parser_Absent_Empty_Bare_Distinct (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.46 llr_8_parse.48
@@ -740,6 +743,46 @@ package body Aclida_Optional_Value_Tests is
       Assert (AST.Has_Option (Bare.Tree, +"color"), "bare: --color has an option node");
       Assert (not Option_Node (Bare.Tree).Has_Value, "bare: --color carries no value (Has_Value False)");
       Assert (Option_Node (Bare.Tree).Value = Empty_String, "bare: --color value is empty");
+
+      --  Separate empty element after a required-value option (statement 48).
+      declare
+         Name_Argv : Str_Vec.Vector := Argv ("--name");
+      begin
+         Str_Vec.Append (Name_Argv, Empty_String);
+         declare
+            Levels     : constant Lex.Level_Array (1 .. Natural (Str_Vec.Length (Name_Argv))) := [others => 0];
+            Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (Name_Argv, LEX_DEFS, Levels);
+            Options    : Par.Option_Vector (Par.Max_Options);
+         begin
+            Assert (Lex.Is_Success (Lex_Result), "separate empty: the lexer must succeed");
+            Par.Option_Vectors.Append (Options, Par.Def_Long_Option (+"name", Max_Values => 1));
+            declare
+               Required : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+            begin
+               Assert (Par.Is_Success (Required), "separate empty: --name '' parses");
+               Assert (Required.Tree.Option_Count = 1, "separate empty: one option node");
+               Assert (Option_Node (Required.Tree).Has_Value, "separate empty: --name '' carries a value");
+               Assert (Option_Node (Required.Tree).Value = Empty_String, "separate empty: the value is ''");
+               Assert (Required.Tree.Argument_Count = 0, "separate empty: the element is the value, not a positional");
+            end;
+         end;
+      end;
+
+      --  Separate empty element after the bare optional-value --color (029).
+      declare
+         Color_Argv : Str_Vec.Vector := Argv ("--color");
+      begin
+         Str_Vec.Append (Color_Argv, Empty_String);
+         declare
+            Bare_Sep : constant Par.Parse_Result := Parse_Argv (Color_Argv);
+         begin
+            Assert (Par.Is_Success (Bare_Sep), "separate empty: --color '' parses");
+            Assert (not Option_Node (Bare_Sep.Tree).Has_Value, "separate empty: bare --color takes no value");
+            Assert
+              (Bare_Sep.Tree.Argument_Count = 1 and then AST.Get_Argument (Bare_Sep.Tree, 1) = Empty_String,
+               "separate empty: '' is left as a positional");
+         end;
+      end;
    end Test_Parser_Absent_Empty_Bare_Distinct;
 
    --  AC5 at parser level: -vc (c last in its cluster) is a bare
