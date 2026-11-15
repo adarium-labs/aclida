@@ -5,6 +5,7 @@
 * Date: 2026-09-28; amended 2026-09-29 (KI-017: `Last_Wins` arity check)
 * Superseded by: ADR-0030 (§2 error-message wording), ADR-0031 (§1 optional values and minimum-0 arity, no declarable delimiter)
 * Amends: ADR-0028 (point 5)
+* Extended by: ADR-0043 (the occurrence state follows this policy: last under `Last_Wins`, first under `Repeatable`)
 
 ## Context and Problem Statement
 

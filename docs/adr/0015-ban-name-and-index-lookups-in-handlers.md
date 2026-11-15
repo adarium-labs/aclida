@@ -3,6 +3,7 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-05-18; amended 2026-10-06 (narrowing landed, level-aware exception)
+* Extended by: ADR-0043 (occurrence state and value source on the captured handles)
 
 ## Context and Problem Statement
 
