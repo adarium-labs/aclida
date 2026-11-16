@@ -198,11 +198,11 @@ package body Aclida_Root_Command_Tests is
    procedure Test_Registry_Query_Count_After_Add (T : in out Root_Command_Test) is
       --@covers llr_1_cmd.52
       pragma Unreferenced (T);
-      R     : constant Root.Root_Command_Access :=
+      R      : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
-      First : Cmd.Command := Cmd.Make_Command (To_String_Type ("one"), To_String_Type ("One"));
+      First  : Cmd.Command := Cmd.Make_Command (To_String_Type ("one"), To_String_Type ("One"));
       Second : Cmd.Command := Cmd.Make_Command (To_String_Type ("two"), To_String_Type ("Two"));
-      Id    : Cmd.Command_Id;
+      Id     : Cmd.Command_Id;
    begin
       Assert (Root.Command_Count (R) = 1, "Before any Add the count is the root only");
       Root.Add_Subcommand (R, First, Id);

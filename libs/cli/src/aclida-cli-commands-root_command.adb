@@ -1406,8 +1406,7 @@ package body Aclida.CLI.Commands.Root_Command is
       return Cmd.Command_Count (Root.Registry);
    end Command_Count;
 
-   function Get_Command
-     (Root : Root_Command_Access; Id : Cmd.Command_Id) return Cmd.Command is
+   function Get_Command (Root : Root_Command_Access; Id : Cmd.Command_Id) return Cmd.Command is
    begin
       return Cmd.Get_Command (Root.Registry, Id);
    end Get_Command;

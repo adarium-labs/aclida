@@ -1689,14 +1689,14 @@ package body Aclida_Command_Serialization_Tests is
    procedure Test_Dump_Builtin_Hidden_Out_Of_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.11
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access :=
+      R     : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"helpapp", Description => +"Help exclusion app");
-      Code   : Root.Exit_Code := Root.Exit_Success;
-      Path   : Cmd.Command_Path (Cmd.Max_Path_Depth);
-      Doc    : Help.Help_Document;
-      Text   : String_Type;
-      Found  : Cmd.Command_Id_Extended;
-      Sub    : Cmd.Command;
+      Code  : Root.Exit_Code := Root.Exit_Success;
+      Path  : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      Doc   : Help.Help_Document;
+      Text  : String_Type;
+      Found : Cmd.Command_Id_Extended;
+      Sub   : Cmd.Command;
    begin
       --  Run drives the builtin's registration (tech-spec step 0.1.1): the
       --  dispatch itself doubles as the wiring trigger for this test.

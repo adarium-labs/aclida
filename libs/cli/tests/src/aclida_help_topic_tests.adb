@@ -333,8 +333,7 @@ package body Aclida_Help_Topic_Tests is
         (Root.Find_Subcommand (R, +"tutorial") = Cmd.Command_Id_Extended (Topic_Id),
          "The registered topic must be findable by name through the normal registry");
       Assert
-        (Cmd.Is_Topic_Mode (Root.Get_Command (R, Topic_Id)),
-         "The registered command keeps its Mode_Topic declaration");
+        (Cmd.Is_Topic_Mode (Root.Get_Command (R, Topic_Id)), "The registered command keeps its Mode_Topic declaration");
    end Test_Add_Subcommand_Null_Handler_Accepts_Topic;
 
    procedure Test_Set_Handler_On_Topic_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
