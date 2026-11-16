@@ -3455,6 +3455,7 @@ package body Aclida_Completion_Tests is
    procedure Test_Bare_Optional_Value_Next_Word_Is_First_Positional (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Optional_Value_Attached_Whole_Word (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Optional_Value_Attached_Bash_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Zero_Implicit_Value_Next_Word_Is_Not_A_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Undelimited_Value_Filtered_As_A_Whole (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Bash_Split_Words_Not_Counted_As_Positionals (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -3501,6 +3502,9 @@ package body Aclida_Completion_Tests is
       Add
         (Test_Optional_Value_Attached_Bash_Shapes'Access,
          "FUNC-SHELL-020 AC4: bash --color = n and --color = complete the attached value");
+      Add
+        (Test_Zero_Implicit_Value_Next_Word_Is_Not_A_Value'Access,
+         "FUNC-SHELL-020 AC3 (ADR-0043 D16): --mode <TAB> with no implicit value never offers the values");
       Add
         (Test_Undelimited_Value_Filtered_As_A_Whole'Access,
          "FUNC-SHELL-020 AC5: --name a,b without delimiters filters on a,b as a whole");
@@ -3806,6 +3810,70 @@ package body Aclida_Completion_Tests is
       Assert_Candidates ([+"myapp", +"--color", +"=", +"n"], "never", "020-AC4: bash --color = n");
       Assert_Candidates ([+"myapp", +"--color", +"="], "=always|=never|=auto", "020-AC4: bash --color = (equals only)");
    end Test_Optional_Value_Attached_Bash_Shapes;
+
+   --  A string option with no implicit value (ADR-0043 D16a) and its values.
+   Surface_Mode : Args.Nullable_Argument_Access := null;
+
+   function Mode_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   begin
+      if To_Latin_1 (Long_Name) = "mode" then
+         return Surface_Mode;
+      end if;
+      return null;
+   end Mode_Lookup;
+
+   function Mode_Positional_Lookup (Command_Id : Cmd.Command_Id; Index : Positive) return Args.Nullable_Argument_Access
+   is
+      pragma Unreferenced (Command_Id, Index);
+   begin
+      return null;
+   end Mode_Positional_Lookup;
+
+   --  One root with --mode (Optional_Value, no implicit value) and no positional.
+   function Mode_Complete (Words : Args.String_Type_Array) return Completion_Result is
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Run_Cmd      : Cmd.Command := Cmd.Make_Command (+"run", +"Run command");
+      Run_Id       : Cmd.Command_Id;
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+   begin
+      Surface_Mode :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name => +"mode", Description => +"Mode", Implicit_Values => String_Args.No_Implicit_Values);
+      String_Args.Allow_Values (Surface_Mode, Values_Of ("alpha", "beta"));
+      Cmd.Add_Option
+        (Root_Command, Par.Def_Long_Option (+"mode", True, +"Mode", Max_Values => 1, Optional_Value => True));
+      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Add_Subcommand (Registry, Root_Id, Run_Cmd, Run_Id);
+      return
+        Engine.Generate_Completions
+          (Registry,
+           Root_Id,
+           Words,
+           Words'Length,
+           Argument_Lookup   => Mode_Lookup'Access,
+           Positional_Lookup => Mode_Positional_Lookup'Access);
+   end Mode_Complete;
+
+   --  ADR-0043 D16a: a bare --mode binds no value, so the word after it is not a
+   --  value of --mode; only the attached form completes the values.
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Zero_Implicit_Value_Next_Word_Is_Not_A_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.29 llr_8_parse.46
+      pragma Unreferenced (T);
+      Result : Completion_Result;
+   begin
+      Result := Mode_Complete ([+"myapp", +"--mode", +""]);
+      Assert (not Has_Item (Result, "alpha"), "020 D16a: --mode <TAB> must not offer alpha");
+      Assert (not Has_Item (Result, "beta"), "020 D16a: --mode <TAB> must not offer beta");
+
+      Result := Mode_Complete ([+"myapp", +"--mode", +"a"]);
+      Assert (not Has_Item (Result, "alpha"), "020 D16a: --mode a<TAB> must not offer alpha as a value");
+
+      Assert
+        (Items_Image (Mode_Complete ([+"myapp", +"--mode="])) = "--mode=alpha|--mode=beta",
+         "020 D16a: whole --mode= offers the values");
+   end Test_Zero_Implicit_Value_Next_Word_Is_Not_A_Value;
 
    --  @relation(FUNC-SHELL-020) @relation(FUNC-SHELL-019)
    procedure Test_Undelimited_Value_Filtered_As_A_Whole (T : in out AUnit.Test_Cases.Test_Case'Class) is

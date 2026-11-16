@@ -1050,6 +1050,166 @@ package body Aclida_Optional_Value_Tests is
       end;
    end Test_No_Implicit_Values_Parse;
 
+   --  ADR-0043 D16h: in every family the typed accessors show the declared default
+   --  for an absent option (KI-009) and hide it from a bare occurrence with no
+   --  implicit value, which binds nothing.
+   --  @relation(FUNC-CS-004)
+   procedure Test_Typed_Accessors_Bare_Hides_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.46 llr_8_parse.47
+      pragma Unreferenced (T);
+   begin
+      --  strings
+      declare
+         Opt : constant Args.Argument_Access :=
+           String_Args.Create_Optional_Value_Option
+             (Long_Name => +"opt", Implicit_Values => String_Args.No_Implicit_Values, Defaults => Str_Values ("d"));
+         App : constant Root.Root_Command_Access := New_App;
+      begin
+         Root.Add_Option (App, Opt);
+         Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "D16h strings: the absent run succeeds");
+         Assert
+           (String_Args.Has_Value (Opt) and then String_Args.Value_Count (Opt) = 1,
+            "D16h strings: an absent option keeps its default");
+         Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "D16h strings: the bare run succeeds");
+         Assert
+           (not String_Args.Has_Value (Opt) and then String_Args.Value_Count (Opt) = 0,
+            "D16h strings: a bare occurrence hides the default");
+         Assert
+           (String_Args.Value_Vectors.Is_Empty (String_Args.Get_Values (Opt)),
+            "D16h strings: no typed values after a bare occurrence");
+      end;
+
+      --  integers
+      declare
+         Defaults : Int_Args.Value_Vector := Int_Args.Value_Vectors.Empty_Vector;
+      begin
+         Int_Args.Value_Vectors.Append (Defaults, 3);
+         declare
+            Opt : constant Args.Argument_Access :=
+              Int_Args.Create_Optional_Value_Option
+                (Long_Name => +"opt", Implicit_Values => Int_Args.No_Implicit_Values, Defaults => Defaults);
+            App : constant Root.Root_Command_Access := New_App;
+         begin
+            Root.Add_Option (App, Opt);
+            Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "D16h integers: the absent run succeeds");
+            Assert
+              (Int_Args.Has_Value (Opt) and then Int_Args.Value_Count (Opt) = 1,
+               "D16h integers: an absent option keeps its default");
+            Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "D16h integers: the bare run succeeds");
+            Assert
+              (not Int_Args.Has_Value (Opt) and then Int_Args.Value_Count (Opt) = 0,
+               "D16h integers: a bare occurrence hides the default");
+            Assert
+              (Int_Args.Value_Vectors.Is_Empty (Int_Args.Get_Values (Opt)),
+               "D16h integers: no typed values after a bare occurrence");
+         end;
+      end;
+
+      --  floats
+      declare
+         Defaults : Float_Args.Value_Vector := Float_Args.Value_Vectors.Empty_Vector;
+      begin
+         Float_Args.Value_Vectors.Append (Defaults, 1.5);
+         declare
+            Opt : constant Args.Argument_Access :=
+              Float_Args.Create_Optional_Value_Option
+                (Long_Name => +"opt", Implicit_Values => Float_Args.No_Implicit_Values, Defaults => Defaults);
+            App : constant Root.Root_Command_Access := New_App;
+         begin
+            Root.Add_Option (App, Opt);
+            Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "D16h floats: the absent run succeeds");
+            Assert
+              (Float_Args.Has_Value (Opt) and then Float_Args.Value_Count (Opt) = 1,
+               "D16h floats: an absent option keeps its default");
+            Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "D16h floats: the bare run succeeds");
+            Assert
+              (not Float_Args.Has_Value (Opt) and then Float_Args.Value_Count (Opt) = 0,
+               "D16h floats: a bare occurrence hides the default");
+            Assert
+              (Float_Args.Value_Vectors.Is_Empty (Float_Args.Get_Values (Opt)),
+               "D16h floats: no typed values after a bare occurrence");
+         end;
+      end;
+
+      --  fixed point
+      declare
+         Defaults : Fixed_Args.Value_Vector := Fixed_Args.Value_Vectors.Empty_Vector;
+      begin
+         Fixed_Args.Value_Vectors.Append (Defaults, 0.5);
+         declare
+            Opt : constant Args.Argument_Access :=
+              Fixed_Args.Create_Optional_Value_Option
+                (Long_Name => +"opt", Implicit_Values => Fixed_Args.No_Implicit_Values, Defaults => Defaults);
+            App : constant Root.Root_Command_Access := New_App;
+         begin
+            Root.Add_Option (App, Opt);
+            Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "D16h fixed point: the absent run succeeds");
+            Assert
+              (Fixed_Args.Has_Value (Opt) and then Fixed_Args.Value_Count (Opt) = 1,
+               "D16h fixed point: an absent option keeps its default");
+            Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "D16h fixed point: the bare run succeeds");
+            Assert
+              (not Fixed_Args.Has_Value (Opt) and then Fixed_Args.Value_Count (Opt) = 0,
+               "D16h fixed point: a bare occurrence hides the default");
+            Assert
+              (Fixed_Args.Value_Vectors.Is_Empty (Fixed_Args.Get_Values (Opt)),
+               "D16h fixed point: no typed values after a bare occurrence");
+         end;
+      end;
+
+      --  modular
+      declare
+         Defaults : Mod_Args.Value_Vector := Mod_Args.Value_Vectors.Empty_Vector;
+      begin
+         Mod_Args.Value_Vectors.Append (Defaults, 7);
+         declare
+            Opt : constant Args.Argument_Access :=
+              Mod_Args.Create_Optional_Value_Option
+                (Long_Name => +"opt", Implicit_Values => Mod_Args.No_Implicit_Values, Defaults => Defaults);
+            App : constant Root.Root_Command_Access := New_App;
+         begin
+            Root.Add_Option (App, Opt);
+            Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "D16h modular: the absent run succeeds");
+            Assert
+              (Mod_Args.Has_Value (Opt) and then Mod_Args.Value_Count (Opt) = 1,
+               "D16h modular: an absent option keeps its default");
+            Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "D16h modular: the bare run succeeds");
+            Assert
+              (not Mod_Args.Has_Value (Opt) and then Mod_Args.Value_Count (Opt) = 0,
+               "D16h modular: a bare occurrence hides the default");
+            Assert
+              (Mod_Args.Value_Vectors.Is_Empty (Mod_Args.Get_Values (Opt)),
+               "D16h modular: no typed values after a bare occurrence");
+         end;
+      end;
+
+      --  enumerations
+      declare
+         Defaults : Color_Args.Value_Vector := Color_Args.Value_Vectors.Empty_Vector;
+      begin
+         Color_Args.Value_Vectors.Append (Defaults, Auto);
+         declare
+            Opt : constant Args.Argument_Access :=
+              Color_Args.Create_Optional_Value_Option
+                (Long_Name => +"opt", Implicit_Values => Color_Args.No_Implicit_Values, Defaults => Defaults);
+            App : constant Root.Root_Command_Access := New_App;
+         begin
+            Root.Add_Option (App, Opt);
+            Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "D16h enumerations: the absent run succeeds");
+            Assert
+              (Color_Args.Has_Value (Opt) and then Color_Args.Value_Count (Opt) = 1,
+               "D16h enumerations: an absent option keeps its default");
+            Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "D16h enumerations: the bare run succeeds");
+            Assert
+              (not Color_Args.Has_Value (Opt) and then Color_Args.Value_Count (Opt) = 0,
+               "D16h enumerations: a bare occurrence hides the default");
+            Assert
+              (Color_Args.Value_Vectors.Is_Empty (Color_Args.Get_Values (Opt)),
+               "D16h enumerations: no typed values after a bare occurrence");
+         end;
+      end;
+   end Test_Typed_Accessors_Bare_Hides_Default;
+
    --  AC5: -vc sets -v and binds Always; -cv attaches 'v' (conversion error).
    --  @relation(FUNC-PARSE-029)
    procedure Test_AC5_Short_Clusters (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1353,6 +1513,10 @@ package body Aclida_Optional_Value_Tests is
         (T,
          (Test_No_Implicit_Values_Parse'Access,
           AUnit.Format ("029-D16a: a bare zero-implicit option takes no operand")));
+      Add_Routine
+        (T,
+         (Test_Typed_Accessors_Bare_Hides_Default'Access,
+          AUnit.Format ("D16h: typed accessors hide the default from a bare occurrence, every family")));
       Add_Routine
         (T,
          (Test_Implicit_Value_As_String'Access,
