@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Empty`, `Given`, `Aclida.CLI.Value_State`): the state of the counted command-line
   occurrence, the last under `Last_Wins`, the first under `Repeatable` (ADR-0043).
   Flags report `Absent` or `Given`; positionals never report `Bare`.
+- An optional-value option may declare no implicit value (`Implicit_Values => No_Implicit_Values`): a bare occurrence
+  is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
 - The context's level-aware lookups (`Get_Option`, `Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option`,
@@ -34,8 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `Source` are added. `Get_Value` requires `Has_Bound_Value`. The context's `Add_Option` is replaced by
   `Record_Occurrence`, and `Remove_Option_Entries` is added.
 - A command-line occurrence, bare included, blocks the environment, configuration-provider and default
-  values (ADR-0043 D12). A bare occurrence of an option without implicit value is not declarable yet; that
-  case is lot L3b (D16).
+  values (ADR-0043 D12).
+- `x-aclida-implicit-value` is emitted for every declared implicit value, including `""` (ADR-0043 D16d).
 - An absent flag takes the `Default` value source (ADR-0043 D17): every flag carries a declared
   default (`False` unless declared `True`), so an absent flag reports `Default` with no value bound.
   Before, it reported `Unset`. `Is_Set` and `Get_Flag` are unchanged.
