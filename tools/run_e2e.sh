@@ -43,16 +43,6 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ALL_BACKENDS=(standard wide_string wide_wide_string vss uxstring)
 
-# KI-037: the vss example binaries need a large main-thread stack; raise the
-# soft limit here (and fail with the reason when the OS refuses).
-# shellcheck source=tools/stack_limit.sh
-# shellcheck disable=SC1091
-source "$REPO_ROOT/tools/stack_limit.sh"
-if ! aclida_require_stack; then
-   echo "run_e2e: cannot raise the stack limit (KI-037); see the message above" >&2
-   exit 1
-fi
-
 # CI build switches: a program whose library objects come from a restored
 # cache entry is reused exactly when its sources are unchanged
 # (tools/ci/ci_build_switches.sh).

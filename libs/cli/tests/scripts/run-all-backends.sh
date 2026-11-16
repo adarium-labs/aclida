@@ -37,12 +37,6 @@ TESTS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CLI_DIR="$(cd "$TESTS_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$CLI_DIR/../.." && pwd)"
 
-# KI-037: the example and probe binaries need a large main-thread stack; raise
-# the soft limit here (and fail with the reason when the OS refuses).
-# shellcheck source=../../../../tools/stack_limit.sh
-# shellcheck disable=SC1091
-source "$REPO_ROOT/tools/stack_limit.sh"
-aclida_require_stack
 # CI build switches: a build tree restored from the actions/cache entry of
 # this backend is reused exactly when its sources are unchanged
 # (tools/ci/ci_build_switches.sh).
