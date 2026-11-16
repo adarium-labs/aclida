@@ -1797,6 +1797,7 @@ package body Aclida_Command_Serialization_Tests is
 
    --  @relation(REQ-IRJSON-018)
    procedure Test_Delimiter_And_Word_Capture_Holder (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_No_Implicit_Value_Holder (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-IRJSON-018)
    procedure Test_Holder_Member_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -1827,6 +1828,10 @@ package body Aclida_Command_Serialization_Tests is
         (T,
          (Test_Optional_Value_Holder'Access,
           AUnit.Format ("018-AC1: optional-value holder required=false + implicit value")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_No_Implicit_Value_Holder'Access,
+          AUnit.Format ("D16d: zero-implicit holder has no implicit-value member; empty value is emitted")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Delimiter_And_Word_Capture_Holder'Access,
@@ -1985,6 +1990,36 @@ package body Aclida_Command_Serialization_Tests is
             "018-AC1: several implicit values are joined with the canonical delimiter (""a,b""): " & Tag_O);
       end;
    end Test_Optional_Value_Holder;
+
+   --  ADR-0043 D16d: an optional-value option with no implicit value is not required and
+   --  keeps its arity, with no x-aclida-implicit-value member; a declared implicit value
+   --  that is the empty text is emitted as "".
+   procedure Test_No_Implicit_Value_Holder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.21
+      pragma Unreferenced (T);
+      Empties : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
+   begin
+      String_Args.Value_Vectors.Append (Empties, +"");
+      declare
+         Bare_Opt  : constant Args.Argument_Access :=
+           String_Args.Create_Optional_Value_Option
+             (Long_Name => +"bare", Description => +"Bare", Implicit_Values => String_Args.No_Implicit_Values);
+         Empty_Opt : constant Args.Argument_Access :=
+           String_Args.Create_Optional_Value_Option
+             (Long_Name => +"empty", Description => +"Empty", Implicit_Values => Empties);
+         Text      : constant String := Dump_Of (Bare_Opt, Empty_Opt);
+         Bare_O    : constant String := Option_Object (Text, "--bare");
+         Empty_O   : constant String := Option_Object (Text, "--empty");
+      begin
+         Assert (Bare_O /= "" and then Empty_O /= "", "D16d: both option objects are emitted");
+         Assert (Has (Bare_O, """required"": false"), "D16d: a zero-implicit holder is not required: " & Bare_O);
+         Assert (not Has (Bare_O, KEY_IMPLICIT), "D16d: no implicit-value member without an implicit value");
+         Assert (Has (Bare_O, """minimum"": 1"), "D16d: the arity minimum stays 1: " & Bare_O);
+         Assert
+           (Has (Empty_O, KEY_IMPLICIT & ": """""),
+            "D16d: an empty declared implicit value is emitted as """": " & Empty_O);
+      end;
+   end Test_No_Implicit_Value_Holder;
 
    --  REQ-IRJSON-018 AC2: x-aclida-delimiter (canonical, first character),
    --  x-aclida-delimiter-alternatives (others, declaration order, only when

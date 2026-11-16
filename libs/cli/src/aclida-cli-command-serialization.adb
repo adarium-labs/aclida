@@ -1179,7 +1179,8 @@ is
       --  (REQ-IRJSON-018): x-aclida-delimiter (canonical, first character),
       --  x-aclida-delimiter-alternatives (the others, only with more than one
       --  character), x-aclida-word-capture ("variadic" only) and
-      --  x-aclida-implicit-value ("" = not an optional-value option).
+      --  x-aclida-implicit-value (present whenever at least one implicit value
+      --  is declared, even ""; absent when none is, ADR-0043 D16d).
       --  Required is False for an optional value.
       --  @relation(REQ-IRJSON-012) @relation(REQ-IRJSON-018) @relation(REQ-IRJSON-019)
       procedure Emit_Value_Holder
@@ -1191,7 +1192,8 @@ is
          Info         : Args.Type_Info;
          Delimiters   : String_Type := Empty_String;
          Word_Capture : Arit.Word_Capture_Mode := Arit.One_Word;
-         Implicit     : String_Type := Empty_String)
+         Implicit     : String_Type := Empty_String;
+         Has_Implicit : Boolean := False)
       is
          use type Arit.Word_Capture_Mode;
          Wide     : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
@@ -1219,7 +1221,7 @@ is
                Emit_Image (H_Level + 2, "x-aclida-word-capture", "variadic");
             end if;
          end if;
-         if String_Types.Length (Implicit) > 0 then
+         if Has_Implicit then
             Emit_Str (H_Level + 2, "x-aclida-implicit-value", Implicit);
          end if;
          Emit_Close (H_Level + 1, "}");
@@ -1312,7 +1314,8 @@ is
                Info         => Args.Get_Type_Info (Handle.all),
                Delimiters   => Args.Get_Delimiters (Handle),
                Word_Capture => Args.Get_Word_Capture (Handle),
-               Implicit     => Args.Get_Implicit_Value_As_String (Handle));
+               Implicit     => Args.Get_Implicit_Value_As_String (Handle),
+               Has_Implicit => Args.Implicit_Count (Handle) > 0);
          end if;
 
          if Args.Is_Hidden (Handle) then
