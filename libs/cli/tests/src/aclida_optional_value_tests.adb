@@ -584,15 +584,10 @@ package body Aclida_Optional_Value_Tests is
 
    function Make_Pair_No_Implicit_No_Delimiters return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"pair",
-          Arity_In        => Ari.Exactly (2),
-          Implicit_Values => String_Args.No_Implicit_Values));
+         (Long_Name => +"pair", Arity_In => Ari.Exactly (2), Implicit_Values => String_Args.No_Implicit_Values));
    function Make_Pair_One_Implicit_Delimited return Args.Argument_Access
    is (String_Args.Create_Optional_Value_Option
-         (Long_Name       => +"pair",
-          Arity_In        => Ari.Exactly (2),
-          Delimiters      => ",",
-          Implicit_Values => Str_Values ("a")));
+         (Long_Name => +"pair", Arity_In => Ari.Exactly (2), Delimiters => ",", Implicit_Values => Str_Values ("a")));
 
    function Pair_No_Implicit_No_Delimiters_Raises is new Raises_Assertion (Make_Pair_No_Implicit_No_Delimiters);
    function Pair_One_Implicit_Delimited_Raises is new Raises_Assertion (Make_Pair_One_Implicit_Delimited);
@@ -1357,7 +1352,7 @@ package body Aclida_Optional_Value_Tests is
       Add_Routine
         (T,
          (Test_No_Implicit_Values_Parse'Access,
-           AUnit.Format ("029-D16a: a bare zero-implicit option takes no operand")));
+          AUnit.Format ("029-D16a: a bare zero-implicit option takes no operand")));
       Add_Routine
         (T,
          (Test_Implicit_Value_As_String'Access,

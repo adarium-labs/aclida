@@ -691,13 +691,10 @@ package body Aclida_Help_Layout_Tests is
    procedure Test_No_Implicit_Value_Help_Syntax (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.20
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := New_App;
-      Long : constant Args.Argument_Access :=
+      App   : constant Root.Root_Command_Access := New_App;
+      Long  : constant Args.Argument_Access :=
         Strs.Create_Optional_Value_Option
-          (Long_Name       => +"opt",
-           Short_Name      => 'o',
-           Description     => +"Opt",
-           Implicit_Values => Strs.No_Implicit_Values);
+          (Long_Name => +"opt", Short_Name => 'o', Description => +"Opt", Implicit_Values => Strs.No_Implicit_Values);
       Short : constant Args.Argument_Access :=
         Strs.Create_Optional_Value_Option
           (Short_Name => 'x', Description => +"Xray", Implicit_Values => Strs.No_Implicit_Values);

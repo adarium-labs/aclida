@@ -180,20 +180,20 @@ package body Aclida_Value_State_Tests is
    procedure Context_Handler (Context : in out Ctx.Execution_Context) is
       Result : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, +"opt");
    begin
-      Ctx_Seen      := True;
-      Ctx_On_CLI    := Ctx.On_Command_Line (Result);
+      Ctx_Seen := True;
+      Ctx_On_CLI := Ctx.On_Command_Line (Result);
       Ctx_Has_Bound := Ctx.Has_Bound_Value (Result);
-      Ctx_State     := Ctx.State (Result);
-      Ctx_Source    := Ctx.Source (Result);
+      Ctx_State := Ctx.State (Result);
+      Ctx_Source := Ctx.Source (Result);
    end Context_Handler;
 
    procedure Reset_Context is
    begin
-      Ctx_Seen      := False;
-      Ctx_On_CLI    := False;
+      Ctx_Seen := False;
+      Ctx_On_CLI := False;
       Ctx_Has_Bound := False;
-      Ctx_State     := VST.Absent;
-      Ctx_Source    := VS.Unset;
+      Ctx_State := VST.Absent;
+      Ctx_Source := VS.Unset;
    end Reset_Context;
 
    --  An app whose handler records the context of --opt.
@@ -466,8 +466,8 @@ package body Aclida_Value_State_Tests is
       Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 8b: the run must succeed");
       Assert_Option (Opt, VST.Bare, VS.CLI, "row 8b");
       Assert (Args.Get_Value (Opt) = Empty_String, "row 8b: the default 'd' is not bound");
-      --  The typed accessors (Value_Count, Has_Value, Get_Value) still fall back to the
-      --  declared default (declaration data, KI-009): not asserted here.
+   --  The typed accessors (Value_Count, Has_Value, Get_Value) still fall back to the
+   --  declared default (declaration data, KI-009): not asserted here.
    end Test_Row08b_Bare_No_Implicit_Default;
 
    --  Row 8c: Bare x Provider with no implicit value: the provider value is blocked (D12).
@@ -695,9 +695,7 @@ package body Aclida_Value_State_Tests is
       Set_Env (ENV_LEVEL, "3,abc");
       Assert (Root.Run (App, Argv ("")) /= Root.Exit_Success, "row 13b: the failing second field fails the run");
       Assert (Lvl.Is_Set, "row 13b: the stored first field binds the option");
-      Assert
-        (Int_Args.Value_Count (Lvl) = 1,
-         "row 13b: one value is stored, got" & Int_Args.Value_Count (Lvl)'Image);
+      Assert (Int_Args.Value_Count (Lvl) = 1, "row 13b: one value is stored, got" & Int_Args.Value_Count (Lvl)'Image);
       Assert_Option (Lvl, VST.Absent, VS.Environment, "row 13b");
    end Test_Row13b_Env_Split_Partly_Stored;
 
