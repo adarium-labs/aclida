@@ -629,7 +629,7 @@ description:
       The framework shall validate the per-occurrence arity of every option
       occurrence before the handler runs (except an occurrence replaced under
       ``Last_Wins``, whose values are discarded but still converted and
-      validated), reporting a violation under the ``Validation failed:`` header
+      validated, and except a bare occurrence of an optional-value option that declares no implicit value, which carries no value and is not checked against the arity), reporting a violation under the ``Validation failed:`` header
       with the usage-error exit code, and treating environment and
       configuration-provider values as one occurrence under ``Single`` and
       ``Last_Wins`` and as one occurrence per value under ``Repeatable``.
@@ -644,7 +644,7 @@ description:
       legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-011, FUNC-PARSE-014, FUNC-PARSE-015]
       priority: must
       status: implemented
-      decision: "split: per-occurrence semantics, the arity type, capture rules and validation are independent behaviors"
+      decision: "split: per-occurrence semantics, the arity type, capture rules and validation are independent behaviors; ADR-0043 D16a: the arity exemption of a bare zero-implicit occurrence"
 
   # --- FUNC-PARSE-025 (split) ---
   33:
@@ -736,7 +736,7 @@ description:
   37:
     text: |-
       The framework shall satisfy a required option only by a value from the
-      command line, from its environment variable or from a configuration value
+      command line (a bare occurrence included, even when it binds no value), from its environment variable or from a configuration value
       provider — never by its declared default — enforcing the required options
       of every command on the resolved command path from the root to the
       executed leaf.
@@ -751,7 +751,7 @@ description:
       legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-024, FUNC-SHELL-003, FUNC-I18N-003, FUNC-I18N-004]
       priority: must
       status: implemented
-      decision: "split: the declaration precondition, the satisfaction sources, and the diagnostics/derived surfaces are independent behaviors"
+      decision: "split: the declaration precondition, the satisfaction sources, and the diagnostics/derived surfaces are independent behaviors; ADR-0043 D16b: a bare occurrence satisfies Required by presence"
   38:
     text: |-
       The framework shall report an unsatisfied required option as a validation
@@ -897,8 +897,8 @@ description:
       The framework shall let an option be declared with an optional value
       through a dedicated declaration (``Create_Optional_Value_Option``)
       distinct from ``Create_Option`` and available in every typed option
-      generic, requiring exactly one implicit typed value or a non-empty list of
-      them, and taking only the attached form (``--color=never``, ``-cnever``,
+      generic, taking one implicit typed value, a list of them, or the empty list
+      ``No_Implicit_Values`` (no implicit value), and taking only the attached form (``--color=never``, ``-cnever``,
       ``-c=never``, ``-c=``).
     parent_req:
       - hlr_2_cli_parsing.8
@@ -912,7 +912,7 @@ description:
       legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-017, FUNC-PARSE-024, FUNC-PARSE-025]
       priority: should
       status: implemented
-      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors"
+      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors; ADR-0043 D16a: No_Implicit_Values declares no implicit value"
   46:
     text: |-
       The framework shall bind the implicit values on a bare optional-value
@@ -920,7 +920,7 @@ description:
       following word whatever the arity, and split the attached word on the
       option's declared delimiters before counting the values toward the
       per-occurrence arity, rejecting at declaration an arity maximum greater
-      than 1 without delimiters.
+      than 1 without delimiters.  A bare occurrence of an option declared with no implicit value is a counted occurrence: it binds no value, its state is ``Bare``, its value source is the command line, and it blocks the environment, configuration-provider and default values.
     parent_req:
       - hlr_2_cli_parsing.8
     verification: test

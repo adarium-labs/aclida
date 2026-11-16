@@ -829,10 +829,10 @@ description:
           ``"required": false``; every other value holder keeps
           ``"required": true``. Its ``arity`` stays the per-occurrence arity
           (minimum >= 1).
-        * IMPLICIT VALUES: that holder carries ``"x-aclida-implicit-value"``, a
+        * IMPLICIT VALUES: that holder carries ``"x-aclida-implicit-value"`` whenever the option declares at least one implicit value, even an empty one (``""``), a
           string built with the same convention as the display string of
           ``x-aclida-default`` (the display string of the implicit value or
-          values). The member appears on no other holder.
+          values). The member is absent when no implicit value is declared (ADR-0043 D16d) and on every other holder.
         * DELIMITERS (llr_8_parse.17): the value holder of an option with
           declared delimiters carries ``"x-aclida-delimiter"``, a one-character
           string holding the canonical (first) delimiter, and, when more than
@@ -876,6 +876,10 @@ description:
           an option with an empty hint carries neither.
         * AC-4: the existing golden dumps change only for options using these
           declarations.
+        * AC-5: an optional-value option declared with ``No_Implicit_Values``
+          has a holder with ``"required": false`` and no implicit-value member;
+          an empty declared implicit value is emitted as
+          ``"x-aclida-implicit-value": ""`` (ADR-0043 D16d).
     parent_req:
       - hlr_8_cli_ir_dump.5
     verification: test
@@ -891,6 +895,7 @@ description:
         - FUNC-HELP-020
       priority: should
       status: implemented
+      decision: "ADR-0043 D16d: x-aclida-implicit-value is emitted whenever an implicit value is declared, even an empty one"
 
   # --- REQ-IRJSON-019 ---
   22:
