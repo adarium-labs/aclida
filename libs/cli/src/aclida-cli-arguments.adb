@@ -390,10 +390,11 @@ package body Aclida.CLI.Arguments is
    end Get_Word_Capture;
 
    --  @relation(FUNC-PARSE-029)
-   procedure Set_Implicit_Values (Argument_Instance : in out Option'Class; Values : String_Type_Vectors.Vector) is
+   procedure Set_Optional_Value (Argument_Instance : in out Option'Class; Values : String_Type_Vectors.Vector) is
    begin
+      Argument_Instance.Optional_Value := True;
       Argument_Instance.Implicit_Values := Values;
-   end Set_Implicit_Values;
+   end Set_Optional_Value;
 
    --  @relation(FUNC-PARSE-029)
    function Implicit_Count (Argument_Instance : Argument_Access) return Natural is
@@ -407,7 +408,7 @@ package body Aclida.CLI.Arguments is
    --  @relation(FUNC-PARSE-029)
    function Is_Optional_Value (Argument_Instance : Argument_Access) return Boolean is
    begin
-      return Implicit_Count (Argument_Instance) > 0;
+      return Argument_Instance.all in Option'Class and then Option'Class (Argument_Instance.all).Optional_Value;
    end Is_Optional_Value;
 
    --  @relation(FUNC-PARSE-029)
@@ -513,7 +514,10 @@ package body Aclida.CLI.Arguments is
             if Max > 1 and then not Delimited then
                return False;
             end if;
-            if not Aclida.CLI.Arity.Satisfies_Arity (Spec, Implicit_Count (Argument_Instance)) then
+            --  No implicit value (ADR-0043 D16a): nothing to check against the arity
+            if Implicit_Count (Argument_Instance) > 0
+              and then not Aclida.CLI.Arity.Satisfies_Arity (Spec, Implicit_Count (Argument_Instance))
+            then
                return False;
             end if;
          end if;

@@ -1508,7 +1508,7 @@ is
       Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
    begin
       Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Representation_Of (Implicit_Value));
-      Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
+      Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
 
@@ -1561,7 +1561,7 @@ is
       Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
    begin
       Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Representation_Of (Implicit_Value));
-      Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
+      Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
 
@@ -1616,7 +1616,7 @@ is
       for V of Implicit_Values loop
          Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Representation_Of (V));
       end loop;
-      Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
+      Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
 
@@ -1671,7 +1671,7 @@ is
       for V of Implicit_Values loop
          Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Representation_Of (V));
       end loop;
-      Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
+      Aclida.CLI.Arguments.Set_Optional_Value (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
 

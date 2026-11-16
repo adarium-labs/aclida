@@ -1103,19 +1103,21 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-PARSE-015)
    function Get_Word_Capture (Argument_Instance : Argument_Access) return Aclida.CLI.Arity.Word_Capture_Mode;
 
-   --  Sets the implicit values of an optional-value option, rendered as
-   --  text in declaration order (FUNC-PARSE-029).  A non-empty vector makes
-   --  the option an optional-value option.  Called by the typed
+   --  Makes the option an optional-value option and sets its implicit values,
+   --  rendered as text in declaration order (FUNC-PARSE-029, ADR-0043 D16a).
+   --  The empty vector is legal: the option then takes its value only attached,
+   --  and a bare occurrence binds nothing.  Called by the typed
    --  Create_Optional_Value_Option factories only.
    --
    --  @param Argument_Instance The option to update
-   --  @param Values            The implicit values as text
+   --  @param Values            The implicit values as text ([] for none)
    --  @relation(FUNC-PARSE-029)
-   procedure Set_Implicit_Values (Argument_Instance : in out Option'Class; Values : String_Type_Vectors.Vector);
+   procedure Set_Optional_Value (Argument_Instance : in out Option'Class; Values : String_Type_Vectors.Vector);
 
-   --  Returns True for an option with at least one implicit value (only an
-   --  attached value is a value; a bare occurrence binds the implicit
-   --  values).
+   --  Returns True for an optional-value option, whatever its number of
+   --  implicit values (only an attached value is a value; a bare occurrence
+   --  binds the implicit values, if any).  Stored, not derived from the
+   --  implicit count (ADR-0043 D16a).
    --  @relation(FUNC-PARSE-029)
    function Is_Optional_Value (Argument_Instance : Argument_Access) return Boolean;
 
@@ -1175,7 +1177,8 @@ package Aclida.CLI.Arguments is
    --  Returns True when the declared value surface of the argument is
    --  consistent: delimiters imply an arity maximum > 1; Variadic implies
    --  delimiters; for an optional-value option, a maximum > 1 implies
-   --  delimiters and the implicit count satisfies the arity; a required
+   --  delimiters and a non-empty implicit list satisfies the arity (an empty
+   --  one is legal, ADR-0043 D16a); a required
    --  option has no default hint.  Always True for non-options except the
    --  hint rule.  Used by the Add_Option precondition, because Set_Arity /
    --  Set_Required remain public and can break a factory-checked
@@ -1586,8 +1589,13 @@ private
       --  Words per occurrence of a delimited option
       Word_Capture : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;  --  @relation(FUNC-PARSE-015)
 
+      --  Whether the option is an optional-value option (its value is optional
+      --  on the command line): set by the factories, whatever the number of
+      --  implicit values (ADR-0043 D16a); not derived from Implicit_Values.
+      Optional_Value : Boolean := False;  --  @relation(FUNC-PARSE-029)
+
       --  Implicit values of an optional-value option, rendered as text in
-      --  declaration order; empty = the option requires its value
+      --  declaration order; empty = a bare occurrence binds no value
       Implicit_Values : String_Type_Vectors.Vector;  --  @relation(FUNC-PARSE-029)
    end record;
 
