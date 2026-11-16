@@ -377,7 +377,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Multi_Value_Storage_After_Parse (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reset_Clears_Typed_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Absent_Option_Get_Values_Shows_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Unset_Env_Var_Falls_Back_To_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fresh_Env_Handle_Shows_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Other_Family_Handle_Holds_No_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -423,8 +423,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
           AUnit.Format ("Get_Values of an absent option shows its declared default")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Unset_Env_Var_Falls_Back_To_Default'Access,
-          AUnit.Format ("Get_Value of an unset environment variable shows its declared default")));
+         (Test_Fresh_Env_Handle_Shows_Declared_Default'Access,
+          AUnit.Format ("Get_Value of a fresh environment variable handle shows its declared default")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Other_Family_Handle_Holds_No_Values'Access,
@@ -584,20 +584,21 @@ package body Aclida_Types_Constrained_Strings_Tests is
       end;
    end Test_Absent_Option_Get_Values_Shows_Default;
 
-   --  An environment variable that is unset shows its declared default through
-   --  Get_Value and Get_Values (ADR-0043 D16h).
+   --  A freshly constructed environment-variable handle, with no environment
+   --  lookup performed, shows its declared default through Get_Value and
+   --  Get_Values (ADR-0043 D16h).
    --  @relation(FUNC-CS-004)
-   procedure Test_Unset_Env_Var_Falls_Back_To_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Fresh_Env_Handle_Shows_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.4 llr_4_handler_captured_arg_access.2
       pragma Unreferenced (T);
       Env : constant String_Args.Argument_Access :=
         String_Args.Create_Environment_Variable (Name => To_String_Type ("APP_LEVEL"), Default => To_String_Type ("d"));
    begin
-      Assert (String_Args.Get_Value (Env) = To_String_Type ("d"), "Get_Value of an unset variable must be 'd'");
+      Assert (String_Args.Get_Value (Env) = To_String_Type ("d"), "Get_Value of a fresh env handle must be 'd'");
       Assert
         (String_Args.Value_Vectors.Length (String_Args.Get_Values (Env)) = 1,
-         "Get_Values of an unset variable must show its default");
-   end Test_Unset_Env_Var_Falls_Back_To_Default;
+         "Get_Values of a fresh env handle must show its default");
+   end Test_Fresh_Env_Handle_Shows_Declared_Default;
 
    --  A handle of another family (a flag) holds no string values, so every
    --  typed accessor answers "none" instead of reading a string store.
