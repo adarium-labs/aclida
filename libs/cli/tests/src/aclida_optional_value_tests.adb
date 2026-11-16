@@ -388,6 +388,58 @@ package body Aclida_Optional_Value_Tests is
       end;
    end Test_Numeric_Generics_Declare;
 
+   --  ADR-0043 D16a: No_Implicit_Values declares an optional-value option with no
+   --  implicit value in every family (overloads C and D), and the option stays optional.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_No_Implicit_Values_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.45 llr_8_parse.46
+      pragma Unreferenced (T);
+
+      procedure Assert_Zero_Implicit (Opt : Args.Argument_Access; Label : String) is
+      begin
+         Assert (Args.Is_Optional_Value (Opt), Label & ": an optional-value option");
+         Assert (Args.Implicit_Count (Opt) = 0, Label & ": no implicit value");
+         Assert (Args.Has_Consistent_Value_Surface (Opt), Label & ": the value surface is consistent");
+      end Assert_Zero_Implicit;
+
+      Name  : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name => +"name", Implicit_Values => String_Args.No_Implicit_Values);
+      Tags  : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name => +"tags", Implicit_Values => String_Args.No_Implicit_Values, Defaults => Str_Values ("c"));
+      Level : constant Args.Argument_Access :=
+        Int_Args.Create_Optional_Value_Option (Long_Name => +"level", Implicit_Values => Int_Args.No_Implicit_Values);
+      Ratio : constant Args.Argument_Access :=
+        Float_Args.Create_Optional_Value_Option
+          (Long_Name => +"ratio", Implicit_Values => Float_Args.No_Implicit_Values);
+      Step  : constant Args.Argument_Access :=
+        Fixed_Args.Create_Optional_Value_Option
+          (Long_Name => +"step", Implicit_Values => Fixed_Args.No_Implicit_Values);
+      Bytes : constant Args.Argument_Access :=
+        Mod_Args.Create_Optional_Value_Option (Long_Name => +"bytes", Implicit_Values => Mod_Args.No_Implicit_Values);
+      Color : constant Args.Argument_Access :=
+        Color_Args.Create_Optional_Value_Option
+          (Long_Name => +"color", Implicit_Values => Color_Args.No_Implicit_Values);
+      Pair  : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name       => +"pair",
+           Arity_In        => Ari.Exactly (2),
+           Delimiters      => ",",
+           Implicit_Values => String_Args.No_Implicit_Values);
+   begin
+      Assert_Zero_Implicit (Name, "029-D16a strings, overload C");
+      Assert_Zero_Implicit (Tags, "029-D16a strings, overload D");
+      Assert (Args.Get_Default_Value_As_String (Tags) = +"c", "029-D16a: the default is kept with no implicit value");
+      Assert_Zero_Implicit (Level, "029-D16a integers");
+      Assert_Zero_Implicit (Ratio, "029-D16a floats");
+      Assert_Zero_Implicit (Step, "029-D16a fixed point");
+      Assert_Zero_Implicit (Bytes, "029-D16a modular");
+      Assert_Zero_Implicit (Color, "029-D16a enumerations");
+      Assert_Zero_Implicit (Pair, "029-D16a delimited Exactly (2) with no implicit value");
+      Assert (Args.Get_Implicit_Value_As_String (Pair) = Empty_String, "029-D16a: the implicit text is empty");
+   end Test_No_Implicit_Values_Declare;
+
    --  Get_Implicit_Value_As_String: one value gives its text; several are
    --  joined with the canonical (first) delimiter; none gives "".
    --  @relation(FUNC-PARSE-029)
@@ -517,6 +569,35 @@ package body Aclida_Optional_Value_Tests is
    function Required_With_Hint_Raises is new Raises_Assertion (Make_Required_With_Hint);
    function Pair_Accepted_Raises is new Raises_Assertion (Make_Pair_Accepted);
 
+   --  --opt with no implicit value (ADR-0043 D16a).
+   function New_Without_Implicit return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name => +"opt", Implicit_Values => String_Args.No_Implicit_Values));
+
+   --  --pair: Exactly (2), delimited, no implicit value (ADR-0043 D16a).
+   function New_Pair_Without_Implicit return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"pair",
+          Arity_In        => Ari.Exactly (2),
+          Delimiters      => ",",
+          Implicit_Values => String_Args.No_Implicit_Values));
+
+   function Make_Pair_No_Implicit_No_Delimiters return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"pair",
+          Arity_In        => Ari.Exactly (2),
+          Implicit_Values => String_Args.No_Implicit_Values));
+   function Make_Pair_One_Implicit_Delimited return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"pair",
+          Arity_In        => Ari.Exactly (2),
+          Delimiters      => ",",
+          Implicit_Values => Str_Values ("a")));
+
+   function Pair_No_Implicit_No_Delimiters_Raises is new Raises_Assertion (Make_Pair_No_Implicit_No_Delimiters);
+   function Pair_One_Implicit_Delimited_Raises is new Raises_Assertion (Make_Pair_One_Implicit_Delimited);
+   function Pair_Without_Implicit_Raises is new Raises_Assertion (New_Pair_Without_Implicit);
+
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-HELP-020)
    procedure Test_AC10_Declaration_Preconditions (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.19 llr_8_parse.17 llr_8_parse.45 llr_8_parse.46
@@ -531,6 +612,18 @@ package body Aclida_Optional_Value_Tests is
       Assert (Required_With_Hint_Raises, "029 / HELP-020-AC4: Required with a default hint must fail");
       Assert (not Pair_Accepted_Raises, "029-AC10 control: Exactly (2), ',' and two implicit values is accepted");
    end Test_AC10_Declaration_Preconditions;
+
+   --  ADR-0043 D16a: the zero case relaxes only the implicit count; the arity still
+   --  holds for the attached value.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015)
+   procedure Test_No_Implicit_Values_Preconditions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.45 llr_8_parse.17
+      pragma Unreferenced (T);
+   begin
+      Assert (Pair_No_Implicit_No_Delimiters_Raises, "029-D16a: Exactly (2) without delimiters still fails");
+      Assert (Pair_One_Implicit_Delimited_Raises, "029-D16a: Exactly (2) with one implicit value still fails");
+      Assert (not Pair_Without_Implicit_Raises, "029-D16a control: Exactly (2), ',' and no implicit value is accepted");
+   end Test_No_Implicit_Values_Preconditions;
 
    ---------------------------------------------------------------------------
    --  Unit: declarations of one spelling with different token shapes
@@ -930,6 +1023,38 @@ package body Aclida_Optional_Value_Tests is
       end;
    end Test_AC4_No_Greedy_Capture;
 
+   --  ADR-0043 D16a, D16b: a bare zero-implicit option takes no operand; an attached
+   --  value keeps the arity; a bare occurrence of a delimited Exactly (2) option is accepted.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_No_Implicit_Values_Parse (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.46 llr_8_parse.32 llr_8_parse.37
+      pragma Unreferenced (T);
+   begin
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Without_Implicit;
+      begin
+         Root.Set_Direct_Mode (App);
+         Root.Add_Option (App, Opt);
+         Assert_Usage_Error (Root.Run (App, Argv ("--opt next")), "029-D16a: 'next' is not a value of a bare --opt");
+         Assert
+           (Unexpected_Calls = 1 and then Unexpected_Param = +"next",
+            "029-D16a: 'next' is reported as an unexpected operand");
+      end;
+      Reset_Spies;
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Pair : constant Args.Argument_Access := New_Pair_Without_Implicit;
+      begin
+         Root.Set_Direct_Mode (App);
+         Root.Add_Option (App, Pair);
+         Assert_Ok (Root.Run (App, Argv ("--pair")), "029-D16a: a bare --pair is accepted (no arity check)");
+         Assert (Args.Is_Optional_Value (Pair), "029-D16a: --pair is an optional-value option");
+         Reset_Spies;
+         Assert_Usage_Error (Root.Run (App, Argv ("--pair=a")), "029-D16a: an attached value keeps Exactly (2)");
+      end;
+   end Test_No_Implicit_Values_Parse;
+
    --  AC5: -vc sets -v and binds Always; -cv attaches 'v' (conversion error).
    --  @relation(FUNC-PARSE-029)
    procedure Test_AC5_Short_Clusters (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1221,6 +1346,18 @@ package body Aclida_Optional_Value_Tests is
         (T,
          (Test_Numeric_Generics_Declare'Access,
           AUnit.Format ("029: integers / floats / fixed-point / modular declare")));
+      Add_Routine
+        (T,
+         (Test_No_Implicit_Values_Declare'Access,
+          AUnit.Format ("029-D16a: No_Implicit_Values declares a zero-implicit option")));
+      Add_Routine
+        (T,
+         (Test_No_Implicit_Values_Preconditions'Access,
+          AUnit.Format ("029-D16a: No_Implicit_Values keeps the arity for an attached value")));
+      Add_Routine
+        (T,
+         (Test_No_Implicit_Values_Parse'Access,
+           AUnit.Format ("029-D16a: a bare zero-implicit option takes no operand")));
       Add_Routine
         (T,
          (Test_Implicit_Value_As_String'Access,

@@ -120,10 +120,101 @@ package body Aclida_Value_State_Tests is
    is (String_Args.Create_Optional_Value_Option
          (Long_Name => +"opt", Description => +"opt", Implicit_Value => +"i", Occurrences => Occ.Last_Wins));
 
+   --  --opt with no implicit value (ADR-0043 D16a): a bare occurrence binds nothing.
+   function Without_Implicit return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name => +"opt", Description => +"opt", Implicit_Values => String_Args.No_Implicit_Values));
+
+   --  --opt with no implicit value and the default "d" (overload D).
+   function Without_Implicit_And_Default return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"opt",
+          Description     => +"opt",
+          Implicit_Values => String_Args.No_Implicit_Values,
+          Defaults        => Str_Values ("d")));
+
+   --  --opt with no implicit value under Last_Wins.
+   function Without_Implicit_Last_Wins return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"opt",
+          Description     => +"opt",
+          Implicit_Values => String_Args.No_Implicit_Values,
+          Occurrences     => Occ.Last_Wins));
+
+   --  --opt with no implicit value, repeatable.
+   function Without_Implicit_Repeatable return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"opt",
+          Description     => +"opt",
+          Implicit_Values => String_Args.No_Implicit_Values,
+          Occurrences     => Occ.Repeatable));
+
+   --  --opt with no implicit value, single: a repeat is a usage error.
+   function Without_Implicit_Single return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"opt",
+          Description     => +"opt",
+          Implicit_Values => String_Args.No_Implicit_Values,
+          Occurrences     => Occ.Single));
+
+   --  --opt with no implicit value, required.
+   function Without_Implicit_Required return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"opt",
+          Description     => +"opt",
+          Implicit_Values => String_Args.No_Implicit_Values,
+          Required        => True));
+
    --  --opt taking one or more words (continuation values), repeatable.
    function Many_Words return Args.Argument_Access
    is (String_Args.Create_Option
          (Long_Name => +"opt", Description => +"opt", Arity_In => Ari.One_Plus, Occurrences => Occ.Repeatable));
+
+   --  What the context says about --opt, recorded by Context_Handler (ADR-0043 D10).
+   Ctx_Seen      : Boolean := False;
+   Ctx_On_CLI    : Boolean := False;
+   Ctx_Has_Bound : Boolean := False;
+   Ctx_State     : VST.Value_State := VST.Absent;
+   Ctx_Source    : VS.Value_Source := VS.Unset;
+
+   procedure Context_Handler (Context : in out Ctx.Execution_Context) is
+      Result : constant Ctx.Option_Result := Ctx.Get_Local_Option (Context, +"opt");
+   begin
+      Ctx_Seen      := True;
+      Ctx_On_CLI    := Ctx.On_Command_Line (Result);
+      Ctx_Has_Bound := Ctx.Has_Bound_Value (Result);
+      Ctx_State     := Ctx.State (Result);
+      Ctx_Source    := Ctx.Source (Result);
+   end Context_Handler;
+
+   procedure Reset_Context is
+   begin
+      Ctx_Seen      := False;
+      Ctx_On_CLI    := False;
+      Ctx_Has_Bound := False;
+      Ctx_State     := VST.Absent;
+      Ctx_Source    := VS.Unset;
+   end Reset_Context;
+
+   --  An app whose handler records the context of --opt.
+   function New_Context_App return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name => +"app", Description => +"Value state fixture", Handler => Context_Handler'Access);
+   begin
+      Root.Set_Translation_Function (App, Spy_Translate'Access);
+      return App;
+   end New_Context_App;
+
+   --  The context holds the bare occurrence of --opt: no bound value, State Bare (D10, D16e).
+   procedure Assert_Context_Bare (Label : String) is
+   begin
+      Assert (Ctx_Seen, Label & ": the handler must run");
+      Assert (Ctx_On_CLI, Label & ": the context holds the command-line occurrence");
+      Assert (not Ctx_Has_Bound, Label & ": the context binds no value");
+      Assert (Ctx_State = VST.Bare, Label & ": the context state must be Bare, got " & Ctx_State'Image);
+      Assert (Ctx_Source = VS.CLI, Label & ": the context source must be CLI, got " & Ctx_Source'Image);
+   end Assert_Context_Bare;
 
    --  The argument vector of a line, plus one explicit empty argument at the end.
    function Argv_With_Empty (Line : String) return Str_Vec.Vector is
@@ -187,6 +278,7 @@ package body Aclida_Value_State_Tests is
       Clear_Env (ENV_OPT);
       Clear_Env (ENV_LEVEL);
       Clear_Env (ENV_FLAG);
+      Reset_Context;
    end Clear_All;
 
    overriding
@@ -327,6 +419,138 @@ package body Aclida_Value_State_Tests is
       Assert_Option (Opt, VST.Bare, VS.CLI, "row 8");
       Assert (Values_Image (Opt) = "i", "row 8: the implicit value 'i' is bound, got '" & Values_Image (Opt) & "'");
    end Test_Row08_Bare_Implicit_Default;
+
+   ---------------------------------------------------------------------------
+   --  Zero implicit values (ADR-0043 D16): a bare occurrence binds nothing
+   ---------------------------------------------------------------------------
+
+   --  Row 6: Bare x CLI with no implicit value: counted and recorded, nothing bound.
+   procedure Test_Row06_Bare_No_Implicit_Cli (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.6 llr_8_parse.46 llr_8_parse.32
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Context_App;
+      Opt : constant Args.Argument_Access := Without_Implicit;
+   begin
+      Root.Add_Option (App, Opt);
+      Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 6: the run must succeed");
+      Assert_Option (Opt, VST.Bare, VS.CLI, "row 6");
+      Assert (not Opt.Is_Set, "row 6: nothing is bound");
+      Assert (not String_Args.Has_Value (Opt), "row 6: no typed value");
+      Assert (Args.Get_Value (Opt) = Empty_String, "row 6: the untyped value is empty");
+      Assert_Context_Bare ("row 6");
+   end Test_Row06_Bare_No_Implicit_Cli;
+
+   --  Row 7: Bare x Environment with no implicit value: the environment is blocked.
+   procedure Test_Row07_Bare_No_Implicit_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.3 llr_8_parse.46
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Context_App;
+      Opt : constant Args.Argument_Access := Without_Implicit;
+   begin
+      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Add_Option (App, Opt);
+      Set_Env (ENV_OPT, "e");
+      Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 7: the run must succeed");
+      Assert_Option (Opt, VST.Bare, VS.CLI, "row 7");
+      Assert (String_Args.Value_Count (Opt) = 0, "row 7: the environment value 'e' is not bound");
+   end Test_Row07_Bare_No_Implicit_Environment;
+
+   --  Row 8b: Bare x Default with no implicit value: the declared default is blocked (D12).
+   procedure Test_Row08b_Bare_No_Implicit_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.46 llr_8_parse.47 llr_20_shell.3
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Context_App;
+      Opt : constant Args.Argument_Access := Without_Implicit_And_Default;
+   begin
+      Root.Add_Option (App, Opt);
+      Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 8b: the run must succeed");
+      Assert_Option (Opt, VST.Bare, VS.CLI, "row 8b");
+      Assert (Args.Get_Value (Opt) = Empty_String, "row 8b: the default 'd' is not bound");
+      --  The typed accessors (Value_Count, Has_Value, Get_Value) still fall back to the
+      --  declared default (declaration data, KI-009): not asserted here.
+   end Test_Row08b_Bare_No_Implicit_Default;
+
+   --  Row 8c: Bare x Provider with no implicit value: the provider value is blocked (D12).
+   procedure Test_Row08c_Bare_No_Implicit_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.3
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_Context_App;
+      Opt      : constant Args.Argument_Access := Without_Implicit;
+      Provider : aliased Fixed_Provider;
+   begin
+      Root.Add_Option (App, Opt);
+      Root.Register_Value_Provider (App, Provider'Unchecked_Access);
+      Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 8c: the run must succeed");
+      Assert_Option (Opt, VST.Bare, VS.CLI, "row 8c");
+      Assert (String_Args.Value_Count (Opt) = 0, "row 8c: the provider value 'v' is not bound");
+   end Test_Row08c_Bare_No_Implicit_Provider;
+
+   --  Row 11d: Last_Wins, a bare last occurrence blocks the environment and removes the earlier entry (D8, D12).
+   procedure Test_Row11d_Last_Wins_Bare_No_Implicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.34 llr_8_parse.46 llr_20_shell.3
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Context_App;
+      Opt : constant Args.Argument_Access := Without_Implicit_Last_Wins;
+   begin
+      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Add_Option (App, Opt);
+      Set_Env (ENV_OPT, "e");
+      Assert (Root.Run (App, Argv ("--opt=a --opt")) = Root.Exit_Success, "row 11d: the run must succeed");
+      Assert_Option (Opt, VST.Bare, VS.CLI, "row 11d");
+      Assert (Args.Get_Value (Opt) = Empty_String, "row 11d: 'a' is replaced and the environment is blocked");
+      Assert_Context_Bare ("row 11d");
+   end Test_Row11d_Last_Wins_Bare_No_Implicit;
+
+   --  Row 12b: Repeatable, the first occurrence decides the state; a bare one binds nothing (D16c).
+   procedure Test_Row12b_Repeatable_Bare_No_Implicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_4_handler_captured_arg_access.6
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Context_App;
+      Opt : constant Args.Argument_Access := Without_Implicit_Repeatable;
+   begin
+      Root.Add_Option (App, Opt);
+      Assert (Root.Run (App, Argv ("--opt --opt=a")) = Root.Exit_Success, "row 12b: the run must succeed");
+      Assert_Option (Opt, VST.Bare, VS.CLI, "row 12b: the first occurrence decides");
+      Assert (Opt.Is_Set, "row 12b: the attached value is bound");
+      Assert (Values_Image (Opt) = "a", "row 12b: the value 'a' only, got '" & Values_Image (Opt) & "'");
+      Assert_Context_Bare ("row 12b");
+
+      Reset_Context;
+      Assert (Root.Run (App, Argv ("--opt=a --opt")) = Root.Exit_Success, "row 12b: the second run must succeed");
+      Assert_Option (Opt, VST.Given, VS.CLI, "row 12b: the attached first occurrence decides");
+      Assert (Values_Image (Opt) = "a", "row 12b: the value 'a' only, got '" & Values_Image (Opt) & "'");
+      Assert (Ctx_State = VST.Given, "row 12b: the context state must be Given");
+   end Test_Row12b_Repeatable_Bare_No_Implicit;
+
+   --  Row 12c: Single, a repeated bare occurrence is a usage error (unchanged).
+   procedure Test_Row12c_Single_Bare_No_Implicit_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Context_App;
+      Opt : constant Args.Argument_Access := Without_Implicit_Single;
+   begin
+      Root.Add_Option (App, Opt);
+      Assert (Root.Run (App, Argv ("--opt --opt")) /= Root.Exit_Success, "row 12c: a repeated Single option fails");
+      Assert (Repeat_Calls = 1, "row 12c: the repeat diagnostic is reported once");
+      Assert (not Ctx_Seen, "row 12c: the handler does not run");
+   end Test_Row12c_Single_Bare_No_Implicit_Repeat;
+
+   --  Row 16: Required is satisfied by presence of a bare occurrence (D16b).
+   procedure Test_Row16_Bare_No_Implicit_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.37 llr_8_parse.38
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Context_App;
+      Opt : constant Args.Argument_Access := Without_Implicit_Required;
+   begin
+      Root.Add_Option (App, Opt);
+      Assert (Root.Run (App, Argv ("--opt")) = Root.Exit_Success, "row 16: the bare occurrence satisfies Required");
+      Assert_Option (Opt, VST.Bare, VS.CLI, "row 16");
+      Assert (Required_Calls = 0, "row 16: no required diagnostic");
+      Assert (not Opt.Is_Set, "row 16: nothing is bound");
+
+      Assert (Root.Run (App, Argv ("")) /= Root.Exit_Success, "row 16: an absent required option fails");
+      Assert (Required_Calls = 1, "row 16: the missing required option is reported");
+   end Test_Row16_Bare_No_Implicit_Required;
 
    ---------------------------------------------------------------------------
    --  Rows 9-10: explicit empty and given values
@@ -605,6 +829,18 @@ package body Aclida_Value_State_Tests is
         (T, Test_Row13b_Env_Split_Partly_Stored'Access, "row 13b: split environment value partly stored");
       Register_Routine (T, Test_Row14_Flags'Access, "row 14: flags");
       Register_Routine (T, Test_Row15_Positionals'Access, "row 15: positionals");
+      Register_Routine (T, Test_Row06_Bare_No_Implicit_Cli'Access, "row 6: Bare x CLI, no implicit value");
+      Register_Routine
+        (T, Test_Row07_Bare_No_Implicit_Environment'Access, "row 7: Bare x Environment, no implicit value");
+      Register_Routine (T, Test_Row08b_Bare_No_Implicit_Default'Access, "row 8b: Bare x Default, no implicit value");
+      Register_Routine (T, Test_Row08c_Bare_No_Implicit_Provider'Access, "row 8c: Bare x Provider, no implicit value");
+      Register_Routine
+        (T, Test_Row11d_Last_Wins_Bare_No_Implicit'Access, "row 11d: Last_Wins, Bare, no implicit value");
+      Register_Routine
+        (T, Test_Row12b_Repeatable_Bare_No_Implicit'Access, "row 12b: Repeatable, Bare, no implicit value");
+      Register_Routine
+        (T, Test_Row12c_Single_Bare_No_Implicit_Repeat'Access, "row 12c: Single, repeated Bare, no implicit value");
+      Register_Routine (T, Test_Row16_Bare_No_Implicit_Required'Access, "row 16: Required, Bare, no implicit value");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

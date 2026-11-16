@@ -686,6 +686,33 @@ package body Aclida_Help_Layout_Tests is
       end;
    end Test_Short_Only_Optional_Value_Keeps_Placeholder;
 
+   --  ADR-0043 D16f: an optional-value option with no implicit value shows the
+   --  optional-value syntax only.
+   procedure Test_No_Implicit_Value_Help_Syntax (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.20
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Long : constant Args.Argument_Access :=
+        Strs.Create_Optional_Value_Option
+          (Long_Name       => +"opt",
+           Short_Name      => 'o',
+           Description     => +"Opt",
+           Implicit_Values => Strs.No_Implicit_Values);
+      Short : constant Args.Argument_Access :=
+        Strs.Create_Optional_Value_Option
+          (Short_Name => 'x', Description => +"Xray", Implicit_Values => Strs.No_Implicit_Values);
+   begin
+      Root.Add_Option (App, Long);
+      Root.Add_Option (App, Short);
+      declare
+         Text : constant String := Help_Of (App, 80);
+      begin
+         Assert (Has (Text, "-o, --opt[=<OPT>]"), "a zero-implicit option shows [=<OPT>]: " & Text);
+         Assert (Has (Text, "-x[=<VALUE>]"), "a short-only zero-implicit option shows [=<VALUE>]: " & Text);
+         Assert (not Has (Text, "--opt <OPT>"), "no value-required syntax for a zero-implicit option: " & Text);
+      end;
+   end Test_No_Implicit_Value_Help_Syntax;
+
    ---------------------------------------------------------------------------
    --  FUNC-HELP-017: constrained-string allowed text
    ---------------------------------------------------------------------------
@@ -1414,6 +1441,7 @@ package body Aclida_Help_Layout_Tests is
    begin
       Add (Test_Continuation_At_Description_Column'Access, "FUNC-HELP-016: continuation at description column");
       Add (Test_Annotations_Wrap_At_Description_Column'Access, "FUNC-HELP-016: Allowed list wraps like the text");
+      Add (Test_No_Implicit_Value_Help_Syntax'Access, "D16f: a zero-implicit optional value shows the syntax only");
       Add (Test_Epilogue_Wrapped_Line_By_Line'Access, "FUNC-HELP-016: epilogue wrapped line by line");
       Add (Test_Ellipsis_Counts_One_Column'Access, "FUNC-HELP-016: ellipsis is one display column");
       Add
