@@ -492,7 +492,8 @@ is
          begin
             return
               Value_Vectors.Length (Enum_Arg.Typed_Values) > 0
-              or else Value_Vectors.Length (Enum_Arg.Default_Values) > 0;
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Enum_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Enum_Option'Class then
          declare
@@ -500,14 +501,17 @@ is
          begin
             return
               Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
-              or else Value_Vectors.Length (Enum_Opt.Default_Values) > 0;
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Enum_Opt.Default_Values) > 0);
          end;
       elsif Arg.all in Enumeration_Environment_Variable'Class then
          declare
             Env_Var : Enumeration_Environment_Variable'Class renames Enumeration_Environment_Variable'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Env_Var.Typed_Values) > 0 or else Value_Vectors.Length (Env_Var.Default_Values) > 0;
+              Value_Vectors.Length (Env_Var.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Env_Var.Default_Values) > 0);
          end;
       else
          return False;
@@ -523,7 +527,10 @@ is
             if Value_Vectors.Length (Enum_Arg.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Enum_Arg.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Enum_Arg.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Enum_Arg.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in Enum_Option'Class then
@@ -533,7 +540,10 @@ is
             if Value_Vectors.Length (Enum_Opt.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Enum_Opt.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Enum_Opt.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Enum_Opt.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in Enumeration_Environment_Variable'Class then
@@ -543,7 +553,10 @@ is
             if Value_Vectors.Length (Env_Var.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Env_Var.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Env_Var.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Env_Var.Default_Values))
+                  else 0);
             end if;
          end;
       else
@@ -560,7 +573,11 @@ is
             if Value_Vectors.Length (Enum_Arg.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Enum_Arg.Typed_Values);
             else
-               return Value_Vectors.First_Element (Enum_Arg.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Enum_Arg.Default_Values
+                    else Enum_Arg.Typed_Values);
             end if;
          end;
       elsif Arg.all in Enum_Option'Class then
@@ -570,7 +587,11 @@ is
             if Value_Vectors.Length (Enum_Opt.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Enum_Opt.Typed_Values);
             else
-               return Value_Vectors.First_Element (Enum_Opt.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Enum_Opt.Default_Values
+                    else Enum_Opt.Typed_Values);
             end if;
          end;
       elsif Arg.all in Enumeration_Environment_Variable'Class then
@@ -580,7 +601,11 @@ is
             if Value_Vectors.Length (Env_Var.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Env_Var.Typed_Values);
             else
-               return Value_Vectors.First_Element (Env_Var.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Env_Var.Default_Values
+                    else Env_Var.Typed_Values);
             end if;
          end;
       else
@@ -597,7 +622,10 @@ is
             if Value_Vectors.Length (Enum_Arg.Typed_Values) > 0 then
                return Enum_Arg.Typed_Values;
             else
-               return Enum_Arg.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Enum_Arg.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       elsif Arg.all in Enum_Option'Class then
@@ -607,7 +635,10 @@ is
             if Value_Vectors.Length (Enum_Opt.Typed_Values) > 0 then
                return Enum_Opt.Typed_Values;
             else
-               return Enum_Opt.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Enum_Opt.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       elsif Arg.all in Enumeration_Environment_Variable'Class then
@@ -617,7 +648,10 @@ is
             if Value_Vectors.Length (Env_Var.Typed_Values) > 0 then
                return Env_Var.Typed_Values;
             else
-               return Env_Var.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Env_Var.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       else
@@ -643,7 +677,8 @@ is
          begin
             return
               Value_Vectors.Length (Enum_Arg.Typed_Values) > 0
-              or else Value_Vectors.Length (Enum_Arg.Default_Values) > 0;
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Enum_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Enum_Option'Class then
          declare
@@ -651,14 +686,17 @@ is
          begin
             return
               Value_Vectors.Length (Enum_Opt.Typed_Values) > 0
-              or else Value_Vectors.Length (Enum_Opt.Default_Values) > 0;
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Enum_Opt.Default_Values) > 0);
          end;
       elsif Arg.all in Enumeration_Environment_Variable'Class then
          declare
             Env_Var : Enumeration_Environment_Variable'Class renames Enumeration_Environment_Variable'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Env_Var.Typed_Values) > 0 or else Value_Vectors.Length (Env_Var.Default_Values) > 0;
+              Value_Vectors.Length (Env_Var.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Env_Var.Default_Values) > 0);
          end;
       else
          return False;

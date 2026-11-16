@@ -895,4 +895,10 @@ package body Aclida.CLI.Arguments is
       return Flag_Instance.Occurrence;
    end State;
 
+   --  @relation(FUNC-CS-004)
+   function Uses_Declared_Default (Argument_Instance : Argument_Access) return Boolean is
+   begin
+      return Argument_Instance.Occurrence = Aclida.CLI.Value_State.Absent;
+   end Uses_Declared_Default;
+
 end Aclida.CLI.Arguments;

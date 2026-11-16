@@ -490,21 +490,27 @@ is
             Fix_Arg : Fixed_Argument'Class renames Fixed_Argument'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Fix_Arg.Typed_Values) > 0 or else Value_Vectors.Length (Fix_Arg.Default_Values) > 0;
+              Value_Vectors.Length (Fix_Arg.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Fix_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Fixed_Option'Class then
          declare
             Fix_Opt : Fixed_Option'Class renames Fixed_Option'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Fix_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Fix_Opt.Default_Values) > 0;
+              Value_Vectors.Length (Fix_Opt.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Fix_Opt.Default_Values) > 0);
          end;
       elsif Arg.all in Fixed_Point_Environment_Variable'Class then
          declare
             Fix_Env : Fixed_Point_Environment_Variable'Class renames Fixed_Point_Environment_Variable'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Fix_Env.Typed_Values) > 0 or else Value_Vectors.Length (Fix_Env.Default_Values) > 0;
+              Value_Vectors.Length (Fix_Env.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Fix_Env.Default_Values) > 0);
          end;
       else
          return False;
@@ -520,7 +526,10 @@ is
             if Value_Vectors.Length (Fix_Arg.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Fix_Arg.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Fix_Arg.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Fix_Arg.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in Fixed_Option'Class then
@@ -530,7 +539,10 @@ is
             if Value_Vectors.Length (Fix_Opt.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Fix_Opt.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Fix_Opt.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Fix_Opt.Default_Values))
+                  else 0);
             end if;
          end;
       else
@@ -547,7 +559,11 @@ is
             if Value_Vectors.Length (Fix_Arg.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Fix_Arg.Typed_Values);
             else
-               return Value_Vectors.First_Element (Fix_Arg.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Fix_Arg.Default_Values
+                    else Fix_Arg.Typed_Values);
             end if;
          end;
       elsif Arg.all in Fixed_Option'Class then
@@ -557,7 +573,11 @@ is
             if Value_Vectors.Length (Fix_Opt.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Fix_Opt.Typed_Values);
             else
-               return Value_Vectors.First_Element (Fix_Opt.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Fix_Opt.Default_Values
+                    else Fix_Opt.Typed_Values);
             end if;
          end;
       else
@@ -574,7 +594,10 @@ is
             if Value_Vectors.Length (Fix_Arg.Typed_Values) > 0 then
                return Fix_Arg.Typed_Values;
             else
-               return Fix_Arg.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Fix_Arg.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       elsif Arg.all in Fixed_Option'Class then
@@ -584,7 +607,10 @@ is
             if Value_Vectors.Length (Fix_Opt.Typed_Values) > 0 then
                return Fix_Opt.Typed_Values;
             else
-               return Fix_Opt.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Fix_Opt.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       else
@@ -610,7 +636,8 @@ is
          begin
             return
               Value_Vectors.Length (Fixed_Arg.Typed_Values) > 0
-              or else Value_Vectors.Length (Fixed_Arg.Default_Values) > 0;
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Fixed_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Fixed_Option'Class then
          declare
@@ -618,7 +645,8 @@ is
          begin
             return
               Value_Vectors.Length (Fixed_Opt.Typed_Values) > 0
-              or else Value_Vectors.Length (Fixed_Opt.Default_Values) > 0;
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Fixed_Opt.Default_Values) > 0);
          end;
       else
          return False;

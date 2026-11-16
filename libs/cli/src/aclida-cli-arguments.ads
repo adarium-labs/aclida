@@ -762,6 +762,20 @@ package Aclida.CLI.Arguments is
                     | Aclida.CLI.Value_Source.Configuration_Provider
                     | Aclida.CLI.Value_Source.Default);
 
+   --  True when the typed accessors (Has_Value, Value_Count, Get_Value,
+   --  Get_Values, Has_Typed_Value) may read the declared default (ADR-0043 D16h).
+   --  The declared default applies only while no command-line occurrence is
+   --  counted (State = Absent), so an absent option keeps its default (KI-009).
+   --  A counted occurrence, bare included, binds what it binds and never the
+   --  default, as clap does: a default applies to an absent argument only.
+   --  Get_Default_Value* and Default_Count are unaffected: they report the
+   --  declaration whatever the state.
+   --
+   --  @param Argument_Instance The argument of a typed accessor.
+   --  @return True when no command-line occurrence is counted.
+   --  @relation(FUNC-CS-004)
+   function Uses_Declared_Default (Argument_Instance : Argument_Access) return Boolean;
+
    --  Converts and stores a value from string input (conversion handled by
    --  type). On success the value is stored and Outcome is Ok; on failure
    --  Argument_Instance is unchanged and Outcome carries the translated

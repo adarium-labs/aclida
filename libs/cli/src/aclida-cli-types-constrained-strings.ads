@@ -824,7 +824,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
    ---------------------------------------------------------------------------
 
    --  Returns True if the captured argument handle holds at least one typed
-   --  string value (parsed or default).
+   --  string value (parsed, or the default while absent: ADR-0043 D16h).
    --
    --  @param Arg Captured Argument_Access handle from Create_Argument/Option
    --  @return True when one or more string values are available

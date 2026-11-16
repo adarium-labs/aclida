@@ -342,21 +342,27 @@ is
             Flt_Arg : Float_Argument'Class renames Float_Argument'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Flt_Arg.Typed_Values) > 0 or else Value_Vectors.Length (Flt_Arg.Default_Values) > 0;
+              Value_Vectors.Length (Flt_Arg.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Flt_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Float_Option'Class then
          declare
             Flt_Opt : Float_Option'Class renames Float_Option'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Flt_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Flt_Opt.Default_Values) > 0;
+              Value_Vectors.Length (Flt_Opt.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Flt_Opt.Default_Values) > 0);
          end;
       elsif Arg.all in Float_Environment_Variable'Class then
          declare
             Flt_Env : Float_Environment_Variable'Class renames Float_Environment_Variable'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Flt_Env.Typed_Values) > 0 or else Value_Vectors.Length (Flt_Env.Default_Values) > 0;
+              Value_Vectors.Length (Flt_Env.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Flt_Env.Default_Values) > 0);
          end;
       else
          return False;
@@ -372,7 +378,10 @@ is
             if Value_Vectors.Length (Flt_Arg.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Flt_Arg.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Flt_Arg.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Flt_Arg.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in Float_Option'Class then
@@ -382,7 +391,10 @@ is
             if Value_Vectors.Length (Flt_Opt.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Flt_Opt.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Flt_Opt.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Flt_Opt.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in Float_Environment_Variable'Class then
@@ -392,7 +404,10 @@ is
             if Value_Vectors.Length (Flt_Env.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Flt_Env.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Flt_Env.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Flt_Env.Default_Values))
+                  else 0);
             end if;
          end;
       else
@@ -409,7 +424,11 @@ is
             if Value_Vectors.Length (Flt_Arg.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Flt_Arg.Typed_Values);
             else
-               return Value_Vectors.First_Element (Flt_Arg.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Flt_Arg.Default_Values
+                    else Flt_Arg.Typed_Values);
             end if;
          end;
       elsif Arg.all in Float_Option'Class then
@@ -419,7 +438,11 @@ is
             if Value_Vectors.Length (Flt_Opt.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Flt_Opt.Typed_Values);
             else
-               return Value_Vectors.First_Element (Flt_Opt.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Flt_Opt.Default_Values
+                    else Flt_Opt.Typed_Values);
             end if;
          end;
       elsif Arg.all in Float_Environment_Variable'Class then
@@ -429,7 +452,11 @@ is
             if Value_Vectors.Length (Flt_Env.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Flt_Env.Typed_Values);
             else
-               return Value_Vectors.First_Element (Flt_Env.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Flt_Env.Default_Values
+                    else Flt_Env.Typed_Values);
             end if;
          end;
       else
@@ -446,7 +473,10 @@ is
             if Value_Vectors.Length (Flt_Arg.Typed_Values) > 0 then
                return Flt_Arg.Typed_Values;
             else
-               return Flt_Arg.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Flt_Arg.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       elsif Arg.all in Float_Option'Class then
@@ -456,7 +486,10 @@ is
             if Value_Vectors.Length (Flt_Opt.Typed_Values) > 0 then
                return Flt_Opt.Typed_Values;
             else
-               return Flt_Opt.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Flt_Opt.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       elsif Arg.all in Float_Environment_Variable'Class then
@@ -466,7 +499,10 @@ is
             if Value_Vectors.Length (Flt_Env.Typed_Values) > 0 then
                return Flt_Env.Typed_Values;
             else
-               return Flt_Env.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Flt_Env.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       else
@@ -492,7 +528,8 @@ is
          begin
             return
               Value_Vectors.Length (Float_Arg.Typed_Values) > 0
-              or else Value_Vectors.Length (Float_Arg.Default_Values) > 0;
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Float_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Float_Option'Class then
          declare
@@ -500,14 +537,17 @@ is
          begin
             return
               Value_Vectors.Length (Float_Opt.Typed_Values) > 0
-              or else Value_Vectors.Length (Float_Opt.Default_Values) > 0;
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Float_Opt.Default_Values) > 0);
          end;
       elsif Arg.all in Float_Environment_Variable'Class then
          declare
             Flt_Env : Float_Environment_Variable'Class renames Float_Environment_Variable'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Flt_Env.Typed_Values) > 0 or else Value_Vectors.Length (Flt_Env.Default_Values) > 0;
+              Value_Vectors.Length (Flt_Env.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Flt_Env.Default_Values) > 0);
          end;
       else
          return False;

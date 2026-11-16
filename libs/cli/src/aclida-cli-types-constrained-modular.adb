@@ -326,21 +326,27 @@ is
             Mod_Arg : Modular_Argument'Class renames Modular_Argument'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Arg.Default_Values) > 0;
+              Value_Vectors.Length (Mod_Arg.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Mod_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Modular_Option'Class then
          declare
             Mod_Opt : Modular_Option'Class renames Modular_Option'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Opt.Default_Values) > 0;
+              Value_Vectors.Length (Mod_Opt.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Mod_Opt.Default_Values) > 0);
          end;
       elsif Arg.all in Modular_Environment_Variable'Class then
          declare
             Mod_Env : Modular_Environment_Variable'Class renames Modular_Environment_Variable'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Mod_Env.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Env.Default_Values) > 0;
+              Value_Vectors.Length (Mod_Env.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Mod_Env.Default_Values) > 0);
          end;
       else
          return False;
@@ -356,7 +362,10 @@ is
             if Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Mod_Arg.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Mod_Arg.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Mod_Arg.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in Modular_Option'Class then
@@ -366,7 +375,10 @@ is
             if Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Mod_Opt.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Mod_Opt.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Mod_Opt.Default_Values))
+                  else 0);
             end if;
          end;
       else
@@ -383,7 +395,11 @@ is
             if Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Mod_Arg.Typed_Values);
             else
-               return Value_Vectors.First_Element (Mod_Arg.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Mod_Arg.Default_Values
+                    else Mod_Arg.Typed_Values);
             end if;
          end;
       elsif Arg.all in Modular_Option'Class then
@@ -393,7 +409,11 @@ is
             if Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Mod_Opt.Typed_Values);
             else
-               return Value_Vectors.First_Element (Mod_Opt.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Mod_Opt.Default_Values
+                    else Mod_Opt.Typed_Values);
             end if;
          end;
       else
@@ -410,7 +430,10 @@ is
             if Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 then
                return Mod_Arg.Typed_Values;
             else
-               return Mod_Arg.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Mod_Arg.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       elsif Arg.all in Modular_Option'Class then
@@ -420,7 +443,10 @@ is
             if Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 then
                return Mod_Opt.Typed_Values;
             else
-               return Mod_Opt.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Mod_Opt.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       else
@@ -445,14 +471,18 @@ is
             Mod_Arg : Modular_Argument'Class renames Modular_Argument'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Mod_Arg.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Arg.Default_Values) > 0;
+              Value_Vectors.Length (Mod_Arg.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Mod_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Modular_Option'Class then
          declare
             Mod_Opt : Modular_Option'Class renames Modular_Option'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Mod_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Mod_Opt.Default_Values) > 0;
+              Value_Vectors.Length (Mod_Opt.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Mod_Opt.Default_Values) > 0);
          end;
       else
          return False;

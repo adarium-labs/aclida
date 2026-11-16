@@ -327,21 +327,27 @@ is
             Int_Arg : Integer_Argument'Class renames Integer_Argument'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Int_Arg.Typed_Values) > 0 or else Value_Vectors.Length (Int_Arg.Default_Values) > 0;
+              Value_Vectors.Length (Int_Arg.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Int_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Integer_Option'Class then
          declare
             Int_Opt : Integer_Option'Class renames Integer_Option'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Int_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Int_Opt.Default_Values) > 0;
+              Value_Vectors.Length (Int_Opt.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Int_Opt.Default_Values) > 0);
          end;
       elsif Arg.all in Integer_Environment_Variable'Class then
          declare
             Int_Env : Integer_Environment_Variable'Class renames Integer_Environment_Variable'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Int_Env.Typed_Values) > 0 or else Value_Vectors.Length (Int_Env.Default_Values) > 0;
+              Value_Vectors.Length (Int_Env.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Int_Env.Default_Values) > 0);
          end;
       else
          return False;
@@ -357,7 +363,10 @@ is
             if Value_Vectors.Length (Int_Arg.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Int_Arg.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Int_Arg.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Int_Arg.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in Integer_Option'Class then
@@ -367,7 +376,10 @@ is
             if Value_Vectors.Length (Int_Opt.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Int_Opt.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Int_Opt.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Int_Opt.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in Integer_Environment_Variable'Class then
@@ -377,7 +389,10 @@ is
             if Value_Vectors.Length (Int_Env.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (Int_Env.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (Int_Env.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (Int_Env.Default_Values))
+                  else 0);
             end if;
          end;
       else
@@ -394,7 +409,11 @@ is
             if Value_Vectors.Length (Int_Arg.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Int_Arg.Typed_Values);
             else
-               return Value_Vectors.First_Element (Int_Arg.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Int_Arg.Default_Values
+                    else Int_Arg.Typed_Values);
             end if;
          end;
       elsif Arg.all in Integer_Option'Class then
@@ -404,7 +423,11 @@ is
             if Value_Vectors.Length (Int_Opt.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Int_Opt.Typed_Values);
             else
-               return Value_Vectors.First_Element (Int_Opt.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Int_Opt.Default_Values
+                    else Int_Opt.Typed_Values);
             end if;
          end;
       elsif Arg.all in Integer_Environment_Variable'Class then
@@ -414,7 +437,11 @@ is
             if Value_Vectors.Length (Int_Env.Typed_Values) > 0 then
                return Value_Vectors.First_Element (Int_Env.Typed_Values);
             else
-               return Value_Vectors.First_Element (Int_Env.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                    then Int_Env.Default_Values
+                    else Int_Env.Typed_Values);
             end if;
          end;
       else
@@ -431,7 +458,10 @@ is
             if Value_Vectors.Length (Int_Arg.Typed_Values) > 0 then
                return Int_Arg.Typed_Values;
             else
-               return Int_Arg.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Int_Arg.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       elsif Arg.all in Integer_Option'Class then
@@ -441,7 +471,10 @@ is
             if Value_Vectors.Length (Int_Opt.Typed_Values) > 0 then
                return Int_Opt.Typed_Values;
             else
-               return Int_Opt.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Int_Opt.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       elsif Arg.all in Integer_Environment_Variable'Class then
@@ -451,7 +484,10 @@ is
             if Value_Vectors.Length (Int_Env.Typed_Values) > 0 then
                return Int_Env.Typed_Values;
             else
-               return Int_Env.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Int_Env.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       else
@@ -476,21 +512,27 @@ is
             Int_Arg : Integer_Argument'Class renames Integer_Argument'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Int_Arg.Typed_Values) > 0 or else Value_Vectors.Length (Int_Arg.Default_Values) > 0;
+              Value_Vectors.Length (Int_Arg.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Int_Arg.Default_Values) > 0);
          end;
       elsif Arg.all in Integer_Option'Class then
          declare
             Int_Opt : Integer_Option'Class renames Integer_Option'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Int_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Int_Opt.Default_Values) > 0;
+              Value_Vectors.Length (Int_Opt.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Int_Opt.Default_Values) > 0);
          end;
       elsif Arg.all in Integer_Environment_Variable'Class then
          declare
             Int_Env : Integer_Environment_Variable'Class renames Integer_Environment_Variable'Class (Arg.all);
          begin
             return
-              Value_Vectors.Length (Int_Env.Typed_Values) > 0 or else Value_Vectors.Length (Int_Env.Default_Values) > 0;
+              Value_Vectors.Length (Int_Env.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (Int_Env.Default_Values) > 0);
          end;
       else
          return False;

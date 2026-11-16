@@ -716,18 +716,18 @@ is
    --  Internal: Helper to get typed values or defaults for an argument
    ---------------------------------------------------------------------------
 
-   function Get_Effective_Values_Arg (Arg : String_Argument'Class) return Value_Vector is
+   function Get_Effective_Values_Arg (Arg : String_Argument'Class; Defaults_Apply : Boolean) return Value_Vector is
    begin
-      if Value_Vectors.Length (Arg.Typed_Values) > 0 then
+      if Value_Vectors.Length (Arg.Typed_Values) > 0 or else not Defaults_Apply then
          return Arg.Typed_Values;
       else
          return Arg.Default_Values;
       end if;
    end Get_Effective_Values_Arg;
 
-   function Get_Effective_Values_Opt (Arg : String_Option'Class) return Value_Vector is
+   function Get_Effective_Values_Opt (Arg : String_Option'Class; Defaults_Apply : Boolean) return Value_Vector is
    begin
-      if Value_Vectors.Length (Arg.Typed_Values) > 0 then
+      if Value_Vectors.Length (Arg.Typed_Values) > 0 or else not Defaults_Apply then
          return Arg.Typed_Values;
       else
          return Arg.Default_Values;
@@ -1034,19 +1034,28 @@ is
          declare
             A : String_Argument'Class renames String_Argument'Class (Arg.all);
          begin
-            return Value_Vectors.Length (A.Typed_Values) > 0 or else Value_Vectors.Length (A.Default_Values) > 0;
+            return
+              Value_Vectors.Length (A.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (A.Default_Values) > 0);
          end;
       elsif Arg.all in String_Option'Class then
          declare
             O : String_Option'Class renames String_Option'Class (Arg.all);
          begin
-            return Value_Vectors.Length (O.Typed_Values) > 0 or else Value_Vectors.Length (O.Default_Values) > 0;
+            return
+              Value_Vectors.Length (O.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (O.Default_Values) > 0);
          end;
       elsif Arg.all in String_Environment_Variable'Class then
          declare
             V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
          begin
-            return Value_Vectors.Length (V.Typed_Values) > 0 or else Value_Vectors.Length (V.Default_Values) > 0;
+            return
+              Value_Vectors.Length (V.Typed_Values) > 0
+              or else (Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                       and then Value_Vectors.Length (V.Default_Values) > 0);
          end;
       else
          return False;
@@ -1062,7 +1071,10 @@ is
             if Value_Vectors.Length (A.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (A.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (A.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (A.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in String_Option'Class then
@@ -1072,7 +1084,10 @@ is
             if Value_Vectors.Length (O.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (O.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (O.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (O.Default_Values))
+                  else 0);
             end if;
          end;
       elsif Arg.all in String_Environment_Variable'Class then
@@ -1082,7 +1097,10 @@ is
             if Value_Vectors.Length (V.Typed_Values) > 0 then
                return Natural (Value_Vectors.Length (V.Typed_Values));
             else
-               return Natural (Value_Vectors.Length (V.Default_Values));
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then Natural (Value_Vectors.Length (V.Default_Values))
+                  else 0);
             end if;
          end;
       else
@@ -1099,7 +1117,9 @@ is
             if Value_Vectors.Length (A.Typed_Values) > 0 then
                return Value_Vectors.First_Element (A.Typed_Values);
             else
-               return Value_Vectors.First_Element (A.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then A.Default_Values else A.Typed_Values);
             end if;
          end;
       elsif Arg.all in String_Option'Class then
@@ -1109,7 +1129,9 @@ is
             if Value_Vectors.Length (O.Typed_Values) > 0 then
                return Value_Vectors.First_Element (O.Typed_Values);
             else
-               return Value_Vectors.First_Element (O.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then O.Default_Values else O.Typed_Values);
             end if;
          end;
       elsif Arg.all in String_Environment_Variable'Class then
@@ -1119,7 +1141,9 @@ is
             if Value_Vectors.Length (V.Typed_Values) > 0 then
                return Value_Vectors.First_Element (V.Typed_Values);
             else
-               return Value_Vectors.First_Element (V.Default_Values);
+               return
+                 Value_Vectors.First_Element
+                   (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg) then V.Default_Values else V.Typed_Values);
             end if;
          end;
       else
@@ -1132,9 +1156,11 @@ is
    function Get_Values (Arg : Argument_Access) return Value_Vector is
    begin
       if Arg.all in String_Argument'Class then
-         return Get_Effective_Values_Arg (String_Argument'Class (Arg.all));
+         return
+           Get_Effective_Values_Arg (String_Argument'Class (Arg.all), Aclida.CLI.Arguments.Uses_Declared_Default (Arg));
       elsif Arg.all in String_Option'Class then
-         return Get_Effective_Values_Opt (String_Option'Class (Arg.all));
+         return
+           Get_Effective_Values_Opt (String_Option'Class (Arg.all), Aclida.CLI.Arguments.Uses_Declared_Default (Arg));
       elsif Arg.all in String_Environment_Variable'Class then
          declare
             V : String_Environment_Variable'Class renames String_Environment_Variable'Class (Arg.all);
@@ -1142,7 +1168,10 @@ is
             if Value_Vectors.Length (V.Typed_Values) > 0 then
                return V.Typed_Values;
             else
-               return V.Default_Values;
+               return
+                 (if Aclida.CLI.Arguments.Uses_Declared_Default (Arg)
+                  then V.Default_Values
+                  else Value_Vectors.Empty_Vector);
             end if;
          end;
       else
