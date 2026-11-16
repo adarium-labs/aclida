@@ -549,7 +549,7 @@ is
    --  Commands reference each other by ID for SPARK-compatible hierarchy.
    type Command_Registry is record
       Commands : Command_Vector (Max_Commands);
-      Root_Id  : Command_Id_Extended;  --  ID of root command (0 if none)
+      Root_Id  : Command_Id_Extended := No_Command;  --  ID of root command (0 if none)
    end record;
 
    --  Create an empty command registry
