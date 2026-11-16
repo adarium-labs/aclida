@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 793 (hlr 117, llr 676)
-status: approved=45, draft=4, implemented=744
+statements: 794 (hlr 117, llr 677)
+status: approved=45, draft=4, implemented=745
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -913,6 +913,7 @@ violations: 0
 | `llr_1_cmd.49` | implemented | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; first failure wins (llr_1_cmd.22, human decision 2026-11-07); ADR-0042 § 3 (human decision 2026-11-05) |
 | `llr_1_cmd.50` | approved | ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; checked by review (accepted by the human): the unit is SPARK_Mode On, so GNATprove legality forbids a call through an access-to-subprogram value; the with clauses name only Aclida.Defaults and Aclida_Cli_Config (constants), and the body has no with clause. Reviewer checklist item: workflow/epull/plan.md, section Reviewer checklist. |
 | `llr_1_cmd.51` | implemented | human decision 2026-11-09 (FIXED-9: bounded failure text): the bound is a named constant (MAX_FAILURE_TEXT_LENGTH = 65 536 characters of String_Type, MAX_REPORTED_TEXTS_LENGTH = 262 144 for the dedupe key); Failure_Text is a predicated subtype, so GNATprove proves the bound at every write; no SPARK_Mode Off island, no fixed buffer, no pragma Assume. Truncation is total (never an error, AoRTE). Pins: Aclida_Failure_Text_Bound_Tests (ADR-0042 amendment 2026-11-09). |
+| `llr_1_cmd.52` | implemented | ADR-0043 D4 (KI-037, T3-10): targeted public queries on the root command replace the by-value Get_Registry, which D5 removes; Root_Command.Internal stays the private copy-out seam. Lot L5 of T3-8. |
 | `llr_20_shell.51` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the names, aliases, display name, usage example and application name are developer-provided, so bounding them lets GNATprove show the concatenations of the install instructions and of the collision message free of run-time errors. Verified by test; the class-wide contracts are discharged by GNATprove, but the trace chain's PROOF layer anchors only plain Post aspects, not Post'Class. |
 | `llr_20_shell.52` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the number of registered backends is developer-provided and now bounded, which is what lets Register append to the formal vector without a precondition on the caller. |
 | `llr_20_shell.53` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — Name is no longer abstract and defaults to the empty name, so an empty name or alias must be refused or it would match the empty selector value and list an empty candidate. |
