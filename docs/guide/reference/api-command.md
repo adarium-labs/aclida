@@ -211,6 +211,13 @@ function Subcommand_Count (Root : Root_Command_Access) return Natural;
 function Subcommand_Count (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Natural;
 function Get_Command_Id (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Id;
 
+function Has_Root (Root : Root_Command_Access) return Boolean;
+function Command_Count (Root : Root_Command_Access) return Natural;
+function Get_Command
+  (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Command
+with Pre => Natural (Id) <= Command_Count (Root);
+function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
+
 procedure Set_Category
   (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id;
    Category : Aclida.CLI.Arguments.Category_Access);

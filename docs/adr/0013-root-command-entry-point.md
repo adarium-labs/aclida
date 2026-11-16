@@ -146,6 +146,11 @@ Registry : Command_Registry := Get_Registry (Root);
 Engine   : Execution_Engine := Get_Engine (Root);
 ```
 
+> **Superseded in part by [ADR-0043](0043-option-occurrence-state-and-registry-queries.md) (D5, T3-8 lot L5).**
+> `Get_Registry` is removed. It returned the whole registry by value (KI-037). Read the root's
+> registry through `Has_Root (Root)`, `Command_Count (Root)` and `Get_Command (Root, Id)`, which
+> read it in place. `Get_Engine` is unchanged.
+
 ## Metadata Support
 
 ```ada

@@ -237,6 +237,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - The framework no longer advertises `help` and `version` sub-commands on a
   leafless root, nor copies the whole command registry in the help path
+- `Root_Command.Get_Registry` is removed. Use `Has_Root`, `Command_Count` and
+  `Get_Command (Root, Id)`, which read the registry in place (ADR-0043 D4, D5)
 - `Aclida.Conversion` no longer exposes the
   `Long_Long_Float` conversion API: `To_Long_Long_Float` (from a `String_Type`
   and from a `Valid_Big_Real`) and `Long_Long_Float_Results`. Use `To_Float` or

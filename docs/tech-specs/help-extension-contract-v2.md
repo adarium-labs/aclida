@@ -610,9 +610,9 @@ groups and entries are appended straight into that section. No section
 temporary, no by-value `Help_Section` inside the library either, and the
 leak disappears structurally rather than by adding thirty `Free` calls. The
 registry/command copies (`Reg_Ptr`, `Cmd_Ptr`) become renames of the
-root's own registry (`Root.Get_Registry` returns by value today — the
-implementation task checks whether a constant-reference accessor exists or
-is cheap to add) or are freed explicitly. Whether this lands inside v2 or as
+root's own registry (`Root.Get_Registry` returned by value when this spec was
+written; ADR-0043 D5 removed it, and the registry is read through the targeted
+queries of ADR-0043 D4) or are freed explicitly. Whether this lands inside v2 or as
 its own remediation line first is OQ3.
 
 ## 6. SPARK strategy

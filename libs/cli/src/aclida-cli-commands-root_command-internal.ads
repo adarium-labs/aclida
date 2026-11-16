@@ -21,17 +21,16 @@
 --  the only place outside that package which may read the private `Registry`
 --  component.
 --
---  The public `Root_Command.Get_Registry` returns a `Command_Registry` by
---  value.  A registry is a bounded vector of `Max_Commands` commands and is
---  about 9 MB once `String_Type` is a controlled wide/VSS string, so under
---  GNAT 15.1.2 every call materialises a ~9 MB temporary in the caller's
---  frame — the KI-037 overflow on the production `--help` path.  The
---  copy-out profile below writes the registry straight into the caller's
---  object instead, which is what a heap-resident builder snapshot needs.
+--  This is the kept private copy-out seam (T3-10, ADR-0043 D4): the only
+--  internal path to a copy of the root's registry.  The public
+--  `Root_Command.Get_Registry`, which returned a `Command_Registry` by value
+--  (about 9 MB under vss, the KI-037 overflow), was removed in ADR-0043 D5
+--  (lot L5).  Applications read the registry through `Has_Root`,
+--  `Command_Count` and `Get_Command`, which never copy it.
 --
---  `Get_Registry` keeps its value-returning profile: it is public API and
---  callers may use it wherever a copy is acceptable (they need a large stack
---  under vss).  This unit does not replace it.
+--  The copy-out profile below writes the registry straight into the caller's
+--  object instead of a stack temporary, which is what a heap-resident builder
+--  snapshot needs.  Only `Aclida.CLI.Help.Builder` calls it.
 --
 --  External Effects: None
 --  Thread Safety: Read-only on the root; the caller owns the destination

@@ -11,7 +11,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
-| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | open: help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` still copies until T3-8 L5 (targeted queries, ADR-0043); `tools/stack_limit.sh` kept until L6 |
+| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | open: help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` removed in T3-8 L5 (targeted queries, ADR-0043); `tools/stack_limit.sh` kept until L6 |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
@@ -404,9 +404,10 @@ Builder/Renderer handle, custom renderer) pass on every backend inside their
 8 MiB task. The `vss` suite no longer dies in `_platform_memmove` from
 `get_registry`.
 
-**Public API is unchanged.** `function Get_Registry (Root : Root_Command_Access)
-return Command_Registry` keeps its exact profile and behaviour, and its
-callers are untouched.
+**Public API (lot L5, ADR-0043 D5).** `Root.Get_Registry` is removed, not
+deprecated. Its callers use the targeted queries `Has_Root`, `Command_Count`
+and `Get_Command` (ADR-0043 D4), which read the registry in place and never
+return it. The public by-value copy is gone.
 
 **The seam is deliberately, visibly internal.** `Aclida.CLI.Commands.Root_Command.Internal`
 is a *public* child unit — a private child would be invisible to
@@ -416,16 +417,14 @@ public API; may change or disappear in any release without notice) and is not me
 `docs/guide/`: the supported surface stays `Aclida.CLI.Commands.Root_Command`,
 and this unit may change or disappear without a deprecation cycle.
 
-**What remains.** Every caller of the public `Get_Registry` still receives a
-full registry copy and therefore still needs a large stack under `vss`: the
-function itself cannot avoid it without a public reference-returning accessor,
-which this change deliberately did not add. `tools/stack_limit.sh` therefore
-stays, and so does the durable reduction (shrinking `Command_Registry` under
-`vss`, about 2.2 MB per registry, the ADR-0031 follow-up).
+**What remains.** `tools/stack_limit.sh` stays until lot L6 (the test registry
+locals and the test scripts' helper). The durable reduction, shrinking
+`Command_Registry` under `vss` (about 2.2 MB per registry, the ADR-0031
+follow-up), is not done.
 
-**Other callers.** `Get_Registry` has no production call site. The help builder
-now copies through `Root_Command.Internal.Copy_Registry` (the fix above), and
-the six remaining call sites are in tests. The Command IR dump path does not use
+**Other callers.** `Get_Registry` had no production call site. The help builder
+copies through `Root_Command.Internal.Copy_Registry` (the fix above), and its six
+former test call sites use the queries since L5. The Command IR dump path does not use
 it either: `Handle_Dump_Registry` reads `Current_Root.Registry` in place from
 inside `Aclida.CLI.Commands.Root_Command`'s own body and hands
 `Ser.Make_Dump_Input` a `Registry_Holders.Holder` (`Emit`/`Make_Dump_Input`
@@ -444,7 +443,7 @@ does not cover every shipped path (study § 3).
 * The registry is never exposed. Callers use the targeted queries
   `Has_Root (Root)`, `Command_Count (Root)` and `Get_Command (Root, Id)`,
   together with the existing `Is_Topic_Command`.
-* `Root.Get_Registry` is removed (not deprecated) in lot L5.
+* `Root.Get_Registry` is removed (not deprecated) in lot L5, done.
 * `Root_Command.Internal` stays the private copy-out seam of the help builder,
   documented as the only internal path. This is the T3-10 decision.
 * `tools/stack_limit.sh` is removed from `run-all-backends.sh` and `run_e2e.sh`
@@ -452,8 +451,9 @@ does not cover every shipped path (study § 3).
   the helper only if its `libs/cli` check under 8 MiB fails.
 * The 1.94 MB `Section_Group` `Swap` is fixed in lot L7.
 
-**Status: OPEN** until lots L5 and L6 land. The help-path fix above is done; the
-public copy and the stack helper are not.
+**Status: OPEN** until lots L6 and L7 land. The help-path fix and the removal of
+the public copy (L5) are done; the stack helper (L6) and the `Section_Group`
+swap (L7) are not.
 
 ---
 
