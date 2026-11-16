@@ -137,8 +137,8 @@ package body Aclida_Root_Command_Tests is
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
    begin
-      --  Test Get_Registry returns valid registry
-      Assert (Cmd.Has_Root (Root.Get_Registry (R)), "Registry should have root command");
+      --  Test Has_Root on a new root
+      Assert (Root.Has_Root (R), "Registry should have root command");
    end Test_Root_Command_Accessors;
 
    --  The registry queries (ADR-0043 D4) read the root's registry in place.
@@ -979,7 +979,7 @@ package body Aclida_Root_Command_Tests is
    begin
       --  Before Run(), built-in subcommands (help, version) are NOT added
       --  They are added at Run() time to avoid interfering with user setup
-      Root_Cmd := Cmd.Get_Command (Root.Get_Registry (R), Root.Get_Command_Id (R));
+      Root_Cmd := Root.Get_Command (R, Root.Get_Command_Id (R));
       Assert (Cmd.Subcommand_Count (Root_Cmd) = 0, "No built-in subcommands before Run() (deferred)");
    end Test_Builtin_Subcommands_Deferred;
 
@@ -1004,7 +1004,7 @@ package body Aclida_Root_Command_Tests is
    begin
       --  Before Run(), no built-in subcommands exist
       --  This test verifies the deferred addition behavior
-      Root_Cmd := Cmd.Get_Command (Root.Get_Registry (R), Root.Get_Command_Id (R));
+      Root_Cmd := Root.Get_Command (R, Root.Get_Command_Id (R));
       Assert (Cmd.Subcommand_Count (Root_Cmd) = 0, "No subcommands before Run() (deferred built-ins)");
    end Test_Help_Subcommand_Id_Tracking;
 

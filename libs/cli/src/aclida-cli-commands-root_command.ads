@@ -265,9 +265,6 @@ package Aclida.CLI.Commands.Root_Command is
    --  Get the command ID in the registry
    function Get_Command_Id (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Id;
 
-   --  Get read-only access to the command registry
-   function Get_Registry (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Registry;
-
    --  True when the root's registry holds a root command.  Reads the registry
    --  in place; no copy of it is made (KI-037, ADR-0043 D4).
    --  @relation(FUNC-CMD-011)
@@ -288,9 +285,8 @@ package Aclida.CLI.Commands.Root_Command is
    with Pre => Natural (Id) <= Command_Count (Root);
 
    --  True when Command_Id names a declared topic (Mode_Topic).  Reads the
-   --  registry in place: a copy of the registry (Get_Registry, about 9 MB
-   --  under the vss backend, to be removed in ADR-0043 L5) in a precondition
-   --  would overflow the main stack (KI-037).
+   --  registry in place: a copy of the registry (about 9 MB under the vss
+   --  backend) in a precondition would overflow the main stack (KI-037).
    --  @relation(REQ-TOPIC-003)
    function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
 

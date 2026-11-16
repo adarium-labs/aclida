@@ -1396,11 +1396,6 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Root_Id;
    end Get_Command_Id;
 
-   function Get_Registry (Root : Root_Command_Access) return Cmd.Command_Registry is
-   begin
-      return Root.Registry;
-   end Get_Registry;
-
    function Has_Root (Root : Root_Command_Access) return Boolean is
    begin
       return Cmd.Has_Root (Root.Registry);

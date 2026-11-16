@@ -754,8 +754,7 @@ package body Aclida_Run_Reset_Tests is
       Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 2");
 
       declare
-         Regist  : constant Cmd.Command_Registry := Root.Get_Registry (App);
-         Reg_Sub : constant Cmd.Command := Cmd.Get_Command (Regist, Sub_Id);
+         Reg_Sub : constant Cmd.Command := Root.Get_Command (App, Sub_Id);
          Found   : Boolean := False;
       begin
          for I in 1 .. Par.Option_Length (Reg_Sub.Options) loop

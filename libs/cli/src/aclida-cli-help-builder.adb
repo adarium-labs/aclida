@@ -1569,8 +1569,8 @@ is
       begin
          --  Snapshot the registry into the allocated record through the
          --  internal copy-out seam: a by-value return of Command_Registry
-         --  (the public Get_Registry, still present until ADR-0043 L5) is
-         --  built in this frame as a ~9 MB temporary, which overflows the
+         --  (the public Get_Registry that ADR-0043 L5 removed) is built in
+         --  this frame as a ~9 MB temporary, which overflows the
          --  8 MiB stack under vss (KI-037). Root_Command.Internal stays
          --  (ADR-0043, T3-10).
          Copies := new Builder_Copies'(Registry => <>, Command => <>);

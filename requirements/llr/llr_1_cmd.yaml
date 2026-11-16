@@ -1142,7 +1142,7 @@ description:
       decision: "human decision 2026-11-09 (FIXED-9: bounded failure text): the bound is a named constant (MAX_FAILURE_TEXT_LENGTH = 65 536 characters of String_Type, MAX_REPORTED_TEXTS_LENGTH = 262 144 for the dedupe key); Failure_Text is a predicated subtype, so GNATprove proves the bound at every write; no SPARK_Mode Off island, no fixed buffer, no pragma Assume. Truncation is total (never an error, AoRTE). Pins: Aclida_Failure_Text_Bound_Tests (ADR-0042 amendment 2026-11-09)."
   52:
     text: |-
-      The root command shall answer Has_Root, Command_Count and Get_Command from its own registry in place, without copying the registry.
+      The root command shall answer Has_Root, Command_Count and Get_Command from its own registry in place, and shall expose no public operation that returns the whole command registry.
 
       * Has_Root (Root) is True when the registry holds a root command.
       * Command_Count (Root) is the number of commands in the registry, the root included.

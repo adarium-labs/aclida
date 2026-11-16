@@ -1695,7 +1695,6 @@ package body Aclida_Command_Serialization_Tests is
       Path   : Cmd.Command_Path (Cmd.Max_Path_Depth);
       Doc    : Help.Help_Document;
       Text   : String_Type;
-      Regist : Cmd.Command_Registry;
       Found  : Cmd.Command_Id_Extended;
       Sub    : Cmd.Command;
    begin
@@ -1710,8 +1709,7 @@ package body Aclida_Command_Serialization_Tests is
       end if;
 
       --  Registered hidden, mirroring the __complete pattern (REQ-IRJSON-008).
-      Regist := Root.Get_Registry (R);
-      Sub := Cmd.Get_Command (Regist, Cmd.Command_Id (Found));
+      Sub := Root.Get_Command (R, Cmd.Command_Id (Found));
       Assert (Cmd.Is_Hidden (Sub), "The builtin dump subcommand must be registered hidden");
 
       --  The existing hidden-exclusion path keeps it out of help output
