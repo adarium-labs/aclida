@@ -73,6 +73,10 @@ package Aclida.CLI.Types.Constrained.Enumerations with SPARK_Mode => On is
 
    subtype Value_Vector is Value_Vectors.Vector;
 
+   --  No implicit value: the implicit-value list of an optional-value option
+   --  whose bare occurrence binds nothing (ADR-0043 D16a).
+   No_Implicit_Values : constant Value_Vector := Value_Vectors.Empty_Vector;
+
    --  Word_Capture equality in the option factory preconditions.
    use type Aclida.CLI.Arity.Word_Capture_Mode;
 
@@ -478,10 +482,10 @@ package Aclida.CLI.Types.Constrained.Enumerations with SPARK_Mode => On is
    --    - a long or a short name;
    --    - Delimiters are declared exactly when the arity maximum is > 1
    --      (FUNC-PARSE-029 AC10, FUNC-PARSE-015 AC6);
-   --    - the implicit value count satisfies the arity;
+   --    - the implicit value count satisfies the arity, or is 0 (No_Implicit_Values);
    --    - a required option takes no default and no default hint.
    --
-   --  @param Implicit_Value(s) Value(s) bound by a bare occurrence (mandatory)
+   --  @param Implicit_Value(s) Value(s) bound by a bare occurrence (A, B: mandatory; C, D: No_Implicit_Values for none)
    --  @param Delimiters        Declared delimiter set ("" = none)
    --  @param Default_Hint      Display-only default text (A, C)
    --  @return Capturable Argument_Access handle
@@ -635,7 +639,8 @@ package Aclida.CLI.Types.Constrained.Enumerations with SPARK_Mode => On is
                            with
                              "Create_Optional_Value_Option: an arity maximum > 1 needs Delimiters (only the attached"
                              & " word carries values)")
-       and then (Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
+       and then (Value_Vectors.Is_Empty (Implicit_Values)
+                 or else Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
                  or else raise Ada.Assertions.Assertion_Error
                            with "Create_Optional_Value_Option: the number of Implicit_Values must satisfy Arity_In")
        and then (not Required
@@ -687,7 +692,8 @@ package Aclida.CLI.Types.Constrained.Enumerations with SPARK_Mode => On is
                            with
                              "Create_Optional_Value_Option: an arity maximum > 1 needs Delimiters (only the attached"
                              & " word carries values)")
-       and then (Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
+       and then (Value_Vectors.Is_Empty (Implicit_Values)
+                 or else Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
                  or else raise Ada.Assertions.Assertion_Error
                            with "Create_Optional_Value_Option: the number of Implicit_Values must satisfy Arity_In")
        and then (not Required
