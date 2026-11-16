@@ -95,6 +95,11 @@ Factories return captured handles (ADR-0015):
 `Strings`, `Integers`, `Floats`, `Enumerations`, `Modular`, `Fixed_Point`
 and `Booleans` (`libs/cli/src/aclida-cli-types-constrained-*.ads`).
 
+An optional-value option whose bare form binds nothing passes the family's
+`No_Implicit_Values` as `Implicit_Values` (ADR-0043 D16). The bare occurrence
+is then counted, satisfies `Required`, and is not checked against the arity;
+the attached form (`--opt=value`) is still checked.
+
 ```ada
 procedure Add_Argument (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access)
 with Pre => Has_Declaration_Capacity (Root) and then not Has_Duplicate_Argument (Root, Arg);

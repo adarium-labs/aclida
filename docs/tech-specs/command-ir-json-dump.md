@@ -181,7 +181,7 @@ option), `required` (`false` for an optional value), `arity {minimum, maximum?}`
 (minimum ≥ 1; `maximum` omitted when unbounded, i.e. `Natural'Last`; the 1024 sentinel is
 retired), `acceptedValues`?, `x-aclida-type`?, `x-aclida-delimiter`?,
 `x-aclida-delimiter-alternatives`?, `x-aclida-word-capture`? (`"variadic"` only),
-`x-aclida-implicit-value`?.
+`x-aclida-implicit-value`? (present whenever an implicit value is declared, even `""`; ADR-0043 D16d).
 
 **Positional** (`Emit_Feed_Positional`; ADR-0033 §6):
 `name`, `required`? (arity minimum > 0), `description`?, `arity` (always;

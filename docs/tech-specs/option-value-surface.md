@@ -254,15 +254,15 @@ non-options.
 | `function Has_Delimiters (Argument_Instance : Argument_Access) return Boolean` | `Length (Get_Delimiters) > 0` |
 | `function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character_Type` | `Pre => Has_Delimiters`; the first code point (`Element` on the wide form) |
 | `procedure Set_Word_Capture (... : in out Option'Class; Mode : Arity.Word_Capture_Mode)` / `function Get_Word_Capture (Argument_Access) return Arity.Word_Capture_Mode` | `One_Word` by default |
-| `procedure Set_Implicit_Values (... : in out Option'Class; Values : String_Type_Vectors.Vector)` | Called by the typed factories only |
-| `function Is_Optional_Value (Argument_Access) return Boolean` | Option with at least one implicit value |
+| `procedure Set_Optional_Value (... : in out Option'Class; Values : String_Type_Vectors.Vector)` | Makes the option optional and sets its implicit values; the empty vector is legal (ADR-0043 D16a). Called by the typed factories only |
+| `function Is_Optional_Value (Argument_Access) return Boolean` | The stored optional-value fact: True for every optional-value option, whatever its implicit count (ADR-0043 D16a) |
 | `function Implicit_Count (Argument_Access) return Natural` / `function Get_Implicit_Value (Argument_Access; Index : Positive) return String_Type` | `Pre => Index <= Implicit_Count` |
 | `function Get_Implicit_Value_As_String (Argument_Access) return String_Type` | The implicit values joined with the canonical delimiter (one value: its text). This is the attached spelling that would bind the same values (`a,b` for `--tags=a,b`) |
 | `procedure Set_Default_Hint (... : in out Abstract_Argument'Class; Hint : String_Type)` / `function Get_Default_Hint (Argument_Access) return String_Type` | Display text, verbatim |
 | `function Get_Default_Display (Argument_Access) return String_Type` | `Get_Default_Value_As_String` when non-empty, else `Get_Default_Hint`. The **single** display source for help, legacy help and the env-entity feed |
 | `function Captures_Following_Words (Argument_Access) return Boolean` | `Is_Option and then Is_Variadic and then not Is_Optional_Value and then (not Has_Delimiters or else Get_Word_Capture = Variadic)` |
 | `function Split_Option_Value (Argument_Instance : Argument_Access; Raw : String_Type) return String_Type_Vectors.Vector` | The fields of `Raw` on the declared delimiters (`Arity.Delimited_Field`), `[Raw]` when none; `""` gives `[""]` |
-| `function Has_Consistent_Value_Surface (Argument_Access) return Boolean` | Delimiters imply a maximum > 1; `Variadic` implies delimiters; for an optional-value option, a maximum > 1 implies delimiters and the implicit count satisfies the arity; `Required` implies an empty hint. Used by the `Add_Option` precondition, because `Set_Arity` / `Set_Required` remain public and can break a factory-checked declaration afterwards |
+| `function Has_Consistent_Value_Surface (Argument_Access) return Boolean` | Delimiters imply a maximum > 1; `Variadic` implies delimiters; for an optional-value option, a maximum > 1 implies delimiters and a non-empty implicit list satisfies the arity (an empty one is legal, D16a); `Required` implies an empty hint. Used by the `Add_Option` precondition, because `Set_Arity` / `Set_Required` remain public and can break a factory-checked declaration afterwards |
 | **removed** `Set_List_Delimiter`, `Get_List_Delimiter` | Replaced by `Canonical_Delimiter` |
 
 ### 4.3 Typed factories (the six generics)
@@ -580,7 +580,7 @@ procedure Emit_Value_Holder
    Min, Max     : Natural;
    Delimiters   : String_Type;           --  "" = none
    Word_Capture : Arit.Word_Capture_Mode;
-   Implicit     : String_Type);          --  "" = not an optional-value option
+   Implicit     : String_Type);          --  an implicit value is declared (ADR-0043 D16d)
 ```
 
 Member order inside the holder: `name`, `required`, `arity{minimum,maximum}`,

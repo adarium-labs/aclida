@@ -5,6 +5,7 @@
 * Date: 2026-10-01; amended 2026-10-02 (ergonomics)
 * Supersedes: ADR-0029 (§1 optional values and minimum-0 arity, no declarable delimiter)
 * Amends: ADR-0028 (point 5)
+* Amended by: ADR-0043 (D16, § 2 of this ADR): an optional-value option may declare no implicit value
 
 ## Context and Problem Statement
 
@@ -274,8 +275,9 @@ There are four overloads:
   `Arity_In`.
   * Precondition: `Maximum_Allowed (Arity_In) > 1` requires a non-empty
     `Delimiters`. Without one, an attached word cannot carry a second value.
-  * A bare occurrence binds the implicit value(s), so every occurrence
-    carries at least one value and the `Option_Arity` minimum always holds.
+  * A bare occurrence binds the implicit value(s), if any, so the occurrence
+    carries no value when none is declared (ADR-0043 D16a); the `Option_Arity`
+    minimum applies to the attached and the implicit values.
   * The implicit values must themselves satisfy `Arity_In` (precondition).
   * Several occurrences combine through `Occurrences => Repeatable`
     (ADR-0029); nothing new is needed.
@@ -292,11 +294,16 @@ There are four overloads:
     description says what the bare option means.
 * **IR.** The value holder (`arguments[0]`) carries:
   * the standard OpenCLI `"required": false` (hard-coded `true` today);
-  * `"x-aclida-implicit-value"`, a string with the same convention as
+  * `"x-aclida-implicit-value"`, present whenever an implicit value is declared, even `""` (ADR-0043 D16d), a string with the same convention as
     `x-aclida-default`.
   * Its `arity` stays per occurrence, with a minimum ≥ 1.
 * **Completion.** A bare optional-value option is complete. Values are
   offered only after `--color=`.
+* **Amended by ADR-0043 (D16).** An optional-value option may declare no implicit
+  value (`Implicit_Values => No_Implicit_Values`). Its bare occurrence then binds
+  nothing, satisfies `Required`, and is exempt from the arity check. The option
+  stays optional: `--opt next` leaves `next` as an operand. Overloads C and D
+  accept the empty list; A and B keep their single mandatory implicit value.
 
 ### 3. Declarable delimiters
 

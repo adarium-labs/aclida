@@ -75,6 +75,17 @@ The numbers are those of the study (§ H). Each decision is recorded once here; 
 * **D6.** Lot L6 moves the test registry locals (125 declarations in 15 test files) to the heap or to the queries. Then `libs/cli/tests/scripts/run-all-backends.sh` and `tools/run_e2e.sh` stop sourcing `tools/stack_limit.sh`, proven with the default 8 MiB stack on the five backends. `tools/prove.sh` keeps its source only if the `libs/cli` GNATprove check under 8 MiB fails (measured in the lot, not assumed).
 * **D7.** The 1.94 MB `Section_Group` `Swap` (`help-builder.adb:300, 314`) is fixed in lot L7: sort by index or keep the groups on the heap, with the group order unchanged.
 
+**Optional-value options without implicit values (D16, lot L3b)**
+
+* **D16 (study § H, fifth amendment).** An optional-value option may declare zero implicit values. A bare occurrence of it then binds nothing.
+* **D16a (API, option A).** `No_Implicit_Values` is one constant per typed family (six), accepted by the implicit-value overloads C and D. The optional-value fact is stored in its own field, not derived from the implicit count: an option with zero implicit values stays optional, so `--opt next` leaves `next` as an operand. A bare occurrence with no implicit value is exempt from the per-occurrence arity check. `Option_Arity` and `Aclida.CLI.Arity` are unchanged.
+* **D16b (`Required`).** `Required => True` is satisfied by presence: a bare zero-implicit occurrence satisfies it although nothing is bound.
+* **D16c (`Repeatable`).** `--opt --opt=a` gives the values `[a]` and `State = Bare`. The first occurrence decides the state (D1). A bare zero-implicit occurrence contributes no value.
+* **D16d (IR).** `x-aclida-implicit-value` is emitted whenever at least one implicit value is declared, even `""`. An absent member means no implicit value.
+* **D16e (context).** The bare zero-implicit occurrence is recorded through `Record_Occurrence` (`State = Bare`, `Has_Value = False`, no text). `Mirror` has no separate `With_Value` path for it.
+* **D16f (help).** Help shows the optional-value syntax `[=<X>]` only, with no extra text and no new message.
+* **D16g (record).** D16 and D16a–f are recorded here, and ADR-0031 § 2 is marked as amended.
+
 ## Considered Options
 
 ### Occurrence state (FG-1)
@@ -92,6 +103,12 @@ The numbers are those of the study (§ H). Each decision is recorded once here; 
 * **C, the private `Option_Result` with derived expression functions (chosen, D13).**
 
 **Cross-review record.** Terra and GLM (neuralwatt/glm-5.3) each ranked option C first and option A second. Gemini could not run (expired key), so it gave no ranking. The review round's option labels are kept with the review record, not in this repository; the ranking is recorded here as the reviewers reported it.
+
+### Optional values without implicit values (D16)
+
+* **A, `No_Implicit_Values` with a stored optional-value fact (chosen, D16a).** One explicit constant per family, accepted by the implicit overloads. The arity minimum of `Option_Arity` is unchanged.
+* **B, dedicated overloads without an implicit parameter (rejected).** Three per family, 18 in all. A forgotten `Implicit_Value => …` would compile and silently declare zero implicit values, which removes the ADR-0031 safeguard. B′, which keeps the safeguard, costs the same 18 overloads for no gain over A.
+* **C, arity minimum 0 for optional-value options (rejected).** It is not a spelling variant: it changes which attached values are accepted. Step 7.6 validates every occurrence against the one declared arity, so a minimum of 0 would also accept `--pair=a` for `Exactly (2)`. It would also reopen the KI-008 reasoning of ADR-0031 § 1.
 
 ### Registry access (KI-037)
 
@@ -122,6 +139,7 @@ Source: `workflow/t3-8/frameworks-presence.md` (commit `7035cdcd`). Its `[inferr
 * **Repeated options.** Last wins is the majority for repeated scalars. Aclida's `Single` rejects a repeat, as clap's and picocli's defaults do.
 * **Environment after a bare occurrence.** Commander's environment never overrides `'cli'` (`command.js:1978-1998`), and clap registers the bare occurrence with source `CommandLine` (`parser.rs:1524-1529`). D12 follows them.
 * **Non-CLI values in the context.** The survey recommends keeping environment and provider values out of the presence result. D13 does the same.
+* **Zero implicit values.** clap accepts `num_args(0..=1)` without `default_missing_value`: the option is present with no value, and `Required` is satisfied by presence. picocli (`arity = "0..1"`) gives the empty string, click gives `None` and commander gives `true`. D16b, D16c and D8 follow clap's convention, the only one of the four that fits Aclida's `Value_State` without a sentinel. D16d marks the declared implicit value in the IR, so `""` and absence stay apart.
 
 ## Consequences
 
@@ -144,6 +162,8 @@ Source: `workflow/t3-8/frameworks-presence.md` (commit `7035cdcd`). Its `[inferr
 **Changelog.** Each lot that changes behaviour (L3, L4, L5) writes its own CHANGELOG note, without `!` or breaking-change markers.
 
 **Lots.** L1 (this ADR, KI-037 text, documentation comments) changes no code. L2 deletes `AST.Get_Option_Value`. L3 adds `State` and makes `Source` occurrence-exact. L4 adds the private context result and the proved entry type. L5 adds the targeted queries and removes `Get_Registry`. L6 removes the test-side stack helper. L7 fixes the `Section_Group` swap. The order is L1 to L7; each lot runs the common gates of `libs/cli` and the five backends.
+
+**L3b (D16, after L4).** An optional-value option may declare no implicit value. Its bare occurrence binds nothing, satisfies `Required`, blocks the lower sources, and is recorded in the context as `Bare`. The factories gain `No_Implicit_Values`, the optional-value fact is stored, and the IR emits `x-aclida-implicit-value` for every declared implicit value. The public change is accepted pre-release, without a `!` marker.
 
 **Requirements.** This ADR changes no requirement. The requirement changes belong to the lots that change the behaviour (L3, L5), and they are listed in `workflow/t3-8/study.md` § 8.
 
