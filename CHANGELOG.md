@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- `Create_Registry` is removed. A `Command_Registry` declared without an initial value is the empty registry
+  (`Root_Id` defaults to `No_Command`), so no registry is returned by value (ADR-0043 D20a).
 - The context's level-aware lookups (`Get_Option`, `Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option`,
   `Get_Option_Chain`) see the last occurrence of a `Last_Wins` option: the superseded entries leave the context
   (ADR-0043 D2). Before, they returned the first occurrence.
