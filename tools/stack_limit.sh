@@ -12,18 +12,21 @@
 # `Command_Registry` temporary (`Build_Help_Document_With_Capabilities`, see
 # `-fstack-usage`), above the 8 MiB main-thread stack macOS gives a process.
 # `--help` then dies with `STORAGE_ERROR : stack overflow` instead of printing.
-# Until the by-value registry temporary is removed (the real fix,
-# docs/known-issues.md KI-037), every script that runs the example binaries
-# must raise the soft limit first.
+# The by-value registry is gone (ADR-0043 D20a) and the test registries live on
+# the heap (D20b): tools/run_e2e.sh and run-all-backends.sh run on the default
+# 8 MiB stack and no longer source this file (KI-037, lot L6).
+#
+# Remaining caller (KI-037):
+#   tools/prove.sh (aclida_warn_stack). libs/cli proves under 8 MiB without it.
 #
 # Entry points:
 #   aclida_require_stack   STRICT: returns non-zero when the limit cannot be
-#                          raised (tools/run_e2e.sh,
-#                          libs/cli/tests/scripts/run-all-backends.sh: a bare
-#                          STORAGE_ERROR must never be the first symptom).
+#                          raised. No caller since lot L6; a bare STORAGE_ERROR
+#                          must still never be the first symptom of a
+#                          stack-hungry script.
 #   aclida_warn_stack      TOLERANT: prints the same KI-037 message but returns
 #                          0, so a caller whose failure is not fatal (the
-#                          gnatprove recursion in tools/prove.sh) continues as
+#                          prover recursion in tools/prove.sh) continues as
 #                          before.
 #
 # Decision (aclida_stack_plan, testable with explicit values):
