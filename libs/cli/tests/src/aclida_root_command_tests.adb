@@ -11,6 +11,7 @@
 --    @relation(FUNC-CMD-014) @relation(FUNC-CMD-015)
 --    @relation(FUNC-HELP-010) @relation(FUNC-HELP-011)
 
+with Ada.Assertions;
 with Ada.Command_Line;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
@@ -139,6 +140,79 @@ package body Aclida_Root_Command_Tests is
       --  Test Get_Registry returns valid registry
       Assert (Cmd.Has_Root (Root.Get_Registry (R)), "Registry should have root command");
    end Test_Root_Command_Accessors;
+
+   --  The registry queries (ADR-0043 D4) read the root's registry in place.
+   --  A fresh root holds its root command; New_Root_Command always adds it,
+   --  so an empty registry is not reachable through the public API.
+   procedure Test_Registry_Query_Fresh_Root (T : in out Root_Command_Test) is
+      --@covers llr_1_cmd.52
+      pragma Unreferenced (T);
+      R        : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
+      Root_Cmd : constant Cmd.Command := Root.Get_Command (R, Root.Get_Command_Id (R));
+   begin
+      Assert (Root.Has_Root (R), "A new root must hold a root command");
+      Assert (Root.Command_Count (R) = 1, "A new root holds exactly its root command");
+      Assert (To_Latin_1 (Cmd.Get_Name (Root_Cmd)) = "app", "The root's Id must name the root command");
+   end Test_Registry_Query_Fresh_Root;
+
+   procedure Test_Registry_Query_Known_Id (T : in out Root_Command_Test) is
+      --@covers llr_1_cmd.52
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
+      Sub    : Cmd.Command := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy"));
+      Sub_Id : Cmd.Command_Id;
+   begin
+      Root.Add_Subcommand (R, Sub, Sub_Id);
+      Assert (Root.Command_Count (R) = 2, "The added subcommand must be counted");
+      Assert (Root.Has_Root (R), "Adding a subcommand keeps the root");
+      Assert
+        (To_Latin_1 (Cmd.Get_Name (Root.Get_Command (R, Sub_Id))) = "deploy",
+         "The Id returned by Add_Subcommand must name that subcommand");
+   end Test_Registry_Query_Known_Id;
+
+   procedure Read_Unknown_Command (R : Root.Root_Command_Access) is
+      --  Id 2 names no command of a fresh root (Command_Count = 1).
+      Unknown : constant Cmd.Command := Root.Get_Command (R, Cmd.Command_Id (2));
+      pragma Unreferenced (Unknown);
+   begin
+      null;
+   end Read_Unknown_Command;
+
+   procedure Test_Registry_Query_Unknown_Id_Rejected (T : in out Root_Command_Test) is
+      --@covers llr_1_cmd.52
+      pragma Unreferenced (T);
+      R : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
+   begin
+      begin
+         Read_Unknown_Command (R);
+         Assert (False, "An Id past Command_Count must fail the precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+   end Test_Registry_Query_Unknown_Id_Rejected;
+
+   procedure Test_Registry_Query_Count_After_Add (T : in out Root_Command_Test) is
+      --@covers llr_1_cmd.52
+      pragma Unreferenced (T);
+      R     : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
+      First : Cmd.Command := Cmd.Make_Command (To_String_Type ("one"), To_String_Type ("One"));
+      Second : Cmd.Command := Cmd.Make_Command (To_String_Type ("two"), To_String_Type ("Two"));
+      Id    : Cmd.Command_Id;
+   begin
+      Assert (Root.Command_Count (R) = 1, "Before any Add the count is the root only");
+      Root.Add_Subcommand (R, First, Id);
+      Assert (Root.Command_Count (R) = 2, "One Add raises the count by one");
+      Root.Add_Subcommand (R, Second, Id);
+      Assert (Root.Command_Count (R) = 3, "A second Add raises the count by one more");
+      Assert
+        (To_Latin_1 (Cmd.Get_Name (Root.Get_Command (R, Id))) = "two",
+         "The last Id must name the last subcommand added");
+   end Test_Registry_Query_Count_After_Add;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Version Metadata
@@ -1528,6 +1602,11 @@ package body Aclida_Root_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Builtin_Help_Flag", Test_Builtin_Help_Flag'Access));
       S.Add_Test (Caller.Create ("Test_Builtin_Version_Flag", Test_Builtin_Version_Flag'Access));
       S.Add_Test (Caller.Create ("Test_Root_Command_Accessors", Test_Root_Command_Accessors'Access));
+      S.Add_Test (Caller.Create ("Test_Registry_Query_Fresh_Root", Test_Registry_Query_Fresh_Root'Access));
+      S.Add_Test (Caller.Create ("Test_Registry_Query_Known_Id", Test_Registry_Query_Known_Id'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Registry_Query_Unknown_Id_Rejected", Test_Registry_Query_Unknown_Id_Rejected'Access));
+      S.Add_Test (Caller.Create ("Test_Registry_Query_Count_After_Add", Test_Registry_Query_Count_After_Add'Access));
 
       --  Version metadata tests
       S.Add_Test (Caller.Create ("Test_Set_Get_Version", Test_Set_Get_Version'Access));

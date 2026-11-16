@@ -1401,6 +1401,22 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Registry;
    end Get_Registry;
 
+   function Has_Root (Root : Root_Command_Access) return Boolean is
+   begin
+      return Cmd.Has_Root (Root.Registry);
+   end Has_Root;
+
+   function Command_Count (Root : Root_Command_Access) return Natural is
+   begin
+      return Cmd.Command_Count (Root.Registry);
+   end Command_Count;
+
+   function Get_Command
+     (Root : Root_Command_Access; Id : Cmd.Command_Id) return Cmd.Command is
+   begin
+      return Cmd.Get_Command (Root.Registry, Id);
+   end Get_Command;
+
    function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Boolean is
    begin
       return Cmd.Is_Topic_Mode (Cmd.Get_Command (Root.Registry, Command_Id));

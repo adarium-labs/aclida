@@ -1140,3 +1140,22 @@ description:
       status: implemented
       origin: synthesized
       decision: "human decision 2026-11-09 (FIXED-9: bounded failure text): the bound is a named constant (MAX_FAILURE_TEXT_LENGTH = 65 536 characters of String_Type, MAX_REPORTED_TEXTS_LENGTH = 262 144 for the dedupe key); Failure_Text is a predicated subtype, so GNATprove proves the bound at every write; no SPARK_Mode Off island, no fixed buffer, no pragma Assume. Truncation is total (never an error, AoRTE). Pins: Aclida_Failure_Text_Bound_Tests (ADR-0042 amendment 2026-11-09)."
+  52:
+    text: |-
+      The root command shall answer Has_Root, Command_Count and Get_Command from its own registry in place, without copying the registry.
+
+      * Has_Root (Root) is True when the registry holds a root command.
+      * Command_Count (Root) is the number of commands in the registry, the root included.
+      * Get_Command (Root, Id) returns the one command with that Id, and requires Natural (Id) <= Command_Count (Root), the same precondition as the registry's own Get_Command.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Has_Root
+      - Aclida.CLI.Commands.Root_Command.Command_Count
+      - Aclida.CLI.Commands.Root_Command.Get_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "ADR-0043 D4 (KI-037, T3-10): targeted public queries on the root command replace the by-value Get_Registry, which D5 removes; Root_Command.Internal stays the private copy-out seam. Lot L5 of T3-8."

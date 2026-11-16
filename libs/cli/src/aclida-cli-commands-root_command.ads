@@ -268,6 +268,25 @@ package Aclida.CLI.Commands.Root_Command is
    --  Get read-only access to the command registry
    function Get_Registry (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Registry;
 
+   --  True when the root's registry holds a root command.  Reads the registry
+   --  in place; no copy of it is made (KI-037, ADR-0043 D4).
+   --  @relation(FUNC-CMD-011)
+   function Has_Root (Root : Root_Command_Access) return Boolean;
+
+   --  Number of commands in the root's registry, the root included.
+   --  Reads the registry in place (ADR-0043 D4).
+   --  @relation(FUNC-CMD-011)
+   function Command_Count (Root : Root_Command_Access) return Natural;
+
+   --  Get one command of the root's registry by its Id.  Id must name a
+   --  command of the registry (Natural (Id) <= Command_Count (Root)), the
+   --  same precondition as Aclida.CLI.Command.Get_Command.  Only the one
+   --  command is returned; the registry is never copied (KI-037, ADR-0043 D4).
+   --  @relation(FUNC-CMD-011)
+   function Get_Command
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Command
+   with Pre => Natural (Id) <= Command_Count (Root);
+
    --  True when Command_Id names a declared topic (Mode_Topic).  Reads the
    --  registry in place: a copy of the registry (Get_Registry, about 9 MB
    --  under the vss backend, to be removed in ADR-0043 L5) in a precondition
