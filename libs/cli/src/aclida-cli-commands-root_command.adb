@@ -3853,6 +3853,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Value_Count : Natural := 0;
       --  Argv location of the option word of the occurrence (ADR-0030)
       Word_Loc    : Source_Loc := Aclida.CLI.Parsing.No_Loc;
+      --  No attached value token: a bare occurrence (ADR-0043 D16a)
+      Bare        : Boolean := False;
    end record;
 
    ---------------------------------------------------------------------------
@@ -5289,6 +5291,20 @@ package body Aclida.CLI.Commands.Root_Command is
                exit when not Is_Empty (Context_Overflow);
                Bind_One_Value (J, Args.Get_Implicit_Value (Reg_Arg, K), Word_Loc, Word_Loc);
             end loop;
+            --  No implicit value: the bare occurrence is recorded once, without a
+            --  value (ADR-0043 D16e, through the Record_Occurrence shim)
+            if Args.Implicit_Count (Reg_Arg) = 0 then
+               Mirror
+                 (Args.Get_Short_Name (Reg_Arg),
+                  Args.Get_Name (Reg_Arg),
+                  Is_Flag_Node     => False,
+                  Origin_Id        => Root_Cmd.Custom_Args.Args (J).Command_Id,
+                  Occurrence_State => Aclida.CLI.Value_State.Bare,
+                  Has_Value        => False,
+                  Value            => Empty_String,
+                  Is_Continuation  => False,
+                  Label            => Display_Name (Reg_Arg));
+            end if;
          end Bind_Implicit_Values;
 
          --  Apply one flag occurrence onto the handle of Custom_Args (J).
@@ -5446,7 +5462,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            if Occurrence_Log.Last < Occurrence_Log.Entries'Last then
                               Occurrence_Log.Last := Occurrence_Log.Last + 1;
                               Occurrence_Log.Entries (Occurrence_Log.Last) :=
-                                (Arg_Index => Target, Value_Count => 0, Word_Loc => Node.Option_Data.Name_Loc);
+                                (Arg_Index   => Target,
+                                 Value_Count => 0,
+                                 Word_Loc    => Node.Option_Data.Name_Loc,
+                                 Bare        => not Node.Option_Data.Has_Value);
                               Open_Entry := Occurrence_Log.Last;
                            end if;
                            Open_State := Occurrence_State (Node);
@@ -8022,9 +8041,13 @@ package body Aclida.CLI.Commands.Root_Command is
                                  end if;
 
                                  for K in 1 .. Last_K loop
+                                    --  A bare occurrence of an option with no implicit value binds
+                                    --  nothing, so it has no arity to check (ADR-0043 D16a)
                                     if Occurrence_Log.Entries (K).Arg_Index = J
                                       and then (not Only_Last or else K = Last_K)
                                       and then not Run_Conversion_Failed (J)
+                                      and then not (Occurrence_Log.Entries (K).Bare
+                                                    and then Args.Implicit_Count (Reg_Arg) = 0)
                                     then
                                        declare
                                           Arity_Result : constant Ari.Arity_Result :=
