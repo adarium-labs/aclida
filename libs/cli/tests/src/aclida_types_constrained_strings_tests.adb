@@ -376,6 +376,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Get_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multi_Value_Storage_After_Parse (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reset_Clears_Typed_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Absent_Option_Get_Values_Shows_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Unset_Env_Var_Falls_Back_To_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Other_Family_Handle_Holds_No_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Default_Value_Test_Case) return AUnit.Message_String is
@@ -414,6 +417,18 @@ package body Aclida_Types_Constrained_Strings_Tests is
           AUnit.Format ("Multiple Add_Value_From_String calls accumulate values")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Reset_Clears_Typed_Values'Access, AUnit.Format ("Reset clears typed values and restores defaults")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Absent_Option_Get_Values_Shows_Default'Access,
+          AUnit.Format ("Get_Values of an absent option shows its declared default")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Unset_Env_Var_Falls_Back_To_Default'Access,
+          AUnit.Format ("Get_Value of an unset environment variable shows its declared default")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Other_Family_Handle_Holds_No_Values'Access,
+          AUnit.Format ("Typed accessors of a handle from another family hold no values")));
    end Register_Tests;
 
    --  @relation(FUNC-CS-004)
@@ -551,6 +566,55 @@ package body Aclida_Types_Constrained_Strings_Tests is
       --  After reset, default-backed arguments still report Has_Value
       Assert (String_Args.Has_Value (Arg), "Has_Value must remain True after reset when default is configured");
    end Test_Reset_Clears_Typed_Values;
+
+   --  An absent option (no occurrence) shows its declared default through
+   --  Get_Values, as Has_Value and Value_Count already do (ADR-0043 D16h).
+   --  @relation(FUNC-CS-004)
+   procedure Test_Absent_Option_Get_Values_Shows_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4 llr_4_handler_captured_arg_access.2
+      pragma Unreferenced (T);
+      Opt : constant String_Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("opt"), Default => To_String_Type ("d"));
+   begin
+      declare
+         V : constant String_Args.Value_Vector := String_Args.Get_Values (Opt);
+      begin
+         Assert (String_Args.Value_Vectors.Length (V) = 1, "Get_Values of an absent option must show its default");
+         Assert (String_Args.Value_Vectors.Element (V, 1) = To_String_Type ("d"), "The shown value must be 'd'");
+      end;
+   end Test_Absent_Option_Get_Values_Shows_Default;
+
+   --  An environment variable that is unset shows its declared default through
+   --  Get_Value and Get_Values (ADR-0043 D16h).
+   --  @relation(FUNC-CS-004)
+   procedure Test_Unset_Env_Var_Falls_Back_To_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4 llr_4_handler_captured_arg_access.2
+      pragma Unreferenced (T);
+      Env : constant String_Args.Argument_Access :=
+        String_Args.Create_Environment_Variable (Name => To_String_Type ("APP_LEVEL"), Default => To_String_Type ("d"));
+   begin
+      Assert (String_Args.Get_Value (Env) = To_String_Type ("d"), "Get_Value of an unset variable must be 'd'");
+      Assert
+        (String_Args.Value_Vectors.Length (String_Args.Get_Values (Env)) = 1,
+         "Get_Values of an unset variable must show its default");
+   end Test_Unset_Env_Var_Falls_Back_To_Default;
+
+   --  A handle of another family (a flag) holds no string values, so every
+   --  typed accessor answers "none" instead of reading a string store.
+   --  @relation(FUNC-CS-004)
+   procedure Test_Other_Family_Handle_Holds_No_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
+      pragma Unreferenced (T);
+      Flag : constant String_Args.Argument_Access :=
+        Aclida.CLI.Arguments.To_Argument_Access
+          (Aclida.CLI.Arguments.New_Flag (Long_Name => To_String_Type ("verbose")));
+   begin
+      Assert (not String_Args.Has_Value (Flag), "A flag handle must report no string value");
+      Assert (String_Args.Value_Count (Flag) = 0, "A flag handle must count no string values");
+      Assert
+        (String_Args.Value_Vectors.Is_Empty (String_Args.Get_Values (Flag)),
+         "A flag handle must return an empty string vector");
+   end Test_Other_Family_Handle_Holds_No_Values;
 
    ---------------------------------------------------------------------------
    --  Test Case: Built-In Validation Predicates (FUNC-CS-005)
