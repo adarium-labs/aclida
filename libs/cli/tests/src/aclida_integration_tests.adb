@@ -31,6 +31,7 @@
 --    @relation(FUNC-HELP-003)
 --    @relation(FUNC-HELP-004)
 
+with Aclida_Registry_Test_Support;
 with Aclida_Execution_Mirror;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -211,8 +212,7 @@ package body Aclida_Integration_Tests is
    --  Test Fixture: Create Test Registry
    ---------------------------------------------------------------------------
 
-   function Create_Integration_Registry return Cmd.Command_Registry is
-      Registry      : Cmd.Command_Registry := Cmd.Create_Registry;
+   procedure Fill_Integration_Registry (Registry : out Cmd.Command_Registry) is
       Root_Id       : Cmd.Command_Id;
       Serve_Id      : Cmd.Command_Id;
       Config_Id     : Cmd.Command_Id;
@@ -253,7 +253,13 @@ package body Aclida_Integration_Tests is
       Cmd.Add_Subcommand (Registry, Root_Id, Config, Config_Id);
       Cmd.Add_Subcommand (Registry, Config_Id, Config_Set, Config_Set_Id);
 
-      return Registry;
+   end Fill_Integration_Registry;
+
+   function Create_Integration_Registry return Aclida_Registry_Test_Support.Scoped_Registry is
+   begin
+      return Result : Aclida_Registry_Test_Support.Scoped_Registry do
+         Fill_Integration_Registry (Result.Ref.all);
+      end return;
    end Create_Integration_Registry;
 
    ---------------------------------------------------------------------------
@@ -297,11 +303,12 @@ package body Aclida_Integration_Tests is
       --@covers none: parse-resolve-execute smoke test asserting only success and handler invocation; handler callbacks
       --  are review-verified (llr_1_cmd.9) and the discriminated result of llr_1_cmd.19 is not inspected
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Engine      : Exe.Execution_Engine := Exe.Create_Engine;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
-      Exec_Res    : Exe.Execution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Engine          : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
+      Exec_Res        : Exe.Execution_Result;
    begin
       Reset_Handlers;
 
@@ -333,10 +340,11 @@ package body Aclida_Integration_Tests is
       --@covers none: option/flag values are injected into the context by the test, not bound by the parser; handler
       --  callbacks are review-verified (llr_1_cmd.9) and llr_1_cmd.19's result structure is not inspected
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Engine      : Exe.Execution_Engine := Exe.Create_Engine;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Engine          : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
    begin
       Reset_Handlers;
 
@@ -391,10 +399,11 @@ package body Aclida_Integration_Tests is
       --@covers none: the positional value is injected into a captured handle by the test, not bound by the parser;
       --  handler callbacks are review-verified (llr_1_cmd.9) and llr_1_cmd.19's result structure is not inspected
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Engine      : Exe.Execution_Engine := Exe.Create_Engine;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Engine          : Exe.Execution_Engine := Exe.Create_Engine;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
    begin
       Reset_Handlers;
 
@@ -432,9 +441,10 @@ package body Aclida_Integration_Tests is
    procedure Test_Pipeline_Error_Propagation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: resolution status only; the unknown-command diagnostic of llr_8_parse.27 is not exercised here
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
    begin
       --  Parse input with unknown first argument (interpreted as subcommand)
       Parse_Res := Par.Parse_String (To_String_Type ("unknowncmd --opt value"));
@@ -489,9 +499,10 @@ package body Aclida_Integration_Tests is
       --@covers none: subcommand resolution in a registry whose root declares no positional argument, so llr_8_parse.7's
       --  subcommand-over-positional priority is not discriminated; hierarchy is review-verified (llr_1_cmd.1)
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
    begin
       Parse_Res := Par.Parse_String (To_String_Type ("serve"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
@@ -512,9 +523,10 @@ package body Aclida_Integration_Tests is
       --@covers none: nested subcommand resolution with no competing positional, so llr_8_parse.7's priority is not
       --  discriminated; hierarchy is review-verified (llr_1_cmd.1)
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
    begin
       Parse_Res := Par.Parse_String (To_String_Type ("config set --key foo --value bar"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
@@ -535,9 +547,10 @@ package body Aclida_Integration_Tests is
       --@covers none: a root option before the subcommand word resolves, but the option is not declared global and
       --  nothing checks propagation to or binding in the subcommand (llr_8_parse.15)
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
    begin
       --  Mixed options before and after subcommand
       Parse_Res := Par.Parse_String (To_String_Type ("--verbose serve --port 8080 --daemon"));
@@ -550,9 +563,10 @@ package body Aclida_Integration_Tests is
    procedure Test_Subcommand_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: subcommand alias resolution; no test-verified requirement names command aliases
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
    begin
       --  Use alias 's' for 'serve'
       Parse_Res := Par.Parse_String (To_String_Type ("s --port 9000"));
@@ -573,9 +587,10 @@ package body Aclida_Integration_Tests is
       --@covers none: conditional resolution-status check (either Unknown_Cmd or a tautological Remaining_Args >= 0); no
       --  unknown-command diagnostic or suggestion of llr_8_parse.27 is produced
       pragma Unreferenced (T);
-      Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res   : Par.Parse_Result;
-      Resolve_Res : Cmd.Resolution_Result;
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Parse_Res       : Par.Parse_Result;
+      Resolve_Res     : Cmd.Resolution_Result;
    begin
       Parse_Res := Par.Parse_String (To_String_Type ("unknownsub"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
@@ -722,9 +737,10 @@ package body Aclida_Integration_Tests is
    procedure Test_Direct_Mode_No_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: direct command mode; no test-verified requirement describes command modes
       pragma Unreferenced (T);
-      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Root_Cmd : constant Cmd.Command :=
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Cmd        : constant Cmd.Command :=
         Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate files"));
    begin
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
@@ -742,12 +758,13 @@ package body Aclida_Integration_Tests is
    procedure Test_Hybrid_Mode_Subcommand_Priority (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: hybrid command mode; no test-verified requirement describes command modes
       pragma Unreferenced (T);
-      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Sub_Id   : Cmd.Command_Id;
-      Root_Cmd : constant Cmd.Command :=
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Sub_Id          : Cmd.Command_Id;
+      Root_Cmd        : constant Cmd.Command :=
         Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
-      Status   : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
+      Status          : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
    begin
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Status, Sub_Id);
@@ -773,9 +790,10 @@ package body Aclida_Integration_Tests is
    procedure Test_Hybrid_Mode_Arg_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: hybrid command mode; no test-verified requirement describes command modes
       pragma Unreferenced (T);
-      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Root_Cmd : constant Cmd.Command :=
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Cmd        : constant Cmd.Command :=
         Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
    begin
       Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
@@ -795,8 +813,9 @@ package body Aclida_Integration_Tests is
    procedure Test_Normal_Mode_Strict_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: command modes and unknown-subcommand lookup; no test-verified requirement describes them
       pragma Unreferenced (T);
-      Registry  : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("notacommand"));
+      Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Parse_Res       : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("notacommand"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
@@ -1475,7 +1494,8 @@ package body Aclida_Integration_Tests is
    procedure Test_Registry_Edge_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: empty-registry invariants; no test-verified requirement
       pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Cmd.Create_Registry;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
    begin
       --  Empty registry
       Assert (Cmd.Command_Count (Registry) = 0, "New registry should be empty");

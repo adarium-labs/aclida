@@ -13,6 +13,7 @@
 --  passed explicitly to Generate_Help so the tests do not depend on the
 --  terminal the suite runs in.
 
+with Aclida_Registry_Test_Support;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -798,8 +799,9 @@ package body Aclida_Help_Layout_Tests is
 
    --  Dump of Root_C, with Arg as its one feed entry when With_Arg.
    function Dump_Root (Root_C : Cmd.Command; Arg : Args.Argument_Access; With_Arg : Boolean) return String is
-      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id : Cmd.Command_Id;
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_Id    : Cmd.Command_Id;
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       declare

@@ -61,7 +61,7 @@ package Aclida_Command_Tests is
    ---------------------------------------------------------------------------
 
    --  Test creating empty registry
-   procedure Test_Create_Registry (T : in out Command_Test);
+   procedure Test_Default_Registry_Is_Empty (T : in out Command_Test);
 
    --  Test adding commands to registry
    procedure Test_Add_Command (T : in out Command_Test);

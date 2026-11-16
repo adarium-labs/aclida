@@ -10,6 +10,7 @@
 --    @relation(REQ-IRJSON-011) primary; @relation(REQ-IRJSON-009) and
 --    @relation(REQ-IRJSON-010) secondary.  See package spec for the map.
 
+with Aclida_Registry_Test_Support;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -137,18 +138,22 @@ package body Aclida_Command_Serialization_Authors_Tests is
    ---------------------------------------------------------------------------
 
    --  Root-only registry: root "app" / "Test application".
-   function Make_Minimal_Reg return Cmd.Command_Registry is
-      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+   procedure Fill_Minimal_Reg (Reg : out Cmd.Command_Registry) is
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
       Root_Id : Cmd.Command_Id;
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
-      return Reg;
+   end Fill_Minimal_Reg;
+
+   function Make_Minimal_Reg return Aclida_Registry_Test_Support.Scoped_Registry is
+   begin
+      return Result : Aclida_Registry_Test_Support.Scoped_Registry do
+         Fill_Minimal_Reg (Result.Ref.all);
+      end return;
    end Make_Minimal_Reg;
 
    --  Two-command registry: root "app" + one "serve" subcommand.
-   function Make_Two_Command_Reg return Cmd.Command_Registry is
-      Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
+   procedure Fill_Two_Command_Reg (Reg : out Cmd.Command_Registry) is
       Root_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
       Serve_C  : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       Root_Id  : Cmd.Command_Id;
@@ -156,7 +161,13 @@ package body Aclida_Command_Serialization_Authors_Tests is
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Serve_C, Serve_Id);
-      return Reg;
+   end Fill_Two_Command_Reg;
+
+   function Make_Two_Command_Reg return Aclida_Registry_Test_Support.Scoped_Registry is
+   begin
+      return Result : Aclida_Registry_Test_Support.Scoped_Registry do
+         Fill_Two_Command_Reg (Result.Ref.all);
+      end return;
    end Make_Two_Command_Reg;
 
    --  The pre-facet pinned golden two-command document (REQ-IRJSON-010).
@@ -318,12 +329,13 @@ package body Aclida_Command_Serialization_Authors_Tests is
    procedure Test_Authors_Present_Info_Order_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
-      Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
-      Input  : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-      Doc    : String_Type;
-      P_Info : Natural;
-      P_Auth : Natural;
-      P_Cmd  : Natural;
+      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+      Doc        : String_Type;
+      P_Info     : Natural;
+      P_Auth     : Natural;
+      P_Cmd      : Natural;
    begin
       Ser.Set_Authors (Input, [1 => +"Ada Lovelace", 2 => +"Grace Hopper"]);
       Doc := Document (Input);
@@ -357,11 +369,12 @@ package body Aclida_Command_Serialization_Authors_Tests is
    procedure Test_Authors_Absent_Facet_Omitted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.13 llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
-      Reg     : constant Cmd.Command_Registry := Make_Two_Command_Reg;
-      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
-      No_Feed : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
-      Input   : Ser.Dump_Input;
-      Doc2    : String_Type;
+      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Two_Command_Reg;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      No_Feed    : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
+      Input      : Ser.Dump_Input;
+      Doc2       : String_Type;
    begin
       --  Zero authors: the key never appears anywhere in the document.
       Assert
@@ -392,12 +405,13 @@ package body Aclida_Command_Serialization_Authors_Tests is
    procedure Test_Author_Strings_Escaped_Uniformly (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
       pragma Unreferenced (T);
-      Accent : constant String_Type :=
+      Accent     : constant String_Type :=
         String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#89#)));
-      Elodie : constant String_Type := String_Types."&" (Accent, To_String_Type ("lodie"));
-      Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
-      Input  : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-      Doc    : String_Type;
+      Elodie     : constant String_Type := String_Types."&" (Accent, To_String_Type ("lodie"));
+      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+      Doc        : String_Type;
    begin
       Ser.Set_Authors (Input, [1 => Elodie]);
       Doc := Document (Input);
@@ -453,11 +467,12 @@ package body Aclida_Command_Serialization_Authors_Tests is
    procedure Test_Authors_Facet_Root_Only_Once (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
-      Reg    : constant Cmd.Command_Registry := Make_Two_Command_Reg;
-      Input  : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
-      Doc    : String_Type;
-      P_Auth : Natural;
-      P_Cmd  : Natural;
+      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Two_Command_Reg;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
+      Doc        : String_Type;
+      P_Auth     : Natural;
+      P_Cmd      : Natural;
    begin
       Ser.Set_Authors (Input, [1 => +"Solo Author"]);
       Doc := Document (Input);
@@ -482,13 +497,14 @@ package body Aclida_Command_Serialization_Authors_Tests is
    procedure Test_Authors_Emit_In_Get_Authors_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
-      R     : constant Root.Root_Command_Access :=
+      R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"authapp", Description => +"Author ordering app");
-      Reg   : constant Cmd.Command_Registry := Make_Minimal_Reg;
-      Input : Ser.Dump_Input;
-      Doc   : String_Type;
-      Prev  : Natural;
-      Pos   : Natural;
+      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Prev       : Natural;
+      Pos        : Natural;
    begin
       --  Producer side: replace, then append.
       Root.Set_Authors (R, [1 => +"Zeta Author", 2 => +"Alpha Author"]);
@@ -523,14 +539,15 @@ package body Aclida_Command_Serialization_Authors_Tests is
    procedure Test_Adding_Authors_Changes_Only_Info_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.13 llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
-      Reg     : constant Cmd.Command_Registry := Make_Minimal_Reg;
-      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
-      Before  : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
-      Input2  : Ser.Dump_Input;
-      After   : String_Type;
-      P_Info  : constant Natural := Position_Of (Before, """info""");
-      P_Cmd_B : Natural;
-      P_Cmd_A : Natural;
+      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Before     : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
+      Input2     : Ser.Dump_Input;
+      After      : String_Type;
+      P_Info     : constant Natural := Position_Of (Before, """info""");
+      P_Cmd_B    : Natural;
+      P_Cmd_A    : Natural;
    begin
       Input2 := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Set_Authors (Input2, [1 => +"One Author", 2 => +"Two Author"]);

@@ -9,6 +9,7 @@
 --    @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-011)
 --    @relation(FUNC-SHELL-014)
 
+with Aclida_Registry_Test_Support;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -821,10 +822,10 @@ package body Aclida_Occurrence_Policy_Tests is
    end Policy_Lookup;
 
    --  Registry: root "myapp" with --name (value, variadic max 3) and --quiet.
-   procedure Build_Completion_Registry (Registry : out Cmd.Command_Registry; Root_Id : out Cmd.Command_Id) is
+   --  Registry is empty on entry (a fresh Scoped_Registry).
+   procedure Build_Completion_Registry (Registry : in out Cmd.Command_Registry; Root_Id : out Cmd.Command_Id) is
       Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Completion fixture");
    begin
-      Registry := Cmd.Create_Registry;
       Cmd.Add_Option
         (Root_Command, Par.Def_Option ('n', +"name", True, +"A name", Is_Variadic => True, Max_Values => 3));
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('q', +"quiet", +"Quiet"));
@@ -835,9 +836,10 @@ package body Aclida_Occurrence_Policy_Tests is
      (Declared : Occ.Occurrence_Declaration; Default_Policy : Occ.Occurrence_Policy; With_Lookup : Boolean)
       return Comp.Completion_Result
    is
-      Registry : Cmd.Command_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Words    : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--name", 3 => +"x", 4 => +"--"];
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--name", 3 => +"x", 4 => +"--"];
    begin
       Build_Completion_Registry (Registry, Root_Id);
       Lookup_Name_Handle :=

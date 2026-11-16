@@ -9,6 +9,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-006) @relation(FUNC-PARSE-023)
 
+with Aclida_Registry_Test_Support;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -227,8 +228,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
    end Parse_Argv;
 
    --  Registry:  myapp -> serve -> {start, stop};  myapp -> config
-   function Create_Test_Registry return Cmd.Command_Registry is
-      Registry                    : Cmd.Command_Registry := Cmd.Create_Registry;
+   procedure Fill_Test_Registry (Registry : out Cmd.Command_Registry) is
       Root_Id, Serve_Id, Other_Id : Cmd.Command_Id;
       Root_Cmd                    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"My Application");
       Serve_Cmd                   : Cmd.Command := Cmd.Make_Command (+"serve", +"Server commands");
@@ -241,7 +241,13 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Cmd.Add_Subcommand (Registry, Serve_Id, Start_Cmd, Other_Id);
       Cmd.Add_Subcommand (Registry, Serve_Id, Stop_Cmd, Other_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Config_Cmd, Other_Id);
-      return Registry;
+   end Fill_Test_Registry;
+
+   function Create_Test_Registry return Aclida_Registry_Test_Support.Scoped_Registry is
+   begin
+      return Result : Aclida_Registry_Test_Support.Scoped_Registry do
+         Fill_Test_Registry (Result.Ref.all);
+      end return;
    end Create_Test_Registry;
 
    --  Add a sub-command under Parent_Id and return its id.
@@ -416,8 +422,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Test_Resolve_Stops_At_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.8
       pragma Unreferenced (T);
-      Result : constant Cmd.Resolution_Result :=
-        Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve -- start"));
+      Test_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      Result      : constant Cmd.Resolution_Result :=
+        Cmd.Resolve_Command (Test_Holder.Ref.all, Parse_Argv ("serve -- start"));
    begin
       Assert (Cmd.Is_Resolved (Result), "serve -- start must resolve");
       Assert
@@ -432,7 +439,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Test_Resolve_Delimiter_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.8
       pragma Unreferenced (T);
-      Result : constant Cmd.Resolution_Result := Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("-- serve"));
+      Test_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      Result      : constant Cmd.Resolution_Result :=
+        Cmd.Resolve_Command (Test_Holder.Ref.all, Parse_Argv ("-- serve"));
    begin
       Assert (Cmd.Is_Resolved (Result), "-- serve must resolve (to the root)");
       Assert
@@ -445,8 +454,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Test_Resolve_Nested_Before_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_8_parse.8
       pragma Unreferenced (T);
-      Result : constant Cmd.Resolution_Result :=
-        Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve start -- stop"));
+      Test_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      Result      : constant Cmd.Resolution_Result :=
+        Cmd.Resolve_Command (Test_Holder.Ref.all, Parse_Argv ("serve start -- stop"));
    begin
       Assert (Cmd.Is_Resolved (Result), "serve start -- stop must resolve");
       Assert (Cmd.Path_Length (Result.Path) = 3, "serve start -- stop: path root/serve/start");
@@ -457,7 +467,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
    procedure Test_Resolve_Without_Delimiter_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: control case for llr_8_parse.8; this routine has no delimiter and asserts normal resolution
       pragma Unreferenced (T);
-      Result : constant Cmd.Resolution_Result := Cmd.Resolve_Command (Create_Test_Registry, Parse_Argv ("serve start"));
+      Test_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      Result      : constant Cmd.Resolution_Result :=
+        Cmd.Resolve_Command (Test_Holder.Ref.all, Parse_Argv ("serve start"));
    begin
       Assert (Cmd.Is_Resolved (Result), "serve start must resolve");
       Assert (Cmd.Path_Length (Result.Path) = 3, "serve start: path root/serve/start (unchanged)");

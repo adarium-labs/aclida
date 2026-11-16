@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-003-D) @relation(FUNC-SHELL-003-E)
 --    @relation(FUNC-SHELL-003-F) @relation(FUNC-SHELL-002-C)
 
+with Aclida_Registry_Test_Support;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
@@ -1491,13 +1492,14 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Serialize_Raising_Name_Reports_Outcome (T : in out Value_Providers_Test) is
       --@covers llr_21_command_ir_json_dump.26
       pragma Unreferenced (T);
-      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Root_Id : Cmd.Command_Id;
-      P       : aliased Name_Raising_Provider;
-      Input   : Ser.Dump_Input;
-      Doc     : String_Type;
-      Outcome : CO.Outcome;
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id    : Cmd.Command_Id;
+      P          : aliased Name_Raising_Provider;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
@@ -1517,13 +1519,14 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Serialize_Raising_List_Reports_Outcome (T : in out Value_Providers_Test) is
       --@covers llr_21_command_ir_json_dump.26
       pragma Unreferenced (T);
-      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Root_Id : Cmd.Command_Id;
-      P       : aliased List_Raising_Static := (SC.Make (+"list.static") with null record);
-      Input   : Ser.Dump_Input;
-      Doc     : String_Type;
-      Outcome : CO.Outcome;
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id    : Cmd.Command_Id;
+      P          : aliased List_Raising_Static := (SC.Make (+"list.static") with null record);
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
@@ -1543,13 +1546,14 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Serialize_Raising_Then_Ok_Is_Independent (T : in out Value_Providers_Test) is
       --@covers llr_21_command_ir_json_dump.26
       pragma Unreferenced (T);
-      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Root_Id : Cmd.Command_Id;
-      Raiser  : aliased Name_Raising_Provider;
-      Input   : Ser.Dump_Input;
-      Doc     : String_Type;
-      Outcome : CO.Outcome;
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id    : Cmd.Command_Id;
+      Raiser     : aliased Name_Raising_Provider;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
@@ -1625,15 +1629,16 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Serialize_Reentrant_Name_Keeps_Outer_Document (T : in out Value_Providers_Test) is
       --@covers llr_21_command_ir_json_dump.26
       pragma Unreferenced (T);
-      Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_C    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Root_Id   : Cmd.Command_Id;
-      Plain     : aliased Plain_Named_Provider;
-      Nested    : aliased Nested_Dumping_Provider;
-      Input     : Ser.Dump_Input;
-      Plain_Doc : String_Type;
-      Outer_Doc : String_Type;
-      Outcome   : CO.Outcome;
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id    : Cmd.Command_Id;
+      Plain      : aliased Plain_Named_Provider;
+      Nested     : aliased Nested_Dumping_Provider;
+      Input      : Ser.Dump_Input;
+      Plain_Doc  : String_Type;
+      Outer_Doc  : String_Type;
+      Outcome    : CO.Outcome;
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);

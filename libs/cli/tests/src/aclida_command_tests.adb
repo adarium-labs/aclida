@@ -10,6 +10,7 @@
 --    @relation(FUNC-CMD-007)
 --    @relation(FUNC-PARSE-006)
 
+with Aclida_Registry_Test_Support;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -40,8 +41,7 @@ package body Aclida_Command_Tests is
    --    ├── config
    --    │   └── show
    --    └── list (alias: ls)
-   function Create_Test_Registry return Cmd.Command_Registry is
-      Registry                                  : Cmd.Command_Registry := Cmd.Create_Registry;
+   procedure Fill_Test_Registry (Registry : out Cmd.Command_Registry) is
       Root_Id, Serve_Id, Config_Id, List_Id     : Cmd.Command_Id;
       Start_Id, Stop_Id, Show_Id                : Cmd.Command_Id;
       Root_Cmd, Serve_Cmd, Config_Cmd, List_Cmd : Cmd.Command;
@@ -76,7 +76,13 @@ package body Aclida_Command_Tests is
       Cmd.Add_Alias (List_Cmd, To_String_Type ("ls"));
       Cmd.Add_Subcommand (Registry, Root_Id, List_Cmd, List_Id);
 
-      return Registry;
+   end Fill_Test_Registry;
+
+   function Create_Test_Registry return Aclida_Registry_Test_Support.Scoped_Registry is
+   begin
+      return Result : Aclida_Registry_Test_Support.Scoped_Registry do
+         Fill_Test_Registry (Result.Ref.all);
+      end return;
    end Create_Test_Registry;
 
    --  Parse a string and return the parse tree
@@ -172,22 +178,24 @@ package body Aclida_Command_Tests is
    --  Test Cases - Command Registry
    ---------------------------------------------------------------------------
 
-   procedure Test_Create_Registry (T : in out Command_Test) is
+   procedure Test_Default_Registry_Is_Empty (T : in out Command_Test) is
       --@covers none: registry construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R : constant Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
    begin
       Assert (Cmd.Command_Count (R) = 0, "Should have 0 commands");
       Assert (not Cmd.Has_Root (R), "Should not have root");
       Assert (Cmd.Get_Root_Id (R) = Cmd.No_Command, "Root ID should be No_Command");
-   end Test_Create_Registry;
+   end Test_Default_Registry_Is_Empty;
 
    procedure Test_Add_Command (T : in out Command_Test) is
       --@covers none: registry construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R  : Cmd.Command_Registry := Cmd.Create_Registry;
-      C  : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test app"));
-      Id : Cmd.Command_Id;
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      C        : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test app"));
+      Id       : Cmd.Command_Id;
    begin
       Cmd.Add_Command (R, C, Id);
 
@@ -199,7 +207,8 @@ package body Aclida_Command_Tests is
    procedure Test_Get_Command (T : in out Command_Test) is
       --@covers none: registry access is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R         : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder  : Aclida_Registry_Test_Support.Scoped_Registry;
+      R         : Cmd.Command_Registry renames R_Holder.Ref.all;
       C         : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My App"));
       Id        : Cmd.Command_Id;
       Retrieved : Cmd.Command;
@@ -214,7 +223,8 @@ package body Aclida_Command_Tests is
    procedure Test_Root_Command_Detection (T : in out Command_Test) is
       --@covers none: registry root marker; llr_1_cmd.11 is the Root_Command type (built-ins, Run, metadata)
       pragma Unreferenced (T);
-      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder        : Aclida_Registry_Test_Support.Scoped_Registry;
+      R               : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root            : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
       Sub             : Cmd.Command := Cmd.Make_Command (To_String_Type ("sub"), To_String_Type ("Subcommand"));
       Root_Id, Sub_Id : Cmd.Command_Id;
@@ -234,7 +244,8 @@ package body Aclida_Command_Tests is
    procedure Test_Add_Subcommand (T : in out Command_Test) is
       --@covers none: llr_1_cmd.1 (command hierarchy) is review-verified
       pragma Unreferenced (T);
-      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder        : Aclida_Registry_Test_Support.Scoped_Registry;
+      R               : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root            : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
       Sub             : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
       Root_Id, Sub_Id : Cmd.Command_Id;
@@ -252,7 +263,8 @@ package body Aclida_Command_Tests is
    procedure Test_Nested_Subcommands_2_Levels (T : in out Command_Test) is
       --@covers none: llr_8_parse.25 (nested sub-commands) is review-verified
       pragma Unreferenced (T);
-      R                     : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder              : Aclida_Registry_Test_Support.Scoped_Registry;
+      R                     : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root                  : constant Cmd.Command :=
         Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
       Level1                : Cmd.Command := Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
@@ -272,7 +284,8 @@ package body Aclida_Command_Tests is
    procedure Test_Nested_Subcommands_3_Levels (T : in out Command_Test) is
       --@covers none: llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R                            : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder                     : Aclida_Registry_Test_Support.Scoped_Registry;
+      R                            : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root                         : constant Cmd.Command :=
         Cmd.Make_Root_Command (To_String_Type ("kubectl"), To_String_Type ("Kubectl"));
       L1                           : Cmd.Command :=
@@ -299,9 +312,10 @@ package body Aclida_Command_Tests is
    procedure Test_Parent_Child_Relationships (T : in out Command_Test) is
       --@covers none: registry structure is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R       : constant Cmd.Command_Registry := Create_Test_Registry;
-      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
-      Root    : constant Cmd.Command := Cmd.Get_Command (R, Root_Id);
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root_Id  : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
+      Root     : constant Cmd.Command := Cmd.Get_Command (R, Root_Id);
    begin
       --  Root should have 3 direct children: serve, config, list
       Assert (Cmd.Subcommand_Count (Root) = 3, "Root should have 3 subcommands");
@@ -325,9 +339,10 @@ package body Aclida_Command_Tests is
    procedure Test_Find_Subcommand (T : in out Command_Test) is
       --@covers none: registry navigation is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R       : constant Cmd.Command_Registry := Create_Test_Registry;
-      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
-      Found   : Cmd.Command_Id_Extended;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root_Id  : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
+      Found    : Cmd.Command_Id_Extended;
    begin
       Found := Cmd.Find_Subcommand (R, Root_Id, To_String_Type ("serve"));
       Assert (Found /= Cmd.No_Command, "Should find 'serve' subcommand");
@@ -342,9 +357,10 @@ package body Aclida_Command_Tests is
    procedure Test_Find_Subcommand_By_Alias (T : in out Command_Test) is
       --@covers none: llr_1_cmd.2 (command aliases) is review-verified
       pragma Unreferenced (T);
-      R       : constant Cmd.Command_Registry := Create_Test_Registry;
-      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
-      Found   : Cmd.Command_Id_Extended;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root_Id  : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
+      Found    : Cmd.Command_Id_Extended;
    begin
       --  "list" has alias "ls"
       Found := Cmd.Find_Subcommand (R, Root_Id, To_String_Type ("ls"));
@@ -360,9 +376,10 @@ package body Aclida_Command_Tests is
    procedure Test_Find_Unknown_Subcommand (T : in out Command_Test) is
       --@covers none: registry navigation is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R       : constant Cmd.Command_Registry := Create_Test_Registry;
-      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
-      Found   : Cmd.Command_Id_Extended;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root_Id  : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
+      Found    : Cmd.Command_Id_Extended;
    begin
       Found := Cmd.Find_Subcommand (R, Root_Id, To_String_Type ("unknown"));
       Assert (Found = Cmd.No_Command, "Should not find unknown subcommand");
@@ -371,8 +388,9 @@ package body Aclida_Command_Tests is
    procedure Test_Get_Parent_Command (T : in out Command_Test) is
       --@covers none: registry navigation is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R       : constant Cmd.Command_Registry := Create_Test_Registry;
-      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root_Id  : constant Cmd.Command_Id := Cmd.Command_Id (Cmd.Get_Root_Id (R));
    begin
       --  Find serve -> start and check parent chain
       declare
@@ -399,9 +417,10 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_Root_Only (T : in out Command_Test) is
       --@covers none: llr_8_parse.25 (command resolution) is review-verified
       pragma Unreferenced (T);
-      R      : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result   : Cmd.Resolution_Result;
    begin
       --  Empty arguments - should resolve to root only
       Result := Cmd.Resolve_Arguments (R, Args);
@@ -414,9 +433,10 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_One_Subcommand (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R      : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result   : Cmd.Resolution_Result;
    begin
       Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
 
@@ -437,9 +457,10 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_Nested_Subcommands (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R      : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result   : Cmd.Resolution_Result;
    begin
       Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
       Cmd.Alias_Vectors.Append (Args, To_String_Type ("start"));
@@ -461,9 +482,10 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_Unknown_Subcommand (T : in out Command_Test) is
       --@covers none: llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R      : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result   : Cmd.Resolution_Result;
    begin
       Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
       Cmd.Alias_Vectors.Append (Args, To_String_Type ("unknown"));
@@ -479,9 +501,10 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_With_Remaining_Args (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R      : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result   : Cmd.Resolution_Result;
    begin
       --  "serve start file.txt" - file.txt is not a command
       Cmd.Alias_Vectors.Append (Args, To_String_Type ("serve"));
@@ -498,9 +521,10 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_Explicit_Root (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R      : constant Cmd.Command_Registry := Create_Test_Registry;
-      Args   : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result : Cmd.Resolution_Result;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result   : Cmd.Resolution_Result;
    begin
       --  Explicit root: "myapp serve"
       Cmd.Alias_Vectors.Append (Args, To_String_Type ("myapp"));
@@ -519,9 +543,10 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_From_Parse_Tree (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R      : constant Cmd.Command_Registry := Create_Test_Registry;
-      Tree   : constant AST.Parse_Tree := Parse_String ("serve start");
-      Result : Cmd.Resolution_Result;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Tree     : constant AST.Parse_Tree := Parse_String ("serve start");
+      Result   : Cmd.Resolution_Result;
    begin
       Result := Cmd.Resolve_Command (R, Tree);
 
@@ -532,9 +557,10 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_Mixed_Commands_Args (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R      : constant Cmd.Command_Registry := Create_Test_Registry;
-      Tree   : constant AST.Parse_Tree := Parse_String ("config show output.txt");
-      Result : Cmd.Resolution_Result;
+      R_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Test_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Tree     : constant AST.Parse_Tree := Parse_String ("config show output.txt");
+      Result   : Cmd.Resolution_Result;
    begin
       Result := Cmd.Resolve_Command (R, Tree);
 
@@ -550,11 +576,12 @@ package body Aclida_Command_Tests is
    procedure Test_Resolve_No_Root_Error (T : in out Command_Test) is
       --@covers none: registry precondition check is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R    : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
       --  Add a non-root command
-      C    : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("orphan"), To_String_Type ("Orphan cmd"));
-      Id   : Cmd.Command_Id;
-      Args : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      C        : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("orphan"), To_String_Type ("Orphan cmd"));
+      Id       : Cmd.Command_Id;
+      Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
    begin
       Cmd.Add_Command (R, C, Id);
 
@@ -572,7 +599,8 @@ package body Aclida_Command_Tests is
    procedure Test_Circular_Dependency_Detection (T : in out Command_Test) is
       --@covers none: cycle detection is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      R                 : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder          : Aclida_Registry_Test_Support.Scoped_Registry;
+      R                 : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root              : constant Cmd.Command :=
         Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
       Child             : Cmd.Command := Cmd.Make_Command (To_String_Type ("child"), To_String_Type ("Child"));
@@ -678,12 +706,13 @@ package body Aclida_Command_Tests is
    procedure Test_Direct_Mode_Skips_Resolution (T : in out Command_Test) is
       --@covers none: llr_1_cmd.6 (direct mode) is review-verified
       pragma Unreferenced (T);
-      R       : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root    : constant Cmd.Command :=
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root     : constant Cmd.Command :=
         Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate"));
-      Root_Id : Cmd.Command_Id;
-      Args    : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Result  : Cmd.Resolution_Result;
+      Root_Id  : Cmd.Command_Id;
+      Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
+      Result   : Cmd.Resolution_Result;
    begin
       --  Create a direct mode root command
       declare
@@ -708,7 +737,8 @@ package body Aclida_Command_Tests is
    procedure Test_Direct_Mode_Ignores_Subcommands (T : in out Command_Test) is
       --@covers none: llr_1_cmd.6 is review-verified
       pragma Unreferenced (T);
-      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder        : Aclida_Registry_Test_Support.Scoped_Registry;
+      R               : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root_Id, Sub_Id : Cmd.Command_Id;
       Args            : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result          : Cmd.Resolution_Result;
@@ -737,7 +767,8 @@ package body Aclida_Command_Tests is
    procedure Test_Direct_Mode_In_Nested_Command (T : in out Command_Test) is
       --@covers none: llr_1_cmd.6 is review-verified
       pragma Unreferenced (T);
-      R                         : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder                  : Aclida_Registry_Test_Support.Scoped_Registry;
+      R                         : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root_Id, Sub1_Id, Sub2_Id : Cmd.Command_Id;
       Args                      : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result                    : Cmd.Resolution_Result;
@@ -773,7 +804,8 @@ package body Aclida_Command_Tests is
    procedure Test_Hybrid_Mode_Matches_Subcommand (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_1_cmd.7 is review-verified
       pragma Unreferenced (T);
-      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder        : Aclida_Registry_Test_Support.Scoped_Registry;
+      R               : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root_Id, Sub_Id : Cmd.Command_Id;
       Args            : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result          : Cmd.Resolution_Result;
@@ -808,7 +840,8 @@ package body Aclida_Command_Tests is
    procedure Test_Hybrid_Mode_Positional_Fallback (T : in out Command_Test) is
       --@covers none: llr_1_cmd.7 (hybrid mode) is review-verified
       pragma Unreferenced (T);
-      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder        : Aclida_Registry_Test_Support.Scoped_Registry;
+      R               : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root_Id, Sub_Id : Cmd.Command_Id;
       Args            : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result          : Cmd.Resolution_Result;
@@ -836,7 +869,8 @@ package body Aclida_Command_Tests is
    procedure Test_Hybrid_Mode_Mixed_Resolution (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_1_cmd.7 is review-verified
       pragma Unreferenced (T);
-      R                         : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder                  : Aclida_Registry_Test_Support.Scoped_Registry;
+      R                         : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root_Id, Sub1_Id, Sub2_Id : Cmd.Command_Id;
       Args                      : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result                    : Cmd.Resolution_Result;
@@ -871,7 +905,8 @@ package body Aclida_Command_Tests is
    procedure Test_Subcommand_Priority (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder        : Aclida_Registry_Test_Support.Scoped_Registry;
+      R               : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root_Id, Sub_Id : Cmd.Command_Id;
       Args            : Cmd.Alias_Vector (Cmd.Max_Aliases);
       Result          : Cmd.Resolution_Result;
@@ -905,7 +940,8 @@ package body Aclida_Command_Tests is
    procedure Test_Ambiguous_Name_As_Subcommand (T : in out Command_Test) is
       --@covers none: no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified
       pragma Unreferenced (T);
-      R               : Cmd.Command_Registry := Cmd.Create_Registry;
+      R_Holder        : Aclida_Registry_Test_Support.Scoped_Registry;
+      R               : Cmd.Command_Registry renames R_Holder.Ref.all;
       Root_Id, Sub_Id : Cmd.Command_Id;
       Tree            : AST.Parse_Tree;
       Result          : Cmd.Resolution_Result;
@@ -948,7 +984,7 @@ package body Aclida_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Case_Insensitive_Matching", Test_Case_Insensitive_Matching'Access));
 
       --  Registry tests
-      S.Add_Test (Caller.Create ("Test_Create_Registry", Test_Create_Registry'Access));
+      S.Add_Test (Caller.Create ("Test_Default_Registry_Is_Empty", Test_Default_Registry_Is_Empty'Access));
       S.Add_Test (Caller.Create ("Test_Add_Command", Test_Add_Command'Access));
       S.Add_Test (Caller.Create ("Test_Get_Command", Test_Get_Command'Access));
       S.Add_Test (Caller.Create ("Test_Root_Command_Detection", Test_Root_Command_Detection'Access));

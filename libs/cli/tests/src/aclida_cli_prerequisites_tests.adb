@@ -13,6 +13,7 @@
 --    @relation(FUNC-CMD-020)
 --    @relation(FUNC-CMD-021)
 
+with Aclida_Registry_Test_Support;
 with Aclida_Execution_Mirror;
 with Ada.Assertions;
 with AUnit.Assertions;
@@ -240,15 +241,16 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Prerequisites_Are_Associated_With_Specific_Commands (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.1
       pragma Unreferenced (T);
-      Registry      : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Command  : constant Cmd.Command :=
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Command    : constant Cmd.Command :=
         Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Application"));
-      Child_Command : Cmd.Command :=
+      Child_Command   : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("publish"), To_String_Type ("Publish artifacts"));
-      Root_Id       : Cmd.Command_Id;
-      Child_Id      : Cmd.Command_Id;
-      Stored_Root   : Cmd.Command;
-      Stored_Child  : Cmd.Command;
+      Root_Id         : Cmd.Command_Id;
+      Child_Id        : Cmd.Command_Id;
+      Stored_Root     : Cmd.Command;
+      Stored_Child    : Cmd.Command;
    begin
       Cmd.Add_Prerequisite (Child_Command, Pri.Require_Metadata (To_String_Type ("workspace_ready")));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);

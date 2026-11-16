@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida_Registry_Test_Support;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Directories;
@@ -622,15 +623,16 @@ package body Aclida_Completion_Tests is
    procedure Test_Context_Subcommand_With_Empty_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Build_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Build_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Build_Cmd       : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
@@ -646,13 +648,14 @@ package body Aclida_Completion_Tests is
    procedure Test_Context_Option_Value_After_Long_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +""];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +""];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -668,15 +671,16 @@ package body Aclida_Completion_Tests is
    procedure Test_Context_After_Double_Dash (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Build_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Build_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Build_Cmd       : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
@@ -692,11 +696,12 @@ package body Aclida_Completion_Tests is
    procedure Test_Context_Option_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--he"];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--he"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
@@ -709,13 +714,14 @@ package body Aclida_Completion_Tests is
    procedure Test_Context_Flag_Then_Next_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +""];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +""];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -733,13 +739,15 @@ package body Aclida_Completion_Tests is
    procedure Test_Context_Consumed_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--output", 3 => +"file.txt", 4 => +""];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Words           : constant Args.String_Type_Array :=
+        [1 => +"myapp", 2 => +"--output", 3 => +"file.txt", 4 => +""];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Option ('o', +"output", True, +"Output file"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -849,11 +857,12 @@ package body Aclida_Completion_Tests is
       --  states only the Allow_Values fallback when there is no provider and no hint; providers are review-verified,
       --  llr_20_shell.35)
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--format", 3 => +""];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--format", 3 => +""];
+      Result          : Completion_Result;
    begin
       --  Create option with completion provider
       Format_Arg :=
@@ -880,12 +889,13 @@ package body Aclida_Completion_Tests is
       --  (llr_20_shell.28 states only the Allow_Values fallback when there is no provider and no hint; value hints are
       --  review-verified, llr_20_shell.36)
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--output", 3 => +""];
-      Result       : Completion_Result;
-      Expected     : constant Completion_Result := Apply_Value_Hint (File_Path);
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--output", 3 => +""];
+      Result          : Completion_Result;
+      Expected        : constant Completion_Result := Apply_Value_Hint (File_Path);
    begin
       --  Create option with value hint
       Output_Arg :=
@@ -944,12 +954,13 @@ package body Aclida_Completion_Tests is
    procedure Test_Positional_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       --  No subcommands → after "--", position is Expecting_Positional
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
-      Result       : Completion_Result;
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
@@ -962,11 +973,12 @@ package body Aclida_Completion_Tests is
       --@covers none: hidden/deprecated option exclusion from completion candidates; llr_8_parse.14 covers the help
       --  exclusion only
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
+      Result          : Completion_Result;
    begin
       Visible_Filter_Arg := String_Args.Create_Option (Long_Name => +"visible", Description => +"Visible option");
       Hidden_Filter_Arg :=
@@ -1034,13 +1046,14 @@ package body Aclida_Completion_Tests is
    procedure Test_Global_Option_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.25
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +""];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +""];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1054,11 +1067,12 @@ package body Aclida_Completion_Tests is
    procedure Test_Version_In_Root_Completions (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
@@ -1071,13 +1085,14 @@ package body Aclida_Completion_Tests is
       --@covers none: subcommand completions exclude the built-in --version; no test-verified requirement states this
       --  exclusion
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--"];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
@@ -1200,14 +1215,15 @@ package body Aclida_Completion_Tests is
    procedure Test_Cursor_At_Last_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       --  "myapp serve --port <cursor>"
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +""];
-      Result       : Completion_Result;
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--port", 4 => +""];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -1222,16 +1238,17 @@ package body Aclida_Completion_Tests is
    procedure Test_Cursor_Mid_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Build_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
-      Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Build_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Build_Cmd       : Cmd.Command := Cmd.Make_Command (+"build", +"Build command");
       --  "myapp <cursor> --verbose" — cursor is at word 2 (empty), word 3 already typed
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"", 3 => +"--verbose"];
-      Result       : Completion_Result;
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"", 3 => +"--verbose"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
@@ -1247,14 +1264,15 @@ package body Aclida_Completion_Tests is
    procedure Test_Cursor_At_First_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
       --  "myapp ser" — cursor on word 2 which has prefix "ser"
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"ser"];
-      Result       : Completion_Result;
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"ser"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
@@ -1472,15 +1490,16 @@ package body Aclida_Completion_Tests is
       --@covers none: hidden subcommand exclusion from Generate_Completions; llr_20_shell.28 covers used-option
       --  exclusion only
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Visible_Id   : Cmd.Command_Id;
-      Hidden_Id    : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Visible_Cmd  : Cmd.Command := Cmd.Make_Command (+"serve", +"Visible subcommand");
-      Hidden_Cmd   : Cmd.Command := Cmd.Make_Command (+"__complete", +"Hidden subcommand");
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
-      Completions  : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Visible_Id      : Cmd.Command_Id;
+      Hidden_Id       : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Visible_Cmd     : Cmd.Command := Cmd.Make_Command (+"serve", +"Visible subcommand");
+      Hidden_Cmd      : Cmd.Command := Cmd.Make_Command (+"__complete", +"Hidden subcommand");
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
+      Completions     : Completion_Result;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Visible_Cmd, Visible_Id);
@@ -2429,12 +2448,13 @@ package body Aclida_Completion_Tests is
    procedure Test_Already_Used_Non_Repeatable_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       --  "myapp --verbose --" — --verbose already matched, completing options.
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +"--"];
-      Result       : Completion_Result;
+      Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +"--"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('q', +"quiet", +"Quiet output"));
@@ -2469,13 +2489,15 @@ package body Aclida_Completion_Tests is
    procedure Test_Already_Used_Repeatable_Still_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.28
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       --  "myapp --verbose --tag --" — both --verbose (single-use) and --tag
       --  (repeatable) already matched.
-      Words        : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--verbose", 3 => +"--tag", 4 => +"--"];
-      Result       : Completion_Result;
+      Words           : constant Args.String_Type_Array :=
+        [1 => +"myapp", 2 => +"--verbose", 3 => +"--tag", 4 => +"--"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Single-use flag"));
       Cmd.Add_Option (Root_Command, Par.Def_Option ('t', +"tag", True, +"Repeatable tag", Max_Values => 1));
@@ -2503,15 +2525,16 @@ package body Aclida_Completion_Tests is
    procedure Test_Inherited_Option_Along_Nested_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.25
       pragma Unreferenced (T);
-      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id  : Cmd.Command_Id;
-      Cmd1_Id  : Cmd.Command_Id;
-      Cmd2_Id  : Cmd.Command_Id;
-      Root     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
-      Cmd1     : Cmd.Command := Cmd.Make_Command (+"cmd1", +"First nested");
-      Cmd2     : Cmd.Command := Cmd.Make_Command (+"cmd2", +"Second nested");
-      Words    : constant Args.String_Type_Array := [1 => +"app", 2 => +"cmd1", 3 => +"cmd2", 4 => +"--"];
-      Result   : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Cmd1_Id         : Cmd.Command_Id;
+      Cmd2_Id         : Cmd.Command_Id;
+      Root            : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Cmd1            : Cmd.Command := Cmd.Make_Command (+"cmd1", +"First nested");
+      Cmd2            : Cmd.Command := Cmd.Make_Command (+"cmd2", +"Second nested");
+      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +"cmd1", 3 => +"cmd2", 4 => +"--"];
+      Result          : Completion_Result;
    begin
       --  cmd1 carries an inheritable option; cmd2 carries its own option.
       Cmd.Add_Option (Cmd1, Par.Def_Flag ('g', +"global", +"Inheritable option on cmd1"));
@@ -2534,13 +2557,14 @@ package body Aclida_Completion_Tests is
    procedure Test_Nested_Subcommand_Option_Completes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.25
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Install_Id   : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
-      Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
-      Words        : constant Args.String_Type_Array := [1 => +"app", 2 => +"install", 3 => +"--p"];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Install_Id      : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Install_Cmd     : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
+      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +"install", 3 => +"--p"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
@@ -2558,13 +2582,14 @@ package body Aclida_Completion_Tests is
    procedure Test_Global_Option_Before_Subcommand_Resolves (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.25
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Install_Id   : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
-      Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
-      Words        : constant Args.String_Type_Array := [1 => +"app", 2 => +"--debug", 3 => +"install", 4 => +"--p"];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Install_Id      : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Install_Cmd     : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
+      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +"--debug", 3 => +"install", 4 => +"--p"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('d', +"debug", +"Debug output"));
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
@@ -2584,13 +2609,14 @@ package body Aclida_Completion_Tests is
    procedure Test_Nested_Subcommand_Own_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.25
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Install_Id   : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
-      Install_Cmd  : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
-      Words        : constant Args.String_Type_Array := [1 => +"app", 2 => +"install", 3 => +"--"];
-      Result       : Completion_Result;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Install_Id      : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Root app");
+      Install_Cmd     : Cmd.Command := Cmd.Make_Command (+"install", +"Install a package");
+      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +"install", 3 => +"--"];
+      Result          : Completion_Result;
    begin
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('f', +"format", True, +"Output format"));
@@ -2639,10 +2665,11 @@ package body Aclida_Completion_Tests is
    procedure Test_Completion_Context_Constructible (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.26
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Context      : Engine.Completion_Context;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Context         : Engine.Completion_Context;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
 
@@ -3615,11 +3642,12 @@ package body Aclida_Completion_Tests is
    function Surface_Complete
      (Words : Args.String_Type_Array; With_Subcommand : Boolean := True) return Completion_Result
    is
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Run_Id       : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
-      Run_Cmd      : Cmd.Command := Cmd.Make_Command (+"run", +"Run command");
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Run_Id          : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Run_Cmd         : Cmd.Command := Cmd.Make_Command (+"run", +"Run command");
    begin
       Build_Surface_Handles;
       Cmd.Add_Option (Root_Command, Par.Def_Long_Option (+"tag", True, +"Tags", Delimiters => +",;"));
@@ -3831,11 +3859,12 @@ package body Aclida_Completion_Tests is
 
    --  One root with --mode (Optional_Value, no implicit value) and no positional.
    function Mode_Complete (Words : Args.String_Type_Array) return Completion_Result is
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Run_Cmd      : Cmd.Command := Cmd.Make_Command (+"run", +"Run command");
-      Run_Id       : Cmd.Command_Id;
-      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Run_Cmd         : Cmd.Command := Cmd.Make_Command (+"run", +"Run command");
+      Run_Id          : Cmd.Command_Id;
+      Root_Command    : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
    begin
       Surface_Mode :=
         String_Args.Create_Optional_Value_Option

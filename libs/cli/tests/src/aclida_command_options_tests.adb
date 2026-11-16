@@ -10,6 +10,7 @@
 --    @relation(FUNC-PARSE-010) @relation(FUNC-PARSE-011)
 --    @relation(FUNC-PARSE-012) @relation(FUNC-PARSE-013)
 
+with Aclida_Registry_Test_Support;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -789,12 +790,14 @@ package body Aclida_Command_Options_Tests is
       --@covers none: hierarchical value lookup of hand-appended values; no repeated or multi-value occurrence is parsed
       --  (llr_8_parse.13)
       pragma Unreferenced (T);
-      Registry : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
-      Root_Id  : Cmd.Command_Id;
-      Opts     : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
-      O        : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
-      Chain    : Opt.Value_Vector (Opt.Max_Stored_Values);
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root            : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Root_Id         : Cmd.Command_Id;
+      Opts            : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+      O               : Opt.Extended_Option :=
+        Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
+      Chain           : Opt.Value_Vector (Opt.Max_Stored_Values);
    begin
       Cmd.Add_Command (Registry, Root, Root_Id);
 

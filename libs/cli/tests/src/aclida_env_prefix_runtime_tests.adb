@@ -7,6 +7,7 @@
 
 --  Requirements Verification: see package spec for the coverage map.
 
+with Aclida_Registry_Test_Support;
 with Ada.Environment_Variables;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -1349,7 +1350,8 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    procedure Test_IR_Dump_Env_Facet_Matches_Resolve_Effective_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.6 llr_18_env_prefix_binding.8
       pragma Unreferenced (T);
-      Reg             : Cmd.Command_Registry := Cmd.Create_Registry;
+      Reg_Holder      : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg             : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_C          : constant Cmd.Command := Cmd.Make_Root_Command (+"svc", +"Service application");
       Root_Id         : Cmd.Command_Id;
       Explicit_Opt    : constant Args.Argument_Access :=

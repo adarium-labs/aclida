@@ -10,6 +10,7 @@
 --    @relation(FUNC-HELP-005) @relation(FUNC-HELP-015) @relation(REQ-IRJSON-014)
 --    @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
 
+with Aclida_Registry_Test_Support;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -169,9 +170,10 @@ package body Aclida_Occurrence_Help_IR_Tests is
 
    --  Dump of a bare root carrying one feed entry.
    function Dump_One (Arg : Args.Argument_Access; Default_Policy : Occ.Occurrence_Policy := Occ.Single) return String is
-      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"irapp", +"IR fixture");
-      Root_Id : Cmd.Command_Id;
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"irapp", +"IR fixture");
+      Root_Id    : Cmd.Command_Id;
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       declare
@@ -560,9 +562,10 @@ package body Aclida_Occurrence_Help_IR_Tests is
       pragma Unreferenced (T);
 
       function Dump_Registry (Policy : Occ.Occurrence_Policy) return String is
-         Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
-         Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"irapp", +"IR fixture");
-         Root_Id : Cmd.Command_Id;
+         Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+         Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+         Root_C     : Cmd.Command := Cmd.Make_Root_Command (+"irapp", +"IR fixture");
+         Root_Id    : Cmd.Command_Id;
       begin
          Cmd.Add_Option (Root_C, Par.Def_Flag ('q', +"quiet", +"Quiet"));
          Cmd.Add_Command (Reg, Root_C, Root_Id);

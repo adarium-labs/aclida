@@ -10,6 +10,7 @@
 --  See package spec for the coverage map and the expected RED/GREEN state
 --  of each suite under the phase-4 TDD plan (phase-6 bodies pending).
 
+with Aclida_Registry_Test_Support;
 with Ada.Assertions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
@@ -1138,17 +1139,18 @@ package body Aclida_Help_Topic_Tests is
    procedure Test_Completions_Include_Topic_With_Annotation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.8
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Topic_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
-      Topic_Cmd    : Cmd.Command := Make_Topic;
-      Words        : constant Args.String_Type_Array := [1 => +"app", 2 => +""];
-      Result       : Comp.Completion_Result;
-      Item         : Comp.Completion_Item;
-      Found        : Boolean;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Topic_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
+      Topic_Cmd       : Cmd.Command := Make_Topic;
+      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +""];
+      Result          : Comp.Completion_Result;
+      Item            : Comp.Completion_Item;
+      Found           : Boolean;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
@@ -1172,18 +1174,19 @@ package body Aclida_Help_Topic_Tests is
    procedure Test_Completions_Prefix_Filter_Topics (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.8
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Topic_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
-      Topic_Cmd    : Cmd.Command := Make_Topic;
-      Match_Words  : constant Args.String_Type_Array := [1 => +"app", 2 => +"tu"];
-      Miss_Words   : constant Args.String_Type_Array := [1 => +"app", 2 => +"zz"];
-      Result       : Comp.Completion_Result;
-      Found        : Boolean;
-      Item         : Comp.Completion_Item;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Topic_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
+      Topic_Cmd       : Cmd.Command := Make_Topic;
+      Match_Words     : constant Args.String_Type_Array := [1 => +"app", 2 => +"tu"];
+      Miss_Words      : constant Args.String_Type_Array := [1 => +"app", 2 => +"zz"];
+      Result          : Comp.Completion_Result;
+      Found           : Boolean;
+      Item            : Comp.Completion_Item;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
@@ -1203,17 +1206,18 @@ package body Aclida_Help_Topic_Tests is
    procedure Test_Completions_Without_Topics_Unannotated (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.8
       pragma Unreferenced (T);
-      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
-      Root_Id      : Cmd.Command_Id;
-      Serve_Id     : Cmd.Command_Id;
-      Build_Id     : Cmd.Command_Id;
-      Root_Command : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
-      Serve_Cmd    : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
-      Build_Cmd    : Cmd.Command := Cmd.Make_Command (+"build", +"Build");
-      Words        : constant Args.String_Type_Array := [1 => +"app", 2 => +""];
-      Result       : Comp.Completion_Result;
-      Item         : Comp.Completion_Item;
-      Found        : Boolean;
+      Registry_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
+      Root_Id         : Cmd.Command_Id;
+      Serve_Id        : Cmd.Command_Id;
+      Build_Id        : Cmd.Command_Id;
+      Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Serve_Cmd       : Cmd.Command := Cmd.Make_Command (+"serve", +"Server");
+      Build_Cmd       : Cmd.Command := Cmd.Make_Command (+"build", +"Build");
+      Words           : constant Args.String_Type_Array := [1 => +"app", 2 => +""];
+      Result          : Comp.Completion_Result;
+      Item            : Comp.Completion_Item;
+      Found           : Boolean;
    begin
       Cmd.Add_Command (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
