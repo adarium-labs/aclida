@@ -85,6 +85,7 @@ The numbers are those of the study (§ H). Each decision is recorded once here; 
 * **D16e (context).** The bare zero-implicit occurrence is recorded through `Record_Occurrence` (`State = Bare`, `Has_Value = False`, no text). `Mirror` has no separate `With_Value` path for it.
 * **D16f (help).** Help shows the optional-value syntax `[=<X>]` only, with no extra text and no new message.
 * **D16g (record).** D16 and D16a–f are recorded here, and ADR-0031 § 2 is marked as amended.
+* **D16h (typed accessors, human decision 2026-11-16).** The typed accessors of the six families (`Has_Value`, `Value_Count`, `Get_Value`, `Get_Values`, `Has_Typed_Value`) fall back to the declared default only while no command-line occurrence is counted (`State = Absent`). A bare occurrence with no implicit value gives `Has_Value = False` and `Value_Count = 0`, with no default, as clap does: a default applies to an absent argument only. The decision is centralised in `Aclida.CLI.Arguments.Uses_Declared_Default`. KI-009 is unchanged for absent options, and `Get_Default_Value*` and `Default_Count` keep reporting the declaration.
 
 ## Considered Options
 

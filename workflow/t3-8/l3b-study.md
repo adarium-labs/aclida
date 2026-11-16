@@ -20,6 +20,7 @@
 * **D16e (Q5, order).** L3b goes **after L4**. The context entry of a bare zero-implicit occurrence uses L4's `Record_Occurrence` (with the `Consistent_Occurrence` `Pre`, `workflow/t3-8/study.md` § 4 proof scheme). There is no intermediate `With_Value` path in `Mirror`.
 * **D16f (Q6, help).** Help shows the optional-value syntax (`[=<X>]`) only, with no extra mention and no new message.
 * **D16g (Q7, ADR).** D16 and D16a–f are recorded in ADR-0043, and ADR-0031 § 2 is marked as amended. This is part of the L3b dev lot (§ 5, step 8), not of the study commits.
+* **D16h (2026-11-16, typed accessors; decided after the L3b implementation review).** The typed accessors of the six families (`Has_Value`, `Value_Count`, `Get_Value`, `Get_Values`, `Has_Typed_Value` and their siblings) fall back to the declared default ONLY when no command-line occurrence is counted (`State = Absent`). A bare occurrence with no implicit value gives `Has_Value = False`, `Value_Count = 0` and no default, like clap (a default applies to an absent argument only). The rule lives in one helper, `Aclida.CLI.Arguments.Uses_Declared_Default`, used by every family. KI-009 is unchanged for absent options. Recorded in ADR-0043 (D16h).
 
 Review fixes applied in this revision (Terra review):
 
