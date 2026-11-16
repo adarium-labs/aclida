@@ -11,7 +11,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
-| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | open: help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` removed in T3-8 L5 (targeted queries, ADR-0043); `tools/stack_limit.sh` kept until L6 |
+| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | open: help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` removed in T3-8 L5 (targeted queries, ADR-0043); T3-8 L6 (ADR-0043 D20a/D20b): `Create_Registry` removed, test registries on the heap; the tests and the e2e scripts run on the 8 MiB stack. Open until the `Section_Group` swap (L7) |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
@@ -417,10 +417,18 @@ public API; may change or disappear in any release without notice) and is not me
 `docs/guide/`: the supported surface stays `Aclida.CLI.Commands.Root_Command`,
 and this unit may change or disappear without a deprecation cycle.
 
-**What remains.** `tools/stack_limit.sh` stays until lot L6 (the test registry
-locals and the test scripts' helper). The durable reduction, shrinking
-`Command_Registry` under `vss` (about 2.2 MB per registry, the ADR-0031
-follow-up), is not done.
+**What remains.** Lot L6 (ADR-0043 D20a/D20b) removed the last by-value
+registry: `Create_Registry` is gone, and each test holds its registry in a
+heap-allocated `Scoped_Registry`. `libs/cli/tests/scripts/run-all-backends.sh`
+and `tools/run_e2e.sh` no longer source `tools/stack_limit.sh`; the five
+backends and the e2e pass with `ulimit -S -s 8192` (no helper). The largest
+test frame is now 1.19 MB (it was 18.2 MB), and the largest `libs/cli` proof
+run under 8 MiB (`tools/prove.sh cli`) passes with zero legality errors.
+`tools/prove.sh` still sources the helper for the other crates, which were not
+measured under 8 MiB. Lot L7 (the 1.94 MB `Section_Group` swap in the help
+builder, D7) is not done, so this issue stays open. The durable reduction,
+shrinking `Command_Registry` under `vss` (about 2.2 MB per registry, the
+ADR-0031 follow-up), is not done either.
 
 **Other callers.** `Get_Registry` had no production call site. The help builder
 copies through `Root_Command.Internal.Copy_Registry` (the fix above), and its six

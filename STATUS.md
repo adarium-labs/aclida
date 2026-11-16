@@ -18,8 +18,9 @@ FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
   (KI-042) instead of one machine-global pin; the whole library family is
   validated on GNAT 15.1.2 while keeping the GNAT 15 floor.
 - **KI-037**: the help path no longer copies the whole command registry on the
-  stack (internal `Copy_Registry` seam); `tools/stack_limit.sh` raises the
-  limit inside the scripts, so vss runs no longer depend on the caller.
+  stack (internal `Copy_Registry` seam); the test registries are on the heap and
+  the test scripts run on the default 8 MiB stack (ADR-0043 D20b). The
+  `Section_Group` swap (lot L7) is still open.
 - **Help rendering**: environment-variable type markers use the placeholder
   roles, like option placeholders.
 - **Final gate**: 2,961 tests (0 failures), 2,263 AUnit tests on each of the

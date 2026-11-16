@@ -74,6 +74,8 @@ The numbers are those of the study (§ H). Each decision is recorded once here; 
 * **D5.** `Root.Get_Registry` is removed, not deprecated.
 * **D6.** Lot L6 moves the test registry locals (125 declarations in 15 test files) to the heap or to the queries. Then `libs/cli/tests/scripts/run-all-backends.sh` and `tools/run_e2e.sh` stop sourcing `tools/stack_limit.sh`, proven with the default 8 MiB stack on the five backends. `tools/prove.sh` keeps its source only if the `libs/cli` GNATprove check under 8 MiB fails (measured in the lot, not assumed).
 * **D7.** The 1.94 MB `Section_Group` `Swap` (`help-builder.adb:300, 314`) is fixed in lot L7: sort by index or keep the groups on the heap, with the group order unchanged.
+* **D20a (lot L6, human decision 2026-11-16).** `Command_Registry` is default-initialised to the empty registry (`Root_Id := No_Command`), and `Create_Registry` is removed: no public or internal function returns a registry by value.
+* **D20b (lot L6).** Tests hold a registry in `Aclida_Registry_Test_Support.Scoped_Registry`, a limited controlled holder that allocates on the heap and frees in `Finalize`. A test declares `Holder : Scoped_Registry; Reg : Command_Registry renames Holder.Ref.all;`. A helper that builds a registry returns the holder, not the registry.
 
 **Optional-value options without implicit values (D16, lot L3b)**
 
