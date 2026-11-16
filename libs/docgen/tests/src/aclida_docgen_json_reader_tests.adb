@@ -367,6 +367,9 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  @relation(REQ-IRJSON-018)
    procedure Test_Read_Optional_Value_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Read_Empty_Implicit_Value_Holder (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  @relation(REQ-MAN-010)
    --  @relation(REQ-IRJSON-018)
    procedure Test_Read_Delimiter_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -410,6 +413,10 @@ package body Aclida_Docgen_Json_Reader_Tests is
         (T,
          Test_Read_Optional_Value_Holder_Members'Access,
          "Holder required=false + x-aclida-implicit-value are accepted members (optional value)");
+      Register_Routine
+        (T,
+         Test_Read_Empty_Implicit_Value_Holder'Access,
+         "D16d: an empty x-aclida-implicit-value is read as an optional value with no text");
       Register_Routine
         (T,
          Test_Read_Delimiter_Holder_Members'Access,
@@ -699,6 +706,30 @@ package body Aclida_Docgen_Json_Reader_Tests is
             "REQ-MAN-010: x-aclida-implicit-value is a known member (not counted as unknown x content)");
       end;
    end Test_Read_Optional_Value_Holder_Members;
+
+   --  ADR-0043 D16d: a declared empty implicit value is emitted as "" and is read back
+   --  as an empty display string; the option stays an optional value.
+   procedure Test_Read_Empty_Implicit_Value_Holder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, ADR-0043 D16d (no requirement cited by the legacy test)
+      pragma Unreferenced (T);
+      Doc : constant String :=
+        Value_Surface_Document
+          ("    { ""name"": ""--bare"", "
+           & Holder ("WHEN", Required => False, Max => 1, Extra => ", ""x-aclida-implicit-value"": """"")
+           & " }");
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "D16d: a holder with required false and an empty x-aclida-implicit-value reads successfully");
+      declare
+         D    : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         Bare : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (1);
+      begin
+         Assert (Bare.Value_Optional, "D16d: holder required false sets Value_Optional");
+         Assert (To_String (Bare.Implicit_Value) = "", "D16d: an empty x-aclida-implicit-value is read as empty");
+      end;
+   end Test_Read_Empty_Implicit_Value_Holder;
 
    procedure Test_Read_Delimiter_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
