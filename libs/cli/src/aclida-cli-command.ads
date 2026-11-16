@@ -38,7 +38,7 @@
 --    - FUNC-PARSE-006: Ambiguity resolution (subcommand vs argument) @relation(FUNC-PARSE-006)
 --
 --  Example:
---    Registry : Command_Registry := Create_Registry;
+--    Registry : Command_Registry;   --  empty by default initialisation
 --    Root_Id : Command_Id;
 --    Add_Command (Registry, Make_Command ("myapp", "My application"), Root_Id);
 --    Sub_Id : Command_Id;
@@ -547,14 +547,12 @@ is
 
    --  Container for all commands in an application.
    --  Commands reference each other by ID for SPARK-compatible hierarchy.
+   --  A declared object is empty: default initialisation (ADR-0043 D20a). The
+   --  registry is about 9 MB under vss, so no function returns it by value (KI-037).
    type Command_Registry is record
       Commands : Command_Vector (Max_Commands);
       Root_Id  : Command_Id_Extended := No_Command;  --  ID of root command (0 if none)
    end record;
-
-   --  Create an empty command registry
-   function Create_Registry return Command_Registry
-   with Post => Command_Count (Create_Registry'Result) = 0 and then Get_Root_Id (Create_Registry'Result) = No_Command;
 
    --  Get number of commands in registry
    function Command_Count (Registry : Command_Registry) return Natural

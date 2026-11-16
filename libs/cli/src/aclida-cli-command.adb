@@ -352,11 +352,6 @@ is
    --  Command Registry
    ---------------------------------------------------------------------------
 
-   function Create_Registry return Command_Registry is
-   begin
-      return (Commands => Command_Vectors.Empty_Vector (Max_Commands), Root_Id => No_Command);
-   end Create_Registry;
-
    function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command is
    begin
       return Command_Vectors.Element (Registry.Commands, Id);
