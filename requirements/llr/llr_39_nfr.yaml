@@ -248,7 +248,8 @@ description:
     parent_req:
       - hlr_13_nfr.1
     verification:
-      - method: test
+      - method: review
+        justification: "PENDING: not implemented; the post-report sink test lands with T3-11 lot 4 (run lifecycle)"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:

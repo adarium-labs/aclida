@@ -271,7 +271,9 @@ description:
       to the callback is audited for sensitivity.
     parent_req:
       - hlr_5_cli_diagnostics.6
-    verification: test
+    verification:
+      - method: review
+        justification: "PENDING: not implemented; the redaction test (T9) lands with T3-11 lot 6"
     implemented_by:
       - Aclida.CLI.I18n.Call_Sites
       - Aclida.CLI.Commands.Root_Command

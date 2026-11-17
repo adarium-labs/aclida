@@ -522,7 +522,8 @@ description:
     parent_req:
       - hlr_1_cli_commands.9
     verification:
-      - method: test
+      - method: review
+        justification: "PENDING: not implemented; the callback-error tests land with T3-11 lot 4 (run lifecycle)"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Recording
