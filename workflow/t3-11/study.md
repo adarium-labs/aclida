@@ -1,6 +1,6 @@
 # T3-11 study: the i18n translator under the errors-as-values policy
 
-Status: STUDY ONLY, review round 1. No code, requirement, ADR or test changed. Read-only analysis at base `8011306e`. Nothing was built, run, proved or tested. Behaviour statements are readings of the code (by reading). § 7 lists what was not checked.
+Status: STUDY ONLY, review round 2. No code, requirement, ADR or test changed. Read-only analysis at base `8011306e`. Nothing was built, run, proved or tested. Behaviour statements are readings of the code (by reading). § 7 lists what was not checked.
 
 Question for the human: does the user-supplied translator follow ADR-0042 § 3 (callback exception becomes a `callback-error` outcome, exit 3, first failure wins, effects rolled back), fall back to the default text, or something else? Then the exact change at the seam.
 
@@ -8,11 +8,11 @@ Question for the human: does the user-supplied translator follow ADR-0042 § 3 (
 
 - The translator is user code. It is reached from 320 consultation sites plus 2 calls to `Localized_Message`, in 28 units (Appendix A). It covers parse errors, validation and constraint messages, the diagnostic renderer, help, version, completion, shortcut administration and failure reports.
 - It is **not** an ADR-0042 carrier. ADR-0042 never mentions it. `docs/proof/boundaries.md:114` says B-I18N-1 is "not one of the carriers of ADR-0042". Every other user callback that raises is caught today (hooks, middleware, handlers, predicates, providers, validators).
-- Today a translator exception escapes `Run`. The seam says so (`libs/cli/src/aclida-cli-i18n.ads:247`, "a callback that raises propagates to the caller"). `docs/tech-specs/i18n.md:691` repeats it and calls it "exactly like a hook". That is stale for hooks.
-- The diagnostic renderer translates the severity word of every diagnostic (`libs/cli/src/aclida-cli-diagnostics-rendering.adb:806-807`, `819`, `822`, `825`). A translator that fails for a severity word aborts the report of its own failure (§ 1.4).
+- Today a translator exception leaves `Run` and reaches the host, on every entry point. What is printed on the way out depends on the entry point (§ 1.3): inside `Run_Core` the handler first tries an `internal-error` line; in the tail of `Run_With_Argv` (normal finalization, sink reports) and in standalone `Generate_Help` nothing is added. The seam says so (`libs/cli/src/aclida-cli-i18n.ads:247`, "a callback that raises propagates to the caller"). `docs/tech-specs/i18n.md:691` repeats it and calls it "exactly like a hook". That is stale for hooks.
+- The diagnostic renderer translates the severity word of every diagnostic (`libs/cli/src/aclida-cli-diagnostics-rendering.adb:806-807`, `819`, `822`, `825`). The `internal-error` report is an error diagnostic with no help or note, so its first and only lookup is the word `error` (`:806`). Only a translator that fails on `error` aborts the report of its own failure (§ 1.4, path S). A translator that fails on `warning`, `help` or `note` only does not.
 - **Where the fallback lives.** All non-propagating options (A2, B, B+) contain the failure in one place: the `Call_Sites` helpers, because only the helpers own the default text (`Default`). `Translate` keeps its contract. The helpers change; the claim "helpers need no changes" is wrong (§ 3.1).
 - **Ordering and rollback.** A translator failure is recorded as a numbered failure in the run's existing failure list (`Recording.Record_Reported`), so it is ordered by the same lowest-number rule as the help and version path (`Builtin_Request_Exit`, `root_command.adb:6596`). A slot examined after `Run_Core` cannot do this (§ 3.2, § 3.4).
-- **Recommendation (§ 4): Option A2, numbered.** Contain in the helpers, record the failure with a number, print the recorded failures at a final reporting point that uses the identity seam, and decide the exit code by number. Cost **L** (not M), because the exit decision of every run moves to the numbered rule. Options B and B+ share the containment and the reporting; their costs are given in § 3.5.
+- **Recommendation (§ 4): Option A2, numbered.** Contain in the helpers, record the failure with a number, print the recorded failures with the identity seam (after the run's other output, at the next drain of the reported list or at a final reporting point, § 3.3), and decide the exit code by number. The report is not placed at its number on stderr; the number decides the exit code only (Q10). Cost **L** (not M), because the exit decision of every run moves to the numbered rule. Options B and B+ share the containment and the reporting; their costs are given in § 3.5.
 - Framework evidence (§ 2) is a comparison of selected reporting hooks in seven verified frameworks. It is not a rule for every hook. The missing-entry fallback (gettext, picocli `ResourceBundle`) is a separate case from a translator that throws.
 
 ## 1. Inventory
@@ -48,34 +48,39 @@ Note on the audit: `root_command.adb:3999` and `:4925` are `when others => null`
 
 ### 1.3 Today: where the exception goes
 
-Results by reading. "Escape" means the exception leaves `Run` through `Run_Core`'s handler (`root_command.adb:8421-8426`), which emits `internal-error` and re-raises, then the `Run_With_Argv` handler (`:8523-8553`), which runs the finalizers with `Exit_Internal` and re-raises. Every path ends the same way: the exception reaches the host, and `Run` returns no exit code.
+Results by reading. In every case the exception reaches the host and `Run` returns no exit code. What happens on the way out depends on the entry point:
 
-| Phase | Where the exception is raised | Output on the way out |
+- **E1: raised inside `Run_Core`** (parse, validation, in-run help, version, completion, shortcut administration, an `On_Finalize` fired inline at `:8297`, and the hook and middleware texts built there). `Run_Core`'s handler (`root_command.adb:8421-8426`) emits `internal-error` through `Emit_Diagnostic` and re-raises. The `Run_With_Argv` handler (`:8523-8553`) then runs `Finalize_Run (Exit_Internal)` while holding the original occurrence, and re-raises the original (§ 1.4, paths L, S, F).
+- **E2: raised in the tail of `Run_With_Argv`, after `Run_Core` returned**: normal finalization `Finalize_Run (Code)` (`:8554`; the `On_Finalize` message text and `Emit_Hook_Point_Warning`), and the sink-failure reports (`:8596`, `:8622`). These are outside the inner handler. The only handler is the outer one (`:8657-8660`), which clears `Run_In_Progress` and re-raises. No `internal-error` line is written, and finalization is not run again (it was claimed at `:8457`). A normal `Finalize_Run (Code)` is not the same as finalization while an earlier exception is held (E1): in E1 a translator exception from the finalizer is caught (`:8536`), reported best effort, and the original wins; in E2 it escapes directly and nothing else is printed.
+- **E3: standalone `Generate_Help`** (no run). The exception goes to the caller. No handler, no output.
+
+| Phase | Where the exception is raised | Output on the way out (E1 unless stated) |
 |---|---|---|
 | P1 parse | `Localized_Message` inside `Diag.Error (...)` at `root_command.adb:7204` and `7215`, before the hooks (`7206`, `7217`) and `Emit_Diagnostic` | no parse diagnostic, no `On_Parse_Error` hook |
 | P2 validation | the validator or constraint code; some callers are in SPARK-On units (§ 3.1) | the error for that value is lost |
-| P3 raised-callback text | built after the B-CB catch: `hooks.adb:359` (after `Invoke_Hook_Entry` returned `Raised`) and `middleware_chain-callbacks.adb:227-229` (in `Frame_Raised`, called from the handler at `:250-263`). The translator's exception replaces the user's. | the user's exception is not reported |
+| P3 raised-callback text | built after the B-CB catch: `hooks.adb:359` (after `Invoke_Hook_Entry` returned `Raised`) and `middleware_chain-callbacks.adb:227-229` (in `Frame_Raised`, called from the handler at `:250-263`). The translator's exception replaces the user's. | the user's exception is not reported. In E2 (an `On_Finalize` hook that raised, text built at `hooks.adb:359`): no `internal-error` line either |
 | P4 render | `Render` raises before `Term.Emit` (`diagnostics-rendering.adb:806`); `Emit_Diagnostic` has already set `Current_Run.Last_Error` (`root_command.adb:477`) | this diagnostic is not written; earlier diagnostics are |
 | P5 help, in run | `Generate_Help_Core` frees the document and re-raises (`root_command.adb:3052-3055`); in-run `--help` at `7672` and `8351` | no help text (built before `Term.Emit`) |
-| P5 help, public API | `Generate_Help` raises to the caller | none |
+| P5 help, public API (E3) | `Generate_Help` raises to the caller | none |
 | P6 completion | `Handle_Completion` | none |
 | P7 admin | `Handle_Shortcut_*` | none |
-| P8 sink | the sink-failure report (`root_command.adb:8596`, `8622`) | the report is lost |
+| P8 sink (E2) | the sink-failure report (`root_command.adb:8596`, `8622`) | the report is lost; no `internal-error` line (outer handler only); the exit status the sink rule would have set is lost with it |
 
 ### 1.4 Output per path (what the defect paths print)
 
-The outer handler in `Run_Core` (`root_command.adb:8421-8426`) emits `internal-error` through `Emit_Diagnostic`. `Emit_Diagnostic` renders the diagnostic, and the render translates the severity word (`error`), so the result depends on **which** lookup fails. Results by reading, for the current code (no change):
+Paths L, S, F and H apply to E1 (§ 1.3): the exception reached `Run_Core`'s handler (`root_command.adb:8421-8426`), which emits `internal-error` through `Emit_Diagnostic`. `Emit_Diagnostic` renders the diagnostic. The `internal-error` diagnostic is an error with no span, help or note (`Completed`, `:223-235`, adds only the argv, the path and redaction marks), so `Render` makes exactly one severity lookup for it, the word `error` (`diagnostics-rendering.adb:806`). The lookups for `warning` (`:807`), `help` (`:819`) and `note` (`:822`, `:825`) are not reached. The result therefore depends on **which** lookup the translator fails on. Results by reading, for the current code (no change):
 
-- **Path L: the failure is specific to one msgid.** The severity lookup succeeds. `internal-error` is printed (its text is the exception identity, not translated). The handler then re-raises the translator's exception, and the host gets it. Output: the earlier diagnostics, then the `internal-error` line.
-- **Path S: the failure is on the severity word** (`error`, `warning`, `help` or `note`). The `internal-error` render raises a second exception. No `internal-error` line is written. `Run_With_Argv` (`:8523-8553`) saves **the second** occurrence and re-raises it. Output: the earlier diagnostics only. The host gets the second exception, not the one that started the failure.
-- **Path F: the failure is in finalization** (an `On_Finalize` message or the `On_Finalize` failure report). The handler at `:8524-8551` tries the "On_Finalize hook failed" report. If that render raises, the report is dropped (`when others => null`, `:8547-8549`) and the original exception is re-raised.
-- **Path H: help.** The help text is built before output, so no partial help is written. The exception reaches the host (or the `Run_Core` handler for in-run `--help`).
+- **Path L: the failure is not on the `error` lookup** (a failure specific to one msgid, or to `warning`, `help` or `note` only). The `error` lookup succeeds. `internal-error` is printed (its text is the exception identity, not translated). The handler then re-raises the translator's exception, and the host gets it. Output: the earlier diagnostics, then the `internal-error` line.
+- **Path S: the failure is on the `error` lookup** (the translator raises for `Msgid = "error"`, `Msgctxt = "severity"`, so every error diagnostic fails to render). The `internal-error` render raises a second exception. No `internal-error` line is written. `Run_With_Argv` (`:8523-8553`) saves **the second** occurrence and re-raises it. Output: the earlier diagnostics only. The host gets the second exception, not the one that started the failure. This is the only severity case that affects the defect report. A translator that fails only on `warning`, `help` or `note` breaks the rendering of those diagnostics (a warning, a help line, a note) when they are rendered in the run, which is path L for the defect report.
+- **Path F: the failure is in finalization held under an earlier exception** (the `Finalize_Run (Exit_Internal)` call of the handler at `:8534`; an `On_Finalize` message or the `On_Finalize` failure report). The handler at `:8536-8551` tries the "On_Finalize hook failed" report. If that render raises, the report is dropped (`when others => null`, `:8547-8549`) and the original exception is re-raised. This is not the E2 case (normal `Finalize_Run (Code)`), where nothing is caught and nothing is printed (§ 1.3).
+- **Path H: help.** The help text is built before output, so no partial help is written. The exception reaches the host (or the `Run_Core` handler for in-run `--help`). Standalone `Generate_Help` (E3) has no handler.
 
 In all paths, the earlier output of the run (diagnostics already written, warnings) stays on stderr. "Nothing printed for that message" is therefore true only for the failing message itself.
 
 ### 1.5 The first-failure machinery that already exists
 
 - **Numbers.** `Recording.Take_Sequence` (`aclida-cli-recording.ads:49`) hands out numbers. A diagnostic gets its number when it is recorded (`aclida-cli-diagnostics.adb:207-234`, `Item.Recorded_As := Take_Sequence`). A number that is already set is kept (`:219`). The list is `Recording.Reported` (`:53`); `Record_Reported` (`:56`) appends with a new number; `Restore` (`:64`) puts back a saved list and keeps the numbers.
+- **Run start and drains.** `Recording.Start_Run` (`aclida-cli-recording.adb`, called at `root_command.adb:6930`) clears the reported list and restarts the numbers. The list is drained, rendered and cleared in two places only: `Builtin_Request_Exit` (for help, version and the built-in help command, `:7674`, `:7696`, `:7716`) and `Emit_Reported_Diagnostics` (after the handler ran, `:8321`), both through `Take_Reported_Diagnostics` (`:6514-6538`, whose `Clear_Reported` at `:6536` empties the list). A run that fails before either point (parse error, validation error, unknown command) never drains it: it returns a code (for example `Usage_Code`, `:7223`) and the reported entries stay in the list.
 - **Help and version path.** `Builtin_Request_Exit` (`root_command.adb:6596`) reports every numbered failure in number order and returns the exit code of the lowest-numbered error. Its header says so (`:6581-6595`): "First failure wins everywhere (human decisions 2026-11-13, 2026-11-14)".
 - **Other paths.** `Failure_Exit_Code` (`root_command.adb:592-605`), `Late_Failure_Exit_Code` (`:614-627`), and the `Hook_Raised` flag (`:8556-8562`). These do not sort by number.
 - **Rollback.** Middleware `Frame_Raised` restores the checkpoint (`middleware_chain-callbacks.adb:215-221`) with `Recording.Restore`. The restored list drops the diagnostics recorded inside the frame.
@@ -167,29 +172,43 @@ end Consult;
 
 - `I18n` declares an access-to-procedure type `Failure_Observer (Name, Message : String_Type)`, installed by the run, not by `Activate`. The body lives in `Root_Command`, which can name `Recording` and `Diagnostics`, so the dependency order holds.
 - The observer builds `Diag.Error ("callback-error", ...)` with `Diag.Set_Exit_Code (D, 3)` and records it with `Record_Reported`. It takes the next number at that moment. Its message is the bounded exception text. It calls **no translator** (identity text only), so it cannot recurse.
-- **Reserved numbers for parse and validation.** The number of a parse or validation failure is taken when it is recorded (`diagnostics.adb:207-234`). The parse failure is recorded after its text is built (`root_command.adb:7204`, `7215`). So a translator failure during that build would take a lower number and win. To order the parse failure first, its number is reserved with `Recording.Take_Sequence` before `Localized_Message` is called, and the record keeps it (`diagnostics.adb:219`). This needs a framework-only setter in a private child (`Recording`), since clients cannot set numbers. Q3 asks whether the reservation is wanted.
-- Printing. Recorded translator failures are printed at the final reporting point (§ 3.3), not when they happen. Printing at detection cannot be undone when a frame is rolled back, and the diagnostics recorded within a rolled-back frame are removed by `Restore`. Printing at the end keeps that consistent. Runs without a translator failure print exactly as today (byte-identical).
+- **Reserved numbers for parse and validation.** A diagnostic gets its number when it is appended to a list without one (`Append`, `diagnostics.adb:216-223`; `Append_New`, `:209-214`). A parse error is not appended: it is built, then written with `Emit_Diagnostic` (`root_command.adb:7204`, `7215`, `7223`), so today it has no number. A validation failure is numbered when it is appended to the binding list. Under A2 each needs a number, taken when the failure is detected. If it were taken after the text is built, a translator failure during that build would take a lower number and win. To order the failure first, its number is reserved with `Recording.Take_Sequence` before `Localized_Message` (or the text builder) is called, stored as `Decided_By` (§ 3.3), and kept by the diagnostic when it is appended later (`diagnostics.adb:219`). Storing a pre-taken number in a `Diagnostic` needs a framework-only setter in a private child (`Recording`), since clients cannot set numbers. Q3 asks whether the reservation is wanted.
+- Printing. Recorded translator failures are not printed when they happen. They stay in the reported list and are printed at the next drain of that list (`Builtin_Request_Exit` or `Emit_Reported_Diagnostics`, § 1.5), else at the final reporting point (§ 3.3). Printing at detection cannot be undone when a frame or a hook is rolled back, and the diagnostics recorded within a rolled-back frame are removed by `Restore`. Printing later keeps that consistent. The consequence is that the report is written **after** the run's other output and is not placed at its number on stderr (§ 3.3, "What the user sees"; Q10). Runs without a translator failure print exactly as today (byte-identical).
 
 ### 3.3 Run lifecycle and the final reporting point
 
-Run-scoped state, reset at run start (`Start_Run`, `root_command.adb:6930`, and `Clear_Reported`, `:6536`):
-- `Translator_Disabled` (boolean), `Observer` (access, null by default).
+Run-scoped state:
+- `Translator_Disabled` (boolean), `Observer` (access, null by default). Both are reset and installed at the point where the run's numbers restart (`Recording.Start_Run`, called at `root_command.adb:6930`). Both are cleared on **every exit of `Run_With_Argv`**: after the post-report check below on the normal path, and in the exception handler on the defect path. A later standalone `Generate_Help` (E3) or a later run then starts with the guard False and no observer, so a broken translator of a finished run cannot silence the next consultation.
 - `Activate` (`:6939`, `:3042`) installs the translator and the locale only. It does **not** reset `Translator_Disabled` or the observer. Otherwise an in-run `--help` (which calls `Generate_Help_Core`, `:3042`) would re-enable a broken translator in the middle of a run.
+- `Decided_By` (a recording number, 0 when the run's code is success): the number of the failure that decided the code of the run. Each site of `Run_Core` that returns a failure code takes the number with `Recording.Take_Sequence` when it detects the failure, **before** the failure text is built (this is the reservation of § 3.2, Q3); sites that already number (the binding list, the reported list, `Pending`) keep their numbers. The two drains set it too, from the number of the error that decided their result (`Builtin_Request_Exit` already tracks it as `Result_Number`, `:6627`; `Emit_Reported_Diagnostics` uses the first reported error), so that a translator record created **after** a drain (for example in `On_Finalize`) cannot override an earlier failure's code at step 4. The sites are the failure returns of `Run_Core`; they are enumerated in the plan, not here (§ 7).
 
-Final sequence (A2, numbered):
+Final sequence (A2, numbered). Two exits exist: the defect exit (step 1b) and the normal exit (steps 1a to 7).
 
-1. `Run_Core` returns, or raises (Paths L, S, F, § 1.4). With `Translator_Disabled` already set by an earlier failure, the defect report is identity-rendered and cannot raise on the translator. The first failure in the run is contained in `Consult`, not here.
-2. `Finalize_Run (Code)`: the `On_Finalize` hooks run. A translator failure there is contained, recorded with the next number, and the finalizers continue.
-3. Sink checks as today (`root_command.adb:8571-8640`). A sink-failure report is rendered through `Emit_Diagnostic`; if it uses the translator for the first time and it fails, the failure is contained, the report is written with `Default`, and the failure is recorded.
-4. **Final reporting point.** Print every recorded translator failure (in number order) to the active stderr. Each is rendered with the identity seam, because a recorded failure exists only once `Translator_Disabled` is set. Under A2 the invariant "a translator record exists iff `Translator_Disabled`" holds (both are set and restored together, § 3.4), so no translator call is made here. If the stderr write fails, the existing write-failure rule applies.
-5. **Exit code.** Lowest number among the numbered errors: `Diags` (if numbered), `Reported` (translator records with explicit code 3), `Pending`. Then the sink-failure rule (`llr_39_nfr`) overrides as today. For runs with no translator record, the existing rules apply unchanged.
+1. `Run_Core` returns `Code` (1a) or raises (1b).
+   - 1a. A translator failure in `Run_Core` is contained in `Consult` and recorded. On a help, version or built-in help request, `Builtin_Request_Exit` prints the remaining records after the output, in number order, and decides the code by the lowest number (existing rule, § 1.5). After a handler ran, `Emit_Reported_Diagnostics` prints them and returns the code of the first reported error (`:8321`). On the other failing paths (parse error, validation error, unknown command) nothing drains the list yet: the records wait for step 6.
+   - 1b. `Run_Core` raised (Paths L, S, F, § 1.4): the exception is a non-translator defect (or a `Contain` failure, § 3.1). The handler (`:8523-8553`) runs `Finalize_Run (Exit_Internal)` as today, then, **before** `Reraise_Occurrence`, prints the remaining records best effort, in its own `begin ... exception when others => null; end` as the finalizer report does (`:8541-8549`), then re-raises the original. No exit code exists on this path, so there is no decision or post-report check. The guard and the observer are cleared here.
+2. `Finalize_Run (Code)` (`:8554`): the `On_Finalize` hooks run. A translator failure there is contained and recorded (the next number), and the finalizers continue. If the hook itself raised, `Hook_Raised` is set as today.
+3. The `Hook_Raised` rule as today (`:8560-8562`).
+4. **Exit decision.** Let `T` be the lowest number among the remaining translator records. If `T` exists and (`Decided_By = 0` or `T < Decided_By`), `Code` becomes 3. Otherwise `Code` is unchanged. Records already drained at step 1a were decided there. Without a translator record this step does nothing.
+5. **Sink checks** as today (`:8571-8653`), on the `Code` of step 4. Their reports go through `Emit_Diagnostic` and may translate. If a sink report is the first translator use and it fails, the failure is contained, the report is written with `Default`, and the record is added. The status rule is the existing one (`llr_39_nfr.8`, `.9`; `:8608`, `:8644`, `:8647`): a write failure or a lost buffer changes the status to `Exit_Failure` **only when `Code` is success**, and a lost reader to `Exit_Lost_Reader` only when `Code` is success. A run that already failed keeps its own status. A record created during a sink report does not change this: the sink failure is the earlier failure.
+6. **Final reporting point.** Print every remaining record, in number order, to the active stderr. Each is rendered with the identity seam, because a record exists only once `Translator_Disabled` is set. Under A2 the invariant "a translator record exists iff `Translator_Disabled`" holds (both are set and restored together, § 3.4), so no translator call is made here and this write cannot add a record.
+7. **Post-report sink check (non-recursive).** Run only if step 6 wrote something. Re-evaluate the three facts of step 5 for stderr only (`Term.Write_Failed`, `Term.Broken_Pipe`, `Term.Buffered_Output_Lost` on `Active_Stderr`). If one is **newly** true (it was not true at step 5), apply the existing status rule to `Code` and write nothing: no second report. Reasons: the stream that would carry the report is the failed one, `llr_39_nfr.9` already says that when standard error is itself the failed stream no diagnostic can be printed and the exit status alone reports the failure, and a report here would start a loop of reports and checks. No translator call is made. Under A2, `Code` is non-success whenever a record exists (it is 3 or an earlier failure's code), so the rule leaves it unchanged and the lost final line is not reflected in the status. This is the existing behaviour for a run that already failed. Under B+ (the warning does not decide the exit code) `Code` may be success, and then the rule changes it to `Exit_Failure` (or `Exit_Lost_Reader`).
+8. The guard and the observer are cleared; `Run_In_Progress` is cleared as today (`:8655`).
 
-Ordering with step 5 needs the numbers of parse and validation failures. Today those are not recorded when emitted (`Emit_Diagnostic` does not record). This is the L part: it is not a local change.
+**What the user sees** (A2, translator fails once, run otherwise fine):
+- the run's own output in emission order. The failing lookup shows its default text, and **every later framework text is the English default**, severity words included, because the translator is disabled after the first failure;
+- then one `error: ...` line for the `callback-error` (identity text: the exception name and message, bounded). It comes **after** every other diagnostic of the run, including diagnostics with a higher number, because it is not buffered into its number's place. The number decides the exit code only. (On a help or version request the existing drain prints it in number order among the reported entries, after the help text.) More than one such line only appears after a rollback re-enabled the translator (§ 3.4);
+- the exit code of § 3.7.
+
+The alternative, buffering the other diagnostics of the run so the report appears at its number, is rejected: `Emit_Diagnostic` and `Emit_Diagnostics` write straight to the sink (`:474-507`; 35 lines of `root_command.adb` name them, by grep, plus 24 direct `Term.Emit` lines), so a buffer would change when output appears on every run, including runs without a failure, and a write failure at the end would then lose the whole run's buffered output instead of one line. Q10 asks the human to confirm.
+
+Ordering at step 4 needs the numbers of parse and validation failures. Today those are not recorded when emitted (`Emit_Diagnostic` does not record). This is the L part: it is not a local change.
 
 ### 3.4 Rollback
 
-- A checkpoint save (middleware `Frame_Raised` and the chain's checkpoint, `middleware_chain-callbacks.adb:215-221`; `Next.Checkpoint_Diag`) must also save `Translator_Disabled`, and its restore must put it back.
-- Consequence: a translator failure recorded inside a frame that is rolled back is removed from the list **and** re-enables the translator. A later call is consulted again, and if it fails again it is recorded with a new number, larger than any number used before (numbers only grow: `Successor`, `diagnostics.ads:249`).
+- Every site that saves and restores the reported list must also save and restore `Translator_Disabled`. There are three: the middleware and handler frames (`Run_Middleware` and `Run_Handler` take `Before_Diag`, `middleware_chain-callbacks.adb:243`, `:275`; `Frame_Raised` restores at `:215-221`), the chain's checkpoint (`Next.Checkpoint_Diag`, `:335`, restored from `:217`), and a raising hook (`Invoke_Hook_Entry` takes `Reported_Before` at `hooks.adb:164` and restores it at `:191-193`).
+- Consequence: a translator failure recorded inside a frame or hook that is rolled back is removed from the list **and** re-enables the translator.
+- The failure text of the rolled-back frame or hook is built after the restore (`Frame_Raised`, `:227-229`; `hooks.adb:359`). If the translator fails again there, that second failure is recorded after the restore and stays, unless an enclosing frame or hook is rolled back later: that restore removes it and puts the guard back to its own saved value (a nested frame has its own `Before_Diag`). A later call is consulted again, and if it fails again it is recorded with a new number, larger than any number used before (numbers only grow, and saturate at the largest number, where later failures tie and the first considered wins: `Successor`, `diagnostics.ads:243-249`).
 - The alternative, a guard that survives the restore, would keep the translator disabled while the record that explains it is gone. The run would then show default texts with no `callback-error`. That is silent, so it is rejected (Q6).
 
 ### 3.5 Options
@@ -198,17 +217,17 @@ Every non-propagating option uses `Consult` (§ 3.1). They differ in what is rec
 
 **Option A (ADR-0042 § 3 literally, by exception): rejected.** `Translate` raises; `Run_Core` reports `callback-error` at once. The exception is caught by the nearest B-CB handler and misattributed as a frame's raise (§ 1.6). It also leaves the SPARK-On callers exposed to an exception from a callee. Cost S, but unsound.
 
-**Option A2, numbered (recommended).** `Consult` contains the failure and sets `Translator_Disabled`. The observer records a numbered `callback-error` with explicit code 3. The final reporting point (§ 3.3) prints it. The exit code is the lowest-numbered error. Rollback follows § 3.4. Cost **L**: numbering of parse and validation failures (§ 3.2), the final reporting point and the exit decision for every run (§ 3.3), the checkpoint guard (§ 3.4), the observer and reserved-number setter, and the helper changes. The exit-code table is in § 3.7.
+**Option A2, numbered (recommended).** `Consult` contains the failure and sets `Translator_Disabled`. The observer records a numbered `callback-error` with explicit code 3. It is printed at the next drain of the reported list, else at the final reporting point (§ 3.3), after the run's other output. The exit code is the lowest-numbered error. Rollback follows § 3.4. Cost **L**: numbering of parse and validation failures and `Decided_By` (§ 3.2, § 3.3), the final reporting point, the post-report sink check and the exit decision for every run (§ 3.3), the guard at the three rollback sites (§ 3.4), the observer and reserved-number setter, and the helper changes. The exit-code table is in § 3.7.
 
 **Option A2, flag (variant): rejected.** The same containment, but the record is a flag (like `Hook_Raised`), printed at once, and the exit code is decided by the flag. The order against other failures is only approximated, and a printed message cannot be undone when a frame is rolled back. Cost M, and it is incoherent with the rollback rule above.
 
-**Option B: silent fallback.** `Consult` contains the failure and sets `Translator_Disabled`. No record, no observer. The default text is used, exit unchanged. Ordering is not an issue, since nothing is recorded. Rollback: the guard is restored with the checkpoint (§ 3.4) so that later calls consult the translator again. The failure is invisible. Cost M (the helper change and the guard), with no change to the exit decision or the final reporting point.
+**Option B: silent fallback.** `Consult` contains the failure and sets `Translator_Disabled`. No record, no observer. The default text is used, exit unchanged. Ordering is not an issue, since nothing is recorded. Rollback: the guard is restored at the three rollback sites (§ 3.4) so that later calls consult the translator again. The failure is invisible. Cost M (the helper change and the guard), with no change to the exit decision or the final reporting point.
 
-**Option B+: fallback with one warning.** As B, plus a numbered `warning` record per run through the observer, printed at the final reporting point. Warnings do not decide the exit code (`root_command.adb:592-605`). Cost **L**, because it uses the same numbering and reporting path as A2.
+**Option B+: fallback with one warning.** As B, plus a numbered `warning` record per run through the observer, printed like the A2 record (after the run's other output, at the next drain or at the final reporting point). Warnings do not decide the exit code (`root_command.adb:592-605`). Because `Code` may then be success, the post-report sink check (§ 3.3, step 7) can change it to `Exit_Failure` when the warning itself fails to write. Cost **L**, because it uses the same numbering, reporting path and post-report check as A2.
 
 **Option C: policy per entry point.** Run: A2. In-run success-path output (`--help`, `--version`, completion): B+. Standalone `Generate_Help`: propagate (§ 3.6). Cost L, since it contains A2.
 
-**Option D: propagate (status quo, documented).** No containment. Exception leaves `Run`, as in § 1.4. Documented as the explicit choice; `tech-specs/i18n.md:691` and the B-I18N-1 "not claimed" bullet must be corrected. The SPARK-On callers stay exposed to an exception from a callee. Cost S (docs).
+**Option D: propagate (status quo, documented).** No containment. The exception leaves `Run`, as in § 1.3 and § 1.4. Documented as the explicit choice; `tech-specs/i18n.md:691` and the B-I18N-1 "not claimed" bullet must be corrected. The SPARK-On callers stay exposed to an exception from a callee. Cost S (docs).
 
 **Option E: eager check at activation.** Call the translator once for each published msgid at run start, with canonical parameters; if any raises, refuse the run before any output (exit 3). A complement only: it does not see parameter- or count-dependent calls. Cost M.
 
@@ -220,46 +239,54 @@ Every non-propagating option uses `Consult` (§ 3.1). They differ in what is rec
 
 | Entry | Observer | `Translator_Disabled` at start | Failure policy |
 |---|---|---|---|
-| `Run` / `Run_With_Argv` | installed at run start | reset to False | A2 (numbered; Q1) |
+| `Run` / `Run_With_Argv`, `Run_Core` part (E1) | installed at `Recording.Start_Run` (`:6930`), cleared at every exit of `Run_With_Argv` | reset to False | A2 (numbered; Q1) |
+| `Run_With_Argv` tail (E2): `Finalize_Run (Code)`, sink reports, final report | the run's, still installed | the run's value | A2: contained and recorded, no `internal-error` line, no escape |
 | in-run `--help`, `--version`, built-in help command | the run's (inside `Run`) | the run's value | A2 (Q2) |
 | `Generate_Help` called inside a run (a handler calling the public API) | the run's | the run's value | as in-run help; detected by `Run_In_Progress` (`root_command.adb:205`) |
-| `Generate_Help` outside any run (public API) | none | not applicable | propagate (Q4) |
+| `Generate_Help` outside any run (public API, E3) | none (cleared at the end of the previous run) | False (cleared at the end of the previous run) | propagate (Q4) |
 
 The standalone case has no failure list and no exit code, so it cannot report a contained failure. It propagates, as D does. A host wanting a graceful standalone help must use F.
 
 ### 3.7 Exit-code table (Option A2, numbered)
 
-Lowest number decides. Records are the numbered failures. "Printed" is the order on stderr. Row names describe the scenario; "the parse error" is a binding or parse error that is recorded.
+Lowest number decides the exit code (steps 1a and 4 of § 3.3). "Printed" is the order of the writes, **not** the number order: the translator's `callback-error` is written after the run's other output, at the next drain of the reported list or at the final point (§ 3.3, "What the user sees"). Only the help and version drain (`Builtin_Request_Exit`) prints the reported entries in number order, after the help text. Numbers: a parse or validation failure takes its number at detection (Q3 a); a translator record takes its number when the translator fails.
 
 | # | Scenario | Numbers | Printed | Exit |
 |---|---|---|---|---|
-| 1 | Translator fails in a successful run; no other failure | translator 1 | `callback-error` at the final point | 3 |
-| 2 | **Translator first**: fails while building a parse error (parse error reserved after the translator's number) | translator 1, parse 2 | `callback-error`, then the parse error | 3 |
-| 3 | **Other failure first**: parse error reserved first, translator fails while its text is built | parse 1, translator 2 | the parse error, then `callback-error` | usage code (2 or 64) |
-| 4 | **Other failure first (user raise)**: user callback raises (number 1); the translator fails while its message is built (number 2) | user 1, translator 2 | user's `callback-error`, then the translator's | the user's explicit code (3) |
-| 5 | **Rolled-back frame**: translator fails inside a middleware frame that later raises and is rolled back | translator removed by `Restore`; then the frame's own failure | the frame's failure only | the frame's failure, and the translator is consulted again later |
+| 1 | Translator fails in a run that otherwise succeeds | translator 1 | the run's output; then `callback-error` (after the handler: at `:8321`; on a path with no handler: at the final point) | 3 |
+| 2 | **Translator first**: an earlier message of the run fails (or, with Q3 b, the parse error's own text), then a parse error is detected | translator 1, parse 2 | the parse error (default text for the failing lookup), **then** `callback-error` at the final point (the parse-error return drains nothing) | 3 |
+| 3 | **Other failure first** (Q3 a): the parse error is detected first and its number is reserved; the translator fails while its text is built | parse 1, translator 2 | the parse error (default text), then `callback-error` at the final point | usage code (2 or 64) |
+| 4 | **User raise, translator fails building its message**: a user hook raises; the translator fails while the hook's `callback-error` text is built (`hooks.adb:359`) | hook not numbered (`Hook_Raised` flag), translator 1 | the hook's `callback-error` (default text), then the translator's | 3 (both are 3, in either order). The user's exception is reported; propagation loses it |
+| 5 | **Rolled-back frame or hook**: the translator fails inside a middleware frame or a hook that then raises | the translator record is removed by `Restore` and the guard is restored; the frame's text is built with the translator enabled | the frame's `callback-error` only. If the translator fails again while that text is built, that second failure is recorded (new, higher number) and printed after | the frame's code (3); the translator is consulted again by later calls |
 | 6 | Translator fails inside a middleware frame that is not rolled back | translator 1 | as row 1 | 3 |
-| 7 | Translator fails in `On_Finalize`; body succeeded | translator after the body's numbers | at the final point | 3 |
-| 8 | Translator fails in `On_Finalize`; body failed with a usage error | parse 1, translator 2 | parse error, then `callback-error` | usage code |
-| 9 | Translator fails for the sink-failure report (stdout closed) | write-failure report 1, translator 2 | the report (default text), then `callback-error` | the sink failure status (llr_39_nfr) overrides |
-| 10 | Translator fails in the final flush itself | not possible: `Translator_Disabled` is set by the first failure, so the flush is identity-only | none extra | as before |
-| 11 | In-run `--help` with a translator failure | translator 1 | `callback-error`, then the help text (default text for the failing call) | 3 (`--help` was 0) |
-| 12 | In-run `--help` after an earlier failure (translator disabled) | none new | the help text with default texts | unchanged (the earlier failure's code) |
+| 7 | Translator fails in `On_Finalize`; body succeeded | translator after the body's numbers | at the drain after the handler (`:8321`) when finalization was inline (`:8297`); at the final point when it was the normal `Finalize_Run (Code)` (`:8554`) | 3 |
+| 8 | Translator fails in `On_Finalize`; body failed with a usage error | parse 1, translator 2 | the parse error, then `callback-error` at the final point | usage code |
+| 9 | **First translator use is in a sink-failure report** (stdout closed; `Code` was success) | the sink failure is not numbered; translator 1 | the sink report (default text), then `callback-error` | `Exit_Failure` (1): the sink rule sets it because `Code` was success (`:8644`; `llr_39_nfr.9`), and the sink failure is the earlier failure |
+| 10 | Translator failed earlier (`Code` is 3), then a sink failure is found | translator 1 | the sink report in the identity text (translator disabled), then `callback-error` at the final point | 3: "a run that already failed keeps its own status" (`:8642`, `llr_39_nfr.9`). The sink rule does not override a non-success `Code` |
+| 11 | **The final report itself fails to write**: stderr breaks while step 6 writes the record (healthy at step 5) | translator 1 | the line is partly or wholly lost; no second diagnostic (step 7) | 3, unchanged: `Code` is non-success, so the existing status rule does not apply. Under B+ (a warning does not decide the exit, `Code` may be success) the status becomes 1 |
+| 12 | Translator fails while the final report is written | not possible: the record exists only after `Translator_Disabled` is set, so step 6 is identity-only | none extra | as before |
+| 13 | In-run `--help` with a translator failure | translator 1 | the help text on stdout (default text for the failing call), then `callback-error` on stderr, written by `Builtin_Request_Exit` | 3 (`--help` was 0) |
+| 14 | In-run `--help` after an earlier failure (translator disabled) | none new | the help text in default texts; the earlier record is written by `Builtin_Request_Exit` in number order | the lowest-numbered error's code |
 
 Differences for the other options, same scenarios:
-- B: rows 1, 2, 4, 6, 7, 11 exit as they would without the translator (0, or the other failure's code); no `callback-error` is printed.
-- B+: as B, plus a `warning` line at the final point; exit unchanged.
-- D: no row exits normally; each failing message propagates to the host.
+- B: no record and no `callback-error` line. The exit is the code the run would have had without the translator problem (0, or the other failure's code) in every row. The default text is used from the failing call on.
+- B+: as B, plus one `warning` line, written like the A2 record (after the run's other output). The exit is unchanged, except in row 11: when the warning is the only thing that failed to write and `Code` was success, step 7 sets `Exit_Failure` (or `Exit_Lost_Reader`).
+- D: no row exits normally; each failing message propagates to the host (§ 1.3, E1 to E3).
 
 ### 3.8 Output per path under A2
 
-- Path L (one msgid fails, severity lookups succeed): contained in `Consult`; the run continues; output is the default text plus the recorded `callback-error` at the end.
-- Path S (severity word fails): the first failing lookup is contained; `internal-error` (if the run reaches the defect path) is rendered with the identity seam, so it is written. Only a non-translator defect can still escape.
-- Path F, path H: as above, with the contained failure.
+The paths of § 1.4 and the entry points of § 1.3 map as follows. Under A2 no translator exception reaches `Run_Core`'s handler, so paths L and S no longer end in an escape caused by the translator.
+
+- **Path L / E1** (one msgid fails): contained in `Consult`; the run continues; output is the default text for that call plus the recorded `callback-error` after the run's other output (§ 3.3).
+- **Path S** (the `error` lookup fails): the first failing `error` lookup is contained in `Consult`, which disables the translator. Every later lookup, including the `error` word of the report itself, is identity. The record is written like any other. A translator that fails on `warning`, `help` or `note` only is contained the same way, and the run continues. Only a non-translator defect (or a `Contain` failure, § 3.1) can still reach `Run_Core`'s handler. If one does, its `internal-error` line is rendered with the identity seam, so it is written, and the pending records are written best effort before the re-raise (§ 3.3, step 1b).
+- **Path F** (finalization under an earlier exception): a translator failure in the finalizer is contained and recorded; the finalizer completes; the pending records are written best effort before the original exception is re-raised (step 1b).
+- **E2** (`Finalize_Run (Code)` and the sink reports in the tail): contained and recorded; nothing escapes; the sink report is written with its default text (rows 9 and 10 of § 3.7), and the status rule of step 5 applies as today.
+- **Path H / in-run help**: the help text is complete (default text for the failing call); the record is written by `Builtin_Request_Exit` (rows 13 and 14).
+- **E3** (standalone `Generate_Help`): propagates, as in D (Q4).
 
 ## 4. Recommendation
 
-**Adopt A2, numbered (Option A2).** Cost **L**, and say so in the planning. Contain in the helpers; record with a number through the run's observer; print at the final reporting point; decide the exit by number.
+**Adopt A2, numbered (Option A2).** Cost **L**, and say so in the planning. Contain in the helpers; record with a number through the run's observer; print the record after the run's other output (next drain of the reported list, else the final reporting point, with a non-recursive post-report sink check); decide the exit by number.
 
 Reasons:
 
@@ -269,7 +296,7 @@ Reasons:
 4. **Proof.** A2 contains the exception in `Consult`, as B does. It makes no AoRTE claim in either case. The benefit over D is that SPARK-On callers no longer depend on an unmodelled exception from a callee (by containment, test-backed).
 5. **Cost.** L, because the exit decision for numbered failures and the numbering of parse and validation failures move. B is M and is the fallback if the human rejects the consistency argument.
 
-Caveats: A2 turns a broken catalogue into exit 3 for `--help` (Q2); the parse-failure reservation is a human decision (Q3); the redaction question is open (Q5).
+Caveats: A2 turns a broken catalogue into exit 3 for `--help` (Q2); the parse-failure reservation is a human decision (Q3); the redaction question is open (Q5); the report is written after the run's other output, not at its number (Q10).
 
 ## 5. Open questions
 
@@ -280,10 +307,11 @@ Each is a decision. The recommendation is listed first.
 - **Q3. Reserved numbers for parse and validation failures.** (a) Reserve the number before the text is built, so a parse or validation failure is ordered before a translator failure that happens while its text is built (row 3 of § 3.7) **(recommended)**. (b) Do not reserve: the translator failure takes the lower number and decides the exit (row 2). Either way, the numbering of parse and validation failures (§ 3.2) is part of the L cost.
 - **Q4. Standalone `Generate_Help`** (no run, no exit code). Propagate **(recommended)**, or return the default text silently (B for this entry only)?
 - **Q5. Redaction (narrowed).** Redaction is applied before translation at least in the environment-value constructor: `aclida-cli-errors.adb:650` replaces the value with `<redacted>` before `Tr_Template` (`:654`). The sensitive environment diagnostic at `root_command.adb:4172` passes the variable name, not the value (`:4179`). Full coverage is **not established**: this study did not trace every call site for sensitive inputs. Open: must the translator-failure report (exception message) be masked for a sensitive argument, as `llr_17_env.23` requires for callback messages? And should the rule "a translator sees only redacted sensitive values" be stated for all call sites?
-- **Q6. Rollback of the guard.** The guard is restored with the checkpoint, so a rolled-back failure re-enables the translator **(recommended)**. The alternative (a guard that survives the restore) is silent and is rejected unless the human wants it.
+- **Q6. Rollback of the guard.** The guard is restored with the reported list at the three rollback sites (§ 3.4), so a rolled-back failure re-enables the translator **(recommended)**. The alternative (a guard that survives the restore) is silent and is rejected unless the human wants it.
 - **Q7. Boundary placement.** Is the translator a B-CB carrier (ADR-0042 amendment, a new B-CB entry), or a seam-level exception (B-I18N-1 amended)? **Recommendation:** amend ADR-0042, since it is one dispatch policy.
 - **Q8. Host guidance.** Accept the change to document the missing-entry rule and show `Compose_Identity` (F)? **Recommendation:** yes.
 - **Q9. Scope.** Accept L (the numbered exit decision for every run, and numbering of parse and validation failures), or ship B first (M)? This is a planning decision.
+- **Q10. Position of the report.** The `callback-error` is written after the run's other output (next drain of the reported list, else the final point), so it can follow a diagnostic that has a higher number; the number decides only the exit code (§ 3.3, § 3.7). Accept **(recommended)**, or require stderr in number order, which means buffering the run's diagnostics and changing when output appears on every run (rejected in § 3.3)?
 
 ## 6. Implementation lots (if A2 numbered is chosen)
 
@@ -296,6 +324,7 @@ Human decisions come first. Signing off requirements and ADRs is human-only: age
 - ADR-0027 note: the exception policy of the seam.
 - `requirements/llr/llr_16_i18n.yaml`: new statement (translator failure: `Default` for the call, identity after the first failure, recorded and printed, redaction per Q5). Amend statement 3 ("rendered verbatim" with the failure exception).
 - `requirements/llr/llr_7_exit_codes.yaml`: translator failure is `callback-error`, exit 3, decided by number (per Q1, Q3).
+- `requirements/llr/llr_39_nfr.yaml`: one clause for the post-report sink check (§ 3.3, step 7): a failure to write the translator report applies the status rule of `.8`/`.9` and writes no second diagnostic.
 - `docs/proof/boundaries.md` B-I18N-1: rewrite status and "not claimed". Add the B-CB entry (Q7).
 - `docs/tech-specs/i18n.md` § 7 and line 655: correct them.
 - Guide how-to (`docs/guide`, Diátaxis how-to): writing a translator, the failure contract, `Compose_Identity`.
@@ -304,33 +333,34 @@ Human decisions come first. Signing off requirements and ADRs is human-only: age
 - `Consult (Request, Default)` as in § 3.1, with `Contain`. Every helper passes its `Default`: `Tr` (msgid), `Tr_Template`, `Tr_Template_ST`, `Tr_Plural` (count-driven default), `Tr_Text`, `Tr_Text_Plural` through them.
 - Test T1 (below) pins the defaults.
 
-**Lot 3. Seam (`aclida-cli-i18n.ads`, `.adb`).** The `Failure_Observer` type; `Translator_Disabled` and the observer are run-scoped, not reset by `Activate`. `Translate` unchanged.
+**Lot 3. Seam (`aclida-cli-i18n.ads`, `.adb`).** The `Failure_Observer` type; `Translator_Disabled` and the observer are run-scoped, not reset by `Activate`. `Translate` unchanged. The guard accessors (set, clear, save, restore) are framework-only, on the `Recording` pattern (a private child of `I18n`, checked by `tests/scripts/check_framework_only.sh`): a client must not be able to clear the guard, and `hooks.adb` and the middleware chain reach it through that child. The exact shape is for the architecture task.
 
 **Lot 4. Run (`aclida-cli-commands-root_command.adb`).**
-- `Start_Run` (`:6930`) and `Clear_Reported` (`:6536`): reset the guard and observer; install the observer; remove it at the end of the run.
+- At `Recording.Start_Run` (called at `:6930`): reset the guard and install the observer. Clear both on every exit of `Run_With_Argv` (§ 3.3, steps 1b and 8).
 - Observer body: records `callback-error` (bounded text, explicit code 3) with `Record_Reported`.
-- Final sequence (§ 3.3): reporting point after `Finalize_Run` (`:8554`) and the sink checks (`:8571-8640`), and the numbered exit decision (`Builtin_Request_Exit` rule for every run that has records).
+- `Decided_By` (§ 3.3): taken at each failure return of `Run_Core`; the list of those sites is enumerated by the plan task.
+- Final sequence (§ 3.3): the defect-exit report in the handler (`:8523-8553`, step 1b); the exit decision after `Finalize_Run` (`:8554`) and the `Hook_Raised` rule (`:8560`) (step 4); the sink checks (`:8571-8653`) unchanged apart from the shared status rule; the final reporting point (step 6); the non-recursive post-report sink check (step 7), which reuses the status rule of the sink checks and writes nothing.
 - Reserved numbers for parse (`:7204`, `:7215`) and validation failures (framework-only setter in `Recording`).
 - Entry-point policy (§ 3.6): standalone `Generate_Help` (`:3042` path with no run) propagates.
 
-**Lot 5. Checkpoints (`aclida-cli-middleware_chain-callbacks.adb` `Frame_Raised`, and the chain's checkpoint in `aclida-cli-execution.adb`).** Save and restore `Translator_Disabled` with `Checkpoint_Diag` (§ 3.4).
+**Lot 5. Rollback sites.** Save and restore the guard together with the reported list at all three sites (§ 3.4): `aclida-cli-middleware_chain-callbacks.adb` (`Run_Middleware` `:243`, `Run_Handler` `:275`, `Frame_Raised` `:215-221`, checkpoint `:335`), the snapshot type of the chain (`aclida-cli-middleware_chain.ads:70`, `:116`, `:146`, which carries the guard next to `Checkpoint_Diag`), and `aclida-cli-hooks.adb` (`Invoke_Hook_Entry`, `:164`, `:191-193`).
 
 **Lot 6. Tests** (AUnit, `libs/cli/tests/src/aclida_i18n_tests.adb` and the run tests; `--@covers` for each new statement):
 - T1 defaults per helper: `Tr` returns the msgid; `Tr_Template` returns the expanded `Default` (no `{0}` shown) when the translator fails; `Tr_Template_ST` likewise; `Tr_Plural` returns the count-driven default for `N = 1` and `N = 2`; `Tr_Text` and `Tr_Text_Plural` carry the default text into the diagnostic.
 - T2 after the first failure: a spy counts the translator calls; subsequent helper calls return `Default` with no further call (count stays 1).
-- T3 ordering, translator-first and other-failure-first: parse failure reserved first (exit usage code); translator first (exit 3); user raise first (exit 3, user's record first); each as in § 3.7 rows 2-4.
-- T4 rolled-back frame: a translator failure inside a middleware frame that then raises and is rolled back: the record is gone, the guard is restored, a later call consults the translator again, and a second failure gets a number above the first (§ 3.4, row 5).
-- T5 finalization: translator fails in `On_Finalize` with a successful body (exit 3, record printed after the finalizer's output); with a usage-error body (exit usage code, row 8).
-- T6 sink: stdout closed with a translator failure in the write-failure report (row 9); stderr closed with a recorded translator failure to flush (the write-failure rule applies; no second translator call; spy count checks it).
-- T7 help and entry points: in-run `--help` with a translator failure (exit 3, row 11); in-run help after an earlier failure (no new record, row 12); standalone `Generate_Help` propagates; `Activate` inside `Generate_Help` does not reset the guard during a run.
-- T8 output per path (§ 1.4, § 3.8): a lookup-specific failure and a severity-word failure produce the output of § 3.8, with no second exception.
+- T3 ordering, translator-first and other-failure-first: parse failure reserved first (exit usage code, row 3); translator first (exit 3, row 2); a user hook that raises while the translator fails building its text (exit 3, both lines written, the hook's first, row 4). The test checks the order of the writes **and** the exit code: the `callback-error` line is last on stderr in rows 2 and 3.
+- T4 rolled-back frame and hook: a translator failure inside a middleware frame (and, separately, inside a hook) that then raises and is rolled back: the record is gone, the guard is restored, a later call consults the translator again, and a second failure gets a number above the first (§ 3.4, row 5). A second failure while the frame's own text is built is recorded and printed after it. A nested frame rolled back by an enclosing frame removes it.
+- T5 finalization: translator fails in `On_Finalize` with a successful body (exit 3, record printed after the finalizer's output; once for the inline finalization of a handler run, drained at `:8321`, once for the normal `Finalize_Run (Code)`, written at the final point); with a usage-error body (exit usage code, row 8).
+- T6 sink: stdout closed with a translator failure in the write-failure report (row 9: exit 1, report in default text, `callback-error` after it); translator failure first, then stdout closed (row 10: exit 3, the sink report in the identity text, `Exit_Failure` does not replace 3); **final report fails to write** (row 11): stderr made to fail while the final record is written (a terminal double that fails on that write): no second diagnostic is written, the spy count shows no further translator call, the exit stays 3, and the sink state is left set as the write failure rule requires; a B+ variant where the warning is the only output and its write fails: exit 1.
+- T7 help and entry points: in-run `--help` with a translator failure (exit 3, row 13); in-run help after an earlier failure (no new record, row 14); standalone `Generate_Help` propagates; `Activate` inside `Generate_Help` does not reset the guard during a run; after a run that ended with a recorded failure, a standalone `Generate_Help` consults the translator again (the guard is cleared at the end of the run).
+- T8 output per path (§ 1.4, § 3.8): a failure on a msgid other than `error`, a failure on `error` (path S), and a failure on `warning` only produce the output of § 3.8, with no second exception; the defect-exit report (step 1b): a non-translator defect raised with a recorded translator failure pending writes the record before the original exception is re-raised, and the original is what the host gets; E2: a translator failure in the normal `Finalize_Run (Code)` and in a sink report does not escape.
 - T9 redaction (Q5): a sensitive environment value; the translator spy records parameters and must see `<redacted>` and never the raw value.
 - T10 backends: T1-T9 under `standard`, `wide_string` and `uxstring` (AGENTS.md backend rule; the local `[environment] STRING_TYPE` trick is not committed).
-- T11 end-to-end (bbt): one scenario for a parse error and one for `--help`, each with a failing translator.
+- T11 end-to-end (bbt): one scenario for a parse error and one for `--help`, each with a failing translator, checking stdout, stderr order and the exit code.
 
 **Lot 7. Gates (foreground, in order).** `gmake build`; `gmake test` on each backend; `gmake e2e`; `gmake validate-reqs`; `gmake trace-check`; `tools/i18n_extract/scripts/regen_pot.sh --check` (msgids unchanged); `gmake prove` for the I18n units (the pure parts stay provable; `Consult` stays Off); `gmake check-workflow`.
 
-Size: **L** (Lots 3-5 change the exit decision and the output timing of defect paths). Lot 2 alone (with B's guard) is M.
+Size: **L** (Lots 3-5 change the exit decision of every run and where the translator report is written; the defect paths gain a best-effort report). Lot 2 alone (with B's guard at the three rollback sites) is M.
 
 ## 7. Not run and not checked
 
@@ -339,6 +369,9 @@ Size: **L** (Lots 3-5 change the exit decision and the output timing of defect p
 - The exit status of an uncaught exception in each language is a convention, not measured.
 - SPARK status of `validation.adb`'s body (inherits the spec's `SPARK_Mode`, `validation.ads:51`): by SPARK's default rule, not confirmed by gnatprove.
 - Redaction: Q5. Not every call site was traced.
+- The failure returns of `Run_Core` that decide the exit code (where `Decided_By` is set, § 3.3) are not enumerated here. That list belongs to the plan task.
+- What `Term.Emit` does on a stream already marked failed, and when `Term.Write_Failed`, `Term.Broken_Pipe` and `Term.Buffered_Output_Lost` become true during a write, was not read in `Aclida.Terminal`. Steps 5 and 7 of § 3.3 rely only on the use made of these predicates in `root_command.adb:8571-8653` and on `llr_39_nfr.8` and `.9`.
+- The 35 and 24 line counts of § 3.3 are grep counts of lines naming `Emit_Diagnostic`, `Emit_Diagnostics` and `Term.Emit` in `root_command.adb`, not counts of call sites.
 - The picocli and cobra survey results are from static reading of the clones; none was executed.
 - oclif: not verified (the clone is the generator).
 
