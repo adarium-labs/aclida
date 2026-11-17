@@ -11,7 +11,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
-| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | open: help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` removed in T3-8 L5 (targeted queries, ADR-0043); T3-8 L6 (ADR-0043 D20a/D20b): `Create_Registry` removed, test registries on the heap; the tests and the e2e scripts run on the 8 MiB stack. Open until the `Section_Group` swap (L7) |
+| KI-037 | Runtime / `vss`    | Large by-value `Command_Registry` frames overflow the 8 MiB stack | fixed 2026-11-17 (T3-8 L7): help path fixed (internal copy-out seam, 2026-10-27); public `Get_Registry` removed in T3-8 L5 (targeted queries, ADR-0043); T3-8 L6 (ADR-0043 D20a/D20b): `Create_Registry` removed, test registries on the heap; the tests and the e2e scripts run on the 8 MiB stack. The `Section_Group` swap (L7) removed the 1.94 MB stack temporary; residual: never-called `Indefinite_Holders` instances (9.1 MB), see § KI-037 |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 | KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 | KI-041 | Diagnostics / sensitive redaction | A92 redaction over-redaction and scope limits (parser-attributed) | open, accepted for safety |
@@ -425,9 +425,8 @@ backends and the e2e pass with `ulimit -S -s 8192` (no helper). The largest
 test frame is now 1.19 MB (it was 18.2 MB), and the largest `libs/cli` proof
 run under 8 MiB (`tools/prove.sh cli`) passes with zero legality errors.
 `tools/prove.sh` still sources the helper for the other crates, which were not
-measured under 8 MiB. Lot L7 (the 1.94 MB `Section_Group` swap in the help
-builder, D7) is not done, so this issue stays open. The durable reduction,
-shrinking `Command_Registry` under `vss` (about 2.2 MB per registry, the
+measured under 8 MiB. Lot L7 (the 1.94 MB `Section_Group` swap, D7) is done (see
+**Status** below). The durable reduction, shrinking `Command_Registry` under `vss` (about 2.2 MB per registry, the
 ADR-0031 follow-up), is not done either.
 
 **Other callers.** `Get_Registry` had no production call site. The help builder
@@ -457,11 +456,37 @@ does not cover every shipped path (study § 3).
 * `tools/stack_limit.sh` is removed from `run-all-backends.sh` and `run_e2e.sh`
   in lot L6, once the test registry locals no longer need it. `prove.sh` keeps
   the helper only if its `libs/cli` check under 8 MiB fails.
-* The 1.94 MB `Section_Group` `Swap` is fixed in lot L7.
+* The 1.94 MB `Section_Group` `Swap` is fixed in lot L7 (done, 2026-11-17).
 
-**Status: OPEN** until lots L6 and L7 land. The help-path fix and the removal of
-the public copy (L5) are done; the stack helper (L6) and the `Section_Group`
-swap (L7) are not.
+**Status: CLOSED (2026-11-17, lot L7).** `Sort_Groups_In_Place` in the help
+builder no longer swaps `Section_Group` elements with `Group_Vectors.Swap`, whose
+formal-container body copies one element (about 1.94 MB) into a stack temporary.
+It swaps through one heap-allocated scratch element, allocated on the first move
+and freed on every exit path (`help-builder.adb`, `Swap_Groups`). The group order
+is unchanged; the help goldens and the five backends are unchanged.
+
+**Measured after L7** (`-fstack-usage` on `libs/cli`, `STRING_TYPE=vss`, GNAT
+15.2.1; the flag was added only for the scan and then reverted). Every frame over
+1 MiB in `libs/cli/obj`:
+
+| Frame | Bytes | Status |
+|-------|------:|--------|
+| `Indefinite_Holders.Read` (`a-coinho.adb:339`) | 9,105,504 | never called; residual, study §3.2 |
+| `Indefinite_Holders.Put_Image` (`a-coinho.adb:323`) | 9,105,488 | never called; residual, study §3.2 |
+| `SPARK.Containers.Formal.Vectors` `REVERSE_ELEMENTS` (`:1195`) | 1,937,216 | `Section_Group` instance; no caller in `libs/cli` |
+| `SPARK.Containers.Formal.Vectors` `SWAP` (`:1259`) | 1,937,184 | `Section_Group` instance; no caller in `libs/cli` |
+
+The two `Section_Group` instance frames are still emitted (the instance is
+compiled whole) but nothing in `libs/cli` references `Group_Vectors.Swap` or
+`Reverse_Elements` any more. The help builder's new frames are small:
+`Sort_Groups_In_Place` 192 B and `Swap_Groups` 704 B. Before L7 the sparklib `SWAP`
+frame was 1,937,168 B (study § 3, measured on the pre-L7 tree).
+
+**Residual (not in scope).** The `Indefinite_Holders` `Read`/`Put_Image` instances
+(9.1 MB each) are never called; they come from the Command IR serialization
+(study § 3.2). They are a frame of code that never runs, so they are left as they
+are. The durable reduction of `Command_Registry` under `vss` (about 2.2 MB per
+registry, the ADR-0031 follow-up) is not done.
 
 ---
 

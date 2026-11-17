@@ -624,6 +624,8 @@ signature mismatch.
 
 ### T3-8 — FG-1 + the non-copying `Get_Registry` (closes KI-037)
 
+- **Status (2026-11-17): done** — lots L1–L7 of [ADR-0043](../adr/0043-option-occurrence-state-and-registry-queries.md) on branch `t3-8/l7-section-group-swap` (L7 closes KI-037; merge pending). `Get_Registry` removed (L5), test registries on the heap (L6), `Section_Group` swap through a heap scratch (L7, ADR-0043 D7). The residual never-called `Indefinite_Holders` frames are recorded in `docs/known-issues.md` § KI-037.
+
 - **Decision record**: [ADR-0043](../adr/0043-option-occurrence-state-and-registry-queries.md) (accepted 2026-11-15); full design and lots in `workflow/t3-8/study.md`.
 - **Definitions**:
   - **FG-1** (`plan.md:98`): `Get_Option_Value` conflates absent / empty / bare
@@ -669,6 +671,8 @@ signature mismatch.
   per-unit `package Prove` override), silencing them is not.
 
 ### T3-10 — `Root_Command.Internal` status
+
+- **Status (2026-11-17): decided, no further code.** `Root_Command.Internal` stays the private copy-out point (ADR-0043, lot L5); the new queries do not go through it.
 
 - **Decision (2026-11-15)**: `Root_Command.Internal` stays as the private copy-out seam of the help builder, documented as the only internal path; it does not absorb the new queries (ADR-0043 D4; `workflow/t3-8/study.md` § H, § 5).
 - **Current state** (measured): `libs/cli/src/aclida-cli-commands-root_command-internal.ads:43`
