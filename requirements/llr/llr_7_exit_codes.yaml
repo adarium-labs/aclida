@@ -505,3 +505,29 @@ description:
       status: implemented
       origin: synthesized
       decision: "T3-6c 2026-11-13: help/version output keeps first-failure precedence, human decision. T3-6c 2026-11-13: a rejecting or raising post-parse hook does not suppress help/version output; first failure wins, human decision. T3-6c 2026-11-14: per-run saturating recording counter; binding errors render as one block placed at its first number, human decision. T3-6c 2026-11-14: Start_Run, Restore_Reported and the counter are framework-only (private child Aclida.CLI.Recording); recording numbers cannot be forged or replayed by clients"
+  20:
+    text: |-
+      When a translation callback raises during a run, the framework shall record the
+      failure as a ``callback-error`` error diagnostic, numbered when it is recorded
+      by the rule of item 19, with exit code 3 and with the exception's bounded
+      identity text. The exit code of the run is that of the lowest-numbered error,
+      so the failure decides the code only when no earlier error was recorded. The
+      parse and validation failures of a run shall take their number when they are
+      detected, before their text is built, so that a callback failure raised while
+      building that text is numbered after them. A ``callback-error`` report is
+      written where its record is drained (the next drain of the reported list, or
+      else at the final reporting point of the run), so output written before that
+      point precedes it; the number decides the exit code only. This rule amends the
+      writing order of item 19 for ``callback-error`` reports alone.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Recording
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "T3-11 H.Q1, H.Q3, H.Q9, H.Q10, 2026-11-17: translator failure is a numbered callback-error with exit 3, decided by number; parse and validation numbers reserved before their text; emission-order writing of the report, no buffering. Lot 4 of the study (run lifecycle) implements it; not yet traced."

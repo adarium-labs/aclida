@@ -237,3 +237,22 @@ description:
         EPIPE could silence ENOSPC. The write and the capture share one call.
         Keeping it on the C side also keeps GNAT.* and System.OS_* out of the
         Ada sources (llr_39_nfr.1).
+  11:
+    text: |-
+      When a later check finds that standard error has failed after the report of a
+      translation callback failure was written (a write failure, a lost buffer or a
+      lost reader), the framework shall apply the status rule of items 8 and 9 to the
+      exit code of the run, shall write no second diagnostic, and shall not call the
+      translation callback. The status rule changes the code only when the run
+      otherwise succeeded.
+    parent_req:
+      - hlr_13_nfr.1
+    verification:
+      - method: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "T3-11 H.Q10, 2026-11-17: the post-report sink check of study section 3.3 step 7; non-recursive, so a report cannot start a loop of reports and checks. Lot 4 implements it; not yet traced."
