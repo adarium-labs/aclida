@@ -169,7 +169,7 @@ end Consult;
 - Every helper (`Tr`, `Tr_Template`, `Tr_Template_ST`, `Tr_Plural`, `Tr_Text`, `Tr_Text_Plural`) must pass its `Default` into `Consult`. `Tr` uses `Default = Request.Msgid`. **So the helpers change.** This is what the first draft missed. Without `Default` at the containment point, the msgid of a template would be returned, and `{0}` would show unexpanded. For plurals, the `Default` is the count-driven composition, so `N = 1` and `N > 1` keep their historical text.
 - `Translate` is unchanged. It still raises, and only `Call_Sites` calls it.
 - **Proof position.** Containment is a reading claim: no exception the callback raises leaves `Consult`. It is test-backed (§ 6). It is not an AoRTE claim. `Call_Sites` and `Consult` are `SPARK_Mode => Off`, so gnatprove does not analyse them. Two things must be shown separately, by test and review and not by proof: (i) that `Contain` itself does not raise (the exception name and message conversions, and the bounded-text truncation, are total by contract); (ii) that a `Storage_Error` while fetching the exception message is out of scope. If `Contain` raises, the exception propagates exactly as in D.
-- The SPARK-On callers (`validation.adb`, whose spec declares `SPARK_Mode`, `validation.ads:51`) call the helpers. The "no exception from the callee" assumption they rely on is then true for the callback's exceptions, by containment. It is not an AoRTE result. B, B+ and A2 all have this property.
+- **Correction (Q-S4, `spark-blocker.md`).** `validation.adb` is `SPARK_Mode => Off`: it has no `SPARK_Mode` of its own, and gnatprove skips every subprogram of its body. So no SPARK-On unit relies on the "no exception from the callee" assumption in it. The SPARK-On function declarations of `validation.ads` that reach the helpers are declared `SPARK_Mode => Off` (boundary B-VAL-2). The containment is a reading claim, not an AoRTE result. B, B+ and A2 all have the containment property.
 
 ### 3.2 Recording: the observer and the number
 
@@ -364,6 +364,8 @@ Human decisions come first. Signing off requirements and ADRs is human-only: age
 - T10 backends: T1-T9 under `standard`, `wide_string` and `uxstring` (AGENTS.md backend rule; the local `[environment] STRING_TYPE` trick is not committed).
 - T11 end-to-end (bbt): one scenario for a parse error and one for `--help`, each with a failing translator, checking stdout, stderr order and the exit code.
 
+**Proof gate of lots 4 to 7 (Q-S3, 2026-11-17).** `tools/prove.sh cli` followed by `tools/prove_diff.sh cli` on the whole `cli` crate, with NEW 0 against the baseline (131 findings), not only `gmake prove` of the I18n units: the SPARK finding of L1 appeared in `Validation`, not in `I18n`. Rule: a function declared in a SPARK On specification must not reach `Call_Sites.Consult`. If it must, it is declared `SPARK_Mode => Off` and registered in `docs/proof/boundaries.md` (B-VAL-2 is the precedent). `Side_Effects` and abstract state are not used (`spark-blocker.md` § 3.C, § 3.E).
+
 **Lot 7. Gates (foreground, in order).** `gmake build`; `gmake test` on each backend; `gmake e2e`; `gmake validate-reqs`; `gmake trace-check`; `tools/i18n_extract/scripts/regen_pot.sh --check` (msgids unchanged); `gmake prove` for the I18n units (the pure parts stay provable; `Consult` stays Off); `gmake check-workflow`.
 
 Size: **L** (Lots 3-5 change the exit decision of every run and where the translator report is written; the defect paths gain a best-effort report). Lot 2 alone (with B's guard at the three rollback sites) is M.
@@ -373,7 +375,7 @@ Size: **L** (Lots 3-5 change the exit decision of every run and where the transl
 - No build, test, proof or end-to-end run (study rules). Every behaviour statement is by reading.
 - Containment (§ 3.1) is a reading claim, to be shown by T1-T10. It is not an AoRTE claim.
 - The exit status of an uncaught exception in each language is a convention, not measured.
-- SPARK status of `validation.adb`'s body (inherits the spec's `SPARK_Mode`, `validation.ads:51`): by SPARK's default rule, not confirmed by gnatprove.
+- **Correction (Q-S4, `spark-blocker.md` § 2.2).** The body of `validation.adb` is `SPARK_Mode => Off` (no `SPARK_Mode` of its own; gnatprove reports every subprogram of the unit as `skipped; body is SPARK_Mode => Off`). Nothing in it is proved, before or after L1. The earlier reading (that the body was On) was wrong.
 - Redaction: Q5. Not every call site was traced.
 - The failure returns of `Run_Core` that decide the exit code (where `Decided_By` is set, § 3.3) are not enumerated here. That list belongs to the plan task.
 - What `Term.Emit` does on a stream already marked failed, and when `Term.Write_Failed`, `Term.Broken_Pipe` and `Term.Buffered_Output_Lost` become true during a write, was not read in `Aclida.Terminal`. Steps 5 and 7 of § 3.3 rely only on the use made of these predicates in `root_command.adb:8571-8653` and on `llr_39_nfr.8` and `.9`.
@@ -732,3 +734,7 @@ Recorded after review round 4 (Terra SHIPS, c754d296). The framework practice of
 - **Q8.** **Yes**: document the missing-entry rule for hosts (msgid fallback, `Compose_Identity`).
 - **Q9.** Scope **L** accepted (numbered exit decision for every run, numbering of parse and validation failures); no B-first interim.
 - **Q10.** **Emission order** accepted: the report is written where its record is drained (next drain, else the final reporting point); the number decides the exit code only. No buffering.
+- **Q-S1 (SPARK blocker, `spark-blocker.md`).** Option **D**: the eleven SPARK-On declarations of `libs/cli/src/aclida-cli-validation.ads` that reach the helpers are `SPARK_Mode => Off`; boundary **B-VAL-2**; a note in the ADR-0042 amendment. No hidden effect, no `Global` lie. Not chosen: A (translate at render; changes the text of raw validator results), B (result flag; the record and the guard are not guaranteed), C (`Side_Effects`; kept as the alternative), E (abstract state; hides the effect).
+- **Q-S2 (SPARK blocker).** Yes, later, as a separate task: option A, with the rendering contract to be decided by a human. Recorded as a Track 3 item in `docs/plans/2026-10-31-track3-spark-prep.md`; docs only.
+- **Q-S3 (SPARK blocker).** A function declared in a SPARK On specification must not reach `Consult`; it is declared Off and registered in `docs/proof/boundaries.md`. `prove_diff` on the whole `cli` crate is a gate of lots 4 to 7 (§ 6).
+- **Q-S4 (SPARK blocker).** `validation.adb` is `SPARK_Mode => Off`. § 3.1 (last bullet of the SPARK paragraph) and § 7 (SPARK status bullet) are corrected above.

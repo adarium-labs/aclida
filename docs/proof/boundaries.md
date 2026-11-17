@@ -78,6 +78,21 @@ For the validator dispatch units, the not-claimed list also includes: that the v
 * **Evidence**: the `Validator_List` default is a controlled-returning function call, and the formal vector is controlled (`Ada.Finalization.Controlled`). The copy-and-finalize regression test is `Test_Copy_Of_Validated_Argument_Finalizes_Cleanly` (`libs/cli/tests/src/aclida_types_constrained_strings_tests.adb`), which copies a validated argument to the heap, validates the copy and frees it. The other families have no copy test yet (planned).
 * **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md) (layer 8).
 
+### B-VAL-2: built-in validators in the SPARK On specification of Validation
+
+* **Unit**: eleven function declarations of `Aclida.CLI.Validation` (`libs/cli/src/aclida-cli-validation.ads`), declared `with SPARK_Mode => Off` in the SPARK On specification: `Validate_All`, `Validate_First_Failure`, `Not_Empty`, `Not_Blank`, `Max_Length`, `Min_Length`, `Alphanumeric_Only`, `Letters_Only`, `Digits_Only`, `Matches_Pattern` and `Apply`. Their bodies are in `libs/cli/src/aclida-cli-validation.adb`, which has no `SPARK_Mode` of its own, so it is Off: nothing in that body is proved, before or after this entry.
+* **Status**: in force since 2026-11-17 (T3-11, human decision Q-S1 = D, design note `workflow/t3-11/spark-blocker.md`).
+* **Why Off**: the validators build their messages through `Aclida.CLI.I18n.Call_Sites` (`Tr`, `Tr_Template`, `Tr_Template_ST`). Under the `Fallback` policy, `Contain` writes the translator guard (`Aclida.CLI.Translator_Failure`, B-CB-3). A function declared in a SPARK On specification may not have an output global, so GNATprove rejected the eleven declarations (`E0005`) and skipped the unit. The `Off` declaration is the honest form: it claims nothing and hides nothing. The alternatives (translate at render, a result flag, `Side_Effects`, an abstract state) are compared in `workflow/t3-11/spark-blocker.md`.
+* **Rule (Q-S3)**: a function declared in a SPARK On specification must not reach `Call_Sites.Consult`. It is declared `SPARK_Mode => Off` and listed in this register. `tools/prove_diff.sh cli` is the gate that finds a violation.
+* **Contract shape**: unchanged. The declarations carry no `Pre`, `Post` or `Global`.
+* **Not claimed**:
+  * that the eleven functions terminate, are correct, or are proved by any tool;
+  * that the messages they return are bounded in length beyond the bounds the Off bodies enforce;
+  * that they leave the translator guard alone: a translator failure during a call sets it, as described in B-CB-3;
+  * the translated text of a validator result: that is decided by the call sites (`Localized_Message` and the render path), not by these declarations.
+* **Evidence**: the unit tests of the validators (`libs/cli/tests/src/aclida_validation_tests.adb`) and the message tests of `aclida_i18n_tests.adb` (`--@covers llr_16_i18n.4`). `tools/prove_diff.sh cli`: the eleven E0005 findings are gone and no new finding appears (see the T3-11 report for the run).
+* **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md) (amendment of 2026-11-17).
+
 ### B-CB-2: E-pull driver
 
 * **Unit**: the Off driver of the E-pull machine. The run loop is `Aclida.CLI.Execution.Execute_Command`: it calls `Execution_Machine.Next`, performs the action the machine returned (the predicates one at a time through `Pre.Predicates.Evaluate_Predicate`, the hooks through `Hks.Execute_Hooks_At_Point`, each stage through `Proceed`), and reports to the machine (`Report_Predicate`, `Report_Hooks`, `Stage_Done`) until it stops. The chain frames are driven by `Aclida.CLI.Middleware_Chain.Callbacks` (`Proceed`, `Run_Middleware`, `Run_Handler`, `Settle`), which calls `Chain_Next` and `Frame_Returned`. The machine is `Aclida.CLI.Execution_Machine` (SPARK On, proved, B-CB-2 is not part of its proof).
@@ -103,7 +118,7 @@ For the validator dispatch units, the not-claimed list also includes: that the v
 
 * **Unit**: the translation callback, the access value `Aclida.CLI.I18n.Translation_Func` installed by `Aclida.CLI.I18n.Activate`, called through `Aclida.CLI.I18n.Translate` from the helpers of `Aclida.CLI.I18n.Call_Sites` (`libs/cli/src/aclida-cli-i18n-call_sites.adb`, the function `Consult` and its callers `Tr`, `Tr_Template_ST`, `Tr_Plural`). `Consult` and `Contain` are the containment. The run-scoped state (the guard, the policy, the observer) is `Aclida.CLI.Translator_Failure` (`libs/cli/src/aclida-cli-translator_failure.ads`).
 * **Status**: in force since 2026-11-17 (T3-11, lots 2 and 3; ADR-0042 amendment of 2026-11-17, human decisions H.Q1 to H.Q7). The run part (the policy set at the start of a run, the numbered record, and the rollback sites) follows in lots 4 and 5.
-* **Why Off**: the callback is user code, reached through an access value. `Call_Sites` and `Aclida.CLI.I18n.Translate` are `SPARK_Mode => Off`; the call cannot be analysed.
+* **Why Off**: the callback is user code, reached through an access value. `Call_Sites` and `Aclida.CLI.I18n.Translate` are `SPARK_Mode => Off`; the call cannot be analysed. The SPARK On function declarations that reach `Consult` are declared Off under B-VAL-2, because `Contain` writes the guard and a SPARK function may not have an output global.
 * **Contract shape**: under the `Fallback` policy, a helper whose translator raised returns its own default and sets the run's guard; under `Propagate` it re-raises the original occurrence unchanged. While the guard is set, no translator call is made. `Contain` (the observer call) does not raise: the message is truncated to 200 characters, and it calls no translator.
 * **Not claimed**:
   * that the translator terminates, is correct, or has no effects beyond its returned text, or that its returned text is bounded in length;

@@ -728,6 +728,10 @@ Human decisions 2026-11-17, H.Q1 to H.Q10, recorded in `workflow/t3-11/study.md`
 
 The guard and the observer are reset at the start of each run, when the numbers restart (`Recording.Start_Run`). They are cleared at every exit of `Run_With_Argv`, so a standalone `Generate_Help` after a run starts with the guard clear and the policy `Propagate`. Activate never touches them. The final sequence of the run is: the defect-exit report (when a non-translator defect is raised with a translator record pending), `Finalize_Run`, the exit decision by the lowest number, the sink checks, the final reporting point, and a non-recursive post-report sink check that writes nothing and calls no translator (`llr_39_nfr.11`).
 
+### Proof consequence (T3-11 SPARK blocker, Q-S1 = D)
+
+`Contain` writes the translator guard, so a function declared in a SPARK On specification whose body reaches `Consult` is rejected by GNATprove (`E0005`: an output global is not allowed in a function). The eleven built-in validator declarations of `Aclida.CLI.Validation` are therefore declared `SPARK_Mode => Off` (boundary B-VAL-2). The option set and the rejected alternatives are in `workflow/t3-11/spark-blocker.md`. The rule for later lots is B-VAL-2's: such a function is declared Off and registered. The containment itself is unchanged.
+
 ### Status of the amendment
 
 Lots 1 to 3 of the study are in place: the seam types, the private state, the containment in the call-site helpers, and the tests of the helpers (`Aclida_I18n_Failure_Tests`). The run lifecycle, the numbering of parse and validation failures, the rollback sites and the run-level tests are lots 4 to 7. `llr_7_exit_codes.20`, `llr_16_i18n.11` and `llr_39_nfr.11` are approved and not yet traced.

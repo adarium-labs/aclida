@@ -728,6 +728,30 @@ signature mismatch.
 - **Cost**: **L**. Order: after T3-6a2 (the parser and lexer proofs do not depend
   on it).
 
+### T3-13 — Validators provable via translate-at-render (added 2026-11-17)
+
+- **Origin**: T3-11 L1. The eleven SPARK On declarations of `Aclida.CLI.Validation`
+  that reach the translation helpers are `SPARK_Mode => Off` (boundary B-VAL-2,
+  human decision Q-S1 = D), because a translator failure writes the run's guard
+  and a SPARK function may not have an output global. Design study:
+  `workflow/t3-11/spark-blocker.md`, option A.
+- **Goal**: the built-in validators in SPARK. Each validator returns a key, its
+  parameter and the English default (pure, provable, body On); an Off renderer
+  translates at the point of use, on the pattern of `I18n.Parse_Messages`
+  (B-I18N-1). The spike (`spark-blocker.md` § 3.A) proves the postcondition with
+  0 unproved checks.
+- **Open question (human, Q-S2 (b)).** The rendering contract. Option A changes
+  what an application sees when it prints a raw validator result today:
+  `Get_Message` and `Get_All_Errors` return the English default, and the translated
+  text exists only through a new render function. `llr_16_i18n.3` and `.4` do not
+  fix the moment of translation, so the contract must be decided, and the tests
+  of `aclida_i18n_tests.adb` (validator messages) re-pointed. Until then the
+  validators stay the documented Off boundary of B-VAL-2.
+- **Cost**: **L** (validation spec and body, the aggregate and error types, the
+  two `root_command` consumers, a new Off renderer with the msgid literals,
+  about eight tests, guide and inventory). Order: after T3-11 lots 4 to 7 (their
+  `prove_diff` gate applies to this work too).
+
 ### Explicitly out of S2
 
 From the Track 2 queue, still open but not SPARK: the per-run argument storage

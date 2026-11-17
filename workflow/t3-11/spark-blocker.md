@@ -161,7 +161,7 @@ A is the "right design" in the AGENTS.md sense (the validators become provable, 
   - (a) D: 11 declarations `SPARK_Mode => Off`, boundary entry B-VAL-2, ADR-0042 note **(recommended)**.
   - (b) C: `Side_Effects` on the 11 declarations.
   - (c) A now: translate at render, in L1 (cost L; changes the observable text of raw validator results; needs a rendering contract).
-  - (d) B: flag in the result (loses the numbered record for these validators; contradicts H.Q1).
+  - (d) B: flag in the result. The numbered record and the guard are not guaranteed: they follow only when the application returns the result to the run, and the usual case (these validators are called by the application) loses both. This resembles the silent fallback that H.Q1 rejected, but it is an analogy, not an equivalence (§ 3.B).
 - **Q-S2. Do the built-in validators ever need to be in SPARK, and under which rendering contract?**
   - (a) No: they stay a documented Off boundary, messages translated at the call as today **(recommended)**.
   - (b) Yes, later, as its own task (A), with the contract "a validator result carries the English default; the application renders it through `Validation.Localized_Message`". Consequence: `Get_Message` / `Get_All_Errors` return untranslated text; tests re-pointed; `llr_16_i18n.3` gets a clarifying sentence (optional), guide and inventory updated.
