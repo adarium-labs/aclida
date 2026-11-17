@@ -717,3 +717,18 @@ Generated from `libs/cli/src/*.adb` and `*.ads` at `8011306e` by an awk scan (Ap
 - Alias check: no bare `Tr(` without a space; `Translate` is called only inside `Call_Sites`; `renames` lists 28 units.
 - Phase rules: `i18n-parse_messages` → P1. `diagnostics-rendering` → P4. `help*` → P5. `completion*` → P6. `shortcuts` → P7. `hooks`, `middleware_chain-callbacks` → P3. `execution` → P8. `prerequisites-predicates` → P3 for `Callback_Message`, else P2. `root_command`: `*_Raised_Text` / `*_Raised_Message` → P3; `Handle_Help`, `Handle_Version`, `Process_Early_Exit` → P5; `Handle_Completion` → P6; `Handle_Shortcut_*`, `Shortcut_Usage_Error`, `No_*_Error` → P7; `Emit_Hook_Point_Warning` → P8; `Run_Core` / `Run_With_Argv` by line: parse lines (6811, 6838, 6872, 6884, 7176, 7189, 7204, 7215, 7365, 7385, 7765, 7827, 7842) → P1; 7688 → P5; 7908, 7940, 8365, 8376, 8599, 8625 → P8; the rest → P2. Everything else → P2.
 - Totals: P1 16, P2 159, P3 10, P4 7, P5 88, P6 18, P7 16, P8 8 (sum 322).
+
+## H. Human decisions (2026-11-17)
+
+Recorded after review round 4 (Terra SHIPS, c754d296). The framework practice of § 2 was cited for each question.
+
+- **Q1.** Option **A2, numbered**: contain in the `Call_Sites` helpers (`Failure_Policy = Fallback`), record a numbered `callback-error` (exit 3) through the run's observer, decide the exit code by number.
+- **Q2.** Success-path output in a run (`--help`, `--version`, completion) **follows Q1** (exit 3).
+- **Q3.** **Reserve** the number of a parse or validation failure before its text is built (§ 3.2, row 3 of § 3.7).
+- **Q4.** Standalone `Generate_Help` **propagates** (`Failure_Policy = Propagate`).
+- **Q5.** **Rule and audit** in this work: a translator sees only redacted sensitive values (every call site audited); the `callback-error` report masks the exception message for a sensitive argument (as `llr_17_env.23`).
+- **Q6.** The guard is **restored** with the reported list at the three rollback sites.
+- **Q7.** **Amend ADR-0042**: the translator becomes a B-CB carrier (new B-CB entry in `docs/proof/boundaries.md`, B-I18N-1 updated).
+- **Q8.** **Yes**: document the missing-entry rule for hosts (msgid fallback, `Compose_Identity`).
+- **Q9.** Scope **L** accepted (numbered exit decision for every run, numbering of parse and validation failures); no B-first interim.
+- **Q10.** **Emission order** accepted: the report is written where its record is drained (next drain, else the final reporting point); the number decides the exit code only. No buffering.
