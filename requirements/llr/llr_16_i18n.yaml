@@ -250,7 +250,8 @@ description:
       When the framework contains a translator failure and a failure observer is
       installed, the framework shall hand the observer the exception name and the
       exception message bounded to 200 characters, once for that failure. The
-      observer shall not call the translation callback.
+      observer shall not call the translation callback. An observer that raises
+      is ignored: the translator stays disabled and the call returns its default.
     parent_req:
       - hlr_5_cli_diagnostics.5
     verification: test
