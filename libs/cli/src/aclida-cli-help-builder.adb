@@ -278,6 +278,9 @@ is
    --  Title).  Equivalent to the old Insert_Sorted_Group order; no list is
    --  returned by value (llr_12_help.29).
    procedure Sort_Groups_In_Place (Groups : aliased in out Group_List; Pin_First : Boolean := False) is
+      type Group_Access is access Section_Group;
+      procedure Free_Group is new Ada.Unchecked_Deallocation (Section_Group, Group_Access);
+
       Count         : constant Natural := Natural (Group_Vectors.Length (Groups));
       --  A pinned first group (the reserved option-bound env category,
       --  llr_17_env.22) stays at index 1; the uncategorised-first rule then
@@ -285,6 +288,24 @@ is
       Base          : constant Positive := (if Pin_First then 2 else 1);
       Uncategorized : Natural := 0;
       First         : Positive;
+
+      --  One heap scratch element serves every swap.  A Section_Group holds a
+      --  whole Definition_List (about 1.9 MB), so the stack temporary that
+      --  Group_Vectors.Swap builds would overflow the 8 MiB task stack (KI-037).
+      --  Allocated on the first move only; freed on every exit path.
+      Scratch       : Group_Access := null;
+
+      procedure Swap_Groups (Left, Right : Positive) is
+         Left_Group  : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, Left);
+         Right_Group : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, Right);
+      begin
+         if Scratch = null then
+            Scratch := new Section_Group;
+         end if;
+         Scratch.all := Left_Group.all;
+         Left_Group.all := Right_Group.all;
+         Right_Group.all := Scratch.all;
+      end Swap_Groups;
    begin
       for I in Base .. Count loop
          if Length (Group_Vectors.Constant_Reference (Groups, I).Title) = 0 then
@@ -297,7 +318,7 @@ is
       --  preserving the relative order of the others.
       if Uncategorized > Base then
          for J in reverse Base + 1 .. Uncategorized loop
-            Group_Vectors.Swap (Groups, J - 1, J);
+            Swap_Groups (J - 1, J);
          end loop;
       end if;
 
@@ -311,11 +332,17 @@ is
                          (Group_Vectors.Constant_Reference (Groups, J),
                           Group_Vectors.Constant_Reference (Groups, J - 1))
             loop
-               Group_Vectors.Swap (Groups, J - 1, J);
+               Swap_Groups (J - 1, J);
                J := J - 1;
             end loop;
          end;
       end loop;
+
+      Free_Group (Scratch);
+   exception
+      when others =>
+         Free_Group (Scratch);
+         raise;
    end Sort_Groups_In_Place;
 
    function Command_Has_Registered_Positionals
