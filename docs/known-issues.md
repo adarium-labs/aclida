@@ -456,31 +456,57 @@ does not cover every shipped path (study § 3).
 * `tools/stack_limit.sh` is removed from `run-all-backends.sh` and `run_e2e.sh`
   in lot L6, once the test registry locals no longer need it. `prove.sh` keeps
   the helper only if its `libs/cli` check under 8 MiB fails.
-* The 1.94 MB `Section_Group` `Swap` is fixed in lot L7 (done, 2026-11-17).
+* The 1.94 MB group-array copy made by `Group_Vectors.Swap` is fixed in lot L7 (done, 2026-11-17); the renderer's by-value copy of one group (121 KB) is fixed in the same round.
 
-**Status: CLOSED (2026-11-17, lot L7).** `Sort_Groups_In_Place` in the help
-builder no longer swaps `Section_Group` elements with `Group_Vectors.Swap`, whose
-formal-container body copies one element (about 1.94 MB) into a stack temporary.
-It swaps through one heap-allocated scratch element, allocated on the first move
-and freed on every exit path (`help-builder.adb`, `Swap_Groups`). The group order
-is unchanged; the help goldens and the five backends are unchanged.
+**Status: CLOSED (2026-11-17, lot L7; renderer copy fixed in the same review round).**
+`Sort_Groups_In_Place` in the help builder no longer calls `Group_Vectors.Swap`.
+Its formal-container body copies the whole group array (16 groups, about 1.94 MB)
+into a stack temporary. The sort now swaps through a heap scratch element owned by
+a `Limited_Controlled` holder: the element is allocated on the first move and the
+holder's `Finalize` frees it on every exit path, so the sort has no exception
+handler. The group order is unchanged; the help goldens and the five backends are
+unchanged.
 
-**Measured after L7** (`-fstack-usage` on `libs/cli`, `STRING_TYPE=vss`, GNAT
-15.2.1; the flag was added only for the scan and then reverted). Every frame over
-1 MiB in `libs/cli/obj`:
+**Renderer copy.** `Append_Default_Section` (`help-renderer.adb`) took each rendered
+group by value with `Group_Vectors.Element`. It now takes a `not null access constant`
+reference (`Group_Vectors.Constant_Reference`). Its `-fstack-usage` frame fell from
+127,264 B to 6,224 B.
 
-| Frame | Bytes | Status |
-|-------|------:|--------|
-| `Indefinite_Holders.Read` (`a-coinho.adb:339`) | 9,105,504 | never called; residual, study §3.2 |
-| `Indefinite_Holders.Put_Image` (`a-coinho.adb:323`) | 9,105,488 | never called; residual, study §3.2 |
-| `SPARK.Containers.Formal.Vectors` `REVERSE_ELEMENTS` (`:1195`) | 1,937,216 | `Section_Group` instance; no caller in `libs/cli` |
-| `SPARK.Containers.Formal.Vectors` `SWAP` (`:1259`) | 1,937,184 | `Section_Group` instance; no caller in `libs/cli` |
+**Sizes (vss, measured).** One `Section_Group` is 121,040 B (`Max_Entries_Per_Section`
+= 128 entries of about 945 B). The 1.94 MB figure in the earlier text is the whole
+16-group array that `Group_Vectors.Swap` copied, not one group.
 
-The two `Section_Group` instance frames are still emitted (the instance is
-compiled whole) but nothing in `libs/cli` references `Group_Vectors.Swap` or
-`Reverse_Elements` any more. The help builder's new frames are small:
-`Sort_Groups_In_Place` 192 B and `Swap_Groups` 704 B. Before L7 the sparklib `SWAP`
-frame was 1,937,168 B (study § 3, measured on the pre-L7 tree).
+**Measured after L7 and the renderer fix** (`-fstack-usage` on `libs/cli`,
+`STRING_TYPE=vss`, GNAT 15.2.1; the flag was added only for the scan and then
+reverted). Every frame over 512 KiB in `libs/cli/obj`:
+
+| Frame | Bytes | Kind | Status |
+|-------|------:|------|--------|
+| `Indefinite_Holders.Read` (`a-coinho.adb:339`) | 9,105,504 | static | never called; residual (study §3.2) |
+| `Indefinite_Holders.Put_Image` (`a-coinho.adb:323`) | 9,105,488 | static | never called; residual |
+| sparklib `Group_Vectors` `REVERSE_ELEMENTS` (`formal-vectors.adb:1195`) | 1,937,216 | static | no caller in `libs/cli` |
+| sparklib `Group_Vectors` `SWAP` (`formal-vectors.adb:1259`) | 1,937,184 | static | no caller in `libs/cli` |
+| `root_command.adb:6768` `Fire_Error_Hooks` | 888,608 | static | not a group type (study §3) |
+| `context.adb:323` `Record_Occurrence` | 887,680 | static | option occurrence code, not a group type |
+| `root_command.adb:6720` `Run_Core` | 783,808 | dynamic | static part only; no group type in the body |
+| `root_command.adb:3642` `Classify_Levels` | 575,088 | dynamic | static part only; no group type in the body |
+
+The help builder and renderer have no frame over 6,224 B. `Sort_Groups_In_Place`
+is 128 B, `Swap_Groups` 704 B, `Scratch_Holder` `Finalize` 48 B.
+
+**Dynamic frames.** GCC marks a frame `dynamic` when it cannot give a fixed size;
+the `.su` number is then only the static part, so a dynamic frame can hide a copy.
+A `Section_Group` copy is not dynamic: before the fix the copy showed up in the
+static frame of `Append_Default_Section`. The renderer and builder frames marked
+`dynamic` (`Render_Section`, `Annotation_Text`, `Render`, `Fill_Section` at 44,448 B
+`dynamic,bounded`) were checked by source: no `Section_Group`, `Group_List` or
+`Definition_List` local and no whole-list function result in their bodies.
+
+**Residual (not in scope).** The `Indefinite_Holders` `Read`/`Put_Image` instances
+(9.1 MB each) are never called; they come from the Command IR serialization
+(study § 3.2). They are a frame of code that never runs, so they are left as they
+are. The durable reduction of `Command_Registry` under `vss` (about 2.2 MB per
+registry, the ADR-0031 follow-up) is not done.
 
 **Residual (not in scope).** The `Indefinite_Holders` `Read`/`Put_Image` instances
 (9.1 MB each) are never called; they come from the Command IR serialization
