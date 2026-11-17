@@ -34,4 +34,9 @@ package body Aclida.CLI.I18n.Failure_Test_Seam is
       Aclida.CLI.Translator_Failure.Set_Translator_Disabled (False);
    end Clear_Translator_Disabled;
 
+   function Bounded_Message (Message : String) return String is
+   begin
+      return Aclida.CLI.Translator_Failure.Bounded_Message (Message);
+   end Bounded_Message;
+
 end Aclida.CLI.I18n.Failure_Test_Seam;

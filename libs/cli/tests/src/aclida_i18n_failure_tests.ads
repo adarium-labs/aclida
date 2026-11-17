@@ -51,6 +51,22 @@ package Aclida_I18n_Failure_Tests is
    --  a translator that failed earlier in the run @relation(FUNC-I18N-003)
    procedure Test_Activate_Does_Not_Reset_Guard (T : in out I18n_Failure_Test);
 
+   --  An exception with no message: the observer gets empty text, the default is returned
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Contain_Empty_Exception_Message (T : in out I18n_Failure_Test);
+
+   --  The 200-character bound on the observer text, through the seam and a long raise
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Contain_Bounds_Long_Message (T : in out I18n_Failure_Test);
+
+   --  An observer that raises is ignored: default returned, guard set first and kept
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Observer_That_Raises_Is_Ignored (T : in out I18n_Failure_Test);
+
+   --  No observer installed: the failure is contained silently
+   --  @relation(FUNC-I18N-003)
+   procedure Test_No_Observer_Installed_Contains_Silently (T : in out I18n_Failure_Test);
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
 end Aclida_I18n_Failure_Tests;

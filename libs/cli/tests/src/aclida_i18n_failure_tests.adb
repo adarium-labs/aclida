@@ -28,6 +28,9 @@ package body Aclida_I18n_Failure_Tests is
    Observed_Calls   : Natural := 0;
    Observed_Message : String_Type := Empty_String;
 
+   --  The guard as the observer saw it: it must be set before the observer runs.
+   Observed_Disabled : Boolean := False;
+
    --  Raises on every call, counting the calls it receives.
    function Raising (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
       pragma Unreferenced (Request);
@@ -46,12 +49,31 @@ package body Aclida_I18n_Failure_Tests is
       return Empty_String;  --  not reached; GNAT requires a return on every path
    end Raising_Long;
 
+   --  Raises with an empty message (GNAT fills in a location for a bare raise).
+   function Raising_Empty (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      pragma Unreferenced (Request);
+   begin
+      Spy_Calls := Spy_Calls + 1;
+      raise Spy_Failure with "";
+      return Empty_String;  --  not reached; GNAT requires a return on every path
+   end Raising_Empty;
+
    procedure Observe (Name : String_Type; Message : String_Type) is
       pragma Unreferenced (Name);
    begin
       Observed_Calls := Observed_Calls + 1;
       Observed_Message := Message;
+      Observed_Disabled := Seam.Translator_Disabled;
    end Observe;
+
+   --  An observer that raises: the failure must be ignored, not propagated.
+   procedure Observe_And_Raise (Name : String_Type; Message : String_Type) is
+      pragma Unreferenced (Name, Message);
+   begin
+      Observed_Calls := Observed_Calls + 1;
+      Observed_Disabled := Seam.Translator_Disabled;
+      raise Spy_Failure with "observer failed";
+   end Observe_And_Raise;
 
    --  Process-wide reset: nothing installed, Propagate, no observer, guard clear.
    procedure Reset is
@@ -63,6 +85,7 @@ package body Aclida_I18n_Failure_Tests is
       Spy_Calls := 0;
       Observed_Calls := 0;
       Observed_Message := Empty_String;
+      Observed_Disabled := False;
    end Reset;
 
    --  A run under Fallback with a translator that raises.
@@ -215,6 +238,88 @@ package body Aclida_I18n_Failure_Tests is
    --  Test Suite
    ---------------------------------------------------------------------------
 
+   --  An exception with no message reaches the observer as an empty text, and
+   --  the call still returns its default (Contain never raises).
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Contain_Empty_Exception_Message (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.8
+      --@covers llr_16_i18n.10
+      pragma Unreferenced (T);
+   begin
+      Arm (Raising_Empty'Access);
+      Seam.Set_Observer (Observe'Access);
+
+      Assert
+        (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello",
+         "an empty exception message shall still return the default");
+      Assert (Observed_Calls = 1, "the observer shall be told once");
+      Assert (Length (Observed_Message) = 0, "an empty exception message shall reach the observer as empty text");
+   end Test_Contain_Empty_Exception_Message;
+
+   --  The bound: Bounded_Message keeps at most 200 characters, its prefix, and
+   --  the observer gets at most that many even when the translator raises a
+   --  very long message.
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Contain_Bounds_Long_Message (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.10
+      pragma Unreferenced (T);
+      Long    : constant String := [1 .. 300 => 'y'];
+      Exact   : constant String := [1 .. 200 => 'z'];
+   begin
+      Assert (Seam.Bounded_Message (Long)'Length = 200, "a 300-character message shall be bounded to 200");
+      Assert (Seam.Bounded_Message (Long) = Long (1 .. 200), "the bound shall keep the prefix");
+      Assert (Seam.Bounded_Message (Exact) = Exact, "a message of exactly the bound shall be kept whole");
+      Assert (Seam.Bounded_Message ("") = "", "an empty message shall stay empty");
+
+      Arm (Raising_Long'Access);
+      Seam.Set_Observer (Observe'Access);
+      Assert
+        (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello",
+         "the default shall be returned for a long message");
+      Assert (Length (Observed_Message) <= 200, "the observed message shall be bounded to 200 characters");
+   end Test_Contain_Bounds_Long_Message;
+
+   --  An observer that raises is ignored: the call returns its default, the
+   --  guard is set before the observer runs and stays set, and no later call
+   --  reaches the translator.
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Observer_That_Raises_Is_Ignored (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.8
+      --@covers llr_16_i18n.9
+      pragma Unreferenced (T);
+      Result : String_Type;
+   begin
+      Arm (Raising'Access);
+      Seam.Set_Observer (Observe_And_Raise'Access);
+
+      Result := Sites.Tr (To_String_Type ("Hello"), "error");
+      Assert (To_Latin_1 (Result) = "Hello", "the default shall be returned when the observer raises");
+      Assert (Observed_Calls = 1, "the observer shall be called once");
+      Assert (Observed_Disabled, "the guard shall be set before the observer runs");
+      Assert (Seam.Translator_Disabled, "the guard shall stay set when the observer raises");
+
+      Result := Sites.Tr (To_String_Type ("Again"), "error");
+      Assert (To_Latin_1 (Result) = "Again", "a later call shall return its default");
+      Assert (Spy_Calls = 1, "after the failure the translator shall not be called again");
+   end Test_Observer_That_Raises_Is_Ignored;
+
+   --  With no observer installed the failure is contained silently: the default
+   --  is returned, the guard is set, and no observer is called.
+   --  @relation(FUNC-I18N-003)
+   procedure Test_No_Observer_Installed_Contains_Silently (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.8
+      pragma Unreferenced (T);
+      Result : String_Type;
+   begin
+      Arm (Raising'Access);
+
+      Result := Sites.Tr (To_String_Type ("Hello"), "error");
+      Assert (To_Latin_1 (Result) = "Hello", "the default shall be returned with no observer");
+      Assert (Seam.Translator_Disabled, "the guard shall be set with no observer");
+      Assert (Observed_Calls = 0, "no observer shall be called when none is installed");
+      Assert (Spy_Calls = 1, "the translator shall be called once");
+   end Test_No_Observer_Installed_Contains_Silently;
+
    package Caller is new AUnit.Test_Caller (I18n_Failure_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -235,6 +340,18 @@ package body Aclida_I18n_Failure_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Activate_Does_Not_Reset_Guard", Test_Activate_Does_Not_Reset_Guard'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Contain_Empty_Exception_Message", Test_Contain_Empty_Exception_Message'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Contain_Bounds_Long_Message", Test_Contain_Bounds_Long_Message'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Observer_That_Raises_Is_Ignored", Test_Observer_That_Raises_Is_Ignored'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_No_Observer_Installed_Contains_Silently", Test_No_Observer_Installed_Contains_Silently'Access));
       return S;
    end Suite;
 
