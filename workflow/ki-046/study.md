@@ -11,9 +11,9 @@
 - **Aclida side.** The count stays (about 262 conversions per attached delimited occurrence with default capacities: one whole-token and about 261 whole-value conversions, of which four per extracted field, two of them `Pre` re-counts). Under UXS5 each conversion is linear, so the constant factor remains. Splitting once per occurrence (§ 5) reduces it to one, and is needed on vss, where `Element` costs O(L) per call.
 - **Other quadratic sites.** `Split_By_Char` loops over `Element`; it is linear on uxstring under UXS5 but still quadratic on vss. anystring's `From_Wide_Wide_String` appends one code point at a time, which is O(n²) under both UXS1 and UXS5, so it needs a one-shot build. The lexer converts every argv token whole (`lexer.adb:602`).
 - **Invalid UTF-8 and the leading BOM (decided, § H Q4, Q11 to Q13).** One replacement algorithm R (§ 4.1: one U+FFFD per maximal ill-formed subpart, Unicode § 3.9, WHATWG) lives in one shared anystring unit and is used by the command-line and environment ingress of **all five** back ends (§ 4.3). The standard back end stores UTF-8 **bytes** (U+FFFD is the three bytes `EF BF BD`; `Length`, `Element` and `Slice` count bytes, § 3.8), so it stores the replaced bytes; the other four rebuild from the decoded code points. No ingress path calls a library decoder (they strip a leading BOM or raise). The exact decoded results are a gate (§ 7.6).
-- **Code-point length.** `String_Types.Length` is bytes on standard and UTF-16 units on wide_string, so it cannot replace the lexer's code-point lengths (location offsets). L1 adds `String_Types.Code_Point_Length` (§ 4.4, Q15).
+- **Code-point length.** `String_Types.Length` is bytes on standard and UTF-16 units on wide_string, so it cannot replace the lexer's code-point lengths (location offsets). L1 adds `String_Types.Code_Point_Length` (§ 4.4, decided: Q15).
 - **Measured (UXS1, before the decision).** uxstring, 1 000 → 2 000 fields: 12.3 s → 61.1 s. Standard: flat at 0.3 s. One 131 000-character argument: 93.1 s on uxstring, 0.21 s on standard. The post-decision numbers are predictions until the final lot (§ 7, L7).
-- **Lots.** L1 anystring: UXS5, the shared replacement unit, ingress on the five back ends, `Code_Point_Length`, the vector gates (with the UXS5 review as an explicit part); L2 Aclida API with the three helpers deleted, and the Aclida-level behaviour tests of the decided policies; L3 the conversion-boundary seam; L4 hot-path gates; L5 `Split_By_Char`; L6 audit and fixes of the other whole-value sites; L7 benchmark, KI-046 rewritten and closed. Q1 to Q14 are decided (§ H). One new question, Q15 (§ 6), has a default applied and blocks nothing.
+- **Lots.** L1 anystring: UXS5, the shared replacement unit, ingress on the five back ends, `Code_Point_Length`, the vector gates (with the UXS5 review as an explicit part); L2 Aclida API with the three helpers deleted, and the Aclida-level behaviour tests of the decided policies; L3 the conversion-boundary seam; L4 hot-path gates; L5 `Split_By_Char`; L6 audit and fixes of the other whole-value sites; L7 benchmark, KI-046 rewritten and closed. Q1 to Q15 are decided (§ H); no question is open.
 
 ## Corrections to KI-046
 
@@ -365,27 +365,20 @@ These are arguments written by hand. The boundary tests (§ 7.3) and the proof g
 
 The earlier cap proposal changed the observable answer of `Delimited_Field_Count`, which was a public, SPARK-profiled function documented as "the number of fields". It also made the parser depend on a capped number. The threshold operation keeps the exact meaning of its result for the parser's purpose and does not change any answer the parser or the binder can observe.
 
-## 6. Decided policies and the one new question
+## 6. Decided policies
 
-Q1 to Q14 are decided (§ H). Nothing in them is open; the lots implement them, and the tests of § 7.3 and the vector gates of § 7.6 are mandatory.
+Q1 to Q15 are decided (§ H). Nothing is open; the lots implement them, and the tests of § 7.3 and the vector gates of § 7.6 are mandatory.
 
 | Q | Decision (§ H) | Implemented by | Gate |
 |---|---|---|---|
-| Q4 | A leading U+FEFF is kept on every back end | R: the BOM is an ordinary scalar (§ 4.1); no library decoder on an ingress path | vectors I04, I05, F05, F06 (§ 7.6); Aclida-level test A4 (§ 7.3); grep gate (L1) |
+| Q4 | A leading U+FEFF is kept on every back end (confirmed after the BOM fact correction, § H) | R: the BOM is an ordinary scalar (§ 4.1); no library decoder on an ingress path | vectors I04, I05, F05, F06 (§ 7.6); Aclida-level test A4 (§ 7.3); grep gate (L1) |
 | Q11 | argv: U+FFFD replacement on every back end | R at the argv and `Command_Name` ingress of the five back ends (§ 4.1, § 4.3) | vectors I01 to I23 through a child process (§ 7.6); Aclida-level tests A1 and A2 (§ 7.3) |
 | Q12 | environment: U+FFFD replacement on every back end; the variable stays present | R at the environment ingress of the five back ends (`utf_8` policy; the `latin_1` encoding has no ill-formed input, § 4.3) | vectors I01 to I23 and the states E1 to E3 (§ 7.6); test A3 (§ 7.3) |
 | Q13 | U+FFFD for surrogates and out-of-range values on every back end, standard included | policy P (§ 4.1); standard substitute and To side (§ 4.3) | vectors F01 to F04 (§ 7.6) |
 | Q14 | UXS5 storage cost accepted | none (recorded) | L7 memory measurement |
+| Q15 | `String_Types.Code_Point_Length` is added to anystring | § 4.4 | `Code_Point_Length = To_Wide_Wide_String'Length` on the vectors and storage facts; location vectors O1 to O4 (§ 7.6) |
 
-**Q15 (new, raised by round 3 of this review; the default is applied, nothing waits for the answer).** Should the code-point length be a new anystring operation?
-
-Facts: `String_Types.Length` counts bytes on standard and UTF-16 units on wide_string (§ 3.8); the lexer's location offsets are code points; U+FFFD, which Q11 to Q13 now put into values, is 3 bytes on standard.
-
-- (a) **Add `String_Types.Code_Point_Length`** (§ 4.4; **default, recommended**). No allocation per argv element, so the whole-token conversion count is zero after L4. Framework practice: the Rust string type keeps a byte `len()` and counts characters or display width as separate operations; the clap sources show both (`clap_builder/src/output/textwrap/core.rs:137`, `"Café Plain".len() == 11` with the note that `é` is two bytes, and `display_width`, `:55-78`).
-- (b) **No new anystring API**: the lexer keeps one `To_Wide_Wide_String` per argv element, through the boundary. One linear conversion remains per argv element (a transient 4 bytes per code point, about 524 KB for a 131 000-character argument); G-count allows exactly one whole-token conversion. The L1 `Code_Point_Length` item, its gates and the L4 lexer change shrink accordingly.
-- (c) **Redefine `Length`, `Slice` and `Element` as code-point operations on every back end.** Rejected here: standard and wide_string would pay O(L) per call, and every anystring caller changes.
-
-If (b) is chosen, only § 4.4, the L1 and L4 rows and the G-count wording change; the replacement algorithm and the vectors do not.
+**Q15 (decided, § H): option (a).** The facts: `String_Types.Length` counts bytes on standard and UTF-16 units on wide_string (§ 3.8); the lexer's location offsets are code points; U+FFFD, which Q11 to Q13 now put into values, is 3 bytes on standard. Framework practice: the Rust string type keeps a byte `len()` and counts characters or display width as separate operations (`clap_builder/src/output/textwrap/core.rs:137`, `"Café Plain".len() == 11` with the note that `é` is two bytes, and `display_width`, `:55-78`). The options not taken: (b) keep one `To_Wide_Wide_String` per argv element in the lexer (a transient 4 bytes per code point, about 524 KB for a 131 000-character argument), and (c) redefine `Length`, `Slice` and `Element` as code-point operations on every back end (O(L) per call on standard and wide_string, and every anystring caller changes).
 
 ## 7. Implementation lots, gates and evidence
 
@@ -421,7 +414,7 @@ For Aclida, the five backends are run one at a time with `STRING_TYPE=<backend> 
 - **G-count.** For the attached `--include=V` value with N = 100 and with N = 4 000 fields, the parse under the test body records the same number of conversions for both, and at most one whole-value conversion. Whole-token conversions are zero after L4 (at most one before).
 - **G-work.** The sum of recorded code points over one parse of one occurrence is at most `2 × (code points of the argv token) + 64`. Before the fix it is about `262 × L`. The check counts code points and reads no clock.
 - **G-grep.** No `To_Wide_Wide_String` in the scope units outside the boundary body (§ 7.1, scope).
-- **Limit.** The seam counts conversions performed through the boundary and the code points they convert. It does not count `Code_Point_Length` (a linear, allocation-free scan inside anystring, § 4.4), and it does not measure the cost inside anystring, which is gated by L1 (correctness) and evidenced by the benchmark (L7). Under Q15 (b) the lexer keeps one whole-token conversion per argv element and G-count allows exactly one.
+- **Limit.** The seam counts conversions performed through the boundary and the code points they convert. It does not count `Code_Point_Length` (a linear, allocation-free scan inside anystring, § 4.4), and it does not measure the cost inside anystring, which is gated by L1 (correctness) and evidenced by the benchmark (L7).
 
 ### 7.3 Boundary tests (deterministic, pass/fail)
 
@@ -461,9 +454,13 @@ Gates: the goldens of diagnostic and help output on the five backends (captured 
 
 ### 7.6 Vector gates (mandatory; identical results on the five back ends)
 
-**Harness (L1, anystring tests).** A test-only executable `ingress_probe`, built once per back end (`STRING_TYPE`), prints for each argument after the first: the code points of `To_Wide_Wide_String (Argument (I))` in hex, `Code_Point_Length`, `Length`; and, for the variable `PROBE_ENV`: `Env_Exists`, the code points of `Get_Env`, and whether `Iterate_Env` visits it (with its value). The AUnit test calls `GNAT.OS_Lib.Setenv ("PROBE_ENV", <raw bytes>)` and `GNAT.OS_Lib.Spawn` with raw bytes in the argument list, then compares the printed text exactly. A probe run never raises and exits 0. Whether GNAT passes arbitrary bytes through `Setenv` and `Spawn` unchanged is assumed from the runtime (§ 8) and confirmed by the first run of row I10.
+**Harness (L1, anystring tests).** Two test-only executables, both outside the production library.
+- `ingress_probe`, built once per back end (`STRING_TYPE`). It prints, for each argument after argv[0]: the code points of `To_Wide_Wide_String (Argument (I))` in hex, `Code_Point_Length`, `Length`. It prints the same three for `Command_Name`. For the variable `PROBE_ENV` it prints `Env_Exists`, the code points of `Get_Env`, and whether `Iterate_Env` visits it (with its value).
+- `argv0_exec`, one build, back-end independent. `argv0_exec <program> <argv0> [<arg> …]` replaces itself with `<program>` through the POSIX `execv` (imported with `Interfaces.C`; available on Linux and macOS), passing `<argv0>` verbatim as the new process's argv[0] and the rest as argv[1…]. Plain `GNAT.OS_Lib.Spawn` cannot do this: it sets argv[0] to the program path.
 
-**Table I, ingress.** Bytes (hex) to the decoded code points (hex), by algorithm R (§ 4.1). Each row is run as an argv element, as `PROBE_ENV`, and through the checked `From_UTF_8`. `Length` is `standard / wide_string / the other three`. Every back end must print the same code points; only `Length` differs, as listed.
+The AUnit test calls `GNAT.OS_Lib.Setenv ("PROBE_ENV", <raw bytes>)`, then `GNAT.OS_Lib.Spawn` of `argv0_exec` with the probe as `<program>`, the Table I bytes as `<argv0>` and as the following argument (so each row is checked once through `Command_Name` and once through `Argument`), and the output redirected to a file; it compares the printed text exactly. A probe run never raises and exits 0. Evidence that the runtime exposes a raw argv[0]: on Linux, GNAT 15.2.1's `Ada.Command_Line.Command_Name` printed the bytes `61 FF 80 62` for a program started with `exec -a` and that argv[0] (`/tmp/ki046-r3/cnspike.adb`, § 3.9); macOS was not run. Whether GNAT passes arbitrary bytes through `Setenv` and `Spawn` unchanged, and how it treats an empty argv[0] (I01), are assumed from the runtime (§ 8) and confirmed by the first run of rows I10 and I01.
+
+**Table I, ingress.** Bytes (hex) to the decoded code points (hex), by algorithm R (§ 4.1). Each row is run as an argv element, as argv[0] (`Command_Name`), as `PROBE_ENV`, and through the checked `From_UTF_8`. `Length` is `standard / wide_string / the other three`. Every back end must print the same code points; only `Length` differs, as listed.
 
 | ID | Bytes | Decoded code points | `Code_Point_Length` | `Length` |
 |---|---|---|---:|---|
@@ -504,7 +501,7 @@ Per row, also: `To_UTF_8` of the stored value is well formed and is the canonica
 | F05 | FEFF 61 | FEFF 61 | 4 |
 | F06 | FEFF FEFF | FEFF FEFF | 6 |
 
-**Table III, environment states.** E1: the variable is unset: `Env_Exists` False, `Get_Env` empty, `Iterate_Env` does not visit it. E2: set to the empty string: `Env_Exists` True, `Get_Env` empty, visited. E3: set to each row of Table I: `Env_Exists` True, `Get_Env` is the decoded value of that row (so an ill-formed value is neither empty nor skipped), visited with the same value.
+**Table III, environment states.** E1: the variable is unset: `Env_Exists` False, `Get_Env` empty, `Iterate_Env` does not visit it. E2: set to the empty string: `Env_Exists` True, `Get_Env` empty, visited. E3: set to each non-empty row of Table I (I02 to I23): `Env_Exists` True, `Get_Env` is the decoded value of that row, visited with the same value. A non-empty malformed input therefore gives a non-empty replacement value: it is neither empty nor skipped. I01 (the empty value) is covered by E2.
 
 **Table IV, storage-only facts (`Code_Point_Length = To_Wide_Wide_String'Length`).** S1: standard, `To_String_Type` of the single byte `E9` (Latin-1 `é`, ill-formed UTF-8): `To_Wide_Wide_String` is FFFD, `Code_Point_Length` 1. S2: standard, `To_String_Type` of `E2 82 61`: FFFD 61, 2 (R, not the old `? ? a`). S3: wide_string, a lone high surrogate `D800` built directly: FFFD, 1. S4: wide_string, `D83D DE00` (a pair): 1F600, 1. S5: wide_wide_string and uxstring, `D800` built directly: the storage value, `Code_Point_Length` = `Length` = 1.
 
@@ -530,6 +527,7 @@ On standard, O2's value has 5 bytes and O1's 9; the offsets above are code point
 - **The Table V numbers** are computed by hand; the pre-change run must agree before L4 edits the lexer.
 - **A short option with a non-ASCII character.** The lexer comment says short option characters are ASCII (`lexer.adb:595-596`); the `Element (Arg, Pos)` reads rely on it. Not traced.
 - **`GNAT.OS_Lib.Setenv` and `Spawn` with arbitrary bytes.** Assumed to pass them unchanged; the first run of row I10 confirms it.
+- **`argv0_exec` and `Command_Name`.** Linux was spiked (§ 7.6, `exec -a`), the `execv` launcher itself was not built, macOS was not run, and an empty argv[0] (row I01) was not tried; the first runs confirm them.
 - **Text_IO and directories** of the back ends other than uxstring: out of scope except for the L1 grep gate (§ 4.3).
 - **`Split_By_Char` on vss.** Quadratic by code reading (`vss_operations.adb:91-95`); the L5 goldens check the result, not the time.
 - **The count of 262** is a code reading (§ 1); no instrumentation was added.
@@ -543,7 +541,7 @@ On standard, O2's value has 5 bytes and O1's 9; the offsets above are code point
 - **Lockfiles.** The two `alire.lock` files in the worktree (gitignored) are copies of the main checkout's files (§ 3.6), with the same SHA-256. A fresh `alr` in this worktree solved to an empty solution without them.
 - **Shared sibling build outputs.** `alr` builds the path-pinned anystrings in place, so `/home/heziode/workspaces/anystring` (which `../anystring` links to) received new `obj/` and `lib/` outputs for the uxstring and standard builds of the earlier rounds. No sibling source was edited in this study. **Other worktrees that link to this checkout may need to rebuild**, because their anystrings build outputs now reflect earlier configurations. The UXS5 switch in L1 will require a rebuild everywhere the anystrings pin is used. The sibling's `.serena/project.yml` was already modified before this study.
 - **Example bins.** The example's `bin/` was deleted and rebuilt once per backend (CLAUDE.md). `obj/uxstring` and `obj/standard` are separate.
-- **Round 3.** One spike, `/tmp/ki046-r3/bomspike.adb`, compiled with the GNAT 15.2.1 toolchain directly (no Aclida or anystring build, § 3.9). The anystring and vss_text sources were only read.
+- **Rounds 3 and 4.** Two spikes, `/tmp/ki046-r3/bomspike.adb` (BOM) and `/tmp/ki046-r3/cnspike.adb` (raw argv[0], round 4), compiled with the GNAT 15.2.1 toolchain directly (no Aclida or anystring build, § 3.9). The anystring and vss_text sources were only read.
 - **Spikes** under `/tmp/ki046-spike`, not committed. They depend on uxstrings only. The UXS5 spike rebuilt uxstrings only.
 - **Bench commands** ran inline because `bench.sh` is not in the shell allowlist. Binaries ran through `alr -n exec` because direct execution is not allowlisted.
 
@@ -571,8 +569,13 @@ Recorded from the orchestrator's message of 2026-11-17. Each decision is binding
 - **Q13. Substitute for surrogates and out-of-range values:** (a) **U+FFFD on every backend** (standard changes from `?`).
 - **Q14. UXS5 storage cost:** (a) **accepted**; the memory measurement is recorded in L7.
 
+**Third round of decisions (human, 2026-11-17).**
+
+- **Q15. Code-point length:** (a) **add `String_Types.Code_Point_Length`** (§ 4.4). Precedent: Rust/clap keep a byte `len()` plus separate character counting (`clap_builder/src/output/textwrap/core.rs:137`).
+- **Q4, confirmed after the BOM fact correction:** keep the leading U+FEFF on all five back ends. This changes uxstring, wide_string and wide_wide_string; standard and vss already keep it (the vss part is the human's statement; this study did not run it, § 8), through the shared decoder R (§ 4.1).
+
 **Notes added in review round 3 (not decisions).** Q4 assumed the other back ends keep a leading U+FEFF; only standard does today (§ 3.9, corrections table). The decision stands and is implemented on all five back ends by the shared decoder. Q11 to Q13 are implemented by the one algorithm R (§ 4.1) and the per-back-end assignment of § 4.3; "U+FFFD on every backend" means three bytes `EF BF BD` on standard, which stores UTF-8 (§ 3.8).
 
 ## Open questions
 
-Q1 to Q14 are decided (§ H). Q15 (§ 6, `Code_Point_Length`) was raised by review round 3; its default (a) is applied and no lot waits for it.
+None. Q1 to Q15 are decided (§ H).
