@@ -90,7 +90,7 @@ For the validator dispatch units, the not-claimed list also includes: that the v
   * that the messages they return are bounded in length beyond the bounds the Off bodies enforce;
   * that they leave the translator guard alone: a translator failure during a call sets it, as described in B-CB-3;
   * the translated text of a validator result: that is decided by the call sites (`Localized_Message` and the render path), not by these declarations.
-* **Evidence**: the unit tests of the validators (`libs/cli/tests/src/aclida_validation_tests.adb`) and the message tests of `aclida_i18n_tests.adb` (`--@covers llr_16_i18n.4`). `tools/prove_diff.sh cli`: the eleven E0005 findings are gone and no new finding appears (see the T3-11 report for the run).
+* **Evidence**: the unit tests of the validators (`libs/cli/tests/src/aclida_validation_tests.adb`) and the message tests of `aclida_i18n_tests.adb` (`--@covers llr_16_i18n.4`). `tools/prove.sh cli` and `tools/prove_diff.sh cli` on 2026-11-17: 131 findings, 0 errors, 131 unproved checks, the baseline's 131, no new finding (the eleven E0005 findings are gone).
 * **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md) (amendment of 2026-11-17).
 
 ### B-CB-2: E-pull driver
