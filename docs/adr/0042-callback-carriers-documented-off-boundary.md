@@ -703,6 +703,35 @@ Requirement: `llr_1_cmd.51` (new, under `hlr_1_cli_commands.4`). Audits: `workfl
   later texts are ignored; the joined message is at most `2 * MAX + 2`; dedupe holds below the bound; a full key does not
   raise; `Record_Failure` keeps the bound.
 
+## Amendment (2026-11-17): the translator is a carrier (T3-11)
+
+Human decisions 2026-11-17, H.Q1 to H.Q10, recorded in `workflow/t3-11/study.md` § H. The study is the evidence: its § 0 to § 3 give the reading of the code and the options, its § 3.3 the lifecycle and § 3.6 the entry points.
+
+* **Decision 1: the translator is a carrier (H.Q7).** The host translator installed through `Aclida.CLI.I18n.Activate` is user code, reached from the call-site helpers of `Aclida.CLI.I18n.Call_Sites` on every phase of a run (parse, validation, help, completion, shortcut administration, the diagnostic renderer). It is a B-CB carrier: a new B-CB entry in `docs/proof/boundaries.md` owns the containment, and B-I18N-1 is rewritten to point to it. Before this amendment the translator was described as "not a carrier" and its exceptions escaped the run.
+* **Decision 2: record and contain (H.Q1, H.Q2).** A translator that raises is contained where the default text is known, at the call site. The helper returns its own `Default` (the msgid for a plain message, the expanded default for a template, the count-driven default for a plural message) and does not re-raise. Containment is the rule of `llr_16_i18n.8` to `llr_16_i18n.10`. The failure is recorded as a numbered `callback-error` diagnostic with exit code 3 (`llr_7_exit_codes.20`), through the run's observer. The exit code of the run is that of the lowest-numbered error. This applies on the help, version and completion paths too (H.Q2).
+* **Decision 3: the translator is disabled for the rest of the run.** After its first failure, the translator is not called again in the run; every later consultation returns its default (`llr_16_i18n.9`). The guard is run-scoped. `Activate` does not reset it, so an in-run `--help` cannot re-enable a broken translator. The guard, the policy and the observer are framework-only: they live in the private child `Aclida.CLI.Translator_Failure` (the `Recording` pattern). The rollback sites save and restore the guard together with the reported list (H.Q6, study § 3.4).
+* **Decision 4: the policy.** `Failure_Policy` is `Propagate` (the default, and the policy outside a run) or `Fallback` (set by the run). Under `Propagate` a translator exception reaches the caller exactly as before. Standalone `Generate_Help`, outside any run, propagates (H.Q4).
+* **Decision 5: reporting in emission order (H.Q10).** The `callback-error` report is written where its record is drained: at the next drain of the reported list, or else at the final reporting point of the run. It is not placed at its number on stderr, and it is not buffered. The number decides the exit code only. This amends the writing order of `llr_7_exit_codes.19` for `callback-error` reports alone. Parse and validation failures take their number before their text is built (H.Q3), so a translator failure raised while building that text is ordered after them.
+* **Decision 6: redaction (H.Q5).** A translator sees sensitive argument values redacted only, and every call site that passes an argument is audited. The `callback-error` report masks the exception message for a sensitive argument, as `llr_17_env.23`.
+
+### Entry points (study § 3.6)
+
+| Entry | Policy and observer | Failure behaviour |
+|---|---|---|
+| `Run` / `Run_With_Argv`, the run part | `Fallback`, observer installed at the start of the run; both cleared at every exit of `Run_With_Argv` | contained and recorded (decision 2) |
+| `Run_With_Argv` tail: `Finalize_Run (Code)`, sink reports | the run's | contained and recorded; no `internal-error` line, no escape |
+| in-run `--help`, `--version`, built-in help command | the run's | contained and recorded; exit 3 (H.Q2) |
+| `Generate_Help` called inside a run | the run's | as in-run help |
+| `Generate_Help` outside any run | `Propagate`, no observer | propagates (H.Q4) |
+
+### Lifecycle (study § 3.3)
+
+The guard and the observer are reset at the start of each run, when the numbers restart (`Recording.Start_Run`). They are cleared at every exit of `Run_With_Argv`, so a standalone `Generate_Help` after a run starts with the guard clear and the policy `Propagate`. Activate never touches them. The final sequence of the run is: the defect-exit report (when a non-translator defect is raised with a translator record pending), `Finalize_Run`, the exit decision by the lowest number, the sink checks, the final reporting point, and a non-recursive post-report sink check that writes nothing and calls no translator (`llr_39_nfr.11`).
+
+### Status of the amendment
+
+Lots 1 to 3 of the study are in place: the seam types, the private state, the containment in the call-site helpers, and the tests of the helpers (`Aclida_I18n_Failure_Tests`). The run lifecycle, the numbering of parse and validation failures, the rollback sites and the run-level tests are lots 4 to 7. `llr_7_exit_codes.20`, `llr_16_i18n.11` and `llr_39_nfr.11` are approved and not yet traced.
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)

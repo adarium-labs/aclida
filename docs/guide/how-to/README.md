@@ -36,6 +36,11 @@ reader who already knows the basics (see the
 - **[Generate and Install Shell Completions](shell-completions.md)**
   Scripts for bash, zsh, fish, PowerShell, and shells you register
 
+## Localization
+
+- **[Write a Translator and Handle Its Failures](translate-messages.md)**
+  The callback, the msgid fallback and `Compose_Identity`, what a raising callback does
+
 ## SPARK Verification
 
 - **[Prove Incrementally](prove-incrementally.md)**

@@ -191,6 +191,10 @@ no IR fields; extraction external.
 * Bad, because composition happens part-by-part; cross-fragment reordering
   is out of reach this slice.
 
+## Amendment note (2026-11-17): exception policy of the seam
+
+The seam's "no failure path" statement holds for `Translate` without a callback only. A translator that raises is contained at the call site by the helpers of `Call_Sites` under the `Fallback` policy: the default text is rendered and the failure is recorded (exit code 3). Outside a run the policy is `Propagate` and the exception propagates unchanged. The helpers and the policy are in place; the run installs `Fallback` when its lifecycle lands (T3-11 lot 4). The rule and its entry points are recorded in [ADR-0042](0042-callback-carriers-documented-off-boundary.md) (amendment of 2026-11-17). The translator is a carrier of that ADR, not "not a carrier" as the 2026-11-13 boundary text said.
+
 ## Links
 
 * Implements: FUNC-I18N-001 .. FUNC-I18N-005

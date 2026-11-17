@@ -99,6 +99,20 @@ For the validator dispatch units, the not-claimed list also includes: that the v
   * that the message text of a raise, a rejection or a predicate failure is the one the user code produced beyond what the driver copies from the exception, the predicate or the hook (the machine keeps no text);* **Evidence**: the standard, `uxstring` and `wide_wide_string` suites (2479 tests each) run through the driver, the pinned tests unchanged. The obligations are mapped to code and tests in `workflow/epull/plan.md` (section "Driver obligations"). The mirror check is explicit, in every build. Liveness has no test: a continuation cannot be kept by user code (the chain is limited), so the check is by construction, and the machine's stale-token trace (`Stale_Token_Is_Rejected`) covers the decision.
 * **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md).
 
+### B-CB-3: host translation callback
+
+* **Unit**: the translation callback, the access value `Aclida.CLI.I18n.Translation_Func` installed by `Aclida.CLI.I18n.Activate`, called through `Aclida.CLI.I18n.Translate` from the helpers of `Aclida.CLI.I18n.Call_Sites` (`libs/cli/src/aclida-cli-i18n-call_sites.adb`, the function `Consult` and its callers `Tr`, `Tr_Template_ST`, `Tr_Plural`). `Consult` and `Contain` are the containment. The run-scoped state (the guard, the policy, the observer) is `Aclida.CLI.Translator_Failure` (`libs/cli/src/aclida-cli-translator_failure.ads`).
+* **Status**: in force since 2026-11-17 (T3-11, lots 2 and 3; ADR-0042 amendment of 2026-11-17, human decisions H.Q1 to H.Q7). The run part (the policy set at the start of a run, the numbered record, and the rollback sites) follows in lots 4 and 5.
+* **Why Off**: the callback is user code, reached through an access value. `Call_Sites` and `Aclida.CLI.I18n.Translate` are `SPARK_Mode => Off`; the call cannot be analysed.
+* **Contract shape**: under the `Fallback` policy, a helper whose translator raised returns its own default and sets the run's guard; under `Propagate` it re-raises the original occurrence unchanged. While the guard is set, no translator call is made. `Contain` (the observer call) does not raise: the message is truncated to 200 characters, and it calls no translator.
+* **Not claimed**:
+  * that the translator terminates, is correct, or has no effects beyond its returned text, or that its returned text is bounded in length;
+  * that a `Storage_Error` raised while fetching the exception message is contained (it propagates as in the `Propagate` case);
+  * that the observer, which the run installs, cannot raise: it is framework code, and a raise in it propagates;
+  * that the containment holds in the lots not yet written: until lot 4 no run installs `Fallback`, so the run behaves as before.
+* **Evidence**: `Aclida_I18n_Failure_Tests` (`libs/cli/tests/src/aclida_i18n_failure_tests.adb`, `--@covers llr_16_i18n.8` to `.10`): the default of each helper under Fallback, the single call after the first failure, the observer called once with a bounded message, the re-raise under Propagate, and the guard kept by `Activate`. The framework-only check (`tests/scripts/check_framework_only.sh`) covers the existing `Recording` probes.
+* **Owner ADR**: [ADR-0042](../adr/0042-callback-carriers-documented-off-boundary.md) (amendment of 2026-11-17).
+
 ### B-I18N-1: parser diagnostic text at render time
 
 * **Unit**: `Aclida.CLI.I18n.Parse_Messages` (spec `libs/cli/src/aclida-cli-i18n-parse_messages.ads`, `SPARK_Mode => Off`; body `libs/cli/src/aclida-cli-i18n-parse_messages.adb`). Its only subprogram is `Localized_Message`, which turns a `Parse_Diagnostic` into the text the user sees. It is called from the two parse-error branches of `Aclida.CLI.Commands.Root_Command` (the unexpected-value and the generic parse-error branch).
@@ -109,9 +123,9 @@ For the validator dispatch units, the not-claimed list also includes: that the v
   * that the translator terminates, is correct, or has no effects beyond its returned text. The framework reads the returned `String_Type` and nothing else from the translator;
   * that the translated text is bounded in length. The bound of `llr_8_parse.55` applies to the quoted token that is passed in, not to the text the translator returns;
   * that the translated text names the same option as `D`: the parameters are passed AS-IS (FUNC-I18N-004), and what the host does with them is not checked;
-  * that an exception raised by the translator is handled. There is no handler here: an exception propagates out of `Localized_Message` into the `Root_Command` branch that called it. (The B-CB dispatches catch callback exceptions; this unit does not.) Not claimed: that the parse-error path survives such an exception;
+  * that the parse-error path survives a translator exception. There is no handler in this unit. Under the `Propagate` policy (outside a run) the exception leaves `Localized_Message` and reaches the caller. Under the `Fallback` policy (a run) it is contained at the call site by B-CB-3, and the default text `D.Message` is rendered instead;
   * that the default text `D.Message` is the proof's concern: it is built and bounded in the SPARK parser (`llr_8_parse.55`), and this unit only reads it.
-* **Not a B-CB carrier**: this unit stores no access value, holds no `Handle`, and reaches the translator only through the existing seam island (`Call_Sites`, then `Aclida.CLI.I18n.Translate`), so it is not one of the carriers of ADR-0042.
+* **Carrier**: this unit stores no access value and holds no `Handle`. It reaches the translator, a B-CB-3 carrier, only through the seam island (`Call_Sites`, then `Aclida.CLI.I18n.Translate`); the containment of a translator exception is B-CB-3's, not this unit's.
 * **Evidence**:
   * `Test_Localized_Missing_Value_Token_Cut` (`libs/cli/tests/src/aclida_cli_parsing_parser_tests.adb`, `--@covers llr_8_parse.55`): the missing-value text through `Localized_Message` with no callback installed (identity), equal to the bounded default text.
   * `Test_Parser_Missing_Value_Callback_Params` (`libs/cli/tests/src/aclida_i18n_tests.adb`, `--@covers llr_16_i18n.4`): with a recording callback installed, `Localized_Message` consults the seam once, with msgid `the option '{0}' has no value`, msgctxt `error` and the parameter `--out`, and the rendered text is the callback's.
