@@ -22,6 +22,7 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Commands.Root_Command.Internal;
 with Aclida.Style;
+with Ada.Finalization;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Unchecked_Deallocation;
@@ -273,14 +274,31 @@ is
       end;
    end Append_Group_Entry;
 
+   --  Heap scratch for Sort_Groups_In_Place.  A Section_Group holds a whole
+   --  Definition_List (about 121 KB), and Group_Vectors.Swap copies the whole
+   --  16-group array (about 1.9 MB) into a stack temporary, which overflows the
+   --  8 MiB task stack (KI-037).  One heap element avoids both.
+   type Group_Access is access Section_Group;
+   procedure Free_Group is new Ada.Unchecked_Deallocation (Section_Group, Group_Access);
+
+   --  Owns the scratch element.  Finalize frees it on every exit path, normal
+   --  or exceptional, so the sort needs no exception handler.
+   type Scratch_Holder is limited new Ada.Finalization.Limited_Controlled with record
+      Ptr : Group_Access := null;
+   end record;
+
+   overriding procedure Finalize (Holder : in out Scratch_Holder);
+
+   overriding procedure Finalize (Holder : in out Scratch_Holder) is
+   begin
+      Free_Group (Holder.Ptr);
+   end Finalize;
+
    --  Sort Groups in place: the uncategorised group (empty title) first,
    --  then a stable insertion sort of the rest by (Display_Priority,
    --  Title).  Equivalent to the old Insert_Sorted_Group order; no list is
    --  returned by value (llr_12_help.29).
    procedure Sort_Groups_In_Place (Groups : aliased in out Group_List; Pin_First : Boolean := False) is
-      type Group_Access is access Section_Group;
-      procedure Free_Group is new Ada.Unchecked_Deallocation (Section_Group, Group_Access);
-
       Count         : constant Natural := Natural (Group_Vectors.Length (Groups));
       --  A pinned first group (the reserved option-bound env category,
       --  llr_17_env.22) stays at index 1; the uncategorised-first rule then
@@ -289,22 +307,20 @@ is
       Uncategorized : Natural := 0;
       First         : Positive;
 
-      --  One heap scratch element serves every swap.  A Section_Group holds a
-      --  whole Definition_List (about 1.9 MB), so the stack temporary that
-      --  Group_Vectors.Swap builds would overflow the 8 MiB task stack (KI-037).
-      --  Allocated on the first move only; freed on every exit path.
-      Scratch       : Group_Access := null;
+      --  One scratch element serves every swap; it is allocated on the first
+      --  move and released when Scratch leaves scope, however the sort ends.
+      Scratch       : Scratch_Holder;
 
       procedure Swap_Groups (Left, Right : Positive) is
          Left_Group  : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, Left);
          Right_Group : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, Right);
       begin
-         if Scratch = null then
-            Scratch := new Section_Group;
+         if Scratch.Ptr = null then
+            Scratch.Ptr := new Section_Group;
          end if;
-         Scratch.all := Left_Group.all;
+         Scratch.Ptr.all := Left_Group.all;
          Left_Group.all := Right_Group.all;
-         Right_Group.all := Scratch.all;
+         Right_Group.all := Scratch.Ptr.all;
       end Swap_Groups;
    begin
       for I in Base .. Count loop
@@ -337,12 +353,6 @@ is
             end loop;
          end;
       end loop;
-
-      Free_Group (Scratch);
-   exception
-      when others =>
-         Free_Group (Scratch);
-         raise;
    end Sort_Groups_In_Place;
 
    function Command_Has_Registered_Positionals
