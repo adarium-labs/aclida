@@ -179,41 +179,59 @@ is
 
    --  Validates a string value against all validators in the chain
    --  Collects all errors (does not stop at first failure)
-   function Validate_All (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result;
+   --
+   --  SPARK_Mode => Off (T3-11, B-VAL-2): the validators translate their
+   --  messages through the seam, which may set the translator guard.
+   function Validate_All (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result
+   with SPARK_Mode => Off;
 
    --  Validates a string value, stopping at first failure
-   function Validate_First_Failure (Chain : Validator_Chain; Value : String_Type) return Validation_Result;
+   --  SPARK_Mode => Off (T3-11, B-VAL-2): see Validate_All.
+   function Validate_First_Failure (Chain : Validator_Chain; Value : String_Type) return Validation_Result
+   with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
    --  Built-in String Validators
+   --
+   --  Every built-in validator below is SPARK_Mode => Off (T3-11, B-VAL-2):
+   --  it builds its message through the translation seam (Call_Sites), whose
+   --  containment may set the translator guard.
    ---------------------------------------------------------------------------
 
    --  Validates that a string is not empty
-   function Not_Empty (Value : String_Type) return Validation_Result;
+   function Not_Empty (Value : String_Type) return Validation_Result
+   with SPARK_Mode => Off;
 
    --  Validates that a string is not blank (not empty and not all whitespace)
-   function Not_Blank (Value : String_Type) return Validation_Result;
+   function Not_Blank (Value : String_Type) return Validation_Result
+   with SPARK_Mode => Off;
 
    --  Validates maximum string length
-   function Max_Length (Value : String_Type; Max : Positive) return Validation_Result;
+   function Max_Length (Value : String_Type; Max : Positive) return Validation_Result
+   with SPARK_Mode => Off;
 
    --  Validates minimum string length
-   function Min_Length (Value : String_Type; Min : Positive) return Validation_Result;
+   function Min_Length (Value : String_Type; Min : Positive) return Validation_Result
+   with SPARK_Mode => Off;
 
    --  Validates that string contains only alphanumeric characters
-   function Alphanumeric_Only (Value : String_Type) return Validation_Result;
+   function Alphanumeric_Only (Value : String_Type) return Validation_Result
+   with SPARK_Mode => Off;
 
    --  Validates that string contains only ASCII letters
-   function Letters_Only (Value : String_Type) return Validation_Result;
+   function Letters_Only (Value : String_Type) return Validation_Result
+   with SPARK_Mode => Off;
 
    --  Validates that string contains only digits
-   function Digits_Only (Value : String_Type) return Validation_Result;
+   function Digits_Only (Value : String_Type) return Validation_Result
+   with SPARK_Mode => Off;
 
    --  Validates that string matches a simple pattern:
    --  - '*' matches any sequence of characters
    --  - '?' matches any single character
    --  - Other characters match literally (case-insensitive)
-   function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result;
+   function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result
+   with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
    --  Validator Factory Functions (for parameterized validators)
@@ -227,7 +245,10 @@ is
    --  @param Validator The validator built by a factory
    --  @param Value The value to validate
    --  @return The single validation result
-   function Apply (Validator : Parameterized_Validator; Value : String_Type) return Validation_Result;
+   --  SPARK_Mode => Off (T3-11, B-VAL-2): the built-in messages are translated
+   --  through the seam (see Matches_Pattern and the other built-in validators).
+   function Apply (Validator : Parameterized_Validator; Value : String_Type) return Validation_Result
+   with SPARK_Mode => Off;
 
    --  Adds a parameterized validator to the chain
    --
