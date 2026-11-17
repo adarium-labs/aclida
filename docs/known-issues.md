@@ -508,12 +508,6 @@ static frame of `Append_Default_Section`. The renderer and builder frames marked
 are. The durable reduction of `Command_Registry` under `vss` (about 2.2 MB per
 registry, the ADR-0031 follow-up) is not done.
 
-**Residual (not in scope).** The `Indefinite_Holders` `Read`/`Put_Image` instances
-(9.1 MB each) are never called; they come from the Command IR serialization
-(study § 3.2). They are a frame of code that never runs, so they are left as they
-are. The durable reduction of `Command_Registry` under `vss` (about 2.2 MB per
-registry, the ADR-0031 follow-up) is not done.
-
 ---
 
 ## KI-039 — GNATprove rejects impure functions in SPARK specs
