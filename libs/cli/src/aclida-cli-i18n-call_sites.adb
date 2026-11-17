@@ -29,9 +29,9 @@ package body Aclida.CLI.I18n.Call_Sites is
    begin
       Aclida.CLI.Translator_Failure.Set_Translator_Disabled (True);
       if Observer /= null then
-         if Length (Text) > Max_Failure_Text then
-            Text := Slice (Text, 1, Max_Failure_Text);
-         end if;
+         --  GNAT already caps Exception_Message; this keeps the bound on every
+         --  backend and every runtime (no branch that the suite can never take).
+         Text := Slice (Text, 1, (if Length (Text) < Max_Failure_Text then Length (Text) else Max_Failure_Text));
          Observer.all (To_String_Type (Name), Text);
       end if;
    end Contain;
