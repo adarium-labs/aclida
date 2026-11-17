@@ -89,6 +89,10 @@ package body Aclida_Help_Facade_Tests is
    Env_Cat        : aliased constant Args.Category_Description :=
      (Name        => To_String_Type ("Environment variables:"),
       Description => To_String_Type ("Additional info line for the environment section."));
+   Alpha_Cat      : aliased constant Args.Category_Description :=
+     (Name => To_String_Type ("Alpha:"), Description => To_String_Type ("Alpha options."));
+   Beta_Cat       : aliased constant Args.Category_Description :=
+     (Name => To_String_Type ("Beta:"), Description => To_String_Type ("Beta options."));
 
    --  Measured objects for llr_12_help.27 (library level, a few KB).
    Annotations_Max    : Help.Annotation_List (Help.Max_Annotations_Per_Entry);
@@ -642,6 +646,75 @@ package body Aclida_Help_Facade_Tests is
       Help.Free (Doc);
    end Test_Group_List_Order_And_Metadata;
 
+   --  Sort_Groups_In_Place branches: an uncategorised group declared after
+   --  categories moves to the front, and equal priorities order by title.
+   procedure Test_Group_Order_Ties_And_Middle_Uncategorised (T : in out Help_Facade_Test) is
+      --@covers llr_12_help.24
+      pragma Unreferenced (T);
+      R     : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("orderapp"), Description => To_String_Type ("Order fixture"));
+      Beta  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("beta"), Description => To_String_Type ("Beta option"));
+      Loose : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => To_String_Type ("loose"), Description => To_String_Type ("Uncategorised flag"));
+      Alpha : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => To_String_Type ("alpha"), Description => To_String_Type ("Alpha option"));
+      Doc   : Help.Help_Document;
+      Pos   : Natural;
+   begin
+      Args.Set_Category (Beta.all, Beta_Cat'Access);
+      Args.Set_Category (Alpha.all, Alpha_Cat'Access);
+      Root.Add_Option (R, Beta);
+      Root.Add_Flag (R, Loose);
+      Root.Add_Option (R, Alpha);
+      Build_Doc (R, Doc);
+      Pos := Help.Find_Section (Doc, Help.Section_Options);
+      Assert (Pos > 0, "the fixture has options");
+      Assert (Help.Group_Count (Doc, Pos) = 3, "the uncategorised group plus two categories");
+      Assert (Length (Help.Group_Title (Doc, Pos, 1)) = 0, "the uncategorised group moves to the front");
+      Assert (To_UTF_8 (Help.Group_Title (Doc, Pos, 2)) = "Alpha:", "equal priorities order categories by title");
+      Assert (To_UTF_8 (Help.Group_Title (Doc, Pos, 3)) = "Beta:", "the later title sorts last");
+      Help.Free (Doc);
+   end Test_Group_Order_Ties_And_Middle_Uncategorised;
+
+   --  llr_17_env.22: with Pin_First the reserved option-env group stays at
+   --  index 1 and the uncategorised group follows; unpinned, the
+   --  uncategorised group moves first.
+   procedure Test_Env_Section_Pinned_Reserved_Group (T : in out Help_Facade_Test) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("pinapp"), Description => To_String_Type ("Pinned fixture"));
+      Port : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Port"));
+      Mode : constant Args.Argument_Access :=
+        String_Args.Create_Environment_Variable
+          (Name => To_String_Type ("APP_MODE"), Description => To_String_Type ("Application mode"));
+      Doc  : Help.Help_Document;
+      Pos  : Natural;
+   begin
+      Args.Set_Env_Name (Port.all, To_String_Type ("APP_PORT"));
+      Root.Add_Option (R, Port);
+      Root.Set_Env_Section_In_Help (R, True);
+      Root.Set_Show_Option_Env_In_Env_Section (R, True);
+      Root.Add_Environment_Variable (R, Mode);
+
+      Build_Doc (R, Doc);
+      Pos := Help.Find_Section (Doc, Help.Section_Environment_Variables);
+      Assert (Pos > 0, "the environment section is shown");
+      Assert (Help.Group_Count (Doc, Pos) = 2, "the reserved option-env group and the uncategorised group");
+      Assert (Length (Help.Group_Title (Doc, Pos, 1)) > 0, "the pinned reserved group stays first");
+      Assert (Length (Help.Group_Title (Doc, Pos, 2)) = 0, "the uncategorised group follows the pin");
+      Help.Free (Doc);
+
+      Root.Set_Option_Env_Category_Pinned_First (R, False);
+      Build_Doc (R, Doc);
+      Pos := Help.Find_Section (Doc, Help.Section_Environment_Variables);
+      Assert (Length (Help.Group_Title (Doc, Pos, 1)) = 0, "unpinned, the uncategorised group moves first");
+      Help.Free (Doc);
+   end Test_Env_Section_Pinned_Reserved_Group;
+
    procedure Test_Entry_At_Round_Trips (T : in out Help_Facade_Test) is
       --@covers llr_12_help.24
       pragma Unreferenced (T);
@@ -1127,6 +1200,13 @@ package body Aclida_Help_Facade_Tests is
       S.Add_Test (Caller.Create ("facade: Text_Of on a list section", Test_Text_Of_On_List_Section_Fails'Access));
       S.Add_Test (Caller.Create ("facade: definition list is one group", Test_Definition_List_As_One_Group'Access));
       S.Add_Test (Caller.Create ("facade: group order and metadata", Test_Group_List_Order_And_Metadata'Access));
+      S.Add_Test
+        (Caller.Create
+           ("facade: group order ties and middle uncategorised",
+            Test_Group_Order_Ties_And_Middle_Uncategorised'Access));
+      S.Add_Test
+        (Caller.Create
+           ("facade: pinned reserved env group", Test_Env_Section_Pinned_Reserved_Group'Access));
       S.Add_Test (Caller.Create ("facade: Entry_At round trips", Test_Entry_At_Round_Trips'Access));
       S.Add_Test (Caller.Create ("facade: overflow group exposed", Test_Overflow_Group_Exposed'Access));
       S.Add_Test (Caller.Create ("facade: entry count bounded", Test_Entry_Count_Bounded'Access));
