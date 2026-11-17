@@ -1,6 +1,6 @@
 # KI-046 study: the uxstring split cost
 
-**Status:** study only, round 1 of review applied. No production change. Base `8011306e`, branch `ki-046/study`.
+**Status:** study only, review rounds 1 and 2 applied. No production change. Base `8011306e`, branch `ki-046/study`.
 **Date:** 2026-11-17. **Platform:** Linux x86_64, 8 cores, 16 GiB.
 **Toolchain:** GNAT 15.2.1 (`gnat_native 15.2.1`, the `alr` default), gprbuild 25.0.1.
 
@@ -10,7 +10,7 @@
 - **Root cause (Aclida).** In the measured scenario (attached delimited value, empty context, overflow, `-gnata`) the value is converted about 262 times: one whole-token conversion in the lexer and about 261 whole-value conversions. Four whole-value conversions come from each extracted field, two of them `Pre` re-counts. The count is a code-reading estimate; § 1 gives the scope.
 - **Other quadratic sites** (not in KI-046): `Split_By_Char` (public `Split_By_Delimiter`, `Parse_And_Validate`) loops over `Element`; `From_Wide_Wide_String` appends one code point at a time; the **lexer converts every argv token whole** (`lexer.adb:602`), so one long argument without delimiters is quadratic too.
 - **Measured.** uxstring, 1 000 → 2 000 fields: 12.3 s → 61.1 s. Standard: flat at 0.3 s. One 131 000-character argument: 93.1 s on uxstring, 0.21 s on standard.
-- **Recommendation.** (A) fix anystring's uxstring conversions to be linear, with the current input policy preserved and tested; (B) in Aclida, split once per occurrence through new operations, and a separate threshold-only count for the parser. Aclida-only changes cannot make one long argument linear, so A is required. Changes to the public contract are a human decision (§ 6).
+- **Recommendation.** (A) fix anystring's uxstring conversions to be linear, with the current input policy preserved and tested; (B) in Aclida, split once per occurrence through new operations, and a separate threshold-only count for the parser; (C) a test-only observation seam at the conversion boundary, to gate the number and size of conversions on the parse path. Aclida-only changes cannot make one long argument linear, so A is required. Changes to the public contract, and the seam placement, are human decisions (§ 6).
 
 ## Corrections to KI-046
 
@@ -100,7 +100,7 @@ Built with `UXS_VARIANT=UXS1`. `Element_Loop` is anystring's `To_Wide_Wide_Strin
 
 ### 3.3 Policy checks: From_Wide_Wide_String and malformed UTF-8 (the spike, UXS1)
 
-Round 1 asked that the linear replacement preserve the current input policy and that equivalence be established rather than assumed. The check is in the spike (`/tmp/ki046-spike/src/spike.adb`, not committed). Candidate: sanitise (surrogates and `> 16#10_FFFF#` become U+FFFD), drop the leading run of U+FEFF (the current behaviour, observed below), encode to UTF-8 without exceptions, and call `UXStrings.From_UTF_8` once.
+Review round 1 asked that the linear replacement preserve the current input policy and that equivalence be established rather than assumed. The check is in the spike (`/tmp/ki046-spike/src/spike.adb`, not committed). Candidate: sanitise (surrogates and `> 16#10_FFFF#` become U+FFFD), drop the leading run of U+FEFF (the current behaviour, observed below), encode to UTF-8 without exceptions, and call `UXStrings.From_UTF_8` once.
 
 **From side** (current loop against the candidate):
 
@@ -165,8 +165,8 @@ Costs use the 4.5 ns UXS1 step and the 6.4-7.8 ns UXS linear step. Predictions a
 | **Baseline** | O(L²) per conversion; 262 conversions (N = 2 000: 61 s; 131 000 chars: 93 s) | O(L) per conversion | — | — | — | — | — |
 | **A.** anystring: `To_Wide_Wide_String` (uxstring) = `UXStrings.To_Unicode (Source)`; `From_Wide_Wide_String` = sanitise, drop the leading U+FEFF run, encode, one `From_UTF_8` | O(L) per conversion. Predicted N = 2 000: 262 × 0.06 ms ≈ 15 ms. 131 000 chars: about 2 ms in total | unchanged | `anystring/src/strings/uxstring/uxstring_operations.adb:269-296` plus tests in anystring. Aclida: a pin bump when published | none in libs/cli (anystring is not checked by gnatprove) | §4.1 test list | The To side is the same decoder, so the same results and exceptions (§ 3.3). The From side has a written policy (§ 4.1). Needs a sibling change, its CI, and a release to publish | S code; publication is a human decision (Q1) |
 | **B.** Aclida: one split per occurrence (new operations, § 5); `Length` instead of `To_Wide_Wide_String'Length` in the lexer (`lexer.adb:602`); no `Pre` re-count on the hot path; `Split_By_Char` on one wide string | **1 conversion** per occurrence (count and split share it), or 0 for the single-field case if it is checked first. Predicted N = 2 000: 39.5 M × 4.5 ns ≈ 0.18 s. Still quadratic in one long argument with no delimiter: 131 000 chars ≈ 39 s. A long single field with a delimiter also pays the quadratic `From_Wide_Wide_String` (≈ 21 s at 131 000 chars) until A | O(L) for the split; quadratic on uxstring until A | `arity.ads/.adb`, `arguments.adb:477-491`, `root_command.adb:5268-5286`, `parser.adb:690, 720`, `lexer.adb:602` | Operations get SPARK-off bodies (they convert). The parser threshold is SPARK-profiled (§ 5). `Split_By_Char` is SPARK-on: any rewrite is proof work. Baseline has no arity entries, but that does not mean no impact (§ 7) | Existing `aclida_option_delimiter_tests`, `aclida_arity_tests`, `aclida_captured_run_tests` (about 80 references); golden outputs for `Split_By_Delimiter` (§ 7) | Medium: parser and binder touched; equivalence in § 5 | M |
-| **C.** A + B | Linear, one conversion per value. Predicted N = 4 000: well under 1 ms of conversions (A alone: about 32 ms) | O(L) | union of A and B | as B, plus the gate in § 7 | as A and B, plus the operation-count gate (§ 7) | as B | M + S |
-| **D′.** Threshold-only count for the parser: `Field_Count_Up_To (Raw, Delimiters, Limit)` returns `min (exact count, Limit)` | Does not reduce conversions by itself (still one). Removes the need for an exact count where only "at least Max_Values" matters. Equivalence in § 5 | same | `arity.ads/.adb`, `parser.adb:690, 720` | SPARK-profiled (parser is SPARK_Mode On) | § 7 (boundary tests) | low, if the guard argument in § 5 holds | S |
+| **C.** A + B, plus the observation seam (§ 7.1) | Linear, one conversion per value. Predicted N = 4 000: well under 1 ms of conversions (A alone: about 32 ms) | O(L) | union of A and B, plus the seam | as B, plus the gates in § 7 | as A and B, plus the seam gates (§ 7.2) and boundary tests (§ 7.3) | as B | M + S |
+| **D′.** Threshold-only count for the parser: `Field_Count_Up_To (Raw, Delimiters, Limit)` returns `min (exact count, Limit)` | Does not reduce conversions by itself (still one). Removes the need for an exact count where only "at least Max_Values" matters. Argument in § 5.3 (E1) | same | `arity.ads/.adb`, `parser.adb:690, 720` | SPARK-profiled (parser is SPARK_Mode On) | § 7.3 (boundary tests) | low, if the E1 argument holds | S |
 | **E.** `UXS_VARIANT = UXS5` (O(1) `Element`) | `Element` loops become O(1) in anystring and Aclida. Everything else as A | same | `anystring/alire.toml:25` | none | anystring full suite; the representation comment at `uxstring_operations.adb:181` says it matters | **Behaviour change.** UXS5 validates UTF-8 at construction, UXS1 keeps raw bytes. Malformed-input behaviour may differ | S code, M behaviour review. Not recommended without Q2 |
 | **F.** Upstream UXStrings: O(1) or cached index under UXS1 | Fixes `Element` for everyone | — | outside this repo | — | — | Outside our control | optional report (Q7) |
 
@@ -203,7 +203,7 @@ function Split_Delimited (Raw : String_Type; Delimiters : String_Type; Limit : P
 function Field_Count_Up_To (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Positive;
 ```
 
-- `Limit` makes the work bounded by the caller's need, without changing any answer the caller can observe (§ 5.2).
+- `Limit` makes the work bounded by the caller's need, without changing any answer the caller can observe (§ 5.3).
 - No index argument, so there is no invalid-index state to define for the new operations.
 - The three existing helpers (`Delimited_Field_Count`, `Delimited_Field`, `Delimited_Field_Span`) keep their contracts while Q3 is open. They leave the hot path.
 
@@ -220,21 +220,23 @@ function Field_Count_Up_To (Raw : String_Type; Delimiters : String_Type; Limit :
 | `Split_By_Delimiter`, `Parse_And_Validate` (`arity.adb:450-461, 584-591`) | public, `Value_List` with `Max_Values` truncation | unchanged | same results; `Split_By_Char` internals rewritten on one wide string (§ 7, L4) |
 | tests (about 80 references across `aclida_arity_tests`, `aclida_option_delimiter_tests`, `aclida_captured_run_tests`) | the three helpers and the split operations | | keep the results; migrate calls that use the three helpers |
 
-### 5.3 Equivalence claims (design claims, to verify)
+### 5.3 Equivalence arguments (hand proof sketches, supporting evidence only)
 
-- **E1, parser guard.** Let `T_k` be the original `Taken` and `T'_k` the one computed with `Field_Count_Up_To`. `Taken` is read only in the loop guard `Taken < Max_Values` (`parser.adb:692`, the only other occurrences are the two updates). Induction:
+These are arguments written by hand. The boundary tests (§ 7.3) and the proof gate are supporting evidence for them, not proofs. The boundary tests check fixed outputs for chosen inputs. The proof gate only detects regressions in units that are already proved; it does not prove E1 or E2. A machine-checked proof would need a ghost model of the guard or the bind loop, which is out of scope here.
+
+- **E1, parser guard.** Let `T_k` be the original `Taken` and `T'_k` the one computed with `Field_Count_Up_To`. `Taken` is read only in the loop guard `Taken < Max_Values` (`parser.adb:692`; the other occurrences are the declaration and the two updates). Induction:
   - Start: `T'_1 = min (n_1, 256)`; the guard `T < 256` gives the same result for both.
   - While the guard holds, every `n_j < 256` and `T_k < 256`, so `min (n_j, 256) = n_j` and `T'_k = T_k`.
   - When the guard fails for `T_k` (≥ 256), either `n_k ≥ 256` (then `T'_{k+1} ≥ 256`) or `T'_{k+1} = T_{k+1} ≥ 256`.
 
-  So the sequence of consumed tokens is identical. This is a proof sketch to verify by the boundary tests (§ 7).
+  So the sequence of consumed tokens is identical, given the hypotheses that `Taken` is used nowhere else and that the update arithmetic is not capped differently.
 - **E2, root bind.** The original loop binds fields `1 .. Count` until `Context_Overflow` is set. Let `F = M + 1 - t` be the number of fields that set it. With `Limit = M + 1` (≥ 2) the new loop has `min (Total, M + 1)` fields:
   - If `Total ≤ M + 1`, both loops see the same fields in the same order.
   - If `Total > M + 1`, the overflow happens at field `F ≤ M + 1`, which is inside the truncated list. The fields after it are never bound in either version.
 
-  `Count = 1` in the new code is `Length = 1 and not Truncated`, which is the same test. The overflow message names the option (`root_command.adb:5163`), not the value, so its text does not change. To verify by tests: `Total` = M, M + 1, M + 2 and 2M + 5, with `t = 0` and `t > 0`, the error text and the bound spans.
+  `Count = 1` in the new code is `Length = 1 and not Truncated`, which is the same test. The overflow message names the option (`root_command.adb:5163`), not the value, so its text does not change. The argument relies on `Record_Occurrence` reporting `Added = False` exactly when the recorded count would exceed M, which was read but not proved.
 - **E3, `Split_Option_Value`.** `Limit = Positive'Last` returns every field, so the result is identical by construction.
-- **E4, public `Split_By_Delimiter`.** Unchanged: the same `Value_List` and `Truncated`. Verified by golden outputs on each backend (§ 7).
+- **E4, public `Split_By_Delimiter`.** Unchanged: the same `Value_List` and `Truncated`. Checked by golden outputs on each backend (§ 7, L4).
 
 ### 5.4 Why not cap the existing exact count
 
@@ -247,52 +249,76 @@ The earlier cap proposal changed the observable answer of `Delimited_Field_Count
 - **Q1.** Publish the anystring change (a new anystrings version and tag, CI in `adarium-labs/anystring`, a `~0.3` bump in `libs/cli/alire.toml`)? Or keep the path pin until it is released? The path pin needs no publication for local work.
 - **Q2.** Keep UXS1 (raw bytes, current pin) or move to UXS5 (O(1) `Element`, validated UTF-8)? This decides whether anystring and Aclida can keep `Element`-based helpers and changes malformed-input behaviour.
 - **Q4.** The leading U+FEFF run is dropped today. Keep the quirk (the candidate reproduces it) or fix it (changes the value of inputs that start with U+FEFF)?
-- **Q5.** Where the operation-count seam for the gate (§ 7) lives: a counter in the production body (a few instructions, read only by tests) or a test-only build variant?
-- **Q6.** Who runs the scaling benchmark (§ 7, evidence, not a gate), and where the result is recorded (KI-046 or the review record)?
+- **Q5.** Seam placement for the observation gate (§ 7.1). Choose one concrete option:
+  - (a) **Test-only body of the conversion boundary**, selected by a GPR scenario variable (`ACLIDA_CONVERSION_PROBE`, default `disabled`, like `Coverage_Mode`). The probe child spec exists only in the test project. The production build has no mutable state and no extra public unit. Cost: a GPR scenario and one more source list. **Recommended.**
+  - (b) **Counter in the production body**, always compiled, read through a private child. Adds state and one increment per conversion to the production library. Simpler build, but the production code changes.
+  - (c) **Generic formal `Probe`** on the parse units, instantiated in the test project. No state in the production library, but it changes the unit structure of the parse path.
+- **Q6.** Who runs the scaling benchmark (§ 7.4, evidence, not a gate), and where the result is recorded (KI-046 or the review record)?
 - **Q7.** File the upstream UXStrings report (`Element` is O(index) under UXS1)?
 - **Q8.** `Split_By_Char` (public, SPARK-on, quadratic on uxstring and vss): in this KI or its own?
 - **Q9.** Other whole-value sites: `root_command.adb:4253` (`Loc_Text`), `:7888` (`Token_Text`, per diagnostic), `completion-engine.adb:538` (per completion), `command-serialization.adb:156, 1199`, `help/renderer.adb:187`, `help/list_layout.adb:256` (delimiters, short), `diagnostics-rendering.adb:186-234` (per-character conversion). Not on the argv path and not measured. Audit now or later?
 - **Q10.** Update KI-046: replace the 2026-11-03 table with § 3.1, correct the references, record UXS1 as the cause. Approve?
 
-## 7. Implementation lots and gates
+## 7. Implementation lots, gates and evidence
 
-Each lot has an oracle that must pass before the next. For Aclida, the five backends are run one at a time with `STRING_TYPE=<backend> gmake test` (the Makefile builds and runs the AUnit suite on that backend), backends `standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`.
+Two kinds of item are kept apart:
 
-| Lot | Scope | Gate |
+- **Gate**: a pass/fail check that blocks the next lot.
+- **Evidence**: a measurement or review record required for a claim, recorded with the lot but not blocking.
+
+For Aclida, the five backends are run one at a time with `STRING_TYPE=<backend> gmake test` (the Makefile builds and runs the AUnit suite on that backend): `standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`.
+
+| Lot | Gates (pass/fail) | Evidence (recorded, not blocking) |
 |---|---|---|
-| **L1** anystring (sibling) | §4.1: To via `To_Unicode`; From with the policy | anystring's test suite on `uxstring` (UXS1) and `vss` and `standard`; the § 3.3 vector set |
-| **L2** Aclida API | §5.1: `Split_Delimited`, `Field_Count_Up_To`. Old helpers unchanged | `STRING_TYPE=<b> gmake test` for all five backends; `gmake prove` then `gmake prove-diff CRATE=cli` (see below) |
-| **L3** Aclida hot path | §5.2 callers; `lexer.adb:602` to `Length` | the five backends; `gmake e2e E2E_ARGS=--all-backends`; the operation-count gate (below); the boundary tests (below); `gmake prove` and `gmake prove-diff CRATE=cli` |
-| **L4** `Split_By_Char` | one wide string (public path) | golden outputs of `Split_By_Delimiter` and `Parse_And_Validate` captured on each backend before the change, identical after; `gmake prove-diff CRATE=cli` |
-| **L5** validation | the scaling benchmark (below) on the fixed tree; KI-046 updated after review | the table shows linear growth on uxstring and no change on standard |
+| **L1** anystring (sibling) | anystring's test suite on `uxstring` (UXS1), `vss` and `standard`; the § 4.1 vector set (To and From, including the malformed rows) | re-run of the § 3.2 and § 3.3 spike with the candidate |
+| **L2** Aclida API | five-backend `gmake test`; `gmake prove`, then `gmake prove-diff CRATE=cli` | none |
+| **L3** hot path | five-backend `gmake test`; `gmake e2e E2E_ARGS=--all-backends`; the seam gates (§ 7.2); the boundary tests (§ 7.3); `gmake prove`, then `gmake prove-diff CRATE=cli` | E1 and E2 sketches (§ 5.3) |
+| **L4** `Split_By_Char` | golden outputs of `Split_By_Delimiter` and `Parse_And_Validate`, captured on each backend before the change, identical after; `gmake prove`, then `gmake prove-diff CRATE=cli` | none. A vss timing of `Split_By_Char` is not required (§ 8) |
+| **L5** validation | none (no blocking gate in this lot) | the scaling benchmark (§ 7.4) on the fixed tree, recorded with the lot; the KI-046 text update (Q10) after human approval |
 
-**Proof gate (L2, L3, L4).** `gmake prove` runs `tools/prove.sh` for every crate; `gmake prove-diff CRATE=cli` fails on any finding absent from `tools/proof_baseline/cli.txt`. The baseline has no arity entries (133 lines in total), but that does not mean there is no impact: the parser is SPARK-on, `Delimited_Field_Count` is SPARK-profiled, and `Split_By_Char` is SPARK-on. Both commands must run and pass. A baseline update is a human decision.
+**Proof gate (L2, L3, L4).** `gmake prove` runs `tools/prove.sh` for every crate; `gmake prove-diff CRATE=cli` fails on any finding absent from `tools/proof_baseline/cli.txt`. The baseline has no arity entries, but that does not mean there is no impact: the parser is SPARK-on, `Delimited_Field_Count` is SPARK-profiled, and `Split_By_Char` is SPARK-on. A baseline update is a human decision. The proof gate detects regressions; it does not prove the equivalences in § 5.3.
 
-**Deterministic gate (L3): operation count, not time.**
-- Seam: a counter of whole-value conversions in the new split and the count (Q5). The gate counts conversions, not seconds.
-- Assertions: for the attached value with N = 100 and N = 4 000 fields, the counter delta is the same (independence from N), and ≤ 1 (one conversion for the value); the lexer contributes 0 after `Length`.
-- Why this is non-flaky: no clock is read. The count is a property of the code path, so it does not vary between machines or runs.
-- Limit: it proves the number of conversions, not the cost of each one. The cost of each one is anystring's, gated by L1's vector set and the scaling benchmark.
+### 7.1 Observation seam at the conversion boundary
 
-**Boundary tests (L3), exact behaviour.**
-- Continuation-token ownership: values spanning two and three argv tokens, with 255, 256 and 257 fields in total (guard E1).
-- Overflow: `Total` = M, M + 1, M + 2 and 2M + 5 for M = `Max_Extended_Options` in {1, 2, 64, 512}, with `t = 0` and `t > 0` (E2): the error text, the bound fields and their spans.
-- Spans: the field and span of field 1, field M and field M + 1 match the pre-change output for the same argv.
-- Single field with no delimiter (`Count = 1` path): unchanged bind.
+- **Boundary.** Every whole-value or whole-token conversion on the parse path goes through one function, `Aclida.CLI.Conversion_Boundary.To_Wide (S : String_Type) return Wide_Wide_String` (the name is illustrative). The spec is `SPARK_Mode => Off` and has no state. Its body is the plain conversion.
+- **Callers after L2 to L4.** The lexer's `Assign_Locations` (`lexer.adb:602, 614, 617`); the new count and split operations (`arity.adb`); the kept helpers `Delimited_Field*` while they exist; `Split_By_Char` (L4). The parser and the root bind convert nothing directly after L3.
+- **Test body (Q5).** The seam's observable body is selected by the test project. Under option (a) of Q5 it calls `Aclida.CLI.Conversion_Probe.Record (Code_Points)` and then converts. `Conversion_Probe` is a test-only child spec, present only in the test scenario, with a protected counter and the reads `Conversions`, `Code_Points` and `Reset`.
+- **SPARK and public API.** The boundary spec is SPARK-off, and the mutable counter exists only in the test-only body and probe. The production library keeps no state and no extra public unit. SPARK-on code must not call the boundary directly: the parse units that call it are SPARK-off bodies (`arity.adb` body, `Assign_Locations`, the bind functions), and SPARK-profiled functions whose bodies are SPARK-off (`Field_Count_Up_To`) are the only SPARK-visible entries. Whether gnatprove rejects a direct SPARK call is to be confirmed in L3; the proof gate is the check.
+- **Coverage.** Every conversion through the boundary is counted. Completeness is enforced by the grep gate in § 7.2: no `To_Wide_Wide_String` in the parse-path units (`lexer.adb`, `parser.adb`, `arity.adb`, `arguments.adb`, and the bind functions of `root_command.adb`) outside the boundary body. Diagnostics (`Loc_Text`, `Token_Text`) and completion are out of scope and excluded by function name.
 
-**Scaling benchmark (evidence, not a gate).** Repeated runs (median of five) of the § 3.1 cases on uxstring and standard, supervised by a human. Expected after A + B: uxstring time within about 1.5× across N = 500 to 4 000 (process start-up dominates), and the 131 000-character case no longer grows quadratically. Not in CI: a wall-clock check is not reliable on the CI matrix, and a timeout cannot interrupt a synchronous parse (a test that exceeds it still runs to completion).
+### 7.2 Seam gates (deterministic, pass/fail)
+
+- **G-count.** For the attached `--include=V` value with N = 100 and with N = 4 000 fields, the parse under the test body records the same number of conversions for both, and at most one whole-value conversion. Whole-token conversions are zero after L3 (at most one before).
+- **G-work.** The sum of recorded code points over one parse of one occurrence is at most `2 × (code points of the argv token) + 64`. Before the fix it is about `262 × L`. The check counts code points and reads no clock.
+- **G-grep.** No `To_Wide_Wide_String` in the parse-path units outside the boundary body (§ 7.1, coverage).
+- **Limit.** The seam counts conversions performed through the boundary and the code points they convert. It does not measure the cost inside anystring. That cost is anystring's: its correctness is gated by the L1 vector set, and its linearity is argued from the code (one pass, § 4.1) and evidenced only by the scaling benchmark (§ 7.4).
+
+### 7.3 Boundary tests (deterministic, pass/fail)
+
+These fix expected outputs for chosen inputs. They are gates for behaviour. They are supporting evidence for E1 and E2, not proofs (§ 5.3).
+
+- **Continuation ownership.** Values spanning two and three argv tokens with 255, 256 and 257 fields in total.
+- **Overflow.** `Total` = M, M + 1, M + 2 and 2M + 5, for M in {1, 2, 64, 512}, with `t = 0` and `t > 0`: the error text, the bound fields, and their spans.
+- **Spans.** The spans of fields 1, M and M + 1 equal the pre-change spans for the same argv.
+- **Single field with no delimiter.** The `Count = 1` bind is unchanged.
+
+### 7.4 Scaling benchmark (required evidence, not a gate)
+
+- Median of five runs of the § 3.1 cases on uxstring and standard, for N = 500, 1 000, 2 000 and 4 000, and the 131 000-character single value. Run by a human on the fixed tree. The result is recorded with the lot.
+- Predictions to check: uxstring time close to standard across N, and the single-argument case no longer quadratic.
+- It is not a gate. CI timing is not reliable enough for a threshold, and a timeout cannot interrupt a synchronous parse (a test that exceeds it still runs to completion).
 
 ## 8. Not verified
 
-- **vss.** `Split_By_Char` is quadratic on vss by code reading (`vss_operations.adb:91-95`). Not measured; the vss gate must measure it.
+- **vss `Split_By_Char`.** Quadratic on vss by code reading (`vss_operations.adb:91-95`). Not measured. Not a gate, and not required by L4. If the timing claim is to be recorded, it is optional evidence (Q8).
 - **`Split_By_Char` and the public API** were not timed; only the command line was.
 - **Other sites** in Q9 were not timed or traced.
 - **A and B** on the binary are predicted, not measured.
 - **The count of 262** is a code reading (§ 1); no instrumentation was added.
 - **`root_command.adb:5762`** (`Split_Option_Value` on `Elements`) was not traced.
 - **Whether argv can carry malformed UTF-8 into the uxstring buffer** was not established (§ 3.3).
-- **The parser equivalence (E1) and the overflow equivalence (E2)** are proof sketches. They become verified only through the boundary tests and the proof gate.
-- **gnatprove** was not run in this study.
+- **E1 and E2** are hand proof sketches (§ 5.3). Supporting evidence only.
+- **gnatprove** was not run in this study. Whether gnatprove rejects a direct SPARK call to the boundary is to be confirmed in L3 (§ 7.1).
 
 ## 9. Process notes and side effects
 
