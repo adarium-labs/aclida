@@ -1,0 +1,54 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Translator_Failure - Run State of a Failing Translator (Framework Only)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  @summary
+--  The state a run keeps when the host translator raises: the guard that turns
+--  the translator off after its first failure, the failure policy, and the
+--  observer that is told of the failure.
+--
+--  @description
+--  This is a PRIVATE child of Aclida.CLI, on the pattern of Aclida.CLI.Recording:
+--  only the units under Aclida.CLI can name it. An application or a translator
+--  cannot clear the guard, switch the policy to Fallback, or replace the
+--  observer (tests/scripts/check_framework_only.sh checks the Recording child;
+--  the compiler rejects a with clause on this one from outside Aclida.CLI).
+--
+--  The state is run-scoped. Activate does not touch it (ADR-0042, section 3.3),
+--  so an in-run help request cannot re-enable a broken translator.
+--
+--  External Effects: None (process-wide state, with the same single-threaded
+--                    assumption as Run).
+--  SPARK Status:     SPARK_Mode Off.
+--
+--  Architecture:
+--    - ADR-0042: Translator failure containment (record-and-contain)
+--    - ADR-0027: Framework-agnostic translation seam
+
+with Aclida.CLI.I18n;
+
+private package Aclida.CLI.Translator_Failure
+  with SPARK_Mode => Off
+is
+
+   --  True once the translator raised during the current run: no further
+   --  translator call is made until the guard is cleared.
+   function Translator_Disabled return Boolean;
+
+   procedure Set_Translator_Disabled (Disabled : Boolean);
+
+   --  The policy a helper applies to a raising translator (Propagate outside a
+   --  run).
+   function Current_Policy return Aclida.CLI.I18n.Failure_Policy;
+
+   procedure Set_Policy (Policy : Aclida.CLI.I18n.Failure_Policy);
+
+   --  The observer told of each contained failure, or null (silent).
+   function Current_Observer return Aclida.CLI.I18n.Failure_Observer;
+
+   procedure Set_Observer (Observer : Aclida.CLI.I18n.Failure_Observer);
+
+end Aclida.CLI.Translator_Failure;

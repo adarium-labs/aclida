@@ -9,7 +9,56 @@
 --    @relation(FUNC-I18N-003)
 --    @relation(FUNC-I18N-004)
 
+with Ada.Exceptions;
+
+with Aclida.CLI.Translator_Failure;
+
 package body Aclida.CLI.I18n.Call_Sites is
+
+   --  Longest exception message kept for the failure observer: the bounded
+   --  text Contain hands over (no unbounded buffer is fed by a translator).
+   Max_Failure_Text : constant := 200;
+
+   --  Record a raising translator (ADR-0042, record-and-contain): the guard
+   --  turns the translator off for the rest of the run and the observer, when
+   --  one is installed, receives the exception name and a bounded message.
+   --  It calls no translator, so it cannot recurse.
+   procedure Contain (Name : String; Message : String) is
+      Text     : String_Type := To_String_Type (Message);
+      Observer : constant Aclida.CLI.I18n.Failure_Observer := Aclida.CLI.Translator_Failure.Current_Observer;
+   begin
+      Aclida.CLI.Translator_Failure.Set_Translator_Disabled (True);
+      if Observer /= null then
+         if Length (Text) > Max_Failure_Text then
+            Text := Slice (Text, 1, Max_Failure_Text);
+         end if;
+         Observer.all (To_String_Type (Name), Text);
+      end if;
+   end Contain;
+
+   --  The one consultation point of every helper (ADR-0042, section 3.1).
+   --  Identity after the first failure of the run (Default, no call).  A
+   --  raising translator is re-raised under Propagate (standalone
+   --  Generate_Help) or contained under Fallback: the helper returns its own
+   --  Default and the failure is recorded.
+   function Consult (Request : Aclida.CLI.I18n.Translation_Request; Default : String_Type) return String_Type is
+   begin
+      if Aclida.CLI.Translator_Failure.Translator_Disabled
+        or else not Aclida.CLI.I18n.Active_Translation_Installed
+      then
+         return Default;
+      end if;
+
+      return Aclida.CLI.I18n.Translate (Request);
+   exception
+      when E : others =>
+         if Aclida.CLI.Translator_Failure.Current_Policy = Aclida.CLI.I18n.Propagate then
+            Ada.Exceptions.Reraise_Occurrence (E);
+         end if;
+
+         Contain (Ada.Exceptions.Exception_Name (E), Ada.Exceptions.Exception_Message (E));
+         return Default;
+   end Consult;
 
    --  Route a non-parameterized framework-owned literal through the active
    --  seam: identity (msgid unchanged) when no callback is installed — the
@@ -19,7 +68,7 @@ package body Aclida.CLI.I18n.Call_Sites is
    function Tr (Msgid : String_Type; Ctxt : String) return String_Type is
    begin
       return
-        Aclida.CLI.I18n.Translate
+        Consult
           (Aclida.CLI.I18n.Translation_Request'
              (Kind         => Aclida.CLI.I18n.Message_Contextual,
               Msgid        => Msgid,
@@ -27,7 +76,8 @@ package body Aclida.CLI.I18n.Call_Sites is
               Msgid_Plural => Empty_String,
               N            => 0,
               Params       => [others => Empty_String],
-              Param_Count  => 0));
+              Param_Count  => 0),
+           Default => Msgid);
    end Tr;
 
    --  Canonical-template consultation (decision D4): identity composition
@@ -64,7 +114,7 @@ package body Aclida.CLI.I18n.Call_Sites is
          for I in Params'Range loop
             Request.Params (I - Params'First + 1) := Params (I);
          end loop;
-         return Aclida.CLI.I18n.Translate (Request);
+         return Consult (Request, Default);
       end;
    end Tr_Template_ST;
 
@@ -95,7 +145,7 @@ package body Aclida.CLI.I18n.Call_Sites is
          for I in Params'Range loop
             Request.Params (I - Params'First + 1) := Params (I);
          end loop;
-         return Aclida.CLI.I18n.Translate (Request);
+         return Consult (Request, Default);
       end;
    end Tr_Plural;
 

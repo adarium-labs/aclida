@@ -260,6 +260,23 @@ package Aclida.CLI.I18n is
    function Active_Translation_Installed return Boolean;
 
    ---------------------------------------------------------------------------
+   --  Translator Failure Containment  @relation(FUNC-I18N-003)
+   ---------------------------------------------------------------------------
+
+   --  What a call-site helper does when the translator raises
+   --  (Call_Sites.Consult, ADR-0042).  Propagate: the exception reaches the
+   --  caller, as Translate always did (standalone Generate_Help).  Fallback:
+   --  the helper returns its own Default, the translator is disabled for the
+   --  rest of the run, and the observer (when installed) is told.  Set by the
+   --  run; outside a run the policy is Propagate.
+   type Failure_Policy is (Propagate, Fallback);
+
+   --  Receives the name of the exception a translator raised and its bounded
+   --  message.  Installed by the run.  It must not call the translator (it
+   --  would recurse into the same failure).
+   type Failure_Observer is access procedure (Name : String_Type; Message : String_Type);
+
+   ---------------------------------------------------------------------------
    --  Locale Metadata  @relation(FUNC-I18N-002)
    ---------------------------------------------------------------------------
 
