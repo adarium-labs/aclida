@@ -1,6 +1,6 @@
 # KI-046 study: the uxstring split cost
 
-**Status:** study with the human decisions of 2026-11-17 recorded (§ H). No production change in this branch. Base `8011306e`, branch `ki-046/study`.
+**Status:** study with the human decisions of 2026-11-17 recorded (§ H). No production change in this branch. Base `8011306e`, branch `ki-046/study`. Review round 3 applied: one replacement algorithm, per-back-end ingress, code-point length.
 **Date:** 2026-11-17. **Platform:** Linux x86_64, 8 cores, 16 GiB.
 **Toolchain:** GNAT 15.2.1 (`gnat_native 15.2.1`, the `alr` default), gprbuild 25.0.1.
 
@@ -10,8 +10,10 @@
 - **Decided: move to UXS5 (§ H, Q2).** Under UXS5, `Element` and `Length` are O(1) (`uxstrings5.adb:318-319`, `:273-277`), so the per-index conversion is linear and the dominant quadratic term should disappear on uxstring (predicted from the spike, § 3.5; measured in L7). The switch is a behaviour change at the byte-ingress boundary, which § 4.2 reviews path by path.
 - **Aclida side.** The count stays (about 262 conversions per attached delimited occurrence with default capacities: one whole-token and about 261 whole-value conversions, of which four per extracted field, two of them `Pre` re-counts). Under UXS5 each conversion is linear, so the constant factor remains. Splitting once per occurrence (§ 5) reduces it to one, and is needed on vss, where `Element` costs O(L) per call.
 - **Other quadratic sites.** `Split_By_Char` loops over `Element`; it is linear on uxstring under UXS5 but still quadratic on vss. anystring's `From_Wide_Wide_String` appends one code point at a time, which is O(n²) under both UXS1 and UXS5, so it needs a one-shot build. The lexer converts every argv token whole (`lexer.adb:602`).
+- **Invalid UTF-8 and the leading BOM (decided, § H Q4, Q11 to Q13).** One replacement algorithm R (§ 4.1: one U+FFFD per maximal ill-formed subpart, Unicode § 3.9, WHATWG) lives in one shared anystring unit and is used by the command-line and environment ingress of **all five** back ends (§ 4.3). The standard back end stores UTF-8 **bytes** (U+FFFD is the three bytes `EF BF BD`; `Length`, `Element` and `Slice` count bytes, § 3.8), so it stores the replaced bytes; the other four rebuild from the decoded code points. No ingress path calls a library decoder (they strip a leading BOM or raise). The exact decoded results are a gate (§ 7.6).
+- **Code-point length.** `String_Types.Length` is bytes on standard and UTF-16 units on wide_string, so it cannot replace the lexer's code-point lengths (location offsets). L1 adds `String_Types.Code_Point_Length` (§ 4.4, Q15).
 - **Measured (UXS1, before the decision).** uxstring, 1 000 → 2 000 fields: 12.3 s → 61.1 s. Standard: flat at 0.3 s. One 131 000-character argument: 93.1 s on uxstring, 0.21 s on standard. The post-decision numbers are predictions until the final lot (§ 7, L7).
-- **Lots.** L1 anystring on UXS5 (with the UXS5 review as an explicit part); L2 Aclida API, with the three helpers deleted; L3 the conversion-boundary seam; L4 hot-path gates; L5 `Split_By_Char`; L6 audit and fixes of the other whole-value sites; L7 benchmark, KI-046 rewritten and closed. Four questions remain open (§ 6: Q11 to Q14), all raised by the UXS5 change.
+- **Lots.** L1 anystring: UXS5, the shared replacement unit, ingress on the five back ends, `Code_Point_Length`, the vector gates (with the UXS5 review as an explicit part); L2 Aclida API with the three helpers deleted, and the Aclida-level behaviour tests of the decided policies; L3 the conversion-boundary seam; L4 hot-path gates; L5 `Split_By_Char`; L6 audit and fixes of the other whole-value sites; L7 benchmark, KI-046 rewritten and closed. Q1 to Q14 are decided (§ H). One new question, Q15 (§ 6), has a default applied and blocks nothing.
 
 ## Corrections to KI-046
 
@@ -26,7 +28,11 @@
 | `Delimited_Field_Count` is the field count | Its profile is SPARK (`arity.ads` ~360-368); the parser is SPARK_Mode On. Deleted in this work (§ H, Q3) |
 | anystring's comment "UXS5 stores validated UTF-8" (`uxstring_operations.adb:181-182`) | Wrong. UXS5 stores an array of code points (`uxstrings5.ads:455`, `Chars : Unicode_Character_Access`). The comment and `uxstring_utf_8_bridge.adb:21-26` must be corrected (L1) |
 | `&` is an acceptable accumulation under UXS5 | Not: each concatenation copies the whole string (measured: 4.7 ms at 8 000 code points, § 3.5) |
-| the U+FFFD sanitising policy is uniform | Not: standard substitutes `?` (`standard/…operations.adb:350-353`). wide_string, wide_wide_string and uxstring use U+FFFD. Q13 |
+| the U+FFFD sanitising policy is uniform | Not: standard substitutes `?` (`standard_string_operations.adb:353, 379`; its To side too, `:259`). wide_string, wide_wide_string and uxstring use U+FFFD. Q13 |
+| Q4: values keep the leading U+FEFF "as on the other backends" | Only standard does. Ada `Decode` strips a leading BOM (wide_string and wide_wide_string argv, environment and `From_UTF_8`; spike, § 3.9). uxstring strips one (UXS5) or every one (From side, UXS1). vss: not run. L1 fixes every back end with the shared decoder (§ 4.1) |
+| the guard-BOM decode keeps the input's BOM (earlier text of this study) | Dropped as the mechanism: no ingress path calls a library decoder any more (§ 4.1) |
+| `String_Types.Length` can replace the lexer's `To_Wide_Wide_String (…)'Length` (earlier text) | No: bytes on standard, UTF-16 units on wide_string (§ 3.8). `Code_Point_Length` (§ 4.4) |
+| uxstring environment: an ill-formed value is "absent" (earlier text) | The variable exists (`Env_Exists` True) with an empty value; wide_string and wide_wide_string `Iterate_Env` skip the variable instead (§ 4.3) |
 | invalid UTF-8 in argv is a usage error | Today on uxstring it is an unhandled exception (`DATA_ERROR`, exit 1), observed (§ 3.4). Standard passes the bytes through or gives a usage error. No Aclida test covers it (§ 4.2) |
 
 ## 1. Call graph and scope of the count
@@ -111,7 +117,7 @@ Under UXS1 the current behaviour is:
 
 **From side.** The current uxstring loop drops every leading U+FEFF and replaces surrogates and out-of-range values with U+FFFD. Standard substitutes `?` (§ 3.6). The candidate that matched uxstring was: sanitise, drop the leading U+FEFF run, encode, `From_UTF_8` (`/tmp/ki046-spike`, thirteen cases, all equal; the table in this section lists twelve, the thirteenth is `FEFF FEFF`, empty on both sides). Under UXS5 the leading-run drop is no longer needed and is removed (§ 4.1, Q4).
 
-**To side.** Under UXS1 the `Element` loop and `To_Unicode` agree on every malformed input, including the exception `ADA.IO_EXCEPTIONS.DATA_ERROR` (eleven cases, all equal). CESU surrogates (`ED A0 80`) decode to U+D800 on both paths. Under UXS5 these inputs never reach the storage, because construction fails or is validated first (§ 4.2).
+**To side.** Under UXS1 the `Element` loop and `To_Unicode` agree on every malformed input, including the exception `ADA.IO_EXCEPTIONS.DATA_ERROR` (eleven cases, all equal). CESU surrogates (`ED A0 80`) decode to U+D800 on both paths. Under UXS5 these inputs never reach the storage: ingress replaces them (R, § 4.1).
 
 ### 3.4 Invalid argv: observed behaviour today (UXS1 binaries, run through `alr -n exec`)
 
@@ -140,7 +146,7 @@ These runs used the study's existing `/tmp/ki046-bin` binaries (built before the
 | `EF BB BF EF BB BF 61` | `65279 97`: exactly one BOM stripped | not measured |
 | guard `EF BB BF` + `EF BB BF 61` | `65279 97`: the guard is stripped, the input BOM kept | not measured |
 
-So UXS5's eager decoder is **not** a validator: it accepts overlong, surrogate and out-of-range sequences, and it strips one leading BOM. The validator that anystring already uses for the standard backend (`anystrings_utf_8_validate.adb`, rules 4-6: overlong, surrogate, `> 10FFFF`) must run before any decode. The guard-BOM trick keeps the input's own leading U+FEFF.
+So UXS5's eager decoder is **not** a validator: it accepts overlong, surrogate and out-of-range sequences, and it strips one leading BOM. The validator that anystring already uses for the standard backend (`anystrings_utf_8_validate.adb`, rules 4-6: overlong, surrogate, `> 10FFFF`) must run before any decode. A guard (`EF BB BF` + input) would keep the input's own leading U+FEFF, but it is not used: § 4.1 decodes with the shared decoder and never calls `UXStrings.From_UTF_8` on an ingress path.
 
 **Construction: `From_Unicode` stores code points as given.** `UXStrings.From_Unicode (D800, 'a', 110000)` gives length 3 with those values stored (`uxstrings5.adb:570-575`). Sanitising must happen in anystring before construction.
 
@@ -160,16 +166,29 @@ So UXS5's eager decoder is **not** a validator: it accepts overlong, surrogate a
 ### 3.7 What was not measured
 
 - The effect of the UXS5 switch on the Aclida binary. The predictions in § 4 come from § 3.2 and § 3.5. The final benchmark (§ 7, L7) measures it.
-- The full anystring test suite under UXS5 (L1).
+- The full anystring test suite under UXS5 (L1), and the new vector gates (§ 7.6) on any back end: they are specified, not run.
 - `Split_By_Char` and the public API. Only the command line was timed.
 - vss and the wide back ends for `Split_By_Char` (its goldens are the gate, § 7, L5).
 - The exact conversion count (instrumentation not added; § 1 is a code reading).
 
-### 3.8 Standard backend substitutes (for the policy in § 4.1)
+### 3.8 What each back end stores, and the substitutes it uses today
 
-- Standard `From_Wide_Wide_String` substitutes `?` (`standard/…operations.adb:350-353`, `Default_Substitute`).
-- Standard `To_Wide_Wide_String` substitutes `?` for malformed UTF-8 (`:253-259`), so standard never raises on malformed input.
-- wide_string and wide_wide_string `From_Wide_Wide_String` substitute U+FFFD (`wide_string/…operations.adb:275-282`, `wide_wide_string/…operations.adb:249-256`).
+Code reading, anystring `95a76cf` (`src/strings/<backend>/`), except where § 3.9 says measured.
+
+- **standard stores UTF-8 bytes.** `String_Type` is `Unbounded_String` and `Character_Type` is `Character` (`standard/string_types.ads:31-33`). `From_UTF_8_Standard` validates, then stores the bytes verbatim (`standard_utf_8_bridge.adb:21-30`). argv and environment are stored byte for byte with no check (`standard_command_line.adb:22`, `standard_environment.adb:13-31`). `To_String_Type (S : String)` also stores bytes as given, so Latin-1 bytes above `7F` (ill-formed UTF-8) can be stored.
+- **Consequences on standard.** `Length` counts **bytes** (`string_types.ads:34`). `Element`, `Slice` and `Index` are byte-indexed, so a `Slice` can cut inside a multibyte sequence. `é` is 2 bytes, `€` 3, `😀` 4, and **U+FFFD is `EF BF BD`, 3 bytes**. The code-point view exists only through `To_Wide_Wide_String` (decode) and `From_Wide_Wide_String` (encode). Any Aclida code that needs code-point offsets must go through those, never through `Length` or `Slice`.
+- **standard `To_Wide_Wide_String`** substitutes `?` for ill-formed storage and resynchronises **one byte at a time** (`standard_string_operations.adb:259, 331-337`): `E2 82 61` gives `? ? a`, where R (§ 4.1) gives one replacement then `a`. Its documentation comment says U+FFFD; the code uses `?`.
+- **standard `From_Wide_Wide_String`** substitutes `?` for surrogates and values above `10FFFF` (`:353, 379`; `Invalid_Substitute_Codepoint`, `string_types.ads:200`, documented as "length-preserving", which the U+FFFD substitute is not: 1 code point in, 3 bytes out).
+- **wide_string stores UTF-16 code units** (`Unbounded_Wide_String`). `Length` counts units: `😀` is 2. `From_Wide_Wide_String` emits surrogate pairs and U+FFFD for surrogates and out-of-range values (`wide_string_operations.adb:275-292`); `To_Wide_Wide_String` replaces a lone surrogate by one U+FFFD (`:221-260`).
+- **wide_wide_string** stores code points; `From_Wide_Wide_String` substitutes U+FFFD (`wide_wide_string_operations.adb:249-256`).
+- **vss** stores a `Virtual_String`; `Length` is `Character_Length` (code points). `To_Virtual_String (String)` raises `Constraint_Error` "Ill-formed UTF-8 data" (`vss-strings-conversions.adb:300-314`). `From_Wide_Wide_String` substitutes U+FFFD (`vss_operations.adb:318-333`).
+- **uxstring (UXS5)** stores a code-point array; `Length` is O(1) and in code points.
+
+So the same substitute character is **not** emitted today (standard `?`), `Length` has three different units, and standard is the only back end whose argv and environment ingress is a byte copy.
+
+### 3.9 Ada `Decode` and the leading BOM (spike, measured)
+
+`/tmp/ki046-r3/bomspike.adb`, GNAT 15.2.1, input `EF BB BF 61`: `Ada.Strings.UTF_Encoding.Wide_Strings.Decode` and `Wide_Wide_Strings.Decode`, with and without the `Input_Scheme => UTF_8` argument, all return **one** element (`a`): the BOM is stripped. wide_string and wide_wide_string argv, environment (`utf_8` policy) and checked `From_UTF_8` use these calls (`wide_command_line.adb:25-36`, `wide_wide_command_line.adb:26-40`, `anystrings_internal_wide_environment_encoding.adb:31-57`, `wide_utf_8_bridge.adb:39`, `wide_wide_utf_8_bridge.adb:36`), so they strip today, against Q4.
 
 ## 4. Options and the chosen path
 
@@ -179,44 +198,103 @@ Costs are predictions from § 3.2 and § 3.5, not measurements.
 |---|---|---|---|---|---|
 | **Baseline (UXS1)** | rejected by § H, Q2 | O(L²) per conversion; 262 conversions | O(L) per conversion | — | — |
 | **E. UXS5** (`UXS_VARIANT = UXS5`) | **chosen** (Q2) | `Element`, `Length` O(1); To-side loop linear (47 µs at 8 000 code points); `&` still O(n) | unchanged | `anystring/alire.toml:25` | Behaviour change at byte ingress (§ 4.2). Storage 4 bytes per code point (Q14) |
-| **A′.** anystring on UXS5: one-shot `From_Wide_Wide_String` (sanitise, then `From_Unicode`); To side via `To_Unicode` (optional: same result, one copy); byte ingress through the checked validator with the guard-BOM decode | **required** (the From side stays O(n²) under UXS5) | To side linear; From side linear after the change; ingress checked | `From_Wide_Wide_String` on wide_string and wide_wide_string already has the U+FFFD policy: unchanged except Q13 for standard | `uxstring_operations.adb:269-296`, `uxstring_command_line.adb:31-40`, `uxstring_environment.adb:26-34`, `uxstring_utf_8_bridge.adb`, `uxstring_text_io.adb:23-26`, comments `uxstring_operations.adb:181-182`, `uxstring_utf_8_bridge.adb:21-26`. Aclida: unchanged source | Sibling change in anystring; test suite on all five backends (§ 7, L1) |
-| **B.** Aclida: one split per occurrence (new operations, § 5); `Length` instead of `To_Wide_Wide_String'Length` in the lexer; no `Pre` re-count on the hot path | **chosen** (Q3) | 1 conversion per occurrence; linear | 1 conversion per occurrence; linear | `arity.ads/.adb`, `arguments.adb`, `root_command.adb:5268-5286`, `parser.adb:690, 720`, `lexer.adb:602-617` | Equivalence arguments E1-E4 (§ 5.3) are supporting evidence; gates in § 7 |
+| **A′.** anystring: (i) the shared replacement unit R and ingress on all five back ends (§ 4.1, § 4.3); (ii) standard substitute U+FFFD (Q13); (iii) `Code_Point_Length` (§ 4.4); (iv) on uxstring, one-shot `From_Wide_Wide_String` and `To_Unicode` | **required** (the From side stays O(n²) under UXS5; Q4, Q11 to Q13 are decided) | To side linear; From side linear after the change; ingress replaced, never raising | standard changes (bytes replaced at ingress, `?` becomes U+FFFD); wide_string, wide_wide_string, vss change at ingress (no exception, BOM kept) | the files of § 4.3, plus `uxstring_operations.adb:269-296`, `uxstring_text_io.adb:23-26`, comments `uxstring_operations.adb:181-182`, `uxstring_utf_8_bridge.adb:21-26`. Aclida: unchanged source | Sibling change in anystring; suite and vector gates on all five backends (§ 7, L1) |
+| **B.** Aclida: one split per occurrence (new operations, § 5); `Code_Point_Length` (§ 4.4) instead of `To_Wide_Wide_String (…)'Length` in the lexer; no `Pre` re-count on the hot path | **chosen** (Q3) | 1 conversion per occurrence; linear | 1 conversion per occurrence; linear | `arity.ads/.adb`, `arguments.adb`, `root_command.adb:5268-5286`, `parser.adb:690, 720`, `lexer.adb:602-617` | Equivalence arguments E1-E4 (§ 5.3) are supporting evidence; gates in § 7 |
 | **D′.** Threshold-only count for the parser: `Field_Count_Up_To (Raw, Delimiters, Limit)` | **chosen** (Q3) | as B | as B | `arity.ads/.adb`, `parser.adb:690, 720` | SPARK-profiled. Argument E1 (§ 5.3) |
 | **C.** Seam: a test-only body of the conversion boundary (Q5, option a) | **chosen** (Q5) | as B | as B | `Aclida.CLI.Conversion_Boundary`, GPR scenario `ACLIDA_CONVERSION_PROBE` | Gates in § 7.1-7.2 |
 | **F.** Upstream UXStrings report | **not pursued** (Q7); noted in KI-046 | — | — | — | — |
 
-Nothing in this table needs a further option for the performance question: E and A′ make the per-conversion cost linear; B and D′ make the number of conversions one per occurrence. The decisions that remain (Q11 to Q14) are about behaviour and storage, not about speed.
+Nothing in this table needs a further option for the performance question: E and A′ make the per-conversion cost linear; B and D′ make the number of conversions one per occurrence. The behaviour decisions (Q4, Q11 to Q14) are made (§ H) and are implemented by A′ (§ 4.1 to § 4.3).
 
-### 4.1 A′: the anystring specification under UXS5
+### 4.1 A′: the anystring specification
 
-- **To side** (`To_Wide_Wide_String`, uxstring): `return UXStrings.To_Unicode (Source)`. Equal to the `Element` loop by construction (§ 3.5). Optional for complexity, chosen for clarity.
-- **From side** (`From_Wide_Wide_String`, uxstring), policy P:
-  1. Sanitise each code point: surrogates (`16#D800#..16#DFFF#`) and values above `16#10_FFFF#` become U+FFFD (`16#FFFD#`). This is the policy of wide_string, wide_wide_string and uxstring today; standard's `?` is Q13.
-  2. Keep a leading U+FEFF (Q4): no leading-run skip.
-  3. Build the `Wide_Wide_String` and call `UXStrings.From_Unicode` once. Under UXS5 this stores the code points as given, with no BOM stripping, so no guard is needed on this path (code reading, `uxstrings5.adb:570-575`; to be confirmed by the L1 vector set, which includes a leading U+FEFF).
-- **Byte ingress** (argv, environment, the checked `From_UTF_8`, Text_IO): validate with `Anystrings_UTF_8_Validate` first (the policy the standard backend already uses). Only well-formed input reaches the decoder. Decode with the guard-BOM trick (`EF BB BF` + input, then `From_UTF_8`), which keeps the input's own leading BOM (§ 3.5). The failure policy for ill-formed input is Q11 (argv) and Q12 (environment).
-- **Text_IO** (`uxstring_text_io.adb:23-26`): validated, then `From_UTF_8` strips one leading BOM from the line (as above). The same guard applies.
-- **Comments to correct** (L1): `uxstring_operations.adb:181-182` (UXS5 stores code points, not validated UTF-8), `uxstring_utf_8_bridge.adb:21-26` (the UTF-8 storage requirement no longer applies under UXS5).
-- **Loops calling `To_UTF_8` or `To_Unicode`** inside per-character loops must be checked in L1 (one call per operation).
+**R, the one replacement algorithm.** A validator rejects; it does not replace. R is the Unicode Standard § 3.9 "U+FFFD Substitution of Maximal Subparts" (Table 3-7, well-formed UTF-8 byte sequences), which is also the decoder of the WHATWG Encoding Standard; Rust's `String::from_utf8_lossy` documents the same practice (not re-verified here). The frameworks of § H (second round) that replace do so through their runtimes (picocli/JVM, commander.js and oclif/Node, cliffy/Deno); which grouping each runtime applies was not checked, so R is fixed by the standard, not by them. Scan the bytes left to right; at a lead byte `b`:
+
+| Lead byte | Accepted continuation bytes (in order) | Scalar |
+|---|---|---|
+| `00..7F` | none | 1 byte |
+| `C2..DF` | `80..BF` | 2 bytes |
+| `E0` | `A0..BF`, `80..BF` | 3 bytes |
+| `E1..EC`, `EE..EF` | `80..BF`, `80..BF` | 3 bytes |
+| `ED` | `80..9F`, `80..BF` | 3 bytes |
+| `F0` | `90..BF`, `80..BF`, `80..BF` | 4 bytes |
+| `F1..F3` | `80..BF` ×3 | 4 bytes |
+| `F4` | `80..8F`, `80..BF`, `80..BF` | 4 bytes |
+| `80..C1`, `F5..FF` | (not a lead byte) | ill-formed: this one byte |
+
+- If a continuation byte is missing (end of input) or outside its range, the lead and the continuation bytes already accepted form **one** ill-formed maximal subpart, which gives **one** U+FFFD. Scanning resumes at the offending byte, which is not consumed.
+- A stray continuation byte (`80..BF`, not preceded by an open sequence) is its own subpart: one U+FFFD per byte.
+- `EF BB BF` is the ordinary scalar U+FEFF, **kept** (Q4), also at the start.
+- The set R accepts equals the set `Anystrings_UTF_8_Validate` accepts (overlong forms, surrogates, values above `10FFFF`, `C0`, `C1` and `F5..FF` are all ill-formed). The property gate of § 7.6 checks this on a boundary alphabet.
+
+**The shared unit.** `src/anystrings_utf_8_replace.ads/.adb`, next to `anystrings_utf_8_validate`: backend-independent, no state, spec `SPARK_Mode On`, linear:
+
+```ada
+--  One scalar or one maximal ill-formed subpart starting at Index; Scalar = 16#FFFD# when not Well_Formed.
+procedure Next (Source : String; Index : Positive; Scalar : out Natural; Step : out Positive; Well_Formed : out Boolean)
+  with Pre => Index in Source'Range;
+
+function Decode_Replacing (Source : String) return Wide_Wide_String;   --  one element per Next step
+function Replace_Ill_Formed (Source : String) return String;           --  the UTF-8 encoding of Decode_Replacing (Source); = Source when Source is well formed
+function Code_Point_Count (Source : String) return Natural;            --  = Decode_Replacing (Source)'Length, without building it
+```
+
+`Replace_Ill_Formed (S)'Length <= 3 * S'Length` (each ill-formed byte becomes `EF BF BD`), with `Pre => S'Length <= Natural'Last / 3` for the run-time-error-free contract. `Validate (Replace_Ill_Formed (S)).Is_Ok` always.
+
+**P, the From side (decided, Q4, Q13).** Every back end, including standard: surrogates (`16#D800#..16#DFFF#`) and values above `16#10_FFFF#` become U+FFFD; a leading U+FEFF is kept (no leading-run skip); the string is built once. On uxstring this is `UXStrings.From_Unicode` over the sanitised array (under UXS5 it stores the code points as given, with no BOM stripping, `uxstrings5.adb:570-575`; confirmed by vectors F05 and F06, § 7.6). On standard the substitute is encoded as the three bytes `EF BF BD`.
+
+**Byte ingress (argv, `Command_Name`, environment, the checked `From_UTF_8`, Text_IO).**
+- standard: `To_Unbounded_String (Replace_Ill_Formed (Raw))`.
+- wide_string, wide_wide_string, vss, uxstring: `From_Wide_Wide_String (Decode_Replacing (Raw))` in the back end's own operations body.
+- The checked `From_UTF_8` keeps its contract: it validates first and returns the error result for ill-formed input (`FUNC-UTF8-010`); for well-formed input it takes the same decode, so no replacement can occur.
+- **No ingress path calls a library decoder.** `Ada.Strings.UTF_Encoding.*.Decode` and `UXStrings.From_UTF_8` strip a leading BOM (§ 3.5, § 3.9) or raise; `VSS.Strings.Conversions.To_Virtual_String (String)` raises. A grep gate in L1 (§ 7) checks that none of them appears in the bodies listed in § 4.3 outside `Anystrings_UTF_8_Replace`.
+- Cost: one pass over the bytes plus one transient `Wide_Wide_String` (4 bytes per code point), then the back end's linear construction.
+
+**To side (uxstring).** `return UXStrings.To_Unicode (Source)`; equal to the `Element` loop by construction (§ 3.5). On standard, `To_Wide_Wide_String` is `Decode_Replacing (To_String (Source))` (U+FFFD, algorithm R), replacing today's per-byte `?` resynchronisation.
+
+**Comments to correct (L1).** `uxstring_operations.adb:181-182` (UXS5 stores code points, not validated UTF-8), `uxstring_utf_8_bridge.adb:21-26` (the UTF-8 storage requirement no longer applies), `standard/string_types.ads` near `:200` and `standard_string_operations.adb` near `:353` ("length-preserving", `?`), and `standard_string_operations.adb:37, 91` (the "U+FFFD, single-byte resync" default).
+
+**Loops calling `To_UTF_8` or `To_Unicode`** inside per-character loops must be checked in L1 (one call per operation).
 
 ### 4.2 The UXS5 behaviour review (part of L1, explicit)
 
-Each construction path, its UXS1 behaviour (today), its UXS5 behaviour (spike or code), and the fix.
+Each uxstring construction path, its UXS1 behaviour (today), its UXS5 behaviour (spike or code), and the fix. The other four back ends are in § 4.3.
 
 | # | Path (file) | UXS1 today | UXS5 | Fix (L1) | Aclida-visible |
 |---|---|---|---|---|---|
-| 1 | `string_types.From_UTF_8` (checked; `uxstring_utf_8_bridge.adb`) | validator first; invalid → result error; valid → raw storage | validator first (same accept set as standard); then `From_UTF_8` strips one BOM | guard-BOM decode | leading BOM kept on all backends (Q4) |
-| 2 | argv: `uxstring_command_line.Argument` / `Argument_Count` (`:31-40`, unchecked `From_UTF_8`) | raw storage; invalid detected later → unhandled `DATA_ERROR` (§ 3.4) | raises `ENCODING_ERROR` for truncated/stray bytes; accepts overlong, surrogate, `> 10FFFF` | validator; failure policy Q11 | Aclida reads argv at `root_command.adb:8675-8679` (`Str_Vec.Append (Raw_Argv, OS_Args.Argument (I))`). Unhandled today; the completion path has a `when others => null` handler (`aclida_completion_tests.adb:1530-1545`), whose coverage of this path was not traced |
-| 3 | environment: `uxstring_environment.From_OS_String` (`:26-34`, unchecked, `when others => Null_String`) | raw storage; invalid bytes kept | the catch-all returns an empty string for ill-formed values, silently; overlong etc. accepted | validator; failure policy Q12 | Aclida reads environment in `root_command.adb:4187, 9239, 9282` and `completion-install.adb:146` |
+| 1 | `string_types.From_UTF_8` (checked; `uxstring_utf_8_bridge.adb:34`) | validator first; invalid gives an error result; valid is stored raw | validator first; then `UXStrings.From_UTF_8` strips one BOM | validator, then `From_Unicode (Decode_Replacing (…))` (no library decoder) | leading BOM kept on all backends (Q4) |
+| 2 | argv: `uxstring_command_line.Argument` / `Command_Name` (`:31`, `:37`, unchecked `From_UTF_8`) | raw storage; invalid detected later, unhandled `DATA_ERROR` (§ 3.4) | raises `ENCODING_ERROR` for truncated/stray bytes and `FF`; accepts overlong, surrogate and `> 10FFFF` as code points | R (§ 4.1), Q11 | Aclida reads argv at `root_command.adb:8675-8679` (`Str_Vec.Append (Raw_Argv, OS_Args.Argument (I))`): replacement, no exception. The completion path has a `when others => null` handler (`aclida_completion_tests.adb:1530-1545`); its coverage of argv collection was not traced |
+| 3 | environment: `uxstring_environment.From_OS_String` (`:28-34`, unchecked, `when others => Null_String`) | raw storage; invalid bytes kept | the catch-all returns an **empty value**; the variable still exists (`Env_Exists` is True); overlong etc. accepted | R (§ 4.1), Q12: present, with U+FFFD | Aclida reads the environment in `root_command.adb:4187, 9239, 9282` and `completion-install.adb:146` |
 | 4 | `From_Latin_1` (`uxstring_operations.adb:34-39, 65, 129`) | code points | code points | none | none |
-| 5 | `From_Wide_Wide_String` (+ `_With_Substitute`, `_Skip_Invalid`, `_Checked`) | sanitised to U+FFFD, then `&` | sanitised, then `From_Unicode` | policy P (§ 4.1) | none; standard `?` (Q13) |
-| 6 | `Text_IO.From_UTF_8` (`uxstring_text_io.adb:23-26`) | validated, then decoded or Latin-1 | same, and BOM stripped from the line | guard-BOM decode | file input (not on argv path) |
-| 7 | Width and UTF-8 bridges (`uxstring_width.adb:20`) | checked bridge | checked bridge (validator first) | none beyond 1 | none |
-| 8 | To side: `To_Wide_Wide_String`, `To_UTF_8` | `DATA_ERROR` on malformed storage | storage is always code points: no `DATA_ERROR` at this point | none | the error moves to ingress (2, 3) |
+| 5 | `From_Wide_Wide_String` (+ `_With_Substitute`, `_Skip_Invalid`, `_Checked`) | sanitised to U+FFFD, leading U+FEFF run dropped, then `&` | sanitised, then `From_Unicode` | policy P (§ 4.1) | none |
+| 6 | `Text_IO.From_UTF_8` (`uxstring_text_io.adb:23-26`) | validated, then decoded or Latin-1 | same, and one BOM stripped from the line | decode as row 1 | file input (not on the argv path) |
+| 7 | Width and UTF-8 bridges (`uxstring_width.adb:20`) | checked bridge | checked bridge | none beyond row 1 | none |
+| 8 | To side: `To_Wide_Wide_String`, `To_UTF_8` | `DATA_ERROR` on malformed storage | storage is always code points: no `DATA_ERROR` here | none | the failure moves to ingress, where R removes it (rows 2, 3) |
 
-**Consequence for Aclida.** After the switch and without the ingress fix, an invalid argv byte on uxstring ends the program at argument collection (`Encoding_Error`, unhandled), instead of later in the parse (`DATA_ERROR`, unhandled). The observable change is the error's place and name, not the crash. The ingress fix (L1 plus the Q11 policy) is what changes the outcome. The standard backend is not changed by UXS5.
+**Consequence for Aclida.** Without the ingress change, an invalid argv byte on uxstring would end the program at argument collection (`Encoding_Error`, unhandled) instead of later in the parse (`DATA_ERROR`, unhandled): the observable change is the place and name of the failure. With the decided policy (Q11, R) there is no failure: the value carries U+FFFD on every back end.
 
-**Which tests and backends would notice.** No existing Aclida test asserts the behaviour of invalid argv or environment bytes on any backend (the byte literals in the tests are valid multibyte sequences, such as `E2 80 A6`; `aclida_completion_tests.adb:1537` mentions "malformed inputs" only in a comment). So the UXS5 change is **not** caught by the current suite. L1 and L2 must add these tests on all five backends.
+**Which tests and backends would notice.** No existing Aclida test asserts the behaviour of invalid argv or environment bytes on any backend (the byte literals in the tests are valid multibyte sequences, such as `E2 80 A6`; `aclida_completion_tests.adb:1537` mentions "malformed inputs" only in a comment). The change is **not** caught by the current suite, so L1 and L2 add the vector gates and behaviour tests of § 7.6 and § 7.3 on all five back ends.
+
+### 4.3 Ingress and storage per back end: today and after L1
+
+"After L1" is the same for argv, `Command_Name` and present environment values on every back end: R, no exception, the variable stays present, the leading BOM kept. Line numbers are anystring `95a76cf`.
+
+| Back end | Stores; `Length` unit | argv today | Environment today | After L1: files and change |
+|---|---|---|---|---|
+| standard | UTF-8 **bytes**, one `Character` each; `Length` = bytes; U+FFFD = 3 bytes | bytes verbatim, no check (`standard_command_line.adb:22, 26`) | bytes verbatim (`standard_environment.adb:13, 26, 71, 88`) | `standard_command_line.adb:22, 26`: `To_Unbounded_String (Replace_Ill_Formed (Ada.Command_Line.…))`. `standard_environment.adb:13, 26` (value) and `:71, 88` (`Iterate_Env`: value and name): same. Q13: `standard_string_operations.adb:259, 331-337` (To side: `Decode_Replacing`) and `:353, 379` (From side: substitute U+FFFD, encoded as 3 bytes); `standard/string_types.ads:200` (`Invalid_Substitute_Codepoint`) and its comment |
+| wide_string | UTF-16 units; `Length` = units (`😀` = 2) | `Wide_Strings.Decode`: raises `Encoding_Error` (unhandled); strips a leading BOM (§ 3.9) | `utf_8` policy: same `Decode`; `Get_Env` catch-all gives an empty value (variable exists); `Iterate_Env` **skips** the variable (`wide_environment.adb:111-160`). `latin_1` policy: byte = code point, nothing ill-formed | `wide_command_line.adb:25, 33`; `wide_env_encoding/utf_8/anystrings_internal_wide_environment_encoding.adb:31-57` (`Decode_Wide`, `Decode_Wide_Wide`); `wide_utf_8_bridge.adb:39`. The `latin_1` encoding unit is unchanged (Q11 and Q12 do not arise: every byte is a code point). The gate runs the default `utf_8` policy; Aclida's GPRs default to it (`libs/cli/aclida_cli.gpr:20`) |
+| wide_wide_string | UTF-32; `Length` = code points | `Wide_Wide_Strings.Decode`: raises, strips a leading BOM | as wide_string | `wide_wide_command_line.adb:26, 35`; the same encoding unit; `wide_wide_utf_8_bridge.adb:36` |
+| vss | `Virtual_String`; `Length` = `Character_Length` (code points) | `To_Virtual_String (String)`: raises `Constraint_Error` (unhandled); BOM behaviour not run | `From_UTF_8_String` catch-all gives an empty value (variable exists) (`vss_environment.adb:21-27`) | `vss_command_line.adb:34, 39`; `vss_environment.adb:21-27` (`Get_Env`, `Iterate_Env` reach it); `vss_utf_8_bridge.adb` |
+| uxstring (UXS5) | code-point array; `Length` = code points, O(1) | `UXStrings.From_UTF_8`: raises, strips one BOM | `From_OS_String` catch-all gives an empty value (variable exists) (`uxstring_environment.adb:28-34`) | `uxstring_command_line.adb:31, 37`; `uxstring_environment.adb:28-34` (the catch-all is removed: nothing can fail); `uxstring_utf_8_bridge.adb:34`; `uxstring_text_io.adb:23-26`; `uxstring_operations.adb:269-296` |
+
+Out of this study's scope: the `*_directories` bodies (file names), the `Text_IO` bodies of the other three back ends beyond using the same decode if they decode UTF-8 (the L1 grep gate lists them), and `Set_Env` and the other egress paths.
+
+### 4.4 `Code_Point_Length` (new anystring operation; Q15)
+
+- **Problem.** `String_Types.Length` is bytes on standard, UTF-16 units on wide_string, code points elsewhere (§ 3.8). The lexer's `Source_Loc` offsets are code points (`lexer.adb:602-628`, from `To_Wide_Wide_String (…)'Length`). Replacing those by `Length` would shift offsets on standard for every multibyte character (`é`: 2 against 1; U+FFFD: 3 against 1) and on wide_string for supplementary characters (`😀`: 2 against 1).
+- **Operation.** In every `string_types.ads`: `function Code_Point_Length (Source : String_Type) return Natural` with `Global => null` and the contract `Code_Point_Length (S) = To_Wide_Wide_String (S)'Length`, for **any** storage (including ill-formed standard storage and a lone surrogate in wide_string). Linear, no allocation. standard: `Code_Point_Count` over the buffer without copying it (`Ada.Strings.Unbounded.Aux.Get_String`). wide_string: units minus the number of valid high-plus-low surrogate pairs (a lone surrogate counts as one, as `To_Wide_Wide_String` replaces it by one U+FFFD). wide_wide_string and uxstring: `Length`. vss: `Character_Length`. A `custom` back end must provide it with the same contract.
+- **Aclida use.** `lexer.adb:602` (`CP_Len`), `:614` and `:617` (the option-name lengths). `:628` and the other `Element (Arg, Pos)` reads stay: they index the ASCII prefix of a token (the comment at `:595-596`: short option characters are ASCII), where byte, unit and code-point positions coincide. The location vectors of § 7.6 (a multibyte attached value after an ASCII short option) pin this.
+- **Gates.** L1: `Code_Point_Length (S) = To_Wide_Wide_String (S)'Length` on every vector of § 7.6 and on the storage-only cases (standard `To_String_Type` of ill-formed bytes; wide_string and wide_wide_string with a lone surrogate), on all five back ends. L4: the location vectors of § 7.6.
 
 ## 5. Aclida operations and equivalence
 
@@ -241,6 +319,7 @@ function Split_Delimited (Raw : String_Type; Delimiters : String_Type; Limit : P
 function Field_Count_Up_To (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Positive;
 ```
 
+- `Field_Span` offsets are code points, computed on the wide string as today (`Wide_Field_Span`); they do not depend on the back end's `Length` unit.
 - `Limit` bounds the work by the caller's need. No index argument, so no invalid-index state to define.
 - **Deleted** in this work (§ H, Q3): `Delimited_Field_Count`, `Delimited_Field` and `Delimited_Field_Span` (with their `Pre` contracts). The public spec loses them; the callers in § 5.2 move.
 
@@ -286,28 +365,27 @@ These are arguments written by hand. The boundary tests (§ 7.3) and the proof g
 
 The earlier cap proposal changed the observable answer of `Delimited_Field_Count`, which was a public, SPARK-profiled function documented as "the number of fields". It also made the parser depend on a capped number. The threshold operation keeps the exact meaning of its result for the parser's purpose and does not change any answer the parser or the binder can observe.
 
-## 6. Open questions
+## 6. Decided policies and the one new question
 
-Q1 to Q10 are decided (§ H). Four questions are raised by the UXS5 change and are open:
+Q1 to Q14 are decided (§ H). Nothing in them is open; the lots implement them, and the tests of § 7.3 and the vector gates of § 7.6 are mandatory.
 
-- **Q11. Invalid UTF-8 in argv: which policy on every backend?** Facts: today on uxstring an invalid argv byte is an unhandled exception (exit 1); standard passes it through or prints a usage error (exit 2). After UXS5 without a fix, the uxstring exception moves to argument collection. Options:
-  - (a) **Usage error on every backend**: "argument N is not valid UTF-8", exit 2, before parsing. Standard changes (today it accepts the bytes). `--help` and `--version` behaviour to be stated.
-  - (b) **Replacement**: each invalid sequence becomes U+FFFD at ingress, on every backend. Lossy and silent; standard changes.
-  - (c) **Keep bytes on standard, error on uxstring**: violates the rule that code behaves identically on every back end. Not recommended.
-  - Blocks: the ingress part of L1 and the argv tests of L2 (§ 7).
-- **Q12. Invalid environment values: which policy on every backend?** Facts: uxstring (UXS5) returns an empty string silently for ill-formed values (`From_OS_String`); standard keeps the bytes. Aclida reads the environment for completion and for diagnostics (`root_command.adb:4187, 9239, 9282`; `completion-install.adb:146`). Options:
-  - (a) **Treat an ill-formed value as absent** (the empty string, as uxstring does now), on every backend. Simple; silent.
-  - (b) **Replacement**: U+FFFD for each invalid sequence, on every backend. Keeps the variable present; changes standard.
-  - (c) **Keep bytes on standard, empty on uxstring**: violates identical behaviour.
-  - Blocks: the environment part of L1.
-- **Q13. The substitute for surrogates and out-of-range values: which character on every backend?** Facts: U+FFFD on wide_string, wide_wide_string and uxstring; `?` on standard (§ 3.8). Options:
-  - (a) **U+FFFD everywhere** (standard changes; a substitute becomes three bytes). Majority of backends; the Unicode replacement character. **Recommended.**
-  - (b) **`?` everywhere** (three backends change; `?` is not a Unicode-aware substitute).
-  - (c) **Per backend** (today): violates identical behaviour.
-  - Blocks: the standard part of the From vector set in L1.
-- **Q14. Accept the storage cost of UXS5?** Facts: UXS5 stores 4 bytes per code point (`Unicode_Character_Array`), so a 131 000-character argument takes about 524 KB per copy instead of about 131 KB under UXS1 (ASCII). Aclida copies argv into several vectors. Options:
-  - (a) **Accept** (default in this study). The memory cost is measured in L7.
-  - (b) **Stay on UXS1** for uxstring and keep the B and A-on-UXS1 path (§ 4 earlier rounds): the quadratic conversion is then removed only by anystring's linear conversions and Aclida's single split, with the one-shot From and the ingress fix unchanged.
+| Q | Decision (§ H) | Implemented by | Gate |
+|---|---|---|---|
+| Q4 | A leading U+FEFF is kept on every back end | R: the BOM is an ordinary scalar (§ 4.1); no library decoder on an ingress path | vectors I04, I05, F05, F06 (§ 7.6); Aclida-level test A4 (§ 7.3); grep gate (L1) |
+| Q11 | argv: U+FFFD replacement on every back end | R at the argv and `Command_Name` ingress of the five back ends (§ 4.1, § 4.3) | vectors I01 to I23 through a child process (§ 7.6); Aclida-level tests A1 and A2 (§ 7.3) |
+| Q12 | environment: U+FFFD replacement on every back end; the variable stays present | R at the environment ingress of the five back ends (`utf_8` policy; the `latin_1` encoding has no ill-formed input, § 4.3) | vectors I01 to I23 and the states E1 to E3 (§ 7.6); test A3 (§ 7.3) |
+| Q13 | U+FFFD for surrogates and out-of-range values on every back end, standard included | policy P (§ 4.1); standard substitute and To side (§ 4.3) | vectors F01 to F04 (§ 7.6) |
+| Q14 | UXS5 storage cost accepted | none (recorded) | L7 memory measurement |
+
+**Q15 (new, raised by round 3 of this review; the default is applied, nothing waits for the answer).** Should the code-point length be a new anystring operation?
+
+Facts: `String_Types.Length` counts bytes on standard and UTF-16 units on wide_string (§ 3.8); the lexer's location offsets are code points; U+FFFD, which Q11 to Q13 now put into values, is 3 bytes on standard.
+
+- (a) **Add `String_Types.Code_Point_Length`** (§ 4.4; **default, recommended**). No allocation per argv element, so the whole-token conversion count is zero after L4. Framework practice: the Rust string type keeps a byte `len()` and counts characters or display width as separate operations; the clap sources show both (`clap_builder/src/output/textwrap/core.rs:137`, `"Café Plain".len() == 11` with the note that `é` is two bytes, and `display_width`, `:55-78`).
+- (b) **No new anystring API**: the lexer keeps one `To_Wide_Wide_String` per argv element, through the boundary. One linear conversion remains per argv element (a transient 4 bytes per code point, about 524 KB for a 131 000-character argument); G-count allows exactly one whole-token conversion. The L1 `Code_Point_Length` item, its gates and the L4 lexer change shrink accordingly.
+- (c) **Redefine `Length`, `Slice` and `Element` as code-point operations on every back end.** Rejected here: standard and wide_string would pay O(L) per call, and every anystring caller changes.
+
+If (b) is chosen, only § 4.4, the L1 and L4 rows and the G-count wording change; the replacement algorithm and the vectors do not.
 
 ## 7. Implementation lots, gates and evidence
 
@@ -320,12 +398,12 @@ For Aclida, the five backends are run one at a time with `STRING_TYPE=<backend> 
 
 | Lot | Scope | Gates (pass/fail) | Evidence (recorded, not blocking) |
 |---|---|---|---|
-| **L1** anystring on UXS5 (sibling, path pin) | `alire.toml:25` to `UXS5`; A′ (§ 4.1); the UXS5 review (§ 4.2); comments; the vector set | anystring's suite on the five backends (locally; its CI run follows the push decision, GitHub quota); identical vector results on the five backends for every row of § 4.2 that the current decisions govern; **blocked** on Q11 (argv), Q12 (environment), Q13 (standard substitute) for the rows they govern | re-run of the § 3.5 spike against the sibling build; memory of a 131 000-character string (Q14) |
-| **L2** Aclida API and migration | § 5.1 new operations; deletion of the three helpers; migration per § 5.2 (source, tests, `option-value-surface.md`) | five-backend `gmake test`; `gmake prove`, then `gmake prove-diff CRATE=cli`; `gmake trace-check` (tags moved with the code); boundary tests (§ 7.3) as behaviour gates; argv and environment tests for the L1 rows (blocked on Q11, Q12) | none |
+| **L1** anystring on UXS5 (sibling, path pin) | `alire.toml:25` to `UXS5`; the shared unit `Anystrings_UTF_8_Replace` (R, § 4.1); ingress on the five back ends (§ 4.3); standard substitute and To side (Q13); policy P and the one-shot From side; `Code_Point_Length` (§ 4.4); the UXS5 review (§ 4.2); comments; the vector gates (§ 7.6) | anystring's suite on the five backends (locally; its CI run follows the push decision, GitHub quota), with the expectations that encoded `?` updated to U+FFFD; **the vector gates of § 7.6, with identical results on the five backends**: ingress I01 to I23 for argv, `Command_Name` and present environment values (child process), states E1 to E3, the checked `From_UTF_8`, the From side F01 to F06, storage facts, and `Code_Point_Length = To_Wide_Wide_String'Length`; the property gate of the replacement unit; the grep gate of § 4.1 (no library decoder on an ingress path) | re-run of the § 3.5 spike against the sibling build; memory of a 131 000-character string (Q14) |
+| **L2** Aclida API and migration | § 5.1 new operations; deletion of the three helpers; migration per § 5.2 (source, tests, `option-value-surface.md`) | five-backend `gmake test`; `gmake prove`, then `gmake prove-diff CRATE=cli`; `gmake trace-check` (tags moved with the code); boundary tests (§ 7.3) as behaviour gates; the Aclida-level tests A1 to A4 of the decided policies (§ 7.3), on the five backends | none |
 | **L3** conversion boundary (seam) | `Aclida.CLI.Conversion_Boundary` and its test body; the probe child; GPR scenario `ACLIDA_CONVERSION_PROBE` (default disabled, § 7.1); routing of every conversion in scope (§ 7.1) | production five-backend `gmake test`; a build with the probe enabled passes the same suite; `gmake prove`, then `gmake prove-diff CRATE=cli`; G-grep (§ 7.2): no direct `To_Wide_Wide_String` in the scope units outside the boundary | recorded baseline counts per scenario |
-| **L4** hot path | `lexer.adb:602, 614, 617` to `String_Types.Length`; the count and split of L2 through the boundary | G-count and G-work (§ 7.2); boundary tests (§ 7.3); five-backend `gmake test`; `gmake e2e E2E_ARGS=--all-backends`; `gmake prove`, `gmake prove-diff CRATE=cli` | E1 and E2 sketches (§ 5.3) |
+| **L4** hot path | `lexer.adb:602, 614, 617` to `Code_Point_Length` (§ 4.4; not `Length`); the count and split of L2 through the boundary | G-count and G-work (§ 7.2); boundary tests (§ 7.3); the location vectors O1 to O4 of § 7.6 (code-point offsets, identical on the five back ends); five-backend `gmake test`; `gmake e2e E2E_ARGS=--all-backends`; `gmake prove`, `gmake prove-diff CRATE=cli` | E1 and E2 sketches (§ 5.3) |
 | **L5** `Split_By_Char` | one wide string, through the boundary (public path); `Split_By_Delimiter` and `Parse_And_Validate` unchanged in result | golden outputs of `Split_By_Delimiter` and `Parse_And_Validate`, captured on each of the five backends before L5 starts and committed as test data, identical after; five-backend `gmake test`; `gmake prove`, then `gmake prove-diff CRATE=cli` | none. The vss timing is not required |
-| **L6** audit and fixes of the other whole-value sites (Q8, Q9) | § 7.5: `diagnostics-rendering.adb:506-534, 628-636` (one conversion per token per diagnostic, not per span); `root_command.adb:4253` (`Loc_Text`) and `:7888` (`Token_Text`) to a code-point `String_Types.Slice`; no change where the site already converts once per call | goldens of diagnostic and help output on the five backends, captured before L6 and identical after; G-count per diagnostic (§ 7.5, pass/fail); five-backend `gmake test`; `gmake prove-diff CRATE=cli` | none |
+| **L6** audit and fixes of the other whole-value sites (Q8, Q9) | § 7.5: `diagnostics-rendering.adb:506-534, 628-636` (one conversion per token per diagnostic, not per span); `root_command.adb:4253` (`Loc_Text`) and `:7888` (`Token_Text`) keep their wide slice (code-point indexed on every back end), routed through the boundary, with a multibyte golden; **not** `String_Types.Slice` (byte-indexed on standard, UTF-16 on wide_string, § 3.8); no change where the site already converts once per call | goldens of diagnostic and help output on the five backends, captured before L6 and identical after, including a multibyte and a U+FFFD token; G-count per diagnostic (§ 7.5, pass/fail); five-backend `gmake test`; `gmake prove`, then `gmake prove-diff CRATE=cli` | none |
 | **L7** final validation and closure (Q6, Q10) | the § 3.1 matrix on the final tree, run by a runner alone on the machine (no concurrent builds or other jobs); the memory measurement (Q14); the KI-046 block rewritten (`docs/known-issues.md`) and KI-046 closed; `option-value-surface.md` checked | KI-046 is closed only when the gates of L1 to L6 pass; the benchmark is reviewed by the human before closure, as evidence, with no automatic threshold | the § 3.1 table on the final tree (uxstring and standard, N = 500 to 4 000 and 131 000 chars, median of five) |
 
 **Proof gate (L2 to L6).** `gmake prove` runs `tools/prove.sh` for every crate; `gmake prove-diff CRATE=cli` fails on any finding absent from `tools/proof_baseline/cli.txt`. The baseline has no arity entries, but that does not mean there is no impact: the parser is SPARK-on, the new `Field_Count_Up_To` is SPARK-profiled, and `Split_By_Char` is SPARK-on. A baseline update is a human decision. The proof gate detects regressions; it does not prove the equivalences in § 5.3.
@@ -343,7 +421,7 @@ For Aclida, the five backends are run one at a time with `STRING_TYPE=<backend> 
 - **G-count.** For the attached `--include=V` value with N = 100 and with N = 4 000 fields, the parse under the test body records the same number of conversions for both, and at most one whole-value conversion. Whole-token conversions are zero after L4 (at most one before).
 - **G-work.** The sum of recorded code points over one parse of one occurrence is at most `2 × (code points of the argv token) + 64`. Before the fix it is about `262 × L`. The check counts code points and reads no clock.
 - **G-grep.** No `To_Wide_Wide_String` in the scope units outside the boundary body (§ 7.1, scope).
-- **Limit.** The seam counts conversions performed through the boundary and the code points they convert. It does not measure the cost inside anystring, which is gated by L1 (correctness) and evidenced by the benchmark (L7).
+- **Limit.** The seam counts conversions performed through the boundary and the code points they convert. It does not count `Code_Point_Length` (a linear, allocation-free scan inside anystring, § 4.4), and it does not measure the cost inside anystring, which is gated by L1 (correctness) and evidenced by the benchmark (L7). Under Q15 (b) the lexer keeps one whole-token conversion per argv element and G-count allows exactly one.
 
 ### 7.3 Boundary tests (deterministic, pass/fail)
 
@@ -353,7 +431,11 @@ These fix expected outputs for chosen inputs. They are gates for behaviour. They
 - **Overflow.** `Total` = M, M + 1, M + 2 and 2M + 5, for M in {1, 2, 64, 512}, with `t = 0` and `t > 0`: the error text, the bound fields, and their spans.
 - **Spans.** The spans of fields 1, M and M + 1 equal the pre-change spans for the same argv.
 - **Single field with no delimiter.** The `Count = 1` bind is unchanged.
-- **Invalid argv and environment** (blocked on Q11 and Q12): one test per decided policy, on all five backends.
+- **Aclida-level tests of the decided policies (L2; five backends; each runs the example binary of that back end (`options_demo` for A1, A2 and A4; `env_vars` for A3) as a child process with raw bytes, as `aclida_completion_tests.adb:1717` does with `GNAT.OS_Lib.Spawn`).**
+  - **A1.** `--include=a` + `80` + `b`: exit 0 and the bound value is `a`, U+FFFD, `b` (Q11, no exception); on standard the stored value is `61 EF BF BD 62`.
+  - **A2.** A positional argument `FF` (an unexpected argument): exit 2 and the usage error names U+FFFD (it said `?` on standard before).
+  - **A3.** The `env_vars` example (`libs/cli/examples/env_vars`, variables `LOG_LEVEL`, an enumeration, and `API_TOKEN`, a masked string): `LOG_LEVEL` = `61 FF` gives the same exit code as any other invalid value, with the `invalid-env-value` diagnostic (`root_command.adb:4187`) highlighting the value with U+FFFD; `API_TOKEN` = `61 FF` is accepted (string type). No exception, and the variable is present (Q12).
+  - **A4.** An argv token starting with `EF BB BF`: the value keeps U+FEFF (Q4).
 
 ### 7.4 Scaling benchmark (evidence, not a gate; run at L7)
 
@@ -369,19 +451,86 @@ These fix expected outputs for chosen inputs. They are gates for behaviour. They
 | `diagnostics-rendering.adb:628-636` | `WW_Length (Q (T))` and `To_Wide_Wide_String (Raw (T))` per span | cache per token |
 | `diagnostics-rendering.adb:186-234` | `WW_Length` and per-token conversions in one pass per token | linear in total; no change beyond boundary routing |
 | `diagnostics-rendering.adb:405-416, 474-482, 118` | once per label, highlight or diagnostic | no change beyond boundary routing |
-| `root_command.adb:4253` (`Loc_Text`) | converts the whole argv token per location, then slices | code-point `String_Types.Slice` of the token |
-| `root_command.adb:7888` (`Token_Text`) | converts the whole token per span | code-point `String_Types.Slice` |
+| `root_command.adb:4253` (`Loc_Text`) | converts the whole argv token per call, then slices the `Wide_Wide_String` (code-point indexed on every back end) | keep the wide slice, routed through the boundary; one conversion per call is the bound. **Not** `String_Types.Slice`: byte-indexed on standard, UTF-16 on wide_string (§ 3.8) |
+| `root_command.adb:7888` (`Token_Text`) | the same, per span | the same |
 | `completion-engine.adb:538-540` | converts `Partial` and the delimiters once per call; inner loop over the delimiter set | no change beyond boundary routing |
 | `command-serialization.adb:156, 1199` | once per value; per-code-point emission is linear | no change beyond boundary routing |
 | `help/renderer.adb:187`, `help/list_layout.adb:256` | delimiters only, once per call | no change beyond boundary routing |
 
-Gates: the goldens of diagnostic and help output on the five backends (captured before L6, identical after) and G-count per diagnostic (the argv token is converted at most once per diagnostic, pass/fail, under the test body).
+Gates: the goldens of diagnostic and help output on the five backends (captured before L6, identical after; they include a token with `é€😀` and one with a U+FFFD, so a byte-indexed slice on standard or a UTF-16 slice on wide_string would fail), and G-count per diagnostic (inside `Diagnostics.Rendering` an argv token is converted at most once per diagnostic; `Loc_Text` and `Token_Text` convert exactly once per call; pass/fail, under the test body).
+
+### 7.6 Vector gates (mandatory; identical results on the five back ends)
+
+**Harness (L1, anystring tests).** A test-only executable `ingress_probe`, built once per back end (`STRING_TYPE`), prints for each argument after the first: the code points of `To_Wide_Wide_String (Argument (I))` in hex, `Code_Point_Length`, `Length`; and, for the variable `PROBE_ENV`: `Env_Exists`, the code points of `Get_Env`, and whether `Iterate_Env` visits it (with its value). The AUnit test calls `GNAT.OS_Lib.Setenv ("PROBE_ENV", <raw bytes>)` and `GNAT.OS_Lib.Spawn` with raw bytes in the argument list, then compares the printed text exactly. A probe run never raises and exits 0. Whether GNAT passes arbitrary bytes through `Setenv` and `Spawn` unchanged is assumed from the runtime (§ 8) and confirmed by the first run of row I10.
+
+**Table I, ingress.** Bytes (hex) to the decoded code points (hex), by algorithm R (§ 4.1). Each row is run as an argv element, as `PROBE_ENV`, and through the checked `From_UTF_8`. `Length` is `standard / wide_string / the other three`. Every back end must print the same code points; only `Length` differs, as listed.
+
+| ID | Bytes | Decoded code points | `Code_Point_Length` | `Length` |
+|---|---|---|---:|---|
+| I01 | (empty) | (none) | 0 | 0 / 0 / 0 |
+| I02 | `61 62` | 61 62 | 2 | 2 / 2 / 2 |
+| I03 | `C3 A9 E2 82 AC F0 9F 98 80` (valid multibyte) | E9 20AC 1F600 | 3 | 9 / 4 / 3 |
+| I04 | `EF BB BF 61` (BOM, `a`) | FEFF 61 | 2 | 4 / 2 / 2 |
+| I05 | `EF BB BF EF BB BF 61` | FEFF FEFF 61 | 3 | 7 / 3 / 3 |
+| I06 | `78 E2 82` (truncated at the end) | 78 FFFD | 2 | 4 / 2 / 2 |
+| I07 | `E2 82 61` (truncated before `a`) | FFFD 61 | 2 | 4 / 2 / 2 |
+| I08 | `F0 9F 98 61` (4-byte truncated) | FFFD 61 | 2 | 4 / 2 / 2 |
+| I09 | `C3` (lone lead) | FFFD | 1 | 3 / 1 / 1 |
+| I10 | `61 80 62` (stray continuation) | 61 FFFD 62 | 3 | 5 / 3 / 3 |
+| I11 | `80 80` | FFFD FFFD | 2 | 6 / 2 / 2 |
+| I12 | `C0 80` (overlong) | FFFD FFFD | 2 | 6 / 2 / 2 |
+| I13 | `C1 BF` (overlong) | FFFD FFFD | 2 | 6 / 2 / 2 |
+| I14 | `E0 80 80` (overlong) | FFFD FFFD FFFD | 3 | 9 / 3 / 3 |
+| I15 | `F0 80 80 80` (overlong) | FFFD ×4 | 4 | 12 / 4 / 4 |
+| I16 | `ED A0 80` (surrogate, CESU) | FFFD FFFD FFFD | 3 | 9 / 3 / 3 |
+| I17 | `ED 9F BF` (last scalar below the surrogates) | D7FF | 1 | 3 / 1 / 1 |
+| I18 | `F4 90 80 80` (above `10FFFF`) | FFFD ×4 | 4 | 12 / 4 / 4 |
+| I19 | `F5 80 80 80` (lead `F5`) | FFFD ×4 | 4 | 12 / 4 / 4 |
+| I20 | `F4 8F BF BF` (`10FFFF`) | 10FFFF | 1 | 4 / 2 / 1 |
+| I21 | `61 FF 62 FE` | 61 FFFD 62 FFFD | 4 | 8 / 4 / 4 |
+| I22 | `E2 82 E2 82 AC` | FFFD 20AC | 2 | 6 / 2 / 2 |
+| I23 | `EF BF BD` (a well-formed U+FFFD) | FFFD | 1 | 3 / 1 / 1 |
+
+Per row, also: `To_UTF_8` of the stored value is well formed and is the canonical re-encoding (each U+FFFD is `EF BF BD`); the checked `From_UTF_8` returns Ok with the same code points for the well-formed rows (I01 to I05, I17, I20, I23) and the error result, **not** a replacement, for the others (its contract is unchanged); no exception, no non-zero exit.
+
+**Table II, From side (policy P; code points in, code points out).**
+
+| ID | `Wide_Wide_String` in | `To_Wide_Wide_String` of the result | standard `Length` |
+|---|---|---|---|
+| F01 | 61 D800 62 | 61 FFFD 62 | 5 |
+| F02 | DFFF | FFFD | 3 |
+| F03 | 110000 | FFFD | 3 |
+| F04 | 10FFFF | 10FFFF | 4 |
+| F05 | FEFF 61 | FEFF 61 | 4 |
+| F06 | FEFF FEFF | FEFF FEFF | 6 |
+
+**Table III, environment states.** E1: the variable is unset: `Env_Exists` False, `Get_Env` empty, `Iterate_Env` does not visit it. E2: set to the empty string: `Env_Exists` True, `Get_Env` empty, visited. E3: set to each row of Table I: `Env_Exists` True, `Get_Env` is the decoded value of that row (so an ill-formed value is neither empty nor skipped), visited with the same value.
+
+**Table IV, storage-only facts (`Code_Point_Length = To_Wide_Wide_String'Length`).** S1: standard, `To_String_Type` of the single byte `E9` (Latin-1 `é`, ill-formed UTF-8): `To_Wide_Wide_String` is FFFD, `Code_Point_Length` 1. S2: standard, `To_String_Type` of `E2 82 61`: FFFD 61, 2 (R, not the old `? ? a`). S3: wide_string, a lone high surrogate `D800` built directly: FFFD, 1. S4: wide_string, `D83D DE00` (a pair): 1F600, 1. S5: wide_wide_string and uxstring, `D800` built directly: the storage value, `Code_Point_Length` = `Length` = 1.
+
+**Table V, location vectors (L4; lexer `Source_Loc` in code points, identical on the five back ends).** Computed by hand from `Assign_Locations` (`lexer.adb:597-639`); L4 first records the pre-change values on the wide_wide_string back end (code points natively) and the hand numbers must match them before the lexer is edited.
+
+| ID | argv element | Name token (First..Last) | Value token (First..Last) |
+|---|---|---|---|
+| O1 | `--include=é€😀` | 1..9 | 11..13 |
+| O2 | `--include=a` + `FF` + `b` (stored as `a`, U+FFFD, `b`) | 1..9 | 11..13 |
+| O3 | `--é=x` | 1..3 | 5..5 |
+| O4 | `-o=é€😀` | 2..2 | 4..6 |
+
+On standard, O2's value has 5 bytes and O1's 9; the offsets above are code points regardless.
+
+**Property gate of the replacement unit (L1, anystring unit test).** For every string of length 1 to 4 over the alphabet {`00 41 7F 80 8F 90 9F A0 BF C0 C1 C2 DF E0 E1 EC ED EE EF F0 F1 F3 F4 F5 FF`} (25 symbols, 25⁴ = 390 625 strings at length 4) and every 2-byte string: (a) `Decode_Replacing` equals an independent table-driven reference written in the test from Table 3-7 and sharing no code with the unit; (b) `Validate (S).Is_Ok` holds exactly when `Replace_Ill_Formed (S) = S`; (c) `Validate (Replace_Ill_Formed (S)).Is_Ok`; (d) `Code_Point_Count (S) = Decode_Replacing (S)'Length`.
 
 ## 8. Not verified
 
 - **The UXS5 Aclida binary.** No Aclida or anystring build was run for this decision (another agent was building). The predictions in §§ 4 and 7.4 come from the spike (§ 3.5) and the code; L7 measures them.
 - **The invalid-argv outcome under UXS5 in Aclida.** Inferred from the spike and from `root_command.adb:8675-8679`. Not run. The completion-mode handler's coverage of argv collection was not traced.
-- **Standard and wide back ends under the new policies.** Their behaviour is described from the code (§ 3.8); not run.
+- **Ingress under R on any back end.** Specified (§ 4.1, § 4.3, § 7.6), not run. Only the Ada `Decode` BOM behaviour was measured (§ 3.9). The standard, wide_string, wide_wide_string and vss storage facts of § 3.8 and the "today" columns of § 4.3 are code readings.
+- **vss and a leading BOM.** Whether `To_Virtual_String (String)` strips it was not run; R does not call it on an ingress path, so the question does not arise.
+- **The Table V numbers** are computed by hand; the pre-change run must agree before L4 edits the lexer.
+- **A short option with a non-ASCII character.** The lexer comment says short option characters are ASCII (`lexer.adb:595-596`); the `Element (Arg, Pos)` reads rely on it. Not traced.
+- **`GNAT.OS_Lib.Setenv` and `Spawn` with arbitrary bytes.** Assumed to pass them unchanged; the first run of row I10 confirms it.
+- **Text_IO and directories** of the back ends other than uxstring: out of scope except for the L1 grep gate (§ 4.3).
 - **`Split_By_Char` on vss.** Quadratic by code reading (`vss_operations.adb:91-95`); the L5 goldens check the result, not the time.
 - **The count of 262** is a code reading (§ 1); no instrumentation was added.
 - **`root_command.adb:5762`** (`Split_Option_Value` on `Elements`) was not traced.
@@ -394,6 +543,7 @@ Gates: the goldens of diagnostic and help output on the five backends (captured 
 - **Lockfiles.** The two `alire.lock` files in the worktree (gitignored) are copies of the main checkout's files (§ 3.6), with the same SHA-256. A fresh `alr` in this worktree solved to an empty solution without them.
 - **Shared sibling build outputs.** `alr` builds the path-pinned anystrings in place, so `/home/heziode/workspaces/anystring` (which `../anystring` links to) received new `obj/` and `lib/` outputs for the uxstring and standard builds of the earlier rounds. No sibling source was edited in this study. **Other worktrees that link to this checkout may need to rebuild**, because their anystrings build outputs now reflect earlier configurations. The UXS5 switch in L1 will require a rebuild everywhere the anystrings pin is used. The sibling's `.serena/project.yml` was already modified before this study.
 - **Example bins.** The example's `bin/` was deleted and rebuilt once per backend (CLAUDE.md). `obj/uxstring` and `obj/standard` are separate.
+- **Round 3.** One spike, `/tmp/ki046-r3/bomspike.adb`, compiled with the GNAT 15.2.1 toolchain directly (no Aclida or anystring build, § 3.9). The anystring and vss_text sources were only read.
 - **Spikes** under `/tmp/ki046-spike`, not committed. They depend on uxstrings only. The UXS5 spike rebuilt uxstrings only.
 - **Bench commands** ran inline because `bench.sh` is not in the shell allowlist. Binaries ran through `alr -n exec` because direct execution is not allowlisted.
 
@@ -421,6 +571,8 @@ Recorded from the orchestrator's message of 2026-11-17. Each decision is binding
 - **Q13. Substitute for surrogates and out-of-range values:** (a) **U+FFFD on every backend** (standard changes from `?`).
 - **Q14. UXS5 storage cost:** (a) **accepted**; the memory measurement is recorded in L7.
 
+**Notes added in review round 3 (not decisions).** Q4 assumed the other back ends keep a leading U+FEFF; only standard does today (§ 3.9, corrections table). The decision stands and is implemented on all five back ends by the shared decoder. Q11 to Q13 are implemented by the one algorithm R (§ 4.1) and the per-back-end assignment of § 4.3; "U+FFFD on every backend" means three bytes `EF BF BD` on standard, which stores UTF-8 (§ 3.8).
+
 ## Open questions
 
-None. Q1 to Q14 are decided (§ H).
+Q1 to Q14 are decided (§ H). Q15 (§ 6, `Code_Point_Length`) was raised by review round 3; its default (a) is applied and no lot waits for it.
