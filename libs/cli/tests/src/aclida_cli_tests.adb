@@ -66,6 +66,7 @@ with Aclida_Command_Serialization_Tests;
 with Aclida_Command_Serialization_Authors_Tests;
 with Aclida_Command_Serialization_Aclida2_Tests;
 with Aclida_Env_Prefix_Runtime_Tests;
+with Aclida_I18n_Failure_Tests;
 with Aclida_I18n_Tests;
 with Aclida_Utf8_Argv_Tests;
 with Aclida_Delimiter_Dispatch_Tests;
@@ -173,6 +174,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Command_Serialization_Aclida2_Tests.Suite);
       Result.Add_Test (Aclida_Env_Prefix_Runtime_Tests.Suite);
       Result.Add_Test (Aclida_I18n_Tests.Suite);
+      Result.Add_Test (Aclida_I18n_Failure_Tests.Suite);
       Result.Add_Test (Aclida_Utf8_Argv_Tests.Suite);
       Result.Add_Test (Aclida_Delimiter_Dispatch_Tests.Suite);
       Result.Add_Test (Aclida_Occurrence_Policy_Tests.Suite);

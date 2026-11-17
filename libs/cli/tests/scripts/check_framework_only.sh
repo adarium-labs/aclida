@@ -83,6 +83,8 @@ for b in "${selected[@]}"; do
       framework_only_negative_restore.adb '"Restore_Reported" not declared in "Diagnostics"'
    run_negative "Aclida.CLI.Recording is a private child (framework only)" \
       framework_only_negative_recording.adb 'unit in with clause is private child unit'
+   run_negative "Aclida.CLI.Translator_Failure is a private child (framework only)" \
+      framework_only_negative_translator_failure.adb 'unit in with clause is private child unit'
 done
 
 exit "$overall"
