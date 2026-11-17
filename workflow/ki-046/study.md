@@ -414,6 +414,13 @@ Recorded from the orchestrator's message of 2026-11-17. Each decision is binding
 
 **Implications recorded with the decisions.** Q2 makes the Element-based conversions linear, so the quadratic term on uxstring goes away in the variant switch itself. Q2 also moves invalid-byte handling to ingress, which is why Q11 to Q14 exist. Q3 deletes three public functions. Q5 and Q9 add a test-only build scenario and touch the diagnostics and help units.
 
+**Second round of decisions (human, 2026-11-17).** Framework practice cited: on invalid UTF-8 in argv, 4 of 8 frameworks replace with U+FFFD through their runtime (picocli/JVM, commander.js and oclif/Node, cliffy/Deno), clap errors (`InvalidUtf8`, `clap_builder/src/error/kind.rs:256`, `parser/parser.rs:439`), cobra (Go), click (Python `surrogateescape`) and optparse-applicative pass the bytes through.
+
+- **Q11. Invalid UTF-8 in argv:** (b) **U+FFFD replacement on every backend** (standard changes: it no longer keeps raw bytes; uxstring no longer dies with `DATA_ERROR`).
+- **Q12. Invalid environment values:** (b) **U+FFFD replacement on every backend** (the variable is present; standard and uxstring both change).
+- **Q13. Substitute for surrogates and out-of-range values:** (a) **U+FFFD on every backend** (standard changes from `?`).
+- **Q14. UXS5 storage cost:** (a) **accepted**; the memory measurement is recorded in L7.
+
 ## Open questions
 
-Q11 to Q14 (§ 6). Q1 to Q10 are decided (§ H).
+None. Q1 to Q14 are decided (§ H).
