@@ -253,6 +253,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Internal: the help group sort no longer uses a 1.9 MB stack temporary (KI-037); group order is unchanged.
 - The environment source is stamped as soon as one field of a delimiter-split value is stored, even when a later field fails; the lower sources then do not apply (ADR-0043 D19).
 - The value source of a captured handle is stamped once per counted command-line
   occurrence and only when a value is stored: a failing environment or provider
