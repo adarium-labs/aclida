@@ -273,7 +273,8 @@ package Aclida.CLI.I18n is
 
    --  Receives the name of the exception a translator raised and its bounded
    --  message.  Installed by the run.  It must not call the translator (it
-   --  would recurse into the same failure).
+   --  would recurse into the same failure).  An observer that raises is
+   --  ignored: the translator stays disabled and the call returns its default.
    type Failure_Observer is access procedure (Name : String_Type; Message : String_Type);
 
    ---------------------------------------------------------------------------

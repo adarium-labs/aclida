@@ -48,4 +48,13 @@ package body Aclida.CLI.Translator_Failure is
       Observer_Ref := Observer;
    end Set_Observer;
 
+   function Bounded_Message (Message : String) return String is
+   begin
+      if Message'Length <= Max_Failure_Text then
+         return Message;
+      end if;
+
+      return Message (Message'First .. Message'First + Max_Failure_Text - 1);
+   end Bounded_Message;
+
 end Aclida.CLI.Translator_Failure;

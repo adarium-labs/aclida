@@ -15,25 +15,34 @@ with Aclida.CLI.Translator_Failure;
 
 package body Aclida.CLI.I18n.Call_Sites is
 
-   --  Longest exception message kept for the failure observer: the bounded
-   --  text Contain hands over (no unbounded buffer is fed by a translator).
-   Max_Failure_Text : constant := 200;
-
-   --  Record a raising translator (ADR-0042, record-and-contain): the guard
-   --  turns the translator off for the rest of the run and the observer, when
-   --  one is installed, receives the exception name and a bounded message.
-   --  It calls no translator, so it cannot recurse.
-   procedure Contain (Name : String; Message : String) is
-      Text     : String_Type := To_String_Type (Message);
-      Observer : constant Aclida.CLI.I18n.Failure_Observer := Aclida.CLI.Translator_Failure.Current_Observer;
+   --  Record a raising translator (ADR-0042, record-and-contain).  Total: it
+   --  raises nothing.  The guard is set first, so no later failure below can
+   --  leave the translator enabled.  The observer, when one is installed,
+   --  receives the exception name and a bounded message; the message is bounded
+   --  before any conversion, and the conversions are made only when an observer
+   --  is installed.  An observer that raises is ignored: the guard stays set and
+   --  the caller returns its default.  Calls no translator, so it cannot recurse.
+   procedure Contain (Occurrence : Ada.Exceptions.Exception_Occurrence) is
    begin
       Aclida.CLI.Translator_Failure.Set_Translator_Disabled (True);
-      if Observer /= null then
-         --  GNAT already caps Exception_Message; this keeps the bound on every
-         --  backend and every runtime (no branch that the suite can never take).
-         Text := Slice (Text, 1, (if Length (Text) < Max_Failure_Text then Length (Text) else Max_Failure_Text));
-         Observer.all (To_String_Type (Name), Text);
+
+      if Aclida.CLI.Translator_Failure.Current_Observer /= null then
+         declare
+            Observer : constant Aclida.CLI.I18n.Failure_Observer :=
+              Aclida.CLI.Translator_Failure.Current_Observer;
+         begin
+            Observer.all
+              (To_String_Type (Ada.Exceptions.Exception_Name (Occurrence)),
+               To_String_Type
+                 (Aclida.CLI.Translator_Failure.Bounded_Message
+                    (Ada.Exceptions.Exception_Message (Occurrence))));
+         end;
       end if;
+   exception
+      when others =>
+         --  Total under the containment contract: whatever the observer, the
+         --  conversions or the allocations raise is dropped here.
+         null;
    end Contain;
 
    --  The one consultation point of every helper (ADR-0042, section 3.1).
@@ -56,7 +65,7 @@ package body Aclida.CLI.I18n.Call_Sites is
             Ada.Exceptions.Reraise_Occurrence (E);
          end if;
 
-         Contain (Ada.Exceptions.Exception_Name (E), Ada.Exceptions.Exception_Message (E));
+         Contain (E);
          return Default;
    end Consult;
 

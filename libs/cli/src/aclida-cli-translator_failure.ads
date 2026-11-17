@@ -51,4 +51,12 @@ is
 
    procedure Set_Observer (Observer : Aclida.CLI.I18n.Failure_Observer);
 
+   --  Longest message the observer receives, in characters.
+   Max_Failure_Text : constant := 200;
+
+   --  The text handed to the observer: Message itself when it is at most
+   --  Max_Failure_Text characters, else its prefix of that length.  Total: no
+   --  precondition, no exception, nothing allocated beyond the result.
+   function Bounded_Message (Message : String) return String;
+
 end Aclida.CLI.Translator_Failure;
