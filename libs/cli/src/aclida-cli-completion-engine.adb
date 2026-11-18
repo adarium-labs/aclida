@@ -12,6 +12,7 @@
 --    @relation(FUNC-SHELL-007)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Parsing.Parser;
 
 package body Aclida.CLI.Completion.Engine is
@@ -535,9 +536,9 @@ package body Aclida.CLI.Completion.Engine is
    function Delimited_Candidates
      (Arg : Args.Nullable_Argument_Access; Lead : String_Type; Partial : String_Type) return Completion_Result
    is
-      Wide       : constant Wide_Wide_String := To_Wide_Wide_String (Partial);
+      Wide       : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Partial);
       Set        : constant Wide_Wide_String :=
-        (if Arg = null then "" else To_Wide_Wide_String (Args.Get_Delimiters (Arg)));
+        (if Arg = null then "" else Aclida.CLI.Conversion_Boundary.To_Wide (Args.Get_Delimiters (Arg)));
       Last_Delim : Natural := 0;
    begin
       for K in Wide'Range loop

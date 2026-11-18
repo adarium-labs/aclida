@@ -26,6 +26,7 @@
 --  (KI-039).
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Style;
@@ -253,7 +254,7 @@ is
    --  (FUNC-HELP-021, tech spec §4.13).  Code-point based.
    --  @relation(FUNC-HELP-021)
    function Delimiters_Annotation (Delimiters : String_Type) return String_Type with SPARK_Mode => Off is
-      Wide   : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+      Wide   : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
       Joined : String_Type := Empty_String;
 
       function Quote (C : Wide_Wide_Character) return String_Type

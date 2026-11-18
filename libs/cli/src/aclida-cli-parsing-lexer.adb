@@ -599,7 +599,7 @@ is
    with SPARK_Mode => Off
    is
       Last   : constant Natural := Natural (Tok.Last_Index (Tokens));
-      CP_Len : constant Natural := To_Wide_Wide_String (Arg)'Length;
+      CP_Len : constant Natural := Code_Point_Length (Arg);
       use type Tok.Token_Kind;
       Pos    : Positive := 2;
    begin
@@ -611,10 +611,12 @@ is
             if Last = From then
                T.Loc := (Arg => Index, First => 0, Last => 0);
             elsif T.Kind = Tok.Long_Option then
-               T.Loc := (Arg => Index, First => 1, Last => 2 + To_Wide_Wide_String (T.Value)'Length);
+               T.Loc :=
+                 (Arg => Index, First => 1, Last => 2 + Code_Point_Length (T.Value));
             elsif T.Kind = Tok.Option_Value and then Tok.Element (Tokens, From).Kind = Tok.Long_Option then
                declare
-                  Eq : constant Positive := 3 + To_Wide_Wide_String (Tok.Element (Tokens, From).Value)'Length;
+                  Eq : constant Positive :=
+                    3 + Code_Point_Length (Tok.Element (Tokens, From).Value);
                begin
                   T.Loc :=
                     (if Eq < CP_Len

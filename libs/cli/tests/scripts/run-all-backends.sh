@@ -149,6 +149,11 @@ run_backend () {
          bin_subdir="$backend/${ANYSTRING_WIDE_ENV_ENCODING:-utf_8}"
          ;;
    esac
+   #  ACLIDA_CONVERSION_PROBE=enabled builds the suite into bin/<...>/probe
+   #  (aclida_cli_tests.gpr, KI-046 seam).
+   if [[ "${ACLIDA_CONVERSION_PROBE:-disabled}" == "enabled" ]]; then
+      bin_subdir="$bin_subdir/probe"
+   fi
    local binary="$TESTS_DIR/bin/$bin_subdir/aclida_cli_tests"
 
    if [[ ! -x "$binary" ]]; then

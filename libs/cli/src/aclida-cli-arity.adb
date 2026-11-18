@@ -10,6 +10,7 @@
 --    @relation(FUNC-PARSE-014)
 --    @relation(FUNC-PARSE-015)
 
+with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.I18n.Call_Sites;
 
 package body Aclida.CLI.Arity
@@ -487,9 +488,9 @@ is
          return 1;
       end if;
       declare
-         Set : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+         Set : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
       begin
-         for Code_Point of To_Wide_Wide_String (Raw) loop
+         for Code_Point of Aclida.CLI.Conversion_Boundary.To_Wide (Raw) loop
             --  Count never passes Limit: the exit is tested before each increment.
             exit when Count = Limit;
             if Is_Delimiter (Code_Point, Set) then
@@ -505,8 +506,8 @@ is
    with SPARK_Mode => Off
    is
       Result : Delimited_Split;
-      Wide   : constant Wide_Wide_String := To_Wide_Wide_String (Raw);
-      Set    : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+      Wide   : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Raw);
+      Set    : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
       Start  : Positive := 1;
 
       --  Keeps the field of the code points First .. Last of Wide while the

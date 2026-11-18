@@ -5,7 +5,33 @@ project Aclida_CLI is
    for Library_Name use "aclida_cli";
    for Library_Version use "0.1.0";
 
-    for Source_Dirs use ("src", "config");
+   --  Conversion probe (KI-046 study, section 7.1): "disabled" (default) or
+   --  "enabled".  "enabled" compiles probe/ instead of the production body of
+   --  Aclida.CLI.Conversion_Boundary, into a separate library and object tree.
+   type Conversion_Probe_Type is ("disabled", "enabled");
+   Conversion_Probe : Conversion_Probe_Type := external ("ACLIDA_CONVERSION_PROBE", "disabled");
+
+   Probe_Suffix := "";
+   case Conversion_Probe is
+      when "disabled" =>
+         for Source_Dirs use ("src", "config");
+      when "enabled" =>
+         for Source_Dirs use ("src", "config", "probe");
+         for Excluded_Source_Files use ("aclida-cli-conversion_boundary.adb");
+         Probe_Suffix := "/probe";
+   end case;
+
+   --  The probe body of Conversion_Boundary has its own file name: the
+   --  production body is excluded by its base name above.
+   package Naming is
+      case Conversion_Probe is
+         when "enabled" =>
+            for Body ("aclida.cli.conversion_boundary") use "aclida-cli-conversion_boundary-probe.adb";
+         when "disabled" =>
+            null;
+      end case;
+   end Naming;
+
    --  Build artefacts are partitioned per anystrings backend (STRING_TYPE,
    --  plus the environment encoding of the wide backends), like the test
    --  projects: switching backend reuses that backend's objects instead of
@@ -22,7 +48,7 @@ project Aclida_CLI is
          null;
    end case;
 
-   for Library_Dir use "lib/" & Backend_Dir;
+   for Library_Dir use "lib/" & Backend_Dir & Probe_Suffix;
 
    type Build_Mode_Type is ("debug", "release");
    Build_Mode : Build_Mode_Type := external ("ACLIDA_BUILD_MODE", "debug");
@@ -34,9 +60,9 @@ project Aclida_CLI is
    --  Object directory varies based on coverage mode
    case Coverage_Mode is
       when "disabled" =>
-         for Object_Dir use "obj/" & Backend_Dir;
+         for Object_Dir use "obj/" & Backend_Dir & Probe_Suffix;
       when "enabled" =>
-         for Object_Dir use "obj/coverage/" & Backend_Dir;
+         for Object_Dir use "obj/coverage/" & Backend_Dir & Probe_Suffix;
    end case;
 
    --  Coverage compiler flags for gcov

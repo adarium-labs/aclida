@@ -27,6 +27,7 @@ with Ada.Directories;
 with Ada.Exceptions;
 with Ada.Streams.Stream_IO;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
@@ -4250,7 +4251,7 @@ package body Aclida.CLI.Commands.Root_Command is
         (if Loc.Arg + 1 in 1 .. Natural (Current_Run.Argv.Length)
          then Current_Run.Argv.Element (Loc.Arg + 1)
          else Empty_String);
-      WW    : constant Wide_Wide_String := To_Wide_Wide_String (Whole);
+      WW    : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Whole);
    begin
       if Loc.First = 0 or else Loc.First > WW'Length then
          return Whole;
@@ -6361,7 +6362,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  and the surplus token, joined by the canonical
                         --  delimiter
                         declare
-                           Wide  : constant Wide_Wide_String := To_Wide_Wide_String (Args.Get_Delimiters (Reg_Arg));
+                           Wide  : constant Wide_Wide_String :=
+                             Aclida.CLI.Conversion_Boundary.To_Wide (Args.Get_Delimiters (Reg_Arg));
                            Joint : constant String_Type := From_Wide_Wide_String (Wide (Wide'First .. Wide'First));
                            List  : String_Type := Spelling & To_String_Type (" ");
                         begin
@@ -7888,7 +7890,7 @@ package body Aclida.CLI.Commands.Root_Command is
                              (if Loc.Arg in 1 .. Natural (Str_Vec.Length (Args_Vector))
                               then Str_Vec.Element (Args_Vector, Loc.Arg)
                               else Empty_String);
-                           WW    : constant Wide_Wide_String := To_Wide_Wide_String (Whole);
+                           WW    : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Whole);
                         begin
                            if Loc.First = 0 or else Loc.First > WW'Length then
                               return Whole;

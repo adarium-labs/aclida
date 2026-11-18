@@ -1232,6 +1232,113 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Quoted_Fragment_In_Word;
 
    ---------------------------------------------------------------------------
+   --  Code-point location vectors O1 to O4 (KI-046 study, section 7.6, Table V).
+   --  Source_Loc is in code points on every back end; a multibyte value must
+   --  not shift the offsets of the tokens after it.
+   ---------------------------------------------------------------------------
+
+   --  The UTF-8 bytes of the argv element, decoded once (portable).
+   function Argv (Bytes : String) return String_Type is
+      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (Bytes);
+   begin
+      Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
+      return Get_Value (Decoded);
+   end Argv;
+
+   --  Assert the code-point range of token Index.
+   procedure Assert_Loc
+     (Tokens : Tok.Token_Vector; Index : Positive; Arg, First, Last : Positive; Message : String)
+   is
+      Loc : constant Aclida.CLI.Parsing.Source_Loc := Tok.Element (Tokens, Index).Loc;
+   begin
+      Assert
+        (Natural (Tok.Length (Tokens)) >= Index,
+         Message & String'(": token index out of range"));
+      Assert
+        (Loc = (Arg => Arg, First => First, Last => Last),
+         Message
+         & String'(": expected code points")
+         & Positive'Image (First)
+         & String'(" ..")
+         & Positive'Image (Last)
+         & String'(" but got")
+         & Natural'Image (Loc.First)
+         & String'(" ..")
+         & Natural'Image (Loc.Last));
+   end Assert_Loc;
+
+   --  O1: "--include=" + e-acute (2 bytes) + euro (3) + grinning face (4).
+   procedure Test_Location_Vector_O1 (T : in out Lexer_Test) is
+      --@covers none: code-point location of a multibyte attached value (KI-046 O1)
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Eacute_Euro_Emoji : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#)
+        & Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#)
+        & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+      Args   : Vector := Create (4);
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Argv ("--include=" & Eacute_Euro_Emoji));
+      Result := Tokenize_Args (Args);
+      Assert (Is_Success (Result), "O1: Tokenize_Args should succeed");
+      Assert_Loc (Result.Tokens, 1, 1, 1, 9, "O1: name token");
+      Assert_Loc (Result.Tokens, 2, 1, 11, 13, "O1: value token");
+   end Test_Location_Vector_O1;
+
+   --  O2: "--include=a" + U+FFFD (what ingress stores for an invalid byte) + "b".
+   procedure Test_Location_Vector_O2 (T : in out Lexer_Test) is
+      --@covers none: code-point location after a replacement character (KI-046 O2)
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
+      Args        : Vector := Create (4);
+      Result      : Tokenize_Result;
+   begin
+      Append_String (Args, Argv ("--include=a" & Replacement & "b"));
+      Result := Tokenize_Args (Args);
+      Assert (Is_Success (Result), "O2: Tokenize_Args should succeed");
+      Assert_Loc (Result.Tokens, 1, 1, 1, 9, "O2: name token");
+      Assert_Loc (Result.Tokens, 2, 1, 11, 13, "O2: value token");
+   end Test_Location_Vector_O2;
+
+   --  O3: "--" + e-acute + "=x": the name token spans the multibyte name.
+   procedure Test_Location_Vector_O3 (T : in out Lexer_Test) is
+      --@covers none: code-point location after a multibyte long name (KI-046 O3)
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Eacute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Args   : Vector := Create (4);
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Argv ("--" & Eacute & "=x"));
+      Result := Tokenize_Args (Args);
+      Assert (Is_Success (Result), "O3: Tokenize_Args should succeed");
+      Assert_Loc (Result.Tokens, 1, 1, 1, 3, "O3: name token");
+      Assert_Loc (Result.Tokens, 2, 1, 5, 5, "O3: value token");
+   end Test_Location_Vector_O3;
+
+   --  O4: "-o=" + e-acute + euro + grinning face: a short option with an
+   --  attached value that starts after the '=' sign.
+   procedure Test_Location_Vector_O4 (T : in out Lexer_Test) is
+      --@covers none: code-point location of a short option's multibyte value (KI-046 O4)
+      pragma Unreferenced (T);
+      use Aclida.Containers.String_Vectors;
+      Eacute_Euro_Emoji : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#)
+        & Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#)
+        & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+      Args   : Vector := Create (4);
+      Result : Tokenize_Result;
+   begin
+      Append_String (Args, Argv ("-o=" & Eacute_Euro_Emoji));
+      Result := Tokenize_Args (Args);
+      Assert (Is_Success (Result), "O4: Tokenize_Args should succeed");
+      Assert_Loc (Result.Tokens, 1, 1, 2, 2, "O4: short option token");
+      Assert_Loc (Result.Tokens, 2, 1, 4, 6, "O4: value token");
+   end Test_Location_Vector_O4;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -1356,6 +1463,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test
         (Caller.Create ("030: an explicit empty quoted word is kept", Test_Quoted_Empty_Word_Is_Argument'Access));
       Result.Add_Test (Caller.Create ("001: quote transitions inside a word", Test_Quoted_Fragment_In_Word'Access));
+
+      --  KI-046 L3/L4: code-point location vectors O1 to O4 (study section 7.6)
+      Result.Add_Test (Caller.Create ("O1: multibyte attached value locations", Test_Location_Vector_O1'Access));
+      Result.Add_Test (Caller.Create ("O2: replacement character locations", Test_Location_Vector_O2'Access));
+      Result.Add_Test (Caller.Create ("O3: multibyte long name locations", Test_Location_Vector_O3'Access));
+      Result.Add_Test (Caller.Create ("O4: short option multibyte value locations", Test_Location_Vector_O4'Access));
 
       return Result;
    end Suite;

@@ -11,6 +11,7 @@
 --    @relation(FUNC-DIAG-004)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Conversion_Boundary;
 with Aclida.Defaults;
 with Aclida.Style;
 with Umwi;
@@ -115,7 +116,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
    end Quote_WW;
 
    function Quote_Token (Token : String_Type) return String_Type
-   is (From_Wide_Wide_String (Quote_WW (To_Wide_Wide_String (Token))));
+   is (From_Wide_Wide_String (Quote_WW (Aclida.CLI.Conversion_Boundary.To_Wide (Token))));
 
    --  A89: terminal display width, via umwi (the project's Unicode width
    --  facility, also used by Aclida.Style / Aclida.Reflow).  A zero-width
@@ -183,7 +184,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
    type Placed_Array is array (Positive range <>) of Placed;
 
    function WW_Length (S : String_Type) return Natural
-   is (To_Wide_Wide_String (S)'Length);
+   is (Aclida.CLI.Conversion_Boundary.To_Wide (S)'Length);
 
    --  The shown line: the kept tokens separated by one space, each run of
    --  dropped tokens replaced by one ELLIPSIS item.  Starts receives the
@@ -204,7 +205,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
                Points := Points + 1;
             end if;
             Starts (I) := DCol;
-            DCol := DCol + Cell_Width (To_Wide_Wide_String (Q (I)));
+            DCol := DCol + Cell_Width (Aclida.CLI.Conversion_Boundary.To_Wide (Q (I)));
             Points := Points + WW_Length (Q (I));
             First_Item := False;
             In_Gap := False;
@@ -231,7 +232,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
          for I in Q'Range loop
             if Keep (I) then
                declare
-                  Text : constant WWS := To_Wide_Wide_String (Q (I));
+                  Text : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (Q (I));
                begin
                   if not First_Item then
                      PCol := PCol + 1;
@@ -411,7 +412,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
                   Put_Text
                     (Marker,
                      Max_C2 + 2,
-                     To_Wide_Wide_String (Labeled (Count).Label.Text),
+                     Aclida.CLI.Conversion_Boundary.To_Wide (Labeled (Count).Label.Text),
                      Cell_Of (Labeled (Count).Kind));
                   Hanging := Count - 1;
                else
@@ -434,7 +435,10 @@ package body Aclida.CLI.Diagnostics.Rendering is
                   Label (Labeled (J).C1) := (C => '|', S => Cell_Of (Labeled (J).Kind));
                end loop;
                Put_Text
-                 (Label, Labeled (K).C1, To_Wide_Wide_String (Labeled (K).Label.Text), Cell_Of (Labeled (K).Kind));
+                 (Label,
+                  Labeled (K).C1,
+                  Aclida.CLI.Conversion_Boundary.To_Wide (Labeled (K).Label.Text),
+                  Cell_Of (Labeled (K).Kind));
                Result := Result & Row_Buffer (Bars, Severity) & Row_Buffer (Label, Severity);
             end;
          end loop;
@@ -475,7 +479,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    --  Text styled by its highlights; Bold for the message line.
    function Highlighted (D : Diagnostic; Text : String_Type; Bold : Boolean) return Term.Terminal_Buffer is
-      W      : constant WWS := To_Wide_Wide_String (Text);
+      W      : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (Text);
       Marks  : array (W'Range) of Mark_Kind := [others => No_Mark];
       Quote  : constant Wide_Wide_Character := ''';
       Result : Term.Terminal_Buffer := Term.Empty_Buffer;
@@ -508,7 +512,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
             H : constant Highlight := Highlight_At (D, K);
          begin
             Mark
-              (To_Wide_Wide_String (H.Text),
+              (Aclida.CLI.Conversion_Boundary.To_Wide (H.Text),
                (case H.Role is
                   when Highlight_Name    => Name_Mark,
                   when Highlight_Invalid => Invalid_Mark,
@@ -527,7 +531,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
               and then S.Token + 1 <= Natural (Diagnostics.Argv (D).Length)
             then
                declare
-                  Tok : constant WWS := To_Wide_Wide_String (Diagnostics.Argv (D).Element (S.Token + 1));
+                  Tok : constant WWS :=
+                    Aclida.CLI.Conversion_Boundary.To_Wide (Diagnostics.Argv (D).Element (S.Token + 1));
                begin
                   if S.First = 0 then
                      Mark (Tok, Invalid_Mark);
@@ -630,7 +635,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
             Sp  : constant Span := Span_At (D, K);
             T   : constant Natural := Natural'Min (Sp.Token, N - 1);
             QL  : constant Natural := WW_Length (Q (T));
-            Txt : constant WWS := To_Wide_Wide_String (Raw (T));
+            Txt : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (Raw (T));
          begin
             Spans (K).Token := T;
             Spans (K).Kind := Sp.Kind;

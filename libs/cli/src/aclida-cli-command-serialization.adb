@@ -68,6 +68,7 @@
 
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Prerequisites;
@@ -153,7 +154,7 @@ is
       --  Code points on every backend: Element walks the UTF-8 bytes of the
       --  standard backend, which escaped each byte of a non-ASCII character
       --  (an em dash came out as three escapes, one per byte) instead of its code point.
-      Code_Points : constant Wide_Wide_String := To_Wide_Wide_String (Value);
+      Code_Points : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Value);
 
    begin
       for Code_Point of Code_Points loop
@@ -1196,7 +1197,7 @@ is
          Has_Implicit : Boolean := False)
       is
          use type Arit.Word_Capture_Mode;
-         Wide     : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+         Wide     : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
          Accepted : constant Args.String_Type_Vectors.Vector := Accepted_Values (Info);
       begin
          Emit_Open (H_Level, "arguments", "[");
