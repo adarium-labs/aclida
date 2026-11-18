@@ -100,6 +100,9 @@ package Aclida_Help_Pipeline_Tests is
    procedure Test_Pad_Right_Already_Width (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-001)
+   procedure Test_Pad_Right_Counts_Code_Points (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Basic (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-001)

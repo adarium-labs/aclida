@@ -496,8 +496,51 @@ package body Aclida_Help_Pipeline_Tests is
       Text   : constant String_Type := To_String_Type ("hello");
       Padded : constant String_Type := Layout.Pad_Right (Text, 10);
    begin
-      Assert (Length (Padded) = 10, "Pad_Right must return a String_Type of exactly Width characters");
+      Assert (Code_Point_Length (Padded) = 10, "Pad_Right must return a String_Type of exactly Width code points");
    end Test_Pad_Right_Exact_Width;
+
+   --  Pad_Right pads to Width code points on every back end (KI-046 H,
+   --  2026-11-18).  U+00E9 is 2 bytes on standard and U+1F600 is 4 bytes on
+   --  standard and 2 UTF-16 units on wide_string, so a storage-unit count
+   --  would pad them short or reject them at a width that fits.
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Pad_Right_Counts_Code_Points (T : in out Help_Pipeline_Test) is
+      --@covers none: direct Layout.Pad_Right behaviour is not stated by a test-verified requirement
+      pragma Unreferenced (T);
+
+      function From_Bytes (Raw : String) return String_Type is
+         Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+      begin
+         Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
+         return String_Types.Get_Value (Decoded);
+      end From_Bytes;
+
+      E_Acute : constant String_Type := From_Bytes ([Character'Val (16#C3#), Character'Val (16#A9#)]);
+      Smile   : constant String_Type :=
+        From_Bytes ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#)]);
+      Ascii_S : constant String_Type := To_String_Type ("ab");
+
+      procedure Check (Text : String_Type; Width : Positive; Label : String) is
+         Padded : constant String_Type := Layout.Pad_Right (Text, Width);
+         Blanks : constant String (1 .. Width - Code_Point_Length (Text)) := [others => ' '];
+      begin
+         Assert (Code_Point_Length (Padded) = Width, Label & ": the result must be exactly Width code points");
+         Assert
+           (Padded = Text & To_String_Type (Blanks), Label & ": the text is kept and only spaces are added");
+      end Check;
+   begin
+      --  Width equal to the code-point count (below the byte count on standard).
+      Check (E_Acute, 1, "U+00E9 at width 1");
+      Check (Smile, 1, "U+1F600 at width 1");
+      Check (Ascii_S, 2, "'ab' at width 2");
+      --  Width above it.
+      Check (E_Acute, 2, "U+00E9 at width 2");
+      Check (E_Acute, 5, "U+00E9 at width 5");
+      Check (Smile, 2, "U+1F600 at width 2");
+      Check (Smile, 6, "U+1F600 at width 6");
+      Check (Ascii_S, 7, "'ab' at width 7");
+      Check (E_Acute & Smile, 4, "U+00E9 U+1F600 at width 4");
+   end Test_Pad_Right_Counts_Code_Points;
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Pad_Right_Already_Width (T : in out Help_Pipeline_Test) is
@@ -506,7 +549,7 @@ package body Aclida_Help_Pipeline_Tests is
       Text   : constant String_Type := To_String_Type ("hello");
       Padded : constant String_Type := Layout.Pad_Right (Text, 5);
    begin
-      Assert (Length (Padded) = 5, "Pad_Right must not change a string already exactly Width characters long");
+      Assert (Code_Point_Length (Padded) = 5, "Pad_Right must not change a string already exactly Width code points");
       Assert (To_Latin_1 (Padded) = "hello", "Pad_Right must preserve content when text is already Width characters");
    end Test_Pad_Right_Already_Width;
 
@@ -2532,6 +2575,7 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test (Caller.Create ("Test_Word_Wrap_Preserves_Short_Text", Test_Word_Wrap_Preserves_Short_Text'Access));
       S.Add_Test (Caller.Create ("Test_Pad_Right_Exact_Width", Test_Pad_Right_Exact_Width'Access));
       S.Add_Test (Caller.Create ("Test_Pad_Right_Already_Width", Test_Pad_Right_Already_Width'Access));
+      S.Add_Test (Caller.Create ("Test_Pad_Right_Counts_Code_Points", Test_Pad_Right_Counts_Code_Points'Access));
       S.Add_Test (Caller.Create ("Test_Measure_Definition_Width_Basic", Test_Measure_Definition_Width_Basic'Access));
       S.Add_Test (Caller.Create ("Test_Measure_Definition_Width_Capped", Test_Measure_Definition_Width_Capped'Access));
       S.Add_Test (Caller.Create ("Test_Render_Definition_List_Aligned", Test_Render_Definition_List_Aligned'Access));

@@ -21,8 +21,8 @@
 --  Design Notes:
 --    All five functions are pure and operate within bounded loops.  They
 --    accept and return String_Type (anystrings) per ADR-0006.  They are
---    SPARK verification candidates: postconditions are stated for Pad_Right
---    (exact length).
+--    SPARK-visible contracts: Pad_Right states its exact length in code
+--    points.
 --
 --    The definition-list primitives (Measure_Definition_Width,
 --    Render_Definition_List) moved to the private child package
@@ -33,9 +33,9 @@
 --
 --  External Effects: None (pure functions)
 --  Thread Safety: Not applicable (pure functions)
---  SPARK Status: SPARK_Mode => On; Gold target for Pad_Right; Silver /
---    Bronze target for the wrapping functions depending on anystrings SPARK
---    ergonomics.
+--  SPARK Status: spec SPARK_Mode => On, body SPARK_Mode => Off.  Pad_Right
+--    states its length contract in code points; it is checked at run time
+--    (no proof is claimed).  The wrapping functions are not proof targets.
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)
@@ -119,18 +119,25 @@ is
    ---------------------------------------------------------------------------
    --  Pad Right  @relation(FUNC-HELP-001)
    --
-   --  Right-pad Text with spaces to exactly Width characters.
+   --  Right-pad Text with spaces to exactly Width Unicode code points.  The
+   --  unit is the code point on every back end (KI-046 H, 2026-11-18), not
+   --  the storage unit: "é" is one code point, two bytes on standard.  It is
+   --  not a terminal-column count; Style.Visible_Width measures columns.
    --
-   --  Precondition:  Length (Text) <= Width
-   --  Postcondition: Length (Pad_Right'Result) = Width
+   --  Precondition:  Code_Point_Length (Text) <= Width
+   --  Postcondition: Code_Point_Length (Pad_Right'Result) = Width
    --
-   --  @param Text   The text to pad (must be <= Width long)
-   --  @param Width  Target output width
-   --  @return       Text padded to exactly Width characters
+   --  The body is SPARK_Mode => Off, so the postcondition is checked at run
+   --  time and not discharged by GNATprove: anystrings states no lemma
+   --  relating Code_Point_Length to concatenation or Head.
+   --
+   --  @param Text   The text to pad (must be <= Width code points long)
+   --  @param Width  Target output width in code points
+   --  @return       Text padded to exactly Width code points
    ---------------------------------------------------------------------------
 
    function Pad_Right (Text : String_Type; Width : Positive) return String_Type
-   with Pre => Length (Text) <= Width, Post => Length (Pad_Right'Result) = Width;
+   with Pre => Code_Point_Length (Text) <= Width, Post => Code_Point_Length (Pad_Right'Result) = Width;
    --  @relation(FUNC-HELP-001)
 
 end Aclida.CLI.Help.Layout;

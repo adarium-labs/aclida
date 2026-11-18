@@ -53,13 +53,12 @@ is
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   --  Right-pad Text with spaces to exactly Width code points. Delegates
-   --  to anystrings.Head, which both pads (when the source is shorter)
-   --  and truncates (defensively, if the precondition is violated) to
-   --  exactly Count characters. Postcondition Length (Result) = Width
-   --  is therefore preserved structurally.
+   --  Right-pad Text with spaces to exactly Width code points.  Head counts
+   --  storage units on the standard and wide_string back ends, so the
+   --  padding is built from the code-point count of Text instead: one space
+   --  is one code point on every back end.
    function Pad_Right (Text : String_Type; Width : Positive) return String_Type
-   is (Head (Text, Width, Space_CT));
+   is (Text & Spaces (Width - Code_Point_Length (Text)));
 
    ---------------------------------------------------------------------------
    --  Percent_Of
