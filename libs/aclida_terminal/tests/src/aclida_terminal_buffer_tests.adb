@@ -41,6 +41,7 @@ package body Aclida_Terminal_Buffer_Tests is
    procedure Test_Repeat_Plain_Zero (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Repeat_Plain_N (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Display_Width_String (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Display_Width_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Display_Width_Buffer (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -80,6 +81,9 @@ package body Aclida_Terminal_Buffer_Tests is
         (Self, (Test_Repeat_Plain_N'Access, AUnit.Format ("Repeat_Plain (C, N) produces N copies, no spans")));
       AUnit.Test_Cases.Add_Routine
         (Self, (Test_Display_Width_String'Access, AUnit.Format ("Display_Width (S) = Length (S)")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Display_Width_Code_Points'Access, AUnit.Format ("KI-046 H: Display_Width counts code points")));
       AUnit.Test_Cases.Add_Routine
         (Self, (Test_Display_Width_Buffer'Access, AUnit.Format ("Display_Width (B) = Length (B.Text)")));
    end Register_Tests;
@@ -243,6 +247,31 @@ package body Aclida_Terminal_Buffer_Tests is
    begin
       Assert (Aclida.Terminal.Display_Width (S) = Length (S), "Display_Width (S) should match Length (S)");
    end Test_Display_Width_String;
+
+   --  v1 width is the code-point count on every back end (KI-046 H,
+   --  2026-11-18): U+00E9 is 2 bytes on standard, U+1F600 is 4 bytes on
+   --  standard and 2 UTF-16 units on wide_string.
+   procedure Test_Display_Width_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Raw     : constant String :=
+        "a"
+        & Character'Val (16#C3#)
+        & Character'Val (16#A9#)
+        & Character'Val (16#F0#)
+        & Character'Val (16#9F#)
+        & Character'Val (16#98#)
+        & Character'Val (16#80#);
+      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   begin
+      Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
+      declare
+         S : constant String_Type := String_Types.Get_Value (Decoded);
+         B : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (S);
+      begin
+         Assert (Aclida.Terminal.Display_Width (S) = 3, "'a', U+00E9, U+1F600 are 3 code points");
+         Assert (Aclida.Terminal.Display_Width (B) = 3, "the buffer holding them is 3 code points wide");
+      end;
+   end Test_Display_Width_Code_Points;
 
    procedure Test_Display_Width_Buffer (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

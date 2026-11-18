@@ -306,17 +306,19 @@ is
    end Repeat_Plain;
 
    ---------------------------------------------------------------------------
-   --  Width measurement (v1: code-point count via String_Types.Length)
+   --  Width measurement (v1: code-point count via String_Types.Code_Point_Length;
+   --  Length counts storage units on the standard and wide_string back ends,
+   --  KI-046 H, 2026-11-18)
    ---------------------------------------------------------------------------
 
    function Display_Width (B : Terminal_Buffer) return Natural is
    begin
-      return String_Types.Length (B.Text);
+      return String_Types.Code_Point_Length (B.Text);
    end Display_Width;
 
    function Display_Width (S : String_Types.String_Type) return Natural is
    begin
-      return String_Types.Length (S);
+      return String_Types.Code_Point_Length (S);
    end Display_Width;
 
    ---------------------------------------------------------------------------
