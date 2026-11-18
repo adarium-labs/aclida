@@ -102,12 +102,13 @@ is
    end To_Character_Set;
 
    function To_Character_Set (Characters : String_Type) return Character_Set is
+      --  One entry per code point on every back end (KI-046 H, 2026-11-18).
+      Points : constant Wide_Wide_String := To_Wide_Wide_String (Characters);
       Result : Character_Set := [others => False];
-      Len    : constant Natural := Length (Characters);
    begin
-      for I in 1 .. Len loop
+      for CP of Points loop
          declare
-            Pos : constant Natural := Character_Type'Pos (Element (Characters, I));
+            Pos : constant Natural := Wide_Wide_Character'Pos (CP);
          begin
             if Pos in Character'Pos (Character'First) .. Character'Pos (Character'Last) then
                Result (Character'Val (Pos)) := True;
@@ -117,7 +118,18 @@ is
       return Result;
    end To_Character_Set;
 
-   function Format_Character_Literal (CT : Character_Type) return String_Type;
+   --  True when Set holds the code point CP.
+   function Has_Code_Point (Set : Wide_Wide_String; CP : Wide_Wide_Character) return Boolean is
+   begin
+      for Member of Set loop
+         if Member = CP then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Code_Point;
+
+   function Format_Character_Literal (CT : Wide_Wide_Character) return String_Type;
    function Format_Character_Literals_Only (Characters : String_Type) return String_Type;
 
    function Is_Subset (Candidate : Character_Set; Container : Character_Set) return Boolean is
@@ -133,13 +145,12 @@ is
 
    function Extract_Extra_Characters (Characters : String_Type; Base_Set : Character_Set) return String_Type is
       Seen   : Character_Set := Base_Set;
+      Points : constant Wide_Wide_String := To_Wide_Wide_String (Characters);
       Result : String_Type := Empty_String;
-      Len    : constant Natural := Length (Characters);
    begin
-      for I in 1 .. Len loop
+      for CT of Points loop
          declare
-            CT  : constant Character_Type := Element (Characters, I);
-            Pos : constant Natural := Character_Type'Pos (CT);
+            Pos : constant Natural := Wide_Wide_Character'Pos (CT);
          begin
             if Pos in Character'Pos (Character'First) .. Character'Pos (Character'Last) then
                declare
@@ -147,13 +158,13 @@ is
                begin
                   if not Seen (C) then
                      Seen (C) := True;
-                     Result := Result & From_Character (CT);
+                     Result := Result & From_Wide_Wide_String ([CT]);
                   end if;
                end;
             else
                --  Non-Latin-1 code points cannot be tracked in the Character_Set
                --  bitmap; include them once each (best-effort de-duplication).
-               Result := Result & From_Character (CT);
+               Result := Result & From_Wide_Wide_String ([CT]);
             end if;
          end;
       end loop;
@@ -215,12 +226,12 @@ is
         Base_Name & To_String_Type (" + [") & Format_Character_Literals_Only (Extra_Characters) & To_String_Type ("]");
    end Format_Recognized_Character_Set;
 
-   function Format_Character_Literal (CT : Character_Type) return String_Type is
-      HT_CT  : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.HT));
-      LF_CT  : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.LF));
-      CR_CT  : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.CR));
-      NUL_CT : constant Character_Type := Character_Type'Val (Character'Pos (ASCII.NUL));
-      BSL_CT : constant Character_Type := Character_Type'Val (Character'Pos ('\'));
+   function Format_Character_Literal (CT : Wide_Wide_Character) return String_Type is
+      HT_CT  : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos (ASCII.HT));
+      LF_CT  : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos (ASCII.LF));
+      CR_CT  : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos (ASCII.CR));
+      NUL_CT : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos (ASCII.NUL));
+      BSL_CT : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character'Pos ('\'));
    begin
       if CT = HT_CT then
          return To_String_Type ("'\t'");
@@ -233,20 +244,20 @@ is
       elsif CT = BSL_CT then
          return To_String_Type ("'\\'");
       else
-         return To_String_Type ("'") & From_Character (CT) & To_String_Type ("'");
+         return To_String_Type ("'") & From_Wide_Wide_String ([CT]) & To_String_Type ("'");
       end if;
    end Format_Character_Literal;
 
    function Format_Character_Literals_Only (Characters : String_Type) return String_Type is
+      Points : constant Wide_Wide_String := To_Wide_Wide_String (Characters);
       Result : String_Type := Empty_String;
-      Len    : constant Natural := Length (Characters);
    begin
-      for I in 1 .. Len loop
-         if I > 1 then
+      for I in Points'Range loop
+         if I > Points'First then
             Result := Result & To_String_Type (", ");
          end if;
 
-         Result := Result & Format_Character_Literal (Element (Characters, I));
+         Result := Result & Format_Character_Literal (Points (I));
       end loop;
 
       return Result;
@@ -389,33 +400,24 @@ is
       --  Allowed characters
       if C.Has_Allowed_Characters then
          declare
-            Allowed_Len : constant Natural := Length (C.Allowed_Characters);
+            --  Code points on every back end (KI-046 H, 2026-11-18).
+            Allowed : constant Wide_Wide_String := To_Wide_Wide_String (C.Allowed_Characters);
+            Points  : constant Wide_Wide_String := To_Wide_Wide_String (Value);
          begin
-            for I in 1 .. Len loop
-               declare
-                  CT    : constant Character_Type := Element (Value, I);
-                  Found : Boolean := False;
-               begin
-                  for J in 1 .. Allowed_Len loop
-                     if Element (C.Allowed_Characters, J) = CT then
-                        Found := True;
-                        exit;
-                     end if;
-                  end loop;
-                  if not Found then
-                     return
-                       Validation_Failure
-                         (I18n_Calls.Tr_Template
-                            (Msgid   => "the character {0} is not one of the allowed characters: {1}",
-                             Ctxt    => "error",
-                             Params  => [Format_Character_Literal (CT), Format_Character_List (C.Allowed_Characters)],
-                             Default =>
-                               To_String_Type ("the character ")
-                               & Format_Character_Literal (CT)
-                               & To_String_Type (" is not one of the allowed characters: ")
-                               & Format_Character_List (C.Allowed_Characters)));
-                  end if;
-               end;
+            for CT of Points loop
+               if not Has_Code_Point (Allowed, CT) then
+                  return
+                    Validation_Failure
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "the character {0} is not one of the allowed characters: {1}",
+                          Ctxt    => "error",
+                          Params  => [Format_Character_Literal (CT), Format_Character_List (C.Allowed_Characters)],
+                          Default =>
+                            To_String_Type ("the character ")
+                            & Format_Character_Literal (CT)
+                            & To_String_Type (" is not one of the allowed characters: ")
+                            & Format_Character_List (C.Allowed_Characters)));
+               end if;
             end loop;
          end;
       end if;
@@ -423,29 +425,23 @@ is
       --  Forbidden characters
       if C.Has_Forbidden_Characters then
          declare
-            Forbidden_Len : constant Natural := Length (C.Forbidden_Characters);
+            Forbidden : constant Wide_Wide_String := To_Wide_Wide_String (C.Forbidden_Characters);
+            Points    : constant Wide_Wide_String := To_Wide_Wide_String (Value);
          begin
-            for I in 1 .. Len loop
-               declare
-                  CT : constant Character_Type := Element (Value, I);
-               begin
-                  for J in 1 .. Forbidden_Len loop
-                     if Element (C.Forbidden_Characters, J) = CT then
-                        return
-                          Validation_Failure
-                            (I18n_Calls.Tr_Template
-                               (Msgid   => "the character {0} is one of the forbidden characters: {1}",
-                                Ctxt    => "error",
-                                Params  =>
-                                  [Format_Character_Literal (CT), Format_Character_List (C.Forbidden_Characters)],
-                                Default =>
-                                  To_String_Type ("the character ")
-                                  & Format_Character_Literal (CT)
-                                  & To_String_Type (" is one of the forbidden characters: ")
-                                  & Format_Character_List (C.Forbidden_Characters)));
-                     end if;
-                  end loop;
-               end;
+            for CT of Points loop
+               if Has_Code_Point (Forbidden, CT) then
+                  return
+                    Validation_Failure
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "the character {0} is one of the forbidden characters: {1}",
+                          Ctxt    => "error",
+                          Params  => [Format_Character_Literal (CT), Format_Character_List (C.Forbidden_Characters)],
+                          Default =>
+                            To_String_Type ("the character ")
+                            & Format_Character_Literal (CT)
+                            & To_String_Type (" is one of the forbidden characters: ")
+                            & Format_Character_List (C.Forbidden_Characters)));
+               end if;
             end loop;
          end;
       end if;
@@ -2020,41 +2016,25 @@ is
          return False;
       end if;
       declare
-         Val     : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
-         Val_Len : constant Natural := Length (Val);
-         CS_Len  : constant Natural := Length (Self.Char_Set);
+         --  Code points on every back end (KI-046 H, 2026-11-18).
+         Points : constant Wide_Wide_String :=
+           To_Wide_Wide_String (Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref));
+         Set    : constant Wide_Wide_String := To_Wide_Wide_String (Self.Char_Set);
       begin
          case Self.Kind is
             when Only_Chars_Kind    =>
-               for I in 1 .. Val_Len loop
-                  declare
-                     CT    : constant Character_Type := Element (Val, I);
-                     Found : Boolean := False;
-                  begin
-                     for J in 1 .. CS_Len loop
-                        if Element (Self.Char_Set, J) = CT then
-                           Found := True;
-                           exit;
-                        end if;
-                     end loop;
-                     if not Found then
-                        return False;
-                     end if;
-                  end;
+               for CT of Points loop
+                  if not Has_Code_Point (Set, CT) then
+                     return False;
+                  end if;
                end loop;
                return True;
 
             when Without_Chars_Kind =>
-               for I in 1 .. Val_Len loop
-                  declare
-                     CT : constant Character_Type := Element (Val, I);
-                  begin
-                     for J in 1 .. CS_Len loop
-                        if Element (Self.Char_Set, J) = CT then
-                           return False;
-                        end if;
-                     end loop;
-                  end;
+               for CT of Points loop
+                  if Has_Code_Point (Set, CT) then
+                     return False;
+                  end if;
                end loop;
                return True;
          end case;

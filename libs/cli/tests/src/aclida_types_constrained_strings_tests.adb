@@ -644,6 +644,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_When_Length_Greater_Than_Requires_Counts_Code_Points
      (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_When_Length_In_Range_Requires_Supplementary (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Allow_Only_Characters_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Forbid_Characters_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Character_Set_Message_Shows_Whole_Characters (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Non_Empty_Rejects_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Values_Accepts_Member (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Values_Rejects_Non_Member (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -731,6 +734,18 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_When_Length_In_Range_Requires_Supplementary'Access,
           AUnit.Format ("KI-046 H: When_Length_In_Range_Requires counts U+1F600 as one code point")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Allow_Only_Characters_Counts_Code_Points'Access,
+          AUnit.Format ("KI-046 H: Allow_Only_Characters compares code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Forbid_Characters_Counts_Code_Points'Access,
+          AUnit.Format ("KI-046 H: Forbid_Characters compares code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Character_Set_Message_Shows_Whole_Characters'Access,
+          AUnit.Format ("KI-046 H: character-set messages show whole characters")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Require_Non_Empty_Rejects_Empty'Access, AUnit.Format ("Require_Non_Empty: rejects empty string")));
       AUnit.Test_Cases.Add_Routine
@@ -1081,6 +1096,100 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (not In_Range_Requires_Succeeds (Smile, 1, 1),
          "KI-046 H: U+1F600 (1 code point) is in 1 .. 1, so the absent requirement must fail");
    end Test_When_Length_In_Range_Requires_Supplementary;
+
+   --  A value built from UTF-8 bytes, so every back end carries the same
+   --  code points (KI-046 H).
+   function Value_From_Bytes (Raw : String) return String_Type is
+      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   begin
+      Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
+      return String_Types.Get_Value (Decoded);
+   end Value_From_Bytes;
+
+   --  U+00E9 (C3 A9), U+00E0 (C3 A0), U+00E1 (C3 A1), U+00A1 (C2 A1).  On
+   --  standard these share lead and continuation bytes, so a byte-wise set
+   --  test confuses them.
+   function E_Acute return String_Type
+   is (Value_From_Bytes ([Character'Val (16#C3#), Character'Val (16#A9#)]));
+
+   function A_Grave return String_Type
+   is (Value_From_Bytes ([Character'Val (16#C3#), Character'Val (16#A0#)]));
+
+   function A_Acute return String_Type
+   is (Value_From_Bytes ([Character'Val (16#C3#), Character'Val (16#A1#)]));
+
+   function Inverted_Bang return String_Type
+   is (Value_From_Bytes ([Character'Val (16#C2#), Character'Val (16#A1#)]));
+
+   --  Each check builds its own argument: one set, one value, one verdict.
+   function Allow_Only_Fails (Allowed, Value : String_Type) return Boolean is
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("word"));
+   begin
+      String_Args.Allow_Only_Characters (Arg, Allowed);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Value);
+      return Validation_Fails (Arg);
+   end Allow_Only_Fails;
+
+   function Forbid_Fails (Forbidden, Value : String_Type) return Boolean is
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("word"));
+   begin
+      String_Args.Forbid_Characters (Arg, Forbidden);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Value);
+      return Validation_Fails (Arg);
+   end Forbid_Fails;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Allow_Only_Characters_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      --  The set holds U+00E9 and U+00A1; U+00E1 is neither, though its two
+      --  standard bytes (C3, A1) come one from each member.
+      Set : constant String_Type := E_Acute & Inverted_Bang;
+   begin
+      Assert (not Allow_Only_Fails (Set, E_Acute), "KI-046 H: U+00E9 is in the allowed set");
+      Assert (not Allow_Only_Fails (Set, Inverted_Bang & E_Acute), "KI-046 H: U+00A1 U+00E9 are in the allowed set");
+      Assert (Allow_Only_Fails (Set, A_Acute), "KI-046 H: U+00E1 is not in the allowed set");
+      Assert (Allow_Only_Fails (Set, A_Grave), "KI-046 H: U+00E0 is not in the allowed set");
+      Assert (Allow_Only_Fails (Set, Smile), "KI-046 H: U+1F600 is not in the allowed set");
+   end Test_Allow_Only_Characters_Counts_Code_Points;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Forbid_Characters_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+   begin
+      --  U+00E0 shares its lead byte with the forbidden U+00E9: it must pass.
+      Assert (not Forbid_Fails (E_Acute, A_Grave), "KI-046 H: U+00E0 is not forbidden when only U+00E9 is");
+      Assert (Forbid_Fails (E_Acute, E_Acute), "KI-046 H: U+00E9 is forbidden");
+      Assert
+        (Forbid_Fails (E_Acute, To_String_Type ("a") & E_Acute), "KI-046 H: U+00E9 is forbidden in a longer value");
+      Assert
+        (Forbid_Fails (Smile, To_String_Type ("a") & Smile), "KI-046 H: U+1F600 is forbidden in a longer value");
+      Assert (not Forbid_Fails (Smile, E_Acute), "KI-046 H: U+00E9 is not forbidden when only U+1F600 is");
+   end Test_Forbid_Characters_Counts_Code_Points;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Character_Set_Message_Shows_Whole_Characters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("word"));
+   begin
+      String_Args.Allow_Only_Characters (Arg, E_Acute & Smile);
+      Aclida_Value_Support.Add_Accepted (Arg.all, A_Grave);
+      declare
+         Message : constant String := Validation_Error_Message (Arg);
+      begin
+         Assert
+           (Contains (Message, "'" & String_Types.To_UTF_8 (A_Grave) & "'"),
+            "KI-046 H: the message names the rejected U+00E0 as one character: " & Message);
+         Assert
+           (Contains (Message, "'" & String_Types.To_UTF_8 (E_Acute) & "'"),
+            "KI-046 H: the message lists the allowed U+00E9 as one character: " & Message);
+         Assert
+           (Contains (Message, "'" & String_Types.To_UTF_8 (Smile) & "'"),
+            "KI-046 H: the message lists the allowed U+1F600 as one character: " & Message);
+      end;
+   end Test_Character_Set_Message_Shows_Whole_Characters;
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Non_Empty_Rejects_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1773,6 +1882,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Builder_Length_Conditions (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Builder_Prefix_Suffix_Contains (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Builder_Character_Conditions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Builder_Character_Conditions_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Constraint_Builder_Test_Case) return AUnit.Message_String is
@@ -1803,6 +1913,10 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Builder_Character_Conditions'Access,
           AUnit.Format ("Constraint_Builder character-set conditions evaluate true and false")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Builder_Character_Conditions_Code_Points'Access,
+          AUnit.Format ("KI-046 H: Constraint_Builder character-set conditions compare code points")));
    end Register_Tests;
 
    --  @relation(FUNC-CS-008)
@@ -1932,6 +2046,27 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Assert (not Condition_True (C_Only), "Only_Characters rejects a value outside the set");
       Assert (not Condition_True (C_Without), "Without_Characters rejects a value with a forbidden character");
    end Test_Builder_Character_Conditions;
+
+   --  The set holds U+00E9 and U+00A1.  U+00E1 shares one standard byte with
+   --  each, U+00E0 shares the lead byte of U+00E9 (KI-046 H, 2026-11-18).
+   procedure Test_Builder_Character_Conditions_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.8
+      pragma Unreferenced (T);
+      Opt       : constant String_Args.Argument_Access := Make_Option ("slug");
+      C_Only    : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
+        String_Args.Constraints (Opt).Only_Characters (E_Acute & Inverted_Bang);
+      C_Without : constant Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref :=
+        String_Args.Constraints (Opt).Without_Characters (E_Acute);
+   begin
+      Set_Value (Opt, E_Acute & Inverted_Bang);
+      Assert (Condition_True (C_Only), "Only_Characters accepts U+00E9 U+00A1 from {U+00E9, U+00A1}");
+      Assert (not Condition_True (C_Without), "Without_Characters rejects U+00E9 when it is forbidden");
+      Set_Value (Opt, A_Acute);
+      Assert (not Condition_True (C_Only), "Only_Characters rejects U+00E1 though its bytes come from the set");
+      Assert (Condition_True (C_Without), "Without_Characters accepts U+00E1 when only U+00E9 is forbidden");
+      Set_Value (Opt, A_Grave);
+      Assert (Condition_True (C_Without), "Without_Characters accepts U+00E0, which shares only a lead byte");
+   end Test_Builder_Character_Conditions_Code_Points;
 
    ---------------------------------------------------------------------------
    --  Test Case: Relationship Helpers API (FUNC-CS-009)

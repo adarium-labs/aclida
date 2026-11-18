@@ -382,11 +382,16 @@ The package should provide convenience helpers returning `Typed_Rule`, with
 * `When_Length_Less_Than_Requires` / `Forbids`
 * `When_Length_Greater_Than_Requires` / `Forbids`
 * `When_Length_In_Range_Requires` / `Forbids`
-
-The length comparisons of the builder and of the relationship helpers count Unicode code points, the same unit as the built-in length checks above (KI-046 H, 2026-11-18). Storage units differ per back end: bytes on `standard`, code units on the others.
 * `When_Starts_With_Requires` / `Forbids`
 * `When_Ends_With_Requires` / `Forbids`
 * `When_Contains_Requires` / `Forbids`
+
+The length comparisons of the builder and of the relationship helpers count Unicode code points, the same unit as the built-in length checks above (KI-046 H, 2026-11-18). Storage units differ per back end: bytes on `standard`, code units on the others.
+The allowed and forbidden character sets (`Only_Characters`, `Without_Characters`
+and their helpers) compare Unicode code points too: a multibyte character is one
+member of a set, and the messages that list the set show whole characters
+(KI-046 H, 2026-11-18). Prefix, suffix and substring checks compare storage units,
+which gives the same result on valid text, because both operands are well formed.
 
 This mirrors numeric `When_Less_Than_Requires` and enumeration
 `When_Value_Requires`, but with string-appropriate predicate names.
