@@ -477,27 +477,9 @@ is
       return False;
    end Is_Delimiter;
 
-   --  The Index-th field span of the decoded Raw (code points).
-   function Wide_Field_Span (Raw : Wide_Wide_String; Set : Wide_Wide_String; Index : Positive) return Field_Span
-   with SPARK_Mode => Off
-   is
-      Field_No : Positive := 1;
-      First    : Positive := 1;
-   begin
-      for Pos in Raw'Range loop
-         if Is_Delimiter (Raw (Pos), Set) then
-            if Field_No = Index then
-               return (First => First, Last => Pos - Raw'First);
-            end if;
-            Field_No := Field_No + 1;
-            First := Pos - Raw'First + 2;
-         end if;
-      end loop;
-      return (First => First, Last => Raw'Length);
-   end Wide_Field_Span;
-
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   function Delimited_Field_Count (Raw : String_Type; Delimiters : String_Type) return Positive with SPARK_Mode => Off
+   function Field_Count_Up_To (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Positive
+   with SPARK_Mode => Off
    is
       Count : Positive := 1;
    begin
@@ -508,44 +490,55 @@ is
          Set : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
       begin
          for Code_Point of To_Wide_Wide_String (Raw) loop
+            --  Count never passes Limit: the exit is tested before each increment.
+            exit when Count = Limit;
             if Is_Delimiter (Code_Point, Set) then
                Count := Count + 1;
             end if;
          end loop;
       end;
       return Count;
-   end Delimited_Field_Count;
+   end Field_Count_Up_To;
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   function Delimited_Field (Raw : String_Type; Delimiters : String_Type; Index : Positive) return String_Type
+   function Split_Delimited (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Delimited_Split
    with SPARK_Mode => Off
    is
-   begin
-      if Length (Delimiters) = 0 then
-         return Raw;
-      end if;
-      declare
-         Wide : constant Wide_Wide_String := To_Wide_Wide_String (Raw);
-         Span : constant Field_Span := Wide_Field_Span (Wide, To_Wide_Wide_String (Delimiters), Index);
-      begin
-         if Span.First > Span.Last then
-            return Empty_String;
-         end if;
-         return From_Wide_Wide_String (Wide (Wide'First + Span.First - 1 .. Wide'First + Span.Last - 1));
-      end;
-   end Delimited_Field;
+      Result : Delimited_Split;
+      Wide   : constant Wide_Wide_String := To_Wide_Wide_String (Raw);
+      Set    : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+      Start  : Positive := 1;
 
-   --  @relation(FUNC-PARSE-015)
-   function Delimited_Field_Span (Raw : String_Type; Delimiters : String_Type; Index : Positive) return Field_Span
-   with SPARK_Mode => Off
-   is
-      Wide : constant Wide_Wide_String := To_Wide_Wide_String (Raw);
+      --  Keeps the field of the code points First .. Last of Wide while the
+      --  limit has room; past it only records the truncation.
+      procedure Add_Field (First : Positive; Last : Natural) is
+      begin
+         if Natural (Delimited_Field_Vectors.Length (Result.Fields)) < Limit then
+            declare
+               Value : constant String_Type :=
+                 (if First > Last
+                  then Empty_String
+                  elsif Set'Length = 0
+                  then Raw
+                  else From_Wide_Wide_String (Wide (Wide'First + First - 1 .. Wide'First + Last - 1)));
+            begin
+               Delimited_Field_Vectors.Append
+                 (Result.Fields, (Value => Value, Span => (First => First, Last => Last)));
+            end;
+         else
+            Result.Truncated := True;
+         end if;
+      end Add_Field;
    begin
-      if Length (Delimiters) = 0 then
-         return (First => 1, Last => Wide'Length);
-      end if;
-      return Wide_Field_Span (Wide, To_Wide_Wide_String (Delimiters), Index);
-   end Delimited_Field_Span;
+      for Offset in 1 .. Wide'Length loop
+         if Is_Delimiter (Wide (Wide'First + Offset - 1), Set) then
+            Add_Field (Start, Offset - 1);
+            Start := Offset + 1;
+         end if;
+      end loop;
+      Add_Field (Start, Wide'Length);
+      return Result;
+   end Split_Delimited;
 
    ---------------------------------------------------------------------------
    --  Value List Operations

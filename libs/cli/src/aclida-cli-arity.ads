@@ -50,6 +50,7 @@
 --  @see Aclida.CLI.Validation for validation framework integration
 
 with Aclida.CLI.Validation;
+with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Arity
@@ -358,16 +359,6 @@ is
    --  With an empty Delimiters set the count is 1 and the only field is Raw.
    --  "" gives one empty field.
 
-   --  Number of fields of Raw split on every character of Delimiters
-   --  (1 + the number of delimiter code points in Raw; "" gives 1).
-   --  @param Raw The raw value word
-   --  @param Delimiters The declared delimiter set ("" = none)
-   --  @return The number of fields, always at least 1
-   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   --  The profile is in SPARK (the parser calls it); only the body is
-   --  SPARK_Mode Off (wide-string decoding, tech spec section 5.2).
-   function Delimited_Field_Count (Raw : String_Type; Delimiters : String_Type) return Positive;
-
    --  Code-point range of a field inside Raw (First > Last for an empty
    --  field).
    type Field_Span is record
@@ -375,24 +366,46 @@ is
       Last  : Natural;
    end record;
 
-   --  The Index-th field of Raw split on every character of Delimiters.
-   --  @param Raw The raw value word
-   --  @param Delimiters The declared delimiter set ("" = none)
-   --  @param Index 1-based field index
-   --  @return The field text (possibly empty)
-   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
-   function Delimited_Field (Raw : String_Type; Delimiters : String_Type; Index : Positive) return String_Type
-   with SPARK_Mode => Off, Pre => Index <= Delimited_Field_Count (Raw, Delimiters);
+   --  One field of a split: its text and its code-point range inside Raw.
+   type Delimited_Field is record
+      Value : String_Type;
+      Span  : Field_Span;
+   end record;
 
-   --  The code-point range of the Index-th field inside Raw (narrows a
-   --  diagnostic span to one field).
+   package Delimited_Field_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Delimited_Field);
+
+   --  The fields of a split: the first min (Total, Limit) fields in order,
+   --  and Truncated = (Total > Limit).  Total is the number of fields of Raw
+   --  split on every character of the delimiter set (1 + its code points);
+   --  an empty set gives one field, Raw.  Empty fields are values.
+   type Delimited_Split is record
+      Fields    : Delimited_Field_Vectors.Vector;
+      Truncated : Boolean := False;
+   end record;
+
+   --  Splits Raw on every character of Delimiters, keeping the first Limit
+   --  fields (Limit = Positive'Last keeps all).  One whole-value conversion of
+   --  Raw; a field is converted only when it is kept.  Spans are code points.
    --  @param Raw The raw value word
    --  @param Delimiters The declared delimiter set ("" = none)
-   --  @param Index 1-based field index
-   --  @return The field span, First > Last for an empty field
-   --  @relation(FUNC-PARSE-015)
-   function Delimited_Field_Span (Raw : String_Type; Delimiters : String_Type; Index : Positive) return Field_Span
-   with SPARK_Mode => Off, Pre => Index <= Delimited_Field_Count (Raw, Delimiters);
+   --  @param Limit The largest number of fields kept
+   --  @return The kept fields and the truncation flag
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   function Split_Delimited (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Delimited_Split
+   with SPARK_Mode => Off;
+
+   --  min (Total, Limit): the number of fields Split_Delimited keeps, computed
+   --  without building them.  The parser uses it to bound a continuation run.
+   --  The profile is in SPARK (the parser calls it); only the body is
+   --  SPARK_Mode Off (wide-string decoding, tech spec section 5.2).
+   --  @param Raw The raw value word
+   --  @param Delimiters The declared delimiter set ("" = none)
+   --  @param Limit The largest count the caller needs
+   --  @return min (Total, Limit), at least 1
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   function Field_Count_Up_To (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Positive
+   with Post => Field_Count_Up_To'Result <= Limit;
 
    ---------------------------------------------------------------------------
    --  Value List Operations

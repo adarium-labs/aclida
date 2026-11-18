@@ -58,7 +58,7 @@ Design principles:
   ("every arity constructor and query SHALL be inherited"). Consequence: 29 test call sites of
   the form `Query (Constructor (...))` become ambiguous and need a qualification (§7.2).
   Verified by prototype (§5.1).
-- The splitter is a new **code-point** function, `Aclida.CLI.Arity.Delimited_Field_*`, not
+- The splitter is a new **code-point** function, `Aclida.CLI.Arity.Split_Delimited` (fields) and `Field_Count_Up_To` (count), not
   `Split_By_Char`. `Split_By_Char` handles one character only, works on bytes under the
   `standard` backend, returns zero values for `""` (FUNC-PARSE-030 requires one empty value)
   and is capped at `Max_Values = 256`. `Split_By_Char` and `Split_By_Delimiter` stay as they
@@ -74,7 +74,7 @@ Design principles:
 
 | Unit (file) | Change |
 |---|---|
-| `Aclida.CLI.Arity` (`aclida-cli-arity.ads/.adb`, SPARK) | `Option_Arity`; `Optional` / `Any_Count` / `At_Most` declared after it (not inherited); `Word_Capture_Mode`; `Minimum_Required` / `Maximum_Allowed` as expression functions; `Post` on `Required`, `One_Plus`, `At_Least`; `Delimited_Field_Count` / `Delimited_Field` |
+| `Aclida.CLI.Arity` (`aclida-cli-arity.ads/.adb`, SPARK) | `Option_Arity`; `Optional` / `Any_Count` / `At_Most` declared after it (not inherited); `Word_Capture_Mode`; `Minimum_Required` / `Maximum_Allowed` as expression functions; `Post` on `Required`, `One_Plus`, `At_Least`; `Split_Delimited` / `Field_Count_Up_To` |
 | `Aclida.CLI.Arguments` (`.ads/.adb`) | `Single_Value_Arity : Option_Arity`; `Default_Hint` on `Abstract_Argument`; `Delimiters`, `Word_Capture`, `Implicit_Values` on `Option`; accessors (§4.2); `Split_Option_Value`; `Captures_Following_Words`; `Has_Consistent_Value_Surface`; removal of `Set_List_Delimiter` / `Get_List_Delimiter` / `List_Delimiter`; `One_Word` / `Variadic` re-exports; `Exactly` / `At_Least` / `In_Range` / `One_Plus` option arity re-exports; `Hint_Text` and `Delimiter_Set` literal types |
 | `Aclida.CLI.Types.Constrained.{Strings,Integers,Floats,Fixed_Point,Modular,Enumerations}` | 3 `Create_Option` (new type and parameters); **4 new** `Create_Optional_Value_Option`; `Default_Hint` on the no-default `Create_Environment_Variable` |
 | `Aclida.CLI.Types.Constrained.Booleans` | `Default_Hint` on `Create_Environment_Variable` (its only, no-default, overload) |
@@ -130,26 +130,36 @@ type Word_Capture_Mode is (One_Word, Variadic);
 7. **New, at the end of the delimiter section** (code-point based, keeps empty fields, no cap):
 
 ```ada
---  Number of fields of Raw split on every character of Delimiters
---  (1 + the number of delimiter code points; "" gives 1).
-function Delimited_Field_Count (Raw : String_Type; Delimiters : String_Type) return Positive
-with SPARK_Mode => Off;   --  body walks To_Wide_Wide_String (lessons learned)
-
---  The Index-th field and its code-point range in Raw (First > Last for an
---  empty field).
+--  The fields of Raw split on every character of Delimiters, the first
+--  Limit kept (Limit = Positive'Last keeps all); spans are code points.
 type Field_Span is record
    First : Positive;
    Last  : Natural;
 end record;
 
-function Delimited_Field (Raw : String_Type; Delimiters : String_Type; Index : Positive) return String_Type
-with SPARK_Mode => Off, Pre => Index <= Delimited_Field_Count (Raw, Delimiters);
+type Delimited_Field is record
+   Value : String_Type;
+   Span  : Field_Span;
+end record;
 
-function Delimited_Field_Span (Raw : String_Type; Delimiters : String_Type; Index : Positive) return Field_Span
-with SPARK_Mode => Off, Pre => Index <= Delimited_Field_Count (Raw, Delimiters);
+package Delimited_Field_Vectors is new
+  SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Delimited_Field);
+
+type Delimited_Split is record
+   Fields    : Delimited_Field_Vectors.Vector;
+   Truncated : Boolean := False;
+end record;
+
+function Split_Delimited (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Delimited_Split
+with SPARK_Mode => Off;   --  one whole-value conversion of Raw
+
+--  min (Total, Limit), Total = 1 + the number of delimiter code points in Raw.
+--  The parser's bound: it does not build the fields.
+function Field_Count_Up_To (Raw : String_Type; Delimiters : String_Type; Limit : Positive) return Positive
+with Post => Field_Count_Up_To'Result <= Limit;
 ```
 
-With empty `Delimiters`, the count is 1 and the field is `Raw`. The bodies decode `Raw` and
+`Delimited_Field_Count`, `Delimited_Field` and `Delimited_Field_Span` were deleted in KI-046 L2 (pre-release; no compatibility shim). With empty `Delimiters`, the count is 1 and the field is `Raw`. The bodies decode `Raw` and
 `Delimiters` once through `To_Wide_Wide_String`, compare code points, and rebuild each field with
 `From_Wide_Wide_String`. This is correct on every backend, including non-ASCII delimiters under
 `standard` (`.opencode/ada-lessons-learned.md`, String Types).
@@ -434,7 +444,7 @@ else
   `Option_Value` for a word such as `-é` (invalid short character). Without this rule,
   `--color -é` would capture it.
 - **Field-counting variadic loop** (FUNC-PARSE-015 `Variadic`). `Taken` starts at
-  `Ari.Delimited_Field_Count (First_Value, Opt_Def.Delimiters)` and adds the field count of
+  `Ari.Field_Count_Up_To (First_Value, Opt_Def.Delimiters, Opt_Def.Max_Values)` and adds the field count of
   each captured word. The loop runs `while Taken < Max_Values`. With empty delimiters every
   word counts 1, which is today's behaviour. AC10: `In_Range (1, 3)`: `a,b,c d` stops after the
   first word (3 reached); `a,b c,d` takes both words (4 values, reported at Step 7.6).
@@ -473,7 +483,7 @@ for K in Fields:
 ```
 
 `Run_Locations` is indexed per value (`Value_Loc_Of (J, Index)`, ~2817), so every field gets
-its own entry. `Field_Loc (K)`: `Value_Loc` narrowed to `Delimited_Field_Span` (offset from
+its own entry. `Field_Loc (K)`: `Value_Loc` narrowed to the field's `Span` (offset from
 `Value_Loc.First`, or from 1 when `First = 0`, i.e. a whole element). An empty field takes the
 whole `Value_Loc`. Example: `--port 80,x` puts the primary span on `x` (FUNC-PARSE-015 AC8).
 
@@ -746,10 +756,10 @@ Throwaway prototypes in `/tmp/oa_proto` and `/tmp/oa_p2`, built with the Alire t
 - `Aclida.CLI.Arity` stays `SPARK_Mode`. `Minimum_Required` and `Maximum_Allowed` become
   expression functions, and `Required`, `One_Plus` and `At_Least` get `Post` contracts. Then
   every library-level `Option_Arity` constant (`Single_Value_Arity`, factory defaults) proves
-  its predicate. The `Delimited_Field_*` functions are `SPARK_Mode => Off` (wide-string decoding,
+  its predicate. `Split_Delimited` is `SPARK_Mode => Off`; `Field_Count_Up_To` has a SPARK profile and a `SPARK_Mode => Off` body (wide-string decoding,
   as `Assign_Locations`), with SPARK-visible profiles and a `Positive` result for the count.
 - Parser and AST stay SPARK. The new `Option_Def` components are plain data. The variadic loop
-  calls `Delimited_Field_Count` (the profile is in SPARK, the result is `Positive`). Its
+  calls `Field_Count_Up_To` (the profile is in SPARK, the result is `Positive`). Its
   termination argument is unchanged: the token index increases.
 - The binder, help, IR, completion and generic bodies are outside SPARK, as today.
 - `gnatprove -P aclida_cli.gpr` must not regress on `Arity`, `Parsing.*` and `Command`.
@@ -803,7 +813,7 @@ The framework raises no exception: conversion exceptions are caught as today.
 | Requirement | Unit tests (file: new **N** / extended **E**) | e2e |
 |---|---|---|
 | FUNC-PARSE-024 (amended) | E `aclida_option_arity_tests`: AC2 rewritten, AC12 (`One_Plus`, `In_Range (2, 4)` unqualified), AC13, AC14; E `aclida_arity_tests`: `Option_Arity` constants, predicate | — |
-| FUNC-PARSE-015 | **N `aclida_option_delimiter_tests`**: AC1-AC11, field spans, non-ASCII delimiter (`·`), `Delimited_Field_*` unit cases (`""`, `a,`, `,`, `a,,b`) | `options_demo` (`--include`, `--tag`) |
+| FUNC-PARSE-015 | **N `aclida_option_delimiter_tests`**: AC1-AC11, field spans, non-ASCII delimiter (`·`), `Split_Delimited` / `Field_Count_Up_To` unit cases (`""`, `a,`, `,`, `a,,b`) | `options_demo` (`--include`, `--tag`) |
 | FUNC-PARSE-023 (amended) | E `aclida_parse_diagnostics_tests`: AC16-AC19, note omission | `aclida_doc.md` scenario updated |
 | FUNC-PARSE-029 | **N `aclida_optional_value_tests`**: AC1-AC12, string and enumeration generics, `Last_Wins` / `Repeatable` / `Required`, spelling-shape conflict, same-element rule | `ls_like` (`--color`) |
 | FUNC-PARSE-030 | E `aclida_cli_parsing_lexer_tests` (empty element token, `-m=` / `-c=never` stripping), E `aclida_cli_parsing_parser_tests` (`Has_Value`), E `aclida_option_arity_tests` (AC2-AC6) | `git_like_app` (`commit -m ""`) |
@@ -833,7 +843,7 @@ qualified (`String'(...)`, lessons learned).
 
 ### 7.5 Implementation increments (each one builds and passes its tests)
 
-1. `Arity`: `Option_Arity`, `Word_Capture_Mode`, expression functions, `Delimited_Field_*`.
+1. `Arity`: `Option_Arity`, `Word_Capture_Mode`, expression functions, `Split_Delimited`, `Field_Count_Up_To`.
    `Single_Value_Arity` retyped; the 18 `Create_Option` overloads and `Make_Multi_Option` take
    `Option_Arity`; test migration (§7.2). gnatprove on `Arity`.
 2. Empty values: lexer (empty token, `=` stripping), `Make_Option.Has_Value`. FUNC-PARSE-030

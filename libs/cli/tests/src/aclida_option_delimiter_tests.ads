@@ -15,8 +15,8 @@
 --           arity.
 --
 --  Responsibilities:
---    * Unit tests for Aclida.CLI.Arity.Delimited_Field_Count /
---      Delimited_Field / Delimited_Field_Span (empty fields, multi-character
+--    * Unit tests for Aclida.CLI.Arity.Split_Delimited / Field_Count_Up_To
+--      (empty fields, multi-character
 --      sets, a non-ASCII delimiter, code-point spans).
 --    * Unit tests for the Aclida.CLI.Arguments accessors (Set/Get_Delimiters,
 --      Has_Delimiters, Canonical_Delimiter, Get_Word_Capture, re-exports,

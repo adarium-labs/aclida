@@ -5262,26 +5262,29 @@ package body Aclida.CLI.Commands.Root_Command is
          end Bind_One_Value;
 
          --  Bind one option value node onto the handle of Custom_Args (J):
-         --  split on the declared delimiters, then count and convert each
-         --  field, each with its own location (FUNC-PARSE-015, ADR-0031).
+         --  split on the declared delimiters, one conversion of the value,
+         --  each field with its own location (FUNC-PARSE-015, ADR-0031).
+         --  The first Max_Options + 1 fields suffice: that many overflow the
+         --  context, and nothing after the overflow is bound.
          --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
          procedure Bind_Option_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
             Delimiters : constant String_Type := Args.Get_Delimiters (Root_Cmd.Custom_Args.Args (J).Arg);
-            Count      : constant Positive := Ari.Delimited_Field_Count (Value, Delimiters);
+            Pieces     : constant Ari.Delimited_Split :=
+              Ari.Split_Delimited (Value, Delimiters, Limit => Ctx.Max_Options + 1);
+            Count      : constant Natural := Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields));
          begin
-            if Count = 1 then
+            if Count = 1 and then not Pieces.Truncated then
                Bind_One_Value (J, Value, Word_Loc, Value_Loc);
                return;
             end if;
             for K in 1 .. Count loop
-               --  Past the capacity nothing more is bound: stop before the
-               --  O(N) field extraction of the remaining fields.
+               --  Past the capacity nothing more is bound.
                exit when not Is_Empty (Context_Overflow);
-               Bind_One_Value
-                 (J,
-                  Ari.Delimited_Field (Value, Delimiters, K),
-                  Word_Loc,
-                  Field_Loc (Value_Loc, Ari.Delimited_Field_Span (Value, Delimiters, K)));
+               declare
+                  Field : constant Ari.Delimited_Field := Ari.Delimited_Field_Vectors.Element (Pieces.Fields, K);
+               begin
+                  Bind_One_Value (J, Field.Value, Word_Loc, Field_Loc (Value_Loc, Field.Span));
+               end;
             end loop;
          end Bind_Option_Value;
 

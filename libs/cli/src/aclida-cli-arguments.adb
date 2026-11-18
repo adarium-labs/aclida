@@ -484,9 +484,16 @@ package body Aclida.CLI.Arguments is
          String_Type_Vectors.Append (Result, Raw);
          return Result;
       end if;
-      for I in 1 .. Aclida.CLI.Arity.Delimited_Field_Count (Raw, Delimiters) loop
-         String_Type_Vectors.Append (Result, Aclida.CLI.Arity.Delimited_Field (Raw, Delimiters, I));
-      end loop;
+      declare
+         Pieces : constant Aclida.CLI.Arity.Delimited_Split :=
+           Aclida.CLI.Arity.Split_Delimited (Raw, Delimiters, Limit => Positive'Last);
+         Count  : constant Natural := Natural (Aclida.CLI.Arity.Delimited_Field_Vectors.Length (Pieces.Fields));
+      begin
+         for I in 1 .. Count loop
+            String_Type_Vectors.Append
+              (Result, Aclida.CLI.Arity.Delimited_Field_Vectors.Element (Pieces.Fields, I).Value);
+         end loop;
+      end;
       return Result;
    end Split_Option_Value;
 

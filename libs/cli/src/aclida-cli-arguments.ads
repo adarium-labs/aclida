@@ -1176,7 +1176,7 @@ package Aclida.CLI.Arguments is
    function Captures_Following_Words (Argument_Instance : Argument_Access) return Boolean;
 
    --  Splits one raw value word on the declared delimiters
-   --  (Aclida.CLI.Arity.Delimited_Field).  Without delimiters the result is
+   --  (Aclida.CLI.Arity.Split_Delimited).  Without delimiters the result is
    --  [Raw]; "" gives [""] (FUNC-PARSE-030).  Empty fields are kept.  Used
    --  for every source: command line, environment, providers.
    --

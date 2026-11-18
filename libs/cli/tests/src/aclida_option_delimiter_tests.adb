@@ -73,6 +73,18 @@ package body Aclida_Option_Delimiter_Tests is
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
+   --  Field helpers over the Aclida.CLI.Arity field API.  Positive'Last keeps
+   --  every field, so Index addresses the same field as the field-by-index
+   --  helpers this file used before Split_Delimited (KI-046 L2).
+   function Field_Count (Raw, Delimiters : String_Type) return Positive is
+     (Ari.Field_Count_Up_To (Raw, Delimiters, Positive'Last));
+
+   function Field_Of (Raw, Delimiters : String_Type; Index : Positive) return String_Type is
+     (Ari.Delimited_Field_Vectors.Element (Ari.Split_Delimited (Raw, Delimiters, Positive'Last).Fields, Index).Value);
+
+   function Span_Of (Raw, Delimiters : String_Type; Index : Positive) return Ari.Field_Span is
+     (Ari.Delimited_Field_Vectors.Element (Ari.Split_Delimited (Raw, Delimiters, Positive'Last).Fields, Index).Span);
+
    --  Plain String search (no anystrings overload involved).
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -265,7 +277,7 @@ package body Aclida_Option_Delimiter_Tests is
    end Tear_Down;
 
    ---------------------------------------------------------------------------
-   --  Unit: Aclida.CLI.Arity.Delimited_Field_*
+   --  Unit: Aclida.CLI.Arity.Split_Delimited / Field_Count_Up_To
    ---------------------------------------------------------------------------
 
    --  "" gives one empty field; "a," and "," keep their trailing / both
@@ -276,21 +288,21 @@ package body Aclida_Option_Delimiter_Tests is
       pragma Unreferenced (T);
       Comma : constant String_Type := +",";
    begin
-      Assert (Ari.Delimited_Field_Count (Empty_String, Comma) = 1, "015: '' has one field");
-      Assert (Ari.Delimited_Field (Empty_String, Comma, 1) = Empty_String, "015: the field of '' is ''");
+      Assert (Field_Count (Empty_String, Comma) = 1, "015: '' has one field");
+      Assert (Field_Of (Empty_String, Comma, 1) = Empty_String, "015: the field of '' is ''");
 
-      Assert (Ari.Delimited_Field_Count (+"a,", Comma) = 2, "015-AC3: 'a,' has two fields");
-      Assert (Ari.Delimited_Field (+"a,", Comma, 1) = +"a", "015: 'a,' field 1 is 'a'");
-      Assert (Ari.Delimited_Field (+"a,", Comma, 2) = Empty_String, "015: 'a,' field 2 is ''");
+      Assert (Field_Count (+"a,", Comma) = 2, "015-AC3: 'a,' has two fields");
+      Assert (Field_Of (+"a,", Comma, 1) = +"a", "015: 'a,' field 1 is 'a'");
+      Assert (Field_Of (+"a,", Comma, 2) = Empty_String, "015: 'a,' field 2 is ''");
 
-      Assert (Ari.Delimited_Field_Count (+",", Comma) = 2, "015: ',' has two fields");
-      Assert (Ari.Delimited_Field (+",", Comma, 1) = Empty_String, "015: ',' field 1 is ''");
-      Assert (Ari.Delimited_Field (+",", Comma, 2) = Empty_String, "015: ',' field 2 is ''");
+      Assert (Field_Count (+",", Comma) = 2, "015: ',' has two fields");
+      Assert (Field_Of (+",", Comma, 1) = Empty_String, "015: ',' field 1 is ''");
+      Assert (Field_Of (+",", Comma, 2) = Empty_String, "015: ',' field 2 is ''");
 
-      Assert (Ari.Delimited_Field_Count (+"a,,b", Comma) = 3, "015-AC3: 'a,,b' has three fields");
-      Assert (Ari.Delimited_Field (+"a,,b", Comma, 1) = +"a", "015-AC3: 'a,,b' field 1 is 'a'");
-      Assert (Ari.Delimited_Field (+"a,,b", Comma, 2) = Empty_String, "015-AC3: 'a,,b' field 2 is ''");
-      Assert (Ari.Delimited_Field (+"a,,b", Comma, 3) = +"b", "015-AC3: 'a,,b' field 3 is 'b'");
+      Assert (Field_Count (+"a,,b", Comma) = 3, "015-AC3: 'a,,b' has three fields");
+      Assert (Field_Of (+"a,,b", Comma, 1) = +"a", "015-AC3: 'a,,b' field 1 is 'a'");
+      Assert (Field_Of (+"a,,b", Comma, 2) = Empty_String, "015-AC3: 'a,,b' field 2 is ''");
+      Assert (Field_Of (+"a,,b", Comma, 3) = +"b", "015-AC3: 'a,,b' field 3 is 'b'");
    end Test_Field_Count_And_Empty_Fields;
 
    --  An empty delimiter set never splits; a multi-character set splits on
@@ -301,16 +313,16 @@ package body Aclida_Option_Delimiter_Tests is
       pragma Unreferenced (T);
       Both : constant String_Type := +",;";
    begin
-      Assert (Ari.Delimited_Field_Count (+"a,b;c", Empty_String) = 1, "015: no delimiter, one field");
-      Assert (Ari.Delimited_Field (+"a,b;c", Empty_String, 1) = +"a,b;c", "015: no delimiter, the field is Raw");
-      Assert (Ari.Delimited_Field_Count (Empty_String, Empty_String) = 1, "015: '' without delimiter, one field");
+      Assert (Field_Count (+"a,b;c", Empty_String) = 1, "015: no delimiter, one field");
+      Assert (Field_Of (+"a,b;c", Empty_String, 1) = +"a,b;c", "015: no delimiter, the field is Raw");
+      Assert (Field_Count (Empty_String, Empty_String) = 1, "015: '' without delimiter, one field");
 
-      Assert (Ari.Delimited_Field_Count (+"a,b;c", Both) = 3, "015-AC1: 'a,b;c' on ',;' has three fields");
-      Assert (Ari.Delimited_Field (+"a,b;c", Both, 1) = +"a", "015-AC1: field 1 'a'");
-      Assert (Ari.Delimited_Field (+"a,b;c", Both, 2) = +"b", "015-AC1: field 2 'b'");
-      Assert (Ari.Delimited_Field (+"a,b;c", Both, 3) = +"c", "015-AC1: field 3 'c'");
-      Assert (Ari.Delimited_Field_Count (+"a;,b", Both) = 3, "015: ';,' in a row gives an empty field");
-      Assert (Ari.Delimited_Field (+"a;,b", Both, 2) = Empty_String, "015: the field between ';' and ',' is ''");
+      Assert (Field_Count (+"a,b;c", Both) = 3, "015-AC1: 'a,b;c' on ',;' has three fields");
+      Assert (Field_Of (+"a,b;c", Both, 1) = +"a", "015-AC1: field 1 'a'");
+      Assert (Field_Of (+"a,b;c", Both, 2) = +"b", "015-AC1: field 2 'b'");
+      Assert (Field_Of (+"a,b;c", Both, 3) = +"c", "015-AC1: field 3 'c'");
+      Assert (Field_Count (+"a;,b", Both) = 3, "015: ';,' in a row gives an empty field");
+      Assert (Field_Of (+"a;,b", Both, 2) = Empty_String, "015: the field between ';' and ',' is ''");
    end Test_Field_Delimiter_Sets;
 
    --  Spans are code-point ranges in Raw; First > Last for an empty field.
@@ -321,24 +333,24 @@ package body Aclida_Option_Delimiter_Tests is
       Comma : constant String_Type := +",";
       S     : Ari.Field_Span;
    begin
-      S := Ari.Delimited_Field_Span (+"80,x", Comma, 1);
+      S := Span_Of (+"80,x", Comma, 1);
       Assert (S.First = 1 and then S.Last = 2, "015: '80,x' field 1 spans 1 .. 2");
-      S := Ari.Delimited_Field_Span (+"80,x", Comma, 2);
+      S := Span_Of (+"80,x", Comma, 2);
       Assert (S.First = 4 and then S.Last = 4, "015-AC8: '80,x' field 2 ('x') spans 4 .. 4");
 
-      S := Ari.Delimited_Field_Span (+"a,,b", Comma, 1);
+      S := Span_Of (+"a,,b", Comma, 1);
       Assert (S.First = 1 and then S.Last = 1, "015: 'a,,b' field 1 spans 1 .. 1");
-      S := Ari.Delimited_Field_Span (+"a,,b", Comma, 2);
+      S := Span_Of (+"a,,b", Comma, 2);
       Assert (S.First > S.Last, "015: the empty field of 'a,,b' has First > Last");
-      S := Ari.Delimited_Field_Span (+"a,,b", Comma, 3);
+      S := Span_Of (+"a,,b", Comma, 3);
       Assert (S.First = 4 and then S.Last = 4, "015: 'a,,b' field 3 spans 4 .. 4");
 
-      S := Ari.Delimited_Field_Span (Empty_String, Comma, 1);
+      S := Span_Of (Empty_String, Comma, 1);
       Assert (S.First > S.Last, "015: the empty field of '' has First > Last");
-      S := Ari.Delimited_Field_Span (+"a,", Comma, 2);
+      S := Span_Of (+"a,", Comma, 2);
       Assert (S.First > S.Last, "015: the trailing empty field of 'a,' has First > Last");
 
-      S := Ari.Delimited_Field_Span (+"abc", Empty_String, 1);
+      S := Span_Of (+"abc", Empty_String, 1);
       Assert (S.First = 1 and then S.Last = 3, "015: no delimiter, the field spans the whole value");
    end Test_Field_Spans;
 
@@ -355,15 +367,15 @@ package body Aclida_Option_Delimiter_Tests is
         Decoded (E_ACUTE_UTF_8 & MIDDLE_DOT_UTF_8 & "b" & MIDDLE_DOT_UTF_8 & E_ACUTE_UTF_8);
       S       : Ari.Field_Span;
    begin
-      Assert (Ari.Delimited_Field_Count (Raw, Dot) = 3, "015: 'e-acute . b . e-acute' on U+00B7 has three fields");
-      Assert (Ari.Delimited_Field (Raw, Dot, 1) = E_Acute, "015: field 1 is e-acute");
-      Assert (Ari.Delimited_Field (Raw, Dot, 2) = +"b", "015: field 2 is 'b'");
-      Assert (Ari.Delimited_Field (Raw, Dot, 3) = E_Acute, "015: field 3 is e-acute");
-      S := Ari.Delimited_Field_Span (Raw, Dot, 2);
+      Assert (Field_Count (Raw, Dot) = 3, "015: 'e-acute . b . e-acute' on U+00B7 has three fields");
+      Assert (Field_Of (Raw, Dot, 1) = E_Acute, "015: field 1 is e-acute");
+      Assert (Field_Of (Raw, Dot, 2) = +"b", "015: field 2 is 'b'");
+      Assert (Field_Of (Raw, Dot, 3) = E_Acute, "015: field 3 is e-acute");
+      S := Span_Of (Raw, Dot, 2);
       Assert (S.First = 3 and then S.Last = 3, "015: field 2 spans code point 3 .. 3");
-      S := Ari.Delimited_Field_Span (Raw, Dot, 3);
+      S := Span_Of (Raw, Dot, 3);
       Assert (S.First = 5 and then S.Last = 5, "015: field 3 spans code point 5 .. 5");
-      Assert (Ari.Delimited_Field_Count (Raw, +",") = 1, "015: a ',' set does not split on U+00B7");
+      Assert (Field_Count (Raw, +",") = 1, "015: a ',' set does not split on U+00B7");
    end Test_Field_Non_ASCII_Delimiter;
 
    ---------------------------------------------------------------------------
@@ -1016,6 +1028,116 @@ package body Aclida_Option_Delimiter_Tests is
    end Test_AC10_Variadic_Capture;
 
    ---------------------------------------------------------------------------
+   --  Split_Delimited and Field_Count_Up_To: the truncation bound (KI-046 L2)
+   ---------------------------------------------------------------------------
+
+   type Count_List is array (Positive range <>) of Positive;
+
+   --  The text of Count fields "a,a,...,a" (Count >= 1): field K is at code
+   --  point 2 * K - 1.
+   function Csv (Count : Positive) return String_Type is
+      Text : String (1 .. 2 * Count - 1) := [others => ','];
+   begin
+      for I in 1 .. Count loop
+         Text (2 * I - 1) := 'a';
+      end loop;
+      return +Text;
+   end Csv;
+
+   --  Number of fields kept by a split.
+   function Kept (Pieces : Ari.Delimited_Split) return Natural is
+     (Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields)));
+
+   --  Keeps the first Limit fields, reports the truncation, and
+   --  Field_Count_Up_To agrees with the kept count.
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   procedure Test_Split_Limit_Keeps_First_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.54
+      pragma Unreferenced (T);
+      Comma  : constant String_Type := +",";
+      Pieces : Ari.Delimited_Split;
+   begin
+      Pieces := Ari.Split_Delimited (+"a,b,c", Comma, 2);
+      Assert (Kept (Pieces) = 2 and then Pieces.Truncated, "054: 'a,b,c' limit 2 keeps 2 and truncates");
+      Assert (Ari.Delimited_Field_Vectors.Element (Pieces.Fields, 2).Value = +"b", "054: the second kept field is 'b'");
+
+      Pieces := Ari.Split_Delimited (+"a,b", Comma, 2);
+      Assert (Kept (Pieces) = 2 and then not Pieces.Truncated, "054: 'a,b' limit 2 keeps 2, no truncation");
+
+      Pieces := Ari.Split_Delimited (+"a,b,c", Empty_String, 1);
+      Assert
+        (Kept (Pieces) = 1
+         and then not Pieces.Truncated
+         and then Ari.Delimited_Field_Vectors.Element (Pieces.Fields, 1).Value = +"a,b,c",
+         "015: no delimiter set gives one field, Raw, no truncation");
+
+      Assert (Ari.Field_Count_Up_To (+"a,b,c,d", Comma, 2) = 2, "054: count capped at the limit");
+      Assert (Ari.Field_Count_Up_To (+"a,b", Comma, 5) = 2, "054: count below the limit is exact");
+      Assert (Ari.Field_Count_Up_To (+"a,,,", Comma, 3) = 3, "054: 'a,,,' (4 fields) capped at 3");
+      Assert (Ari.Field_Count_Up_To (Empty_String, Comma, 4) = 1, "054: '' counts one field");
+      Assert (Ari.Field_Count_Up_To (+"a,b,c", Empty_String, 4) = 1, "015: no delimiter set counts one field");
+   end Test_Split_Limit_Keeps_First_Fields;
+
+   --  For every limit L in the list and counts L - 1, L, L + 1, 2 * L + 3:
+   --  the kept count is min (count, L), Truncated exactly when count > L,
+   --  Field_Count_Up_To returns the same count, and the last kept field
+   --  has its own code-point span.
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   procedure Test_Split_Limit_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.54
+      pragma Unreferenced (T);
+      Comma  : constant String_Type := +",";
+      Limits : constant Count_List := [2, 3, 65, 513];
+   begin
+      for Limit of Limits loop
+         declare
+            Counts : constant Count_List := [Limit - 1, Limit, Limit + 1, 2 * Limit + 3];
+         begin
+            for Count of Counts loop
+               declare
+                  Raw    : constant String_Type := Csv (Count);
+                  Pieces : constant Ari.Delimited_Split := Ari.Split_Delimited (Raw, Comma, Limit);
+                  Expect : constant Natural := (if Count < Limit then Count else Limit);
+               begin
+                  Assert
+                    (Kept (Pieces) = Expect,
+                     "054: kept count of" & Count'Image & " fields with limit" & Limit'Image);
+                  Assert
+                    (Pieces.Truncated = (Count > Limit),
+                     "054: truncation of" & Count'Image & " fields with limit" & Limit'Image);
+                  Assert
+                    (Ari.Field_Count_Up_To (Raw, Comma, Limit) = Expect,
+                     "054: Field_Count_Up_To of" & Count'Image & " fields with limit" & Limit'Image);
+                  if Expect > 0 then
+                     declare
+                        Last : constant Ari.Delimited_Field :=
+                          Ari.Delimited_Field_Vectors.Element (Pieces.Fields, Expect);
+                     begin
+                        Assert
+                          (Last.Span.First = 2 * Expect - 1 and then Last.Span.Last = 2 * Expect - 1,
+                           "015: the last kept field of" & Count'Image & " fields spans its own code point");
+                     end;
+                  end if;
+               end;
+            end loop;
+         end;
+      end loop;
+   end Test_Split_Limit_Boundaries;
+
+   --  Field_Count_Up_To at the parser's per-occurrence bound (Max_Values = 256):
+   --  255, 256 and 257 fields give 255, 256 and 256.
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-024)
+   procedure Test_Count_Up_To_Max_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.54
+      pragma Unreferenced (T);
+      Comma : constant String_Type := +",";
+   begin
+      Assert (Ari.Field_Count_Up_To (Csv (255), Comma, Ari.Max_Values) = 255, "054: 255 fields below the bound");
+      Assert (Ari.Field_Count_Up_To (Csv (256), Comma, Ari.Max_Values) = 256, "054: 256 fields at the bound");
+      Assert (Ari.Field_Count_Up_To (Csv (257), Comma, Ari.Max_Values) = 256, "054: 257 fields capped at 256");
+   end Test_Count_Up_To_Max_Values;
+
+   ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
 
@@ -1027,10 +1149,22 @@ package body Aclida_Option_Delimiter_Tests is
       Add_Routine
         (T,
          (Test_Field_Count_And_Empty_Fields'Access,
-          AUnit.Format ("015: Delimited_Field_Count / Field, '' 'a,' ',' 'a,,b'")));
+          AUnit.Format ("015: field count and fields, '' 'a,' ',' 'a,,b'")));
       Add_Routine
         (T, (Test_Field_Delimiter_Sets'Access, AUnit.Format ("015: empty and multi-character delimiter sets")));
-      Add_Routine (T, (Test_Field_Spans'Access, AUnit.Format ("015: Delimited_Field_Span (empty field First > Last)")));
+      Add_Routine (T, (Test_Field_Spans'Access, AUnit.Format ("015: field span (empty field First > Last)")));
+      Add_Routine
+        (T,
+         (Test_Split_Limit_Keeps_First_Fields'Access,
+          AUnit.Format ("054: Split_Delimited keeps the first Limit fields; Field_Count_Up_To")));
+      Add_Routine
+        (T,
+         (Test_Split_Limit_Boundaries'Access,
+          AUnit.Format ("054: limit boundaries L-1, L, L+1, 2L+3 (kept count, truncation, spans)")));
+      Add_Routine
+        (T,
+         (Test_Count_Up_To_Max_Values'Access,
+          AUnit.Format ("054: Field_Count_Up_To at the Max_Values bound (255, 256, 257)")));
       Add_Routine
         (T, (Test_Field_Non_ASCII_Delimiter'Access, AUnit.Format ("015: non-ASCII delimiter U+00B7, code points")));
       --  Unit: Arguments

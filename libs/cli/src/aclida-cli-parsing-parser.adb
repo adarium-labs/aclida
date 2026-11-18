@@ -687,7 +687,8 @@ is
                                  if Opt_Def.Is_Variadic then
                                     declare
                                        Taken : Natural :=
-                                         Ari.Delimited_Field_Count (Next_Tok.Value, Opt_Def.Delimiters);
+                                          Ari.Field_Count_Up_To
+                                            (Next_Tok.Value, Opt_Def.Delimiters, Opt_Def.Max_Values);
                                     begin
                                        while Taken < Opt_Def.Max_Values
                                          and then Context.Current_Index < Tok.Last_Index (Tokens)
@@ -714,10 +715,11 @@ is
                                                    Tag             => Opt_Def.Tag));
                                              Context.Current_Index := Context.Current_Index + 1;
                                              Taken :=
-                                               Natural'Min
-                                                 (Positive'Last - 1,
-                                                  Taken
-                                                  + Ari.Delimited_Field_Count (Lookahead.Value, Opt_Def.Delimiters));
+                                                Natural'Min
+                                                  (Positive'Last - 1,
+                                                   Taken
+                                                   + Ari.Field_Count_Up_To
+                                                       (Lookahead.Value, Opt_Def.Delimiters, Opt_Def.Max_Values));
                                           end;
                                        end loop;
                                     end;
