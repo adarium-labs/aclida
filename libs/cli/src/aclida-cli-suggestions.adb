@@ -102,8 +102,8 @@ is
    --  post-conversion test repeats the cap for the prover; the two counts
    --  agree because the conversion maps one code point to one character.
    function Edit_Distance (Left, Right : String_Type) return Natural is
-      L_Len : constant Natural := Length (Left);
-      R_Len : constant Natural := Length (Right);
+      L_Len : constant Natural := Code_Point_Length (Left);
+      R_Len : constant Natural := Code_Point_Length (Right);
    begin
       if L_Len = 0 then
          return R_Len;
@@ -132,8 +132,8 @@ is
    end Edit_Distance;
 
    function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural is
-      L_Len : constant Natural := Length (Left);
-      R_Len : constant Natural := Length (Right);
+      L_Len : constant Natural := Code_Point_Length (Left);
+      R_Len : constant Natural := Code_Point_Length (Right);
    begin
       if L_Len = 0 then
          return R_Len;
@@ -166,7 +166,7 @@ is
    --  Reads the length only, so no input-sized conversion is made here.
    --  @relation(FUNC-DIAG-008)
    function Distance_Limit (Input : String_Type; Max_Distance : Suggestion_Distance) return Natural
-   is (Natural'Min (Max_Distance, Natural'Max (1, Length (Input) / 3)));
+   is (Natural'Min (Max_Distance, Natural'Max (1, Code_Point_Length (Input) / 3)));
 
    ---------------------------------------------------------------------------
    --  Private collection helpers

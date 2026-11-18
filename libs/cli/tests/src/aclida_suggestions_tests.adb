@@ -137,6 +137,8 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Multiple_Matches (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Command_Distance_Threshold (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Command_Max_Three_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Distance_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Threshold_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Command_Test_Case) return AUnit.Message_String is
@@ -159,6 +161,12 @@ package body Aclida_Suggestions_Tests is
         (T, (Test_Command_Distance_Threshold'Access, AUnit.Format ("Distance > 3 is rejected")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Command_Max_Three_Suggestions'Access, AUnit.Format ("At most 3 suggestions returned")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Distance_Counts_Code_Points'Access, AUnit.Format ("KI-046 H: edit distance counts code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Threshold_Counts_Code_Points'Access,
+          AUnit.Format ("KI-046 H: suggestion threshold counts code points")));
    end Register_Tests;
 
    procedure Test_Command_Typo_Comit (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -225,6 +233,83 @@ package body Aclida_Suggestions_Tests is
    begin
       Assert (not Has_Suggestions (Suggestions), "Distance > 3 should not produce suggestions");
    end Test_Command_Distance_Threshold;
+
+   --  Fixtures: values built from UTF-8 bytes, so every back end carries the
+   --  same code points.  U+00E9 is 2 bytes on standard; U+1F600 is 4 bytes
+   --  on standard and 2 UTF-16 units on wide_string (KI-046 H).
+   function From_Bytes (Raw : String) return String_Type is
+      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   begin
+      Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
+      return String_Types.Get_Value (Decoded);
+   end From_Bytes;
+
+   function E_Acute return String_Type
+   is (From_Bytes ([Character'Val (16#C3#), Character'Val (16#A9#)]));
+
+   function Smile return String_Type
+   is (From_Bytes ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#)]));
+
+   function Repeat (Item : String_Type; Count : Natural) return String_Type is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. Count loop
+         Result := Result & Item;
+      end loop;
+      return Result;
+   end Repeat;
+
+   --  The distance is measured in code points, empty operands included.
+   procedure Test_Distance_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+   begin
+      Assert (Edit_Distance (Empty_String, Repeat (E_Acute, 3)) = 3, "empty to 3 x U+00E9 must be distance 3");
+      Assert (Edit_Distance (Repeat (E_Acute, 3), Empty_String) = 3, "3 x U+00E9 to empty must be distance 3");
+      Assert (Edit_Distance (Empty_String, Smile) = 1, "empty to U+1F600 must be distance 1");
+      Assert (Edit_Distance (E_Acute, To_String_Type ("e")) = 1, "U+00E9 to 'e' is one substitution");
+      Assert (Edit_Distance (Smile, To_String_Type ("x")) = 1, "U+1F600 to 'x' is one substitution");
+      Assert
+        (Edit_Distance_Case_Insensitive (Empty_String, Repeat (Smile, 2)) = 2,
+         "empty to 2 x U+1F600 must be distance 2 (case-insensitive)");
+   end Test_Distance_Counts_Code_Points;
+
+   --  The kept distance is a third of the input length in code points
+   --  (at least 1): the same candidates are kept on every back end.
+   procedure Test_Threshold_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      Six_E   : constant String_Type := Repeat (E_Acute, 6);
+      Three_S : constant String_Type := Repeat (Smile, 3);
+   begin
+      --  6 code points: limit 2.  3 x U+00E9 is distance 3 away (12 bytes
+      --  would allow 4 on standard): rejected.
+      Assert
+        (not Has_Suggestions (Suggest_Command (Six_E, [1 => Repeat (E_Acute, 3)])),
+         "distance 3 from a 6 code-point command must be rejected");
+      Assert
+        (Has_Suggestions (Suggest_Command (Six_E, [1 => Repeat (E_Acute, 4)])),
+         "distance 2 from a 6 code-point command must be kept");
+      Assert
+        (Best_Suggestion (Suggest_Command (Six_E, [1 => Repeat (E_Acute, 4)])).Distance = 2,
+         "the kept candidate must report distance 2");
+      --  3 code points: limit 1.  U+1F600 is 2 UTF-16 units (limit 2 there).
+      Assert
+        (not Has_Suggestions (Suggest_Command (Three_S, [1 => Smile])),
+         "distance 2 from a 3 code-point command must be rejected");
+      Assert
+        (Has_Suggestions (Suggest_Command (Three_S, [1 => Repeat (Smile, 2)])),
+         "distance 1 from a 3 code-point command must be kept");
+      --  Options: the bare name is what counts.
+      Assert
+        (not Has_Suggestions
+               (Suggest_Option (To_String_Type ("--") & Six_E, [1 => To_String_Type ("--") & Repeat (E_Acute, 3)])),
+         "distance 3 from a 6 code-point option must be rejected");
+      Assert
+        (Has_Suggestions
+           (Suggest_Option (To_String_Type ("--") & Six_E, [1 => To_String_Type ("--") & Repeat (E_Acute, 4)])),
+         "distance 2 from a 6 code-point option must be kept");
+   end Test_Threshold_Counts_Code_Points;
 
    procedure Test_Command_Max_Three_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5 llr_19_config.8
