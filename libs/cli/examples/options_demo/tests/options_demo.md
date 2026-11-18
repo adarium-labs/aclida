@@ -296,3 +296,28 @@ never a run-time error.
 - When I run `sh -c "./bin/options_demo --include=$(seq -s, 1 63) -i c; echo exit: $?"`
 - Then the output contains `exit: 0`
 - And the output does not contain `too many options and values`
+
+## Scenario: an invalid UTF-8 byte in a repeatable value is not an error (KI-046 A1, Q11)
+
+- When I run `sh -c "./bin/options_demo --include=$(printf 'a\\200b'); echo exit: $?"`
+- Then the output contains `Count: 1`
+- And the output contains `exit: 0`
+
+## Scenario: an invalid UTF-8 byte in an argv value is shown as U+FFFD (KI-046 A1, Q11)
+
+- When I run `sh -c "./bin/options_demo --port=1$(printf '\\200')2; echo exit: $?"`
+- Then the output contains `error: value '1�2' is not an integer`
+- And the output contains `exit: 2`
+
+
+## Scenario: an invalid UTF-8 positional argument is a usage error naming U+FFFD (KI-046 A2, Q11)
+
+- When I run `sh -c "./bin/options_demo $(printf '\\377'); echo exit: $?"`
+- Then the output contains `error: unexpected argument '�'`
+- And the output contains `exit: 2`
+
+## Scenario: a leading byte order mark in a value is kept (KI-046 A4, Q4)
+
+- When I run `sh -c "./bin/options_demo --port=$(printf '\\357\\273\\277')12; echo exit: $?"`
+- Then the output contains `error: value '﻿12' is not an integer`
+- And the output contains `exit: 2`

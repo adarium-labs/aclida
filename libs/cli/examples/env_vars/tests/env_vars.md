@@ -142,3 +142,16 @@ exit: 2
 - When I run `./bin/env_vars --version`
 - Then the output is `env_vars 0.1.0`
 - And I get no error
+
+## Scenario: an invalid UTF-8 byte in an enumeration value is replaced by U+FFFD (KI-046 A3, Q12)
+
+- When I run `sh -c "LOG_LEVEL=a$(printf '\\377') ./bin/env_vars; echo exit: $?"`
+- Then the output contains `error: value 'a�' is not one of the allowed values: 'trace', 'debug'/'verbose', 'info', 'warn', 'err'`
+- And the output contains `= note: the value comes from the environment variable 'LOG_LEVEL'`
+- And the output contains `exit: 2`
+
+## Scenario: an invalid UTF-8 byte in a string environment value is kept as U+FFFD (KI-046 A3, Q12)
+
+- When I run `sh -c "API_TOKEN=abc$(printf '\\377') ./bin/env_vars; echo exit: $?"`
+- Then the output contains `API_TOKEN   : source=ENVIRONMENT value=<redacted>`
+- And the output contains `exit: 0`
