@@ -424,11 +424,11 @@ These fix expected outputs for chosen inputs. They are gates for behaviour. They
 - **Overflow.** `Total` = M, M + 1, M + 2 and 2M + 5, for M in {1, 2, 64, 512}, with `t = 0` and `t > 0`: the error text, the bound fields, and their spans.
 - **Spans.** The spans of fields 1, M and M + 1 equal the pre-change spans for the same argv.
 - **Single field with no delimiter.** The `Count = 1` bind is unchanged.
-- **Aclida-level tests of the decided policies (L2; five backends; each runs the example binary of that back end (`options_demo` for A1, A2 and A4; `env_vars` for A3) as a child process with raw bytes, as `aclida_completion_tests.adb:1717` does with `GNAT.OS_Lib.Spawn`).**
-  - **A1.** `--include=a` + `80` + `b`: exit 0 and the bound value is `a`, U+FFFD, `b` (Q11, no exception); on standard the stored value is `61 EF BF BD 62`.
-  - **A2.** A positional argument `FF` (an unexpected argument): exit 2 and the usage error names U+FFFD (it said `?` on standard before).
-  - **A3.** The `env_vars` example (`libs/cli/examples/env_vars`, variables `LOG_LEVEL`, an enumeration, and `API_TOKEN`, a masked string): `LOG_LEVEL` = `61 FF` gives the same exit code as any other invalid value, with the `invalid-env-value` diagnostic (`root_command.adb:4187`) highlighting the value with U+FFFD; `API_TOKEN` = `61 FF` is accepted (string type). No exception, and the variable is present (Q12).
-  - **A4.** An argv token starting with `EF BB BF`: the value keeps U+FEFF (Q4).
+- **Aclida-level tests of the decided policies (L2; decided 2026-11-18: bbt scenarios, accepted in place of the AUnit spawn tests of the first draft).** Each one is a bbt scenario in the example's `tests/*.md`, run by `tools/run_e2e.sh --all-backends` on the five back ends as a child process with raw bytes (`printf` inside `sh -c`). The reason for bbt: the example binaries are built per back end by the runner; an AUnit test cannot locate them without a build coupling. `options_demo` carries A1, A2 and A4; `env_vars` carries A3.
+  - **A1.** `--include=a<80>b` is accepted (exit 0, one value; Q11, no exception). The value's U+FFFD is observed through the error path, `--port=1<80>2`, rejected with the value shown as `'1�2'`. The include value itself is not observable as bytes at the example level: `options_demo` prints values through `To_Latin_1`, which cannot show U+FFFD. The stored bytes (`61 EF BF BD 62` on standard) are therefore not checked; the error path shows the same decoded value.
+  - **A2.** A positional `<FF>` (an unexpected argument): exit 2, and the usage error names U+FFFD (it said `?` on standard before).
+  - **A3.** `LOG_LEVEL=a<FF>`: the invalid-value usage error (exit 2) with the value shown as `'a�'` and the environment-variable note (Q12). `API_TOKEN=abc<FF>` is accepted (the value is redacted). The `API_TOKEN` rule counts code points (§ H).
+  - **A4.** `--port=<EF BB BF>12`: rejected as a non-integer with the value shown with its leading U+FEFF, so the BOM is kept (Q4). A stripped BOM would parse as `12` and be accepted. The error path is used because `To_Latin_1` maps U+FEFF away.
 
 ### 7.4 Scaling benchmark (evidence, not a gate; run at L7)
 
@@ -575,6 +575,12 @@ Recorded from the orchestrator's message of 2026-11-17. Each decision is binding
 - **Q4, confirmed after the BOM fact correction:** keep the leading U+FEFF on all five back ends. This changes uxstring, wide_string and wide_wide_string; standard and vss already keep it (the vss part is the human's statement; this study did not run it, § 8), through the shared decoder R (§ 4.1).
 
 **Notes added in review round 3 (not decisions).** Q4 assumed the other back ends keep a leading U+FEFF; only standard does today (§ 3.9, corrections table). The decision stands and is implemented on all five back ends by the shared decoder. Q11 to Q13 are implemented by the one algorithm R (§ 4.1) and the per-back-end assignment of § 4.3; "U+FFFD on every backend" means three bytes `EF BF BD` on standard, which stores UTF-8 (§ 3.8).
+
+**Fourth round of decisions (human, 2026-11-18).** Recorded from the orchestrator's message of 2026-11-18.
+
+- **Proof: saturated addition at the parser continuation.** The continuation count is added as `if Added >= Natural'Last - Taken then Taken := Natural'Last; else Taken := Taken + Added; end if;` (no overflow obligation). The loop guard `Taken < Max_Values` is unchanged, so the loop behaves identically for every reachable count. The saturation point (`Natural'Last`) differs from the former `Positive'Last - 1` only past 2^31 - 2 fields, which no argv can reach. The first-run prove NEW finding was this same obligation under its old name (`tools/proof_baseline/cli.txt`, line 94, `Taken + Ari.Delimited_Field_Count`); the baseline recalibration is a human decision.
+- **Length bounds count code points.** `Min_Length`, `Max_Length` and `Length_In_Range` (the constrained-string checks and the `Aclida.CLI.Validation` built-ins) count Unicode code points with `String_Types.Code_Point_Length` on all five back ends, as Python and click do. On standard, `été` had length 5 before (bytes) and has length 3 now. The requirement statement `llr_10_constrained_strings.5` defines the unit (`meta.decision: "KI-046 H, 2026-11-18: length bounds count code points"`). Regression tests in `aclida_types_constrained_strings_tests` run on the five back ends; they fail on standard before the change.
+- **A1–A4 as bbt scenarios** (§ 7.3), accepted.
 
 ## Open questions
 
