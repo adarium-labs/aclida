@@ -160,7 +160,7 @@ Public subprograms:
 * **ANSI bytes are zero-width automatically** — they never enter `Terminal_Buffer.Text`. This is the structural reason `Display_Width` can be SPARK-pure.
 * **Ambiguous-width / CJK fullwidth / emoji ZWJ**: each code point counts as 1 in v1. Acceptable for help / usage output; not acceptable for table layout. Tracked under Open Questions; v2 will adopt UAX-11 via `umwi`.
 * **Layout consumers (T7) call `Display_Width` only.** They never count characters themselves, never slice text by byte, never introspect spans. This contract makes the v1 → v2 transition transparent to T7. **Status, 2026-11-18:** the help layout measures terminal columns with `Aclida.Style.Visible_Width` (umwi), not with `Display_Width`; `Display_Width` remains the v1 code-point approximation for callers of this package.
-* **Wrapping** remains in `Aclida.Reflow` and `Help.Layout` (T7's territory) and operates on `String_Type` plus `Display_Width`. The terminal package itself does no wrapping.
+* **Wrapping** remains in `Aclida.Reflow` and `Help.Layout` (T7's territory) and operates on `String_Type`; it measures terminal columns with `Aclida.Style.Visible_Width` (status 2026-11-18), not with `Display_Width`, which stays the v1 code-point approximation. The terminal package itself does no wrapping.
 
 ## Capability Handling
 

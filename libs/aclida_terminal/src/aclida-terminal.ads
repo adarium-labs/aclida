@@ -218,15 +218,16 @@ is
    --  3. Width measurement (consumed by T7 help-layout)
    --  ================================================================
 
-   --  Display width of B in terminal columns.
+   --  v1 display width of B: a code-point approximation, not a column count.
    --
    --  v1 definition: equal to String_Types.Code_Point_Length (B.Text), the
    --  number of Unicode code points (Length counts storage units on the
    --  standard and wide_string back ends).  It is an approximation of the
    --  column count: a wide or combining character still counts as 1.  The
    --  real terminal-column measurement, which counts wide characters as 2
-   --  and ignores ANSI escapes, is Aclida.Style.Visible_Width.  ANSI escape bytes are zero-width by
-   --  construction (they never appear in B.Text). See ADR-0019
+   --  and ignores ANSI escapes, is Aclida.Style.Visible_Width.  ANSI escape
+   --  bytes are zero-width by construction (they never appear in B.Text).
+   --  See ADR-0019
    --  "Width / Wrapping Policy" for v1 limitations (CJK fullwidth,
    --  emoji ZWJ sequences, ambiguous-width characters) and the v2 plan
    --  (UAX-11 east-asian-width tables, likely via umwi).
@@ -236,7 +237,7 @@ is
    --  only the code-point count of a buffer use this one.
    --
    --  @param B The buffer to measure.
-   --  @return The display width in terminal columns.
+   --  @return The code-point count of B.Text (v1 approximation of columns).
    function Display_Width (B : Terminal_Buffer) return Natural;
 
    --  Display width of a bare String_Type (no styled spans).
@@ -245,7 +246,7 @@ is
    --  count.
    --
    --  @param S The string to measure.
-   --  @return The display width in terminal columns.
+   --  @return The code-point count of S (v1 approximation of columns).
    function Display_Width (S : String_Types.String_Type) return Natural;
 
    --  ================================================================

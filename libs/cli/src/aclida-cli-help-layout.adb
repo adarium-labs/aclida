@@ -74,9 +74,9 @@ is
    ---------------------------------------------------------------------------
 
    --  Code-point aware word-wrapping. Breaks lines at ASCII space or LF,
-   --  preserves embedded LFs as hard breaks, and uses Display_Width for
-   --  width tracking so the v1 -> v2 width metric upgrade in
-   --  Aclida.Terminal is transparent to this code path. No Latin-1
+   --  preserves embedded LFs as hard breaks, and measures words in
+   --  terminal columns with Aclida.Style.Visible_Width (not with the v1
+   --  code-point approximation Aclida.Terminal.Display_Width). No Latin-1
    --  round-trip: input and output flow as String_Type end-to-end.
    function Word_Wrap (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type is
       Text_Len        : constant Natural := Length (Text);
