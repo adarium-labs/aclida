@@ -25,8 +25,10 @@
 --      structural invariant that closes the Bucket F bug class.
 --    * Provide pure compositional constructors (Plain, Styled, Concat,
 --      Append_Newline, Indent, Repeat_Plain) that return new values.
---    * Provide Display_Width as the single width abstraction consumed by
---      help-layout (T7); ANSI bytes are zero-width by construction.
+--    * Provide Display_Width as the v1 width abstraction: the code-point
+--      count of the buffer text (an approximation of terminal columns).
+--      ANSI bytes are zero-width by construction.  Real column measurement
+--      is Aclida.Style.Visible_Width, which the help layout uses.
 --    * Snapshot Termicap.Capabilities at Open against the stream that
 --      matches the Sink_Kind, honor NO_COLOR, resolve Color_Mode against
 --      TTY state once per terminal handle.
@@ -218,18 +220,20 @@ is
 
    --  Display width of B in terminal columns.
    --
-   --  v1 definition: equal to String_Types.Length (B.Text) -- a
-   --  code-point count. ANSI escape bytes are zero-width by
+   --  v1 definition: equal to String_Types.Code_Point_Length (B.Text), the
+   --  number of Unicode code points (Length counts storage units on the
+   --  standard and wide_string back ends).  It is an approximation of the
+   --  column count: a wide or combining character still counts as 1.  The
+   --  real terminal-column measurement, which counts wide characters as 2
+   --  and ignores ANSI escapes, is Aclida.Style.Visible_Width.  ANSI escape bytes are zero-width by
    --  construction (they never appear in B.Text). See ADR-0019
    --  "Width / Wrapping Policy" for v1 limitations (CJK fullwidth,
    --  emoji ZWJ sequences, ambiguous-width characters) and the v2 plan
    --  (UAX-11 east-asian-width tables, likely via umwi).
    --
-   --  Layout consumers (T7 help-layout) MUST call this function rather
-   --  than counting characters themselves -- the v1 -> v2 width upgrade
-   --  is internal to this package. Wrapping primitives in T7 use
-   --  String_Types.Slice on Terminal_Buffer.Text combined with
-   --  Display_Width on the resulting fragments.
+   --  Terminal-column layout (help wrapping and alignment) measures with
+   --  Aclida.Style.Visible_Width, not with this function; callers that need
+   --  only the code-point count of a buffer use this one.
    --
    --  @param B The buffer to measure.
    --  @return The display width in terminal columns.

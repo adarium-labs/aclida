@@ -80,12 +80,16 @@ package body Aclida_Terminal_Buffer_Tests is
       AUnit.Test_Cases.Add_Routine
         (Self, (Test_Repeat_Plain_N'Access, AUnit.Format ("Repeat_Plain (C, N) produces N copies, no spans")));
       AUnit.Test_Cases.Add_Routine
-        (Self, (Test_Display_Width_String'Access, AUnit.Format ("Display_Width (S) = Length (S)")));
+        (Self,
+         (Test_Display_Width_String'Access,
+          AUnit.Format ("Display_Width (S) = Code_Point_Length (S) (v1 code-point approximation)")));
       AUnit.Test_Cases.Add_Routine
         (Self,
          (Test_Display_Width_Code_Points'Access, AUnit.Format ("KI-046 H: Display_Width counts code points")));
       AUnit.Test_Cases.Add_Routine
-        (Self, (Test_Display_Width_Buffer'Access, AUnit.Format ("Display_Width (B) = Length (B.Text)")));
+        (Self,
+         (Test_Display_Width_Buffer'Access,
+          AUnit.Format ("Display_Width (B) = Code_Point_Length (B.Text) (v1 code-point approximation)")));
    end Register_Tests;
 
    ----------------------------------------------------------------------------
@@ -245,7 +249,9 @@ package body Aclida_Terminal_Buffer_Tests is
       pragma Unreferenced (T);
       S : constant String_Type := To_String_Type ("hello");
    begin
-      Assert (Aclida.Terminal.Display_Width (S) = Length (S), "Display_Width (S) should match Length (S)");
+      Assert
+        (Aclida.Terminal.Display_Width (S) = Code_Point_Length (S),
+         "Display_Width (S) should match Code_Point_Length (S)");
    end Test_Display_Width_String;
 
    --  v1 width is the code-point count on every back end (KI-046 H,
@@ -281,8 +287,8 @@ package body Aclida_Terminal_Buffer_Tests is
           (Aclida.Terminal.Plain (To_String_Type ("hello ")), Aclida.Terminal.Styled (Style, To_String_Type ("world")));
    begin
       Assert
-        (Aclida.Terminal.Display_Width (B) = Length (B.Text),
-         "Display_Width (B) should equal Length (B.Text) under v1");
+        (Aclida.Terminal.Display_Width (B) = Code_Point_Length (B.Text),
+         "Display_Width (B) should equal Code_Point_Length (B.Text) under v1");
       Assert (Aclida.Terminal.Display_Width (B) = 11, "Display_Width should be 11 for 'hello world'");
    end Test_Display_Width_Buffer;
 

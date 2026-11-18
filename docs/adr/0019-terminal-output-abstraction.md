@@ -11,7 +11,7 @@ The recently-fixed U+2026 (HORIZONTAL ELLIPSIS) bug in `Aclida.CLI.Help.Renderer
 
 * ANSI escape sequences are valid only as raw byte subsequences, but the surrounding buffers carry `String_Type` content that is round-tripped through `To_Latin_1` or `As_UTF_8` at unspecified points.
 * The capability gate is bypassed at the splice sites: `Aclida.Style.Render` is capability-aware, but the inline `ANSI.Reset` / `ANSI.Bold` constants in `Help.Formatters` and `Errors` are not.
-* The width and wrapping helpers in `Help.Layout` operate on the byte view rather than the code-point view, so column alignment is wrong for any string containing a wide character.
+* The width and wrapping helpers in `Help.Layout` operated on the byte view rather than the code-point view, so column alignment was wrong for any string containing a wide character. They now measure terminal columns with `Style.Visible_Width`; `Pad_Right` counts code points.
 * All affected sites call `Ada.Text_IO` directly at the final write, which bypasses the anystrings backend's own `String_Types.Text_IO` and therefore loses the backend's encoding guarantees.
 
 Five files are affected (Bucket F): `aclida-cli-help-formatters.adb` (716 LOC, legacy color path), `aclida-cli-help-renderer.adb` (1055 LOC, active help path), `aclida-cli-help-layout.adb` (422 LOC), `aclida-cli-errors.adb` (540 LOC), and the four `aclida-cli-completion-shells-*_backend.adb` files (~540 LOC combined). A bespoke fix per file would entrench the byte-buffer pattern and leave the `Ada.Text_IO` boundary untouched.
@@ -49,7 +49,7 @@ Two further questions, independent of the value-type choice, were also decided h
 Chosen option: **Option A — Deferred-style buffer, hosted in sibling crate `libs/aclida_terminal/`, performing every sink write through `String_Types.Text_IO`**, because:
 
 * The value type `Terminal_Buffer` works unchanged for a 40-character error message (one or two spans) and for a multi-KB help document (dozens of spans). The producer chooses the granularity; the consumer pays no ceremony for either extreme.
-* `Display_Width (Terminal_Buffer) = String_Types.Length (Text)` is a one-line SPARK function. Option B requires structural induction on `Concat` to prove width sums.
+* `Display_Width (Terminal_Buffer) = String_Types.Code_Point_Length (Text)` is a one-line SPARK function. Option B requires structural induction on `Concat` to prove width sums.
 * Spans are non-nesting and sorted by offset, which matches `Aclida.Style.Style_Type`'s semantic vocabulary (`Section_Header`, `Literal`, `Deprecated_Annotation`, `Num`, ...). There is no need to compose two styles on one range. If that need ever appears, add `Aclida.Style.Compose` then; do not pre-pay for it.
 * The encoding boundary collapses to a single `Emit` procedure that talks only to `String_Types.Text_IO`. Whichever anystrings backend the build is using, the OS-level encoding is the one the user already chose; the terminal package adds no second encoding decision.
 * The sibling-crate placement frees future consumers (`aclida_prompts`, `aclida_progress`, downstream user apps) to depend on `aclida_terminal` without dragging `aclida_cli`.
@@ -67,7 +67,7 @@ The pure-ASCII ANSI escape subsequences returned by `Aclida.Style.Prefix_For` / 
 
 * ANSI escape bytes are produced exactly once per styled span, inside `Emit`, against a snapshot of `Terminal_Capabilities` taken at `Open` time. The "capability fetched but ignored" bug class (`help-formatters.adb`, `errors.adb`) becomes structurally impossible.
 * `Buffer_To_ST` (the `Decode_UTF_8 + To_String_Type` fallback in `help-renderer.adb`, lines 50–51) and the `As_UTF_8` accumulator pattern are deleted: `String_Type` flows end-to-end inside `Terminal_Buffer.Text`.
-* `Display_Width` is the single width abstraction consumed by T7 (`help-layout` redesign). The future UAX-11 width upgrade (likely via `umwi`) is internal to this package and never touches T7's call sites.
+* `Display_Width` is the single width abstraction consumed by T7 (`help-layout` redesign). The future UAX-11 width upgrade (likely via `umwi`) is internal to this package and never touches T7's call sites. **Status, 2026-11-18:** the help layout measures terminal columns with `Aclida.Style.Visible_Width` (umwi), not with `Display_Width`; `Display_Width` remains the v1 code-point approximation for callers of this package.
 * The `Capture` sink gives AUnit a deterministic, TTY-independent way to test styled output via `Captured (T)` or the test-only `Render_To_String_Type`.
 * All I/O goes through `String_Types.Text_IO`, so the OS-level encoding is whatever the backend defines for the current `STRING_TYPE` build configuration. The terminal package introduces no second encoding decision; `Ada.Text_IO` is never imported by `Aclida.Terminal`.
 * Migration is incremental and file-by-file: five steps, each ending with `alr build` clean and a smoke build under a wide backend.
@@ -156,10 +156,10 @@ Public subprograms:
 
 ## Width / Wrapping Policy (consumed by T7)
 
-* **v1 metric**: code-point count via `String_Types.Length`. Documented limitation.
+* **v1 metric**: code-point count via `String_Types.Code_Point_Length` (`Length` counts storage units on two back ends). An approximation of terminal columns, not a measurement of them: real column measurement is `Aclida.Style.Visible_Width` (umwi). Documented limitation.
 * **ANSI bytes are zero-width automatically** — they never enter `Terminal_Buffer.Text`. This is the structural reason `Display_Width` can be SPARK-pure.
 * **Ambiguous-width / CJK fullwidth / emoji ZWJ**: each code point counts as 1 in v1. Acceptable for help / usage output; not acceptable for table layout. Tracked under Open Questions; v2 will adopt UAX-11 via `umwi`.
-* **Layout consumers (T7) call `Display_Width` only.** They never count characters themselves, never slice text by byte, never introspect spans. This contract makes the v1 → v2 transition transparent to T7.
+* **Layout consumers (T7) call `Display_Width` only.** They never count characters themselves, never slice text by byte, never introspect spans. This contract makes the v1 → v2 transition transparent to T7. **Status, 2026-11-18:** the help layout measures terminal columns with `Aclida.Style.Visible_Width` (umwi), not with `Display_Width`; `Display_Width` remains the v1 code-point approximation for callers of this package.
 * **Wrapping** remains in `Aclida.Reflow` and `Help.Layout` (T7's territory) and operates on `String_Type` plus `Display_Width`. The terminal package itself does no wrapping.
 
 ## Capability Handling
@@ -235,7 +235,7 @@ For Bucket F migration steps (T8 steps 1–5), each migrated file's existing tes
 2. **Never call the legacy `Aclida.Style.Render`** from new code (the help path still calls it; see "Amendment 2026-10-06"). It returns a `String_Type` with ANSI spliced into user-facing content — the bug class this ADR exists to eliminate. Use the new `Prefix_For` / `Suffix_For` accessors.
 3. **Never write `String'(1 => Some_Char)`** for a single-character literal. Under `wide_string` / `wide_wide_string` backends, Ada infers `Wide_String` / `Wide_Wide_String` and breaks overload resolution. Use `String_Types.From_Character (Some_Char)`.
 4. **Never compare `Character_Type` to `Character`** — they coincide only under the `standard` backend. Convert via `Character_Type'Val (Character'Pos (...))` or use the anystrings comparison primitives.
-5. **Never assume `Length (S)` is bytes.** It is code points. Use `Display_Width` for column sizing.
+5. **`Length (S)` is a storage-unit count, not a code-point count.** It is code points on `uxstring`, `vss` and `wide_wide_string`, bytes on `standard` and UTF-16 units on `wide_string`. Use `String_Types.Code_Point_Length` for a code-point count, `Display_Width` for the v1 code-point approximation of a width, and `Aclida.Style.Visible_Width` for real terminal columns.
 6. **Never go `String_Type → bytes → manipulate → String_Type`** for content. That is the pattern this ADR deletes.
 7. **Never call `Ada.Text_IO.Put` / `Put_Line` from ANYWHERE in the workspace** (the two exception classes of "Amendment 2026-10-06" never write to stdout / stderr). `Aclida.Terminal.Emit*` is the only legitimate path to stdout / stderr. Inside `Aclida.Terminal`'s body, the only legitimate Text_IO is `String_Types.Text_IO` — never `Ada.Text_IO`.
 8. **Never gate on `Caps.Supports_Color` and then ignore the result.** That is the `help-formatters.adb` bug. Inside `Emit`, the resolved `Color_Enabled` boolean is checked once per styled span.
