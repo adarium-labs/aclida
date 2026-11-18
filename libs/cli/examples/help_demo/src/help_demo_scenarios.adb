@@ -330,7 +330,7 @@ package body Help_Demo_Scenarios is
       Print_Banner ("Scenario 7: String_Type Generate_Help Output");
       IO.Put_Line
         ("(String_Type length: "
-         & Ada.Strings.Fixed.Trim (Natural'Image (Length (Help_String)), Ada.Strings.Left)
+         & Ada.Strings.Fixed.Trim (Natural'Image (Code_Point_Length (Help_String)), Ada.Strings.Left)
          & " chars)");
       IO.Put_Line (To_Latin_1 (Help_String));
    end Scenario_7_String_Type_Output;
