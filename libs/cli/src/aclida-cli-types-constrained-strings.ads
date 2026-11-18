@@ -1040,7 +1040,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
      (Self : Constraint_Builder; Min_Length : Positive)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
-   --  Condition: Min_Len <= Length (value) <= Max_Len.
+   --  Condition: Min <= code-point length (value) <= Max.
    function Length_In_Range
      (Self : Constraint_Builder; Min_Len : Positive; Max_Len : Positive)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref
@@ -1114,29 +1114,29 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
      (Option_Instance : Argument_Access; Candidates : Value_Vector; Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
-   --  When_Length_Less_Than_Requires: if Length (value) < Threshold, targets
+   --  When_Length_Less_Than_Requires: if code-point length (value) < Threshold, targets
    --  must be present.
    function When_Length_Less_Than_Requires
      (Option_Instance : Argument_Access; Threshold : Positive; Required_Args : Argument_Access_Array) return Typed_Rule;
 
-   --  When_Length_Less_Than_Forbids: if Length (value) < Threshold, targets
+   --  When_Length_Less_Than_Forbids: if code-point length (value) < Threshold, targets
    --  must be absent.
    function When_Length_Less_Than_Forbids
      (Option_Instance : Argument_Access; Threshold : Positive; Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
-   --  When_Length_Greater_Than_Requires: if Length (value) > Threshold,
+   --  When_Length_Greater_Than_Requires: if code-point length (value) > Threshold,
    --  targets must be present.
    function When_Length_Greater_Than_Requires
      (Option_Instance : Argument_Access; Threshold : Positive; Required_Args : Argument_Access_Array) return Typed_Rule;
 
-   --  When_Length_Greater_Than_Forbids: if Length (value) > Threshold,
+   --  When_Length_Greater_Than_Forbids: if code-point length (value) > Threshold,
    --  targets must be absent.
    function When_Length_Greater_Than_Forbids
      (Option_Instance : Argument_Access; Threshold : Positive; Forbidden_Args : Argument_Access_Array)
       return Typed_Rule;
 
-   --  When_Length_In_Range_Requires: if Min <= Length (value) <= Max, targets
+   --  When_Length_In_Range_Requires: Min <= code-point length (value) <= Max, targets
    --  must be present.
    function When_Length_In_Range_Requires
      (Option_Instance : Argument_Access;
@@ -1145,7 +1145,7 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
       Required_Args   : Argument_Access_Array) return Typed_Rule
    with Pre => Min_Length <= Max_Length;
 
-   --  When_Length_In_Range_Forbids: if Min <= Length (value) <= Max, targets
+   --  When_Length_In_Range_Forbids: Min <= code-point length (value) <= Max, targets
    --  must be absent.
    function When_Length_In_Range_Forbids
      (Option_Instance : Argument_Access;

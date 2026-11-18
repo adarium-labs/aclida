@@ -1757,7 +1757,8 @@ is
       end if;
       declare
          Val : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
-         Len : constant Natural := Length (Val);
+         --  Code points, as the built-in length checks (KI-046 H, 2026-11-18).
+         Len : constant Natural := Code_Point_Length (Val);
       begin
          case Self.Kind is
             when Lt            =>

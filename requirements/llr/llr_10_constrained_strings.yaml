@@ -189,7 +189,8 @@ description:
       comparisons, length ranges, prefix, suffix, substring containment, allowed
       character set, and forbidden character set, giving string arguments parity
       with the constrained numeric and enumeration packages while keeping regex
-      out of the built-in condition set.
+      out of the built-in condition set.  Length comparisons and length ranges count
+      Unicode code points, as statement 5 defines.
     parent_req:
       - hlr_3_cli_validation.2
     verification: test
@@ -198,6 +199,7 @@ description:
     meta:
       legacy: [FUNC-CS-008]
       legacy_parent: [FUNC-VAL-010]
+      decision: "KI-046 H, 2026-11-18: length bounds count code points"
       priority: must
       status: implemented
 
@@ -210,7 +212,8 @@ description:
       substring containment, each with ``Requires`` and ``Forbids`` variants
       over captured argument handles, mirroring the constrained-family
       convenience APIs used to construct typed validation rules without
-      string-name lookup.
+      string-name lookup.  The length comparisons and length ranges of these helpers count
+      Unicode code points, as statement 5 defines.
     parent_req:
       - hlr_3_cli_validation.2
     verification: test
@@ -219,6 +222,7 @@ description:
     meta:
       legacy: [FUNC-CS-009]
       legacy_parent: [FUNC-VAL-011]
+      decision: "KI-046 H, 2026-11-18: length bounds count code points"
       priority: should
       status: implemented
 

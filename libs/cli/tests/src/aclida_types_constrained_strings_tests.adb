@@ -639,6 +639,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Length_Counts_Code_Points_At_Least (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Max_Length_Validator_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Min_Length_Validator_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Length_Counts_Supplementary_In_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_When_Length_In_Range_Requires_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_When_Length_Greater_Than_Requires_Counts_Code_Points
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_When_Length_In_Range_Requires_Supplementary (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Non_Empty_Rejects_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Values_Accepts_Member (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Values_Rejects_Non_Member (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -710,6 +715,22 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T,
          (Test_Min_Length_Validator_Counts_Code_Points'Access,
           AUnit.Format ("KI-046 H: Min_Length validator counts code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Length_Counts_Supplementary_In_Range'Access,
+          AUnit.Format ("KI-046 H: Length_In_Range counts U+1F600 as one code point")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_When_Length_In_Range_Requires_Counts_Code_Points'Access,
+          AUnit.Format ("KI-046 H: When_Length_In_Range_Requires counts code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_When_Length_Greater_Than_Requires_Counts_Code_Points'Access,
+          AUnit.Format ("KI-046 H: When_Length_Greater_Than_Requires counts code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_When_Length_In_Range_Requires_Supplementary'Access,
+          AUnit.Format ("KI-046 H: When_Length_In_Range_Requires counts U+1F600 as one code point")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Require_Non_Empty_Rejects_Empty'Access, AUnit.Format ("Require_Non_Empty: rejects empty string")));
       AUnit.Test_Cases.Add_Routine
@@ -965,6 +986,101 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (Ete, 4)),
          "KI-046 H: 'été' (3 code points) must fail Min_Length(4)");
    end Test_Min_Length_Validator_Counts_Code_Points;
+
+   --  U+1F600 (F0 9F 98 80): 1 code point, 4 bytes on standard, 2 UTF-16 units
+   --  on wide_string (KI-046 H).
+   function Smile return String_Type is
+      Raw     : constant String :=
+        Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   begin
+      Assert (String_Types.Is_Ok (Decoded), "fixture: U+1F600 must decode on every back end");
+      return String_Types.Get_Value (Decoded);
+   end Smile;
+
+   --  The relationship tests evaluate their rule with this presence callback:
+   --  only Rel_Option is present, the requirement argument is absent.
+   Rel_Option : String_Args.Argument_Access :=
+     String_Args.Create_Argument (Name => To_String_Type ("word"));
+
+   function Rel_Present (Argument_Ref : Aclida.CLI.Arguments.Argument_Access) return Boolean is
+   begin
+      return Argument_Ref = Rel_Option;
+   end Rel_Present;
+
+   --  True when a When_Length_In_Range_Requires rule over Value succeeds with
+   --  its requirement absent: the rule is not triggered.
+   function In_Range_Requires_Succeeds (Value : String_Type; Min : Positive; Max : Positive) return Boolean is
+      Extra : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("extra"));
+   begin
+      Rel_Option := String_Args.Create_Argument (Name => To_String_Type ("word"));
+      Aclida_Value_Support.Add_Accepted (Rel_Option.all, Value);
+      return
+        Aclida.CLI.Validation.Single_Results.Is_Success
+          (Aclida.CLI.Validation.Typed_Rules.Evaluate
+             (String_Args.When_Length_In_Range_Requires (Rel_Option, Min, Max, [Extra]), Rel_Present'Access));
+   end In_Range_Requires_Succeeds;
+
+   --  The same for When_Length_Greater_Than_Requires.
+   function Greater_Than_Requires_Succeeds (Value : String_Type; Threshold : Positive) return Boolean is
+      Extra : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("extra"));
+   begin
+      Rel_Option := String_Args.Create_Argument (Name => To_String_Type ("word"));
+      Aclida_Value_Support.Add_Accepted (Rel_Option.all, Value);
+      return
+        Aclida.CLI.Validation.Single_Results.Is_Success
+          (Aclida.CLI.Validation.Typed_Rules.Evaluate
+             (String_Args.When_Length_Greater_Than_Requires (Rel_Option, Threshold, [Extra]), Rel_Present'Access));
+   end Greater_Than_Requires_Succeeds;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Length_Counts_Supplementary_In_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("emoji"));
+   begin
+      String_Args.Length_In_Range (Arg, Min => 1, Max => 1);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Smile);
+      Assert
+        (not Validation_Fails (Arg),
+         "KI-046 H: U+1F600 (1 code point, 4 bytes, 2 UTF-16 units) must pass Length_In_Range(1, 1)");
+   end Test_Length_Counts_Supplementary_In_Range;
+
+   --  @relation(FUNC-CS-009)
+   procedure Test_When_Length_In_Range_Requires_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (not In_Range_Requires_Succeeds (Ete, 3, 3),
+         "KI-046 H: 'été' (3 code points) is in 3 .. 3, so the absent requirement must fail");
+      Assert
+        (In_Range_Requires_Succeeds (To_String_Type ("ab"), 3, 3),
+         "KI-046 H: 'ab' (2 code points) is not in 3 .. 3, so the rule is not triggered");
+   end Test_When_Length_In_Range_Requires_Counts_Code_Points;
+
+   --  @relation(FUNC-CS-009)
+   procedure Test_When_Length_Greater_Than_Requires_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Greater_Than_Requires_Succeeds (Ete, 3),
+         "KI-046 H: 'été' (3 code points) is not greater than 3, so the rule is not triggered");
+      Assert
+        (not Greater_Than_Requires_Succeeds (To_String_Type ("abcd"), 3),
+         "KI-046 H: 'abcd' (4 code points) is greater than 3, so the absent requirement must fail");
+   end Test_When_Length_Greater_Than_Requires_Counts_Code_Points;
+
+   --  @relation(FUNC-CS-009)
+   procedure Test_When_Length_In_Range_Requires_Supplementary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (not In_Range_Requires_Succeeds (Smile, 1, 1),
+         "KI-046 H: U+1F600 (1 code point) is in 1 .. 1, so the absent requirement must fail");
+   end Test_When_Length_In_Range_Requires_Supplementary;
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Non_Empty_Rejects_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
