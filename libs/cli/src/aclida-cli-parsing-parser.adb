@@ -714,12 +714,19 @@ is
                                                    Value_Loc       => Lookahead.Loc,
                                                    Tag             => Opt_Def.Tag));
                                              Context.Current_Index := Context.Current_Index + 1;
-                                             Taken :=
-                                                Natural'Min
-                                                  (Positive'Last - 1,
-                                                   Taken
-                                                   + Ari.Field_Count_Up_To
-                                                       (Lookahead.Value, Opt_Def.Delimiters, Opt_Def.Max_Values));
+                                             declare
+                                                Added : constant Natural :=
+                                                  Ari.Field_Count_Up_To
+                                                    (Lookahead.Value, Opt_Def.Delimiters, Opt_Def.Max_Values);
+                                             begin
+                                                --  Saturating addition: no overflow obligation for the prover. The
+                                                --  loop guard (Taken < Max_Values) ends the run at the cap.
+                                                if Added >= Natural'Last - Taken then
+                                                   Taken := Natural'Last;
+                                                else
+                                                   Taken := Taken + Added;
+                                                end if;
+                                             end;
                                           end;
                                        end loop;
                                     end;
