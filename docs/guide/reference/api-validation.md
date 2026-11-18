@@ -20,7 +20,8 @@ Aclida validates in three layers, all after parsing and before the handler:
 1. **Types.** A typed factory (`Aclida.CLI.Types.Constrained.Integers`,
    `Enumerations`, `Floats`, ...) converts the text and checks the range of
    the Ada type. Constrained strings also check length, character set,
-   prefix and suffix.
+   prefix and suffix. Length bounds (`Min_Length`, `Max_Length`, the length
+   range) count Unicode code points, so `été` has length 3 on every back end.
 2. **Value validators.** A function attached to one argument with
    `Add_Validator` checks one value.
 3. **Rules.** A `Typed_Rule`, built from captured handles and registered with

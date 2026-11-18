@@ -280,9 +280,9 @@ The package should support these built-in predicates:
 
 | Predicate | Public operation | Meaning |
 |-----------|------------------|---------|
-| minimum length | `Min_Length` / `Length_At_Least` | `Length (Value) >= N` |
-| maximum length | `Max_Length` / `Length_At_Most` | `Length (Value) <= N` |
-| inclusive length range | `Length_In_Range` | `Min <= Length (Value) <= Max` |
+| minimum length | `Min_Length` / `Length_At_Least` | `Code_Point_Length (Value) >= N` |
+| maximum length | `Max_Length` / `Length_At_Most` | `Code_Point_Length (Value) <= N` |
+| inclusive length range | `Length_In_Range` | `Min <= Code_Point_Length (Value) <= Max` |
 | non-empty | `Non_Empty` | value length greater than zero under exact storage semantics |
 | allowed values | `One_Of` | value is a member of a configured set |
 | forbidden values | `Not_One_Of` | value is not a member of a configured set |

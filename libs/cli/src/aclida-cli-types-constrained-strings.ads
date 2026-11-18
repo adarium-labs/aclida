@@ -1020,22 +1020,22 @@ package Aclida.CLI.Types.Constrained.Strings with SPARK_Mode => On is
      (Self : Constraint_Builder; Forbidden : Value_Vector)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
-   --  Condition: Length (value) < Max_Length.
+   --  Condition: code-point length (value) < Max_Length.
    function Length_Less_Than
      (Self : Constraint_Builder; Max_Length : Positive)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
-   --  Condition: Length (value) <= Max_Length.
+   --  Condition: code-point length (value) <= Max_Length.
    function Length_Less_Or_Equal
      (Self : Constraint_Builder; Max_Length : Positive)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
-   --  Condition: Length (value) > Min_Length.
+   --  Condition: code-point length (value) > Min_Length.
    function Length_Greater_Than
      (Self : Constraint_Builder; Min_Length : Positive)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;
 
-   --  Condition: Length (value) >= Min_Length.
+   --  Condition: code-point length (value) >= Min_Length.
    function Length_Greater_Or_Equal
      (Self : Constraint_Builder; Min_Length : Positive)
       return Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref;

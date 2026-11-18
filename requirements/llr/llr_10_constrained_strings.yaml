@@ -123,7 +123,10 @@ description:
       non-empty after exact storage semantics, membership in an allowed value
       set, exclusion from a forbidden value set, allowed character set,
       forbidden character set, required prefix, required suffix, and required
-      substring containment.
+      substring containment.  Minimum length, maximum length and the inclusive
+      length range count Unicode code points (the code-point length of the
+      value), not storage units: the value "été" has length 3 on every back
+      end, so it satisfies a length range of 3 to 3.
     parent_req:
       - hlr_3_cli_validation.2
     verification: test
@@ -132,6 +135,7 @@ description:
     meta:
       legacy: [FUNC-CS-005]
       legacy_parent: [FUNC-VAL-006]
+      decision: "KI-046 H, 2026-11-18: length bounds count code points"
       priority: must
       status: implemented
 

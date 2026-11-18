@@ -634,6 +634,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Length_At_Most_Rejects_Long (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Length_In_Range_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Length_In_Range_Rejects_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Length_Counts_Code_Points_In_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Length_Counts_Code_Points_At_Most (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Length_Counts_Code_Points_At_Least (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Max_Length_Validator_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Min_Length_Validator_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Require_Non_Empty_Rejects_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Values_Accepts_Member (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Allow_Values_Rejects_Non_Member (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -684,7 +689,27 @@ package body Aclida_Types_Constrained_Strings_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Length_In_Range_Rejects_Out_Of_Range'Access,
-          AUnit.Format ("Length_In_Range: rejects value outside range")));
+           AUnit.Format ("Length_In_Range: rejects value outside range")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Length_Counts_Code_Points_In_Range'Access,
+          AUnit.Format ("KI-046 H: Length_In_Range counts code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Length_Counts_Code_Points_At_Most'Access,
+          AUnit.Format ("KI-046 H: Length_At_Most counts code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Length_Counts_Code_Points_At_Least'Access,
+          AUnit.Format ("KI-046 H: Length_At_Least counts code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Max_Length_Validator_Counts_Code_Points'Access,
+          AUnit.Format ("KI-046 H: Max_Length validator counts code points")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Min_Length_Validator_Counts_Code_Points'Access,
+          AUnit.Format ("KI-046 H: Min_Length validator counts code points")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Require_Non_Empty_Rejects_Empty'Access, AUnit.Format ("Require_Non_Empty: rejects empty string")));
       AUnit.Test_Cases.Add_Routine
@@ -866,6 +891,80 @@ package body Aclida_Types_Constrained_Strings_Tests is
       Aclida_Value_Support.Add_Accepted (Arg.all, To_String_Type ("short"));
       Assert (Validation_Fails (Arg), "Value 'short' (5 chars) must fail Length_In_Range(8, 32)");
    end Test_Length_In_Range_Rejects_Out_Of_Range;
+
+   --  "été" (U+00E9 = C3 A9): 3 code points, 5 bytes on standard. Decoded
+   --  with From_UTF_8, so every back end carries the same value (KI-046 H).
+   function Ete return String_Type is
+      Raw     : constant String :=
+        Character'Val (16#C3#) & Character'Val (16#A9#) & "t" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   begin
+      Assert (String_Types.Is_Ok (Decoded), "fixture: été must decode on every back end");
+      return String_Types.Get_Value (Decoded);
+   end Ete;
+
+   --  Length bounds count code points, not storage units (KI-046 H,
+   --  2026-11-18): 'été' has 3 code points on every back end.
+   --  @relation(FUNC-CS-005)
+   procedure Test_Length_Counts_Code_Points_In_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("word"));
+   begin
+      String_Args.Length_In_Range (Arg, Min => 3, Max => 3);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
+      Assert
+        (not Validation_Fails (Arg),
+         "KI-046 H: 'été' (3 code points) must pass Length_In_Range(3, 3) on every back end");
+   end Test_Length_Counts_Code_Points_In_Range;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Length_Counts_Code_Points_At_Most (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("word"));
+   begin
+      String_Args.Length_At_Most (Arg, 3);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
+      Assert (not Validation_Fails (Arg), "KI-046 H: 'été' (3 code points) must pass Length_At_Most(3)");
+   end Test_Length_Counts_Code_Points_At_Most;
+
+   --  @relation(FUNC-CS-005)
+   procedure Test_Length_Counts_Code_Points_At_Least (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+      Arg : constant String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("word"));
+   begin
+      String_Args.Length_At_Least (Arg, 4);
+      Aclida_Value_Support.Add_Accepted (Arg.all, Ete);
+      Assert (Validation_Fails (Arg), "KI-046 H: 'été' (3 code points) must fail Length_At_Least(4)");
+   end Test_Length_Counts_Code_Points_At_Least;
+
+   --  The built-in Max_Length and Min_Length validators use the same unit
+   --  (llr_10_constrained_strings.5 defines the length predicates).
+   procedure Test_Max_Length_Validator_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (Ete, 3)),
+         "KI-046 H: 'été' (3 code points) must pass Max_Length(3) on every back end");
+      Assert
+        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Max_Length (Ete, 2)),
+         "KI-046 H: 'été' (3 code points) must fail Max_Length(2)");
+   end Test_Max_Length_Validator_Counts_Code_Points;
+
+   procedure Test_Min_Length_Validator_Counts_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (Ete, 3)),
+         "KI-046 H: 'été' (3 code points) must pass Min_Length(3) on every back end");
+      Assert
+        (not Aclida.CLI.Validation.Single_Results.Is_Success (Aclida.CLI.Validation.Min_Length (Ete, 4)),
+         "KI-046 H: 'été' (3 code points) must fail Min_Length(4)");
+   end Test_Min_Length_Validator_Counts_Code_Points;
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Non_Empty_Rejects_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is

@@ -295,7 +295,9 @@ is
    ---------------------------------------------------------------------------
 
    function Check_String_Constraints (C : String_Constraint_Set; Value : String_Type) return Validation_Result is
-      Len : constant Natural := Length (Value);
+      --  Length bounds count Unicode code points, not storage units: Length
+      --  counts bytes on standard (KI-046 H, 2026-11-18).
+      Len : constant Natural := Code_Point_Length (Value);
    begin
       --  Require_Non_Empty
       if C.Require_Non_Empty and then Len = 0 then

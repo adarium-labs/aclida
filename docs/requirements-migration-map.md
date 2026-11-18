@@ -170,7 +170,7 @@ violations: 0
 | FUNC-CS-002 | Approved | Must | 1:1 | `llr_10_constrained_strings.2` | implemented |  |
 | FUNC-CS-003 | Approved | Must | 1:1 | `llr_10_constrained_strings.3` | implemented |  |
 | FUNC-CS-004 | Approved | Must | 1:1 | `llr_10_constrained_strings.4` | implemented |  |
-| FUNC-CS-005 | Approved | Must | 1:1 | `llr_10_constrained_strings.5` | implemented |  |
+| FUNC-CS-005 | Approved | Must | 1:1 | `llr_10_constrained_strings.5` | implemented | KI-046 H, 2026-11-18: length bounds count code points |
 | FUNC-CS-006 | Approved | Must | 1:1 | `llr_10_constrained_strings.6` | implemented |  |
 | FUNC-CS-007 | Approved | Must | 1:1 | `llr_10_constrained_strings.7` | implemented |  |
 | FUNC-CS-008 | Approved | Must | 1:1 | `llr_10_constrained_strings.8` | implemented |  |

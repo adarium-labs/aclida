@@ -259,7 +259,8 @@ package body Aclida.CLI.Validation is
 
    function Max_Length (Value : String_Type; Max : Positive) return Validation_Result is
    begin
-      if Length (Value) > Max then
+      --  Code points: the message says "characters" (KI-046 H, 2026-11-18).
+      if Code_Point_Length (Value) > Max then
          --  I18N-LOCALIZATION (§4.6.P, D4 identity): the parameter travels
          --  AS-IS as the decimal count (no leading blank).
          return
@@ -275,7 +276,7 @@ package body Aclida.CLI.Validation is
 
    function Min_Length (Value : String_Type; Min : Positive) return Validation_Result is
    begin
-      if Length (Value) < Min then
+      if Code_Point_Length (Value) < Min then
          --  Same AS-IS 'Image parameter rule as Max_Length above.
          return
            Validation_Failure
