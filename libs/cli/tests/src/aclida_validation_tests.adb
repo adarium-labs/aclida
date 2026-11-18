@@ -324,6 +324,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Letters_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Digits_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Matches_Pattern (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Matches_Pattern_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : String_Validator_Test_Case) return AUnit.Message_String is
@@ -343,6 +344,10 @@ package body Aclida_Validation_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Letters_Only'Access, AUnit.Format ("Letters_Only validator")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Digits_Only'Access, AUnit.Format ("Digits_Only validator")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Matches_Pattern'Access, AUnit.Format ("Matches_Pattern validator")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Matches_Pattern_Code_Points'Access,
+          AUnit.Format ("KI-046 H: Matches_Pattern '?' matches one code point")));
    end Register_Tests;
 
    procedure Test_Not_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -469,6 +474,56 @@ package body Aclida_Validation_Tests is
         (Single_Results.Is_Failure (Matches_Pattern (To_String_Type ("hello"), To_String_Type ("h?o"))),
          "'hello' should not match 'h?o'");
    end Test_Matches_Pattern;
+
+   --  Fixture: a value built from UTF-8 bytes, so every back end carries the
+   --  same code points (KI-046 H).
+   function From_Bytes (Raw : String) return String_Type is
+      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
+   begin
+      Assert (String_Types.Is_Ok (Decoded), "fixture: the bytes must decode on every back end");
+      return String_Types.Get_Value (Decoded);
+   end From_Bytes;
+
+   --  '?' is one code point, '*' any sequence of code points, on every back
+   --  end (KI-046 H, 2026-11-18): U+00E9 is 2 bytes on standard and U+1F600
+   --  is 4 bytes on standard and 2 UTF-16 units on wide_string.
+   procedure Test_Matches_Pattern_Code_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.7
+      pragma Unreferenced (T);
+      E_Acute : constant String_Type := From_Bytes ([Character'Val (16#C3#), Character'Val (16#A9#)]);
+      Smile   : constant String_Type :=
+        From_Bytes ([Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#)]);
+      A_E_C   : constant String_Type :=
+        From_Bytes ([Character'Val (16#61#), Character'Val (16#C3#), Character'Val (16#A9#), Character'Val (16#63#)]);
+      A_S_C   : constant String_Type :=
+        From_Bytes
+          ([Character'Val (16#61#),
+            Character'Val (16#F0#), Character'Val (16#9F#), Character'Val (16#98#), Character'Val (16#80#),
+            Character'Val (16#63#)]);
+      Q       : constant String_Type := To_String_Type ("?");
+      QQ      : constant String_Type := To_String_Type ("??");
+      A_Q_C   : constant String_Type := To_String_Type ("a?c");
+      Star    : constant String_Type := To_String_Type ("*");
+      A_Star  : constant String_Type := To_String_Type ("a*c");
+
+      function Matches (Value, Pattern : String_Type) return Boolean
+      is (Single_Results.Is_Success (Matches_Pattern (Value, Pattern)));
+   begin
+      Assert (Matches (E_Acute, Q), "U+00E9 must match '?'");
+      Assert (Matches (Smile, Q), "U+1F600 must match '?'");
+      Assert (not Matches (E_Acute, QQ), "U+00E9 is one code point: '??' must not match");
+      Assert (not Matches (Smile, QQ), "U+1F600 is one code point: '??' must not match");
+      Assert (Matches (A_E_C, A_Q_C), "'aéc' must match 'a?c'");
+      Assert (Matches (A_S_C, A_Q_C), "'a' U+1F600 'c' must match 'a?c'");
+      Assert (Matches (E_Acute, Star), "U+00E9 must match '*'");
+      Assert (Matches (Smile, Star), "U+1F600 must match '*'");
+      Assert (Matches (A_E_C, A_Star), "'aéc' must match 'a*c'");
+      Assert (Matches (A_S_C, A_Star), "'a' U+1F600 'c' must match 'a*c'");
+      Assert (Matches (E_Acute, E_Acute), "a literal U+00E9 must match itself");
+      Assert (Matches (Smile, Smile), "a literal U+1F600 must match itself");
+      Assert (not Matches (E_Acute, Smile), "U+00E9 must not match a literal U+1F600");
+      Assert (not Matches (Smile, E_Acute), "U+1F600 must not match a literal U+00E9");
+   end Test_Matches_Pattern_Code_Points;
 
    ---------------------------------------------------------------------------
    --  Test Case: Factory Functions

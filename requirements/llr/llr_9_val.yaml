@@ -173,7 +173,9 @@ description:
       (numeric values within specified bounds), pattern validation (string
       values matching specified patterns), path validation (file or directory
       existence checks), and custom validation through user-defined validation
-      functions.
+      functions.  A pattern is made of literal characters, ``*`` (any sequence
+      of Unicode code points) and ``?`` (exactly one Unicode code point), on
+      every string back end.
     parent_req:
       - hlr_3_cli_validation.4
     verification: test
@@ -181,6 +183,7 @@ description:
       - Aclida.CLI.Validation
     meta:
       legacy: [FUNC-VAL-006]
+      decision: "KI-046 H, 2026-11-18: pattern '?' matches one code point"
       priority: should
       status: implemented
 

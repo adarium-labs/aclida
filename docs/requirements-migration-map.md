@@ -423,7 +423,7 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-VAL-001 | Implemented | Must | 1:1 | `llr_9_val.1` | implemented |  |
 | FUNC-VAL-002 | Implemented | Should | 1:1 | `llr_9_val.2` | implemented |  |
-| FUNC-VAL-006 | Implemented | Should | 1:1 | `llr_9_val.7` | implemented |  |
+| FUNC-VAL-006 | Implemented | Should | 1:1 | `llr_9_val.7` | implemented | KI-046 H, 2026-11-18: pattern '?' matches one code point |
 | FUNC-VAL-007 | Implemented | Should | split | `llr_9_val.8`, `llr_9_val.9` | implemented | split: applying a default and displaying it in help are independent behaviors |
 | FUNC-VAL-003 | Draft | Must | split | `llr_9_val.3`, `llr_9_val.4` | implemented | split: the relationship kinds and the presence semantics are independent behaviors; split: the presence definition and its examples are independent of the relationship-kind list |
 | FUNC-VAL-004 | Draft | Should | 1:1 | `llr_9_val.5` | approved | amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the fixed upper bound 3 and the implicit count 3 become the root's Suggestion_Policy (defaults unchanged); verification promoted to test (Test_Suggestion_Policy_Distance_Reaches_Report, Test_Suggestion_Policy_Count_Reaches_Report). Clarified 2026-11-03 (human decision: in-house Damerau-Levenshtein replaces the distance crate): the distance is optimal string alignment; the word Levenshtein is corrected, the output is unchanged for in-cap inputs. |

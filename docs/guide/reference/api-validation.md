@@ -60,6 +60,11 @@ and goes through the translation seam.
 and unit tests. A chain is not attached to an argument: arguments take
 validators through `Add_Validator`.
 
+Lengths count Unicode code points, on every string back end. In
+`Matches_Pattern`, `*` matches any sequence of code points and `?` matches
+exactly one code point, so `é` and `😀` each match `?`. Literal letters match
+without regard to ASCII case.
+
 ## Relationship Rules
 
 `Aclida.CLI.Validation.Typed_Relationships` builds the common rules from

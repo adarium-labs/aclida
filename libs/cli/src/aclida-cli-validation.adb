@@ -345,19 +345,18 @@ package body Aclida.CLI.Validation is
    --  Pattern Matching Implementation
    ---------------------------------------------------------------------------
 
-   function To_Lower (C : Character_Type) return Character_Type is
-   begin
-      if C >= 'A' and then C <= 'Z' then
-         return Character_Type'Val (Character_Type'Pos (C) + 32);
-      end if;
-      return C;
-   end To_Lower;
-
    function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result is
-      --  Simple pattern matching with '*' (any sequence) and '?' (any char)
-      --  Case-insensitive for literal characters
-      V_Len : constant Natural := Length (Value);
-      P_Len : constant Natural := Length (Pattern);
+      --  Simple pattern matching with '*' (any sequence of code points) and
+      --  '?' (exactly one code point).  Both operands are decoded once, so
+      --  every backend walks code points (KI-046 H, 2026-11-18); literal
+      --  characters compare case-insensitively on ASCII letters only.
+      Subject : constant Wide_Wide_String := To_Wide_Wide_String (Value);
+      Glob    : constant Wide_Wide_String := To_Wide_Wide_String (Pattern);
+      V_Len   : constant Natural := Subject'Length;
+      P_Len   : constant Natural := Glob'Length;
+
+      function ASCII_Lower (C : Wide_Wide_Character) return Wide_Wide_Character
+      is (if C in 'A' .. 'Z' then Wide_Wide_Character'Val (Wide_Wide_Character'Pos (C) + 32) else C);
 
       function Match (V_Idx : Natural; P_Idx : Natural) return Boolean is
       begin
@@ -372,8 +371,8 @@ package body Aclida.CLI.Validation is
          end if;
 
          --  Handle '*' wildcard
-         if Element (Pattern, P_Idx) = '*' then
-            --  Try matching zero or more characters
+         if Glob (Glob'First + P_Idx - 1) = '*' then
+            --  Try matching zero or more code points
             for I in V_Idx .. V_Len + 1 loop
                if Match (I, P_Idx + 1) then
                   return True;
@@ -387,13 +386,13 @@ package body Aclida.CLI.Validation is
             return False;
          end if;
 
-         --  Handle '?' wildcard (matches any single character)
-         if Element (Pattern, P_Idx) = '?' then
+         --  Handle '?' wildcard (matches exactly one code point)
+         if Glob (Glob'First + P_Idx - 1) = '?' then
             return Match (V_Idx + 1, P_Idx + 1);
          end if;
 
-         --  Literal character comparison (case-insensitive)
-         if To_Lower (Element (Value, V_Idx)) = To_Lower (Element (Pattern, P_Idx)) then
+         --  Literal code point comparison (case-insensitive on ASCII)
+         if ASCII_Lower (Subject (Subject'First + V_Idx - 1)) = ASCII_Lower (Glob (Glob'First + P_Idx - 1)) then
             return Match (V_Idx + 1, P_Idx + 1);
          end if;
 

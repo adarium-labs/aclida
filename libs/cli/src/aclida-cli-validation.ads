@@ -227,8 +227,9 @@ is
    with SPARK_Mode => Off;
 
    --  Validates that string matches a simple pattern:
-   --  - '*' matches any sequence of characters
-   --  - '?' matches any single character
+   --  - '*' matches any sequence of Unicode code points
+   --  - '?' matches exactly one Unicode code point (not one storage unit):
+   --    "é" and U+1F600 each match "?" on every string back end
    --  - Other characters match literally (case-insensitive)
    function Matches_Pattern (Value : String_Type; Pattern : String_Type) return Validation_Result
    with SPARK_Mode => Off;
