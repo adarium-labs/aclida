@@ -20,7 +20,8 @@ package body Env_Mapping_Handler is
    --  (FUNC-SHELL-002-G).
    function Validate_Token (Value : String_Type) return Types.Validation_Result is
    begin
-      if Length (Value) < 8 then
+      --  Code points: the message says "characters" (KI-046 H, 2026-11-18).
+      if Code_Point_Length (Value) < 8 then
          return Types.Validation_Failure (To_String_Type ("token '") & Value & To_String_Type ("' is too short"));
       end if;
       return Types.Validation_Success;

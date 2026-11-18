@@ -37,7 +37,7 @@ package body Constrained_Strings_Demo_Constraints is
    function Username_Length_In_Range return Condition_Ref is
       Builder : constant Strings.Constraint_Builder := Strings.Constraints (Types.Username_Arg);
    begin
-      --  Condition: 3 <= Length (username) <= 32.
+      --  Condition: 3 <= code-point length (username) <= 32.
       return Strings.Length_In_Range (Builder, Min_Len => 3, Max_Len => 32);
    end Username_Length_In_Range;
 
@@ -71,7 +71,7 @@ package body Constrained_Strings_Demo_Constraints is
    end Tmp_Tag_Forbids_Output;
 
    function Short_Username_Requires_Email return Typed_Rule is
-      --  register: when 3 <= Length (username) <= 5, email must be provided.
+      --  register: when 3 <= code-point length (username) <= 5, email must be provided.
       Required : constant Strings.Argument_Access_Array := [1 => Types.Email_Option];
    begin
       return

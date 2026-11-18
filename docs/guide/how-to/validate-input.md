@@ -140,7 +140,7 @@ package body Validate_Input_Args is
    function Long_Enough
      (Value : String_Type) return Types.Validation_Result is
    begin
-      if Length (Value) < 8 then
+      if Code_Point_Length (Value) < 8 then  --  characters, not bytes (Length counts bytes on standard)
          return Types.Validation_Failure
            (To_String_Type ("the token is too short"));
       end if;

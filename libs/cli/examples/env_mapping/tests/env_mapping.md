@@ -156,3 +156,27 @@ The option keeps its dashes (KI-029).
 - And the output contains `"x-aclida-env": "APP_TOKEN"`
 - And the output contains `"x-aclida-env": "MYAPP_OUTPUT_DIR"`
 - And the output contains `"x-aclida-env-allow-empty": true`
+
+## Scenario: a token of four characters is too short even when it is eight bytes (KI-046 H)
+
+"éééé" is 4 code points and 8 bytes on standard, 4 UTF-16 units elsewhere. The
+token rule counts characters, so it is rejected on every back end.
+
+- When I run `sh -c "env -u MYAPP_LOG_LEVEL -u MYAPP_SEARCH_PATH APP_TOKEN=éééé MYAPP_OUTPUT_DIR=/tmp/out ./bin/env_mapping; echo exit: $?"`
+- Then the output contains `error: the value of 'APP_TOKEN' does not pass validation`
+- And the output does not contain `éééé`
+- And the output contains `exit: 2`
+
+## Scenario: a token of four astral characters is too short (KI-046 H)
+
+"😀😀😀😀" is 4 code points, 16 bytes on standard, 8 UTF-16 units on wide_string.
+
+- When I run `sh -c "env -u MYAPP_LOG_LEVEL -u MYAPP_SEARCH_PATH APP_TOKEN=😀😀😀😀 MYAPP_OUTPUT_DIR=/tmp/out ./bin/env_mapping; echo exit: $?"`
+- Then the output contains `error: the value of 'APP_TOKEN' does not pass validation`
+- And the output contains `exit: 2`
+
+## Scenario: a token of eight multibyte characters is accepted (KI-046 H)
+
+- When I run `sh -c "env -u MYAPP_LOG_LEVEL -u MYAPP_SEARCH_PATH APP_TOKEN=éééééééé MYAPP_OUTPUT_DIR=/tmp/out ./bin/env_mapping; echo exit: $?"`
+- Then the output contains `exit: 0`
+- And the output does not contain `éééééééé`
