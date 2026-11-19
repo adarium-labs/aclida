@@ -63,6 +63,10 @@ Design principles:
   `standard` backend, returns zero values for `""` (FUNC-PARSE-030 requires one empty value)
   and is capped at `Max_Values = 256`. `Split_By_Char` and `Split_By_Delimiter` stay as they
   are (FUNC-ENV-009).
+  Note (KI-046 L5, 2026-11-19): the byte description of `Split_By_Char` above is the state before L5.
+  `Split_By_Char` now converts its value once through the conversion seam and splits code points on
+  every back end; `Split_By_Delimiter` keeps its results. Its proof status is in `docs/proof/boundaries.md`
+  (B-ARITY-1).
 - `Default_Hint` is the **last** parameter of the no-default overloads, in the slot that
   `Default` / `Defaults` hold in the other overloads. The ADR listing put it after
   `Implicit_Value` only as an illustration.

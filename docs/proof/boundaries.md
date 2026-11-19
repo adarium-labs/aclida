@@ -160,3 +160,16 @@ For the validator dispatch units, the not-claimed list also includes: that the v
   * that the parse tree and the declaration registry agree on the names passed (`Short`, `Long`, `Origin_Id`): they are read from the handle, and the handle is the one the binder took from the registry.
 * **Evidence**: the bare zero-implicit rows (`aclida_value_state_tests` rows 6, 7, 8b, 8c, 11d, 12b, 12c, 16); the Last_Wins, Repeatable, continuation, delimiter and Empty/Given tests of `libs/cli/tests` (the migrated `Record_Occurrence` callers in `aclida_conflict_resolution_tests`, `aclida_execution_context_narrow_tests`, `aclida_execution_tests`, `aclida_integration_tests`); the five-backend suite (`libs/cli/tests/scripts/run-all-backends.sh`); the proof of the constructor and of the lookups (`tools/prove.sh cli`, `aclida-cli-command-options` and `aclida-cli-context`).
 * **Owner ADR**: [ADR-0043](../adr/0043-option-occurrence-state-and-registry-queries.md) (decisions D2, D13, D14).
+
+### B-ARITY-1: delimited-value bodies over the conversion seam
+
+* **Unit**: the bodies of `Field_Count_Up_To` and `Split_By_Char` in `Aclida.CLI.Arity`, `libs/cli/src/aclida-cli-arity.adb`. Their specs stay SPARK On (`Field_Count_Up_To` carries `Post => Field_Count_Up_To'Result <= Limit`); the bodies are `SPARK_Mode => Off`. `Split_Delimited` is SPARK Off in its specification, and calls the same seam.
+* **Status**: in force from KI-046 L3 (the seam) and L5 (`Split_By_Char`), 2026-11-19. Entry added with the L5 change, which the register requires (an Off unit with no entry is a review failure).
+* **Why Off**: each body converts a whole value to `Wide_Wide_String` once through `Aclida.CLI.Conversion_Boundary.To_Wide`. That unit is `SPARK_Mode => Off` (`libs/cli/src/aclida-cli-conversion_boundary.ads`): its production body is the anystrings conversion, which is outside proof.
+* **Contract shape**: `Field_Count_Up_To` has `Post => Field_Count_Up_To'Result <= Limit`, and the body keeps its count at or below `Limit` by an exit test before each increment. `Split_By_Char` has no contract; its `Value_List` result is bounded by `Max_Values` through `Add_Field`.
+* **Not claimed**:
+  * that the conversion is proved: the bodies rely on the conversion returning the code points of the value (checked by the anystrings vector gates, study L1, and by the goldens of `aclida_conversion_golden_tests`);
+  * that the boundary has no global effect in the probe build: the probe body writes counters, and no proof-analysed unit depends on that build (study section 7.1);
+  * that the byte or code-point contract of `Field_Count_Up_To` holds beyond the code points of the value.
+* **Evidence**: the golden outputs of `Split_By_Delimiter` and `Parse_And_Validate` and of the diagnostic rendering on the five back ends (`libs/cli/tests/golden/`); the seam gates G-count, G-work and G-grep (`libs/cli/tests/probe_conversion_seam`); the limit and continuation tests (`aclida_delimited_boundary_tests`); `tools/prove.sh cli` with `gmake prove-diff CRATE=cli`.
+* **Owner ADR**: [ADR-0031](../adr/0031-option-arity-surface.md) (option arity surface). The seam itself is decided in `workflow/ki-046/study.md` (section 7.1, Q5).

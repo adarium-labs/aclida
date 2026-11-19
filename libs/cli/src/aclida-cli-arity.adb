@@ -394,15 +394,20 @@ is
    --  Delimiter Parsing Implementation
    ---------------------------------------------------------------------------
 
-   function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List is
-      Result    : Value_List;
-      Input_Len : constant Natural := Length (Input);
-      --  Seg_Open: a non-delimiter code unit has been seen since the last
+   function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List
+   with SPARK_Mode => Off
+   is
+      Result : Value_List;
+
+      --  The code points of Input, converted once (KI-046 L5): every field is
+      --  cut from them, so the value is never converted again per character.
+      Wide      : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Input);
+      Delim     : constant Wide_Wide_Character := Wide_Wide_Character'Val (Character_Type'Pos (Delimiter));
+
+      --  Seg_Open: a non-delimiter code point has been seen since the last
       --  delimiter, so the current field is non-empty and starts at Seg_Start.
-      --  Tracking it with a flag instead of Seg_Start := Pos + 1 keeps every
-      --  index within Input_Len, so no index arithmetic can overflow.
       Seg_Open  : Boolean := False;
-      Seg_Start : Positive := 1;
+      Seg_Start : Positive := Wide'First;
 
       --  Keep the field while the list has room; past Max_Values report the
       --  truncation instead (llr_8_parse.54).
@@ -418,16 +423,15 @@ is
       --  An empty raw value is one empty value (FUNC-PARSE-030 /
       --  llr_8_parse.49): whether it is acceptable is for the argument's
       --  conversion and validators to decide, not the splitter.
-      if Input_Len = 0 then
+      if Wide'Length = 0 then
          Append (Result, Empty_String);
          return Result;
       end if;
 
-      for Pos in 1 .. Input_Len loop
-         pragma Loop_Invariant (Seg_Start <= Input_Len);
-         if Element (Input, Pos) = Delimiter then
+      for Pos in Wide'Range loop
+         if Wide (Pos) = Delim then
             if Seg_Open then
-               Add_Field (Slice (Input, Seg_Start, Pos - 1));
+               Add_Field (From_Wide_Wide_String (Wide (Seg_Start .. Pos - 1)));
                Seg_Open := False;
             else
                Add_Field (Empty_String);
@@ -440,8 +444,8 @@ is
 
       --  Add final segment
       if Seg_Open then
-         Add_Field (Slice (Input, Seg_Start, Input_Len));
-      elsif Element (Input, Input_Len) = Delimiter then
+         Add_Field (From_Wide_Wide_String (Wide (Seg_Start .. Wide'Last)));
+      elsif Wide (Wide'Last) = Delim then
          Add_Field (Empty_String);
       end if;
 
