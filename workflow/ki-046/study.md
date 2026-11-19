@@ -666,21 +666,22 @@ The suite was run after the last code change (the `@covers` tags are comments): 
 
 ## 11. L5 and L6 record (2026-11-19)
 
-Goldens first: `libs/cli/tests/golden/split_parse.golden` and `diagnostics.golden` (test package `Aclida_Conversion_Golden_Tests`), captured on the five back ends before any production change; the five captures are byte-identical (MD5 per file equal across back ends). Tests compare against them on every back end.
+Goldens first: `libs/cli/tests/golden/split_parse.golden` and `diagnostics.golden` (test package `Aclida_Conversion_Golden_Tests`), captured on the five back ends before any production change; the five captures were byte-identical when made (MD5 compared in the session; the capture logs are in /tmp, not committed). The repository-visible evidence is the compare-mode run of the gate on every back end, which fails on any difference.
 
 ### 11.1 L5 `Split_By_Char`
 
 - Before: `Element (Input, Pos)` per character and `Slice` per field, on `String_Type` (no conversion, but quadratic on vss and on uxstring under UXS1, since `Element` is O(index) there).
-- After (`aclida-cli-arity.adb:397-449`): one `Aclida.CLI.Conversion_Boundary.To_Wide (Input)` (line 404); the delimiter is compared as a code point (line 405); fields are `From_Wide_Wide_String` of code-point slices. Body `SPARK_Mode => Off` with the spec unchanged, the pattern of `Field_Count_Up_To`. Register entry `B-ARITY-1` (`docs/proof/boundaries.md`).
+- After (`aclida-cli-arity.adb:397-453`): one `Aclida.CLI.Conversion_Boundary.To_Wide (Input)` (line 404); the delimiter is a code point (line 405), compared at line 432; fields are `From_Wide_Wide_String` of code-point slices. Body `SPARK_Mode => Off` with the spec unchanged, the pattern of `Field_Count_Up_To`. Register entry `B-ARITY-1` (`docs/proof/boundaries.md`).
 - `Split_By_Delimiter` and `Parse_And_Validate` are unchanged in result: goldens identical on five back ends.
-- Deviation, recorded: on `standard` a non-ASCII custom delimiter now matches its code point, not a byte (the study's code-point rule, § H). Before L5 that case differed by back end, so it is not in the goldens. ASCII delimiters are unaffected.
+- Deviation, recorded: on `standard` a non-ASCII custom delimiter now matches its code point, not a byte (the study's code-point rule, § H). Before L5 that case differed by back end, so it is not in the goldens. ASCII delimiters are unaffected for well-formed input. Ill-formed input cannot reach the parser from the command line or the environment (ingress replacement, Q11 and Q12, `standard_command_line.adb:27`, `standard_environment.adb:18`); for a direct caller of the public `Split_By_Delimiter` with an ill-formed `String_Type`, standard now decodes it with U+FFFD like the other back ends, where it used to keep the bytes.
+- Explicit custom-delimiter tests (`Test_Custom_Delimiter_Code_Points`, review round 2, P2-1): exact expected fields for the Latin-1 delimiters U+00E9, U+00FF and U+00C3 (the lead byte of U+00E9, which a byte split would cut), on all five back ends. They are not goldens: standard's `Character_Type` is Latin-1, so the non-Latin-1 delimiters (U+2192, U+1F600) cannot be expressed on every back end.
 - Seam gate G-split (new): one `Split_By_Delimiter` converts the value once, for 2 and for 2000 fields; the conversion covers the code points of the value once; 2000 fields keep `Max_Values`.
 
 ### 11.2 L6 sites (before → after)
 
 | Site (after the change) | Before | After |
 |---|---|---|
-| `diagnostics-rendering.adb:490` `Wide_Argv` (new), called once per `Render` (`:843`) | the primary span text converted per span, in `Highlighted` (pre-change 506-534) | each argv token converted once per diagnostic: 8 tokens, 8 conversions in the gate |
+| `diagnostics-rendering.adb:490` `Wide_Argv` (new), called once per `Render` (`:843`) | the primary span text converted per span, in `Highlighted` (base `Highlighted` at 481, its loop at 506-534) | each argv token converted once per diagnostic: 8 tokens, 8 conversions in the gate |
 | `:556` `Highlighted`, primary span tokens | `To_Wide (Argv (D).Element (S.Token + 1))` per span and per `Highlighted` call (help, note, label lines) | `Argv_Wide (S.Token)`: no conversion |
 | `:654-655` `Snippet`, token forms | `Quote_Token (Raw (I))`: a conversion and a `From` round trip per token | `Quote_WW (Argv_Wide (I))`: no conversion |
 | `:213`, `:243` `Build_Line` | two conversions per kept token in the first pass (`Cell_Width`, `WW_Length`), one in the second (the line) | `Q (I)` directly: no conversion |
@@ -688,7 +689,7 @@ Goldens first: `libs/cli/tests/golden/split_parse.golden` and `diagnostics.golde
 | `:650`, `:653` redaction marker in `Snippet` | no conversion (the marker is a `String_Type` used as is) | converted through the boundary only when a token is redacted, once per redacted token |
 | `Quote_Token` (`:119`) | public, used by the rendering test | kept (public API); not on the render path |
 | `:374` `WW_Length` of labels; labels at `:423`, `:448` | once per label | unchanged (labels, not argv tokens) |
-| `root_command.adb:4254` `Loc_Text`, `:7893` `Token_Text` | converted per call, wide slice (routed by L3) | unchanged: a code-point slice, already routed; no multibyte golden (see 11.4) |
+| `root_command.adb:4254` `Loc_Text` (arity error), `:7893` `Token_Text` (deprecation warning) | converted per call, wide slice (routed by L3) | unchanged: a code-point slice, already routed; root-run golden on the multibyte long option `--größe` (review round 2, P2-2) |
 | completion-engine, command-serialization, help renderer/list_layout, arguments | routed by L3 | unchanged (linear; § 7.5) |
 
 The G-diag gate (new, `conversion_seam_gates.adb`): one rendering of a diagnostic over an eight-word argv with 1 and with 12 spans converts 48 code points both times: 37 (the argv tokens, once) plus 11 (the message `: the value`). Empty labels add conversions but no code points.
@@ -698,9 +699,9 @@ The G-diag gate (new, `conversion_seam_gates.adb`): one rendering of a diagnosti
 | Step | Result |
 |---|---|
 | `alr -n build` debug, `ACLIDA_BUILD_MODE=release alr -n build` | RC 0, no messages (after a `-gnaty0` indentation fix in `Snippet`, and one reflowed line) |
-| `gmake test` (six crates) | cli 2640, docgen 312, style 182, reflow 87, common 110, terminal 37; 0 failed, 0 unexpected |
-| `run-all-backends.sh` (five back ends, compare mode) | RC 0; 2640 on standard, wide_string, wide_wide_string, vss, uxstring |
-| probe-enabled suite (`ACLIDA_CONVERSION_PROBE=enabled`, standard) | RC 0; 2640 |
+| `gmake test` (six crates) | cli 2642, docgen 312, style 182, reflow 87, common 110, terminal 37; 0 failed, 0 unexpected |
+| `run-all-backends.sh` (five back ends, compare mode) | RC 0; 2642 on standard, wide_string, wide_wide_string, vss, uxstring (the root-run golden compared on each) |
+| probe-enabled suite (`ACLIDA_CONVERSION_PROBE=enabled`, standard) | RC 0; 2642 |
 | seam gates (probe) | all 22 checks passed: G-count, G-work, budgets, G-split, G-diag |
 | `tools/run_e2e.sh --all-backends` | RC 0; 161 ok; 0 FAIL |
 | `tools/prove.sh cli` (timeout 900) | all proved; 130 unproved, 0 errors (baseline 130) |
@@ -713,7 +714,7 @@ Seam counts (G-count and G-work) are unchanged: they measure argv-path sites (`a
 
 ### 11.4 Open items, recorded
 
-- **Multibyte golden for `Loc_Text` and `Token_Text`: not added.** Both slice a code-point range that starts after the option spelling; in the grammar reachable from the root command (short clusters, `--opt=value` locations), no token places multibyte text before the range, so a golden through `Root.Run` would not exercise the multibyte path. They are routed through the boundary (L3) and keep their code-point slice (never `String_Types.Slice`). A golden needs a grammar path that puts a multibyte character inside the range; not found in this lot.
+- **`Loc_Text` and `Token_Text`: covered for the slice, not for every mutant (review round 2, P2-2).** The root-run golden `root_run.golden` runs `--größe` through an arity error (`Loc_Text`) and a deprecation warning (`Token_Text`); the wide slice is the one that prints the whole name. Limitation: both ranges start at code point 1, because short option characters are ASCII (`lexer.ads:133`), so no multibyte character can precede a range in this grammar. The golden kills a byte-indexed slice (it would print a truncated name, predicted, not run), but not a lexer that counts bytes at the range end, because `Natural'Min` clamps it. Decision for the human: accept this, or move the two slices into a seam-level function that a unit test can drive directly.
 - **Five-back-end goldens are compare-only after this lot**: capture mode (`ACLIDA_GOLDEN_CAPTURE`) rewrites the files; it must not be used to hide a change.
 - **Runner fix** (`run-all-backends.sh`, commit `ce770d92`): a failed `alr build` inside a backend let the stale binary run, because `run_backend` runs under `if`, where `set -e` does not reach the build subshell. Found while capturing the goldens; fixed by checking the build status.
 
