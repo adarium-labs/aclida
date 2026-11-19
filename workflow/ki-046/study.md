@@ -603,7 +603,7 @@ Scope of the boundaries: the split-level tests cover M in {1, 2, 64, 512} throug
 
 §7.3 says a continuation run of 257 fields must not put more than `Max_Values` into the occurrence. The specification says otherwise: FUNC-PARSE-015 AC10 (`aclida_option_delimiter_tests.adb`, `Test_Parser_Counts_Fields`) pins `--tag a,b c,d` with `Max_Values = 3` as `FT`: the loop guard is checked before each word, and a word that starts below the maximum is taken whole, even when it overshoots. A first attempt to bound the occurrence exactly (an exit before any word that would exceed the maximum) broke AC10 and was reverted; `aclida-cli-parsing-parser.adb` is unchanged from `ee53290c` in the branch.
 
-The boundary test therefore pins AC10 precisely: a word that starts below `Max_Values` is taken whole (255, 256 and 257 fields in two and three words), and a word that starts at `Max_Values` is a positional. **Open question for the orchestrator:** §7.3's wording ("must not put more than Max_Values") and AC10 disagree at the overshoot. Kept as AC10 until a human decides.
+The boundary test therefore pins AC10 precisely: a word that starts below `Max_Values` is taken whole (255, 256 and 257 fields in two and three words), and a word that starts at `Max_Values` is a positional. **Decided (human, 2026-11-19): AC10 governs.** §7.3's wording ("must not put more than Max_Values") is superseded: a continuation word that starts below `Max_Values` is taken whole, as picocli does by default (`ParserSpec.limitSplit` is off by default; it only caps the split at the max arity when enabled). The total number of values stays bounded by the context limit (KI-045). No behaviour change.
 
 ### 10.5 Adversarial review of `ee53290c..HEAD` (2026-11-19, performed by the implementing agent, not by a fresh reviewer)
 
@@ -675,6 +675,8 @@ Recorded from the orchestrator's message of 2026-11-17. Each decision is binding
 
 - **Character semantics, review round 2 (human, 2026-11-18).** The `?` of `Matches_Pattern` matches one code point on all five back ends (as Python `fnmatch` and Go `path.Match`); `*` matches any sequence of code points; literals compare as code points (`meta.decision: "KI-046 H, 2026-11-18: pattern '?' matches one code point"` on `llr_9_val.7`). The same round moved every remaining user-visible character rule to code points: the suggestion threshold (`Distance_Limit`) and the empty/length pre-filters of `Edit_Distance`, the allowed and forbidden character sets of the constrained-string checks and conditions (and the messages that list a set), `Aclida.Terminal.Display_Width`, and the `help_demo` label. Kept on storage units, with the reason: index loops that compare ASCII only (`Letters_Only`, `Digits_Only`, `Alphanumeric_Only` reject every non-ASCII unit on all back ends), prefix, suffix and substring checks (equal results on well-formed text), parsers that index and slice in one unit, `Failure_Text` and token resource bounds (proof bounds, not rules), and `Layout.Pad_Right` (its proven contract is stated in `Length`, no caller outside tests).
 
+- **Parser continuation overshoot (human, 2026-11-19).** FUNC-PARSE-015 AC10 governs over the §7.3 wording: a continuation word that starts below `Max_Values` is taken whole (picocli default, `limitSplit` off); see § 10.4.
+
 ## Open questions
 
-None. Q1 to Q15 are decided (§ H).
+None. Q1 to Q15 and the later decisions are recorded (§ H).
