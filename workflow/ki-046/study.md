@@ -551,20 +551,43 @@ On standard, O2's value has 5 bytes and O1's 9; the offsets above are code point
 
 Commit `c16b3b95` (L3 and L4 together, one commit because the lexer edits of both lots are intertwined), followed by the gap-closing pass of this record.
 
-### 10.1 Measured seam counts (G-count, G-work)
+### 10.1 Seam counts over a real parse (G-count, G-work)
 
-Probe scenario `ACLIDA_CONVERSION_PROBE=enabled`, gate program `libs/cli/tests/probe_conversion_seam`. One attached `--include=V` occurrence: the lexer tokenizes the argv element, then `Split_Delimited (value, ",", 65)` splits the value as the root command binds it (`Max_Options + 1`). Measured by the conversions made through `Conversion_Boundary.To_Wide` and their code points (`Conversion_Probe`). The argv element is ASCII, so argv code points equal bytes.
+**Measurement.** `libs/cli/tests/probe_conversion_seam`, scenario `ACLIDA_CONVERSION_PROBE=enabled`. Each case is a real `Root.Run` of a configured root command: `--include` (delimiters `,`, variadic by word capture `Variadic`, repeatable) and `--name` (a plain string option). Every conversion made through `Aclida.CLI.Conversion_Boundary.To_Wide` is attributed to its call site: the boundary's `Site` parameter defaults to `GNAT.Source_Info.Source_Location`, which is evaluated at each call, so no caller changed and the production body ignores it. The probe aggregates per site (the caller's `file:line`) and per run.
 
-| State | N | conversions | code points recorded | argv code points | G-count (equal across N, <= 2) | G-work (<= 2 x argv + 64) |
-|---|---:|---:|---:|---:|---|---|
-| before L4 (L3 routing, lexer `To_Wide'Length`) | 100 | 5 | 807 | 401 | equal; **> 2: fails by design** | pass (807 <= 866) |
-| before L4 | 4 000 | 5 | 45 809 | 22 902 | equal | pass (45 809 <= 45 868) |
-| after L4 (`Code_Point_Length`) | 100 | 2 | 392 | 401 | equal, <= 2 pass | pass |
-| after L4 | 4 000 | 2 | 22 893 | 22 902 | equal, <= 2 pass | pass |
+**Classification.**
+- *argv path (gated):* the lexer (`aclida-cli-parsing-lexer.adb`: no site after L4, since the lexer uses `Code_Point_Length`) and `aclida-cli-arity.adb`: `Field_Count_Up_To` (lines 491, 493: the parser's count of a word and its delimiter set) and `Split_Delimited` (lines 509, 512: the bind's split of a value and of its delimiter set).
+- *outside (L6, not gated):* every other site. Excluded from the gates and listed below.
 
-The "before" counts are the L2 state (`Split_Delimited` already in place): the 262 conversions of section 1 are the pre-L2 figure and are not what this table measures. Before L4 the five conversions are the argv element (`Assign_Locations`, `CP_Len`), the long name and the option-value name (`Long_Option` and `Option_Value` locations), and the value and the delimiters (the split). After L4 the three lexer conversions are `Code_Point_Length` and only the split's two remain: the whole value and the delimiter set. No whole-token conversion is left. The threshold 2 in the gate is the post-L4 target: the gate fails before L4 by design.
+**Per-run table** (all sites of each run, from the final run of this pass; `calls` and `cp` are the conversions of the site and their code points):
 
-The gate measures the lexer and the value split, not the full root-command parse. The bind path is the same split (`Bind_Option_Value`) and its code points are not counted separately.
+| Run | exit | argv conversions | argv code points recorded | argv words (code points of the argv elements) | outside |
+|---|---|---:|---:|---:|---|
+| base (no argv) | 0 | 0 | 0 | 0 | none |
+| attached N=2 (`--include=f1,f2`) | 0 | 2 | 6 | 15 | none |
+| attached N=60 | 0 | 2 | 231 | 240 | none |
+| attached N=4000 (overflow) | 2 | 2 | 22 893 | 22 902 | `diagnostics-rendering.adb:482` calls 1 cp 55 |
+| separated W=1 N=2 | 0 | 4 | 12 | 14 | none |
+| separated W=3 N=2 | 0 | 12 | 36 | 24 | none |
+| separated W=3 N=20 | 0 | 12 | 426 | 219 | none |
+| separated W=3 N=2000 (overflow) | 2 | 8 | 43 572 | 32 685 | `diagnostics-rendering.adb:482` calls 1 cp 55 |
+| plain 100 characters | 0 | 1 | 100 | 106 | none |
+| plain 20 000 characters | 0 | 1 | 20 000 | 20 006 | none |
+
+Per site, the argv path of the successful runs is exactly: attached `arity.adb:509` (value, 1 call) and `:512` (delimiter set, 1 call); separated `arity.adb:491` (count, the set) and `:493` (count, the word) once per word, and `:509` and `:512` (split) once per word; plain `arity.adb:509` only (the empty delimiter set is not converted, see below). The overflow runs also split fewer words: the bind stops at the context capacity and binds nothing after the overflow (`Bind` exits the loop), so the split count is 1 for the first word of the overflowing occurrence (see the W=3 N=2000 row: 3 counts, 1 split).
+
+**Budget, derived from the code path (per occurrence).**
+- Attached `--include=V`: the lexer converts nothing (`Code_Point_Length`); the parser does not count attached forms; the bind splits V once: the value (V) and the delimiter set (one code point). **2 argv conversions.**
+- Plain `--name V`: the bind splits V once; the delimiter set is empty and is not converted (`Split_Delimited`: `if Length (Delimiters) = 0 then ""`). **1 argv conversion** (the value).
+- Separated word: the parser counts the word (`Field_Count_Up_To`: the word and the delimiter set, 2 conversions), then the bind splits it (the word and the set, 2). **4 argv conversions per word.** The word is converted twice on the argv path, once to count its fields (the parser must bound the continuation by fields, FUNC-PARSE-015 AC10) and once to split it. Both are linear in the word's length.
+
+**G-count (independence of N and of the value length).** Attached: 2 conversions for N = 2, 60 and 4000. Separated: the same count for N = 2 and N = 20 fields per word (both successful). Plain: the same count for 100 and 20 000 characters. The overflowing runs stay within the budget (attached: 2; separated: 8 for three words, the bind stops at the capacity and splits no word after the overflow). The count differs from the successful run because the bind binds fewer words; this is the designed behaviour (past the capacity nothing more is bound), not a dependence on N.
+
+**G-work.** Argv code points <= 2 x argv code points + 64 for every run. Measured margins: attached N=60, 231 <= 544; separated N=20, 426 <= 502 (the tightest: two whole-word conversions per word, plus one code point per delimiter-set conversion); plain 20 000, 20 000 <= 40 076; separated overflow, 43 572 <= 65 434 (the run's total of 43 627 includes the 55 code points of its diagnostic, an outside site).
+
+**Deviation from the orchestrator's gloss, recorded.** The gloss "at most one whole-value conversion per value" is the study's G-count for the attached form counted on the value only: the value is converted once; the delimiter set is an additional constant-size conversion (one code point), counted here. The separated form converts each word twice by design (the count and the split). The study's normative gate is G-work (2 x argv + 64), which holds. Whether the separated count should avoid the second conversion is a design question for the orchestrator (section 10.4).
+
+**Outside the argv path: the L6 list.** These sites were observed in the runs above and are not gated here (L6, section 7.5). Diagnostic rendering of the usage error: `aclida-cli-diagnostics-rendering.adb:482` (the offending token, 1 call, 55 code points). Not exercised by these scenarios, but in the seam's scope and outside the argv path: `aclida-cli-commands-root_command.adb` 4254 (`Loc_Text`), 6366 (the surplus-token join), 7893 (`Token_Text`); `aclida-cli-arguments.adb` 362 (`Canonical_Delimiter`), 432 (`Get_Implicit_Value_As_String`); `aclida-cli-completion-engine.adb` 539, 541; `aclida-cli-command-serialization.adb` 157, 1200; `aclida-cli-help-renderer.adb` 188 and `aclida-cli-help-list_layout.adb` 257; the other `aclida-cli-diagnostics-rendering.adb` lines (119, 187, 208, 235, 415, 440, 482, 515, 535, 638). None is changed by this lot.
 
 ### 10.2 Routed sites (every conversion of a delimited value or a location on the parse path)
 
@@ -613,6 +636,12 @@ The boundary test therefore pins AC10 precisely: a word that starts below `Max_V
 - **Probe isolation.** The disabled scenario compiles `src` and `config` only; the probe unit is not compiled; the probe body is mapped by `package Naming` only when enabled. The seam gate program does not compile without the probe scenario (by design).
 - **Found and fixed:** the boundary spec claimed the callers rely on a null Global of `To_Wide`; that is true only of the production body (corrected).
 - **Found and not changed:** the parser continuation overshoot (10.4): AC10 is the specification, the open question is recorded.
+- **Review round 1 (2026-11-19, Terra), fixed in this pass:**
+  - P2-1: the boundary is a private child (`private package Aclida.CLI.Conversion_Boundary`); every routed caller still compiles (the bodies are in the hierarchy); the probe and the tests reach it through the probe scenario and the library-level gate; a negative probe (`tests/scripts/check_conversion_boundary.sh`, wired into `run-all-backends.sh`) proves a unit outside `Aclida.CLI` is rejected with the private-child marker.
+  - P2-2: the gate drives a real `Root.Run` (section 10.1); the "modelled" caveat is removed; the gate's first separated scenario was not a continuation (the option was not variadic: word capture was not `Variadic`), which is corrected in the gate, not in the budget.
+  - P3: the coverage object directory carries the probe suffix.
+  - Added for the per-site attribution: the boundary's `Site` parameter is a defaulted `GNAT.Source_Info.Source_Location` (the default is evaluated at each call; the production body ignores it, so behaviour is unchanged and only the object code of each call gains a constant string).
+  - Behaviour change, deliberate and small: `Split_Delimited` does not convert an empty delimiter set (`Length (Delimiters) = 0` gives the empty wide string, which is what the conversion gave). The plain option drops from 2 argv conversions to 1.
 
 ### 10.6 Gate of this record
 
