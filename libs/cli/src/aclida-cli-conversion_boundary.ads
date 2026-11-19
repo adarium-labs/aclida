@@ -17,8 +17,9 @@
 --  ACLIDA_CONVERSION_PROBE=enabled replaces that body (libs/cli/probe) with one
 --  that also counts the conversions and their code points; that body is in
 --  the test build only.  The package is SPARK_Mode Off: its body is not
---  analysed by the proof, and the callers rely on the Global of To_Wide being
---  none (the production body reads no state and writes none).
+--  analysed by the proof.  The production body reads and writes no state, so
+--  To_Wide has no global effect in the shipped build; the probe body does write
+--  state, and no proof-analysed unit may depend on the probe build.
 --
 with String_Types; use String_Types;
 

@@ -19,6 +19,7 @@
 --    @relation(FUNC-HELP-009)
 
 with Ada.Containers;
+with Aclida.CLI.Conversion_Boundary;
 
 package body Aclida.CLI.Arguments is
 
@@ -357,7 +358,8 @@ package body Aclida.CLI.Arguments is
 
    --  @relation(FUNC-PARSE-015, FUNC-PARSE-023)
    function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character_Type is
-      Wide       : constant Wide_Wide_String := To_Wide_Wide_String (Get_Delimiters (Argument_Instance));
+      Wide       : constant Wide_Wide_String :=
+        Aclida.CLI.Conversion_Boundary.To_Wide (Get_Delimiters (Argument_Instance));
       Code_Point : constant Natural := Wide_Wide_Character'Pos (Wide (Wide'First));
    begin
       --  The code point itself (not a UTF-8 byte): exact whenever the
@@ -426,7 +428,8 @@ package body Aclida.CLI.Arguments is
          if I > 1 then
             --  The canonical delimiter as text (code point, every backend)
             declare
-               Wide : constant Wide_Wide_String := To_Wide_Wide_String (Get_Delimiters (Argument_Instance));
+               Wide : constant Wide_Wide_String :=
+                 Aclida.CLI.Conversion_Boundary.To_Wide (Get_Delimiters (Argument_Instance));
             begin
                Result := Result & From_Wide_Wide_String (Wide (Wide'First .. Wide'First));
             end;
