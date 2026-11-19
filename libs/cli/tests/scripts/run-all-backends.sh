@@ -220,6 +220,12 @@ run_backend () {
       printf 'error: backend %s — framework-only recording probe failed\n' "$backend" >&2
       return 1
    fi
+   #  The conversion seam is a private child of Aclida.CLI (KI-046 P2-1): a
+   #  unit outside the hierarchy must not be able to name it.
+   if ! bash "$SCRIPT_DIR/check_conversion_boundary.sh" "$backend"; then
+      printf 'error: backend %s — conversion boundary visibility probe failed\n' "$backend" >&2
+      return 1
+   fi
    return 0
 }
 

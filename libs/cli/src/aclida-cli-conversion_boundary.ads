@@ -21,13 +21,21 @@
 --  To_Wide has no global effect in the shipped build; the probe body does write
 --  state, and no proof-analysed unit may depend on the probe build.
 --
+--  A private child: only the bodies of Aclida.CLI and of its descendants can
+--  with it (no public interface exposes the seam, study section 7.1).
+--
+with GNAT.Source_Info;
 with String_Types; use String_Types;
 
-package Aclida.CLI.Conversion_Boundary
+private package Aclida.CLI.Conversion_Boundary
   with SPARK_Mode => Off
 is
 
    --  The code points of Source: To_Wide_Wide_String (Source), one conversion.
-   function To_Wide (Source : String_Type) return Wide_Wide_String;
+   --  Site is the caller's file:line (the default is evaluated at each call
+   --  site); the production body ignores it, the probe body records it.
+   function To_Wide
+     (Source : String_Type;
+      Site   : String := GNAT.Source_Info.Source_Location) return Wide_Wide_String;
 
 end Aclida.CLI.Conversion_Boundary;

@@ -1,0 +1,3 @@
+conversion_boundary_negative_with.adb:11:06: error: unit in with clause is private child unit
+conversion_boundary_negative_with.adb:11:06: error: current unit must also have parent "CLI"
+conversion_boundary_negative_with.adb:11:16: warning: unit "Aclida.CLI.Conversion_Boundary" is not referenced [-gnatwu]
