@@ -516,6 +516,8 @@ Per row, also: `To_UTF_8` of the stored value is well formed and is the canonica
 
 On standard, O2's value has 5 bytes and O1's 9; the offsets above are code points regardless.
 
+**What the vectors pin (correction, 2026-11-19).** The vectors are hand-computed code-point offsets (Table V, from `Assign_Locations`). They were **not** captured as printed values before the edit, and the premise that the pre-L4 code gave byte or unit offsets is **wrong**: before L4 the lexer already computed `CP_Len`, `Last` and `Eq` with `To_Wide_Wide_String (...)'Length`, which is code points on every back end. So no vector changes value at L4. What the vectors do pin is the L4 choice of operation. Checked by a mutation on the standard back end (2026-11-19): the lexer with `String_Types.Length` in place of `Code_Point_Length` at the three sites fails **O1, O2, O3 and O4**. The byte offsets that `Length` gives on standard: O1 value token Last 19 (expected 13); O2 value token Last 15 (expected 13); O3 name Last 4 (expected 3) and value 6..6 (expected 5..5); O4 value Last 12 (expected 6). The committed lexer passes all four on standard, and the same expectations run on wide_string, wide_wide_string, vss and uxstring. The O-tests are AUnit tests in `aclida_cli_parsing_lexer_tests.adb` (`Test_Location_Vector_O1` to `O4`).
+
 **Property gate of the replacement unit (L1, anystring unit test).** For every string of length 1 to 4 over the alphabet {`00 41 7F 80 8F 90 9F A0 BF C0 C1 C2 DF E0 E1 EC ED EE EF F0 F1 F3 F4 F5 FF`} (25 symbols, 25⁴ = 390 625 strings at length 4) and every 2-byte string: (a) `Decode_Replacing` equals an independent table-driven reference written in the test from Table 3-7 and sharing no code with the unit; (b) `Validate (S).Is_Ok` holds exactly when `Replace_Ill_Formed (S) = S`; (c) `Validate (Replace_Ill_Formed (S)).Is_Ok`; (d) `Code_Point_Count (S) = Decode_Replacing (S)'Length`.
 
 ## 8. Not verified
@@ -544,6 +546,94 @@ On standard, O2's value has 5 bytes and O1's 9; the offsets above are code point
 - **Rounds 3 and 4.** Two spikes, `/tmp/ki046-r3/bomspike.adb` (BOM) and `/tmp/ki046-r3/cnspike.adb` (raw argv[0], round 4), compiled with the GNAT 15.2.1 toolchain directly (no Aclida or anystring build, § 3.9). The anystring and vss_text sources were only read.
 - **Spikes** under `/tmp/ki046-spike`, not committed. They depend on uxstrings only. The UXS5 spike rebuilt uxstrings only.
 - **Bench commands** ran inline because `bench.sh` is not in the shell allowlist. Binaries ran through `alr -n exec` because direct execution is not allowlisted.
+
+## 10. L3 and L4 record (2026-11-19)
+
+Commit `c16b3b95` (L3 and L4 together, one commit because the lexer edits of both lots are intertwined), followed by the gap-closing pass of this record.
+
+### 10.1 Measured seam counts (G-count, G-work)
+
+Probe scenario `ACLIDA_CONVERSION_PROBE=enabled`, gate program `libs/cli/tests/probe_conversion_seam`. One attached `--include=V` occurrence: the lexer tokenizes the argv element, then `Split_Delimited (value, ",", 65)` splits the value as the root command binds it (`Max_Options + 1`). Measured by the conversions made through `Conversion_Boundary.To_Wide` and their code points (`Conversion_Probe`). The argv element is ASCII, so argv code points equal bytes.
+
+| State | N | conversions | code points recorded | argv code points | G-count (equal across N, <= 2) | G-work (<= 2 x argv + 64) |
+|---|---:|---:|---:|---:|---|---|
+| before L4 (L3 routing, lexer `To_Wide'Length`) | 100 | 5 | 807 | 401 | equal; **> 2: fails by design** | pass (807 <= 866) |
+| before L4 | 4 000 | 5 | 45 809 | 22 902 | equal | pass (45 809 <= 45 868) |
+| after L4 (`Code_Point_Length`) | 100 | 2 | 392 | 401 | equal, <= 2 pass | pass |
+| after L4 | 4 000 | 2 | 22 893 | 22 902 | equal, <= 2 pass | pass |
+
+The "before" counts are the L2 state (`Split_Delimited` already in place): the 262 conversions of section 1 are the pre-L2 figure and are not what this table measures. Before L4 the five conversions are the argv element (`Assign_Locations`, `CP_Len`), the long name and the option-value name (`Long_Option` and `Option_Value` locations), and the value and the delimiters (the split). After L4 the three lexer conversions are `Code_Point_Length` and only the split's two remain: the whole value and the delimiter set. No whole-token conversion is left. The threshold 2 in the gate is the post-L4 target: the gate fails before L4 by design.
+
+The gate measures the lexer and the value split, not the full root-command parse. The bind path is the same split (`Bind_Option_Value`) and its code points are not counted separately.
+
+### 10.2 Routed sites (every conversion of a delimited value or a location on the parse path)
+
+| Unit | Sites (file:line, L3 state) | Form |
+|---|---|---|
+| `aclida-cli-arity.adb` | 491, 493 (`Field_Count_Up_To`), 509, 510 (`Split_Delimited`) | boundary |
+| `aclida-cli-commands-root_command.adb` | 4254 (`Loc_Text`), 6366 (bind delimiter join), 7893 (`Token_Text`) | boundary |
+| `aclida-cli-diagnostics-rendering.adb` | 119, 187, 208, 235, 415, 440, 482, 515, 535, 638 | boundary |
+| `aclida-cli-completion-engine.adb` | 539, 541 | boundary |
+| `aclida-cli-command-serialization.adb` | 157, 1200 | boundary |
+| `aclida-cli-help-renderer.adb` | 188 | boundary |
+| `aclida-cli-help-list_layout.adb` | 257 (SPARK-off `Delimiters_Annotation`) | boundary |
+| `aclida-cli-arguments.adb` | 362 (`Canonical_Delimiter`), 432 (`Get_Implicit_Value_As_String`) | boundary (added in the gap-closing pass, on the parse path) |
+| `aclida-cli-parsing-lexer.adb` | 602, 615, 619 (`Assign_Locations`) | `Code_Point_Length` (L4); no conversion |
+
+Boundary sites: 25. `Code_Point_Length` sites: 3. Total 28 (the 26 of L3 plus the two `arguments.adb` sites).
+
+**Out of the seam scope, decided by the orchestrator (2026-11-19):** `aclida-cli-suggestions.adb` (122, 123, 151, 152: edit-distance comparison of names and suggestions, not the argv parse path) and `aclida-cli-i18n.adb` (112: message templates). Both keep their direct `To_Wide_Wide_String`.
+
+**G-grep (2026-11-19):** no `To_Wide_Wide_String` remains in the eight seam units or in `aclida-cli-arguments.adb`. The grep covers exactly those nine files.
+
+### 10.3 Tests added (section 7.3)
+
+`libs/cli/tests/src/aclida_delimited_boundary_tests.adb`, suite registered in `aclida_cli_tests.adb`, seven tests:
+
+- limit boundaries, count and truncation: M in {1, 2, 64, 512}, Total in {M, M+1, M+2, 2M+5}: the first min (Total, M) fields, Truncated = (Total > M), `Field_Count_Up_To` agrees;
+- limit boundaries, spans: an unlimited split, fields 1, M, M+1, M+2 with spans (2I-1, 2I-1);
+- single-field and empty paths: no delimiter, empty Raw;
+- empty field span: `a,,b` gives the span 3 .. 2 for the empty field;
+- limit one is truncated;
+- continuation over two words and over three words, Max_Values = 256: 255, 256 and 257 fields in total, and a word that starts at the maximum is a positional (see 10.4).
+
+Scope of the boundaries: the split-level tests cover M in {1, 2, 64, 512} through the `Limit` parameter. The occurrence-level overflow at the context capacity (`Max_Options` +/- 1, +2, delimited fields) was already pinned for M = `Max_Options` = 64 by `aclida_captured_run_tests.adb`; the other M values are not run through the root command (the context capacity is one configured constant). The `t > 0` case of section 7.3 (overflow with recorded occurrences) is covered by the captured-run tests at M = 64 and not separately at other M.
+
+### 10.4 Parser continuation: the 257-field case is the specified behaviour (AC10)
+
+§7.3 says a continuation run of 257 fields must not put more than `Max_Values` into the occurrence. The specification says otherwise: FUNC-PARSE-015 AC10 (`aclida_option_delimiter_tests.adb`, `Test_Parser_Counts_Fields`) pins `--tag a,b c,d` with `Max_Values = 3` as `FT`: the loop guard is checked before each word, and a word that starts below the maximum is taken whole, even when it overshoots. A first attempt to bound the occurrence exactly (an exit before any word that would exceed the maximum) broke AC10 and was reverted; `aclida-cli-parsing-parser.adb` is unchanged from `ee53290c` in the branch.
+
+The boundary test therefore pins AC10 precisely: a word that starts below `Max_Values` is taken whole (255, 256 and 257 fields in two and three words), and a word that starts at `Max_Values` is a positional. **Open question for the orchestrator:** §7.3's wording ("must not put more than Max_Values") and AC10 disagree at the overshoot. Kept as AC10 until a human decides.
+
+### 10.5 Adversarial review of `ee53290c..HEAD` (2026-11-19, performed by the implementing agent, not by a fresh reviewer)
+
+- **AoRTE.** Every new arithmetic path was checked: `Field_Count_Up_To` (`Count` increments only below `Limit`), `Split_Delimited` (`Start := Offset + 1` over a bounded loop), the lexer `2 + Code_Point_Length` (as before), the probe's `Long_Long_Integer` counters. No new run-time check was introduced without a reason.
+- **SPARK honesty.** The routed calls in SPARK-profiled units are only in SPARK-off subprograms (`Field_Count_Up_To`, `Split_Delimited`, `Assign_Locations`, `Delimiters_Annotation`, `arguments.adb`, which has no SPARK body). The boundary spec is SPARK-off; its comment on the global effect was corrected in this pass: the production body has no global effect, the probe body writes state and no proof unit depends on it. The proof gate (section 10.6) is the check.
+- **Default build unchanged.** The production body is the plain conversion; `Code_Point_Length` equals `To_Wide_Wide_String'Length` by its contract (L1 tests). The disabled scenario keeps the same object, library and binary paths (`Probe_Suffix` empty); the five-backend runs use those paths.
+- **Probe isolation.** The disabled scenario compiles `src` and `config` only; the probe unit is not compiled; the probe body is mapped by `package Naming` only when enabled. The seam gate program does not compile without the probe scenario (by design).
+- **Found and fixed:** the boundary spec claimed the callers rely on a null Global of `To_Wide`; that is true only of the production body (corrected).
+- **Found and not changed:** the parser continuation overshoot (10.4): AC10 is the specification, the open question is recorded.
+
+### 10.6 Gate of this record
+
+### 10.7 Gate results (2026-11-19, the tree of this pass)
+
+| Gate | Result |
+|---|---|
+| `alr build` of `libs/cli` (dev) and `alr build --release` | RC 0; no messages beyond the pre-existing `shared.gpr` notice |
+| `gmake test` (standard, six crates) | cli 2638, docgen 312, style 182, reflow 87, common 110, terminal 37; 0 failed, 0 unexpected; no make error line. Exit status not captured to a file in this run |
+| `tests/scripts/run-all-backends.sh` (five backends) | RC 0; 2638 passed on standard, wide_string, wide_wide_string, vss and uxstring (O1 to O4 included); the manifests are restored (`alire.toml` not modified) |
+| suite with `ACLIDA_CONVERSION_PROBE=enabled` | 2638 of 2638 |
+| seam gates G-count and G-work (probe scenario) | passed; N=100 and N=4000 both 2 conversions; code points 392 and 22893 |
+| `tools/run_e2e.sh --all-backends` | RC 0; 161 ok; 0 FAIL |
+| `tools/prove.sh cli` (timeout 900) | all proved; 130 unproved checks, 0 errors (the baseline count) |
+| `gmake prove-diff CRATE=cli` | NEW 0 (RC 0); FIXED not reported (baseline captured with different arguments) |
+| `gmake validate-reqs` | 52 files, 0 errors, 0 warnings; no make error line |
+| `gmake trace-check` | RC 0 after the `--@covers` tags of the new tests (before the tags: 7 untraced TEST errors) |
+| `gmake check-workflow` | passed; no make error line |
+| `git status` | the commits of this pass only; `alire.toml` manifests unmodified |
+
+The suite was run after the last code change (the `@covers` tags are comments): the standard build and run passed, 2638 of 2638, with the seven new tests OK.
 
 ## H. Human decisions (2026-11-17)
 
