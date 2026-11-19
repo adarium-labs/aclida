@@ -507,7 +507,9 @@ is
    is
       Result : Delimited_Split;
       Wide   : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Raw);
-      Set    : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters);
+      --  An empty delimiter set is not converted (no conversion of an empty value).
+      Set    : constant Wide_Wide_String :=
+        (if Length (Delimiters) = 0 then "" else Aclida.CLI.Conversion_Boundary.To_Wide (Delimiters));
       Start  : Positive := 1;
 
       --  Keeps the field of the code points First .. Last of Wide while the
