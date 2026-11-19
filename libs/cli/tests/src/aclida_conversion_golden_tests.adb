@@ -17,10 +17,15 @@ with Ada.Strings.Unbounded;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
+with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with String_Types; use String_Types;
 with Termicap.Capabilities;
@@ -37,6 +42,12 @@ package body Aclida_Conversion_Golden_Tests is
    package Term   renames Aclida.Terminal;
    package UB     renames Ada.Strings.Unbounded;
    package Enc    renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
+   package Args   renames Aclida.CLI.Arguments;
+   package Root   renames Aclida.CLI.Commands.Root_Command;
+   package SV     renames Aclida.Containers.String_Vectors;
+
+   --  The typed string factory of the root-run options (library level).
+   package Typed is new Aclida.CLI.Types.Constrained.Strings;
 
    LF : constant Character := Ada.Characters.Latin_1.LF;
 
@@ -266,7 +277,7 @@ package body Aclida_Conversion_Golden_Tests is
    end Put_Render;
 
    procedure Test_Diagnostics_Golden (T : in out Golden_Test) is
-      --@covers none: the span, marker and help layout of the golden is stated by review-verified llr_15_diagnostics.2 and llr_15_diagnostics.3
+      --@covers none: layout stated by review-verified llr_15_diagnostics.2 and llr_15_diagnostics.3
       pragma Unreferenced (T);
       Out_Text : UB.Unbounded_String;
 
@@ -303,6 +314,130 @@ package body Aclida_Conversion_Golden_Tests is
       Check_Golden ("diagnostics.golden", UB.To_String (Out_Text));
    end Test_Diagnostics_Golden;
 
+   ---------------------------------------------------------------------------
+   --  Custom delimiters are code points (KI-046 L5, review P2-1).  The
+   --  delimiter is one Character_Type, so the cases use Latin-1 characters
+   --  (standard's Character_Type is Latin-1 only); they are not goldens: on
+   --  standard the old byte-level split gave other results for them.
+   ---------------------------------------------------------------------------
+
+   --  The fields of Input split on Delim, joined with '|', as code points.
+   procedure Check_Custom_Split (Label : String; Input : WWS; Delim : Character_Type; Expected : WWS) is
+      Parsed : constant Ari.Value_List := Ari.Split_By_Delimiter (Str (Input), Ari.Custom_Delimiter (Delim));
+      Acc    : UB.Unbounded_String;
+   begin
+      for I in 1 .. Parsed.Count loop
+         if I > 1 then
+            UB.Append (Acc, '|');
+         end if;
+         UB.Append (Acc, Enc.Encode (To_Wide_Wide_String (Parsed.Values (I))));
+      end loop;
+      Assert
+        (UB.To_String (Acc) = Enc.Encode (Expected),
+         Label & ": expected fields " & Enc.Encode (Expected) & ", got " & UB.To_String (Acc));
+   end Check_Custom_Split;
+
+   procedure Test_Custom_Delimiter_Code_Points (T : in out Golden_Test) is
+      --@covers none: stated by review-verified llr_8_parse.17 (delimiter sets) and llr_8_parse.49 (values)
+      pragma Unreferenced (T);
+      Acute_Delim  : constant Character_Type := Character_Type'Val (16#E9#);
+      Yuml_Delim   : constant Character_Type := Character_Type'Val (16#FF#);
+      Lead_Delim   : constant Character_Type := Character_Type'Val (16#C3#);
+   begin
+      Check_Custom_Split ("e-acute between two fields", "a" & ACUTE & "bc", Acute_Delim, "a|bc");
+      Check_Custom_Split ("leading e-acute", ACUTE & "a", Acute_Delim, "|a");
+      Check_Custom_Split ("only e-acute", ACUTE, Acute_Delim, "|");
+      Check_Custom_Split ("two e-acute in a row", "a" & ACUTE & ACUTE, Acute_Delim, "a||");
+      Check_Custom_Split ("no e-acute in a euro sign", "a" & EURO & "b", Acute_Delim, "a" & EURO & "b");
+      --  U+00C3 is the first byte of the UTF-8 of e-acute: a byte-level split
+      --  would cut the character; a code-point split keeps it whole.
+      Check_Custom_Split ("the lead byte of e-acute is not a delimiter", "a" & ACUTE & "b", Lead_Delim,
+                          "a" & ACUTE & "b");
+      Check_Custom_Split ("y-diaeresis splits", "x" & Cp (16#FF#) & "y", Yuml_Delim, "x|y");
+   end Test_Custom_Delimiter_Code_Points;
+
+   ---------------------------------------------------------------------------
+   --  Root-command runs on a multibyte long option name (KI-046 L6, review
+   --  P2-2): Loc_Text cuts the word of an arity error, Token_Text the word of a
+   --  deprecation warning.  Both ranges start at the first code point, so the
+   --  golden kills a byte-indexed slice (it would print a truncated name), but
+   --  not a lexer that counts bytes in the range end, which Natural'Min clamps:
+   --  a multibyte character ahead of a range is not reachable in this grammar
+   --  (short option characters are ASCII, lexer.ads:133).
+   ---------------------------------------------------------------------------
+
+   GROESSE : constant WWS := "gr" & Cp (16#F6#) & Cp (16#DF#) & "e";   --  "größe"
+
+   --  The argv words of Words (split on ' ').
+   function Argv_Of (Words : WWS) return SV.Vector is
+      Result : SV.Vector := SV.Create (8);
+      Start  : Positive := Words'First;
+   begin
+      for K in Words'Range loop
+         if Words (K) = ' ' then
+            SV.Append_String (Result, Str (Words (Start .. K - 1)));
+            Start := K + 1;
+         end if;
+      end loop;
+      SV.Append_String (Result, Str (Words (Start .. Words'Last)));
+      return Result;
+   end Argv_Of;
+
+   procedure Null_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      null;
+   end Null_Handler;
+
+   --  A root command with one long option named Name.
+   function Root_With_Option
+     (Name : WWS; Arity : Aclida.CLI.Arity.Option_Arity; Deprecated : Boolean) return Root.Root_Command_Access
+   is
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => Str ("golden"),
+           Description => Str ("golden root runs"),
+           Handler     => Null_Handler'Access);
+      Opt : constant Args.Argument_Access :=
+        Typed.Create_Option
+          (Long_Name           => Str (Name),
+           Description         => Str ("size"),
+           Arity_In            => Arity,
+           Is_Deprecated       => Deprecated,
+           Deprecation_Message => (if Deprecated then Str ("use --size") else Empty_String));
+   begin
+      Root.Add_Option (App, Opt);
+      return App;
+   end Root_With_Option;
+
+   procedure Put_Run
+     (Out_Text : in out UB.Unbounded_String; Label : String; App : Root.Root_Command_Access; Words : WWS)
+   is
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : constant Root.Exit_Code := Root.Run (App, Argv_Of (Words), Out_Sink, Err_Sink);
+   begin
+      UB.Append
+        (Out_Text,
+         "run " & Label & " exit=" & Ada.Strings.Fixed.Trim (Root.Exit_Code'Image (Code), Ada.Strings.Left) & LF);
+      UB.Append (Out_Text, "stdout:" & LF & Enc.Encode (To_Wide_Wide_String (Term.Captured (Out_Sink))));
+      UB.Append (Out_Text, "stderr:" & LF & Enc.Encode (To_Wide_Wide_String (Term.Captured (Err_Sink))));
+   end Put_Run;
+
+   procedure Test_Root_Run_Golden (T : in out Golden_Test) is
+      --@covers none: wording stated by review-verified llr_15_diagnostics.2 and llr_15_diagnostics.12
+      pragma Unreferenced (T);
+      Out_Text : UB.Unbounded_String;
+      Exact    : constant Root.Root_Command_Access := Root_With_Option (GROESSE, Args.Exactly (2), False);
+      Old      : constant Root.Root_Command_Access :=
+        Root_With_Option (GROESSE, Args.Single_Value_Arity, True);
+   begin
+      Put_Run (Out_Text, "arity-multibyte-long", Exact, "--" & GROESSE & "=x");
+      Put_Run (Out_Text, "deprecated-multibyte-long", Old, "--" & GROESSE & "=x");
+      Put_Run (Out_Text, "deprecated-multibyte-value", Old, "--" & GROESSE & "=" & EURO & GRIN);
+      Check_Golden ("root_run.golden", UB.To_String (Out_Text));
+   end Test_Root_Run_Golden;
+
    package Caller is new AUnit.Test_Caller (Golden_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -311,6 +446,10 @@ package body Aclida_Conversion_Golden_Tests is
       --  KI-046 L5 and L6: golden outputs of the conversion paths.
       Result.Add_Test (Caller.Create ("KI-046: golden split and parse outputs", Test_Split_Parse_Golden'Access));
       Result.Add_Test (Caller.Create ("KI-046: golden diagnostic rendering", Test_Diagnostics_Golden'Access));
+      Result.Add_Test
+        (Caller.Create ("KI-046: custom delimiters are code points", Test_Custom_Delimiter_Code_Points'Access));
+      Result.Add_Test
+        (Caller.Create ("KI-046: golden root runs on a multibyte long option", Test_Root_Run_Golden'Access));
       return Result;
    end Suite;
 

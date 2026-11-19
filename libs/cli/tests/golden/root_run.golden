@@ -1,0 +1,24 @@
+run arity-multibyte-long exit=2
+stdout:
+stderr:
+error: wrong number of values for '--größe'
+  |
+  | golden --größe=x
+  |        ^^^^^^^
+  = note: expected exactly 2 values, got 1
+run deprecated-multibyte-long exit=0
+stdout:
+stderr:
+warning: option '--größe' is deprecated
+  |
+  | golden --größe=x
+  |        -------
+  = note: use --size
+run deprecated-multibyte-value exit=0
+stdout:
+stderr:
+warning: option '--größe' is deprecated
+  |
+  | golden --größe=€😀
+  |        -------
+  = note: use --size
