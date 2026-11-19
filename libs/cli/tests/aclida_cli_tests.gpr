@@ -59,7 +59,7 @@ project Aclida_Cli_Tests is
            & Probe_Output_Suffix & "/" & Aclida_Cli_Tests_Config.Build_Profile;
       when "enabled" =>
          for Object_Dir use
-           "obj/coverage/" & external ("STRING_TYPE", "standard") & Wide_Env_Output_Suffix;
+           "obj/coverage/" & external ("STRING_TYPE", "standard") & Wide_Env_Output_Suffix & Probe_Output_Suffix;
    end case;
 
    --  Coverage compiler flags for gcov
