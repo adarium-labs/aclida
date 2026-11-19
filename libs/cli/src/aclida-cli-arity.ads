@@ -342,6 +342,14 @@ is
    --  @param Input The string to split
    --  @param Spec The delimiter specification
    --  @return Value_List containing the split values (never empty)
+   --  Ill-formed input (KI-046 L5, decision 3a): Input is taken as code points
+   --  on every back end.  On standard, an ill-formed String_Type is decoded
+   --  with one U+FFFD per ill-formed subpart, as on the other back ends; the
+   --  bytes are not kept.  Argv and environment values are replaced at ingress
+   --  (decisions Q11 and Q12), so the command line does not reach this function
+   --  ill-formed.  A delimiter is a Character_Type value: on standard it is
+   --  Latin-1 only (Character'Last is U+00FF), on wide_string it is in the BMP,
+   --  and on wide_wide_string, vss and uxstring it is any code point.
    function Split_By_Delimiter (Input : String_Type; Spec : Delimiter_Spec) return Value_List;
 
    --  Splits by a single character delimiter (convenience function).
@@ -448,5 +456,10 @@ is
 private
 
    Empty_Value_List : constant Value_List := (Values => [others => Empty_String], Count => 0, Truncated => False);
+
+   --  The SPARK core of Split_By_Char (KI-046 L5, decision 1 of round 3): the
+   --  split of a value already converted to code points, with the same result
+   --  as Split_By_Char.  Not API: the only caller is the body of Split_By_Char.
+   function Split_Code_Points (Wide : Wide_Wide_String; Delimiter : Wide_Wide_Character) return Value_List;
 
 end Aclida.CLI.Arity;
