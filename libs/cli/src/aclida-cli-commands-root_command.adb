@@ -27,6 +27,7 @@ with Ada.Directories;
 with Ada.Exceptions;
 with Ada.Streams.Stream_IO;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Code_Point_Slice;
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
@@ -4251,12 +4252,9 @@ package body Aclida.CLI.Commands.Root_Command is
         (if Loc.Arg + 1 in 1 .. Natural (Current_Run.Argv.Length)
          then Current_Run.Argv.Element (Loc.Arg + 1)
          else Empty_String);
-      WW    : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Whole);
    begin
-      if Loc.First = 0 or else Loc.First > WW'Length then
-         return Whole;
-      end if;
-      return From_Wide_Wide_String (WW (Loc.First .. Natural'Min (Loc.Last, WW'Length)));
+      --  The code-point slice (KI-046 L6): a byte slice would cut multibyte text.
+      return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
    end Loc_Text;
 
    --  True for a spelling of the long form ("--name", "--no-name").
@@ -7890,12 +7888,9 @@ package body Aclida.CLI.Commands.Root_Command is
                              (if Loc.Arg in 1 .. Natural (Str_Vec.Length (Args_Vector))
                               then Str_Vec.Element (Args_Vector, Loc.Arg)
                               else Empty_String);
-                           WW    : constant Wide_Wide_String := Aclida.CLI.Conversion_Boundary.To_Wide (Whole);
                         begin
-                           if Loc.First = 0 or else Loc.First > WW'Length then
-                              return Whole;
-                           end if;
-                           return From_Wide_Wide_String (WW (Loc.First .. Natural'Min (Loc.Last, WW'Length)));
+                           --  The code-point slice (KI-046 L6; see Loc_Text).
+                           return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
                         end Token_Text;
                      begin
                         for K in 2 .. Cmd.Path_Length (Resolution.Path) loop
