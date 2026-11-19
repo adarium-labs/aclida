@@ -185,6 +185,7 @@ package body Aclida_Conversion_Golden_Tests is
    end Fields;
 
    procedure Test_Split_Parse_Golden (T : in out Golden_Test) is
+      --@covers llr_8_parse.49 llr_8_parse.54
       pragma Unreferenced (T);
       Out_Text : UB.Unbounded_String;
    begin
@@ -265,6 +266,7 @@ package body Aclida_Conversion_Golden_Tests is
    end Put_Render;
 
    procedure Test_Diagnostics_Golden (T : in out Golden_Test) is
+      --@covers none: the span, marker and help layout of the golden is stated by review-verified llr_15_diagnostics.2 and llr_15_diagnostics.3
       pragma Unreferenced (T);
       Out_Text : UB.Unbounded_String;
 

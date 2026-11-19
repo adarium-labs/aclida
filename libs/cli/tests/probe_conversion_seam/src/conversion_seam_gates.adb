@@ -40,6 +40,8 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Conversion_Probe;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with Conversion_Seam_Support;
@@ -50,6 +52,8 @@ procedure Conversion_Seam_Gates is
    package Args renames Aclida.CLI.Arguments;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Probe renames Aclida.CLI.Conversion_Probe;
+   package Diag renames Aclida.CLI.Diagnostics;
+   package Render renames Aclida.CLI.Diagnostics.Rendering;
    package SV renames Aclida.Containers.String_Vectors;
    package Term renames Aclida.Terminal;
    package Str renames Conversion_Seam_Support.String_Args;
@@ -71,6 +75,35 @@ procedure Conversion_Seam_Gates is
    --  Words of the argv, in order (ASCII).
    type Word_List is array (Positive range <>) of Unbounded_String;
 
+   --  G-diag (KI-046 L6): one rendering of a diagnostic with Spans primary
+   --  spans over an argv of eight words.  Returns the code points it converts.
+   function Diagnostic_Points (Spans : Positive) return Long_Long_Integer is
+      Words : constant String := "prog alpha beta gamma delta epsilon zeta eta";
+      Argv  : Diag.String_List;
+      Start : Positive := Words'First;
+      D     : Diag.Diagnostic := Diag.Error ("seam-diagnostic", To_String_Type ("the value"));
+   begin
+      for K in Words'Range loop
+         if Words (K) = ' ' then
+            Argv.Append (To_String_Type (Words (Start .. K - 1)));
+            Start := K + 1;
+         end if;
+      end loop;
+      Argv.Append (To_String_Type (Words (Start .. Words'Last)));
+      Diag.Set_Argv (D, Argv);
+      --  Several spans on the same tokens (tokens 1 to 7 in turn).
+      for K in 1 .. Spans loop
+         Diag.Add_Span (D, Diag.Token_Span (1 + (K - 1) mod 7));
+      end loop;
+      Probe.Reset;
+      declare
+         Rendered : constant Aclida.Terminal.Terminal_Buffer := Render.Render (D);
+      begin
+         pragma Unreferenced (Rendered);
+      end;
+      return Probe.Total_Code_Points;
+   end Diagnostic_Points;
+
    --  "f1,f2,...,fCount"
    function Csv (Count : Positive) return String is
       Result : Unbounded_String;
@@ -83,6 +116,25 @@ procedure Conversion_Seam_Gates is
       end loop;
       return To_String (Result);
    end Csv;
+
+   --  G-split (KI-046 L5): one Split_By_Delimiter of a value of Count fields
+   --  converts the value once.  Returns the conversions, the code points and
+   --  the fields kept.
+   procedure Split_Probe
+     (Count       : Positive;
+      Conversions : out Long_Long_Integer;
+      Points      : out Long_Long_Integer;
+      Fields      : out Natural)
+   is
+      Input : constant String_Type := To_String_Type (Csv (Count));
+      Parts : Aclida.CLI.Arity.Value_List;
+   begin
+      Probe.Reset;
+      Parts := Aclida.CLI.Arity.Split_By_Delimiter (Input, Aclida.CLI.Arity.Comma_Delimiter);
+      Conversions := Probe.Conversions;
+      Points := Probe.Total_Code_Points;
+      Fields := Parts.Count;
+   end Split_Probe;
 
    --  The root command of the gate: --include (delimited, variadic,
    --  repeatable) and --name (a plain string option).
@@ -255,6 +307,46 @@ begin
       and then Work_Ok (Sep_1) and then Work_Ok (Sep_3) and then Work_Ok (Sep_3big)
       and then Work_Ok (Plain_S) and then Work_Ok (Plain_L),
       "G-work: argv code points <= 2 * argv code points + 64 for every run");
+
+   --  G-split (KI-046 L5): Split_By_Delimiter converts the value once, for any
+   --  number of fields; the conversion covers each code point of the value once.
+   declare
+      Conv_Small, Conv_Large     : Long_Long_Integer;
+      Points_Small, Points_Large : Long_Long_Integer;
+      Fields_Small, Fields_Large : Natural;
+   begin
+      Split_Probe (2, Conv_Small, Points_Small, Fields_Small);
+      Split_Probe (2000, Conv_Large, Points_Large, Fields_Large);
+      Check
+        (Conv_Small = 1 and then Conv_Large = 1,
+         "G-split: Split_By_Delimiter converts the value once (2 and 2000 fields), got"
+         & Long_Long_Integer'Image (Conv_Small) & " and" & Long_Long_Integer'Image (Conv_Large));
+      Check
+        (Points_Large = Long_Long_Integer (Csv (2000)'Length),
+         "G-split: the one conversion covers each code point of the value once");
+      Check
+        (Fields_Small = 2 and then Fields_Large = Aclida.CLI.Arity.Max_Values,
+         "G-split: 2000 fields keep Max_Values fields, the first 2 keep 2");
+   end;
+
+   --  G-diag (KI-046 L6): the conversions of one rendering do not depend on the
+   --  number of spans: each argv token is converted once per diagnostic.
+   declare
+      P1  : constant Long_Long_Integer := Diagnostic_Points (1);
+      P12 : constant Long_Long_Integer := Diagnostic_Points (12);
+   begin
+      Check
+        (P1 = P12,
+         "G-diag: one rendering converts the same code points with 1 and with 12 spans, got"
+         & Long_Long_Integer'Image (P1) & " and" & Long_Long_Integer'Image (P12));
+      --  Empty labels add no code points.  The argv (prog alpha beta gamma
+      --  delta epsilon zeta eta: 37 code points) is converted once, and the
+      --  message ": the value" (11 code points) once: 48, whatever the spans.
+      Check
+        (P12 = 37 + 11,
+         "G-diag: each argv token once and the message once (37 + 11 code points), got"
+         & Long_Long_Integer'Image (P12));
+   end;
 
    if Failures = 0 then
       Ada.Text_IO.Put_Line ("seam gates: all passed");
