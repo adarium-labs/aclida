@@ -10,6 +10,7 @@
 --    @relation(FUNC-DIAG-003)
 --    @relation(FUNC-DIAG-004)
 
+with Ada.Containers.Indefinite_Vectors;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Conversion_Boundary;
 with Aclida.Defaults;
@@ -167,7 +168,10 @@ package body Aclida.CLI.Diagnostics.Rendering is
    --  Command-line layout (FUNC-DIAG-004)
    ---------------------------------------------------------------------------
 
-   type ST_Array is array (Natural range <>) of String_Type;
+   --  The argv tokens of a diagnostic as code points, each converted once per
+   --  rendering (KI-046 L6).  Index 0 is the program name, as in Argv (D).
+   package Wide_Token_Vectors is new Ada.Containers.Indefinite_Vectors (Natural, WWS);
+   subtype Wide_Tokens is Wide_Token_Vectors.Vector;
    type Bool_Array is array (Natural range <>) of Boolean;
    type Col_Array is array (Natural range <>) of Natural;
 
@@ -189,7 +193,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
    --  The shown line: the kept tokens separated by one space, each run of
    --  dropped tokens replaced by one ELLIPSIS item.  Starts receives the
    --  column of every kept token (0 for a dropped one).
-   function Build_Line (Q : ST_Array; Keep : Bool_Array; Starts : out Col_Array) return WWS is
+   function Build_Line (Q : Wide_Tokens; Keep : Bool_Array; Starts : out Col_Array) return WWS is
       DCol       : Positive := 1;
       Points     : Natural := 0;
       First_Item : Boolean := True;
@@ -198,15 +202,19 @@ package body Aclida.CLI.Diagnostics.Rendering is
       Starts := [others => 0];
       --  Pass 1: display-column start of every kept token, plus the
       --  code-point length of the line (A89: columns use terminal width).
-      for I in Q'Range loop
+      for I in Keep'Range loop
          if Keep (I) then
             if not First_Item then
                DCol := DCol + 1;
                Points := Points + 1;
             end if;
             Starts (I) := DCol;
-            DCol := DCol + Cell_Width (Aclida.CLI.Conversion_Boundary.To_Wide (Q (I)));
-            Points := Points + WW_Length (Q (I));
+            declare
+               Text : constant WWS := Q (I);
+            begin
+               DCol := DCol + Cell_Width (Text);
+               Points := Points + Text'Length;
+            end;
             First_Item := False;
             In_Gap := False;
          elsif not In_Gap then
@@ -229,10 +237,10 @@ package body Aclida.CLI.Diagnostics.Rendering is
       begin
          --  Pass 2: the code-point line; the terminal advances by display
          --  width, which the marker rows take from Starts above.
-         for I in Q'Range loop
+         for I in Keep'Range loop
             if Keep (I) then
                declare
-                  Text : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (Q (I));
+                  Text : constant WWS := Q (I);
                begin
                   if not First_Item then
                      PCol := PCol + 1;
@@ -477,8 +485,21 @@ package body Aclida.CLI.Diagnostics.Rendering is
       end case;
    end Mark_Style;
 
+   --  The argv tokens of D as code points: each token is converted once for
+   --  the whole rendering of D (KI-046 L6), not once per span or per line.
+   function Wide_Argv (D : Diagnostic) return Wide_Tokens is
+      Args   : constant String_List := Diagnostics.Argv (D);
+      Result : Wide_Tokens;
+   begin
+      for I in 1 .. Natural (Args.Length) loop
+         Result.Append (Aclida.CLI.Conversion_Boundary.To_Wide (Args.Element (I)));
+      end loop;
+      return Result;
+   end Wide_Argv;
+
    --  Text styled by its highlights; Bold for the message line.
-   function Highlighted (D : Diagnostic; Text : String_Type; Bold : Boolean) return Term.Terminal_Buffer is
+   function Highlighted
+     (D : Diagnostic; Argv_Wide : Wide_Tokens; Text : String_Type; Bold : Boolean) return Term.Terminal_Buffer is
       W      : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (Text);
       Marks  : array (W'Range) of Mark_Kind := [others => No_Mark];
       Quote  : constant Wide_Wide_Character := ''';
@@ -528,11 +549,11 @@ package body Aclida.CLI.Diagnostics.Rendering is
             if S.Kind = Primary
               and then not S.Insertion
               and then S.Token >= 1
-              and then S.Token + 1 <= Natural (Diagnostics.Argv (D).Length)
+              and then S.Token < Natural (Argv_Wide.Length)
             then
                declare
                   Tok : constant WWS :=
-                    Aclida.CLI.Conversion_Boundary.To_Wide (Diagnostics.Argv (D).Element (S.Token + 1));
+                    Argv_Wide (S.Token);
                begin
                   if S.First = 0 then
                      Mark (Tok, Invalid_Mark);
@@ -597,35 +618,41 @@ package body Aclida.CLI.Diagnostics.Rendering is
       return Result;
    end Highlighted;
 
-   function Line_Of (D : Diagnostic; Word : String_Type; Text : Translated_Text) return Term.Terminal_Buffer
+   function Line_Of
+     (D : Diagnostic; Argv_Wide : Wide_Tokens; Word : String_Type; Text : Translated_Text) return Term.Terminal_Buffer
    is (Term.Append_Newline
          (Term.Plain (To_String_Type ("  = "))
           & Term.Styled (Bold_Style, Word)
           & Term.Plain (To_String_Type (": "))
-          & Highlighted (D, Text.Text, Bold => False)));
+          & Highlighted (D, Argv_Wide, Text.Text, Bold => False)));
 
    --  The command-line rows of D.  Dropped receives the notes of the
    --  secondary spans that the window leaves out.
-   function Snippet (D : Diagnostic; Width : Positive; Dropped : in out Text_Vectors.Vector) return Term.Terminal_Buffer
+   function Snippet
+     (D : Diagnostic; Argv_Wide : Wide_Tokens; Width : Positive; Dropped : in out Text_Vectors.Vector)
+      return Term.Terminal_Buffer
    is
-      Args  : constant String_List := Diagnostics.Argv (D);
-      N     : constant Natural := Natural (Args.Length);
-      Avail : constant Positive := Positive'Max (MIN_LINE_WIDTH, Width - GUTTER_WIDTH);
-      Q     : ST_Array (0 .. N - 1);
-      Raw   : ST_Array (0 .. N - 1);
-      Spans : Placed_Array (1 .. Span_Count (D));
+      N      : constant Natural := Natural (Argv_Wide.Length);
+      Avail  : constant Positive := Positive'Max (MIN_LINE_WIDTH, Width - GUTTER_WIDTH);
+      Q      : Wide_Tokens;   --  each token as shown, quoted
+      Raw    : Wide_Tokens;   --  each token as shown, unquoted (the marker when redacted)
+      Spans  : Placed_Array (1 .. Span_Count (D));
    begin
-      for I in Q'Range loop
+      for I in 0 .. N - 1 loop
          if Is_Redacted (D, I) then
             --  A86/llr_15_diagnostics.14: an effectively sensitive value
             --  token is shown as a fixed marker.  The geometry below reads
             --  Raw, so span carets and underlines stay aligned with the
             --  redacted excerpt.
-            Raw (I) := To_String_Type (Redacted_Marker);
-            Q (I) := To_String_Type (Redacted_Marker);
+            declare
+               Marker : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (To_String_Type (Redacted_Marker));
+            begin
+               Raw.Append (Marker);
+               Q.Append (Marker);
+            end;
          else
-            Raw (I) := Args.Element (I + 1);
-            Q (I) := Quote_Token (Raw (I));
+            Raw.Append (Argv_Wide (I));
+            Q.Append (Quote_WW (Argv_Wide (I)));
          end if;
       end loop;
 
@@ -634,8 +661,9 @@ package body Aclida.CLI.Diagnostics.Rendering is
          declare
             Sp  : constant Span := Span_At (D, K);
             T   : constant Natural := Natural'Min (Sp.Token, N - 1);
-            QL  : constant Natural := WW_Length (Q (T));
-            Txt : constant WWS := Aclida.CLI.Conversion_Boundary.To_Wide (Raw (T));
+            Shown : constant WWS := Q (T);
+            QL  : constant Natural := Shown'Length;
+            Txt : constant WWS := Raw (T);
          begin
             Spans (K).Token := T;
             Spans (K).Kind := Sp.Kind;
@@ -792,8 +820,9 @@ package body Aclida.CLI.Diagnostics.Rendering is
                              (Calls.Tr_Text
                                 (Msgid   => "{0}: {1}",
                                  Ctxt    => "note",
-                                 Params  => [1 => Lbl, 2 => Q (S.Token)],
-                                 Default => Cat (Lbl, Cat (To_String_Type (": "), Q (S.Token)))));
+                                 Params  => [1 => Lbl, 2 => From_Wide_Wide_String (Q (S.Token))],
+                                 Default => Cat (Lbl, Cat (To_String_Type (": "),
+                                                   From_Wide_Wide_String (Q (S.Token))))));
                         end;
                      end if;
                   end loop;
@@ -806,28 +835,30 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    function Render (D : Diagnostic; Width : Positive := Termicap.Dimensions.DEFAULT_COLUMNS) return Term.Terminal_Buffer
    is
-      Word    : constant String_Type :=
+      Word      : constant String_Type :=
         (case Severity (D) is
            when Error   => Calls.Tr (To_String_Type ("error"), "severity"),
            when Warning => Calls.Tr (To_String_Type ("warning"), "severity"));
-      Result  : Term.Terminal_Buffer :=
+      --  The argv tokens of D, each converted once for this rendering.
+      Argv_Wide : constant Wide_Tokens := Wide_Argv (D);
+      Result    : Term.Terminal_Buffer :=
         Term.Append_Newline
           (Term.Styled (Severity_Style (Severity (D)), Word)
-           & Highlighted (D, Cat (To_String_Type (": "), Message (D).Text), Bold => True));
-      Dropped : Text_Vectors.Vector;
+           & Highlighted (D, Argv_Wide, Cat (To_String_Type (": "), Message (D).Text), Bold => True));
+      Dropped   : Text_Vectors.Vector;
    begin
       if Span_Count (D) > 0 and then not Diagnostics.Argv (D).Is_Empty then
-         Result := Result & Snippet (D, Width, Dropped);
+         Result := Result & Snippet (D, Argv_Wide, Width, Dropped);
       end if;
 
       for K in 1 .. Help_Count (D) loop
-         Result := Result & Line_Of (D, Calls.Tr (To_String_Type ("help"), "severity"), Help_At (D, K));
+         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr (To_String_Type ("help"), "severity"), Help_At (D, K));
       end loop;
       for K in 1 .. Note_Count (D) loop
-         Result := Result & Line_Of (D, Calls.Tr (To_String_Type ("note"), "severity"), Note_At (D, K));
+         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr (To_String_Type ("note"), "severity"), Note_At (D, K));
       end loop;
       for T of Dropped loop
-         Result := Result & Line_Of (D, Calls.Tr (To_String_Type ("note"), "severity"), T);
+         Result := Result & Line_Of (D, Argv_Wide, Calls.Tr (To_String_Type ("note"), "severity"), T);
       end loop;
       return Result;
    end Render;
