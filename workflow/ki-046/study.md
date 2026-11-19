@@ -699,9 +699,9 @@ The G-diag gate (new, `conversion_seam_gates.adb`): one rendering of a diagnosti
 | Step | Result |
 |---|---|
 | `alr -n build` debug, `ACLIDA_BUILD_MODE=release alr -n build` | RC 0, no messages (after a `-gnaty0` indentation fix in `Snippet`, and one reflowed line) |
-| `gmake test` (six crates) | cli 2642, docgen 312, style 182, reflow 87, common 110, terminal 37; 0 failed, 0 unexpected |
-| `run-all-backends.sh` (five back ends, compare mode) | RC 0; 2642 on standard, wide_string, wide_wide_string, vss, uxstring (the root-run golden compared on each) |
-| probe-enabled suite (`ACLIDA_CONVERSION_PROBE=enabled`, standard) | RC 0; 2642 |
+| `gmake test` (six crates) | cli 2647, docgen 312, style 182, reflow 87, common 110, terminal 37; 0 failed, 0 unexpected |
+| `run-all-backends.sh` (five back ends, compare mode) | RC 0; 2647 on standard, wide_string, wide_wide_string, vss, uxstring (the root-run golden compared on each) |
+| probe-enabled suite (`ACLIDA_CONVERSION_PROBE=enabled`, standard) | RC 0; 2647 |
 | seam gates (probe) | all 22 checks passed: G-count, G-work, budgets, G-split, G-diag |
 | `tools/run_e2e.sh --all-backends` | RC 0; 161 ok; 0 FAIL |
 | `tools/prove.sh cli` (timeout 900) | all proved; 130 unproved, 0 errors (baseline 130) |
@@ -717,6 +717,32 @@ Seam counts (G-count and G-work) are unchanged: they measure argv-path sites (`a
 - **`Loc_Text` and `Token_Text`: covered for the slice, not for every mutant (review round 2, P2-2).** The root-run golden `root_run.golden` runs `--größe` through an arity error (`Loc_Text`) and a deprecation warning (`Token_Text`); the wide slice is the one that prints the whole name. Limitation: both ranges start at code point 1, because short option characters are ASCII (`lexer.ads:133`), so no multibyte character can precede a range in this grammar. The golden kills a byte-indexed slice (it would print a truncated name, predicted, not run), but not a lexer that counts bytes at the range end, because `Natural'Min` clamps it. Decision for the human: accept this, or move the two slices into a seam-level function that a unit test can drive directly.
 - **Five-back-end goldens are compare-only after this lot**: capture mode (`ACLIDA_GOLDEN_CAPTURE`) rewrites the files; it must not be used to hide a change.
 - **Runner fix** (`run-all-backends.sh`, commit `ce770d92`): a failed `alr build` inside a backend let the stale binary run, because `run_backend` runs under `if`, where `set -e` does not reach the build subshell. Found while capturing the goldens; fixed by checking the build status.
+
+### 11.5 Mutation checks (review round 3, decision 2)
+
+Temporary mutants, applied to the tree, run on standard, then reverted and checked with `diff` against the backup:
+
+| Mutant | Where | Result |
+|---|---|---|
+| byte-indexed slice (`String_Types.Slice` on code-point indexes, with the same clamp) | `libs/cli/src/aclida-cli-code_point_slice.adb` | 4 failed assertions in all: three of the four slice tests (multibyte before the range, multibyte inside it, clamp; the ASCII test passes) and `root_run.golden`, which differs at the same length |
+| lexer counts bytes at the long-option range end (`Code_Point_Length (T.Value)` replaced by `Length (T.Value)`) | `libs/cli/src/aclida-cli-parsing-lexer.adb:615` | 2 failed assertions: the existing lexer test `O3: multibyte long name locations` (expected 1 .. 3, got 1 .. 4) and `root_run.golden` (514 bytes, now 528) |
+
+The second row corrects the round-2 review, which said the lexer mutant survives because the range is clamped: the clamp does not apply, since the name is followed by `=x` in the same token. A first attempt at the byte-indexed mutant called itself recursively instead of `String_Types.Slice` and produced errors instead of wrong text; it was discarded and redone.
+
+### 11.6 Review round 3 (2026-11-19): decisions 1 to 3
+
+This section supersedes section 11.1 for the shape of the `Split_By_Char` body, and section 11.4 for `Loc_Text` and `Token_Text`.
+
+1. **Proof kept.** `Split_By_Char` is a one-statement Off wrapper (`To_Wide`, then `Split_Code_Points`). The split is `Split_Code_Points`, private, SPARK On, on a `Wide_Wide_String`. `tools/prove.sh --unit libs/cli/src/aclida-cli-arity.adb`: 0 unproved. Every category of the old body is proved in the core (the table is in `B-ARITY-1`); the core has two loop invariants (the pre-L5 body had one, `Seg_Start <= Input_Len`; the L5 commit had none). Two other facts found on the way: `Seg_Start : Positive := Wide'First` left a `medium` check (`Natural := 0`, with the invariant conditioned on `Seg_Open`, removed it); `From_Wide_Wide_String` is accepted in the SPARK core.
+   **Termination of `Split_By_Delimiter`.** A three-file experiment (`/tmp`, outside the repository): gnatprove proves the implicit `Always_Terminates` of a SPARK caller of a function whose SPARK Off body loops forever. So the termination proved for `Split_By_Delimiter` is an assumption about the Off wrapper, not a proof. The recommendation, not applied: an explicit `Always_Terminates` on the wrapper's specification as a trusted declared contract, registered in `B-ARITY-1`. Decision for the human.
+2. **Testable slice.** The code-point slice of `Loc_Text` and `Token_Text` is `Aclida.CLI.Code_Point_Slice.Slice`, in a private unit (`libs/cli/src/aclida-cli-code_point_slice.ads`). It is not library API. The test project reaches it through `Aclida.CLI.Code_Point_Slice_Test_Seam` (`libs/cli/tests/src`, not shipped): a child of the private unit would itself be private, so the seam sits beside it under `Aclida.CLI`, the pattern of `Aclida.CLI.Help.Builder.Test_Seam`. Four unit tests (`aclida_code_point_slice_tests`) drive it on the five back ends. The mutation results are in 11.5.
+3. **Accepted, documented.**
+   (a) On standard, an ill-formed `String_Type` given directly to `Split_By_Delimiter` is decoded with one U+FFFD per ill-formed subpart, as on the other back ends, and the bytes are not kept. The spec comment of `Split_By_Delimiter` (`aclida-cli-arity.ads`) says so. Argv and environment values never reach it ill-formed (ingress, Q11 and Q12).
+   (b) Delimiters above Latin-1: `Test_Unicode_Delimiters` (`aclida_conversion_golden_tests`). U+2192 splits on wide_string, wide_wide_string, vss and uxstring. U+1F600 splits on wide_wide_string, vss and uxstring. Skipped on standard, where `Character_Type` is Latin-1 and neither is a value, and on wide_string for U+1F600, where `Character_Type` is `Wide_Character` (the BMP). The guard is run-time (`Largest_Code`), because a static out-of-range `Character_Type'Val` does not compile on standard.
+
+### 11.7 Gate of round 3 (final tree, 2026-11-19)
+
+One gate, in this order, each step with its own RC: debug build RC 0 and release build RC 0 (no messages but the pre-existing `shared.gpr` notice); `gmake test` RC 0 (cli 2647, docgen 312, style 182, reflow 87, common 110, terminal 37; 0 failed); `run-all-backends.sh` RC 0 (2647 on each of the five back ends, compare mode, including the root-run golden and the Unicode delimiter test, which skips on standard and on wide_string for U+1F600 as in 11.6); probe-enabled suite RC 0 (2647); seam gates RC 0 (22 checks); `tools/run_e2e.sh --all-backends` RC 0 (161 ok, 0 FAIL); `tools/prove.sh cli` (log: all proved, 130 unproved, 0 errors; its exit code was not captured, the chain stopped after it); `gmake prove-diff CRATE=cli` RC 0 (NEW 0); `gmake validate-reqs` RC 0 (52 files, 0 errors); `gmake trace-check` RC 0; `gmake check-workflow` RC 0; `git status` clean apart from the commits. Two runs were discarded and rerun: one on a stale build log (a relaunch that returned the same job id left the earlier chain running), and one on a manifest left pinned by a killed run (restored from git).
 
 ## H. Human decisions (2026-11-17)
 
