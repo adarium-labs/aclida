@@ -1,0 +1,27 @@
+render multibyte
+error: unexpected value 'é€😀'
+  |
+  | prog --color=é€😀 --size=�x tail
+  |              -^^^ --------- replacement
+  |              ||
+  |              |euro and grin
+  |              |
+  |              accent
+  = help: the value must be ASCII
+  = note: code points: é€😀
+render fffd
+error: unexpected argument
+  |
+  | prog �x
+  |      ^^ here
+render many-spans
+error: three marks on one token
+  |
+  | prog --color=é€😀 tail
+  |      --------^^^^ third
+  |      |       ||
+  |      |       |second
+  |      |       |
+  |      |       first
+  |      |
+  |      whole token

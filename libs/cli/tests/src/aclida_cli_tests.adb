@@ -25,6 +25,7 @@ with Aclida_Damerau_Levenshtein_Tests;
 with Aclida_Completion_Tests;
 with Aclida_Arity_Tests;
 with Aclida_Delimited_Boundary_Tests;
+with Aclida_Conversion_Golden_Tests;
 with Aclida_Command_Tests;
 with Aclida_Command_Options_Tests;
 with Aclida_Execution_Tests;
@@ -126,6 +127,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_CLI_Parsing_Lexer_Tests.Suite);
       Result.Add_Test (Aclida_CLI_Parsing_Parser_Tests.Suite);
       Result.Add_Test (Aclida_Delimited_Boundary_Tests.Suite);
+      Result.Add_Test (Aclida_Conversion_Golden_Tests.Suite);
       Result.Add_Test (Aclida_Validation_Tests.Suite);
       Result.Add_Test (Aclida_Typed_Constraints_Tests.Suite);
       Result.Add_Test (Aclida_Typed_Relationships_Tests.Suite);
