@@ -356,6 +356,43 @@ package body Aclida_Conversion_Golden_Tests is
       Check_Custom_Split ("y-diaeresis splits", "x" & Cp (16#FF#) & "y", Yuml_Delim, "x|y");
    end Test_Custom_Delimiter_Code_Points;
 
+   --  The Character_Type value with code point N, and the largest code point
+   --  of Character_Type, both at run time: a static out-of-range value does not
+   --  compile on standard, and a static guard would warn (-gnatwe).
+   function As_Character (N : Natural) return Character_Type is
+   begin
+      return Character_Type'Val (N);
+   end As_Character;
+   pragma No_Inline (As_Character);
+
+   function Largest_Code return Natural is
+   begin
+      return Character_Type'Pos (Character_Type'Last);
+   end Largest_Code;
+   pragma No_Inline (Largest_Code);
+
+   --  Delimiters above Latin-1 (KI-046 round 3, decision 3b).  Standard has
+   --  Character_Type = Character (Latin-1 only): there U+2192 is not a
+   --  delimiter and the cases are skipped.  wide_string has Character_Type =
+   --  Wide_Character (the BMP): U+1F600 is not a delimiter there and is skipped.
+   --  wide_wide_string, vss and uxstring hold every code point.
+   procedure Test_Unicode_Delimiters (T : in out Golden_Test) is
+      --@covers none: stated by review-verified llr_8_parse.17 (delimiter sets)
+      pragma Unreferenced (T);
+      Arrow_Code : constant Natural := 16#2192#;
+      Emoji_Code : constant Natural := 16#1F600#;
+   begin
+      if Largest_Code >= Arrow_Code then
+         Check_Custom_Split ("arrow splits", "a" & Cp (Arrow_Code) & "b", As_Character (Arrow_Code), "a|b");
+         Check_Custom_Split ("two arrows", Cp (Arrow_Code) & Cp (Arrow_Code), As_Character (Arrow_Code), "||");
+         Check_Custom_Split
+           ("no arrow in a euro sign", "a" & EURO & "b", As_Character (Arrow_Code), "a" & EURO & "b");
+      end if;
+      if Largest_Code >= Emoji_Code then
+         Check_Custom_Split ("emoji splits", "a" & GRIN & "b", As_Character (Emoji_Code), "a|b");
+      end if;
+   end Test_Unicode_Delimiters;
+
    ---------------------------------------------------------------------------
    --  Root-command runs on a multibyte long option name (KI-046 L6, review
    --  P2-2): Loc_Text cuts the word of an arity error, Token_Text the word of a
@@ -448,6 +485,10 @@ package body Aclida_Conversion_Golden_Tests is
       Result.Add_Test (Caller.Create ("KI-046: golden diagnostic rendering", Test_Diagnostics_Golden'Access));
       Result.Add_Test
         (Caller.Create ("KI-046: custom delimiters are code points", Test_Custom_Delimiter_Code_Points'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("KI-046: custom delimiters above Latin-1 (skipped where not representable)",
+            Test_Unicode_Delimiters'Access));
       Result.Add_Test
         (Caller.Create ("KI-046: golden root runs on a multibyte long option", Test_Root_Run_Golden'Access));
       return Result;

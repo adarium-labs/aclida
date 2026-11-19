@@ -1,0 +1,111 @@
+-------------------------------------------------------------------------------
+--  Aclida_Code_Point_Slice_Tests - Code-point slices of argv tokens (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+with Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+with AUnit.Test_Fixtures;
+with Aclida.CLI.Code_Point_Slice_Test_Seam;
+with String_Types; use String_Types;
+
+package body Aclida_Code_Point_Slice_Tests is
+
+   use AUnit.Assertions;
+
+   package Enc    renames Ada.Strings.UTF_Encoding.Wide_Wide_Strings;
+   --  The private unit, through its test seam (tests/src), as Help.Builder.Test_Seam.
+   package Slices renames Aclida.CLI.Code_Point_Slice_Test_Seam;
+
+   subtype WWS is Wide_Wide_String;
+
+   type Slice_Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
+
+   --  A code point, from its number (the source is ASCII).
+   function Cp (Code : Natural) return WWS is ([1 => Wide_Wide_Character'Val (Code)]);
+
+   ACUTE : constant WWS := Cp (16#E9#);
+   EURO  : constant WWS := Cp (16#20AC#);
+   GRIN  : constant WWS := Cp (16#1F600#);
+   REPL  : constant WWS := Cp (16#FFFD#);
+   BOM   : constant WWS := Cp (16#FEFF#);
+
+   --  The slice of Whole at First .. Last, compared with Expected as code points.
+   procedure Check (Label : String; Whole : WWS; First, Last : Natural; Expected : WWS) is
+      Actual : constant WWS := To_Wide_Wide_String (Slices.Slice (From_Wide_Wide_String (Whole), First, Last));
+   begin
+      Assert
+        (Actual = Expected,
+         Label & ": expected " & Enc.Encode (Expected) & ", got " & Enc.Encode (Actual));
+   end Check;
+
+   --  Multibyte text before the range: the code points 3 and 4 are not the
+   --  bytes 3 and 4 (a byte slice would cut the euro sign).
+   procedure Test_Multibyte_Before_Range (T : in out Slice_Test) is
+      --@covers none: the code-point range of a location is stated by the study, section 3.8 (review round 3)
+      pragma Unreferenced (T);
+      Text : constant WWS := "a" & EURO & "b" & GRIN & "c";
+   begin
+      Check ("the b after a euro sign", Text, 3, 3, "b");
+      Check ("the emoji after a euro sign", Text, 4, 4, GRIN);
+      Check ("from the euro sign through the emoji", Text, 2, 4, EURO & "b" & GRIN);
+      Check ("the last code point", Text, 5, 5, "c");
+   end Test_Multibyte_Before_Range;
+
+   --  A range inside multibyte text (the name of the long option of the root
+   --  golden) and a range of replacement characters.
+   procedure Test_Multibyte_Inside_Range (T : in out Slice_Test) is
+      --@covers none: the code-point range of a location is stated by the study, section 3.8 (review round 3)
+      pragma Unreferenced (T);
+      Token : constant WWS := "--gr" & Cp (16#F6#) & Cp (16#DF#) & "e=x";
+   begin
+      Check ("the long option name", Token, 1, 7, "--gr" & Cp (16#F6#) & Cp (16#DF#) & "e");
+      Check ("the name without its dashes", Token, 3, 7, "gr" & Cp (16#F6#) & Cp (16#DF#) & "e");
+      Check ("a single accented letter", Token, 5, 5, Cp (16#F6#));
+      Check ("replacement characters", REPL & REPL & "x", 2, 2, REPL);
+   end Test_Multibyte_Inside_Range;
+
+   --  Last past the end is clamped; First = 0 and First past the end give the
+   --  whole token; Last below First gives the empty string.
+   procedure Test_Clamp_And_Out_Of_Range (T : in out Slice_Test) is
+      --@covers none: the code-point range of a location is stated by the study, section 3.8 (review round 3)
+      pragma Unreferenced (T);
+      Text : constant WWS := "a" & ACUTE & "b";
+   begin
+      Check ("last past the end is clamped", "a" & ACUTE, 2, 9, ACUTE);
+      Check ("first zero gives the whole token", Text, 0, 0, Text);
+      Check ("first zero with a range gives the whole token", Text, 0, 2, Text);
+      Check ("first past the end gives the whole token", Text, 9, 9, Text);
+      Check ("last below first gives the empty string", Text, 2, 1, "");
+      Check ("an empty token", "", 1, 1, "");
+      Check ("a byte order mark before the range", BOM & "a", 2, 2, "a");
+      Check ("a single emoji", GRIN, 1, 1, GRIN);
+   end Test_Clamp_And_Out_Of_Range;
+
+   procedure Test_Ascii_Range (T : in out Slice_Test) is
+      --@covers none: the code-point range of a location is stated by the study, section 3.8 (review round 3)
+      pragma Unreferenced (T);
+   begin
+      Check ("an ASCII range", "abcdef", 2, 3, "bc");
+   end Test_Ascii_Range;
+
+   package Caller is new AUnit.Test_Caller (Slice_Test);
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
+   begin
+      --  KI-046 L6: Loc_Text and Token_Text take their slice here.
+      Result.Add_Test
+        (Caller.Create ("KI-046: code-point slice, multibyte before the range", Test_Multibyte_Before_Range'Access));
+      Result.Add_Test
+        (Caller.Create ("KI-046: code-point slice, multibyte inside the range", Test_Multibyte_Inside_Range'Access));
+      Result.Add_Test
+        (Caller.Create ("KI-046: code-point slice, clamp and out of range", Test_Clamp_And_Out_Of_Range'Access));
+      Result.Add_Test (Caller.Create ("KI-046: code-point slice, ASCII range", Test_Ascii_Range'Access));
+      return Result;
+   end Suite;
+
+end Aclida_Code_Point_Slice_Tests;
