@@ -138,10 +138,13 @@ run_backend () {
    #  its per-backend obj/lib), so no separate root build: a root build of
    #  libs/cli regenerates its config with the development profile and
    #  forces the next dependent build to recompile the whole library.
+   #  A failed build must stop this backend: run_backend is called under `if`,
+   #  where set -e does not reach the subshell, so the status is checked here
+   #  (otherwise a stale binary from an earlier build would run).
    (
       cd "$TESTS_DIR"
       alr build -- "${ACLIDA_CI_GPRBUILD_SWITCHES[@]}"
-   )
+   ) || { printf 'error: backend %s — build failed\n' "$backend" >&2; return 1; }
 
    local bin_subdir="$backend"
    case "$backend" in
