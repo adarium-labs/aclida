@@ -512,9 +512,12 @@ description:
       by the rule of item 19, with exit code 3 and with the exception's bounded
       identity text. The exit code of the run is that of the lowest-numbered error,
       so the failure decides the code only when no earlier error was recorded. The
-      parse and validation failures of a run shall take their number when they are
-      detected, before their text is built, so that a callback failure raised while
-      building that text is numbered after them. A ``callback-error`` report is
+      parse and validation failures of a run, the failures of its binding steps (a
+      conversion, a validator, an arity or a required-option check) and the failure
+      that its handler ended with shall take their number when they are detected,
+      before their text is built or the finalization of the run starts, so that a
+      callback failure raised while building that text or in that finalization is
+      numbered after them and does not take their exit code. A ``callback-error`` report is
       written where its record is drained (the next drain of the reported list, or
       else at the final reporting point of the run), so output written before that
       point precedes it; the number decides the exit code only. This rule amends the
@@ -525,8 +528,9 @@ description:
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Recording
+      - Aclida.CLI.Diagnostics
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "T3-11 H.Q1, H.Q3, H.Q9, H.Q10, 2026-11-17: translator failure is a numbered callback-error with exit 3, decided by number; parse and validation numbers reserved before their text; emission-order writing of the report, no buffering. Implemented by the T3-11 lot 4 run lifecycle; traced by the run tests of lot 6 (--@covers)."
+      decision: "T3-11 H.Q1, H.Q3, H.Q9, H.Q10, 2026-11-17: translator failure is a numbered callback-error with exit 3, decided by number; parse and validation numbers reserved before their text; emission-order writing of the report, no buffering. Implemented by the T3-11 lot 4 run lifecycle; traced by the run tests of lot 6 (--@covers). Lot 2, 2026-11-20: binding and handler failures carry their reserved number (Recording.Set_Sequence); the seam is armed after Recording.Start_Run."

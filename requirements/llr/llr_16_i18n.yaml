@@ -265,19 +265,24 @@ description:
       decision: "T3-11 H.Q1, 2026-11-17: the run's observer records the failure as a numbered callback-error (llr_7_exit_codes.20); the bounded text keeps the containment total (no unbounded buffer fed by a translator message)."
   11:
     text: |-
-      When a translation callback is called during a run with a sensitive argument
-      value, the framework shall pass the callback the value redacted, and the
-      callback-error report shall mask the exception message for a sensitive
-      argument as llr_17_env.23 specifies. Every call site that passes an argument
-      to the callback is audited for sensitivity.
+      When a translation callback is called during a run, the framework shall pass
+      it the redaction marker in place of every parameter that holds the value of an
+      effectively sensitive argument (a command-line token, or a value read from the
+      environment, a configuration provider or a declared default), and the
+      callback-error report of a consultation that carried such a value shall mask
+      the exception message as llr_17_env.23 specifies. The redaction applies at the
+      one point every consultation passes through, so it covers every call site,
+      including the text of a callback that echoes the value; the audit of the call
+      sites is recorded in the study of T3-11 (workflow/t3-11/study.md, Appendix C).
     parent_req:
       - hlr_5_cli_diagnostics.6
     verification: test
     implemented_by:
       - Aclida.CLI.I18n.Call_Sites
+      - Aclida.CLI.Translator_Failure
       - Aclida.CLI.Commands.Root_Command
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "T3-11 H.Q5, 2026-11-17: rule and audit in this work. Covered by the redaction test of lot 6 (T9); the observer masking is lot 4."
+      decision: "T3-11 H.Q5, 2026-11-17: rule and audit in this work. Lot 2, 2026-11-20: one registry of the run's sensitive values and one redaction at Call_Sites.Consult instead of a redaction at each call site; covered by the redaction tests of the seam and of the run (T9)."
