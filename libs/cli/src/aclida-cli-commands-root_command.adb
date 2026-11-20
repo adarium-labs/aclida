@@ -243,6 +243,15 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Decide;
 
+   --  The number of a failure that is reported in the declarations that follow:
+   --  taken, and decided by it, before its text is built (llr_7_exit_codes.20).
+   function New_Failure return Diag.Sequence_Number is
+      Number : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+   begin
+      Decide (Number);
+      return Number;
+   end New_Failure;
+
    --  The lowest number of a translator record that is still reported; 0 when none.
    function Lowest_Translator_Record return Diag.Sequence_Number is
       Reported : constant Diag.Diagnostic_List := Diag.Reported;
@@ -7111,9 +7120,11 @@ package body Aclida.CLI.Commands.Root_Command is
 
          --  On_Initialize is Guaranteed: only an Error aborts.
          if Outcome = Hks.Outcome_Error then
+            Decide (Aclida.CLI.Recording.Take_Sequence);
             Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          elsif Outcome = Hks.Outcome_Callback_Raised then
+            Decide (Aclida.CLI.Recording.Take_Sequence);
             Report_Raised_Hook (Error_Msg, Hook_Raised);
             return Exit_Internal;
          end if;
@@ -7131,9 +7142,11 @@ package body Aclida.CLI.Commands.Root_Command is
             Outcome    => Outcome,
             Error_Msg  => Error_Msg);
          if Outcome = Hks.Outcome_Callback_Raised then
+            Decide (Aclida.CLI.Recording.Take_Sequence);
             Report_Raised_Hook (Error_Msg, Hook_Raised);
             return Exit_Internal;
          elsif Outcome /= Hks.Outcome_Continue then
+            Decide (Aclida.CLI.Recording.Take_Sequence);
             Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
@@ -7159,6 +7172,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  before the argv is classified. An earlier shortcut failure (already
          --  aggregated) keeps the usage exit code (llr_20_shell.56).
          if not CO.Is_Ok (Shortcut_Outcome) then
+            Decide (Aclida.CLI.Recording.Take_Sequence);
             for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
                Emit_Diagnostic
                  (Diag.Error ("shortcut-error", Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
@@ -7221,6 +7235,9 @@ package body Aclida.CLI.Commands.Root_Command is
          --  the possibly-rewritten argv) at Run's elaboration time.
          --  @relation(FUNC-SHELL-011-G)
          --  The messages come translated from the shortcut layer.
+         if Val.Has_Errors (Shortcut_Errors) then
+            Decide (Aclida.CLI.Recording.Take_Sequence);
+         end if;
          for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
             Emit_Diagnostic
               (Diag.Error ("shortcut-error", Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
@@ -7229,6 +7246,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Spelling-shape conflict (FUNC-PARSE-027/028): a developer-facing
          --  configuration error, reported before parsing (not a msgid).
          if Length (Shape_Conflict) > 0 then
+            Decide (Aclida.CLI.Recording.Take_Sequence);
             Emit_Diagnostic
               (Diag.Error
                  ("internal-error", To_String_Type ("conflicting declarations of option ") & Quoted (Shape_Conflict)));
@@ -7354,6 +7372,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      First_Out_Of_Scope);
 
                   if First_Out_Of_Scope > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
+                     Decide (Aclida.CLI.Recording.Take_Sequence);
                      declare
                         Node : constant AST.AST_Node := AST.Element (Parse_Result.Tree.Nodes, First_Out_Of_Scope);
                         Loc  : constant Source_Loc :=
@@ -7452,6 +7471,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            begin
                               --  A word that does not look like an option
                               if not Is_Empty (First_Arg) and then String_Types.Element (First_Arg, 1) /= '-' then
+                                 Decide (Aclida.CLI.Recording.Take_Sequence);
                                  declare
                                     Suggestions : constant Sug.Suggestion_Array :=
                                       Sug.Suggest_Command (First_Arg, Available, Get_Suggestion_Policy (Root_Cmd));
@@ -7558,6 +7578,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Report_Raised_Hook (Init_Error_Msg, Hook_Raised);
                               return Exit_Internal;
                            elsif Init_Outcome = Hks.Outcome_Error then
+                              Decide (Aclida.CLI.Recording.Take_Sequence);
                               Emit_Hook_Rejection (Init_Error_Msg);
                               return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                            end if;
@@ -7607,6 +7628,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            end if;
 
                            if Parser_Collected + Surplus_Count + Out_Of_Scope_Count > AST.MAX_UNKNOWN_PARAMETERS then
+                              Decide (Aclida.CLI.Recording.Take_Sequence);
                               declare
                                  D : Diag.Diagnostic := Diag.Error ("parse-error", Par.Too_Many_Unknown_Message);
                               begin
@@ -7854,6 +7876,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  (llr_8_parse.53).  After the help dispatch, so --help wins
                      --  as for the other usage checks (llr_8_parse.52).
                      if not Is_Empty (Context_Overflow) then
+                        Decide (Aclida.CLI.Recording.Take_Sequence);
                         declare
                            D : Diag.Diagnostic :=
                              Diag.Error
@@ -7884,6 +7907,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  ignores it (FUNC-PARSE-023, amended).
                      --  @relation(FUNC-PARSE-023)
                      if First_Surplus_Index > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
+                        Decide (Aclida.CLI.Recording.Take_Sequence);
                         declare
                            D : constant Diag.Diagnostic :=
                              Build_Unexpected_Argument (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
@@ -7957,6 +7981,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Unknown_Parameter_Mode.
                      --  @relation(FUNC-PARSE-025)
                      if First_Repeat_Node > 0 then
+                        Decide (Aclida.CLI.Recording.Take_Sequence);
                         declare
                            D : constant Diag.Diagnostic :=
                              Build_Repeated_Option (Parse_Result.Tree, First_Of_Repeat, First_Repeat_Node);
@@ -8084,11 +8109,13 @@ package body Aclida.CLI.Commands.Root_Command is
                                 and then not Run_Conversion_Failed (J)
                               then
                                  declare
+                                    Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                     Count        : constant Natural := Parsed_Value_Count (Reg_Arg);
                                     Arity_Result : constant Ari.Arity_Result :=
                                       Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Count);
                                  begin
                                     if not Arity_Result.Is_Valid and then Count = 0 then
+                                       Decide (Reserve);
                                        declare
                                           D : Diag.Diagnostic :=
                                             Diag.Error
@@ -8106,6 +8133,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Diag.Append_New (Diags, D);
                                        end;
                                     elsif not Arity_Result.Is_Valid then
+                                       Decide (Reserve);
                                        declare
                                           D : Diag.Diagnostic := Arity_Error (Reg_Arg, Arity_Result.Error_Message);
                                        begin
@@ -8149,11 +8177,13 @@ package body Aclida.CLI.Commands.Root_Command is
                                                     and then Args.Implicit_Count (Reg_Arg) = 0)
                                     then
                                        declare
+                                          Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                           Arity_Result : constant Ari.Arity_Result :=
                                             Ari.Validate_Arity
                                               (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
                                        begin
                                           if not Arity_Result.Is_Valid then
+                                             Decide (Reserve);
                                              declare
                                                 D : Diag.Diagnostic :=
                                                   Arity_Error (Reg_Arg, Arity_Result.Error_Message);
@@ -8182,6 +8212,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                           or else Args.Get_Value_Source (Reg_Arg) = Aclida.CLI.Value_Source.Default)
                               then
                                  declare
+                                    Reserve : constant Diag.Sequence_Number := New_Failure;
+                                    pragma Unreferenced (Reserve);
                                     Name : constant String_Type := Display_Name (Reg_Arg);
                                     D    : Diag.Diagnostic :=
                                       Diag.Error
@@ -8227,11 +8259,14 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  "Validation failed:" prefix).
                               if not Run_Conversion_Failed (J) then
                                  declare
+                                    Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                     V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Reg_Arg);
                                  begin
                                     if Validator_Raised (Reg_Arg) then
+                                       Decide (Reserve);
                                        Diag.Append_New (Diags, Validator_Error (Reg_Arg));
                                     elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                                       Decide (Reserve);
                                        declare
                                           D : Diag.Diagnostic;
                                        begin
@@ -8285,6 +8320,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            declare
                               use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
                               Blocking     : Boolean;
+                              Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                               Typed_Result : constant Val.Validation_Result :=
                                 Aclida.CLI.Validation.Typed_Rules.Evaluate_With_Blocking
                                   (Reg.Rule,
@@ -8294,6 +8330,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                    Rel_Conversion_Failed'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
+                                 Decide (Reserve);
                                  Diag.Append_New (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result));
                                  --  A declared Fatal rule, or a rule whose
                                  --  evaluated condition was Unknown (a
@@ -8361,6 +8398,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Report_Raised_Hook (Error_Msg, Hook_Raised);
                            return Exit_Internal;
                         elsif Outcome /= Hks.Outcome_Continue then
+                           Decide (Aclida.CLI.Recording.Take_Sequence);
                            Emit_Hook_Rejection (Error_Msg);
                            return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                         end if;
@@ -8451,6 +8489,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  error surfaced as a diagnostic, distinct
                               --  from "unknown command".
                               declare
+                                 Reserve : constant Diag.Sequence_Number := New_Failure;
+                                 pragma Unreferenced (Reserve);
                                  Path_Text : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
                                  D         : Diag.Diagnostic :=
                                    Diag.Error
@@ -8485,6 +8525,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  handler never ran (ADR-0042).
                               --  A post-handler hook was reported above already.
                               if not Exec_Result.Callback_Raised then
+                                 Decide (Aclida.CLI.Recording.Take_Sequence);
                                  Emit_Diagnostic (Callback_Error_Diagnostic (Exec.Error_Message_Of (Exec_Result)));
                               end if;
                               return Exit_Code (Exec.Exit_Code_Of (Exec_Result));
@@ -8493,6 +8534,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  A handler, hook or prerequisite error set with
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
+                              Decide (Aclida.CLI.Recording.Take_Sequence);
                               Emit_Diagnostic (Diag.Error ("handler-error", Exec.Error_Message_Of (Exec_Result)));
                               --  A pre/post-handler hook Error ends the run
                               --  with the declared hook-rejection status
