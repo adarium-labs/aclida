@@ -744,6 +744,87 @@ This section supersedes section 11.1 for the shape of the `Split_By_Char` body, 
 
 One gate, in this order, each step with its own RC: debug build RC 0 and release build RC 0 (no messages but the pre-existing `shared.gpr` notice); `gmake test` RC 0 (cli 2647, docgen 312, style 182, reflow 87, common 110, terminal 37; 0 failed); `run-all-backends.sh` RC 0 (2647 on each of the five back ends, compare mode, including the root-run golden and the Unicode delimiter test, which skips on standard and on wide_string for U+1F600 as in 11.6); probe-enabled suite RC 0 (2647); seam gates RC 0 (22 checks); `tools/run_e2e.sh --all-backends` RC 0 (161 ok, 0 FAIL); `tools/prove.sh cli` (log: all proved, 130 unproved, 0 errors; its exit code was not captured, the chain stopped after it); `gmake prove-diff CRATE=cli` RC 0 (NEW 0); `gmake validate-reqs` RC 0 (52 files, 0 errors); `gmake trace-check` RC 0; `gmake check-workflow` RC 0; `git status` clean apart from the commits. Two runs were discarded and rerun: one on a stale build log (a relaunch that returned the same job id left the earlier chain running), and one on a manifest left pinned by a killed run (restored from git).
 
+## 12. L7 record (2026-11-20)
+
+Lot L7 (§ 7, row L7): the § 3.1 matrix on the fixed tree, the memory measurement (Q14), the KI-046 closure. Branch `ki-046/l7-close`, base `8377392c` (L1 to L6 merged). No code changed: the only tracked edits are `docs/known-issues.md`, `CHANGELOG.md` and this section.
+
+### 12.1 Method
+
+- Build: `STRING_TYPE=<backend> alr -n build` in `libs/cli/examples/options_demo`, one backend at a time. `bin/` was removed before each later build and the binary copied aside (`/tmp/ki046l7-bin/<backend>/options_demo`). `obj/` was kept.
+- Lockfiles: `libs/cli/alire/alire.lock` and `libs/cli/examples/options_demo/alire/alire.lock` copied read-only from the main checkout, as in § 3.6. SHA-256 identical to § 3.6 (`ae23ade4…cac4`, `2d08bd68…d104`). Both are gitignored.
+- Two timings per cell, both median of three runs (the orchestrator's instruction; see 12.4 on § 7.4):
+  - **alr mode**: `alr -n exec -- <binary> --include=<value> -i c`, the § 3.1 method. Wall time only.
+  - **direct mode**: the binary run by a Python 3.13 driver (`python3 -I`, `os.wait4`). Exact exit code, `ru_maxrss` peak RSS, output MD5.
+- Values: fields `1..N` joined with `,` (the `seq -s,` of § 3.1); single values `a` × L. The 131 000-character argument is `--include=` + 131 000 characters, the largest that `execve` accepts (§ 3.1).
+- Benchmark runs were sequential, with no other build or benchmark running. Host load average before the run: about 5 on 8 logical CPUs.
+- Scripts (throwaway, outside the worktree): `/tmp/ki046l7-bench/bench.py`, `driver.sh`, `summarize.py`. Raw data: `/tmp/ki046l7-times.tsv` (direct), `/tmp/ki046l7-times-alr.tsv` (alr), outputs under `/tmp/ki046l7-out/`.
+
+### 12.2 Steps and RC
+
+| Step | Result |
+|------|--------|
+| Copy lockfiles (gitignored) | done, SHA-256 as § 3.6 |
+| `alr -n build`, uxstring | RC 0 (80.4 s) |
+| `alr -n build`, standard | RC 0 |
+| `alr -n build`, wide_wide_string | RC 0 |
+| Direct benchmark, uxstring, standard, wide_wide_string (3 reps) | RC 0, 81 runs, `BENCH_DONE` |
+| alr benchmark, uxstring, standard (3 reps) | RC 0, 54 runs, `BENCH_DONE` |
+| `gmake validate-reqs` | RC 0, 0 violations, 52 files 0 errors 0 warnings |
+| `gmake trace-check` | RC 0, 3196 checks from 4 inventories, 0 errors |
+| `gmake check-workflow` | RC 0, 12 tasks |
+| `git status` | only `CHANGELOG.md`, `docs/known-issues.md`, `workflow/ki-046/study.md` |
+
+The `alr exec` probe for the field case (fields 2 000, both backends) returned RC 1 and the binary returned RC 2. That is an `alr` effect (12.4).
+
+### 12.3 Measured tables (median of 3)
+
+Table A, alr mode (§ 3.1 method), wall seconds. "Before" is § 3.1 (one run, pre-fix tree).
+
+| Case | uxstring before | uxstring after | standard before | standard after |
+|------|----------------:|---------------:|----------------:|---------------:|
+| fields 500 | 2.91 | 0.297 | 0.25 | 0.217 |
+| fields 1 000 | 12.33 | 0.343 | 0.31 | 0.301 |
+| fields 2 000 | 61.06 | 0.356 | 0.34 | 0.286 |
+| fields 4 000 | — | 0.323 | — | 0.351 |
+| fields 20 000 | — | 0.578 | — | 0.558 |
+| single 8 000 | 0.61 | 0.314 | 0.32 | 0.244 |
+| single 32 000 | 5.46 | 0.263 | 0.24 | 0.288 |
+| single 131 000 | 93.10 | 0.312 | 0.21 | 0.337 |
+
+Table B, direct mode (binary alone): wall seconds, exit code and peak RSS (MiB).
+
+| Case | uxstring | standard | wide_wide_string | exit | RSS uxstring | RSS standard | RSS wide_wide |
+|------|---------:|---------:|-----------------:|-----:|-------------:|-------------:|--------------:|
+| baseline `--include=a` | 0.018 | 0.005 | 0.009 | 0 | 13.3 | 14.9 | 15.0 |
+| fields 500 | 0.033 | 0.007 | 0.018 | 2 | 13.3 | 14.9 | 15.0 |
+| fields 1 000 | 0.050 | 0.007 | 0.016 | 2 | 13.5 | 14.9 | 15.0 |
+| fields 2 000 | 0.064 | 0.008 | 0.015 | 2 | 13.5 | 14.9 | 15.0 |
+| fields 4 000 | 0.035 | 0.009 | 0.020 | 2 | 13.8 | 14.9 | 15.0 |
+| fields 20 000 | 0.047 | 0.018 | 0.020 | 2 | 18.2 | 14.9 | 15.0 |
+| single 8 000 | 0.014 | 0.005 | 0.007 | 0 | 14.9 | 14.9 | 15.0 |
+| single 32 000 | 0.017 | 0.006 | 0.007 | 0 | 15.0 | 14.9 | 15.0 |
+| single 131 000 | 0.033 | 0.011 | 0.010 | 0 | 20.6 | 15.0 | 15.0 |
+
+Output MD5 is the same across the three backends for every case, in both modes (one distinct digest per case). Field-case output is the usage error `too many options and values at '--include' (limit 64)` (61 bytes, KI-045). Single-value output is the normal 132 020-byte or 33 020-byte report.
+
+### 12.4 Deviations and surprises
+
+- **Repetitions.** The instruction was three runs per cell (median). § 7.4 says five. This record follows the instruction and does not change § 7.4. The human should decide whether § 7.4 is amended to three or the benchmark is repeated at five. The cells are 5 to 65 ms in direct mode, so five runs would be cheap.
+- **`alr exec` exit code.** `alr -n exec` returns 1 for any non-zero child exit (the probe: child 2, `alr` 1). That explains the "Exit 1" of § 3.1. The binary exits 2 for the usage error, on every back end. Under `alr exec` Alire also echoes the whole argv in an `ERROR: Command […]` line: the alr-mode field output is 2 KB for N = 500 and 109 KB for N = 20 000, not 61 bytes. That echo is the same on every back end.
+- **Memory tool.** `/usr/bin/time` is not installed. `ru_maxrss` from `os.wait4` of the binary is the method. `ru_maxrss` covers the binary alone, not `alr`.
+- **Before values.** § 3.1 has no before value for N = 4 000 or 20 000 (only for 500, 1 000, 2 000 and single 8 000, 32 000, 131 000). The KI-046 entry from 2026-11-03 has 362 s for N = 4 000 on another tree (HEAD `425cf64`), which is not comparable with § 3.1 and is not used.
+- **Prediction of § 7.4 (262 conversions, about 14 ms at N = 2 000).** Not confirmed as a figure. The uxstring minus standard gap in direct mode is 25 to 55 ms at each N, with noise of the same size. The gap is flat in N. The prediction is not used as a gate.
+- **Memory increment.** The 131 000-character value costs 7.3 MiB over the uxstring baseline (UXS5 storage, 4 bytes per code point, about 0.5 MiB per copy). It is about fourteen copies' worth, not decomposed further. Accepted under Q14. `standard` adds 0.1 MiB.
+- **Scaling.** The `uxstring` times are flat in N and in length, at the level of `standard`. No regression was found, so no fix was needed, and the L1 to L6 code is untouched.
+
+### 12.5 Closure
+
+- KI-046 is closed in `docs/known-issues.md` (table row and section rewritten, date 2026-11-20). The section carries the root cause, the L1 to L6 key commits, the decisions, Table A, Table B, the memory numbers and the residuals.
+- KI-045 is unchanged. Its table still holds (the context limit of 64 gives the same usage error, now after a linear parse), so no cross-reference edit was needed.
+- The `CHANGELOG.md` `Unreleased` / `Changed` gets one KI-046 entry: the behaviour changes (U+FFFD ingress on every back end, the code-point rules, the kept BOM) and the removed helpers. No `!` and no breaking-change wording (pre-release).
+- Residuals recorded in KI-046 and not here: the anystring `Display_Width` sum (anystring `docs/text-model.md` § 10.1); the separated-form double conversion (accepted 2026-11-19, § 10.1); suggestions and i18n outside the seam.
+- The § 7.4 "human review before closure" step is open: the closure is a human decision (Q6, Q10).
+
 ## H. Human decisions (2026-11-17)
 
 Recorded from the orchestrator's message of 2026-11-17. Each decision is binding on the lots in § 7.

@@ -28,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- Delimited option values split in linear time on every back end, not quadratic on `uxstring` (KI-046: 2,000 fields
+  61 s before, 0.36 s after, with `alr exec`). Behaviour changes with it, on every back end: invalid UTF-8 in argv and
+  environment values becomes U+FFFD (`uxstring` raised `DATA_ERROR`, `standard` kept the raw bytes); surrogates and
+  values above `10FFFF` become U+FFFD (`standard` used `?`); a leading U+FEFF is kept (`uxstring`, `wide_string` and
+  `wide_wide_string` dropped it); length bounds, the `?` of patterns and the character-set rules count code points
+  (`été` has length 3 on `standard`, was 5). The helpers `Delimited_Field_Count`, `Delimited_Field` and
+  `Delimited_Field_Span` are removed in favour of `Split_Delimited` and `Field_Count_Up_To` (pre-release, no
+  compatibility shim).
 - `Create_Registry` is removed. A `Command_Registry` declared without an initial value is the empty registry
   (`Root_Id` defaults to `No_Command`), so no registry is returned by value (ADR-0043 D20a).
 - The context's level-aware lookups (`Get_Option`, `Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option`,

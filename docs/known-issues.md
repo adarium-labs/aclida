@@ -19,7 +19,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-043 | Exact numeric conversion | GNAT bignum capacity restricts the extended-float input range | bounded: exact conversion through `Radix_Literals.Parse_Exact`, decimal powers at most 10**1900, bit lengths capped at 8,000 |
 | KI-044 | SPARK / float model | GNATprove does not model the x86_64 80-bit `Long_Long_Float` | fixed: no conversion uses `Long_Long_Float`; the public API exposes `Float` and `Long_Float` only |
 | KI-045 | Parsing / capacities | Fixed capacities reachable from the command line are checked usage errors | bounded until T3-3 (unbounded containers) |
-| KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | open (no workaround; bounded or iterator-based scanning planned) |
+| KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | closed 2026-11-20 (fixed in KI-046 L1–L6; linear on every back end) |
 | KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | open (debt before 0.1.0; lots must not add violations on the files they touch) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
@@ -917,84 +917,134 @@ The context overflow is reported after the built-in help/version dispatch, so
 
 ## KI-046 — Quadratic splitting of long delimited values on `uxstring`
 
-**Status:** open. No workaround in the framework yet; a denial-of-service
-risk for applications built on the `uxstring` back end when the command line
-is hostile.
+**Status:** closed 2026-11-20. Fixed by the lots L1–L6 of the KI-046 study
+(`workflow/ki-046/study.md`; the closure record is its § 12). The cost is now
+linear on every back end; the measured table is below.
 
-**Symptom.** A delimited option value with many fields takes time that grows
-faster than its length on `uxstring`. The value is refused in the end (every
-field counts against the 64-occurrence context limit of KI-045), so the cost
-buys nothing: an attacker-sized argument is still parsed in full first.
+**Symptom (before the fix).** A delimited option value with many fields, or one
+long argument, took time that grew faster than its length on `uxstring`: 61 s
+for 2,000 fields and 93 s for one 131,000-character argument (study § 3.1). The
+value was refused in the end, because every field counts against the
+64-occurrence context limit of KI-045, so the cost bought nothing. That limit
+is unchanged: more than 64 fields still give the usage error, now after a
+linear parse.
 
-**Measured** on 2026-11-03, HEAD `425cf64`, `gnat_native` 15.2.1 (the
-`alr toolchain` default; `alr -n exec -- gnat --version` prints GNAT 15.2.0),
-Linux x86_64. The
-example `libs/cli/examples/options_demo` was built once per back end, with its
-`bin/` and object tree removed before each switch:
+**Root cause.** Two causes multiplied:
 
-```bash
-cd libs/cli/examples/options_demo
-rm -rf bin obj lib config && STRING_TYPE=uxstring alr -q build   # then copy bin/options_demo aside
-rm -rf bin obj lib config && STRING_TYPE=standard  alr -q build  # then copy bin/options_demo aside
-arg=$(seq -s, 1 $N)
-alr -n exec -- ./options_demo_<backend> --include="$arg" -i c
-```
+1. *anystring, `uxstring` back end.* UXS1 reached a code point by walking from
+   the start of the string, so `To_Wide_Wide_String` (a loop over `Element` for
+   every index) cost O(L²) for L code points. The `standard` back end was linear.
+2. *Aclida, repeated whole-value conversions.* `Root_Command` and the parser
+   used `Delimited_Field_Count` (per option occurrence), then `Delimited_Field`
+   and `Delimited_Field_Span` (per field). Each converted the whole raw value
+   to `Wide_Wide_String`: about 262 whole-value conversions for 2,000 fields
+   (study § 10.1, G-work).
 
-Each run is wall-clock timed around `alr -n exec`, which adds about 0.3 s of
-Alire start-up (the standard N = 1,000 run, which does almost no work, takes
-0.325 s).
+**Fix (lots L1–L6; key commits, by subject).**
 
-| Fields `N` | `uxstring` wall time | `standard` wall time |
-|-----------:|---------------------:|---------------------:|
-| 1,000 | 11.79 s | 0.33 s |
-| 2,000 | 77.76 s | 0.32 s |
-| 4,000 | 362.36 s | 0.41 s |
-| 20,000 | not run (the 4,000 run alone took about 6 minutes) | 0.69 s |
+| Lot | Scope | Key commits |
+|-----|-------|-------------|
+| L1 | anystring on UXS5: code-point storage, linear `Element` and `To_Unicode`; one replacement decoder for ingress; `Code_Point_Length` | `ee53290c` (anystring pin, KI-046 L1) |
+| L2 | `Split_Delimited` and `Field_Count_Up_To` replace the three helpers, which are deleted; migration; A1–A4 bbt scenarios | `dd867671`, `3e845122`, `1b811263`, `995bb544` |
+| L3 | One conversion seam, `Aclida.CLI.Conversion_Boundary`, with a test-only probe body | `a181d243`, `c16b3b95` |
+| L4 | Lexer locations and counts in code points; the count and split go through the seam | `35ebf1de`, `3f50ab0c`, `b17b9cc7` |
+| L5 | `Split_By_Char`: one conversion per split; goldens on the five back ends | `baf65875`, `9db9cfeb`, `4477d4f1`, `438cc28e` |
+| L6 | Diagnostics convert each argv token once per diagnostic; goldens with multibyte and U+FFFD tokens | `43975f64`, `18bda0d0` |
 
-Every run exits with the usage error `too many options and values at
-'--include' (limit 64)`, so the output is the same on both back ends and the
-difference is only the parse cost.
+**Decisions** (study § H, binding):
 
-**Scope.** The command-line path for a delimited option value is
-`Aclida.CLI.Commands.Root_Command` `Bind_Option_Value`
-(`libs/cli/src/aclida-cli-commands-root_command.adb`, lines 4901-4919), which
-calls `Aclida.CLI.Arity.Delimited_Field_Count` once and then
-`Delimited_Field` and `Delimited_Field_Span` once per field. The parser calls
-`Delimited_Field_Count` for each option occurrence
-(`aclida-cli-parsing-parser.adb`, lines 713 and 743), and
-`Aclida.CLI.Arguments` calls `Delimited_Field` per field (`aclida-cli-arguments.adb`,
-lines 482-483). `Split_By_Char` (`aclida-cli-arity.adb`) is not on this path; it
-serves only the public `Split_By_Delimiter` and `Parse_And_Validate`.
+- `uxstring` stores code points (UXS5, Q2). Its memory cost is accepted and
+  measured below (Q14).
+- Invalid UTF-8 in argv and environment values becomes U+FFFD on every back end
+  (Q11, Q12). Surrogates and values above `10FFFF` also become U+FFFD (Q13);
+  `standard` used `?`.
+- Code points everywhere a user sees a length, pattern or character-set rule:
+  length bounds, `?` in patterns, character sets, `Display_Width`, the
+  suggestion threshold (Q15 and the 2026-11-18 rounds). Index loops over ASCII
+  and substring checks stay on storage units (§ H).
+- A leading U+FEFF is kept on every back end (Q4).
+- AC10 (FUNC-PARSE-015): a continuation word that starts below `Max_Values` is
+  taken whole. The 257-field case is the specified behaviour (study § 10.4).
+- Pre-release: the three helpers are deleted, with no compatibility shim (Q3).
 
-Each of these functions converts the whole raw value with
-`To_Wide_Wide_String` (`aclida-cli-arity.adb`, lines 508, 528, 542). On the
-`uxstring` back end that conversion is the quadratic step, read in code:
+**Measured (L7, 2026-11-20).** The matrix of study § 3.1, on the fixed tree.
+One build per back end (`libs/cli/examples/options_demo`, `bin/` copied aside
+between builds). No other build or benchmark ran during the measurement. The
+host load average was about 5 on 8 logical CPUs before the run. Each cell is the
+median of three runs. Output is identical across the three back ends in
+every case (equal MD5 of stdout and stderr).
 
-- anystrings `src/strings/uxstring/uxstring_operations.adb` (lines 269-278):
-  `To_Wide_Wide_String` loops `Element (Source, I)` for every `I` in
-  `1 .. Length (Source)`.
-- `Element` is `Get_Unicode` in `uxstrings` 0.9.4 (`src/uxstrings1.adb`, lines
-  433-440), which skips `Index - 1` code points from the start of the string on
-  every call, so one conversion costs time quadratic in the length.
+Table A: the § 3.1 method, `alr -n exec -- ./options_demo --include=… -i c`,
+wall seconds. "Before" is the single run of § 3.1, on the tree before the fix.
 
-The conversion runs once per count and twice per extracted field, so a value
-with `N` fields costs `O(N^2)` per conversion. The bind loop stops once the
-context overflows (`root_command.adb` line 4912), so only about 64 fields are
-extracted, but each extraction still converts the whole value. The `standard`
-back end converts in linear time, which explains the gap in the table. The
-`Skip` helper body was not read; the walk from the start is inferred from its
-call in `Get_Unicode`.
+| Case | `uxstring` before | `uxstring` after | `standard` before | `standard` after |
+|------|------------------:|-----------------:|------------------:|-----------------:|
+| fields N = 500 | 2.91 | 0.297 | 0.25 | 0.217 |
+| fields N = 1 000 | 12.33 | 0.343 | 0.31 | 0.301 |
+| fields N = 2 000 | 61.06 | 0.356 | 0.34 | 0.286 |
+| fields N = 4 000 | not in § 3.1 | 0.323 | not in § 3.1 | 0.351 |
+| fields N = 20 000 | not in § 3.1 | 0.578 | not in § 3.1 | 0.558 |
+| single value 8 000 chars | 0.61 | 0.314 | 0.32 | 0.244 |
+| single value 32 000 chars | 5.46 | 0.263 | 0.24 | 0.288 |
+| single value 131 000 chars | 93.10 | 0.312 | 0.21 | 0.337 |
 
-Other whole-input loops were not audited in this session.
+Table B: the binary alone (no `alr`), wall seconds and peak RSS. This table
+gives the exact exit code. The `wide_wide_string` back end is included as a
+reference.
 
-**Follow-up.** Stop converting the whole value per call. Scan the input once
-without character indexing (a cursor that keeps the position, or a single
-`To_Wide_Wide_String` shared by the count and every field), so the cost is
-linear. The
-`Max_Values` truncation (KI-045) already bounds the fields kept; the scan can
-stop once the field count is final, if the rest is not needed for the error.
-Add a regression test that parses a 4,000-field value under the `uxstring`
-back end and asserts the usage error within a fixed budget.
+| Case | `uxstring` wall | `standard` wall | `wide_wide_string` wall | Exit | RSS `uxstring` | RSS `standard` | RSS `wide_wide_string` |
+|------|----------------:|----------------:|------------------------:|-----:|---------------:|---------------:|-----------------------:|
+| baseline `--include=a` | 0.018 | 0.005 | 0.009 | 0 | 13.3 MiB | 14.9 MiB | 15.0 MiB |
+| fields N = 500 | 0.033 | 0.007 | 0.018 | 2 | 13.3 MiB | 14.9 MiB | 15.0 MiB |
+| fields N = 1 000 | 0.050 | 0.007 | 0.016 | 2 | 13.5 MiB | 14.9 MiB | 15.0 MiB |
+| fields N = 2 000 | 0.064 | 0.008 | 0.015 | 2 | 13.5 MiB | 14.9 MiB | 15.0 MiB |
+| fields N = 4 000 | 0.035 | 0.009 | 0.020 | 2 | 13.8 MiB | 14.9 MiB | 15.0 MiB |
+| fields N = 20 000 | 0.047 | 0.018 | 0.020 | 2 | 18.2 MiB | 14.9 MiB | 15.0 MiB |
+| single value 8 000 chars | 0.014 | 0.005 | 0.007 | 0 | 14.9 MiB | 14.9 MiB | 15.0 MiB |
+| single value 32 000 chars | 0.017 | 0.006 | 0.007 | 0 | 15.0 MiB | 14.9 MiB | 15.0 MiB |
+| single value 131 000 chars | 0.033 | 0.011 | 0.010 | 0 | 20.6 MiB | 15.0 MiB | 15.0 MiB |
+
+- The field cases exit 2 with the usage error `too many options and values at
+  '--include' (limit 64)` (KI-045). Under `alr -n exec` the same run shows exit
+  1: Alire maps any non-zero child exit to 1, and it also echoes the whole
+  argument in an `ERROR: Command […]` line. Both are wrapper effects.
+- Scaling: `uxstring` is flat in N and in length, 0.03 to 0.06 s from 500 to
+  20,000 fields and 0.01 to 0.03 s from 8,000 to 131,000 characters. `standard`
+  is flat too.
+- The 262-conversion prediction of study § 7.4 (about 14 ms at N = 2,000) is not
+  confirmed as a figure. The gap between `uxstring` and `standard` is 25 to
+  55 ms at every N, and the noise is of the same size. The gap is flat in N,
+  which is what the fix had to achieve.
+
+**Memory (Q14).** Peak RSS of the binary alone, median of three, read with
+`ru_maxrss` from `os.wait4` (`/usr/bin/time` is not installed on the
+measurement host):
+
+- 131,000-character single value: `uxstring` 20.6 MiB, `standard` 15.0 MiB,
+  `wide_wide_string` 15.0 MiB.
+- Increment over each back end's baseline (`--include=a`): `uxstring` +7.3 MiB,
+  `standard` +0.1 MiB. The UXS5 code-point array takes 4 bytes per code point,
+  so one copy of 131,000 characters is about 0.5 MiB. The measured increment is
+  about fourteen such copies. The peak is not decomposed further.
+- 20,000 fields: `uxstring` 18.2 MiB (+4.9 MiB over its baseline).
+- The `uxstring` baseline is 1.6 MiB below `standard`'s. That is a property of
+  the binaries, not of the parse.
+
+The memory cost is accepted (Q14).
+
+**Residuals (accepted, outside the closed issue).**
+
+- `Display_Width` sums cluster widths in `Natural` with no guard. It is recorded
+  in anystring `docs/text-model.md` § 10.1, not here.
+- The separated form (`--opt V`) converts a word twice: the parser counts it,
+  then the bind splits it (study § 10.1). Accepted by the orchestrator decision
+  of 2026-11-19. The count is bounded by the word, not by the whole value.
+- Suggestions and the i18n strings are outside the seam. They are not on the
+  parse path.
+- The regression test that KI-046 asked for (a 4,000-field value within a fixed
+  wall-clock budget) is replaced by the deterministic gates G-count and G-work
+  (study § 7.2, § 10.1). Wall-clock time is not a CI gate: the timing is too
+  noisy, and a timeout cannot interrupt a synchronous parse.
 
 ## KI-047 — Recording order of failures: saturation ties and nested runs
 
