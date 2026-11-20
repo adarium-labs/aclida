@@ -484,3 +484,26 @@ Q12. Validator message rendering contract (T3-13, row 29).
 - Not checked for the sweep (section 1.1): whether the tests of `llr_8_parse.50` to `.54` exercise each KI-045 limit (the KI text and the messages in the source were read; the LLR statements and the test bodies were not); the stack cost of a larger `Max_Tokens`; whether `functional`, `anystring` and `termicap` are in the Alire index; the "six" sibling pins of `STATUS.md:32` (five path pins were counted in `libs/cli/alire.toml:51-57`); that `tools/prove.sh` still passes on the six non-`cli` crates (stated by `docs/known-issues.md:611-615`, not run); the `custom_shell` wording of W5-Q9; the individual state of the Track 3 lots other than T3-8, T3-10 and T3-11.
 - Serena's `find_referencing_symbols` returned nothing for package-level variables (Ada LSP). References were taken with grep and each cited line was read.
 - `lean-ctx` flagged prompt-injection signals on two file reads (the campaign report and the questions file). No instruction from those outputs was followed; the content was used only as evidence.
+
+## H. Human decisions (2026-11-20)
+
+The release target changed while the questions were asked: **there is no 0.1.0**. The sources
+open and **1.0.0** ships when `libs/cli` is formally proved (decision on Q9). Every "0.1.0" in
+sections 0 to 6 now reads "1.0.0"; the gating rule of section 4 is otherwise unchanged.
+
+| Question | Decision |
+|---|---|
+| Q1 A15 | Nested `Run` stays rejected as a **permanent contract**, not a release-time limit. Full re-entrancy (O2, per-run frame) is **removed from the backlog**: no ADR for O2. ADR-0013 and the A15 note are updated to say "permanent". A REPL or embedded shell stays outside `Run`. |
+| Q2 `Command.Exit_Codes` | Privatise before 1.0.0 (lot P3). |
+| Q3 `Parse_Tree` | Keep public, document it as read-only. |
+| Q3 string pipeline | Privatise the five entry points behind a test seam (lot P4). |
+| Q4 FG-2 | Remove `Integer_Vectors` and keep one `String_Vectors` constructor; each edited call states its capacity (lot P5, option b). |
+| Q5 KI-047 | Rewrite limit 2 as closed by the gate (`root_command.adb:8761`, before `Start_Run` at `:7136`); limit 1 stays open (lot P1). |
+| Q6 FG-4 | Before 1.0.0, targeted: the weak tests that guard lots P1 to P5; the rest of the batch afterwards. |
+| Q7 KI-048 | Fix before 1.0.0: add the missing tests for the 15 files, then ratchet the baseline in a separate commit (lot P7). |
+| Q8 KI-045 | No fixed capacity: each of the five capacities is **derived from the input size** (number of argv words, as a discriminant or a per-run heap allocation), so overflow is impossible by construction and AoRTE stays provable. A focused feasibility study comes first, capacity by capacity; it also settles the ownership conflict between ADR-0040:132 and the T3-3 section of the Track 3 plan. |
+| Q9 SPARK scope of 1.0.0 | 0 unproved checks on all `SPARK_Mode => On` code of `libs/cli`, and `Off` boundaries reduced to the unavoidable (I/O, calls into user code), each justified in `docs/proof/boundaries.md`. The Track 3 proof lots become 1.0.0 work. |
+| Q10 limitations | One "Known limitations" section in the 1.0.0 release notes and `README.md`, one sentence per remaining limit with its reference. |
+| Q11 publication | Publish in the Alire index: the sibling crates first, then pin by version. |
+| Q12 T3-13 | Translate at render (option A of the T3-11 study): a validator result carries the English default and an `Off` render function translates it; the validators leave the B-VAL-2 boundary and become provable. Required by Q9. |
+| Lot P2 (`Run_In_Progress`) | Optional, not decided; no raising path was found. |
