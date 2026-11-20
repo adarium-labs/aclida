@@ -38,6 +38,11 @@ package Aclida.CLI.I18n.Failure_Test_Seam is
    --  Clear the guard, as the run does when it starts (test-only).
    procedure Clear_Translator_Disabled;
 
+   --  Register Value as a sensitive value of the current run (test access to the
+   --  registry the run fills while it binds the arguments); Clear removes them all.
+   procedure Add_Sensitive_Value (Value : String_Type);
+   procedure Clear_Sensitive_Values;
+
    --  The bounded text the observer receives for Message (test access to the
    --  framework's bound, which the suite cannot reach through the translator).
    function Bounded_Message (Message : String) return String;

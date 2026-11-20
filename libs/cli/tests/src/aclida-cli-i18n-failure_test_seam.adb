@@ -34,6 +34,16 @@ package body Aclida.CLI.I18n.Failure_Test_Seam is
       Aclida.CLI.Translator_Failure.Set_Translator_Disabled (False);
    end Clear_Translator_Disabled;
 
+   procedure Add_Sensitive_Value (Value : String_Type) is
+   begin
+      Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Value);
+   end Add_Sensitive_Value;
+
+   procedure Clear_Sensitive_Values is
+   begin
+      Aclida.CLI.Translator_Failure.Clear_Sensitive_Values;
+   end Clear_Sensitive_Values;
+
    function Bounded_Message (Message : String) return String is
    begin
       return Aclida.CLI.Translator_Failure.Bounded_Message (Message);

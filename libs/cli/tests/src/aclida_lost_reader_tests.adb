@@ -27,6 +27,8 @@ with String_Types; use String_Types;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.I18n;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with Aclida.Terminal.Platform;
@@ -161,6 +163,8 @@ package body Aclida_Lost_Reader_Tests is
    function Name (Self : Lost_Reader_Test) return AUnit.Message_String;
    overriding
    procedure Register_Tests (Self : in out Lost_Reader_Test);
+   overriding
+   procedure Tear_Down (Self : in out Lost_Reader_Test);
 
    procedure Test_Closed_Pipe_Is_Quiet (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Closed_Descriptor_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -177,6 +181,9 @@ package body Aclida_Lost_Reader_Tests is
    procedure Test_Closed_Wide_Wide_Text_IO_Flush_Is_Harmless (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Finalizer_Warning_On_A_Lost_Stderr_Ends_The_Run_With_141
      (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Translator_Failure_In_The_Sink_Report_Exits_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Translator_Failure_Before_A_Sink_Failure_Keeps_Code (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Final_Report_On_A_Failing_Stderr_Keeps_Code (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (Self : Lost_Reader_Test) return AUnit.Message_String is
@@ -184,6 +191,15 @@ package body Aclida_Lost_Reader_Tests is
    begin
       return AUnit.Format ("Aclida.Terminal output-sink failures (llr_39_nfr.8/.9)");
    end Name;
+
+   --  The runs of the T3-11 cases install their translator for the process: no test
+   --  of another suite may inherit it.
+   overriding
+   procedure Tear_Down (Self : in out Lost_Reader_Test) is
+      pragma Unreferenced (Self);
+   begin
+      Aclida.CLI.I18n.Deactivate;
+   end Tear_Down;
 
    overriding
    procedure Register_Tests (Self : in out Lost_Reader_Test) is
@@ -243,6 +259,18 @@ package body Aclida_Lost_Reader_Tests is
         (Self,
          (Test_Finalizer_Warning_On_A_Lost_Stderr_Ends_The_Run_With_141'Access,
           AUnit.Format ("a finalizer warning lost to a closed stderr ends the run with 141")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Translator_Failure_In_The_Sink_Report_Exits_Failure'Access,
+          AUnit.Format ("T3-11 row 9: a translator failure in the report of a closed stdout exits 1")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Translator_Failure_Before_A_Sink_Failure_Keeps_Code'Access,
+          AUnit.Format ("T3-11 row 10: a translator failure before a closed stdout keeps exit 3")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Final_Report_On_A_Failing_Stderr_Keeps_Code'Access,
+          AUnit.Format ("T3-11 row 11: a final report that cannot be written keeps exit 3")));
    end Register_Tests;
 
    --  Point fd 1 at a pipe whose read end is closed: the next write fails
@@ -600,6 +628,203 @@ package body Aclida_Lost_Reader_Tests is
       Code := Run_Version (Failing_Finalize => True);
       Assert (Integer (Code) = 141, "a finalizer warning lost to a closed stderr must give 141, got" & Code'Image);
    end Test_Finalizer_Warning_On_A_Lost_Stderr_Ends_The_Run_With_141;
+
+   ---------------------------------------------------------------------------
+   --  T3-11, rows 9 to 11 of the exit-code table (ADR-0042 section 3.7): the
+   --  translator fails while the run meets a real stream failure.  The streams
+   --  are the process's own (repointed as above), so no fake is injected.
+   ---------------------------------------------------------------------------
+
+   Sink_Report_Msgid : constant String := "cannot write to '{0}': {1}";
+   Probe_Msgid       : constant String := "probe";
+
+   Fail_Msgid        : String_Type := Empty_String;
+   Sink_Report_Calls : Natural := 0;
+   Translator_Calls  : Natural := 0;
+
+   function Failing_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   begin
+      Translator_Calls := Translator_Calls + 1;
+      if Request.Msgid = To_String_Type (Sink_Report_Msgid) then
+         Sink_Report_Calls := Sink_Report_Calls + 1;
+      end if;
+      if Length (Fail_Msgid) > 0 and then Request.Msgid = Fail_Msgid then
+         raise Constraint_Error with "translation boom";
+      end if;
+      return Request.Msgid;
+   end Failing_Translation;
+
+   procedure Reset_Failing_Translation (Fail : String) is
+   begin
+      Fail_Msgid := To_String_Type (Fail);
+      Sink_Report_Calls := 0;
+      Translator_Calls := 0;
+   end Reset_Failing_Translation;
+
+   --  A hook that consults the translator (the probe), then continues.
+   procedure Probe_Hook
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Aclida.CLI.Hooks.Hook_Context;
+      Result   : out Aclida.CLI.Hooks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      pragma Unreferenced (Ignored);
+   begin
+      Result := Aclida.CLI.Hooks.Hook_Types.Hook_Continue;
+   end Probe_Hook;
+
+   function New_Probe_App (Pre_Parse : Boolean; Finalize : Boolean) return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("app"),
+           Description => To_String_Type ("output probe"),
+           Handler     => No_Op_Handler'Access);
+   begin
+      Root.Set_Version (App, To_String_Type ("1.0"));
+      Root.Set_Direct_Mode (App);
+      Root.Set_Translation_Function (App, Failing_Translation'Access);
+      if Pre_Parse then
+         Root.Register_Global_Hook (App, Aclida.CLI.Hooks.On_Pre_Parse, Probe_Hook'Access);
+      end if;
+      if Finalize then
+         Root.Register_Global_Hook (App, Aclida.CLI.Hooks.On_Finalize, Probe_Hook'Access);
+      end if;
+      return App;
+   end New_Probe_App;
+
+   function Argv_Of (Line : String) return Aclida.Containers.String_Vectors.Vector is
+      Argv : Aclida.Containers.String_Vectors.Vector :=
+        Aclida.Containers.String_Vectors.Empty_Vector (Aclida.Containers.String_Vectors.Capacity_Range (1));
+   begin
+      if Line'Length > 0 then
+         Aclida.Containers.String_Vectors.Append (Argv, To_String_Type (Line));
+      end if;
+      return Argv;
+   end Argv_Of;
+
+   function Index_Of (Text : String; Pattern : String) return Natural is
+   begin
+      for I in Text'First .. Text'Last - Pattern'Length + 1 loop
+         if Text (I .. I + Pattern'Length - 1) = Pattern then
+            return I;
+         end if;
+      end loop;
+      return 0;
+   end Index_Of;
+
+   --  Close descriptor 2 (EBADF on its next write).
+   procedure Close_Stderr (G : in out Fd_Guard) is
+      Rc : Interfaces.C.int;
+   begin
+      G.Target := 2;
+      Rc := C_Sigaction_Save (Sigpipe, G.Slot, Sigaction_Slot_Size);
+      Assert (Rc = 0, "the test could not save the SIGPIPE disposition");
+      Rc := C_Signal_Ignore (Sigpipe);
+      Assert (Rc = 0, "the test could not ignore SIGPIPE");
+      G.Saved_Fd := C_Dup (2);
+      Assert (G.Saved_Fd /= Failed, "the test could not duplicate stderr");
+      Rc := C_Close (2);
+      Assert (Rc /= Failed, "the test could not close stderr");
+   end Close_Stderr;
+
+   --  Row 9: the first translator use is the report of a failed write of stdout
+   --  (stdout is closed, the run itself succeeded).  The report is written with its
+   --  default text on the stderr that still works, the translator failure is
+   --  recorded and written after it, and the status is the write failure's: 1,
+   --  because the sink failure is the earlier failure.
+   procedure Test_Translator_Failure_In_The_Sink_Report_Exits_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.9 llr_39_nfr.11 llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      Guard    : Fd_Guard;
+      App      : constant Root.Root_Command_Access := New_Probe_App (Pre_Parse => False, Finalize => False);
+      Out_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+      Err_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Reset_Failing_Translation (Sink_Report_Msgid);
+      Close_Stdout (Guard);
+      Code := Root.Run (App, Argv_Of ("--version"), Out_Sink, Err_Sink);
+      declare
+         Err    : constant String := To_UTF_8 (Aclida.Terminal.Captured (Err_Sink));
+         Report : constant Natural := Index_Of (Err, "cannot write to");
+         Record_At : constant Natural := Index_Of (Err, "translation boom");
+      begin
+         Assert (Integer (Code) = Integer (Root.Exit_Failure), "the write failure decides: 1, got" & Code'Image);
+         Assert (Sink_Report_Calls = 1, "the report consulted the translator once, calls:" & Sink_Report_Calls'Image);
+         Assert (Report > 0, "the report is written in its default text: " & Err);
+         Assert (Record_At > 0, "the translator failure is recorded and written: " & Err);
+         Assert (Report < Record_At, "the report comes first, the record at the final point: " & Err);
+      end;
+   end Test_Translator_Failure_In_The_Sink_Report_Exits_Failure;
+
+   --  Row 10: the translator failed before the sink failure was found: the code is 3
+   --  and stays 3 (a run that already failed keeps its own status).  The report of
+   --  the closed stdout is written in the identity text: the translator is off, so
+   --  its msgid is never consulted.
+   procedure Test_Translator_Failure_Before_A_Sink_Failure_Keeps_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.9 llr_7_exit_codes.20 llr_16_i18n.9
+      pragma Unreferenced (T);
+      Guard    : Fd_Guard;
+      App      : constant Root.Root_Command_Access := New_Probe_App (Pre_Parse => True, Finalize => False);
+      Out_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Kind => Aclida.Terminal.Stdout, Color => Aclida.Terminal.Never);
+      Err_Sink : aliased Aclida.Terminal.Terminal :=
+        Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Reset_Failing_Translation (Probe_Msgid);
+      Close_Stdout (Guard);
+      Code := Root.Run (App, Argv_Of ("--version"), Out_Sink, Err_Sink);
+      declare
+         Err : constant String := To_UTF_8 (Aclida.Terminal.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Integer (Root.Exit_Internal), "the earlier failure keeps its code 3, got" & Code'Image);
+         Assert (Sink_Report_Calls = 0, "the translator is off: the sink report is not consulted");
+         Assert (Index_Of (Err, "cannot write to") > 0, "the report is written in its identity text: " & Err);
+         Assert (Index_Of (Err, "translation boom") > 0, "the translator failure is written: " & Err);
+      end;
+   end Test_Translator_Failure_Before_A_Sink_Failure_Keeps_Code;
+
+   --  Row 11: nothing is written to stderr before the final report, so its stream
+   --  is healthy at the sink checks; then the report itself meets a stderr that
+   --  fails (EBADF, then a lost reader).  Nothing raises, no second diagnostic is
+   --  attempted (the translator is not consulted again) and the code stays 3.
+   procedure Test_Final_Report_On_A_Failing_Stderr_Keeps_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.11 llr_7_exit_codes.20
+      pragma Unreferenced (T);
+
+      procedure Run_With_Failing_Stderr (Lost_Reader : Boolean) is
+         Guard    : Fd_Guard;
+         App      : constant Root.Root_Command_Access := New_Probe_App (Pre_Parse => False, Finalize => True);
+         Out_Sink : aliased Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
+         Err_Sink : aliased Aclida.Terminal.Terminal :=
+           Aclida.Terminal.Open (Kind => Aclida.Terminal.Stderr, Color => Aclida.Terminal.Never);
+         Code     : Root.Exit_Code;
+      begin
+         Reset_Failing_Translation (Probe_Msgid);
+         if Lost_Reader then
+            Redirect_Stdout_To_Closed_Pipe (Guard, Fd => 2);
+         else
+            Close_Stderr (Guard);
+         end if;
+         Code := Root.Run (App, Argv_Of (""), Out_Sink, Err_Sink);
+         Assert (Integer (Code) = Integer (Root.Exit_Internal), "the failed report keeps the code 3, got" & Code'Image);
+         Assert
+           (Translator_Calls = 1,
+            "no second translator call is made by the report, calls:" & Translator_Calls'Image);
+         Assert
+           (Aclida.Terminal.Write_Failed (Err_Sink) or else Aclida.Terminal.Broken_Pipe (Err_Sink),
+            "the final report did meet the failing stream");
+      end Run_With_Failing_Stderr;
+   begin
+      Run_With_Failing_Stderr (Lost_Reader => False);
+      Run_With_Failing_Stderr (Lost_Reader => True);
+   end Test_Final_Report_On_A_Failing_Stderr_Keeps_Code;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

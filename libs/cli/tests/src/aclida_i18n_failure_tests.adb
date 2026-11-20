@@ -82,6 +82,7 @@ package body Aclida_I18n_Failure_Tests is
       Seam.Set_Policy (Aclida.CLI.I18n.Propagate);
       Seam.Set_Observer (null);
       Seam.Clear_Translator_Disabled;
+      Seam.Clear_Sensitive_Values;
       Spy_Calls := 0;
       Observed_Calls := 0;
       Observed_Message := Empty_String;
@@ -320,6 +321,171 @@ package body Aclida_I18n_Failure_Tests is
       Assert (Spy_Calls = 1, "the translator shall be called once");
    end Test_No_Observer_Installed_Contains_Silently;
 
+   --  What the translator under test was handed, parameters joined with '|'.
+   Seen_Params : String_Type := Empty_String;
+
+   --  Records its parameters and answers with the msgid.
+   function Recording (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   begin
+      Seen_Params := Empty_String;
+      for I in 1 .. Request.Param_Count loop
+         Seen_Params := Seen_Params & Request.Params (I) & To_String_Type ("|");
+      end loop;
+      return Request.Msgid;
+   end Recording;
+
+   --  Records its parameters, then raises.
+   function Recording_And_Raising (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      Ignored : constant String_Type := Recording (Request);
+      pragma Unreferenced (Ignored);
+   begin
+      raise Spy_Failure with "secret-in-message";
+      return Empty_String;  --  not reached; GNAT requires a return on every path
+   end Recording_And_Raising;
+
+   --  llr_16_i18n.11: a parameter that holds a registered sensitive value reaches
+   --  the translator as the marker; the others, the msgid and the caller's default
+   --  are untouched.
+   --  @relation(FUNC-I18N-004)
+   procedure Test_Sensitive_Value_Is_Redacted_Before_Translator (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Result : String_Type;
+   begin
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("hunter2"));
+
+      Result :=
+        Sites.Tr_Template
+          (Msgid   => "value '{0}' of {1}",
+           Ctxt    => "error",
+           Params  => [1 => To_String_Type ("hunter2"), 2 => To_String_Type ("--password")],
+           Default => To_String_Type ("value 'hunter2' of --password"));
+      Assert
+        (To_Latin_1 (Seen_Params) = "<redacted>|--password|",
+         "the translator sees the marker: " & To_Latin_1 (Seen_Params));
+      Assert (To_Latin_1 (Result) = "value '{0}' of {1}", "the translated text stands, got " & To_Latin_1 (Result));
+
+      --  A parameter that only contains the value is redacted whole.
+      Result :=
+        Sites.Tr_Template
+          (Msgid   => "text {0}",
+           Ctxt    => "error",
+           Params  => [1 => To_String_Type ("the value hunter2 is wrong")],
+           Default => To_String_Type ("default"));
+      Assert
+        (To_Latin_1 (Seen_Params) = "<redacted>|",
+         "a parameter that embeds the value is redacted: " & To_Latin_1 (Seen_Params));
+
+      --  Every helper goes through the same consultation.
+      Result :=
+        Sites.Tr_Plural
+          (Msgid        => "one {0}",
+           Msgid_Plural => "many {0}",
+           Ctxt         => "error",
+           N            => 2,
+           Params       => [1 => To_String_Type ("hunter2")],
+           Default      => To_String_Type ("default"));
+      Assert (To_Latin_1 (Seen_Params) = "<redacted>|", "Tr_Plural redacts: " & To_Latin_1 (Seen_Params));
+      declare
+         Text : constant Aclida.CLI.I18n.Translated_Text :=
+           Sites.Tr_Text
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => To_String_Type ("hunter2")],
+              Default => To_String_Type ("default hunter2"));
+      begin
+         Assert (To_Latin_1 (Seen_Params) = "<redacted>|", "Tr_Text redacts: " & To_Latin_1 (Seen_Params));
+         Assert
+           (To_Latin_1 (Text.Params (1)) = "hunter2",
+            "the diagnostic text keeps the caller's own parameter (the framework masks it where it did)");
+      end;
+
+      --  A parameter without the value is passed as it is.
+      Result :=
+        Sites.Tr_Template
+          (Msgid   => "text {0}",
+           Ctxt    => "error",
+           Params  => [1 => To_String_Type ("--password")],
+           Default => To_String_Type ("default"));
+      Assert
+        (To_Latin_1 (Seen_Params) = "--password|",
+         "an unrelated parameter is untouched: " & To_Latin_1 (Seen_Params));
+   end Test_Sensitive_Value_Is_Redacted_Before_Translator;
+
+   --  The report of a failure of a consultation that carried a sensitive value
+   --  masks the exception message, and the translator was never given the value.
+   procedure Test_Sensitive_Value_Failure_Report_Is_Masked (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Result : String_Type;
+   begin
+      Arm (Recording_And_Raising'Access);
+      Seam.Set_Observer (Observe'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("hunter2"));
+
+      Result :=
+        Sites.Tr_Template
+          (Msgid   => "text {0}",
+           Ctxt    => "error",
+           Params  => [1 => To_String_Type ("hunter2")],
+           Default => To_String_Type ("default"));
+      Assert (To_Latin_1 (Result) = "default", "the default stands for the failing call");
+      Assert (Observed_Calls = 1, "the failure is observed once");
+      Assert
+        (To_Latin_1 (Observed_Message) = "<redacted>",
+         "the report masks the exception message: " & To_Latin_1 (Observed_Message));
+      Assert (To_Latin_1 (Seen_Params) = "<redacted>|", "the translator saw the marker only");
+
+      --  A consultation without a sensitive value reports the message as it is.
+      Seam.Clear_Translator_Disabled;
+      Seam.Clear_Sensitive_Values;
+      Observed_Calls := 0;
+      Result :=
+        Sites.Tr_Template
+          (Msgid   => "text {0}",
+           Ctxt    => "error",
+           Params  => [1 => To_String_Type ("plain")],
+           Default => To_String_Type ("default"));
+      Assert (Observed_Calls = 1, "the second failure is observed");
+      Assert
+        (To_Latin_1 (Observed_Message) = "secret-in-message",
+         "an unredacted consultation keeps the message: " & To_Latin_1 (Observed_Message));
+   end Test_Sensitive_Value_Failure_Report_Is_Masked;
+
+   --  An empty value registers nothing (it would redact every parameter), and
+   --  clearing the registry restores the pass-through.
+   procedure Test_Sensitive_Registry_Ignores_Empty_And_Clears (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Result : String_Type;
+   begin
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (Empty_String);
+      Result :=
+        Sites.Tr_Template
+          (Msgid   => "text {0}",
+           Ctxt    => "error",
+           Params  => [1 => To_String_Type ("anything")],
+           Default => To_String_Type ("default"));
+      Assert (To_Latin_1 (Result) = "text {0}", "the translator answered");
+      Assert
+        (To_Latin_1 (Seen_Params) = "anything|",
+         "an empty sensitive value redacts nothing: " & To_Latin_1 (Seen_Params));
+
+      Seam.Add_Sensitive_Value (To_String_Type ("anything"));
+      Seam.Clear_Sensitive_Values;
+      Result :=
+        Sites.Tr_Template
+          (Msgid   => "text {0}",
+           Ctxt    => "error",
+           Params  => [1 => To_String_Type ("anything")],
+           Default => To_String_Type ("default"));
+      Assert
+        (To_Latin_1 (Seen_Params) = "anything|",
+         "a cleared registry redacts nothing: " & To_Latin_1 (Seen_Params));
+   end Test_Sensitive_Registry_Ignores_Empty_And_Clears;
+
    package Caller is new AUnit.Test_Caller (I18n_Failure_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -352,6 +518,17 @@ package body Aclida_I18n_Failure_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_No_Observer_Installed_Contains_Silently", Test_No_Observer_Installed_Contains_Silently'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Sensitive_Value_Is_Redacted_Before_Translator",
+            Test_Sensitive_Value_Is_Redacted_Before_Translator'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Sensitive_Value_Failure_Report_Is_Masked", Test_Sensitive_Value_Failure_Report_Is_Masked'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Sensitive_Registry_Ignores_Empty_And_Clears",
+            Test_Sensitive_Registry_Ignores_Empty_And_Clears'Access));
       return S;
    end Suite;
 
