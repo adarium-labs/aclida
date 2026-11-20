@@ -653,6 +653,83 @@ package body Aclida_I18n_Failure_Tests is
       end;
    end Test_Opaque_Text_Handles_Overlapping_And_Marker_Values;
 
+   --  Boundaries: the empty text, the empty parameter, a value as long as the text or longer, a value
+   --  at either end, a text that is only the truncation marker, and a bound at the top of the
+   --  index range of a constrained String (no sum of a position and a length may pass Positive'Last).
+   procedure Test_Redaction_Boundaries (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Marker  : constant String := "<redacted>";
+      Cut     : constant String := Aclida.CLI.Context.TRUNCATION_MARKER;
+      Result  : String_Type;
+
+      procedure Check_Param (Param : String; Masked : Boolean) is
+      begin
+         Result :=
+           Sites.Tr_Template
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => To_String_Type (Param)],
+              Default => To_String_Type ("default"));
+         Assert
+           ((To_Latin_1 (Seen_Params) = Marker & "|") = Masked,
+            "parameter '" & Param & "' expected masked =" & Boolean'Image (Masked) & ": " & To_Latin_1 (Seen_Params));
+      end Check_Param;
+
+      function Opaque (Text : String) return String is (To_Latin_1 (Sites.Opaque (To_String_Type (Text))));
+   begin
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (Empty_String);
+      Check_Param ("", False);
+      Seam.Add_Sensitive_Value (To_String_Type ("abc"));
+      Check_Param ("", False);
+      Check_Param ("a", False);
+      Check_Param ("ab", False);
+      Check_Param ("abc", True);
+      Check_Param ("abc def", True);
+      Check_Param ("def abc", True);
+      Check_Param ("abcd", False);
+      Check_Param ("zabc", False);
+      Check_Param ("abcabc", False);
+      Check_Param ("abc abc", True);
+
+      --  A request without parameters is left alone.
+      Result := Sites.Tr (To_String_Type ("Hello"), "error");
+      Assert (To_Latin_1 (Result) = "Hello", "no parameter, nothing to mask");
+
+      Reset;
+      Assert (Opaque ("") = "", "the empty text, no value");
+      Seam.Add_Sensitive_Value (To_String_Type ("abc"));
+      Assert (Opaque ("") = "", "the empty text");
+      Assert (Opaque ("a") = "a", "a text shorter than the value");
+      Assert (Opaque ("ab") = "ab", "a text shorter than the value, a prefix of it");
+      Assert (Opaque ("abc") = Marker, "the text is the value");
+      Assert (Opaque ("abcabc") = Marker, "adjacent occurrences share one marker");
+      Assert (Opaque ("abc-abc") = Marker & "-" & Marker, "separate occurrences");
+      Assert (Opaque ("xabc") = "x" & Marker, "at the end");
+      Assert (Opaque ("abcx") = Marker & "x", "at the start");
+      Assert (Opaque (Cut) = Cut, "a text that is only the truncation marker is not a cut text");
+      Assert (Opaque ("ab" & Cut) = Marker & Cut, "a cut text that ends with the start of the value");
+      Assert (Opaque ("a" & Cut) = Marker & Cut, "a cut text that ends with a shorter start of the value");
+      Assert (Opaque ("zz" & Cut) = "zz" & Cut, "a cut text that does not end with the start of a value");
+      Assert (Opaque ("x" & Cut) = "x" & Cut, "one kept character that is not a start");
+
+      --  The bound of the report at the top of the index range of a constrained String.
+      declare
+         Last_Index : constant Positive := Positive'Last;
+         Top_250    : constant String (Last_Index - 249 .. Last_Index) := [others => 'x'];
+         Top_201    : constant String (Last_Index - 200 .. Last_Index) := [others => 'y'];
+         Top_200    : constant String (Last_Index - 199 .. Last_Index) := [others => 'z'];
+         Top_Empty  : constant String (Last_Index .. Last_Index - 1) := "";
+      begin
+         Assert (Seam.Bounded_Message (Top_250)'Length = 200, "250 characters at the top are cut to 200");
+         Assert (Seam.Bounded_Message (Top_250) = String'[1 .. 200 => 'x'], "the kept part is the beginning");
+         Assert (Seam.Bounded_Message (Top_201)'Length = 200, "201 characters at the top are cut to 200");
+         Assert (Seam.Bounded_Message (Top_200)'Length = 200, "200 characters at the top are kept");
+         Assert (Seam.Bounded_Message (Top_Empty)'Length = 0, "the empty message at the top stays empty");
+      end;
+   end Test_Redaction_Boundaries;
+
    package Caller is new AUnit.Test_Caller (I18n_Failure_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -711,6 +788,8 @@ package body Aclida_I18n_Failure_Tests is
         (Caller.Create
            ("Test_Opaque_Text_Handles_Overlapping_And_Marker_Values",
             Test_Opaque_Text_Handles_Overlapping_And_Marker_Values'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Redaction_Boundaries", Test_Redaction_Boundaries'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Failure_Report_Masks_A_Value_In_The_Message",

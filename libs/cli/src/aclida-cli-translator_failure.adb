@@ -77,7 +77,9 @@ package body Aclida.CLI.Translator_Failure is
       return Code in 48 .. 57 or else Code in 97 .. 122;
    end Is_Word;
 
-   --  Text holds Value as a whole delimited occurrence (both lower-cased).
+   --  Text holds Value as a whole delimited occurrence (both lower-cased).  Every index is
+   --  tested against its bound by subtraction before it is computed: no sum of a position
+   --  and a length is formed that could pass Natural'Last.
    function Holds_Delimited (Text : String_Type; Value : String_Type) return Boolean is
       Value_Length : constant Natural := Length (Value);
       Text_Length  : constant Natural := Length (Text);
@@ -89,21 +91,28 @@ package body Aclida.CLI.Translator_Failure is
       end if;
       loop
          Found := Index_From (Text, Value, Start);
-         exit when Found = 0;
-         if (not Is_Word (Element (Value, 1)) or else Found = 1 or else not Is_Word (Element (Text, Found - 1)))
-           and then
-             (not Is_Word (Element (Value, Value_Length))
-              or else Found + Value_Length > Text_Length
-              or else not Is_Word (Element (Text, Found + Value_Length)))
-         then
-            return True;
-         end if;
+         exit when Found = 0 or else Found > Text_Length;
+         declare
+            --  The characters after the occurrence: Text_Length - (Found - 1) - Value_Length.
+            After : constant Integer := Text_Length - (Found - 1) - Value_Length;
+         begin
+            if (not Is_Word (Element (Value, 1)) or else Found = 1 or else not Is_Word (Element (Text, Found - 1)))
+              and then
+                (not Is_Word (Element (Value, Value_Length))
+                 or else After <= 0
+                 or else not Is_Word (Element (Text, Found + Value_Length)))
+            then
+               return True;
+            end if;
+         end;
          exit when Found >= Text_Length;
          Start := Found + 1;
       end loop;
       return False;
    end Holds_Delimited;
 
+   --  Total: whatever goes wrong while the parameters are examined, every parameter is masked
+   --  (never leaking has priority over keeping the text).
    procedure Redact (Request : in out Aclida.CLI.I18n.Translation_Request; Redacted : out Boolean) is
       Marker : constant String_Type := To_String_Type (Redaction_Marker);
    begin
@@ -125,11 +134,20 @@ package body Aclida.CLI.Translator_Failure is
             end;
          end if;
       end loop;
+   exception
+      when others =>
+         for I in 1 .. Request.Param_Count loop
+            Request.Params (I) := Marker;
+         end loop;
+         Redacted := True;
    end Redact;
 
    package Boolean_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Boolean);
 
-   function Redact_Text (Text : String_Type) return String_Type is
+   --  Positions are 1 .. Whole; a
+   --  position is never computed past a bound: the room left is tested by subtraction first,
+   --  and the loops are `for` loops over ranges that end at Whole or Kept.
+   function Mask_Text (Text : String_Type) return String_Type is
       Marker     : constant String_Type := To_String_Type (Redaction_Marker);
       Cut        : constant String_Type := To_String_Type (Aclida.CLI.Context.TRUNCATION_MARKER);
       Whole      : constant Natural := Length (Text);
@@ -142,6 +160,11 @@ package body Aclida.CLI.Translator_Failure is
       Masked     : Boolean_Vectors.Vector;
       Any        : Boolean := False;
       Result     : String_Type := Empty_String;
+
+      procedure Flush (First : Positive; Last : Positive; Run_Masked : Boolean) is
+      begin
+         Result := Result & (if Run_Masked then Marker else Slice (Text, First, Last));
+      end Flush;
    begin
       if Sensitive_Values.Is_Empty or else Whole = 0 then
          return Text;
@@ -166,13 +189,14 @@ package body Aclida.CLI.Translator_Failure is
          begin
             if Value_Len > 0 and then Value_Len <= Kept then
                loop
-                  exit when Start > Kept;
                   Found := Index_From (Lower_Text, Lower_Value, Start);
-                  exit when Found = 0 or else Found + Value_Len - 1 > Kept;
-                  for K in Found .. Found + Value_Len - 1 loop
+                  --  The occurrence fits in the kept part when Found - 1 <= Kept - Value_Len.
+                  exit when Found = 0 or else Found - 1 > Kept - Value_Len;
+                  for K in Found .. Found - 1 + Value_Len loop
                      Masked.Replace_Element (K, True);
                   end loop;
                   Any := True;
+                  exit when Found >= Kept;
                   Start := Found + 1;
                end loop;
             end if;
@@ -198,27 +222,29 @@ package body Aclida.CLI.Translator_Failure is
 
       --  One marker for each run of masked places.
       declare
-         K : Positive := 1;
+         Run_Start  : Positive := 1;
+         Run_Masked : Boolean := Masked.Element (1);
       begin
-         while K <= Whole loop
-            if Masked.Element (K) then
-               Result := Result & Marker;
-               while K <= Whole and then Masked.Element (K) loop
-                  K := K + 1;
-               end loop;
-            else
-               declare
-                  First : constant Positive := K;
-               begin
-                  while K <= Whole and then not Masked.Element (K) loop
-                     K := K + 1;
-                  end loop;
-                  Result := Result & Slice (Text, First, K - 1);
-               end;
+         for K in 2 .. Whole loop
+            if Masked.Element (K) /= Run_Masked then
+               Flush (Run_Start, K - 1, Run_Masked);
+               Run_Start := K;
+               Run_Masked := Masked.Element (K);
             end if;
          end loop;
+         Flush (Run_Start, Whole, Run_Masked);
       end;
       return Result;
+   end Mask_Text;
+
+   function Redact_Text (Text : String_Type) return String_Type is
+   begin
+      return Mask_Text (Text);
+   exception
+      when others =>
+         --  The declarations of Mask_Text included: nothing the examination raises leaves the
+         --  text unmasked or escapes into the caller.
+         return To_String_Type (Redaction_Marker);
    end Redact_Text;
 
    function Bounded_Message (Message : String) return String is

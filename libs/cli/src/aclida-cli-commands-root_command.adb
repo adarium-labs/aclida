@@ -4149,7 +4149,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Register_Sensitive_Tokens is
       procedure Register (Token : Natural) is
       begin
-         if Token + 1 in 1 .. Natural (Current_Run.Argv.Length) then
+         if Token < Natural (Current_Run.Argv.Length) then
             Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Current_Run.Argv.Element (Token + 1));
          end if;
       end Register;
