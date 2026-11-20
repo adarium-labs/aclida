@@ -755,7 +755,7 @@ signature mismatch.
 ### Explicitly out of S2
 
 From the Track 2 queue, still open but not SPARK: the per-run argument storage
-(full `Run` re-entrancy, A15), private `Command`/`Parse_Tree`, merging the two
+(full `Run` re-entrancy, A15; **dropped**, human decision 2026-11-20, Track 2 remnants study § H, Q1: nested `Run` stays rejected as a permanent contract), private `Command`/`Parse_Tree`, merging the two
 lexer pipelines, FG-2 dead-code cleanup, FG-4 weak-test batch, and FG-5…FG-8
 (requirements/CI). The plan lists them so a reader knows they are not missing.
 
