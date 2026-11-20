@@ -178,8 +178,6 @@ is
         Element_Type => Exit_Code_Entry,
         "="          => Exit_Code_Entries_Equal);
 
-   subtype Exit_Code_Vector is Exit_Code_Vectors.Vector;
-
    --  Conventional bundle flavour installed by Set_Exit_Code_Style
    --  @relation(REQ-EXIT-004)
    type Exit_Code_Style is
@@ -197,6 +195,12 @@ is
 
    --  Contiguous result array (ascending by Code) returned by accessors
    type Exit_Code_Entry_Array is array (Natural range <>) of Exit_Code_Entry;
+
+   --  Declared exit codes of one command, as an opaque store.  Its
+   --  representation is private: clients reach the codes only through the
+   --  Exit Code subprograms below, so Add_Exit_Code's validation cannot be
+   --  bypassed by writing the store field-wise.  @relation(REQ-EXIT-002)
+   type Exit_Code_Store is private;
 
    ---------------------------------------------------------------------------
    --  Command Type
@@ -224,7 +228,7 @@ is
       --  Declared exit codes for this command.  Scoping is per command: a
       --  command's help shows ONLY its own declared codes (no inheritance
       --  from ancestors).  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
-      Exit_Codes : Exit_Code_Vector (Max_Exit_Codes);
+      Exit_Codes : Exit_Code_Store;
 
       --  Installed conventional bundle flavour (llr_7_exit_codes.16).
       --  Set_Exit_Code_Style is its only writer; the framework reads it to
@@ -424,7 +428,7 @@ is
    procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
    with
      Pre  =>
-       (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) < Max_Exit_Codes or else Has_Exit_Code (Cmd, Code))
+       (Get_Exit_Code_Count (Cmd) < Max_Exit_Codes or else Has_Exit_Code (Cmd, Code))
        and then not Aclida.Defaults.Is_Reserved_Exit_Code (Code),
      Post => Has_Exit_Code (Cmd, Code);
 
@@ -441,8 +445,8 @@ is
 
    --  Number of declared exit codes (bounded by Max_Exit_Codes).
    --  @relation(REQ-EXIT-002)
-   function Get_Exit_Code_Count (Cmd : Command) return Natural
-   is (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)));
+   --  Completed in the private part, where the store is visible.
+   function Get_Exit_Code_Count (Cmd : Command) return Natural;
 
    --  Declared exit code entry by 1-based internal index.  Internal order is
    --  declaration order; the Help.Builder sorts ascending by Code for all
@@ -535,13 +539,7 @@ is
    --  Equality for commands (by name)
    function Commands_Equal (Left, Right : Command) return Boolean;
 
-   --  Bounded vector of commands
-   package Command_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
-
-   subtype Command_Vector is Command_Vectors.Vector;
-
-   ---------------------------------------------------------------------------
+---------------------------------------------------------------------------
    --  Command Registry
    ---------------------------------------------------------------------------
 
@@ -549,22 +547,17 @@ is
    --  Commands reference each other by ID for SPARK-compatible hierarchy.
    --  A declared object is empty: default initialisation (ADR-0043 D20a). The
    --  registry is about 9 MB under vss, so no function returns it by value (KI-037).
-   type Command_Registry is record
-      Commands : Command_Vector (Max_Commands);
-      Root_Id  : Command_Id_Extended := No_Command;  --  ID of root command (0 if none)
-   end record;
+   --  Opaque: the entries are reached only through the accessors below.
+   type Command_Registry is private;
 
    --  Get number of commands in registry
-   function Command_Count (Registry : Command_Registry) return Natural
-   is (Natural (Command_Vectors.Length (Registry.Commands)));
+   function Command_Count (Registry : Command_Registry) return Natural;
 
    --  Get root command ID (No_Command if none)
-   function Get_Root_Id (Registry : Command_Registry) return Command_Id_Extended
-   is (Registry.Root_Id);
+   function Get_Root_Id (Registry : Command_Registry) return Command_Id_Extended;
 
    --  Check if registry has a root command
-   function Has_Root (Registry : Command_Registry) return Boolean
-   is (Registry.Root_Id /= No_Command);
+   function Has_Root (Registry : Command_Registry) return Boolean;
 
    --  Get command by ID
    function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command
@@ -694,6 +687,39 @@ is
    with Pre => Has_Root (Registry);
 
 private
+
+   --  Full view of the opaque exit-code store (see Exit_Code_Store above).
+   subtype Exit_Code_Vector is Exit_Code_Vectors.Vector;
+
+   type Exit_Code_Store is record
+      Entries : Exit_Code_Vector (Max_Exit_Codes);
+   end record;
+
+   --  Completes the visible declaration.  The store is visible here, so the
+   --  proof relates the count to the entries.
+   function Get_Exit_Code_Count (Cmd : Command) return Natural
+   is (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes.Entries)));
+
+   --  Bounded vector of commands; full view of the opaque Command_Registry.
+   package Command_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
+
+   subtype Command_Vector is Command_Vectors.Vector;
+
+   type Command_Registry is record
+      Commands : Command_Vector (Max_Commands);
+      Root_Id  : Command_Id_Extended := No_Command;  --  ID of root command (0 if none)
+   end record;
+
+   --  Completions of the visible accessors (see Command_Count above).
+   function Command_Count (Registry : Command_Registry) return Natural
+   is (Natural (Command_Vectors.Length (Registry.Commands)));
+
+   function Get_Root_Id (Registry : Command_Registry) return Command_Id_Extended
+   is (Registry.Root_Id);
+
+   function Has_Root (Registry : Command_Registry) return Boolean
+   is (Registry.Root_Id /= No_Command);
 
    --  Add subcommand ID to parent's subcommand list
    procedure Link_Subcommand (Parent : in out Command; Child_Id : Command_Id)

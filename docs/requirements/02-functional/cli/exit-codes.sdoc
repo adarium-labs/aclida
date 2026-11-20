@@ -160,7 +160,7 @@ intake plan's 16 is a floor, not a ceiling. Precondition-style programming
 errors (overfull container) surface as framework assertions, matching how
 other ``Root_Command`` builders behave; user-input-dependent failures never
 occur because ``Code`` is a numeric subtype. Storage on the ``Command``
-record matches the intake plan (``Exit_Code_Vector`` in ``aclida-cli-command.ads``).
+record matches the intake plan (``Exit_Code_Store``, private, in ``aclida-cli-command.ads``; Track 2 remnants study § H Q2).
 <<<
 
 [REQUIREMENT]

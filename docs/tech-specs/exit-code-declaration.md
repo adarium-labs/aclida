@@ -93,7 +93,14 @@ package Exit_Code_Vectors is new
     (Index_Type => Positive, Element_Type => Exit_Code_Entry, "=" => Exit_Code_Entries_Equal);
 --  "=" compares Code only? No — full equality; replacement handled explicitly.
 
+-- Private full view (private part of the package): the vector wrapped in a record.
 subtype Exit_Code_Vector is Exit_Code_Vectors.Vector;
+type Exit_Code_Store is record
+   Entries : Exit_Code_Vector (Max_Exit_Codes);
+end record;
+
+-- Public view: an opaque type, so clients cannot read or write the entries directly.
+type Exit_Code_Store is private;
 
 type Exit_Code_Style is (Style_None, Style_Plain, Style_Sysexits);
 --  @relation(REQ-EXIT-004)
@@ -104,7 +111,10 @@ type Exit_Code_Style is (Style_None, Style_Plain, Style_Sysexits);
 ```ada
 --  Declared exit codes, per command; help order is ascending by Code
 --  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
-Exit_Codes : Exit_Code_Vector (Max_Exit_Codes);
+--  Opaque type: the entries are reached only through the Exit Code subprograms
+--  below, so Add_Exit_Code's validation cannot be bypassed (Track 2 remnants
+--  study § H Q2, 2026-11-20).
+Exit_Codes : Exit_Code_Store;
 ```
 
 Declaration ops on `Command` (also usable directly on `Command` values before
@@ -121,7 +131,8 @@ procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : S
 --  pinned by AUnit tests. @relation(REQ-EXIT-002)
 
 function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean;
-function Get_Exit_Code_Count (Cmd : Command) return Natural is (Natural (Length (Cmd.Exit_Codes)));
+function Get_Exit_Code_Count (Cmd : Command) return Natural;
+--  Completed in the private part as an expression function over the store.
 function Get_Exit_Code_Entry (Cmd : Command; Index : Positive) return Exit_Code_Entry
   with Pre => Index <= Get_Exit_Code_Count (Cmd);
 
@@ -215,7 +226,7 @@ stance as `Add_Alias` (`Pre => Length < Max_Aliases`). This maps to REQ-EXIT-002
    ~L985).
 2. **Section assembly** (dispatch case at ~L850, emit site ~L962):
    * Return value of section: the `Section_Content (Kind => Content_Definition_List)`
-     with entries built from `Get_Command (Registry, Command_Id).Exit_Codes`.
+     with entries built from `Get_Exit_Code_Count` / `Get_Exit_Code_Entry` on `Get_Command (Registry, Command_Id)` (the store itself is private).
    * **Deterministic ordering**: copy entries into a local formal array and
      insertion-sort ascending by `Code` (SPARK-provable, ≤ 24 entries) in the
      builder body — renderer never sorts.
