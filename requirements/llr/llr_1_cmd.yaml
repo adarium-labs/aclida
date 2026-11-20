@@ -372,14 +372,16 @@ description:
   17:
     text: |-
       The framework shall execute a command's middleware chain as per-invocation
-      state, so that a handler or middleware that runs another command (a
-      nested ``Run`` or a nested ``Execute_Command``) leaves the outer chain
-      undisturbed.
+      state, so that a handler or middleware that executes another command
+      through the engine (a nested ``Execute_Command``) leaves the outer chain
+      of the same run undisturbed.
 
       * The chain state of one run is a value local to that run (llr_1_cmd.21),
         so a chain nested inside a middleware continues the outer chain with
-        the outer run's middleware, cursor and handler, whatever the nested run
-        does.
+        the outer run's middleware, cursor and handler, whatever the nested
+        execution does.
+      * This statement covers nested chains inside one run only. A nested
+        ``Run`` is not covered here: it is rejected under llr_1_cmd.18.
       * Calling ``Next`` more than once from one middleware is llr_1_cmd.20.
     parent_req:
       - hlr_1_cli_commands.4
@@ -404,6 +406,14 @@ description:
         Release-prep batch (human, 2026-10-14), FG-7 / W-RS3: the statement held
         three "shall"; the second-Next clause moved to llr_1_cmd.20 (split like
         A56); .17 is reworded to one "shall", its meaning unchanged.
+        Track 2 remnants study § H Q1 (2026-11-20): the earlier wording said a
+        nested ``Run`` leaves the outer chain undisturbed, which contradicted the
+        rejection of a nested ``Run`` (llr_1_cmd.18, ADR-0013). The statement is
+        restricted to a nested ``Execute_Command`` inside one run; the nested
+        ``Run`` is rejected permanently. The tests that cite .17 (aclida_execution_tests
+        Test_Nested_Middleware_Chains_Independent, aclida_middleware_outcome_tests
+        Test_Nested_Run_Raise_Does_Not_Change_Outer_Status) exercise nested
+        ``Execute_Command`` and need no annotation change.
   18:
     text: |-
       The framework shall reject a nested ``Run``: a ``Run`` invoked from a
