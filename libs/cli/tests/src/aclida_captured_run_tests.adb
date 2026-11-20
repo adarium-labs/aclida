@@ -3662,6 +3662,7 @@ package body Aclida_Captured_Run_Tests is
         (Code = Root.Exit_Internal,
          "a translator failure in On_Finalize decides a successful run: exit 3, got" & Code'Image);
       Assert_Text (To_UTF_8 (Err_Text), "error: CONSTRAINT_ERROR: translation boom" & LF, "row 7: exact stderr");
+      Assert_Text (To_UTF_8 (Out_Text), "", "row 7: stdout is empty");
       Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written: " & To_UTF_8 (Err_Text));
 
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
@@ -3669,6 +3670,7 @@ package body Aclida_Captured_Run_Tests is
       --  The spy answers the parse error's msgid verbatim (the template, unsubstituted), and the
       --  framework renders what the translator returns verbatim (FUNC-I18N-004).
       Code := Run_Spy (App_Bad, "--nope", Out_Text, Err_Text);
+      Assert_Text (To_UTF_8 (Out_Text), "", "row 8: stdout is empty");
       declare
          Err : constant String := To_UTF_8 (Err_Text);
       begin
