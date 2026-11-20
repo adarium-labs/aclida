@@ -3551,6 +3551,12 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Pos (Err, "unknown option") < Pos (Err, "translation boom"),
             "the record follows the parse error: " & Err);
+         Assert_Text (To_UTF_8 (Out_Text), "", "row 2: stdout is empty");
+         Assert_Text
+           (Err,
+            "error: unknown option '--nope'" & LF & "  |" & LF & "  | app --nope" & LF & "  |     ^^^^^^" & LF
+            & "error: CONSTRAINT_ERROR: translation boom" & LF,
+            "row 2: exact stderr");
       end;
    end Test_Run_Translator_First_Decides_Over_Parse_Error;
 
@@ -3572,6 +3578,15 @@ package body Aclida_Captured_Run_Tests is
            (Code = Root.Exit_Usage_Error,
             "a parse error taken first keeps the usage code, got" & Code'Image);
          Assert (Has (Err, "unknown option"), "the parse error uses its default text: " & Err);
+         Assert
+           (Pos (Err, "unknown option") < Pos (Err, "translation boom"),
+            "the parse error comes first: " & Err);
+         Assert_Text (To_UTF_8 (Out_Text), "", "row 3: stdout is empty");
+         Assert_Text
+           (Err,
+            "error: unknown option '--nope'" & LF & "  |" & LF & "  | app --nope" & LF & "  |     ^^^^^^" & LF
+            & "error: CONSTRAINT_ERROR: translation boom" & LF,
+            "row 3: exact stderr");
          Assert (Has (Err, "translation boom"), "the translator record is written: " & Err);
       end;
    end Test_Run_Parse_Error_First_Keeps_Usage_Code;
@@ -3595,6 +3610,9 @@ package body Aclida_Captured_Run_Tests is
          Assert (Has (Err, "hook boom"), "the hook's exception is reported: " & Err);
          Assert (Has (Err, "translation boom"), "the translator failure is reported too: " & Err);
          Assert (Pos (Err, "hook boom") < Pos (Err, "translation boom"), "the hook's report comes first: " & Err);
+         Assert_Text (To_UTF_8 (Out_Text), "", "row 4: stdout is empty");
+         Assert_Text (Err, "error: the hook at On_Pre_Parse raised the exception 'CONSTRAINT_ERROR': hook boom" & LF
+            & "error: CONSTRAINT_ERROR: translation boom" & LF, "row 4: exact stderr");
       end;
    end Test_Run_Hook_Raise_With_Translator_Failure;
 
@@ -3643,10 +3661,13 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Code = Root.Exit_Internal,
          "a translator failure in On_Finalize decides a successful run: exit 3, got" & Code'Image);
+      Assert_Text (To_UTF_8 (Err_Text), "error: CONSTRAINT_ERROR: translation boom" & LF, "row 7: exact stderr");
       Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written: " & To_UTF_8 (Err_Text));
 
       Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
       Root.Register_Global_Hook (App_Bad, Hks.On_Finalize, Probe_Hook'Access);
+      --  The spy answers the parse error's msgid verbatim (the template, unsubstituted), and the
+      --  framework renders what the translator returns verbatim (FUNC-I18N-004).
       Code := Run_Spy (App_Bad, "--nope", Out_Text, Err_Text);
       declare
          Err : constant String := To_UTF_8 (Err_Text);
@@ -3657,6 +3678,11 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Pos (Err, "unknown option") > 0 and then Pos (Err, "unknown option") < Pos (Err, "translation boom"),
             "the parse error is written, then the record: " & Err);
+         Assert_Text
+           (Err,
+            "error: unknown option '{0}'" & LF & "  |" & LF & "  | app --nope" & LF & "  |     ^^^^^^" & LF
+            & "error: CONSTRAINT_ERROR: translation boom" & LF,
+            "row 8: exact stderr");
       end;
    end Test_Run_Finalize_Translator_Failure;
 
@@ -3680,6 +3706,7 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Has (To_UTF_8 (Err_Text), "translation boom"),
          "the record is written on stderr: " & To_UTF_8 (Err_Text));
+      Assert_Text (To_UTF_8 (Err_Text), "error: CONSTRAINT_ERROR: translation boom" & LF, "row 13: exact stderr");
    end Test_Run_Help_With_Translator_Failure;
 
    --  Row 14: a help request after an earlier failure of the run: the record is
@@ -3700,6 +3727,9 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (Code = Root.Exit_Internal, "the earlier failure decides the help run: 3, got" & Code'Image);
          Assert (First > 0, "the record is written: " & Err);
+         Assert_Text
+           (To_UTF_8 (Out_Text), Run_Captured (New_App, "--help").Stdout, "row 14: the help text is the default text");
+         Assert_Text (Err, "error: CONSTRAINT_ERROR: translation boom" & LF, "row 14: exact stderr");
          Assert
            (Pos (Err (First + 1 .. Err'Last), "translation boom") = 0,
             "the record is written once: " & Err);
@@ -3824,6 +3854,11 @@ package body Aclida_Captured_Run_Tests is
       Aclida.CLI.I18n.Deactivate;
    end Test_Redacted_Consultation_Masks_Failure_Report;
 
+   --  Row 12 of study section 3.7 (a translator failure while the final report is
+   --  written) has no test: the final reporting point cannot call the translator,
+   --  because every record it prints implies Translator_Disabled (study section 3.3,
+   --  step 6). What is observable is "no second call" and an unchanged code, asserted
+   --  below.
    --  Row 11, flush half: the flush of the application streams that precedes the
    --  write of the final report is forced to fail: the code stays 3 and the
    --  translator is not called again.  The failure of the raw write itself (EBADF,
@@ -3888,6 +3923,8 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Pos (Err (First + 1 .. Err'Last), "translation boom") = 0, "the callback-error is written once: " & Err);
          Assert (Has (Err, "CONSTRAINT_ERROR: translation boom"), "the record names the exception: " & Err);
+         Assert_Text (To_UTF_8 (Out_Text), "", "row 1: the run's own stdout is unchanged");
+         Assert_Text (Err, "error: CONSTRAINT_ERROR: translation boom" & LF, "row 1: exact stderr");
       end;
    end Test_Run_Translator_Failure_In_Successful_Run;
 
@@ -4204,6 +4241,10 @@ package body Aclida_Captured_Run_Tests is
    --  Row 5: the translator fails inside a middleware frame that then raises.  The
    --  frame is rolled back: its translator record is gone, the guard is restored,
    --  and the frame's own callback-error text is built with the translator enabled.
+   --  Full-run variants of rows 5 and 6 are not written: a Run never reaches a
+   --  middleware frame, because Root.Get_Engine returns a read-only copy and the root
+   --  command exposes no middleware registration. The frames are driven on an engine
+   --  of their own below (study section 3.7, rows 5 and 6).
    procedure Test_Middleware_Rollback_Restores_Guard_And_Record (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.9 llr_7_exit_codes.20 llr_1_cmd.22
       pragma Unreferenced (T);
@@ -4370,6 +4411,8 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
       Code := Run_Spy (App, "", Out_Text, Err_Text);
       Assert (Integer (Code) = 4, "the handler's exit code 4 is kept, got" & Code'Image);
+      Assert_Text (To_UTF_8 (Out_Text), "", "row 15: stdout is empty");
+      Assert_Text (To_UTF_8 (Err_Text), "error: CONSTRAINT_ERROR: translation boom" & LF, "row 15: exact stderr");
       Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is still written: " & To_UTF_8 (Err_Text));
    end Test_Run_Handler_Exit_Code_Kept_Over_Translator_Failure;
 

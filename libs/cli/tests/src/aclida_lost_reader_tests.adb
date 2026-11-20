@@ -14,6 +14,7 @@
 --  SIGPIPE disposition are restored even when an assertion fails: a failing
 --  test must not leave the suite writing into a broken pipe.
 
+with Ada.Characters.Latin_1;
 with Ada.Finalization;
 with Ada.Text_IO;
 
@@ -757,6 +758,11 @@ package body Aclida_Lost_Reader_Tests is
          Assert (Report > 0, "the report is written in its default text: " & Err);
          Assert (Record_At > 0, "the translator failure is recorded and written: " & Err);
          Assert (Report < Record_At, "the report comes first, the record at the final point: " & Err);
+         Assert
+           (Err
+            = "error: cannot write to 'standard output': Bad file descriptor" & Ada.Characters.Latin_1.LF
+              & "error: CONSTRAINT_ERROR: translation boom" & Ada.Characters.Latin_1.LF,
+            "row 9: exact stderr: " & Err);
       end;
    end Test_Translator_Failure_In_The_Sink_Report_Exits_Failure;
 
@@ -786,6 +792,11 @@ package body Aclida_Lost_Reader_Tests is
          Assert (Sink_Report_Calls = 0, "the translator is off: the sink report is not consulted");
          Assert (Index_Of (Err, "cannot write to") > 0, "the report is written in its identity text: " & Err);
          Assert (Index_Of (Err, "translation boom") > 0, "the translator failure is written: " & Err);
+         Assert
+           (Err
+            = "error: cannot write to 'standard output': Bad file descriptor" & Ada.Characters.Latin_1.LF
+              & "error: CONSTRAINT_ERROR: translation boom" & Ada.Characters.Latin_1.LF,
+            "row 10: exact stderr: " & Err);
       end;
    end Test_Translator_Failure_Before_A_Sink_Failure_Keeps_Code;
 
