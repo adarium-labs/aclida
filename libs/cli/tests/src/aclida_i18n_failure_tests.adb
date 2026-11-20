@@ -613,6 +613,46 @@ package body Aclida_I18n_Failure_Tests is
          "the value in the exception message is masked: " & To_Latin_1 (Observed_Message));
    end Test_Failure_Report_Masks_A_Value_In_The_Message;
 
+   --  Values that contain or overlap one another leave no remnant of either, whatever the
+   --  order of their registration, and a value that lies in the truncation marker neither
+   --  hides the cut remnant of another value nor mangles the marker.
+   procedure Test_Opaque_Text_Handles_Overlapping_And_Marker_Values (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Marker : constant String := "<redacted>";
+      Kept   : constant := Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH - Aclida.CLI.Context.TRUNCATION_MARKER'Length;
+   begin
+      Reset;
+      Seam.Add_Sensitive_Value (To_String_Type ("ab"));
+      Seam.Add_Sensitive_Value (To_String_Type ("abcdef"));
+      Assert
+        (To_Latin_1 (Sites.Opaque (To_String_Type ("id=abcdef;"))) = "id=" & Marker & ";",
+         "a value inside another leaves no remnant: " & To_Latin_1 (Sites.Opaque (To_String_Type ("id=abcdef;"))));
+
+      Reset;
+      Seam.Add_Sensitive_Value (To_String_Type ("abc"));
+      Seam.Add_Sensitive_Value (To_String_Type ("cde"));
+      Assert
+        (To_Latin_1 (Sites.Opaque (To_String_Type ("abcde"))) = Marker, "overlapping values leave no remnant");
+
+      Reset;
+      Seam.Add_Sensitive_Value (To_String_Type ("e"));
+      Seam.Add_Sensitive_Value (To_String_Type ("xyzzy"));
+      declare
+         Cut_Text : constant String_Type :=
+           Aclida.CLI.Context.Bounded_Failure_Text
+             (To_String_Type (String'(1 .. Kept - 3 => 'q'))
+              & To_String_Type ("xyzzy")
+              & To_String_Type (String'(1 .. 40 => 'q')));
+         Latin    : constant String := To_Latin_1 (Sites.Opaque (Cut_Text));
+      begin
+         Assert
+           (Latin (Latin'Last - Aclida.CLI.Context.TRUNCATION_MARKER'Length - Marker'Length + 1 .. Latin'Last)
+            = Marker & Aclida.CLI.Context.TRUNCATION_MARKER,
+            "the remnant is masked and the truncation marker is intact: " & Latin (Latin'Last - 40 .. Latin'Last));
+      end;
+   end Test_Opaque_Text_Handles_Overlapping_And_Marker_Values;
+
    package Caller is new AUnit.Test_Caller (I18n_Failure_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -667,6 +707,10 @@ package body Aclida_I18n_Failure_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Opaque_Text_Loses_Every_Occurrence", Test_Opaque_Text_Loses_Every_Occurrence'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Opaque_Text_Handles_Overlapping_And_Marker_Values",
+            Test_Opaque_Text_Handles_Overlapping_And_Marker_Values'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Failure_Report_Masks_A_Value_In_The_Message",

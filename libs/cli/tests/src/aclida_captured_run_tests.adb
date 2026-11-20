@@ -4373,6 +4373,33 @@ package body Aclida_Captured_Run_Tests is
       Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is still written: " & To_UTF_8 (Err_Text));
    end Test_Run_Handler_Exit_Code_Kept_Over_Translator_Failure;
 
+   --  A code set by a hook before a normal handler is the run's code like one the handler
+   --  chose: a later translator failure keeps it.
+   procedure Setting_Five_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Set_Exit_Code (Context, 5);
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Setting_Five_Hook;
+
+   procedure Test_Run_Hook_Set_Exit_Code_Kept_Over_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Set_Handler (App, Quiet_Program_Handler'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Setting_Five_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
+      Code := Run_Spy (App, "", Out_Text, Err_Text);
+      Assert (Integer (Code) = 5, "the code set by the hook is kept, got" & Code'Image);
+      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is still written: " & To_UTF_8 (Err_Text));
+   end Test_Run_Hook_Set_Exit_Code_Kept_Over_Translator_Failure;
+
    --  A short secret is masked where it is the value and nowhere else.
    procedure Test_Run_Short_Secret_Masks_Only_The_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.11
@@ -4908,6 +4935,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Run_Handler_Exit_Code_Kept_Over_Translator_Failure'Access,
           AUnit.Format ("T3-11 Q-X1: a handler's exit code is kept over a translator failure")));
+      Add_Routine
+        (T,
+         (Test_Run_Hook_Set_Exit_Code_Kept_Over_Translator_Failure'Access,
+          AUnit.Format ("T3-11 Q-X1: a code set by a hook is kept over a translator failure")));
       Add_Routine
         (T,
          (Test_Run_Short_Secret_Masks_Only_The_Value'Access,

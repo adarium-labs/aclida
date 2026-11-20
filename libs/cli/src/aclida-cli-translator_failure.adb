@@ -127,80 +127,97 @@ package body Aclida.CLI.Translator_Failure is
       end loop;
    end Redact;
 
+   package Boolean_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Boolean);
+
    function Redact_Text (Text : String_Type) return String_Type is
-      Marker : constant String_Type := To_String_Type (Redaction_Marker);
-      Cut    : constant String_Type := To_String_Type (Aclida.CLI.Context.TRUNCATION_MARKER);
-      Result : String_Type := Text;
+      Marker     : constant String_Type := To_String_Type (Redaction_Marker);
+      Cut        : constant String_Type := To_String_Type (Aclida.CLI.Context.TRUNCATION_MARKER);
+      Whole      : constant Natural := Length (Text);
+      Lower_Text : constant String_Type := To_Lower (Text);
+      --  The part of the text that is the text of the caller: all of it, or, for a text cut at its
+      --  bound, what precedes the truncation marker (the marker is the framework's own).
+      Is_Cut     : constant Boolean :=
+        Whole > Length (Cut) and then Slice (Text, Whole - Length (Cut) + 1, Whole) = Cut;
+      Kept       : constant Natural := (if Is_Cut then Whole - Length (Cut) else Whole);
+      Masked     : Boolean_Vectors.Vector;
+      Any        : Boolean := False;
+      Result     : String_Type := Empty_String;
    begin
-      if Sensitive_Values.Is_Empty or else Length (Text) = 0 then
+      if Sensitive_Values.Is_Empty or else Whole = 0 then
          return Text;
       end if;
+      if Length (Lower_Text) /= Whole then
+         --  A lower-casing that changes the length cannot be mapped back: mask the whole text.
+         return Marker;
+      end if;
+      Masked.Set_Length (Ada.Containers.Count_Type (Whole));
+      for K in 1 .. Whole loop
+         Masked.Replace_Element (K, False);
+      end loop;
 
-      --  Every occurrence of every value, whatever the case.
+      --  The union of the places of every value, over the original text (so that values that
+      --  contain or overlap one another leave no remnant), whatever the case.
       for Value of Sensitive_Values loop
          declare
             Lower_Value : constant String_Type := To_Lower (Value);
-            Lower_Text  : constant String_Type := To_Lower (Result);
             Value_Len   : constant Natural := Length (Lower_Value);
-            Built       : String_Type := Empty_String;
-            Copied      : Natural := 0;
             Start       : Positive := 1;
             Found       : Natural;
          begin
-            if Length (Lower_Text) /= Length (Result) then
-               --  A lower-casing that changes the length cannot be mapped back: mask the whole text.
-               return Marker;
+            if Value_Len > 0 and then Value_Len <= Kept then
+               loop
+                  exit when Start > Kept;
+                  Found := Index_From (Lower_Text, Lower_Value, Start);
+                  exit when Found = 0 or else Found + Value_Len - 1 > Kept;
+                  for K in Found .. Found + Value_Len - 1 loop
+                     Masked.Replace_Element (K, True);
+                  end loop;
+                  Any := True;
+                  Start := Found + 1;
+               end loop;
             end if;
-            loop
-               exit when Value_Len = 0 or else Start > Length (Lower_Text);
-               Found := Index_From (Lower_Text, Lower_Value, Start);
-               exit when Found = 0;
-               if Found > Copied + 1 then
-                  Built := Built & Slice (Result, Copied + 1, Found - 1);
-               end if;
-               Built := Built & Marker;
-               Copied := Found + Value_Len - 1;
-               Start := Copied + 1;
-            end loop;
-            if Copied > 0 then
-               if Copied < Length (Result) then
-                  Built := Built & Slice (Result, Copied + 1, Length (Result));
-               end if;
-               Result := Built;
+
+            --  A text cut at its bound: the end of the kept part can be the beginning of a value.
+            if Is_Cut and then Value_Len > 1 then
+               for K in reverse 1 .. Natural'Min (Value_Len - 1, Kept) loop
+                  if Slice (Lower_Text, Kept - K + 1, Kept) = Slice (Lower_Value, 1, K) then
+                     for P in Kept - K + 1 .. Kept loop
+                        Masked.Replace_Element (P, True);
+                     end loop;
+                     Any := True;
+                     exit;
+                  end if;
+               end loop;
             end if;
          end;
       end loop;
 
-      --  A text cut at its bound: the end of the kept part can be the beginning of a value.
-      if Length (Result) > Length (Cut)
-        and then Slice (Result, Length (Result) - Length (Cut) + 1, Length (Result)) = Cut
-      then
-         declare
-            Kept      : constant String_Type := Slice (Result, 1, Length (Result) - Length (Cut));
-            Lower_Kept : constant String_Type := To_Lower (Kept);
-            Longest   : Natural := 0;
-         begin
-            for Value of Sensitive_Values loop
-               declare
-                  Lower_Value : constant String_Type := To_Lower (Value);
-                  Upper       : constant Natural := Natural'Min (Length (Lower_Value) - 1, Length (Lower_Kept));
-               begin
-                  for K in reverse 1 .. Upper loop
-                     if K > Longest
-                       and then Slice (Lower_Kept, Length (Lower_Kept) - K + 1, Length (Lower_Kept))
-                                = Slice (Lower_Value, 1, K)
-                     then
-                        Longest := K;
-                        exit;
-                     end if;
-                  end loop;
-               end;
-            end loop;
-            if Longest > 0 then
-               return Slice (Kept, 1, Length (Kept) - Longest) & Marker & Cut;
-            end if;
-         end;
+      if not Any then
+         return Text;
       end if;
+
+      --  One marker for each run of masked places.
+      declare
+         K : Positive := 1;
+      begin
+         while K <= Whole loop
+            if Masked.Element (K) then
+               Result := Result & Marker;
+               while K <= Whole and then Masked.Element (K) loop
+                  K := K + 1;
+               end loop;
+            else
+               declare
+                  First : constant Positive := K;
+               begin
+                  while K <= Whole and then not Masked.Element (K) loop
+                     K := K + 1;
+                  end loop;
+                  Result := Result & Slice (Text, First, K - 1);
+               end;
+            end if;
+         end loop;
+      end;
       return Result;
    end Redact_Text;
 
