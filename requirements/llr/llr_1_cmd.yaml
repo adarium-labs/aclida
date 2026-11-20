@@ -447,8 +447,10 @@ description:
       decision: >-
         synthesized: Track 2 review remediation, human answer A15 option B —
         full re-entrancy is impossible without moving per-run argument storage
-        out of the command declarations (a post-release architecture item), so
-        nested Run is explicitly unsupported and detected.  The defined error
+        out of the command declarations (then recorded as a post-release
+        architecture item; dropped 2026-11-20, Track 2 remnants study § H Q1 —
+        the rejection is a permanent contract), so nested Run is explicitly
+        unsupported and detected.  The defined error
         exit was chosen over a `Pre => not Run_In_Progress` contract because
         the caller (a handler, hook or middleware) cannot reasonably prove the
         outer run is over and the detection must be loud and testable; the
