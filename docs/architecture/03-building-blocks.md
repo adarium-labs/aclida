@@ -426,48 +426,35 @@ Design: `docs/tech-specs/help-extension-contract-v2.md`.
 
 ## Key Design Decisions
 
-### Fluent API Pattern
+### Declaring a Command Line
+
+A root command is created with `Aclida.CLI.Commands.Root_Command.New_Root_Command`.
+Arguments, options and flags are created by the `Create_Argument`, `Create_Option`
+and `New_Flag` factories, which return captured handles; the same handles are
+registered with `Add_Argument`, `Add_Option` and `Add_Flag`. A handler reads the
+parsed values through its captured handles, never by name or index (ADR-0015).
+The reference program is `libs/cli/examples/hello_world/`:
 
 ```ada
-App := Create ("myapp")
-   .Description ("My application")
-   .Add_Option (Long ("verbose").Short ('v').Flag)
-   .Add_Option (Long ("output").Short ('o').Value_Required)
-   .Add_Argument (Named ("input").Required)
-   .Handler (My_Handler'Access);
+App : constant Root.Root_Command_Access :=
+  Root.New_Root_Command
+    (Name        => To_String_Type ("hello_world"),
+     Description => To_String_Type ("Captured-handle pattern reference - greet a name"),
+     Handler     => Handler.Handle_Greet'Access);
 ```
 
-### Generic Types for Type Safety
+The user-facing API is documented in `docs/guide/reference/`.
 
-```ada
-generic
-   type Value_Type is private;
-   with function Parse (S : String) return Value_Type;
-package Aclida.CLI.Typed_Options is
-   type Typed_Option is new Option_Type with record
-      Default : Value_Type;
-   end record;
+### Typed Constraints
 
-   function Get_Value (Opt : Typed_Option;
-                       Ctx : Context) return Value_Type;
-end Aclida.CLI.Typed_Options;
-```
+Constrained value types (integers, floats, enumerations, modular and fixed-point
+types, constrained strings) are generic instances of the type system of ADR-0009.
+Typed validation rules live in `Aclida.CLI.Validation.Typed_Rules`
+(`libs/cli/src/aclida-cli-validation-typed_rules.ads`).
 
 ### Error Handling
 
-```ada
-type CLI_Error is (
-   Unknown_Command,
-   Unknown_Option,
-   Missing_Required,
-   Invalid_Value,
-   Conflict_Error
-);
-
-type Error_Info is record
-   Kind     : CLI_Error;
-   Message  : Unbounded_String;
-   Location : Natural;  -- Character position
-   Suggestion : Unbounded_String;  -- Did you mean?
-end record;
-```
+Failures are values, not exceptions (`Aclida.Results`, the Result pattern). A failure
+is an `Aclida.CLI.Errors.CLI_Error`: a record with a category, a message and optional
+suggestions. Its constructors include `Unknown_Command_Error`, `Unknown_Option_Error`
+and `Missing_Required_Error` (`libs/cli/src/aclida-cli-errors.ads`).
