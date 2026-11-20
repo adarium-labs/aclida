@@ -38,7 +38,7 @@ the Track 1 gate decisions (questions.md). Status per line:
   error set unchanged (KI-039). Carried: P2 RRA3-F1, RRG-F1, W-RS3; KI-040
   (custom-renderer `Help_Section` / `Definition_List` by value) → design
   episode below; post-release: per-run argument storage (full `Run`
-  re-entrancy, A15).
+  re-entrancy, A15; **dropped**, human decision 2026-11-20, Track 2 remnants study § H, Q1: nested `Run` stays rejected as a permanent contract).
 - [x] DESIGN — help extension contract v2 (human-scheduled, A23) — oracle-passed
   2026-10-10. Feature `help-extension-contract-v2` (run state
   `workflow/help-extension-contract-v2/` on `track2/help-contract-v2`): ADR-0036

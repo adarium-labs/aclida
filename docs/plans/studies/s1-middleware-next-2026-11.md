@@ -252,7 +252,7 @@ Each control was applied, observed, and reverted. The final tree has none of the
 |---|---|---|
 | Shape (a) proved at level 2 for the one-shot behaviour | **met** | `Next_Action` postcondition, level 2 (section 5). A second `Next` is a no-op, per `llr_1_cmd.20` (decision of the reviewer). |
 | An escaped continuation is invalid, and detected before any dereference | **met** | No access value in `Continuation`; slot and run-id check first (`Test_Escaped_Continuation_After_Stage_Is_Rejected`); core token for a returned frame (`Test_Escaped_Continuation_Of_Returned_Frame_Is_Rejected`). |
-| A nested run gets its own chain | **met** | Each stage takes a run slot; nested `Execute_Command` runs in its own slot (`Test_Nested_Middleware_Chains_Independent`). |
+| A nested run gets its own chain (a nested `Execute_Command`; a nested public `Run` is rejected, ADR-0013) | **met** | Each stage takes a run slot; nested `Execute_Command` runs in its own slot (`Test_Nested_Middleware_Chains_Independent`). |
 | The existing middleware tests pass against the prototype, assertions ported faithfully, none excluded | **met, with the deviations of 6.2** | 40 of 40 libs tests ported; 40 of 40 pass; 6 added tests pass. |
 | Status freeze matches `main` | **met** (freeze removed) | 3.3; the added outer-effect tests. |
 | Progress and preservation in the contracts | **met** | `Next_Action` and `Frame_Returned` postconditions; progress mutant rejected. |

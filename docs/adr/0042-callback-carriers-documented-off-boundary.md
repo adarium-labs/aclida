@@ -207,10 +207,10 @@ sequenceDiagram
 
 **Spike S1 is required before E-pull, and is not part of E.** Middleware `Next` has not been prototyped in the E-pull form. Two shapes are possible:
 
-* (a) A continuation that re-enters the driver loop: the middleware calls `Proceed`, which pushes a nested run on the Off driver. This keeps nested around-advice.
+* (a) A continuation that re-enters the driver loop: the middleware calls `Proceed`, which pushes a nested chain on the Off driver (inside one run; a nested public `Run` is rejected, ADR-0013). This keeps nested around-advice.
 * (b) A Before/After split: the middleware is split into a pre-handler and a post-handler. This breaks the API for around-advice, and it is not acceptable.
 
-Spike acceptance: shape (a) is proved at level 2 for the one-shot behaviour (a second `Next` is a no-op, as `llr_1_cmd.20` requires; an escaped continuation is invalid), a nested run gets its own `Chain`, and the existing middleware tests pass against the prototype. Until S1 is accepted, middleware stays on E (`Proceed` as an Off driver entry point), and E-pull covers the prerequisite, hook and handler sequence only.
+Spike acceptance: shape (a) is proved at level 2 for the one-shot behaviour (a second `Next` is a no-op, as `llr_1_cmd.20` requires; an escaped continuation is invalid), a nested chain inside one run gets its own `Chain`, and the existing middleware tests pass against the prototype. Until S1 is accepted, middleware stays on E (`Proceed` as an Off driver entry point), and E-pull covers the prerequisite, hook and handler sequence only.
 
 **S1 accepted (2026-11-07)** for shape (a): [s1-middleware-next-2026-11.md](../plans/studies/s1-middleware-next-2026-11.md), Codex Terra review ACCEPT. The proved core never calls user code (level 2, no unproved check); the Off driver (B-CB-2) stays trusted and is checked at run time. Gates for the `libs/cli` migration (study § 11): driver precondition failures checked outside the chain (§ 8.2), the status corners of § 8.6, predicates and the string-backend matrix, recording failures, continuation lifetime for the chosen representation, and no package-level slot table (the spike's fixed-size table is not carried over; run records are owned per call, with cleanup on exception).
 

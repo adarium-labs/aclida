@@ -42,7 +42,7 @@ a second `Next` a no-op only if the first reached the handler.
    and is detected (and how); keep `llr_1_cmd.17` for the chain; add a dated ADR note
    (choose the ADR that owns `Run` — grep docs/adr for Run / entry point, e.g. ADR-0013)
    recording the limitation and that full re-entrancy (per-run argument storage) is a
-   post-release architecture item.
+   post-release architecture item (history; dropped 2026-11-20, Track 2 remnants study § H Q1).
 5. Tests FIRST (fail on `304aa01`, then pass): a handler calling `Run` → the inner call fails
    loudly, the outer run's values / finalization / last error intact; a hook and a middleware
    calling `Run` → same; outer middleware A calls `Next`, inner B short-circuits, A calls

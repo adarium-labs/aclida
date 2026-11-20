@@ -41,8 +41,8 @@ is caught in the body of `Sum` (`a-strunb.adb`, `Overflow_Check` unsuppressed) a
 
 * `Join_Failure_Message` is a pure function: no state is written before the concatenation, so no half-written state exists.
 * The exception propagates out of `Post_Hooks`, out of the `Execute_Command` body (which converts only `Assertion_Error` to
-  `Driver_Fault`), and out of the run. The root command does not turn it into a callback error. For a nested run (a run started
-  from a middleware), the exception reaches the enclosing frame as an exception that is not `Driver_Fault` and is caught there
+  `Driver_Fault`), and out of the run. The root command does not turn it into a callback error. For a nested `Execute_Command` (a chain started
+  from a middleware; a nested public `Run` is rejected, ADR-0013), the exception reaches the enclosing frame as an exception that is not `Driver_Fault` and is caught there
   as a callback exception (exit 3). That is the same outcome as a user callback raising `Constraint_Error`, and no state is lost.
 
 ## Why the proof is not discharged here

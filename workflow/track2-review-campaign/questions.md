@@ -433,7 +433,7 @@ escalated):
   — pre-existing on the W2 baseline, `root_command.adb` lines 136-141 — plus
   the new `Run_Finalize_Cmd_Id`), reset by every `Run_With_Argv`. A handler
   that calls `Run` again (nested run — supported: the injected-sink `Run`
-  already saves/restores its sinks for that case) overwrites the outer run's
+  already saves/restores its sinks for that case [history: A15 rejected nested `Run` on 2026-10-09; permanent since 2026-11-20, study § H Q1]) overwrites the outer run's
   state; if the outer handler then raises, the outer finalizer is skipped and
   the outer resolved id is lost. Same defect class as N5 (non re-entrant
   middleware `Chain_State`, queued in W2-RI).
@@ -565,6 +565,8 @@ Orchestrator recommendation: (B).
   the limitation; full re-entrancy (per-run argument storage) recorded as a
   post-release architecture item next to the `Command` / `Parse_Tree`
   encapsulation item.
+  **Update 2026-11-20 (Track 2 remnants study § H Q1):** the post-release item is
+  dropped; nested `Run` stays rejected as a permanent contract (ADR-0013).
 
 ## W2-RC3 re-review (orchestrator, 2026-10-09) — ANSWERED (A16)
 

@@ -11,6 +11,8 @@ Ada conventions (gitignored, main checkout only, read-only):
 
 ## GOAL
 
+> **History (2026-11-20).** This goal was superseded by A15 (2026-10-09): a nested `Run` is rejected, and since 2026-11-20 permanently (Track 2 remnants study § H Q1, ADR-0013). Nested chains inside one run stay supported.
+
 `Run` is re-entrant: a handler (or middleware) that calls `Run` again cannot
 disturb the outer run's bookkeeping, finalization or middleware chain; and
 the loud-failure path re-raises the original exception even if reporting the

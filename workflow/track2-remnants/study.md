@@ -1,6 +1,7 @@
 # Track 2 remnants and Run re-entrancy (A15): study
 
 Status: study only, no code changed. Basis: commit `70060293` (branch `track2/remnants-study`, off `main`; T3-11 is merged into `main` at this commit, so T3-11 is not an open dependency).
+**Supersession (2026-11-20).** Section H records the human decisions and governs wherever sections 0 to 6 differ. In particular: full `Run` re-entrancy (A15 O2) is dropped, with no ADR for it (section 0 item 2, the A15 O2 row of section 4, lot P6's O2 constraint, section 2.1 and the options of Q1), and every "0.1.0" reads "1.0.0".
 Decision owner: the human. Each item lists its evidence. Items the study did not verify are listed in section 7.
 Completeness rule: every known issue and every open item of the source documents is decided release-relevant or not. The relevant ones are in sections 1 and 4; the others are listed one line each, with the reason, in section 1.1.
 
