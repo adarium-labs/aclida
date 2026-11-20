@@ -31,6 +31,9 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
+with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.I18n.Failure_Test_Seam;
+with Aclida.Terminal.Platform.Test_Seam;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
@@ -3419,6 +3422,399 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Flag_Attached_Value_Is_Usage_Error;
 
+   ---------------------------------------------------------------------------
+   --  Translator failures in a run (T3-11 lot 6, ADR-0042 section 3.7)
+   ---------------------------------------------------------------------------
+
+   --  The translator of these tests counts its calls and the parameters it
+   --  is given, and raises on the call numbered Spy_Fail_At, from the call
+   --  Spy_Fail_From on, or for the msgid Spy_Fail_Msgid (0 and empty: never).
+   --  Otherwise it answers the msgid itself.
+   Spy_Calls      : Natural := 0;
+   Spy_Fail_At    : Natural := 0;
+   Spy_Fail_From  : Natural := 0;
+   Spy_Fail_Msgid : String_Type := Empty_String;
+   Spy_Seen       : String_Type := Empty_String;
+
+   function Spy_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      Fails : Boolean;
+   begin
+      Spy_Calls := Spy_Calls + 1;
+      for I in 1 .. Request.Param_Count loop
+         Spy_Seen := Spy_Seen & Request.Params (I) & To_String_Type ("|");
+      end loop;
+      Fails :=
+        (Spy_Fail_At > 0 and then Spy_Calls = Spy_Fail_At)
+        or else (Spy_Fail_From > 0 and then Spy_Calls >= Spy_Fail_From)
+        or else (Length (Spy_Fail_Msgid) > 0 and then Request.Msgid = Spy_Fail_Msgid);
+      if Fails then
+         raise Constraint_Error with "translation boom";
+      end if;
+      return Request.Msgid;
+   end Spy_Translation;
+
+   procedure Spy_Reset
+     (Fail_At : Natural := 0; Fail_From : Natural := 0; Fail_Msgid : String_Type := Empty_String) is
+   begin
+      Spy_Calls      := 0;
+      Spy_Fail_At    := Fail_At;
+      Spy_Fail_From  := Fail_From;
+      Spy_Fail_Msgid := Fail_Msgid;
+      Spy_Seen       := Empty_String;
+   end Spy_Reset;
+
+   --  The msgid of the probe hooks below: a translator call of their own, so a
+   --  test can make exactly that call fail (Spy_Fail_Msgid => "probe").
+   Probe_Msgid : constant String := "probe";
+
+   --  A global hook that consults the translator, then continues.
+   procedure Probe_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      pragma Unreferenced (Ignored);
+   begin
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Probe_Hook;
+
+   --  A global hook that consults the translator, then raises: the framework
+   --  rolls the hook back (translator guard and reported list) before it
+   --  builds the callback-error text.
+   procedure Probe_Then_Raise_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      pragma Unreferenced (Ignored);
+   begin
+      raise Constraint_Error with "hook boom";
+   end Probe_Then_Raise_Hook;
+
+   --  A fixture whose translator is the spy.
+   function Spy_App return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access := Occ.New_App;
+   begin
+      Root.Set_Translation_Function (App, Spy_Translation'Access);
+      return App;
+   end Spy_App;
+
+   --  Run ARGV on App with captured sinks; returns the exit code.
+   function Run_Spy
+     (App : Root.Root_Command_Access; Argv : String; Out_Text : out String_Type; Err_Text : out String_Type)
+      return Root.Exit_Code
+   is
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : constant Root.Exit_Code := Root.Run (App, Occ.Argv (Argv), Out_Sink, Err_Sink);
+   begin
+      Out_Text := Term.Captured (Out_Sink);
+      Err_Text := Term.Captured (Err_Sink);
+      return Code;
+   end Run_Spy;
+
+   --  Index of Pattern in Text, 0 when absent.
+   function Pos (Text : String; Pattern : String) return Natural
+   is (Ada.Strings.Fixed.Index (Text, Pattern));
+
+   --  Row 2 of the study table: a translator failure recorded before a parse
+   --  error decides the exit code by number (3); the parse error is written first
+   --  and the callback-error record at the final reporting point.
+   procedure Test_Run_Translator_First_Decides_Over_Parse_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20 llr_16_i18n.8 llr_16_i18n.9 llr_16_i18n.10
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
+      Code := Run_Spy (App, "--nope", Out_Text, Err_Text);
+      declare
+         Err : constant String := To_UTF_8 (Err_Text);
+      begin
+         Assert (Code = Root.Exit_Internal, "a translator failure first decides the run: exit 3, got" & Code'Image);
+         Assert (Has (Err, "unknown option"), "the parse error is written: " & Err);
+         Assert (Has (Err, "translation boom"), "the translator record is written: " & Err);
+         Assert
+           (Pos (Err, "unknown option") < Pos (Err, "translation boom"),
+            "the record follows the parse error: " & Err);
+      end;
+   end Test_Run_Translator_First_Decides_Over_Parse_Error;
+
+   --  Row 3: a parse error taken first (its number reserved before its text) keeps
+   --  the usage code when the translator fails while building that text.
+   procedure Test_Run_Parse_Error_First_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20 llr_16_i18n.8 llr_16_i18n.10
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type ("unknown option '{0}'"));
+      Code := Run_Spy (App, "--nope", Out_Text, Err_Text);
+      declare
+         Err : constant String := To_UTF_8 (Err_Text);
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "a parse error taken first keeps the usage code, got" & Code'Image);
+         Assert (Has (Err, "unknown option"), "the parse error uses its default text: " & Err);
+         Assert (Has (Err, "translation boom"), "the translator record is written: " & Err);
+      end;
+   end Test_Run_Parse_Error_First_Keeps_Usage_Code;
+
+   --  Row 4: a user hook raises while the translator fails building the hook's own
+   --  callback-error text: both are written, the hook's first; the code is 3.
+   procedure Test_Run_Hook_Raise_With_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20 llr_3_hooks.8 llr_16_i18n.8
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type ("the hook at {0} raised the exception '{1}': {2}"));
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Then_Raise_Hook'Access);
+      Code := Run_Spy (App, "", Out_Text, Err_Text);
+      declare
+         Err : constant String := To_UTF_8 (Err_Text);
+      begin
+         Assert (Code = Root.Exit_Internal, "the raised hook ends the run with exit 3, got" & Code'Image);
+         Assert (Has (Err, "hook boom"), "the hook's exception is reported: " & Err);
+         Assert (Has (Err, "translation boom"), "the translator failure is reported too: " & Err);
+         Assert (Pos (Err, "hook boom") < Pos (Err, "translation boom"), "the hook's report comes first: " & Err);
+      end;
+   end Test_Run_Hook_Raise_With_Translator_Failure;
+
+   --  Row 5 (hook part): the translator fails inside a hook that then raises: the
+   --  hook's record is rolled back with the guard, so the hook's own text is built
+   --  with the translator enabled (a second call) and no record survives.
+   procedure Test_Run_Rolled_Back_Hook_Restores_Guard (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_16_i18n.9 llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Then_Raise_Hook'Access);
+      Code := Run_Spy (App, "", Out_Text, Err_Text);
+      declare
+         Err : constant String := To_UTF_8 (Err_Text);
+      begin
+         Assert (Code = Root.Exit_Internal, "the raised hook ends the run with exit 3, got" & Code'Image);
+         --  The second consultation is answered by the spy with the msgid itself:
+         --  the report is written with the translator enabled again.
+         Assert (Has (Err, "the hook at"), "the hook's report is written: " & Err);
+         Assert (not Has (Err, "translation boom"), "the rolled-back record must not be written: " & Err);
+         Assert
+           (Spy_Calls >= 2,
+            "the guard is restored: the hook's own text consults the translator again, calls:" & Spy_Calls'Image);
+      end;
+   end Test_Run_Rolled_Back_Hook_Restores_Guard;
+
+   --  Rows 7 and 8: a translator failure in On_Finalize. With a successful body the
+   --  code is 3 and the record is written at the final point; with a usage error
+   --  body the usage code stands (the parse error decided first).
+   procedure Test_Run_Finalize_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20 llr_3_hooks.12 llr_16_i18n.10
+      pragma Unreferenced (T);
+      App_Ok  : constant Root.Root_Command_Access := Spy_App;
+      App_Bad : constant Root.Root_Command_Access := Spy_App;
+      Code    : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Register_Global_Hook (App_Ok, Hks.On_Finalize, Probe_Hook'Access);
+      Code := Run_Spy (App_Ok, "", Out_Text, Err_Text);
+      Assert
+        (Code = Root.Exit_Internal,
+         "a translator failure in On_Finalize decides a successful run: exit 3, got" & Code'Image);
+      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written: " & To_UTF_8 (Err_Text));
+
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Register_Global_Hook (App_Bad, Hks.On_Finalize, Probe_Hook'Access);
+      Code := Run_Spy (App_Bad, "--nope", Out_Text, Err_Text);
+      declare
+         Err : constant String := To_UTF_8 (Err_Text);
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "a usage error decided first keeps its code, got" & Code'Image);
+         Assert
+           (Pos (Err, "unknown option") > 0 and then Pos (Err, "unknown option") < Pos (Err, "translation boom"),
+            "the parse error is written, then the record: " & Err);
+      end;
+   end Test_Run_Finalize_Translator_Failure;
+
+   --  Row 13: an in-run --help with a translator failure: the help is written in
+   --  default texts and the record follows on stderr; the code is 3.
+   procedure Test_Run_Help_With_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20 llr_16_i18n.8 llr_16_i18n.10
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_At => 1);
+      Code := Run_Spy (App, "--help", Out_Text, Err_Text);
+      Assert (Code = Root.Exit_Internal, "a help request with a translator failure exits 3, got" & Code'Image);
+      Assert (Length (Out_Text) > 0, "the help text is still written");
+      Assert
+        (Has (To_UTF_8 (Err_Text), "translation boom"),
+         "the record is written on stderr: " & To_UTF_8 (Err_Text));
+   end Test_Run_Help_With_Translator_Failure;
+
+   --  Row 14: a help request after an earlier failure of the run: the record is
+   --  written once, by the help drain, and the code is the earlier failure's 3.
+   procedure Test_Run_Help_After_Earlier_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20 llr_16_i18n.9
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
+      Code := Run_Spy (App, "--help", Out_Text, Err_Text);
+      declare
+         Err : constant String := To_UTF_8 (Err_Text);
+         First : constant Natural := Pos (Err, "translation boom");
+      begin
+         Assert (Code = Root.Exit_Internal, "the earlier failure decides the help run: 3, got" & Code'Image);
+         Assert (First > 0, "the record is written: " & Err);
+         Assert
+           (Pos (Err (First + 1 .. Err'Last), "translation boom") = 0,
+            "the record is written once: " & Err);
+      end;
+   end Test_Run_Help_After_Earlier_Failure;
+
+   --  Q4 and the guard lifecycle: a standalone Generate_Help propagates a raising
+   --  translator, and a standalone help after a run that recorded a failure
+   --  consults the translator again (the run cleared the guard on exit).
+   procedure Test_Standalone_Help_Propagates_And_Guard_Is_Run_Scoped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_16_i18n.8 llr_16_i18n.9
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := Spy_App;
+      Propagated : Boolean := False;
+      Out_Text, Err_Text : String_Type;
+      Code       : Root.Exit_Code;
+      Calls_Before : Natural;
+   begin
+      Spy_Reset (Fail_At => 1);
+      begin
+         declare
+            Ignored : constant String_Type := Root.Generate_Help (App);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Constraint_Error =>
+            Propagated := True;
+      end;
+      Assert (Propagated, "a standalone Generate_Help propagates the translator's exception (Q4)");
+
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Probe_Hook'Access);
+      Code := Run_Spy (App, "", Out_Text, Err_Text);
+      Assert (Code = Root.Exit_Internal, "the probe run records a failure, got" & Code'Image);
+
+      Spy_Reset;
+      Calls_Before := Spy_Calls;
+      declare
+         Text : constant String_Type := Root.Generate_Help (App);
+         pragma Unreferenced (Text);
+      begin
+         null;
+      end;
+      Assert (Spy_Calls > Calls_Before, "after the run the guard is cleared: the help consults again");
+   end Test_Standalone_Help_Propagates_And_Guard_Is_Run_Scoped;
+
+   --  The severity word of a diagnostic is a translator call too: a failure on
+   --  "error" is contained like any other, the parse error keeps its order.
+   procedure Test_Run_Severity_Lookup_Failure_Is_Contained (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_16_i18n.8 llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type ("error"));
+      Code := Run_Spy (App, "--nope", Out_Text, Err_Text);
+      declare
+         Err : constant String := To_UTF_8 (Err_Text);
+      begin
+         Assert (Code = Root.Exit_Usage_Error, "the parse error keeps its usage code, got" & Code'Image);
+         Assert (Has (Err, "unknown option"), "the parse error is written in default texts: " & Err);
+         Assert (Has (Err, "translation boom"), "the severity failure is recorded: " & Err);
+      end;
+   end Test_Run_Severity_Lookup_Failure_Is_Contained;
+
+   --  llr_16_i18n.11: a redacted sensitive value reaches the translator as the
+   --  marker, and the callback-error report masks the exception message.
+   Observed_Redacted_Message : String_Type := Empty_String;
+   Observed_Redacted_Calls  : Natural := 0;
+
+   procedure Capture_Redacted (Name : String_Type; Message : String_Type) is
+      pragma Unreferenced (Name);
+   begin
+      Observed_Redacted_Calls := Observed_Redacted_Calls + 1;
+      Observed_Redacted_Message := Message;
+   end Capture_Redacted;
+
+   procedure Test_Redacted_Consultation_Masks_Failure_Report (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_16_i18n.11 llr_16_i18n.10
+      pragma Unreferenced (T);
+      Default : constant String_Type := To_String_Type ("default");
+      Shown   : String_Type;
+   begin
+      Aclida.CLI.I18n.Activate (Spy_Translation'Access, To_String_Type ("fr"));
+      Aclida.CLI.I18n.Failure_Test_Seam.Clear_Translator_Disabled;
+      Aclida.CLI.I18n.Failure_Test_Seam.Set_Policy (Aclida.CLI.I18n.Fallback);
+      Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (Capture_Redacted'Access);
+      Observed_Redacted_Calls := 0;
+      Spy_Reset (Fail_At => 1);
+      Shown :=
+        Aclida.CLI.I18n.Call_Sites.Tr_Template
+          (Msgid   => "value {0}",
+           Ctxt    => "error",
+           Params  => [1 => To_String_Type ("<redacted>")],
+           Default => Default);
+      Assert (Shown = Default, "the default stands for the failing call");
+      Assert (Observed_Redacted_Calls = 1, "the failure is observed once, calls:" & Observed_Redacted_Calls'Image);
+      Assert
+        (Observed_Redacted_Message = To_String_Type ("<redacted>"),
+         "a redacted consultation masks the report: " & To_UTF_8 (Observed_Redacted_Message));
+      Assert
+        (Spy_Seen = To_String_Type ("<redacted>|"),
+         "the translator sees the marker only: " & To_UTF_8 (Spy_Seen));
+      Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (null);
+      Aclida.CLI.I18n.Failure_Test_Seam.Set_Policy (Aclida.CLI.I18n.Propagate);
+      Aclida.CLI.I18n.Failure_Test_Seam.Clear_Translator_Disabled;
+      Aclida.CLI.I18n.Deactivate;
+   end Test_Redacted_Consultation_Masks_Failure_Report;
+
+   --  Row 11: the final report meets a failing stream (the flush of the
+   --  application streams that precedes its write is forced to fail): the code
+   --  stays 3 and the translator is not called again.  The raw-write failure
+   --  that sets Write_Failed is not reproduced: the flush seam cannot force it.
+   procedure Test_Run_Final_Report_Write_Failure_Keeps_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_39_nfr.11 llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Spy_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Stderr, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
+      Aclida.Terminal.Platform.Test_Seam.Force_Flush_Failure (2);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+      Assert (Code = Root.Exit_Internal, "the failed final report keeps the code 3, got" & Code'Image);
+      Assert (Spy_Calls = 1, "the report writes no second translator call, calls:" & Spy_Calls'Image);
+   end Test_Run_Final_Report_Write_Failure_Keeps_Code;
+
    overriding
    procedure Register_Tests (T : in out Integration_Test) is
       use AUnit.Test_Cases;
@@ -3787,6 +4183,50 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Failure_Report_Raise_Keeps_Original'Access,
           AUnit.Format ("017: a failing failure report never replaces the original exception")));
+      Add_Routine
+        (T,
+         (Test_Run_Translator_First_Decides_Over_Parse_Error'Access,
+          AUnit.Format ("T3-11 row 2: a translator failure first decides the run over a later parse error")));
+      Add_Routine
+        (T,
+         (Test_Run_Parse_Error_First_Keeps_Usage_Code'Access,
+          AUnit.Format ("T3-11 row 3: a parse error numbered first keeps the usage code")));
+      Add_Routine
+        (T,
+         (Test_Run_Hook_Raise_With_Translator_Failure'Access,
+          AUnit.Format ("T3-11 row 4: a raised hook with a failing translator on its own text")));
+      Add_Routine
+        (T,
+         (Test_Run_Rolled_Back_Hook_Restores_Guard'Access,
+          AUnit.Format ("T3-11 row 5: a rolled-back hook restores the translator guard")));
+      Add_Routine
+        (T,
+         (Test_Run_Finalize_Translator_Failure'Access,
+          AUnit.Format ("T3-11 rows 7-8: a translator failure in On_Finalize")));
+      Add_Routine
+        (T,
+         (Test_Run_Help_With_Translator_Failure'Access,
+          AUnit.Format ("T3-11 row 13: in-run help with a translator failure")));
+      Add_Routine
+        (T,
+         (Test_Run_Help_After_Earlier_Failure'Access,
+          AUnit.Format ("T3-11 row 14: in-run help after an earlier translator failure")));
+      Add_Routine
+        (T,
+         (Test_Standalone_Help_Propagates_And_Guard_Is_Run_Scoped'Access,
+          AUnit.Format ("T3-11 Q4: standalone help propagates; the guard is run-scoped")));
+      Add_Routine
+        (T,
+         (Test_Run_Severity_Lookup_Failure_Is_Contained'Access,
+          AUnit.Format ("T3-11 path S: a failing severity lookup is contained")));
+      Add_Routine
+        (T,
+         (Test_Redacted_Consultation_Masks_Failure_Report'Access,
+          AUnit.Format ("T3-11 H.Q5: a redacted consultation masks the failure report")));
+      Add_Routine
+        (T,
+         (Test_Run_Final_Report_Write_Failure_Keeps_Code'Access,
+          AUnit.Format ("T3-11 row 11: a failing final report keeps the code and writes no second diagnostic")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
