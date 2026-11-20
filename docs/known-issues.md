@@ -923,9 +923,11 @@ linear on every back end; the measured table is below.
 
 **Symptom (before the fix).** A delimited option value with many fields, or one
 long argument, took time that grew faster than its length on `uxstring`: 61 s
-for 2,000 fields and 93 s for one 131,000-character argument (study § 3.1). The
-value was refused in the end, because every field counts against the
-64-occurrence context limit of KI-045, so the cost bought nothing. That limit
+for 2,000 fields and 93 s for one 131,000-character argument (study § 3.1).
+For the many-field case the value was refused in the end, because every field
+counts against the 64-occurrence context limit of KI-045, so the cost bought
+nothing. A single long argument with no delimiter was accepted (exit 0) after
+the same quadratic parse; there the cost was the bug alone. The context limit
 is unchanged: more than 64 fields still give the usage error, now after a
 linear parse.
 
@@ -971,10 +973,13 @@ linear parse.
 One build per back end (`libs/cli/examples/options_demo`, `bin/` copied aside
 between builds). No other build or benchmark ran during the measurement. The
 host load average was about 5 on 8 logical CPUs before the run. Each cell is the
-median of three runs. Output is identical across the three back ends in
-every case (equal MD5 of stdout and stderr).
+median of three runs. Output MD5 (stdout and stderr) is one value per case in
+both comparisons, but they cover different back ends. Direct mode covers all
+three back ends (`standard`, `uxstring`, `wide_wide_string`). Alr mode covers
+two (`uxstring`, `standard`), and its MD5 includes the `alr` error echo.
 
-Table A: the § 3.1 method, `alr -n exec -- ./options_demo --include=… -i c`,
+Table A: the § 3.1 method, `alr -n exec -- ./options_demo --include=… -i c`
+(two backends, `uxstring` and `standard`),
 wall seconds. "Before" is the single run of § 3.1, on the tree before the fix.
 
 | Case | `uxstring` before | `uxstring` after | `standard` before | `standard` after |

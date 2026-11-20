@@ -33,7 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   environment values becomes U+FFFD (`uxstring` raised `DATA_ERROR`, `standard` kept the raw bytes); surrogates and
   values above `10FFFF` become U+FFFD (`standard` used `?`); a leading U+FEFF is kept (`uxstring`, `wide_string` and
   `wide_wide_string` dropped it); length bounds, the `?` of patterns and the character-set rules count code points
-  (`été` has length 3 on `standard`, was 5). The helpers `Delimited_Field_Count`, `Delimited_Field` and
+  (`été` has length 3 on `standard`, was 5); a non-ASCII custom delimiter matches by code point on `standard`
+  (it matched a byte before; ASCII delimiters are unchanged). The helpers `Delimited_Field_Count`, `Delimited_Field` and
   `Delimited_Field_Span` are removed in favour of `Split_Delimited` and `Field_Count_Up_To` (pre-release, no
   compatibility shim).
 - `Create_Registry` is removed. A `Command_Registry` declared without an initial value is the empty registry
