@@ -55,8 +55,9 @@ run. It holds:
 * `Checkpoint_State`, `Checkpoint_Diag`: the state and the reported diagnostics after the latest completed `Next`;
 * `Recording`: set while a raise message is built (see *Driver faults*).
 
-A nested run (a run started from a middleware) creates its own chain. A continuation cannot outlive its call: the chain is
-limited, and no access value to it is exposed. The machine rejects a continuation of a frame that is not running
+A nested run (a `Run` started from a middleware) is rejected at the root command, so it creates no chain (see *Driver*). A
+nested `Execute_Command` on the engine creates its own chain and leaves the outer one intact. A continuation cannot outlive
+its call: the chain is limited, and no access value to it is exposed. The machine rejects a continuation of a frame that is not running
 (`llr_1_cmd.26`), and `Proceed` checks it before it uses the machine.
 
 ## Driver
