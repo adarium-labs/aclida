@@ -27,6 +27,7 @@ aggregate project Aclida_Cli_Examples is
       "relationships_demo/relationships_demo.gpr",
       "showcase_app/showcase_app.gpr",
       "subcommands_app/subcommands_app.gpr",
+      "translator_failure/translator_failure.gpr",
       "telemetry_hook/telemetry_hook_example.gpr",
       "validation_app/validation_app.gpr",
       "value-provider-dotenv/value_provider_dotenv.gpr");

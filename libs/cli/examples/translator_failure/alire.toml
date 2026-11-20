@@ -1,0 +1,32 @@
+# Hello World Example - Captured-Handle Pattern Reference
+#
+# Demonstrates: FUNC-HCAA-001..005 (captured-handle pattern, ADR-0015)
+#
+#   Argument_Access (positional)   - Create_Argument -> Handler.Name_Arg
+#   Argument_Access (named option) - New_Option   -> Handler.Greeting_Opt
+#   Flag_Access     (boolean flag) - New_Flag     -> Handler.Excited_Flag
+#
+# The handler body reads values exclusively through captured handles;
+# no Ctx.Get_Argument / Get_Option / Get_Flag / Get_Argument_Ref calls.
+#
+# Usage:
+#   alr build
+#   ./bin/translator_failure                      # "Hello, World."
+#   ./bin/translator_failure Alice                # "Hello, Alice."
+#   ./bin/translator_failure Alice --excited      # "Hello, Alice!"
+#   ./bin/translator_failure Alice --greeting Hi  # "Hi, Alice."
+#   ./bin/translator_failure Alice -g Hi -e       # "Hi, Alice!"
+#   ./bin/translator_failure --help               # auto-generated help
+#   ./bin/translator_failure --version            # prints version
+
+name = "translator_failure"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "End-to-end scenarios for a failing translation callback (T3-11)"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }
