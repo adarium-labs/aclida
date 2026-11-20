@@ -8,7 +8,13 @@
 --  Requirements Implementation:
 --    @relation(FUNC-I18N-003)
 
+with Ada.Containers.Vectors;
+
 package body Aclida.CLI.Translator_Failure is
+
+   package Value_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => String_Type);
+
+   Sensitive_Values : Value_Vectors.Vector;
 
    Disabled_Flag : Boolean := False;
 
@@ -47,6 +53,37 @@ package body Aclida.CLI.Translator_Failure is
    begin
       Observer_Ref := Observer;
    end Set_Observer;
+
+   procedure Add_Sensitive_Value (Value : String_Type) is
+   begin
+      if Length (Value) > 0 then
+         Sensitive_Values.Append (Value);
+      end if;
+   end Add_Sensitive_Value;
+
+   procedure Clear_Sensitive_Values is
+   begin
+      Sensitive_Values.Clear;
+   end Clear_Sensitive_Values;
+
+   procedure Redact (Request : in out Aclida.CLI.I18n.Translation_Request; Redacted : out Boolean) is
+      Marker : constant String_Type := To_String_Type (Redaction_Marker);
+   begin
+      Redacted := False;
+      for I in 1 .. Request.Param_Count loop
+         if Request.Params (I) = Marker then
+            Redacted := True;
+         else
+            for Value of Sensitive_Values loop
+               if Contains (Request.Params (I), Value) then
+                  Request.Params (I) := Marker;
+                  Redacted := True;
+                  exit;
+               end if;
+            end loop;
+         end if;
+      end loop;
+   end Redact;
 
    function Bounded_Message (Message : String) return String is
    begin

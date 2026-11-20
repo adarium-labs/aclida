@@ -66,4 +66,21 @@ is
    --  Start a run: nothing is reported and the numbers start again.
    procedure Start_Run;
 
+   --  Give D the number Number, taken earlier with Take_Sequence, before the text
+   --  of the failure was built: a callback that fails while that text is built
+   --  (a translator, T3-11) is then numbered after the failure it accompanies.
+   --  Appending D keeps the number (Diagnostics.Append); Append_New would replace
+   --  it.  Only the framework can name this package, so no client can choose a
+   --  number (llr_7_exit_codes.19, human decision 2026-11-14).
+   procedure Set_Sequence
+     (D : in out Aclida.CLI.Diagnostics.Diagnostic; Number : Aclida.CLI.Diagnostics.Sequence_Number);
+
+   --  The operation behind Set_Sequence.  The private part of Diagnostic is
+   --  visible to Aclida.CLI.Diagnostics only, so its body installs the setter
+   --  when it is elaborated; nothing else calls this.
+   type Sequence_Setter is
+     access procedure (D : in out Aclida.CLI.Diagnostics.Diagnostic; Number : Aclida.CLI.Diagnostics.Sequence_Number);
+
+   procedure Install_Sequence_Setter (Setter : Sequence_Setter);
+
 end Aclida.CLI.Recording;

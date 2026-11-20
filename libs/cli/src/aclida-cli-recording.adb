@@ -16,6 +16,8 @@ package body Aclida.CLI.Recording is
 
    Reported_List : Diag.Diagnostic_List := Diag.Empty_List;
 
+   Installed_Setter : Sequence_Setter := null;
+
    function Take_Sequence return Diag.Sequence_Number is
    begin
       Last_Sequence := Diag.Successor (Last_Sequence);
@@ -45,5 +47,17 @@ package body Aclida.CLI.Recording is
       Diag.Clear (Reported_List);
       Last_Sequence := 0;
    end Start_Run;
+
+   procedure Install_Sequence_Setter (Setter : Sequence_Setter) is
+   begin
+      Installed_Setter := Setter;
+   end Install_Sequence_Setter;
+
+   procedure Set_Sequence (D : in out Diag.Diagnostic; Number : Diag.Sequence_Number) is
+   begin
+      if Installed_Setter /= null then
+         Installed_Setter.all (D, Number);
+      end if;
+   end Set_Sequence;
 
 end Aclida.CLI.Recording;

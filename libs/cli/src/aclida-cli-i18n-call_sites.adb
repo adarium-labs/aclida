@@ -37,7 +37,7 @@ package body Aclida.CLI.I18n.Call_Sites is
               (To_String_Type (Ada.Exceptions.Exception_Name (Occurrence)),
                To_String_Type
                  (if Redacted
-                  then "<redacted>"
+                  then Aclida.CLI.Translator_Failure.Redaction_Marker
                   else Aclida.CLI.Translator_Failure.Bounded_Message (Ada.Exceptions.Exception_Message (Occurrence))));
          end;
       end if;
@@ -48,23 +48,12 @@ package body Aclida.CLI.I18n.Call_Sites is
          null;
    end Contain;
 
-   --  True when a parameter of the request is a redacted sensitive value (the
-   --  translator sees the marker, never the raw value: llr_16_i18n.11).
-   function Carries_Redacted (Request : Aclida.CLI.I18n.Translation_Request) return Boolean is
-   begin
-      for I in 1 .. Request.Param_Count loop
-         if Request.Params (I) = To_String_Type ("<redacted>") then
-            return True;
-         end if;
-      end loop;
-      return False;
-   end Carries_Redacted;
-
    --  The one consultation point of every helper (ADR-0042, section 3.1).
-   --  Identity after the first failure of the run (Default, no call).  A
-   --  raising translator is re-raised under Propagate (standalone
-   --  Generate_Help) or contained under Fallback: the helper returns its own
-   --  Default and the failure is recorded.
+   --  Identity after the first failure of the run (Default, no call).  The
+   --  translator is handed the request with every sensitive value redacted
+   --  (llr_16_i18n.11).  A raising translator is re-raised under Propagate
+   --  (standalone Generate_Help) or contained under Fallback: the helper
+   --  returns its own Default and the failure is recorded.
    function Consult (Request : Aclida.CLI.I18n.Translation_Request; Default : String_Type) return String_Type is
    begin
       if Aclida.CLI.Translator_Failure.Translator_Disabled
@@ -73,15 +62,23 @@ package body Aclida.CLI.I18n.Call_Sites is
          return Default;
       end if;
 
-      return Aclida.CLI.I18n.Translate (Request);
-   exception
-      when E : others =>
-         if Aclida.CLI.Translator_Failure.Current_Policy = Aclida.CLI.I18n.Propagate then
-            Ada.Exceptions.Reraise_Occurrence (E);
-         end if;
+      declare
+         Safe     : Aclida.CLI.I18n.Translation_Request := Request;
+         Redacted : Boolean := False;
+      begin
+         begin
+            Aclida.CLI.Translator_Failure.Redact (Safe, Redacted);
+            return Aclida.CLI.I18n.Translate (Safe);
+         exception
+            when E : others =>
+               if Aclida.CLI.Translator_Failure.Current_Policy = Aclida.CLI.I18n.Propagate then
+                  Ada.Exceptions.Reraise_Occurrence (E);
+               end if;
 
-         Contain (E, Carries_Redacted (Request));
-         return Default;
+               Contain (E, Redacted);
+               return Default;
+         end;
+      end;
    end Consult;
 
    --  Route a non-parameterized framework-owned literal through the active

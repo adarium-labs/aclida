@@ -13,6 +13,10 @@
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
 
+--  The body installs the numbering setter of Recording when it is elaborated:
+--  Recording's body has to be elaborated first.
+pragma Elaborate (Aclida.CLI.Recording);
+
 package body Aclida.CLI.Diagnostics is
 
    function Make (Severity : Severity_Level; Code : String; Message : Translated_Text) return Diagnostic is
@@ -282,4 +286,13 @@ package body Aclida.CLI.Diagnostics is
       Aclida.CLI.Recording.Clear_Reported;
    end Clear_Reported;
 
+   --  The numbering operation of Recording.Set_Sequence: only this package sees
+   --  the private part of Diagnostic.
+   procedure Apply_Sequence (D : in out Diagnostic; Number : Sequence_Number) is
+   begin
+      D.Recorded_As := Number;
+   end Apply_Sequence;
+
+begin
+   Aclida.CLI.Recording.Install_Sequence_Setter (Apply_Sequence'Access);
 end Aclida.CLI.Diagnostics;

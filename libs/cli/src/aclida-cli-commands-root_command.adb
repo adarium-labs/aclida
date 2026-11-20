@@ -235,22 +235,46 @@ package body Aclida.CLI.Commands.Root_Command is
       Translator_Records.Append (Diag.Sequence (Diag.Element (Diag.Reported, Diag.Length (Diag.Reported))));
    end Record_Translator_Failure;
 
-   --  The first numbered failure of the run decides its code (llr_7_exit_codes.20).
+   --  The lowest-numbered failure that ended the run decides its code
+   --  (llr_7_exit_codes.20).  A number of 0 is no failure.
    procedure Decide (Number : Diag.Sequence_Number) is
    begin
-      if Decided_By = 0 then
+      if Number > 0 and then (Decided_By = 0 or else Number < Decided_By) then
          Decided_By := Number;
       end if;
    end Decide;
 
-   --  The number of a failure that is reported in the declarations that follow:
-   --  taken, and decided by it, before its text is built (llr_7_exit_codes.20).
-   function New_Failure return Diag.Sequence_Number is
-      Number : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+   --  Add D to List with the number Number, taken with Recording.Take_Sequence
+   --  before the text of the failure was built (T3-11 H.Q3): a translator that
+   --  fails while the text is built is numbered after D, and the help and version
+   --  drain, which orders the failures by their numbers, sees the same order as the
+   --  exit decision.
+   procedure Append_Reserved
+     (List : in out Diag.Diagnostic_List; D : Diag.Diagnostic; Number : Diag.Sequence_Number)
+   is
+      Item : Diag.Diagnostic := D;
    begin
-      Decide (Number);
-      return Number;
-   end New_Failure;
+      Aclida.CLI.Recording.Set_Sequence (Item, Number);
+      Diag.Append (List, Item);
+   end Append_Reserved;
+
+   --  The number of the first error of List, 0 when it holds none.
+   function Lowest_Error_Number (List : Diag.Diagnostic_List) return Diag.Sequence_Number is
+      Lowest : Diag.Sequence_Number := 0;
+   begin
+      for K in 1 .. Diag.Length (List) loop
+         declare
+            D : constant Diag.Diagnostic := Diag.Element (List, K);
+         begin
+            if Diag."=" (Diag.Severity (D), Diag.Error)
+              and then (Lowest = 0 or else Diag.Sequence (D) < Lowest)
+            then
+               Lowest := Diag.Sequence (D);
+            end if;
+         end;
+      end loop;
+      return Lowest;
+   end Lowest_Error_Number;
 
    --  The lowest number of a translator record that is still reported; 0 when none.
    function Lowest_Translator_Record return Diag.Sequence_Number is
@@ -270,14 +294,33 @@ package body Aclida.CLI.Commands.Root_Command is
    end Lowest_Translator_Record;
 
    --  Put the translation seam back to its state outside a run: the guard is
-   --  cleared, the policy is Propagate and no observer is installed (ADR-0042,
-   --  section 3.3).  Called on every exit of Run_With_Argv.
+   --  cleared, the policy is Propagate, no observer is installed and no sensitive
+   --  value is registered (ADR-0042, section 3.3).  Called on every exit of
+   --  Run_With_Argv.
    procedure Leave_Translator_Run is
    begin
       Aclida.CLI.Translator_Failure.Set_Translator_Disabled (False);
       Aclida.CLI.Translator_Failure.Set_Policy (Aclida.CLI.I18n.Propagate);
       Aclida.CLI.Translator_Failure.Set_Observer (null);
+      Aclida.CLI.Translator_Failure.Clear_Sensitive_Values;
    end Leave_Translator_Run;
+
+   --  The translation seam of this run (ADR-0042, section 3.3): the guard is off,
+   --  a raising translator is contained and recorded (Fallback), no record yet.
+   --  Called by Run_Core right after Recording.Start_Run, so that the numbers
+   --  restart before the seam can record anything: the shortcut providers run
+   --  before that point, with the seam still in the state of Leave_Translator_Run
+   --  (a translator that raises there propagates to the provider's own boundary,
+   --  as before) and no record or guard of theirs survives the restart.
+   procedure Enter_Translator_Run is
+   begin
+      Decided_By := 0;
+      Translator_Records.Clear;
+      Aclida.CLI.Translator_Failure.Set_Translator_Disabled (False);
+      Aclida.CLI.Translator_Failure.Clear_Sensitive_Values;
+      Aclida.CLI.Translator_Failure.Set_Policy (Aclida.CLI.I18n.Fallback);
+      Aclida.CLI.Translator_Failure.Set_Observer (Record_Translator_Failure'Access);
+   end Enter_Translator_Run;
 
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
@@ -667,6 +710,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Failure_Exit_Code
      (Root : Root_Command_Access; Id : Cmd.Command_Id; Diags : Diag.Diagnostic_List) return Exit_Code is
    begin
+      Decide (Lowest_Error_Number (Diags));
       for K in 1 .. Diag.Length (Diags) loop
          declare
             D : constant Diag.Diagnostic := Diag.Element (Diags, K);
@@ -3970,7 +4014,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  the AST (Parsed_Option.Tag); positionals are attributed to the resolved
    --  command scope after the command words.  A simplified fallback redacts
    --  every token after a parse abort when any argument is sensitive.
-   procedure Mark_Redacted_Values (D : in out Diag.Diagnostic) is
+   procedure Visit_Redacted_Tokens (Visit : not null access procedure (Token : Natural)) is
       Tree : constant AST.Parse_Tree := Current_Parse_Tree;
 
       --  True when any argument in the command tree is declared sensitive.
@@ -4007,14 +4051,14 @@ package body Aclida.CLI.Commands.Root_Command is
          return False;
       end Scope_Declares_Sensitive_Positional;
    begin
-      --  Structural-coverage exemption.  Mark_Redacted_Values is only reached
+      --  Structural-coverage exemption.  Visit_Redacted_Tokens is only reached
       --  from Completed, which runs during Run after Current_Root is assigned,
       --  so the null guard is defensive and no test can exercise it.
       pragma
         Annotate
           (Xcov,
            Exempt_On,
-           "Mark_Redacted_Values is only reached from Completed while a root run is "
+           "Visit_Redacted_Tokens is only reached from Completed while a root run is "
              & "active (Current_Root set before any diagnostic is built), so the "
              & "null guard is defensive");
       if Current_Root = null then
@@ -4030,7 +4074,7 @@ package body Aclida.CLI.Commands.Root_Command is
             if Args.Is_Sensitive (Arg) then
                for Loc of Run_Locations (J) loop
                   if Loc.Value.Arg > 0 then
-                     Diag.Add_Redacted_Token (D, Loc.Value.Arg);
+                     Visit.all (Loc.Value.Arg);
                   end if;
                end loop;
             end if;
@@ -4056,7 +4100,7 @@ package body Aclida.CLI.Commands.Root_Command is
                           and then Node.Option_Data.Tag <= Current_Root.Custom_Args.Count
                           and then Args.Is_Sensitive (Current_Root.Custom_Args.Args (Node.Option_Data.Tag).Arg)
                         then
-                           Diag.Add_Redacted_Token (D, Node.Option_Data.Value_Loc.Arg);
+                           Visit.all (Node.Option_Data.Value_Loc.Arg);
                         end if;
 
                      when AST.Node_Argument =>
@@ -4067,7 +4111,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            --  redact every positional of the scope (conservative
                            --  for optional/variadic shapes).
                            if Positional_Ordinal > Current_Command_Words and then Scope_Sensitive then
-                              Diag.Add_Redacted_Token (D, Node.Arg_Data.Loc.Arg);
+                              Visit.all (Node.Arg_Data.Loc.Arg);
                            end if;
                         end if;
 
@@ -4085,10 +4129,42 @@ package body Aclida.CLI.Commands.Root_Command is
       --  redacted too.  Trade-off: trailing context becomes `***`.
       if Current_Parse_Error_Token > 0 and then Any_Sensitive_Declared then
          for T in Current_Parse_Error_Token + 1 .. Natural (Current_Run.Argv.Length) - 1 loop
-            Diag.Add_Redacted_Token (D, T);
+            Visit.all (T);
          end loop;
       end if;
+   end Visit_Redacted_Tokens;
+
+   procedure Mark_Redacted_Values (D : in out Diag.Diagnostic) is
+      procedure Mark (Token : Natural) is
+      begin
+         Diag.Add_Redacted_Token (D, Token);
+      end Mark;
+   begin
+      Visit_Redacted_Tokens (Mark'Access);
    end Mark_Redacted_Values;
+
+   --  The tokens that Mark_Redacted_Values redacts are the values of the
+   --  effectively sensitive arguments of the run: the translator is told of none of
+   --  them either (llr_16_i18n.11).  Called once the parser has attributed them.
+   procedure Register_Sensitive_Tokens is
+      procedure Register (Token : Natural) is
+      begin
+         if Token + 1 in 1 .. Natural (Current_Run.Argv.Length) then
+            Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Current_Run.Argv.Element (Token + 1));
+         end if;
+      end Register;
+   begin
+      Visit_Redacted_Tokens (Register'Access);
+   end Register_Sensitive_Tokens;
+
+   --  Register Value as a sensitive value of the run when Arg is effectively
+   --  sensitive: every translator consultation of the run sees it redacted.
+   procedure Note_Sensitive_Value (Arg : Args.Argument_Access; Value : String_Type) is
+   begin
+      if Args.Is_Sensitive (Arg) then
+         Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Value);
+      end if;
+   end Note_Sensitive_Value;
 
    --  Custom_Args index of Handle, 0 when it is not registered.
    function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
@@ -5077,7 +5153,9 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  parser emits the standard invalid-value diagnostic
                         --  and consults Add_Value_From_String only when the
                         --  query is empty.
+                        Note_Sensitive_Value (Reg_Arg, Positional_Value);
                         declare
+                           Reserve   : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                            Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Positional_Value);
                         begin
                            if not Is_Empty (Rejection) then
@@ -5115,7 +5193,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Default =>
                                             To_String_Type ("for the argument ") & Quoted (Display_Name (Reg_Arg)))));
                                  Add_Value_Suggestion (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
-                                 Diag.Append_New (Diags, D);
+                                 Append_Reserved (Diags, D, Reserve);
                                  Run_Conversion_Failed (J) := True;
                               end;
                            else
@@ -5163,7 +5241,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                   & Quoted (Display_Name (Reg_Arg)))));
                                        Add_Value_Suggestion
                                          (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
-                                       Diag.Append_New (Diags, D);
+                                       Append_Reserved (Diags, D, Reserve);
                                        Run_Conversion_Failed (J) := True;
                                     end;
                                  end if;
@@ -5250,7 +5328,9 @@ package body Aclida.CLI.Commands.Root_Command is
             --  Rejection_Message instead of raising (A68); the parser emits
             --  the standard invalid-value diagnostic and consults
             --  Add_Value_From_String only when the query is empty.
+            Note_Sensitive_Value (Reg_Arg, Value);
             declare
+               Reserve   : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                Rejection : constant String_Type := Args.Rejection_Message (Reg_Arg.all, Value);
             begin
                if not Is_Empty (Rejection) then
@@ -5278,7 +5358,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                      Diag.Add_Span (D, Span_Of (Value_Loc));
                      Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
-                     Diag.Append_New (Diags, D);
+                     Append_Reserved (Diags, D, Reserve);
                      Run_Conversion_Failed (J) := True;
                   end;
                else
@@ -5313,7 +5393,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                            Diag.Add_Span (D, Span_Of (Value_Loc));
                            Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
-                           Diag.Append_New (Diags, D);
+                           Append_Reserved (Diags, D, Reserve);
                            Run_Conversion_Failed (J) := True;
                         end;
                      end if;
@@ -5501,11 +5581,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                  --  vectors and flag state).
                                  if not Run_Conversion_Failed (Target) then
                                     declare
+                                       Reserve  : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                        V_Result : constant Aclida.CLI.Types.Validation_Result :=
                                          Args.Validate (Reg_Arg);
                                     begin
                                        if Validator_Raised (Reg_Arg) then
-                                          Diag.Append_New (Diags, Validator_Error (Reg_Arg));
+                                          Append_Reserved (Diags, Validator_Error (Reg_Arg), Reserve);
                                        elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                           declare
                                              D : Diag.Diagnostic :=
@@ -5515,7 +5596,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                     (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                           begin
                                              Point_At_Argument (Root_Cmd, D, Target);
-                                             Diag.Append_New (Diags, D);
+                                             Append_Reserved (Diags, D, Reserve);
                                           end;
                                        end if;
                                     end;
@@ -5626,6 +5707,7 @@ package body Aclida.CLI.Commands.Root_Command is
                     or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
                   then
                      declare
+                        Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                         Outcome : Aclida.CLI.Types.Validation_Result;
                      begin
                         Args.Add_Value_From_String
@@ -5633,7 +5715,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")),
                            Outcome);
                         if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                           Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                           Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Outcome), Reserve);
                         else
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                            Bound := True;
@@ -5656,15 +5738,20 @@ package body Aclida.CLI.Commands.Root_Command is
                         begin
                            for J in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
                               declare
+                                 Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                                  Outcome : Aclida.CLI.Types.Validation_Result;
                               begin
+                                 Note_Sensitive_Value
+                                   (Entity,
+                                    Args.String_Type_Vectors.Element
+                                      (Values, Args.String_Type_Vectors.Extended_Index (J)));
                                  Args.Add_Value_From_String
                                    (Entity.all,
                                     Args.String_Type_Vectors.Element
                                       (Values, Args.String_Type_Vectors.Extended_Index (J)),
                                     Outcome);
                                  if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                                    Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                                    Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Outcome), Reserve);
                                  else
                                     Stored := True;
                                  end if;
@@ -5677,11 +5764,13 @@ package body Aclida.CLI.Commands.Root_Command is
                         end;
                      else
                         declare
+                           Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                            Outcome : Aclida.CLI.Types.Validation_Result;
                         begin
+                           Note_Sensitive_Value (Entity, Reading.Value);
                            Args.Add_Value_From_String (Entity.all, Reading.Value, Outcome);
                            if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
-                              Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Name, Outcome));
+                              Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, Outcome), Reserve);
                            else
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                               Bound := True;
@@ -5698,12 +5787,13 @@ package body Aclida.CLI.Commands.Root_Command is
             --  diagnostic (A48 masks a sensitive value).
             if Bound then
                declare
+                  Reserve  : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                   V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
                begin
                   if Validator_Raised (Entity) then
-                     Diag.Append_New (Diags, Validator_Error (Entity));
+                     Append_Reserved (Diags, Validator_Error (Entity), Reserve);
                   elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
-                     Diag.Append_New (Diags, Env_Validation_Error (Entity, Env_Name, V_Result));
+                     Append_Reserved (Diags, Env_Validation_Error (Entity, Env_Name, V_Result), Reserve);
                   end if;
                end;
             end if;
@@ -5783,10 +5873,11 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if not Result.Is_Valid then
                declare
-                  D : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
+                  Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+                  D       : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
                begin
                   Diag.Add_Note (D, Source_Note);
-                  Diag.Append_New (Diags, D);
+                  Append_Reserved (Diags, D, Reserve);
                end;
             end if;
          end;
@@ -5833,6 +5924,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Failed     : Boolean := False;
    begin
       for Element of Elements loop
+         Note_Sensitive_Value (Entity, Element);
          declare
             Fields : constant Args.String_Type_Vectors.Vector := Args.Split_Option_Value (Entity, Element);
             Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Fields));
@@ -5840,13 +5932,15 @@ package body Aclida.CLI.Commands.Root_Command is
             Total := Total + Count;
             for Field of Fields loop
                declare
+                  Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                   Outcome : Aclida.CLI.Types.Validation_Result;
                begin
+                  Note_Sensitive_Value (Entity, Field);
                   Args.Add_Value_From_String (Entity.all, Field, Outcome);
                   if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                      Failed := True;
                      if Length (Env_Var) > 0 then
-                        Diag.Append_New (Diags, Env_Value_Error (Entity, Env_Var, Outcome));
+                        Append_Reserved (Diags, Env_Value_Error (Entity, Env_Var, Outcome), Reserve);
                      else
                         --  llr_20_shell.14 (A84): an effectively sensitive value
                         --  must not leak through the coercion error either; emit
@@ -5878,7 +5972,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               D := Diag.Error ("invalid-value", Conversion_Message (Outcome));
                            end if;
                            Diag.Add_Note (D, Source_Note);
-                           Diag.Append_New (Diags, D);
+                           Append_Reserved (Diags, D, Reserve);
                         end;
                      end if;
                   else
@@ -5893,10 +5987,11 @@ package body Aclida.CLI.Commands.Root_Command is
                begin
                   if not Result.Is_Valid then
                      declare
-                        D : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
+                        Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+                        D       : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
                      begin
                         Diag.Add_Note (D, Source_Note);
-                        Diag.Append_New (Diags, D);
+                        Append_Reserved (Diags, D, Reserve);
                      end;
                   end if;
                end;
@@ -6068,7 +6163,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            Read_Name (Handle, Name_Default);
                            exit when Raised;
                            declare
-                              D : Diag.Diagnostic :=
+                              Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+                              D       : Diag.Diagnostic :=
                                 Diag.Error
                                   ("provider-failed",
                                    I18n_Calls.Tr_Text
@@ -6090,7 +6186,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               if not VP.Is_Sensitive (Result) then
                                  Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
                               end if;
-                              Diag.Append_New (Diags, D);
+                              Append_Reserved (Diags, D, Reserve);
                            end;
                         else
                            --  Absent or Skipped: fall through to next provider.
@@ -6240,8 +6336,10 @@ package body Aclida.CLI.Commands.Root_Command is
          if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Args.Default_Count (Entity) > 0 then
             for I in 1 .. Args.Default_Count (Entity) loop
                declare
+                  Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                   Outcome : Aclida.CLI.Types.Validation_Result;
                begin
+                  Note_Sensitive_Value (Entity, Args.Get_Default_Value (Entity, I));
                   Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I), Outcome);
                   if Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome) then
                      Failed := True;
@@ -6274,7 +6372,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Params  => [1 => Display_Name (Entity)],
                               Default =>
                                 To_String_Type ("the value is the default of ") & Quoted (Display_Name (Entity))));
-                        Diag.Append_New (Diags, D);
+                        Append_Reserved (Diags, D, Reserve);
                      end;
                   end if;
                end;
@@ -6285,12 +6383,14 @@ package body Aclida.CLI.Commands.Root_Command is
             --  default binding is complete (exactly once per resolved value).
             if not Failed and then Entity.all in Args.Environment_Variable'Class then
                declare
+                  Reserve  : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                   V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
                begin
                   if Validator_Raised (Entity) then
-                     Diag.Append_New (Diags, Validator_Error (Entity));
+                     Append_Reserved (Diags, Validator_Error (Entity), Reserve);
                   elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
-                     Diag.Append_New (Diags, Env_Validation_Error (Entity, Args.Get_Env_Name (Entity), V_Result));
+                     Append_Reserved
+                       (Diags, Env_Validation_Error (Entity, Args.Get_Env_Name (Entity), V_Result), Reserve);
                   end if;
                end;
             end if;
@@ -6617,12 +6717,17 @@ package body Aclida.CLI.Commands.Root_Command is
    --  error, and Failure_Code is the exit code of the first such error, by
    --  Error_Exit_Code for the command Id.
    procedure Emit_Reported_Diagnostics
-     (Root_Cmd : Root_Command_Access; Id : Cmd.Command_Id; Failed : out Boolean; Failure_Code : out Exit_Code)
+     (Root_Cmd       : Root_Command_Access;
+      Id             : Cmd.Command_Id;
+      Failed         : out Boolean;
+      Failure_Code   : out Exit_Code;
+      Failure_Number : out Diag.Sequence_Number)
    is
       Reported : constant Diag.Diagnostic_List := Take_Reported_Diagnostics (Root_Cmd);
    begin
       Failed := False;
       Failure_Code := Exit_Success;
+      Failure_Number := 0;
       if Diag.Length (Reported) = 0 then
          return;
       end if;
@@ -6634,7 +6739,8 @@ package body Aclida.CLI.Commands.Root_Command is
             if Diag."=" (Diag.Severity (D), Diag.Error) then
                Failed := True;
                Failure_Code := Error_Exit_Code (Root_Cmd, Id, D);
-               Decide (Diag.Sequence (D));
+               Failure_Number := Diag.Sequence (D);
+               Decide (Failure_Number);
                return;
             end if;
          end;
@@ -7028,6 +7134,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Run_Provider_Name (J) := Empty_String;
       end loop;
       Aclida.CLI.Recording.Start_Run;
+      Enter_Translator_Run;
 
       --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
       --  the root's stored callback + effective locale become the
@@ -7199,6 +7306,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Current_Parse_Error_Token := (if Par.Is_Error (Classified) then Par.Error_Of (Classified).Loc.Arg else 0);
          Current_Path_Ids := Classified_Path;
          Current_Command_Words := Command_Words;
+         Register_Sensitive_Tokens;
 
          --  The names of the command path, for the diagnostics
          Current_Run.Path.Clear;
@@ -7524,6 +7632,11 @@ package body Aclida.CLI.Commands.Root_Command is
                      Context             : aliased Ctx.Execution_Context :=
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                      Exec_Result         : Exec.Execution_Result;
+                     --  The number of the failure the handler ended with (a Set_Error,
+                     --  a prerequisite that raised, no handler), taken as soon as the
+                     --  handler returns: the inline On_Finalize that follows can fail
+                     --  with the translator after it (T3-11, ADR-0042 section 3.3).
+                     Handler_Number      : Diag.Sequence_Number := 0;
                      --  Aggregate for collecting parse/validation errors
                      Diags               : Diag.Diagnostic_List;
                      --  First positional token left unbound (0 = none) @relation(FUNC-PARSE-023)
@@ -8114,7 +8227,6 @@ package body Aclida.CLI.Commands.Root_Command is
                                       Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Count);
                                  begin
                                     if not Arity_Result.Is_Valid and then Count = 0 then
-                                       Decide (Reserve);
                                        declare
                                           D : Diag.Diagnostic :=
                                             Diag.Error
@@ -8129,15 +8241,14 @@ package body Aclida.CLI.Commands.Root_Command is
                                                     & To_String_Type (" is required")));
                                        begin
                                           Diag.Add_Span (D, Diag.Insertion_Span (Last_Token));
-                                          Diag.Append_New (Diags, D);
+                                          Append_Reserved (Diags, D, Reserve);
                                        end;
                                     elsif not Arity_Result.Is_Valid then
-                                       Decide (Reserve);
                                        declare
                                           D : Diag.Diagnostic := Arity_Error (Reg_Arg, Arity_Result.Error_Message);
                                        begin
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
-                                          Diag.Append_New (Diags, D);
+                                          Append_Reserved (Diags, D, Reserve);
                                        end;
                                     end if;
                                  end;
@@ -8182,13 +8293,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                               (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
                                        begin
                                           if not Arity_Result.Is_Valid then
-                                             Decide (Reserve);
                                              declare
                                                 D : Diag.Diagnostic :=
                                                   Arity_Error (Reg_Arg, Arity_Result.Error_Message);
                                              begin
                                                 Diag.Add_Span (D, Span_Of (Occurrence_Log.Entries (K).Word_Loc));
-                                                Diag.Append_New (Diags, D);
+                                                Append_Reserved (Diags, D, Reserve);
                                              end;
                                           end if;
                                        end;
@@ -8211,9 +8321,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                           or else Args.Get_Value_Source (Reg_Arg) = Aclida.CLI.Value_Source.Default)
                               then
                                  declare
-                                    Reserve : constant Diag.Sequence_Number := New_Failure;
-                                    pragma Unreferenced (Reserve);
-                                    Name : constant String_Type := Display_Name (Reg_Arg);
+                                    Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
+                                    Name    : constant String_Type := Display_Name (Reg_Arg);
                                     D    : Diag.Diagnostic :=
                                       Diag.Error
                                         ("missing-required-option",
@@ -8248,7 +8357,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                To_String_Type ("to give the value from the environment, set ")
                                                & Quoted (Env_Name)));
                                     end if;
-                                    Diag.Append_New (Diags, D);
+                                    Append_Reserved (Diags, D, Reserve);
                                  end;
                               end if;
 
@@ -8262,10 +8371,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                     V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Reg_Arg);
                                  begin
                                     if Validator_Raised (Reg_Arg) then
-                                       Decide (Reserve);
-                                       Diag.Append_New (Diags, Validator_Error (Reg_Arg));
+                                       Append_Reserved (Diags, Validator_Error (Reg_Arg), Reserve);
                                     elsif Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
-                                       Decide (Reserve);
                                        declare
                                           D : Diag.Diagnostic;
                                        begin
@@ -8301,7 +8408,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                     (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                           end if;
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
-                                          Diag.Append_New (Diags, D);
+                                          Append_Reserved (Diags, D, Reserve);
                                        end;
                                     end if;
                                  end;
@@ -8329,8 +8436,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                    Rel_Conversion_Failed'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
-                                 Decide (Reserve);
-                                 Diag.Append_New (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result));
+                                 Append_Reserved
+                                   (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result), Reserve);
                                  --  A declared Fatal rule, or a rule whose
                                  --  evaluated condition was Unknown (a
                                  --  value-dependent leaf actually read a
@@ -8405,6 +8512,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  Step 8: Execute command (handler dispatch)
                      Exec.Execute_Command (Engine => Root_Cmd.Engine, Context => Context, Result => Exec_Result);
+                     if not Exec.Is_Success (Exec_Result) then
+                        Handler_Number := Aclida.CLI.Recording.Take_Sequence;
+                        Decide (Handler_Number);
+                     end if;
 
                      --  A post-handler hook raised after the handler failed: the
                      --  handler's status is kept, but the exception is reported
@@ -8447,9 +8558,18 @@ package body Aclida.CLI.Commands.Root_Command is
                      declare
                         Reported_Failed : Boolean;
                         Reported_Code   : Exit_Code;
+                        Reported_Number : Diag.Sequence_Number;
                      begin
-                        Emit_Reported_Diagnostics (Root_Cmd, Resolved_Cmd_Id, Reported_Failed, Reported_Code);
-                        if Reported_Failed then
+                        Emit_Reported_Diagnostics
+                          (Root_Cmd, Resolved_Cmd_Id, Reported_Failed, Reported_Code, Reported_Number);
+                        --  The handler failed before the translator failed in the inline
+                        --  finalization: the translator's record is written (above) and
+                        --  the handler's failure decides the code (first failure wins).
+                        if Reported_Failed
+                          and then not (Handler_Number > 0
+                                        and then Handler_Number < Reported_Number
+                                        and then Translator_Records.Contains (Reported_Number))
+                        then
                            return Reported_Code;
                         end if;
                      end;
@@ -8488,8 +8608,6 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  error surfaced as a diagnostic, distinct
                               --  from "unknown command".
                               declare
-                                 Reserve : constant Diag.Sequence_Number := New_Failure;
-                                 pragma Unreferenced (Reserve);
                                  Path_Text : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
                                  D         : Diag.Diagnostic :=
                                    Diag.Error
@@ -8524,7 +8642,6 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  handler never ran (ADR-0042).
                               --  A post-handler hook was reported above already.
                               if not Exec_Result.Callback_Raised then
-                                 Decide (Aclida.CLI.Recording.Take_Sequence);
                                  Emit_Diagnostic (Callback_Error_Diagnostic (Exec.Error_Message_Of (Exec_Result)));
                               end if;
                               return Exit_Code (Exec.Exit_Code_Of (Exec_Result));
@@ -8533,7 +8650,6 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  A handler, hook or prerequisite error set with
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
-                              Decide (Aclida.CLI.Recording.Take_Sequence);
                               Emit_Diagnostic (Diag.Error ("handler-error", Exec.Error_Message_Of (Exec_Result)));
                               --  A pre/post-handler hook Error ends the run
                               --  with the declared hook-rejection status
@@ -8636,11 +8752,10 @@ package body Aclida.CLI.Commands.Root_Command is
          return Exit_Internal;
       end if;
       Run_In_Progress := True;
-      --  The translation seam of this run: the guard is off, a raising translator
-      --  is contained and recorded (Fallback), no record yet (ADR-0042, section 3.3).
-      Aclida.CLI.Translator_Failure.Set_Translator_Disabled (False);
-      Aclida.CLI.Translator_Failure.Set_Policy (Aclida.CLI.I18n.Fallback);
-      Aclida.CLI.Translator_Failure.Set_Observer (Record_Translator_Failure'Access);
+      --  The seam is armed by Run_Core after Recording.Start_Run (Enter_Translator_Run);
+      --  here it is only put in the state outside a run, so a defect that leaves
+      --  Run_Core before it still finds an unarmed seam and no stale record.
+      Leave_Translator_Run;
       Decided_By := 0;
       Translator_Records.Clear;
       begin

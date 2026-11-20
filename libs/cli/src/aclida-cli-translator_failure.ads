@@ -29,6 +29,7 @@
 --    - ADR-0027: Framework-agnostic translation seam
 
 with Aclida.CLI.I18n;
+with String_Types; use String_Types;
 
 private package Aclida.CLI.Translator_Failure
   with SPARK_Mode => Off
@@ -50,6 +51,28 @@ is
    function Current_Observer return Aclida.CLI.I18n.Failure_Observer;
 
    procedure Set_Observer (Observer : Aclida.CLI.I18n.Failure_Observer);
+
+   --  The marker a translator sees in place of a sensitive value, and that the
+   --  failure report shows in place of the exception message of a consultation
+   --  that carried one (llr_16_i18n.11, llr_17_env.23).
+   Redaction_Marker : constant String := "<redacted>";
+
+   --  Register Value as the value of an effectively sensitive argument of the
+   --  current run.  An empty value is ignored.  The registry is run-scoped: the
+   --  run clears it when it starts and when it ends, and it holds a copy that
+   --  only Redact reads.
+   procedure Add_Sensitive_Value (Value : String_Type);
+
+   procedure Clear_Sensitive_Values;
+
+   --  Replace by Redaction_Marker each parameter of Request that contains a
+   --  registered sensitive value, so that a translator sees only redacted
+   --  sensitive values at every call site (the Request is the only thing the
+   --  seam hands it).  Redacted is True when a parameter was replaced, or was
+   --  already the marker (a site that redacts before it translates).  The
+   --  default text of the caller is not touched: the framework masks it where it
+   --  masked it before.
+   procedure Redact (Request : in out Aclida.CLI.I18n.Translation_Request; Redacted : out Boolean);
 
    --  Longest message the observer receives, in characters.
    Max_Failure_Text : constant := 200;
