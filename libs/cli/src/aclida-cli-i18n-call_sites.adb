@@ -22,7 +22,9 @@ package body Aclida.CLI.I18n.Call_Sites is
    --  before any conversion, and the conversions are made only when an observer
    --  is installed.  An observer that raises is ignored: the guard stays set and
    --  the caller returns its default.  Calls no translator, so it cannot recurse.
-   procedure Contain (Occurrence : Ada.Exceptions.Exception_Occurrence) is
+   --  Redacted is True when the failing consultation carried a sensitive value
+   --  (llr_16_i18n.11): the report then masks the exception message.
+   procedure Contain (Occurrence : Ada.Exceptions.Exception_Occurrence; Redacted : Boolean) is
    begin
       Aclida.CLI.Translator_Failure.Set_Translator_Disabled (True);
 
@@ -34,8 +36,9 @@ package body Aclida.CLI.I18n.Call_Sites is
             Observer.all
               (To_String_Type (Ada.Exceptions.Exception_Name (Occurrence)),
                To_String_Type
-                 (Aclida.CLI.Translator_Failure.Bounded_Message
-                    (Ada.Exceptions.Exception_Message (Occurrence))));
+                 (if Redacted
+                  then "<redacted>"
+                  else Aclida.CLI.Translator_Failure.Bounded_Message (Ada.Exceptions.Exception_Message (Occurrence))));
          end;
       end if;
    exception
@@ -44,6 +47,18 @@ package body Aclida.CLI.I18n.Call_Sites is
          --  conversions or the allocations raise is dropped here.
          null;
    end Contain;
+
+   --  True when a parameter of the request is a redacted sensitive value (the
+   --  translator sees the marker, never the raw value: llr_16_i18n.11).
+   function Carries_Redacted (Request : Aclida.CLI.I18n.Translation_Request) return Boolean is
+   begin
+      for I in 1 .. Request.Param_Count loop
+         if Request.Params (I) = To_String_Type ("<redacted>") then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Carries_Redacted;
 
    --  The one consultation point of every helper (ADR-0042, section 3.1).
    --  Identity after the first failure of the run (Default, no call).  A
@@ -65,7 +80,7 @@ package body Aclida.CLI.I18n.Call_Sites is
             Ada.Exceptions.Reraise_Occurrence (E);
          end if;
 
-         Contain (E);
+         Contain (E, Carries_Redacted (Request));
          return Default;
    end Consult;
 
