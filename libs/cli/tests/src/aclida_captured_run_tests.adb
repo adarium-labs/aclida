@@ -3350,19 +3350,17 @@ package body Aclida_Captured_Run_Tests is
          "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
    end Test_Nested_Run_Raising_Translation_Still_Rejected;
 
-   --  If reporting the finalizer failure itself raises, the report is dropped
-   --  and the ORIGINAL exception still propagates (RRD2-F2).  The failing
-   --  report is injected with a translation callback that raises on the
-   --  second severity consultation (the first renders the Run_Core
-   --  internal-error diagnostic).
+   --  A translation callback that raises while the run reports a handler failure
+   --  is contained (ADR-0042, record-and-contain; T3-11 lot 4): nothing propagates,
+   --  the run ends with the callback-error exit code 3, and the translator failure
+   --  is written at the final reporting point.  The callback is not called again.
    procedure Test_Failure_Report_Raise_Keeps_Original (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.8 llr_7_exit_codes.17
+      --@covers llr_3_hooks.8 llr_7_exit_codes.17 llr_16_i18n.8 llr_16_i18n.9 llr_16_i18n.10
       pragma Unreferenced (T);
-      App        : constant Root.Root_Command_Access := New_App;
-      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
-      Propagated : Boolean := False;
-      Replaced   : Boolean := False;
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code := Root.Exit_Success;
    begin
       Finalize_Calls := 0;
       Translation_Calls := 0;
@@ -3370,28 +3368,24 @@ package body Aclida_Captured_Run_Tests is
       Root.Set_Translation_Function (App, Raising_Translation'Access);
       Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
       Root.Set_Handler (App, Raising_Program_Handler'Access);
-      begin
-         declare
-            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
-         begin
-            Assert (False, "a failing report of a handler failure must propagate, returned" & Code'Image);
-         end;
-      exception
-         when Constraint_Error =>
-            Propagated := True;
-         when others =>
-            Replaced := True;
-      end;
-      Assert
-        (Translation_Calls >= 2,
-         "the failure report must have been attempted and raised, consultations:" & Natural'Image (Translation_Calls));
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
       Raising_Translation_At := 0;
       Aclida.CLI.I18n.Deactivate;
       Root.Clear_Translation_Function (App);
-      --  ADR-0042, § 3: the report of a caught exception is best effort; a
-      --  failure while building that report propagates, unconverted.
-      Assert (Propagated, "the failing translation of the handler report propagates");
-      Assert (not Replaced, "no other exception may escape the failing report");
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Internal,
+            "a contained translator failure ends the run with exit 3, got" & Code'Image);
+         Assert
+           (Has (Err_Text, "CONSTRAINT_ERROR: translation boom"),
+            "the translator failure must be written at the final reporting point: " & Err_Text);
+      end;
+      Assert
+        (Translation_Calls = 2,
+         "the translator must not be called again after its failure, calls:"
+         & Natural'Image (Translation_Calls));
    end Test_Failure_Report_Raise_Keeps_Original;
 
    --  A flag declared without a value given an attached value from the same

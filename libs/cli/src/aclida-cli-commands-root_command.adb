@@ -51,6 +51,7 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Recording;
+with Aclida.CLI.Translator_Failure;
 with Aclida.CLI.Parsing;
 with Termicap.Dimensions;
 
@@ -113,6 +114,7 @@ package body Aclida.CLI.Commands.Root_Command is
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Parse_Messages renames Aclida.CLI.I18n.Parse_Messages;
    package Diag renames Aclida.CLI.Diagnostics;
+   use type Diag.Sequence_Number;
    package Diag_Render renames Aclida.CLI.Diagnostics.Rendering;
 
    --  Exception messages raised by the typed argument factories are built
@@ -205,6 +207,68 @@ package body Aclida.CLI.Commands.Root_Command is
    --  diagnostics, the translation seam).  It is detected here and fails
    --  loudly without touching any of the outer run's state.
    Run_In_Progress : Boolean := False;
+
+   --  Translator failure state of the current run (T3-11, ADR-0042, section 3.3).
+   --  Decided_By is the recording number of the failure that decided the code of
+   --  the run; 0 while no numbered failure has decided it.  Translator_Records
+   --  holds the numbers of the callback-error records of the run: a record is
+   --  written at the next drain of the reported list, or at the final reporting
+   --  point of Run_With_Argv, and it decides the exit code by number.
+   Decided_By : Diag.Sequence_Number := 0;
+
+   package Sequence_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Diag.Sequence_Number);
+
+   Translator_Records : Sequence_Vectors.Vector;
+
+   --  The observer of the translation seam (ADR-0042, record-and-contain): a
+   --  translator raised, Call_Sites.Consult contained the failure and its default
+   --  text stands.  Record it as a numbered callback-error with exit code 3 and
+   --  the bounded identity text (llr_7_exit_codes.20).  It calls no translator.
+   procedure Record_Translator_Failure (Name : String_Type; Message : String_Type) is
+      Text : constant String_Type :=
+        (if Length (Message) = 0 then Name else Name & To_String_Type (": ") & Message);
+      D    : Diag.Diagnostic := Diag.Error ("callback-error", Text);
+   begin
+      Diag.Set_Exit_Code (D, Integer (Exit_Internal));
+      Diag.Record_Reported (D);
+      Translator_Records.Append (Diag.Sequence (Diag.Element (Diag.Reported, Diag.Length (Diag.Reported))));
+   end Record_Translator_Failure;
+
+   --  The first numbered failure of the run decides its code (llr_7_exit_codes.20).
+   procedure Decide (Number : Diag.Sequence_Number) is
+   begin
+      if Decided_By = 0 then
+         Decided_By := Number;
+      end if;
+   end Decide;
+
+   --  The lowest number of a translator record that is still reported; 0 when none.
+   function Lowest_Translator_Record return Diag.Sequence_Number is
+      Reported : constant Diag.Diagnostic_List := Diag.Reported;
+      Lowest   : Diag.Sequence_Number := 0;
+   begin
+      for K in 1 .. Diag.Length (Reported) loop
+         declare
+            Number : constant Diag.Sequence_Number := Diag.Sequence (Diag.Element (Reported, K));
+         begin
+            if Translator_Records.Contains (Number) and then (Lowest = 0 or else Number < Lowest) then
+               Lowest := Number;
+            end if;
+         end;
+      end loop;
+      return Lowest;
+   end Lowest_Translator_Record;
+
+   --  Put the translation seam back to its state outside a run: the guard is
+   --  cleared, the policy is Propagate and no observer is installed (ADR-0042,
+   --  section 3.3).  Called on every exit of Run_With_Argv.
+   procedure Leave_Translator_Run is
+   begin
+      Aclida.CLI.Translator_Failure.Set_Translator_Disabled (False);
+      Aclida.CLI.Translator_Failure.Set_Policy (Aclida.CLI.I18n.Propagate);
+      Aclida.CLI.Translator_Failure.Set_Observer (null);
+   end Leave_Translator_Run;
 
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
@@ -6561,11 +6625,34 @@ package body Aclida.CLI.Commands.Root_Command is
             if Diag."=" (Diag.Severity (D), Diag.Error) then
                Failed := True;
                Failure_Code := Error_Exit_Code (Root_Cmd, Id, D);
+               Decide (Diag.Sequence (D));
                return;
             end if;
          end;
       end loop;
    end Emit_Reported_Diagnostics;
+
+   --  The translator records still reported, written in the order they were
+   --  recorded (llr_7_exit_codes.20).  Only the callback-error records are written
+   --  here: a reported entry of another kind that no drain took is still not
+   --  written, as before.  Best effort: nothing it does raises out of the run.
+   procedure Write_Pending_Translator_Records is
+      Reported : constant Diag.Diagnostic_List := Diag.Reported;
+      Pending  : Diag.Diagnostic_List := Diag.Empty_List;
+   begin
+      for K in 1 .. Diag.Length (Reported) loop
+         if Translator_Records.Contains (Diag.Sequence (Diag.Element (Reported, K))) then
+            Diag.Append (Pending, Diag.Element (Reported, K));
+         end if;
+      end loop;
+      if Diag.Length (Pending) > 0 then
+         Emit_Diagnostics (Pending);
+      end if;
+      Diag.Clear_Reported;
+   exception
+      when others =>
+         null;
+   end Write_Pending_Translator_Records;
 
    --  A failure recorded before the run's help or version output, that the output
    --  does not hide (human decisions 2026-11-13): a value provider that raised, or
@@ -6604,7 +6691,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Hook_Raised : access Boolean;
       Success     : Exit_Code) return Exit_Code
    is
-      use type Diag.Sequence_Number;
 
       Binding     : constant Diag.Diagnostic_List := (if Diag.Has_Errors (Diags) then Diags else Diag.Empty_List);
       Reported    : constant Diag.Diagnostic_List := Take_Reported_Diagnostics (Root);
@@ -6715,6 +6801,9 @@ package body Aclida.CLI.Commands.Root_Command is
                end if;
          end case;
       end loop;
+      if Decided then
+         Decide (Result_Number);
+      end if;
       return Result;
    end Builtin_Request_Exit;
 
@@ -7154,6 +7243,10 @@ package body Aclida.CLI.Commands.Root_Command is
             --  the token, never from the (possibly translated) parser
             --  message.  @relation(FUNC-PARSE-007) @relation(FUNC-I18N-004)
             if not Par.Is_Success (Parse_Result) then
+               --  The number of this failure is taken before its text is built, so
+               --  a translator failure raised while building it is numbered after
+               --  it (llr_7_exit_codes.20, T3-11 H.Q3).
+               Decide (Aclida.CLI.Recording.Take_Sequence);
                declare
                   Diagnostic : constant Par.Parse_Diagnostic := Par.Error_Of (Parse_Result);
                begin
@@ -8502,6 +8595,13 @@ package body Aclida.CLI.Commands.Root_Command is
          return Exit_Internal;
       end if;
       Run_In_Progress := True;
+      --  The translation seam of this run: the guard is off, a raising translator
+      --  is contained and recorded (Fallback), no record yet (ADR-0042, section 3.3).
+      Aclida.CLI.Translator_Failure.Set_Translator_Disabled (False);
+      Aclida.CLI.Translator_Failure.Set_Policy (Aclida.CLI.I18n.Fallback);
+      Aclida.CLI.Translator_Failure.Set_Observer (Record_Translator_Failure'Access);
+      Decided_By := 0;
+      Translator_Records.Clear;
       begin
          --  Every run starts with healthy standard sinks: the recorded
          --  lost-reader / write-failure state is sticky within a run (so a
@@ -8548,6 +8648,9 @@ package body Aclida.CLI.Commands.Root_Command is
                               null;
                         end;
                   end;
+                  --  The translator records of the run are written before the
+                  --  original exception leaves (best effort, step 1b).
+                  Write_Pending_Translator_Records;
                   Ada.Exceptions.Reraise_Occurrence (Original);
                end;
          end;
@@ -8560,6 +8663,22 @@ package body Aclida.CLI.Commands.Root_Command is
          if Hook_Raised and then Integer (Code) = Integer (Exit_Success) then
             Code := Exit_Internal;
          end if;
+
+         --  Step 4 of the T3-11 final sequence (ADR-0042, section 3.3): the lowest
+         --  reported translator record decides the code when it comes before the
+         --  failure that decided the run, or when the run was a success.  A code
+         --  the run returned without a numbered failure is kept.
+         declare
+            Lowest : constant Diag.Sequence_Number := Lowest_Translator_Record;
+         begin
+            if Lowest > 0
+              and then
+                ((Decided_By = 0 and then Integer (Code) = Integer (Exit_Success))
+                 or else (Decided_By > 0 and then Lowest < Decided_By))
+            then
+               Code := Exit_Internal;
+            end if;
+         end;
 
          --  The sink outcome is decided HERE, after the last possible
          --  framework write: the On_Finalize hooks (and a warning about a
@@ -8652,11 +8771,30 @@ package body Aclida.CLI.Commands.Root_Command is
                Code := Exit_Lost_Reader;
             end if;
          end;
+         --  Step 6, the final reporting point: the translator records not yet
+         --  written are written now, last (ADR-0042, section 3.3).  Step 7, the
+         --  post-report sink check (llr_39_nfr.11): a failure of standard error or
+         --  standard output caused by that write applies the status rule once; it
+         --  writes nothing and calls no translator.
+         Write_Pending_Translator_Records;
+         if Integer (Code) = Integer (Exit_Success) then
+            if Term.Write_Failed (Active_Stdout.all)
+              or else Term.Write_Failed (Active_Stderr.all)
+              or else Term.Buffered_Output_Lost (Active_Stdout.all)
+              or else Term.Buffered_Output_Lost (Active_Stderr.all)
+            then
+               Code := Exit_Failure;
+            elsif Term.Broken_Pipe (Active_Stdout.all) or else Term.Broken_Pipe (Active_Stderr.all) then
+               Code := Exit_Lost_Reader;
+            end if;
+         end if;
          Run_In_Progress := False;
+         Leave_Translator_Run;
          return Code;
       exception
          when others =>
             Run_In_Progress := False;
+            Leave_Translator_Run;
             raise;
       end;
    end Run_With_Argv;
