@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads); amended 2026-10-09 (nested Run unsupported); amended 2026-10-09 (nested rejection state-free and untranslated, A17); amended 2026-10-10 (amended by ADR-0036)
+* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads); amended 2026-10-09 (nested Run unsupported); amended 2026-10-09 (nested rejection state-free and untranslated, A17); amended 2026-10-10 (amended by ADR-0036); amended 2026-11-20 (nested rejection is a permanent contract, Q1)
 * Supersedes: ADR-0002 (command definition)
 * Amended by: ADR-0036 (§ Root_Command Features — `Set_Section_Renderer`'s callback receives the `Help_Document` handle and a section position instead of a `Help_Section` value; proposed)
 
@@ -112,7 +112,11 @@ Handles:
 8. Handle exceptions with formatted error messages
 9. Return appropriate exit code
 
-### Nested Runs Are Not Supported (2026-10-09)
+### Nested Runs Are Not Supported (2026-10-09; permanent contract, 2026-11-20)
+
+The rejection below is a **permanent contract**, not a limit to lift before
+release (human decision Q1, 2026-11-20, Track 2 remnants study § H). A REPL or
+an embedded shell that needs to run commands stays outside `Run`.
 
 `Run` is not re-entrant. A `Run` invoked from a handler, hook or middleware
 while another `Run` is in progress on any root is detected by a process-wide
@@ -131,8 +135,9 @@ state (`Current_Root`, the reported diagnostics, the translation seam), none of
 which can be saved and restored safely for a second concurrent run.
 
 Full re-entrancy — moving per-run argument storage out of the command
-declarations into a per-run frame — is recorded as a **post-release
-architecture item**, next to the `Command` / `Parse_Tree` encapsulation item.
+declarations into a per-run frame — was recorded as a post-release architecture
+item. **Dropped** (human decision 2026-11-20, Track 2 remnants study § H, Q1):
+full re-entrancy is not planned, and no ADR records a per-run frame.
 A `Pre => not Run_In_Progress` contract was considered and rejected: a handler,
 hook or middleware cannot reasonably prove the outer run is over, and the
 detection must be a loud, defined, testable failure rather than an assertion or
