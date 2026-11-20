@@ -35,7 +35,19 @@ tagged (changes a sibling crate for one caller).
   (`'Unchecked_Access`; the pointers never outlive the call), calls
   `Run_With_Argv`, and restores the saved pointers on return and in an
   `others` handler that re-raises. Saving (not resetting to the defaults)
-  keeps nested runs correct.
+  keeps sequential calls correct.
+
+> **Amendment (2026-11-20, Track 2 remnants study § H Q1).** The original
+> wording said the save/restore "keeps nested runs correct". That is
+> withdrawn: a nested public `Run` is rejected permanently (llr_1_cmd.18,
+> ADR-0013), so the save/restore protects sequential calls only (a call that
+> raises, then a later call on the same process). Every public `Run`
+> overload, this one included, tests `Nested_Run_Rejected`
+> (`libs/cli/src/aclida-cli-commands-root_command.adb`, gate at about
+> line 646, called first in each overload) before it saves or swaps
+> `Active_Stdout` / `Active_Stderr`, so a nested call never installs its
+> sinks and the outer run's sinks stay in place. Full re-entrancy is
+> dropped.
 
 ## Framework survey
 
