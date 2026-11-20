@@ -114,6 +114,7 @@ is
          Error_Writes    => 0,
          Frozen_Below    => False);
       Checkpoint_Diag  : Diagnostic_Snapshot := Empty_Snapshot;
+      Checkpoint_Guard : Boolean := False;  --  translator guard at the checkpoint (T3-11, ADR-0042 3.4)
    end record;
 
    --  Set the handler and the middleware of the stage about to run: No_Handle for

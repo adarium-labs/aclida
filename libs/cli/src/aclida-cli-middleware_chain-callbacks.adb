@@ -14,6 +14,7 @@ with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Handler_Handle.Callbacks;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
+with Aclida.CLI.Translator_Failure;
 
 package body Aclida.CLI.Middleware_Chain.Callbacks
   with SPARK_Mode => Off
@@ -203,6 +204,7 @@ is
       Child          : Mach.Token;
       Before_State   : Ctx.Execution_State;
       Before_Diag    : Diag.Diagnostic_List;
+      Before_Guard   : Boolean;
       Is_Handler     : Boolean;
       Exception_Name : String_Type;
       Exception_Text : String_Type)
@@ -215,9 +217,11 @@ is
       if Restore = Mach.From_Checkpoint then
          Context.State := Next.Checkpoint_State;
          Aclida.CLI.Recording.Restore (Diag.Diagnostic_List (Next.Checkpoint_Diag));
+         Aclida.CLI.Translator_Failure.Set_Translator_Disabled (Next.Checkpoint_Guard);
       else
          Context.State := Before_State;
          Aclida.CLI.Recording.Restore (Before_Diag);
+         Aclida.CLI.Translator_Failure.Set_Translator_Disabled (Before_Guard);
       end if;
       Settle (Next, Context);
 
@@ -241,6 +245,7 @@ is
       Child        : constant Mach.Token := Mach.Token_Of (Next.Run, Frame);
       Before_State : constant Ctx.Execution_State := Context.State;
       Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
+      Before_Guard : constant Boolean := Aclida.CLI.Translator_Failure.Translator_Disabled;
       Failed       : Boolean := False;
       Name         : String_Type := Empty_String;
       Text         : String_Type := Empty_String;
@@ -260,7 +265,7 @@ is
       end;
 
       if Failed then
-         Frame_Raised (Next, Context, Child, Before_State, Before_Diag, False, Name, Text);
+         Frame_Raised (Next, Context, Child, Before_State, Before_Diag, Before_Guard, False, Name, Text);
       else
          Frame_Done (Next, Context, Child);
       end if;
@@ -273,6 +278,7 @@ is
       Child        : constant Mach.Token := Mach.Token_Of (Next.Run, Frame);
       Before_State : constant Ctx.Execution_State := Context.State;
       Before_Diag  : constant Diag.Diagnostic_List := Diag.Reported;
+      Before_Guard : constant Boolean := Aclida.CLI.Translator_Failure.Translator_Disabled;
       Failed       : Boolean := False;
       Name         : String_Type := Empty_String;
       Text         : String_Type := Empty_String;
@@ -289,7 +295,7 @@ is
       end;
 
       if Failed then
-         Frame_Raised (Next, Context, Child, Before_State, Before_Diag, True, Name, Text);
+         Frame_Raised (Next, Context, Child, Before_State, Before_Diag, Before_Guard, True, Name, Text);
       else
          Frame_Done (Next, Context, Child);
       end if;
@@ -333,6 +339,7 @@ is
       --  The Next of this frame returns now: its checkpoint, then its freeze.
       Next.Checkpoint_State := Context.State;
       Next.Checkpoint_Diag := Diagnostic_Snapshot (Diag.Reported);
+      Next.Checkpoint_Guard := Aclida.CLI.Translator_Failure.Translator_Disabled;
       Settle (Next, Context);
 
    end Proceed;

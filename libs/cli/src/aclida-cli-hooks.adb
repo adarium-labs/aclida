@@ -20,6 +20,7 @@
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Recording;
+with Aclida.CLI.Translator_Failure;
 
 package body Aclida.CLI.Hooks is
 
@@ -162,6 +163,8 @@ package body Aclida.CLI.Hooks is
       --  hook that raises has its effects on it discarded (llr_3_hooks.18).
       Outcome_Before  : constant Ctx.Execution_State := Context.State;
       Reported_Before : constant Aclida.CLI.Diagnostics.Diagnostic_List := Aclida.CLI.Diagnostics.Reported;
+      --  The translator guard is rolled back with the reported list (T3-11, ADR-0042 3.4).
+      Guard_Before    : constant Boolean := Aclida.CLI.Translator_Failure.Translator_Disabled;
    begin
       Raised := False;
       --  A hook cannot change the exit code once a failure is recorded (human decision 2026-11-07).
@@ -191,6 +194,7 @@ package body Aclida.CLI.Hooks is
       if Raised then
          Context.State := Outcome_Before;
          Aclida.CLI.Recording.Restore (Reported_Before);
+         Aclida.CLI.Translator_Failure.Set_Translator_Disabled (Guard_Before);
       end if;
       Context.State.In_Hook := In_Hook_Before;
    end Invoke_Hook_Entry;
