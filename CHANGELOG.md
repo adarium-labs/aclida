@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requirements specification
 - Architecture Decision Records
 - User guide structure
+- Core CLI parsing: lexer, parser and AST (Phase 1 of the draft release section)
+- Command definition API
+- Argument and option handling (captured handles, ADR-0011, ADR-0015)
+- Help generation, including the auto-generated `--help` and `--version`
+- Error messages with suggestions (`Aclida.CLI.Errors`, typo suggestions)
 - Built-in `help` and `version` sub-commands are registered only on a root
   that declares a sub-command of its own, matching clap/cobra/commander.js
 - Per-command built-in `--help` definitions on every Run, with stable help and
@@ -334,16 +339,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - Nothing yet
 
-## [1.0.0] - TBD
-
-### Added
-- Core CLI parsing (Phase 1)
-- Command definition API
-- Argument and option handling
-- Help generation
-- Error messages with suggestions
-
 ---
 
-[Unreleased]: https://github.com/adarium/aclida/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/adarium/aclida/releases/tag/v1.0.0
+[Unreleased]: https://github.com/adarium/aclida/compare/main...HEAD

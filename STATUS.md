@@ -70,17 +70,36 @@ Plan: `docs/plans/2026-10-05-pre-release-verification.md`.
 | 2 | Multi-agent code review campaign | Merged (1e99eef/f6783c9; release-prep batch merged); remnants study 53e313e6–95bfba56 (2026-11-20) |
 | 3 | SPARK prep (surgical scoping) | In progress: S2 lots on main (T3-6c, T3-8, T3-10 decided, T3-11, KI-037, KI-046); proof lots open (Q9: 1.0.0 work) |
 
-Queued for Track 2 (`workflow/track1-docs-cleanup/plan.md` § Queued for
-Track 2):
+Remaining work before 1.0.0 (ownership from `workflow/track2-remnants/study.md`,
+§ 5 lots and § H decisions; release target 1.0.0, there is no 0.1.0):
 
-- A distinct declared exit status for hook rejections. Today the usage-error
-  code is returned. The target is `requirements/backlog/llr/llr_3_hooks_backlog.yaml`
-  statement 2.
-- The exception error channel (X3), proposal in `workflow/ci-green-code-findings/x3-exception-error-channel.md`.
-- `aclida_style` as the only provider of the root `Aclida` package.
-- Broad `--@covers` re-tagging (TAG-GAP lines).
+- **P1 truth fixes**: in progress on `track2/p1-truth-fixes` (documents only, no
+  behaviour change).
+- **P3** privatise `Command.Exit_Codes` (decision Q2).
+- **P4** privatise the five string-pipeline entry points behind a test seam (Q3).
+- **P5** FG-2 dead code: remove `Integer_Vectors`; keep one `String_Vectors`
+  constructor, with each edited call stating its capacity (Q4).
+- **P7** KI-048: add the missing tests for the 15 files, then ratchet the coverage
+  baseline in a separate commit (Q7).
+- **FG-4** weak-test batch, targeted: only the tests that guard lots P1 to P5 before
+  1.0.0 (Q6); the rest of the batch afterwards.
+- **KI-045** capacities: no fixed capacity as end state; each is to be derived from
+  the input size, after a feasibility study that also settles the ownership conflict
+  between ADR-0040:132 and the Track 3 plan T3-3 (Q8).
+- **T3-13**: translate at render, so validator results carry the English default and
+  the validators become provable (Q12).
+- **Track 3 proof lots**: 1.0.0 work. 1.0.0 ships when `libs/cli` is formally proved
+  (Q9). Nested `Run` stays rejected permanently (Q1); no re-entrancy work.
+- **Lots P6, P8, P9** (run-state ADR, limits reference, "Known limitations" section
+  for Q10): scoped in the study § 5; P6 has no § H decision of its own.
+- **Human only**: FG-8 first CI run; FG-9 re-pointing of the shared Paseo links; the
+  publication path (Q11, sibling crates first).
 
-Both branches merged; the reflow ANSI string-sequence statement is
+Historical (the Track 1 queue, not re-verified in this pass): a distinct exit status
+for hook rejections (`requirements/backlog/llr/llr_3_hooks_backlog.yaml` statement 2);
+the X3 exception channel (`workflow/ci-green-code-findings/x3-exception-error-channel.md`,
+now Track 3, study row 23); `aclida_style` as the only provider of the root `Aclida`
+package; broad `--@covers` re-tagging. The reflow ANSI string-sequence statement was
 promoted (`llr_36_reflow_ansi.8`) and its five tests cite it.
 
 ## Roadmap
