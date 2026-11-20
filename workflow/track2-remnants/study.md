@@ -2,6 +2,7 @@
 
 Status: study only, no code changed. Basis: commit `70060293` (branch `track2/remnants-study`, off `main`; T3-11 is merged into `main` at this commit, so T3-11 is not an open dependency).
 Decision owner: the human. Each item lists its evidence. Items the study did not verify are listed in section 7.
+Completeness rule: every known issue and every open item of the source documents is decided release-relevant or not. The relevant ones are in sections 1 and 4; the others are listed one line each, with the reason, in section 1.1.
 
 Citation key: `libs/cli/...` paths are in this worktree. `existing/...` paths are in the main checkout `/home/heziode/workspaces/aclida-next/existing/` (the directory is gitignored and absent from the worktree; read-only use).
 
@@ -10,13 +11,15 @@ Citation key: `libs/cli/...` paths are in this worktree. `existing/...` paths ar
 1. A15 is decided (option B): a nested `Run` is rejected. The rejection is implemented and tested: the gate is at `libs/cli/src/aclida-cli-commands-root_command.adb:8761`, before `Recording.Start_Run` at `:7136`.
 2. Full `Run` re-entrancy (per-run argument storage) stays post-release. The handler handle model (ADR-0015, ADR-0043) must be recorded in an ADR before 0.1.0, because it decides the shape of that change.
 3. KI-047 limit 2 ("nested runs reset the outer recording state") is stale: the gate runs before the reset, so a nested run cannot reach it. Limit 1 (saturation ties) stays open and accepted. The KI text needs correcting before 0.1.0.
-4. Most Track 2 Final-gate items already show as closed in code or requirements: FG-1, FG-3, FG-5, FG-6, FG-7, and the code side of FG-9. Still open: FG-2 (dead code), FG-4 (weak tests), FG-8 (first CI run, human), private `Command.Exit_Codes`, private `Parse_Tree`, string-pipeline visibility and merge, and A15.
-5. Verified real callers: `Command.Exit_Codes` has zero field references outside its package. `Parse_Tree` has 53 declaration and use lines in `libs/cli/src` and 25 test lines. The five string-pipeline entry points have no production caller; they are called from about 200 test lines.
+4. Most Track 2 Final-gate items already show as closed in code or requirements: FG-1, FG-3, FG-5, FG-6, FG-7, and the code side of FG-9. Still open: FG-2 (dead code), FG-4 (weak tests), FG-8 (first CI run, human), private `Command.Exit_Codes`, private `Parse_Tree`, string-pipeline visibility and merge, A15, and the release items found by the sweep of section 1.1: KI-045 (fixed capacities reachable from the command line), the SPARK claim of 0.1.0 (KI-039), the known-limitations statement (KI-041, KI-043, KI-047 limit 1), the validator rendering contract (T3-13), and the publication blocker (sibling path pins).
+5. Verified real callers: `Command.Exit_Codes` has zero field references outside its package. `Parse_Tree` has 49 declaration and use lines in `libs/cli/src` and 25 test lines. The five string-pipeline entry points have no production caller; they are called from about 197 test lines.
 6. Recommended pre-0.1.0 public-surface decisions: privatise `Command.Exit_Codes` (zero in-repo breakage); privatise the five string-pipeline entry points behind a test seam (M); keep `Parse_Tree` public for 0.1.0 and document it read-only (privatising it is L).
-7. Recommended pre-0.1.0 truth fixes (S): correct KI-047 limit 2, `docs/tech-specs/middleware-chain.md:58`, the stale comment at `root_command.adb:177-178`, and the closure marks in `plan.md`.
+7. Recommended pre-0.1.0 truth fixes (S): correct KI-047 limit 2 and add KI-047 to the index table of `docs/known-issues.md`, fix `docs/tech-specs/middleware-chain.md:58`, the stale comment at `root_command.adb:177-178`, the closure marks in `plan.md`, the stale sentences of `STATUS.md`, `AGENTS.md:221`, `docs/known-issues.md:621-622` and `docs/architecture/03-building-blocks.md:429-473` (section 1, rows 26, 27, 31, 32).
 8. Optional defensive cleanup (not a release requirement): move `Run_In_Progress := True` inside the protected block. No raising path was found (section 2.9).
 9. KI-048 (coverage ratchet red on main, accepted as debt on 2026-11-15) is a release decision in its own right (question Q7).
-10. Human-only gates: FG-8 (first GitHub CI run), FG-9 re-pointing of shared Paseo sibling links (outside the repo), and the W5 documentation questions Q1-Q10 (not re-verified here).
+10. KI-045 (fixed capacities reachable from the command line: 1000 tokens, 64 option occurrences, 64 unknown parameters) is bounded by design, with a clean usage error on overflow. Accepting it for 0.1.0 is a human decision (question Q8). The KI points to T3-3 for lifting the capacities, but T3-3 has no capacity item (section 2.10).
+11. Open release decisions found by the sweep: what 0.1.0 claims about SPARK (Q9), the known-limitations statement (Q10), the publication path with six local sibling pins (Q11), the validator message rendering contract (Q12).
+12. Human-only gates: FG-8 (first GitHub CI run), FG-9 re-pointing of shared Paseo sibling links (outside the repo), the publication path (Q11), and the W5 documentation questions (W5-Q1 to W5-Q11; their state is in row 20).
 
 ## 1. Inventory
 
@@ -24,15 +27,15 @@ Status legend: OPEN (code shows it not done), DONE (code or requirement shows it
 
 | # | Item | Origin | State in code (file:line) | Status |
 |---|---|---|---|---|
-| 1 | Full `Run` re-entrancy (per-run argument storage) | A15 (RRD3-F1, `workflow/track2-review-campaign/questions.md:510-545`); `TRACK2-FINAL-report.md:94-99`; `HANDOFF.md:68-69` | Parsed values live in declarations: `Reset_Run_State` clears `Root_Cmd.Custom_Args` and env entities, `root_command.adb:6416-6437`. Process-wide state: section 3.1. | OPEN, post-release by decision |
+| 1 | Full `Run` re-entrancy (per-run argument storage) | A15 (RRD3-F1, `workflow/track2-review-campaign/questions.md:510-545`); `TRACK2-FINAL-report.md:94-100`; `HANDOFF.md:68-69` | Parsed values live in declarations: `Reset_Run_State` clears `Root_Cmd.Custom_Args` and env entities, `root_command.adb:6416-6437`. Process-wide state: section 3.1. | OPEN, post-release by decision |
 | 1a | Nested `Run` rejection | A15 option B, A17 (`questions.md:560-567`; `W2-RD-report.md:766`) | Gate function `root_command.adb:646-653`; rejection line `:635-639`; flag set `:8764`, cleared `:8959` and `:8964`; every public overload gates first: `:8977`, `:9004`, `:9024`. Tests: `libs/cli/tests/src/aclida_captured_run_tests.adb:3075-3190` (handler, hook, middleware); `aclida_middleware_outcome_tests.ads:126`. ADR-0013 `:115-139`. | DONE |
 | 1b | KI-047 limit 2 (nested runs reset recording state) | `docs/known-issues.md:1074-1078` | Unreachable. `Run_Core` is called only from `Run_With_Argv` (`:8788`); `Run_With_Argv` only from the three public overloads (`:8987`, `:9007`, `:9035`), each after the gate. `Recording.Start_Run` is called only at `:7136`, inside `Run_Core`. | STALE (section 3.6) |
-| 1c | KI-047 limit 1 (saturation ties) | `docs/known-issues.md:1067-1072` | The recording counter saturates (`libs/cli/src/aclida-cli-recording.adb`, `Take_Sequence`). | OPEN, accepted (human 2026-11-14) |
-| 2 | Private `Command` (`Exit_Codes` component, RR02-F2, P2) | `questions.md:114-121`, `:134-136`; `plan.md:22-23` | `Exit_Codes : Exit_Code_Vector` is a public component of the public record `Command`: `libs/cli/src/aclida-cli-command.ads:226`. Zero references outside the package (section 2.3). | OPEN, decision Q2 |
+| 1c | KI-047 limit 1 (saturation ties) | `docs/known-issues.md:1067-1072` | The recording counter saturates: `Take_Sequence` (`libs/cli/src/aclida-cli-recording.adb:21-25`) calls `Diag.Successor`, which stops at `'Last` (`libs/cli/src/aclida-cli-diagnostics.ads:249-250`). Listed in the limitations statement (Q10). | OPEN, accepted (human 2026-11-14) |
+| 2 | Private `Command` (`Exit_Codes` component, RR02-F2, P2) | `questions.md:114-121`, `:134-136`; `plan.md:22-23` | `Exit_Codes : Exit_Code_Vector` is a public component of the public record `Command`: `libs/cli/src/aclida-cli-command.ads:227`. Zero references outside the package (section 2.3). | OPEN, decision Q2 |
 | 3 | Private `Parse_Tree` (N4-W1) | `HANDOFF.md:68-69`; `plan.md:22-23`; `questions.md:119` | Public type `libs/cli/src/aclida-cli-parsing-ast.ads:393`; public component `Parse_Result.Tree` `aclida-cli-parsing-parser.ads:109`; public signature `Command.Resolve_Command` `aclida-cli-command.ads:688`. Section 2.4. | OPEN, decision Q3 |
 | 4 | String lexer/parser pipeline: visibility and merge (W1 T3) | `W1-triage.md:77`, `:276` (T3 PARTIAL); `questions.md:50-53`; `HANDOFF.md:69` | Public entry points: `Tokenize` `aclida-cli-parsing-lexer.ads:93`, `Tokenize_Args` `:99`, `Tokenize_Args_With_Options` `:163`; `Parse` `aclida-cli-parsing-parser.ads:151`, `Parse_String` `:161`. No production caller (section 2.5). | OPEN, decision Q3 |
 | 5 | FG-1 `Get_Option_Value` accessor semantics (N1) | `plan.md:98-100` | Accessor deleted: `ADR-0043` line 158 ("`AST.Get_Option_Value` is deleted (L2)"); no declaration of it in `libs/cli/src`. | DONE (ADR-0043 L2) |
-| 6 | FG-2 dead code (N5) | `plan.md:101-102` | `Aclida.Containers.Integer_Vectors` still present: `libs/common/src/aclida-containers-integer_vectors.ads:22`. Its only in-repo users: the package index `libs/common/src/aclida-containers.ads:17` and `libs/common/tests/src/aclida_containers_tests.adb`. Duplicate `String_Vectors` wrappers and two constructors not re-verified. | OPEN, decision Q4 |
+| 6 | FG-2 dead code (N5) | `plan.md:101-102` | `Aclida.Containers.Integer_Vectors` still present: `libs/common/src/aclida-containers-integer_vectors.ads:22`. Its only in-repo users: the package index `libs/common/src/aclida-containers.ads:17`, the package table `libs/common/src/AGENTS.md:13` and `libs/common/tests/src/aclida_containers_tests.adb`. The two constructors with different default capacities are real: `String_Vectors.Empty_Vector (Capacity := 10)` (`aclida-containers-string_vectors.ads:56`) and `String_Vectors.Create (Capacity := Default_Capacity)` (`:59`, `Default_Capacity = 1000`, `aclida-containers.ads:29`); 36 and 16 qualified use lines respectively, all in `libs/cli`. | OPEN, decision Q4 |
 | 7 | FG-3 `Tokenize_Args_Leveled` (N6) | `plan.md:103-104` | Pre now stated: `Levels'First = 1 and then Levels'Length = Length (Args)`, `aclida-cli-parsing-lexer.ads:196-200`. Body and tests not re-checked. | DONE (contract stated) |
 | 8 | FG-4 weak-test batch (W3) | `plan.md:105-110` | Items still present by name: `Test_Fallback_Help_Flag_Character` `libs/cli/tests/src/aclida_root_command_tests.adb:1036`, `Test_Empty_Epilogue_No_Output` `:1524`, `Test_Set_Per_Command_Mode` `aclida_unknown_parameter_tests.adb:117`. Individual assertions not re-audited. | OPEN, decision Q6 |
 | 9 | FG-5 `--help` vs required / repeat validation | `plan.md:111-113` | LLR added: `requirements/llr/llr_8_parse.yaml:1039-1057`, status `implemented`, decision cites FG-5. Test not re-checked. | DONE (requirement) |
@@ -46,12 +49,59 @@ Status legend: OPEN (code shows it not done), DONE (code or requirement shows it
 | 17 | `Run_In_Progress` set before the protected block | `root_command.adb:8761-8771` | See section 2.9. No raising path found. | OPTIONAL defensive cleanup |
 | 18 | `middleware-chain.md` wording | `docs/tech-specs/middleware-chain.md:58` | "A nested run (a run started from a middleware) creates its own chain." Contradicts A15. The tested behaviour is nested `Execute_Command` (`s1-middleware-next-2026-11.md:255`). | OPEN (doc, STALE) |
 | 19 | KI-048 coverage ratchet red on main (stale baseline) | `docs/known-issues.md:1084-1109` | Open, accepted as debt before 0.1.0 (human, 2026-11-15, T3-8 lot L3). Symptom: 15 files over baseline; largest `root_command.adb` 430 to 472. Not re-run here. | OPEN, decision Q7 |
-| 20 | W5 documentation questions Q1-Q10 | `TRACK2-FINAL-report.md:72-92` | Not re-verified. | OPEN per report |
-| 21 | KI-041 (redaction over-masks the tail after a parse error) | `TRACK2-FINAL-report.md:68-70` | Accepted for safety; not in the Track 2 queue. | ACCEPTED (out of scope) |
-| 22 | KI-039 SPARK flow errors in `libs/cli` (300 unique) | `TRACK2-FINAL-report.md:69` | Track 3. Dependency for any SPARK claim. | OPEN, Track 3 |
-| 23 | X3 exception-to-result channel | `TRACK2-FINAL-report.md:94-96` | Track 3. Adjacent to the handler error model. | OPEN, Track 3 |
+| 20 | W5 documentation questions W5-Q1 to W5-Q11 | `TRACK2-FINAL-report.md:82-88` (Q1-Q10); `W5-report.md:191-232`, `:378-387` (Q1-Q11) | Recorded as merged: Q1-Q4 (`STATUS.md:5-10`) and Q5 (`STATUS.md:30-31`). Observed in the tree, no human answer found: Q7 `libs/layout/alire.toml:11` now has `anystrings ~0.3.0`; Q8 no mojibake pattern in `libs/reflow/src/aclida-reflow.adb`; Q9 no `New_Argument` in `libs/cli/examples/hello_world/alire.toml`; Q6/Q10 `docs/contributing/diagnostic-messages.md` exists. Q11 is open: `docs/architecture/03-building-blocks.md:429-473` still shows `Fluent API Pattern`, `Aclida.CLI.Typed_Options` and `CLI_Error` (row 32). The `custom_shell` wording of Q9 was not found by grep and was not checked further. | PARTIAL; human to confirm Q6-Q10, row 32 for Q11 |
+| 21 | KI-041 (redaction over-masks the tail after a parse error) | `TRACK2-FINAL-report.md:69`; `docs/known-issues.md:723-742` | Accepted for safety. User-visible behaviour: after a parse abort every later token is `***` when any argument is sensitive. | ACCEPTED; RELEASE-RELEVANT as a documented limit (Q10) |
+| 22 | KI-039 `libs/cli` SPARK proof not green | `docs/known-issues.md:513-650`, amendment 2026-11-13 at `:636-650`; `tools/proof_baseline/cli.txt` | Current measure: 0 legality errors on the instantiated library; the baseline holds 130 unproved checks (`tools/proof_baseline/cli.txt`, last recalibrated `995bb544`, 2026-11-18). Parser and lexer carry 86 of them. The four numeric generics are not instantiated in the library, so a draft instance shows 2,051 errors (T3-12, `docs/known-issues.md:644-650`). The 300-error figure of `TRACK2-FINAL-report.md:68` and the 3,150-error figure of `docs/known-issues.md:589` are historic. | OPEN, Track 3; RELEASE-RELEVANT as a claim (Q9) |
+| 23 | X3 exception-to-result channel (T3-2) | `TRACK2-FINAL-report.md:96`; `docs/plans/2026-10-31-track3-spark-prep.md:266` | Track 3. Adjacent to the handler error model. | OPEN, Track 3 (POST, row 28) |
+| 24 | KI-045 fixed capacities reachable from the command line | `docs/known-issues.md:898-916`; `libs/cli/alire.toml:14`, `:23`; `llr_8_parse.50`, `.52`, `.53`, `.54` | Argv above `Max_Tokens` (1000 by default, configurable up to 10000) ends the run with the usage error "too many command-line arguments (limit 1000)" (`aclida-cli-parsing-lexer.adb:86`, `aclida-cli-parsing-parser.adb:68`). More than 64 unknown parameters, or more than 64 option and value occurrences (`Max_Extended_Options`, up to 512), give a usage error too (`aclida-cli-parsing-parser.adb:74`, `aclida-cli-commands-root_command.adb:7997`). Human decision 2026-11-03: bounded until T3-3. The user guide does not mention these limits (grep of `docs/guide`). | OPEN, bounded by design; RELEASE-RELEVANT, decision Q8 |
+| 25 | KI-043 extended-float inputs bounded by GNAT bignum capacity | `docs/known-issues.md:838-880` | A decimal numeral needing a power above `10**1900` is `Invalid_Format`; the lexical budget is 1,900 digits (decimal) or 1,500 (based). Bounded by design, no defect. | BOUNDED; RELEASE-RELEVANT as a documented limit (Q10) |
+| 26 | KI-047 missing from the index table | `docs/known-issues.md:8-23` (index rows KI-046, KI-048, no KI-047); entry at `:1054` | The entry exists, the index row does not. | OPEN (doc), lot P1 |
+| 27 | Stale sentence "A CI proof step is still missing" | `docs/known-issues.md:621-622` | `.github/workflows/ci.yml:1413` defines the job `prove-flow` (`tools/prove.sh cli -- -k --mode=flow`, comment `:26`). | STALE (doc), lot P1 |
+| 28 | Track 3 proof lots T3-1, T3-2, T3-3, T3-3a, T3-4, T3-5, T3-6, T3-6a2, T3-9, T3-12 | `docs/plans/2026-10-31-track3-spark-prep.md:188-760` | Proof work. The plan carries a status line only for T3-8 (`:627`) and T3-10 (`:675`); the measured outcome is row 22. | OPEN, Track 3; POST-0.1.0 under Q9 (a) |
+| 29 | T3-13 validator rendering contract (`Get_Message`, `Get_All_Errors`) | `docs/plans/2026-10-31-track3-spark-prep.md:731-753`; `workflow/t3-11/spark-blocker.md:165-168`; `workflow/t3-11/study.md:832` | The human decided "yes, later, option A, rendering contract to be decided". Option A changes what an application prints from a raw validator result: a public-contract decision, free before 0.1.0 and breaking after. | OPEN, human; RELEASE-RELEVANT (Q12) |
+| 30 | Publication blocked by six local sibling path pins | `STATUS.md:30-33`; `W5-report.md:211-214`; `libs/cli/alire.toml:51-57` (five path pins in `libs/cli`, three of them outside the repo; the count of six was not re-derived) | The crate set cannot be installed from an Alire index while the pins are paths. | OPEN, human; RELEASE-RELEVANT (Q11) |
+| 31 | Stale status documents | `STATUS.md:3` ("Last updated: 2026-10-27"), `:23` ("The `Section_Group` swap (lot L7) is still open"; `docs/known-issues.md:461` records it closed on 2026-11-17), `:33-34` (3,150 errors), the test table (`cli` 1938); `AGENTS.md:221` ("Tracks 2 ... and 3 ... not started"); CHANGELOG refresh named as not done in `TRACK2-FINAL-report.md:90-92` | `STATUS.md`, `AGENTS.md` and `CHANGELOG.md` do not describe the merged state. | STALE (doc), lot P1 |
+| 32 | W5-Q11 architecture document drift | `docs/architecture/03-building-blocks.md:429-473` | Shows APIs that do not exist. Last edited 2026-10-14 (`61e5e0fa`). | OPEN (doc), lot P1 |
 
-Items 1, 2, 3, 4 are the post-release architecture set named in `TRACK2-FINAL-report.md:97-99` and `docs/plans/2026-10-31-track3-spark-prep.md:757-760`.
+Items 1, 2, 3, 4 are the post-release architecture set named in `TRACK2-FINAL-report.md:98-100` and `docs/plans/2026-10-31-track3-spark-prep.md:757-760`.
+
+### 1.1 Sweep result: release-relevant or not
+
+Sources swept: `docs/known-issues.md` (every entry and its index table), `docs/improvement-backlog.md` (index table, KI-005 to KI-038), `workflow/track2-review-campaign/{plan,questions,HANDOFF,TRACK2-FINAL-report,W5-report}.md`, `docs/plans/2026-10-31-track3-spark-prep.md` (every lot), `STATUS.md`, `AGENTS.md`. A known issue is release-relevant when a 0.1.0 user can meet its effect, when 0.1.0 would make a claim it contradicts, or when a public contract would freeze with it.
+
+Release-relevant (each is in the inventory above, in the gating table of section 4, and, where a human decision is needed, in section 6):
+
+| Item | Rows | Reason | Recommendation |
+|---|---|---|---|
+| KI-045 | 24 | User-reachable: argv above 1000 tokens, more than 64 option occurrences or unknown parameters end in a usage error | Accept and document for 0.1.0 (Q8) |
+| KI-039 | 22, 28 | 0.1.0 must not claim that `libs/cli` is proved | PRE: state the claim; POST: proof lots (Q9) |
+| KI-041 | 21 | User-visible over-redaction | PRE: list as a limitation (Q10) |
+| KI-043 | 25 | User-visible rejection of very long numerals | PRE: list as a limitation (Q10) |
+| KI-047 limit 1 | 1c | Accepted tie order, deterministic | PRE: list as a limitation (Q10) |
+| KI-047 limit 2 | 1b | Statement contradicts the code | PRE: correct (Q5) |
+| KI-047 index row | 26 | Missing index row | PRE: add (P1) |
+| KI-048 | 19 | The coverage gate is red on `main` | Q7 |
+| T3-13 rendering contract | 29 | Public contract of validator messages freezes at 0.1.0 | Decide before 0.1.0 (Q12) |
+| Sibling path pins | 30 | The crate set is not installable from an index | Human decision (Q11) |
+| Stale status documents, KI-039 CI sentence, building-blocks drift | 27, 31, 32 | Documents contradict the code | PRE: truth fixes (P1) |
+
+Not release-relevant, one line each:
+
+- KI-001 (GNAT 16.1 ICE under `vss`): fixed with a recorded workaround (`docs/known-issues.md:10`); no open action.
+- KI-002, KI-003, KI-004: fixed (`docs/known-issues.md:11-13`).
+- KI-005 to KI-018 and KI-020 to KI-036, KI-038: fixed (`docs/improvement-backlog.md:15-48`, except KI-019); nothing open.
+- KI-019 (no structured JSON form of terminal messages): open and unscheduled (`docs/improvement-backlog.md:29`, `:859`); a feature request, not a defect, and no 0.1.0 text promises it.
+- KI-037 (stack frames under `vss`): closed 2026-11-17 (`docs/known-issues.md:461`). The residual, never-called `Indefinite_Holders` frames and the 2.2 MB per registry under `vss` are recorded as out of scope (`:505-509`); the 8 MiB gates pass. Not measured for applications that run on a smaller stack.
+- KI-040 (help contracts by value): fixed (ADR-0036; `docs/known-issues.md:709-721`).
+- KI-042 (toolchain policy): guarded by `gmake doctor` and `check-toolchain-*`; the operator owns the machine selection (`docs/known-issues.md:746-834`); `STATUS.md` lists it as closed.
+- KI-044 (80-bit `Long_Long_Float`): fixed, no conversion uses `Long_Long_Float` (`docs/known-issues.md:881-889`).
+- KI-046 (quadratic split on `uxstring`): closed 2026-11-20 (`docs/known-issues.md:918-922`).
+- FG-1, FG-3, FG-5, FG-6, FG-7, FG-9 code: closed in code or requirements (rows 5, 7, 9, 10, 11, 13); only the plan marks are stale (P1).
+- T3-6c (validator storage), T3-8 (accessors, KI-037), T3-10, T3-11: done or decided (`docs/known-issues.md:636-650`; `docs/plans/2026-10-31-track3-spark-prep.md:627`, `:675`; study basis commit); no open item.
+- N2 (tautological posts), T10 (validator exception channel): Track 3 proof quality (`TRACK2-FINAL-report.md:97-98`); inside row 28.
+- W4-T1 PTY harness (carried from W1 to W4, `workflow/track2-review-campaign/plan.md:22`): test tooling; state not verified; no contract depends on it.
+- Serena and Alire-race tooling notes (`plan.md`, W4 entry): developer tooling, no release effect.
+- W5-Q6/Q10 (location of `diagnostic-messages.md`): contributor documentation placement, no release effect.
 
 ## 2. Per-item impact
 
@@ -73,10 +123,10 @@ Columns: public API (which public `.ads` changes and who breaks), behaviour, SPA
 
 ### 2.3 Private `Command` / `Exit_Codes` (item 2)
 
-- Public API: `Exit_Codes` (`aclida-cli-command.ads:226`) is a public component. Callers:
+- Public API: `Exit_Codes` (`aclida-cli-command.ads:227`) is a public component. Callers:
   - Field references outside the package `Aclida.CLI.Command`: 0 in `libs/cli/src`, `libs/cli/tests/src`, `libs/cli/examples`. The docgen `Exit_Codes` fields (`libs/docgen/src/aclida_docgen-model.ads`, `aclida_docgen-json_reader.adb`, renderers, docgen tests) belong to docgen's own model, not to `Aclida.CLI.Command`; they are not affected.
-  - Field references inside the package: `libs/cli/src/aclida-cli-command.adb` (about 22) and `aclida-cli-command.ads` (3).
-  - The supported path is the function family: `Add_Exit_Code` (`aclida-cli-command.ads:424`, `:436`), `Has_Exit_Code` (`:440`), `Get_Exit_Code_Count` (`:444`), `Get_Exit_Code_Entry` (`:450`), `Get_Exit_Code_Style` (`:457`). About 98 call lines in the tests use this path, for example `aclida_exit_code_tests.adb`; root command access goes through `Get_Exit_Codes` (`root_command.ads:1618`).
+  - Field references inside the package (`.Exit_Codes` selections): `libs/cli/src/aclida-cli-command.adb` (21) and `aclida-cli-command.ads` (2, at `:427` and `:445`), plus the declaration at `:227`. Other hits of the string `Exit_Codes` are unrelated names: `Section_Exit_Codes`, `Sorted_Exit_Codes`, `Get_Exit_Codes`, `Test_Exit_Codes`.
+  - The supported path is the function family: `Add_Exit_Code` (`aclida-cli-command.ads:424`, `:436`), `Has_Exit_Code` (`:440`), `Get_Exit_Code_Count` (`:444`), `Get_Exit_Code_Entry` (`:450`), `Get_Exit_Code_Style` (`:457`). 113 call lines in 6 test files use this path (98 of them in `aclida_exit_code_tests.adb`), and 6 lines in 2 examples (`showcase_app`, `doc_producer_demo`); root command access goes through `Get_Exit_Codes` (`root_command.ads:1618`).
 - Options:
   - (a) Privatise the component, keep the function family unchanged. Breaks 0 in-repo sites; the bypass RR02-F2 describes is closed. Tests need no seam because they never name the component. Cost S-M.
   - (b) Keep public, document "use `Add_Exit_Code` only". Cost S. The bypass stays open for external clients.
@@ -92,42 +142,43 @@ Columns: public API (which public `.ads` changes and who breaks), behaviour, SPA
   - `Parse_Result.Tree` (`aclida-cli-parsing-parser.ads:109`); `Parse_Result` is returned by `Parse` (`:151`), `Parse_String` (`:161`) and `Parse_With_Options` (`:337`).
   - `Command.Resolve_Command` (`aclida-cli-command.ads:688`).
 - Callers:
-  - Production: `libs/cli/src/aclida-cli-commands-root_command.adb` (13 lines), `aclida-cli-command.adb` (1, the body of `Resolve_Command`, `:498`), `aclida-cli-parsing-parser.adb` (1), `aclida-cli-parsing-ast.adb` (13) and `aclida-cli-parsing-ast.ads` (20), the AST's own declarations.
+  - Production (49 lines in 7 files; whole-word match, comment lines excluded): `libs/cli/src/aclida-cli-commands-root_command.adb` (13 lines), `aclida-cli-command.adb` (1, the body of `Resolve_Command`, `:498`), `aclida-cli-command.ads` (1, `:688`), `aclida-cli-parsing-parser.adb` (1), `aclida-cli-parsing-parser.ads` (2: the public `Tree` component at `:109`, and `Process_Token` at `:376`, which is in the private part, after `private` at `:342`), `aclida-cli-parsing-ast.adb` (13) and `aclida-cli-parsing-ast.ads` (18), the AST's own declarations. No other crate and no example uses the type.
   - Tests: 25 lines in 10 files (`aclida_delimiter_dispatch_tests.adb` 7, `aclida_option_arity_tests.adb` 4, `aclida_command_tests.adb` 4, `aclida_option_delimiter_tests.adb` 3, and six files with 1-2 lines each).
   - `Resolve_Command` callers: 16 lines, all in tests (`aclida_integration_tests.adb` 9, `aclida_delimiter_dispatch_tests.adb` 4, `aclida_command_tests.adb` 3). None in examples, docgen, or other crates.
 - Options:
   - (a) Keep public, document as read-only by convention. Cost 0. Keeps `Resolve_Command` and `Parse_Result.Tree` unchanged.
   - (b) Move `Parse_Tree` into a private child and expose read-only queries on `Parse_Result`. Breaks `Resolve_Command` (signature change) and `Parse_Result.Tree`; the 25 test lines need a test seam (precedent: the W2 private-IR work with "test seams in the test project", `plan.md:30-33`). Cost L (AST, parser, command, root command, 10 test files).
   - (c) Defer to post-release. Cost 0 now; the `Parse_Result` change is breaking after 0.1.0.
-- Framework practice (observed): clap returns an owned `ArgMatches` per parse (`existing/frameworks/clap/clap_builder/src/builder/command.rs:727, 759, 814, 862`); picocli returns a `ParseResult` per parse (`existing/frameworks/picocli/src/main/java/picocli/CommandLine.java:1551`). Both expose a result value, not the internal tree. This supports (b) in principle; the cost is what matters here.
+- Framework practice (observed): clap returns an owned `ArgMatches` per parse (`existing/frameworks/clap/clap_builder/src/builder/command.rs:727, 759, 814, 862`); picocli returns a `ParseResult` per parse (`existing/frameworks/picocli/src/main/java/picocli/CommandLine.java:1551`); optparse-applicative returns a `ParserResult a` from `execParserPure` (`existing/frameworks/optparse-applicative/src/Options/Applicative/Extra.hs:151-159`). All three expose a result value, not the internal tree. This supports (b) in principle; the cost is what matters here.
 - SPARK: the AST and parser are SPARK-relevant; a read-only facade would reduce the mutation surface.
 
 ### 2.5 String lexer/parser pipeline (item 4)
 
-- Public entry points and their callers (grep, qualified and unqualified calls; declaration and body lines excluded):
+- Public entry points and their callers. Method: whole-word match of the name in `libs/cli/tests/src/*.ad[sb]`, comment lines and string literals removed, declaration, `end` and `'Result` lines excluded; production columns by the same match over `libs/cli/src`, `libs/cli/examples` and `tools`. Total test lines: 134 + 9 + 14 + 7 + 33 = 197.
 
 | Entry point (public `.ads`) | Production callers (`libs/cli/src`, `examples`, `tools`) | Test call lines | Test files |
 |---|---|---|---|
-| `Lexer.Tokenize` (`aclida-cli-parsing-lexer.ads:93`) | 0 (the 3 src hits are the declaration, the body and the `Parse_String` body) | 134 | 9 |
+| `Lexer.Tokenize` (`aclida-cli-parsing-lexer.ads:93`) | 0 (the only call is the `Parse_String` body, `aclida-cli-parsing-parser.adb:457`) | 134 | 8 |
 | `Lexer.Tokenize_Args` (`:99`) | 0 | 9 | 3 |
 | `Lexer.Tokenize_Args_With_Options` (`:163`) | 0 | 14 | 3 |
 | `Parser.Parse` (`aclida-cli-parsing-parser.ads:151`) | 0 (`Parse_String` body calls it, `aclida-cli-parsing-parser.adb:463`) | 7 | 3 |
-| `Parser.Parse_String` (`:161`) | 0 | 34 | 3 |
+| `Parser.Parse_String` (`:161`) | 0 | 33 | 3 |
 
-- Production path, for contrast: `root_command.adb:3797` calls `Lex.Tokenize_Args_Leveled` (13 test lines), then `root_command.adb:3805` calls `Par.Parse_With_Options` (54 test lines). Neither is in the five-name set above, so they are not affected by any string-pipeline option.
+- Production path, for contrast: `root_command.adb:3797` calls `Lex.Tokenize_Args_Leveled` (12 test lines), then `root_command.adb:3805` calls `Par.Parse_With_Options` (54 test lines). Neither is in the five-name set above, so they are not affected by any string-pipeline option.
 - Consequence: the five string entry points are reachable only from tests and from one another. This matches the W1 record that the string pipeline is the "unused second pipeline" (`W1-triage.md:77`).
 - Options:
-  - (a) Privatise the five entry points (private child or private part, plus a test seam). Breaks 0 production sites; about 198 test call lines are re-pointed through the seam. Cost M.
+  - (a) Privatise the five entry points (private child or private part, plus a test seam). Breaks 0 production sites; about 197 test call lines are re-pointed through the seam. Cost M.
   - (b) Keep public; merge the internals after 0.1.0 (POST). Cost 0 now; the public surface carries five entry points that no production path uses.
-  - (c) Delete them. Cost L: rewrite about 200 test call lines, and decide the `-n5` cluster rules (`W1-triage.md:77`). Contradicts the recorded decision "do NOT delete the string pipeline (public API)" (`W1-triage.md:276`).
+  - (c) Delete them. Cost L: rewrite about 197 test call lines, and decide the `-n5` cluster rules (`W1-triage.md:77`). Contradicts the recorded decision "do NOT delete the string pipeline (public API)" (`W1-triage.md:276`).
 - Framework practice: not verified against the surveyed frameworks; no framework was checked for a dual parse pipeline. Treat as not evidenced.
 - SPARK: the lexer is SPARK (`aclida-cli-parsing-lexer.ads:49`). Privatising does not change its proof obligations.
 - AoRTE: the B1 capacity fix (`W1-triage.md:23`) is on the argv path; any change must keep it.
 
 ### 2.6 FG-2 dead code (item 6)
 
-- Public API: `Aclida.Containers.Integer_Vectors` is a public package of `common`. In-repo users: the index comment (`libs/common/src/aclida-containers.ads:17`) and `libs/common/tests/src/aclida_containers_tests.adb`. No source in `libs/cli`, `libs/docgen`, examples or tools (grep of `*.ads`/`*.adb`; build artefacts under `libs/*/lib` and `obj` are not sources).
-- Options: (a) remove now (S); (b) keep and document as a utility (S); (c) defer (0).
+- Public API: `Aclida.Containers.Integer_Vectors` is a public package of `common`. In-repo users: the index comment (`libs/common/src/aclida-containers.ads:17`), the package table (`libs/common/src/AGENTS.md:13`) and `libs/common/tests/src/aclida_containers_tests.adb`. No source in `libs/cli`, `libs/docgen`, examples or tools (grep of `*.ads`/`*.adb`; build artefacts under `libs/*/lib` and `obj` are not sources).
+- Duplicate constructors (N5): `String_Vectors.Empty_Vector (Capacity := 10)` (`aclida-containers-string_vectors.ads:56`) and `String_Vectors.Create (Capacity := Default_Capacity)` (`:59`; `Default_Capacity = 1000`, `aclida-containers.ads:29`). Qualified uses: 36 lines of `Empty_Vector`, 16 of `Create`, all in `libs/cli` (production and tests). `Integer_Vectors` has the same `Create` (`aclida-containers-integer_vectors.ads:57`). A merge is not behaviour-neutral: the two defaults differ (10 and 1000), so each caller keeps its own capacity argument or accepts the other default.
+- Options: see Q4: (a) remove `Integer_Vectors` only (S); (b) also keep one constructor (M, the 36 or 16 call lines are edited and each default is decided); (c) keep and document (S); (d) defer (0).
 - Behaviour, SPARK, AoRTE: none.
 
 ### 2.7 FG-4 weak-test batch (item 8)
@@ -149,6 +200,14 @@ Columns: public API (which public `.ads` changes and who breaks), behaviour, SPA
   - `Decided_By := 0` is an assignment. `Translator_Records.Clear` is a vector clear.
 - Reachable raise: none found. An Ada vector `Clear` raises only for cursor tampering or for a bad container state, and no iterator is active on these containers in this path. No statement has a constraint or index check. Storage_Error from freeing is not expected from `Clear`.
 - Conclusion: the placement is not a required pre-release fix. It is a defensive reordering: move the set and the statements inside the protected block so that any future raise in them still clears the flag. Cost S; a regression test would need a forced raise, which the code does not provide, so the test would be a review check. Not in the release lots.
+
+### 2.10 KI-045 fixed capacities reachable from the command line (row 24)
+
+- What a user meets. An argv above `Max_Tokens` tokens (default 1000, configurable from 1 to 10000, `libs/cli/alire.toml:14`) ends the run with the usage error "too many command-line arguments (limit 1000)" (`aclida-cli-parsing-lexer.adb:86`, `aclida-cli-parsing-parser.adb:68`). A shell glob that expands to more than 1000 words reaches it. More than 64 unknown parameters (`MAX_UNKNOWN_PARAMETERS`, `aclida-cli-parsing-ast.ads:69`, message at `aclida-cli-parsing-parser.adb:74`) or more than `Max_Extended_Options` option, flag and value occurrences (default 64, up to 512, `libs/cli/alire.toml:23`; message at `aclida-cli-commands-root_command.adb:7997`) give a usage error naming the limit. `Arity.Split_By_Delimiter` stops at `Max_Values = 256` (`aclida-cli-arity.ads:65`) and reports `Truncated`. The overflow is a checked usage error, never a run-time error (`llr_8_parse.50`, `.53`, `.54`); `--help` wins over the context overflow (`llr_8_parse.52`).
+- Where it is documented. `docs/known-issues.md:898-916`, `CHANGELOG.md:271-278`, `ADR-0040:132`. Not in `docs/guide` (grep for `Max_Tokens` and `limit` finds nothing there).
+- The pointer "to be lifted with T3-3" does not lead to a lot. `docs/known-issues.md:900` and `:916`, `ADR-0040:8` and `:132`, `ADR-0042:10`, `libs/cli/src/aclida-cli-context.ads:131` all say T3-3 lifts the capacities. The T3-3 entry of the Track 3 plan (`docs/plans/2026-10-31-track3-spark-prep.md:533-568`) is the carrier-type legality work (access-to-subprogram records); its acceptance has no capacity item, and `ADR-0040:132` states that the ADR "does not change those capacities by itself". No lot of the plan owns the lifting.
+- Cost of lifting. The bounded containers are formal vectors sized by crate configuration: the token vector (`aclida-cli-parsing-lexer.ads:67`), the parse tree (`Max_Nodes = Max_Tokens + 4`, `aclida-cli-parsing-ast.ads:353`), the context mirror (`aclida-cli-context.ads:298`) and the unknown-parameter vector (`:301`). Replacing them by unbounded containers touches SPARK units (Track 3 territory) and trades the checked usage error for `Storage_Error` on heap exhaustion, the same exposure `ADR-0040:73` accepts for its access table. Raising the defaults is a configuration change, but the record `Tokenize_Result` holds the vector by value, and KI-037 was a stack overflow from large by-value records; the stack effect of a larger `Max_Tokens` was not measured.
+- Framework practice (observed): the surveyed frameworks take argv as a growable sequence and no count limit was found: clap takes an iterator (`existing/frameworks/clap/clap_builder/src/builder/command.rs:759`), cobra a slice (`cobra/command.go:1106`), click a list (`click/src/click/core.py:1390-1395`), cliffy an array (`cliffy/command/command.ts:2121`). A search for `ARG_MAX`, `max_args` and "too many arguments" in clap_builder, click, cobra, picocli, cliffy and commander finds no cap on the number of arguments; the two "too many arguments" messages (`cliffy/command/_errors.ts:213`, `commander.js/lib/command.js:2166`) are declared-arity errors, not a count cap. This is absence of a hit by grep, not a proof. The operating system bounds argv anyway (`ARG_MAX`); that bound was not read from any framework.
 
 ## 3. A15 in depth
 
@@ -215,20 +274,21 @@ Paths are under `/home/heziode/workspaces/aclida-next/existing/frameworks/`. Lab
 
 | Framework | Observed (per-call result) | Observed (state on the object / global state) | Notes |
 |---|---|---|---|
-| clap (Rust) | `try_get_matches_from_mut(&mut self)` and siblings return a `ClapResult<ArgMatches>` (`clap/clap_builder/src/builder/command.rs:727, 759, 814, 862`) | Not read | `clap/clap_analysis.md:44` states the `ArgMatches` return |
-| click (Python) | `make_context` builds a `Context` (`click/src/click/core.py:1182`, signature only) | Current context in a thread-local stack: `_local = local()`, `push_context`, `pop_context` (`click/src/click/globals.py:9, 44, 49`) | `click/…/click_analysis.md:408` calls the global stack "moins explicite" |
+| clap (Rust) | `try_get_matches_from_mut(&mut self)` and siblings return a `ClapResult<ArgMatches>` (`clap/clap_builder/src/builder/command.rs:727, 759, 814, 862`) | Not read | `clap_analysis.md:44` (in `existing/frameworks/`) states the `ArgMatches` return |
+| click (Python) | `make_context` builds a `Context` (`click/src/click/core.py:1182`, signature only) | Current context in a thread-local stack: `_local = local()`, `push_context`, `pop_context` (`click/src/click/globals.py:9, 44, 49`) | `click_analysis.md:408-409` (in `existing/frameworks/`) calls the global stack "moins explicite" |
 | cobra (Go) | `ExecuteC` (`cobra/command.go:1084`) | Flag set created lazily on the command and stored in unexported `c.flags` (`:1689-1690`, `:1790`), exposed by `Flags()` (`:1688`); `OnInitialize` global hook list (`cobra/cobra.go:99`) | Whether the flag set is reset per parse was not read |
 | cliffy (Deno) | `parse(args)` returns `CommandResult` (`cliffy/command/command.ts:2120`) | Each parse calls `this.reset()` and `registerDefaults()` on the command object (`:2161-2162`); `reset()` restores the current-command pointer (`:753-756`); `cmd` pointer is a mutable field (`:273`) | Observed: per-call result plus per-parse reset of the object |
 | commander.js (JS) | Not read as a return value | Option values and sources stored on the instance (`commander.js/lib/command.js:39-40`); a saved state is restored in the re-parse branch (`:1142-1144`; method at `:1171`) | Save and restore is for re-parsing the same object; the method body was not read |
 | oclif (JS) | Not observable: `existing/frameworks/oclif/` is the oclif CLI tool; commands call `this.parse(Readme)` (`oclif/src/commands/readme.ts:68`) and import `Command` from `@oclif/core` (`:1`, dependency `oclif/package.json:16`). The core package is not in the checkout (no `node_modules`). | Not observable | Not evidence for or against any pattern |
-| optparse-applicative (Haskell) | Entry points `execParserPure` and `execParser` (`optparse-applicative/src/Options/Applicative/Extra.hs:12, 114`) | Not read | The name `execParserPure` suggests a pure parse; the body was not read |
-| picocli (Java) | `parseArgs` returns `ParseResult` (`picocli/src/main/java/picocli/CommandLine.java:1551`); `execute` (`:2169`) | Private `clear()` resets the parse cursor state (`position`, `endOfOptions`, `isHelpRequested`) at `:13545-13556`; values held on user objects (comment `#690`, `:13546`) | Observed: per-call result plus per-parse reset |
+| optparse-applicative (Haskell) | `execParserPure :: ParserPrefs -> ParserInfo a -> [String] -> ParserResult a` returns `Success`, `CompletionInvoked` or `Failure` per call (`optparse-applicative/src/Options/Applicative/Extra.hs:151-159`); `execParser` is the IO wrapper that reads `getArgs` (`:114`, and `customExecParser` below it) | A pure function by its type: the arguments are an input and the result is a value, so no parse state outlives a call | Observed: per-call result; the `Parser` internals behind `runP` were not read |
+| picocli (Java) | `parseArgs` returns `ParseResult` (`picocli/src/main/java/picocli/CommandLine.java:1551`); `execute` (`:2169`) | Private `clear()` resets the parse cursor state (`position`, `endOfOptions`, `isHelpRequested`) at `:13552-13562` (`position`, `endOfOptions` and `isHelpRequested` at `:13554-13556`); values held on user objects (comment `#690`, `:13553`) | Observed: per-call result plus per-parse reset |
 
-Frameworks-analysis documents: `existing/frameworks-analysis/prompt-part1-runtime-help.md:21` says the comparative analysis covered Clap, Click, Cobra, optparse-applicative, Picocli and Cliffy. No cliffy analysis file exists under `existing/frameworks/` (the analysis files are `clap_analysis.md`, `click_analysis.md`, `cobra_analysis.md`, `optparse_applicative_analysis.md`, `picocli_analysis.md`). No oclif analysis. `existing/frameworks-analysis/frameworks_data.json` has no match for cliffy or oclif. `roadmap.json` has no entry on re-entrancy, nested invocation, `Parse_Tree` or the lexer merge (keyword search, no match).
+Frameworks-analysis documents: `existing/frameworks-analysis/prompt-part1-runtime-help.md:21` says the comparative analysis covered Clap, Click, Cobra, optparse-applicative, Picocli and Cliffy. No cliffy analysis file exists under `existing/frameworks/` (the analysis files sit at its top level, not in each framework directory, and are `clap_analysis.md`, `click_analysis.md`, `cobra_analysis.md`, `optparse_applicative_analysis.md`, `picocli_analysis.md`). No oclif analysis. `existing/frameworks-analysis/frameworks_data.json` has no match for cliffy or oclif. `roadmap.json` has no entry on re-entrancy, nested invocation, `Parse_Tree` or the lexer merge (keyword search, no match).
 
 Conclusions, narrowed to the observed patterns:
-- Observed: five of the eight surveyed frameworks (clap, click, cliffy, optparse-applicative, picocli) expose a per-call result value. Two of those (cliffy and picocli) also reset per-parse state on the command or parser object. Two keep state on the command object (cobra, commander). Click keeps the current context in a thread-local stack.
+- Observed: five of the eight surveyed frameworks (clap, click, cliffy, optparse-applicative, picocli) expose a per-call result value; the evidence for each is the cited line in the table. Two of those (cliffy and picocli) also reset per-parse state on the command or parser object. Two keep state on the command object (cobra, commander). Click keeps the current context in a thread-local stack.
 - Observed: no surveyed framework was read doing re-entrant parsing of the same command object. Click's push and pop of contexts allows nesting in principle; this was not tested.
+- Observed: the per-call result is a majority of the surveyed frameworks (five of eight, by the lines cited in the table; the optparse-applicative row rests on the signature and body of `execParserPure`, `Extra.hs:151-159`).
 - Tentative: the per-call result is the majority pattern among these frameworks; Aclida's declaration-held state is closer to cobra, commander and the picocli annotation model. O2 moves Aclida toward the result pattern. This label rests on eight frameworks, one of them (oclif) not observable.
 
 ### 3.6 Effect on KI-047
@@ -258,44 +318,54 @@ Rule: PRE-0.1.0 when the change is API-breaking and costly after the first relea
 | KI-047 limit 2 correction | PRE (S) | Stale statement in an accepted KI. |
 | Privatise `Command.Exit_Codes` | PRE (S) | Zero in-repo breakage (section 2.3); free before the first release. |
 | `Parse_Tree` visibility | PRE decision: keep public and document (0); privatise post-release (L) | Public in three signatures; privatising is L and needs a seam for 25 test lines. |
-| String pipeline (five entry points) | PRE (M): privatise behind a test seam | No production caller; about 198 test lines; cheap now, breaking later. Full internal merge stays POST. |
+| String pipeline (five entry points) | PRE (M): privatise behind a test seam | No production caller; about 197 test lines; cheap now, breaking later. Full internal merge stays POST. |
 | Lexer pipeline merge (internal) | POST | Behaviour change and proof work; no release-blocking defect. |
-| FG-2 `Integer_Vectors` removal | PRE (S) | Two in-repo references, both in `common`. |
+| FG-2 `Integer_Vectors` removal and one `String_Vectors` constructor | PRE (S for the package, M with the constructors) | Three in-repo references to `Integer_Vectors`, all in `common`; 52 call lines for the constructors (section 2.6, Q4). |
 | FG-4 weak-test batch | Q6 | No public effect. |
 | FG-1, FG-3, FG-5, FG-6, FG-7, FG-9 code | Confirm closed; PRE truth update in `plan.md` (S) | Code or requirement shows them done. |
 | FG-8 first GitHub CI run | PRE, human | Release gate, not code. |
 | FG-9 re-pointing shared Paseo links | PRE, human | Outside the repo. |
 | KI-048 coverage ratchet | Q7 | Accepted as debt on 2026-11-15; open whether 0.1.0 ships with it. |
+| KI-045 fixed capacities (1000 tokens, 64 option occurrences, 64 unknown parameters) | PRE: accept and document (S); POST: lift under a named lot (L to XL) | Q8. Bounded by design with a checked usage error; the pointer to T3-3 owns nothing (section 2.10). |
+| What 0.1.0 claims about SPARK (KI-039) | PRE: state what is proved and what is not (S); POST: the proof lots (L to XL) | Q9. `libs/cli` has 0 legality errors and 130 unproved checks (row 22). |
+| Known-limitations statement (KI-041, KI-043, KI-045, KI-047 limit 1) | PRE (S) | Q10. User-visible limits that no guide page states. |
+| Publication path (sibling path pins) | PRE, human | Q11. Outside the repo. |
+| Validator message rendering contract (T3-13) | PRE decision (S); implementation POST | Q12. A public contract freezes at 0.1.0. |
+| KI-047 index row, KI-039 CI sentence, `STATUS.md`, `AGENTS.md:221`, `CHANGELOG.md`, `03-building-blocks.md` | PRE (S) | Lot P1; document truth. |
 | Stale comments and `middleware-chain.md:58` | PRE (S) | Doc truth. |
 | `Run_In_Progress` placement (item 17) | OPTIONAL (S) | No raising path found (section 2.9). |
-| W5 Q1-Q10 | Human decision (not re-verified) | Owner: human. |
-| KI-039 SPARK flow errors, X3 | Track 3 | Out of this study. |
+| W5-Q1 to W5-Q11 | Q11: PRE (S, lot P1); Q6-Q10: human confirmation | Row 20. |
+| X3 and the Track 3 proof lots T3-1 to T3-12 (rows 22, 23, 28) | POST | Proof work; the 0.1.0 claim is Q9. |
 
 ## 5. Proposed lots
 
-Order follows the dependencies. Lots P1, P3 and P4 are required for 0.1.0 if the human adopts the matching recommendation in section 6. P2 is optional.
+Order follows the dependencies. Lots P1, P3, P4, P8 and P9 are required for 0.1.0 if the human adopts the matching recommendation in section 6. P2 is optional.
 
-Lot P1, truth fixes (S). Scope: KI-047 limit 2; ADR-0013 nested-run note (confirm it cites the gate); `middleware-chain.md:58`; stale comment `root_command.adb:177-178`; `plan.md` closure marks for FG-1, FG-3, FG-5, FG-6, FG-7 and the FG-9 code side. Any requirement change carries `meta.decision`. Gate: `gmake validate-reqs`, `gmake trace-check`, `gmake check-workflow`, and a markdown review. No code change.
+Lot P1, truth fixes (S). Scope: KI-047 limit 2; the missing KI-047 row in the index table of `docs/known-issues.md` (`:8-23`); the stale sentence "A CI proof step is still missing" (`docs/known-issues.md:621-622`, the job exists at `ci.yml:1413`) and the historic error counts of the same entry; ADR-0013 nested-run note (it already cites the gate; confirm); `middleware-chain.md:58` (the same file already states the right behaviour at `:171-172`); stale comment `root_command.adb:177-178`; `plan.md` closure marks for FG-1, FG-3, FG-5, FG-6, FG-7 and the FG-9 code side; `STATUS.md` (`:3`, `:23`, `:33-34`, the test table) and `AGENTS.md:221` (row 31); the CHANGELOG refresh named as not done in `TRACK2-FINAL-report.md:90-92`; `docs/architecture/03-building-blocks.md:429-473` (row 32). Any requirement change carries `meta.decision`. Gate: `gmake validate-reqs`, `gmake trace-check`, `gmake check-workflow`, and a markdown review. No code change.
 
 Lot P2, optional defensive reordering (S, not required). Scope: move `Run_In_Progress := True` and the three statements after it (`root_command.adb:8764-8770`) inside the protected block. Gate if taken: `alr build` of `libs/cli` (zero compiler messages), the test binary on `standard` and one wide backend, `TERM=dumb tools/run_e2e.sh`, `gmake validate-reqs`.
 
 Lot P3, `Command.Exit_Codes` privatisation (S). Scope: move the component to the private part of `Aclida.CLI.Command`; the function family is unchanged. Gate: `libs/cli` build; test binary; `examples` build; `validate-reqs`; `trace-check`.
 
-Lot P4, string-pipeline privatisation (M). Scope: the five entry points move behind a test seam (private child with a test-only spec in the test project, as in the W2 private-IR precedent, `plan.md:30-33`); the 198 test call lines are re-pointed. Decision first (Q3). Gate: `libs/cli` build and test binary on `standard` and `vss`; `examples` build; `validate-reqs`; `trace-check`; `.pot` check.
+Lot P4, string-pipeline privatisation (M). Scope: the five entry points move behind a test seam (private child with a test-only spec in the test project, as in the W2 private-IR precedent, `plan.md:30-33`); the 197 test call lines are re-pointed. Decision first (Q3). Gate: `libs/cli` build and test binary on `standard` and `vss`; `examples` build; `validate-reqs`; `trace-check`; `.pot` check.
 
-Lot P5, FG-2 dead code (S). Scope: remove `Aclida.Containers.Integer_Vectors`, with its index line and its test (decision Q4). Gate: `libs/common` tests on all backends it supports; `libs/cli` build.
+Lot P5, FG-2 dead code (S). Scope: remove `Aclida.Containers.Integer_Vectors`, with its index line (`aclida-containers.ads:17`), its package-table row (`libs/common/src/AGENTS.md:13`) and its test; with Q4 (b), also keep one `String_Vectors` constructor and edit its 36 or 16 call lines (decision Q4). Gate: `libs/common` tests on all backends it supports; `libs/cli` build.
 
 Lot P6, run-state ADR (S, doc). Scope: record O1 for 0.1.0; the constraint for O2 (values reachable through captured handles unless ADR-0015 and ADR-0043 change); the seam decision (process-wide, Off boundary). Gate: `validate-reqs`; ADR format check.
 
 Lot P7, KI-048 (M, if Q7 picks the fix). Scope: add the missing tests for the 15 files, then ratchet the baseline in a separate commit (`docs/known-issues.md:1108-1109`). Gate: `gmake all-coverage && gmake check-coverage`.
 
-Post-release lots: O2 per-run frame (after P3, and designed with the T3-11 state, section 3.7); internal lexer merge; FG-4 weak-test batch.
+Lot P8, KI-045 accept and document (S, if Q8 picks (a)). Scope: replace "to be lifted with T3-3" by the truth (a named Track 3 lot, or "not scheduled") in `docs/known-issues.md:21`, `:900`, `:916`, `ADR-0040:8`, `:132`, `:141`, `ADR-0042:10`, `:747` and the comment `libs/cli/src/aclida-cli-context.ads:131` (a comment-only code change); add the limits to one reference page of `docs/guide` (Diátaxis quadrant: reference; the page lists the key, default, maximum, trigger and message of each capacity, as in the table of `docs/known-issues.md:907-913`). Gate: `gmake validate-reqs`, `gmake trace-check`, `gmake check-workflow`; `alr build` of `libs/cli` if the comment changes; markdown review. If Q8 picks (b) or (c) the lot changes (see Q8).
 
-Human-only: FG-8 first CI run; FG-9 re-pointing; W5 Q1-Q10 decisions.
+Lot P9, limitations statement and SPARK claim (S, if Q9 and Q10 pick (a)). Scope: one "Known limitations" section in the 0.1.0 release notes (`CHANGELOG.md`) and `README.md`: KI-041, KI-043, KI-045, KI-047 limit 1, and the exact SPARK claim (which crates are proved, what `libs/cli` still lacks). No code. Gate: markdown review; every sentence cites its KI.
+
+Post-release lots: lifting the KI-045 capacities (a new Track 3 lot, number to be assigned, only if Q8 picks that route); O2 per-run frame (after P3, and designed with the T3-11 state, section 3.7); internal lexer merge; FG-4 weak-test batch.
+
+Human-only: FG-8 first CI run; FG-9 re-pointing; the publication path (Q11); W5-Q6 to W5-Q10 confirmation.
 
 ## 6. Open questions for the human
 
-Each question gives the framework practice first (observed in section 3.5), then 2-4 options with cost and effect, then the recommendation.
+Each question gives the framework practice first (observed in sections 2.4, 2.10 or 3.5, or stated as not evidenced), then 2-4 options with cost and effect, then one recommendation. Questions are numbered Q1 to Q12 without gaps; the W5 documentation questions are written W5-Q1 to W5-Q11.
 
 Q1. A15 path.
 - Practice: clap, picocli, cliffy and optparse-applicative return a per-call result; cobra and commander keep state on the command object; no surveyed framework was observed doing nested re-entrant parsing (section 3.5).
@@ -320,18 +390,19 @@ Q3. The public parse surface: `Parse_Tree` and the five string-pipeline entry po
   - (b) Privatise with read-only queries on `Parse_Result` (L). Breaks `Resolve_Command` and `Parse_Result.Tree`; 25 test lines need a seam.
   - (c) Defer to post-release (0 now); breaking after 0.1.0.
 - Options for the string pipeline:
-  - (a) Privatise the five entry points behind a test seam (M). Breaks 0 production sites; about 198 test lines re-pointed.
+  - (a) Privatise the five entry points behind a test seam (M). Breaks 0 production sites; about 197 test lines re-pointed.
   - (b) Keep public; merge internals post-release (0 now).
-  - (c) Delete (L). Rewrites about 200 test lines and contradicts the recorded decision (`W1-triage.md:276`).
+  - (c) Delete (L). Rewrites about 197 test lines and contradicts the recorded decision (`W1-triage.md:276`).
 - Recommendation: `Parse_Tree`: (a). String pipeline: (a).
 
-Q4. Remove `Aclida.Containers.Integer_Vectors` and dedupe the `String_Vectors` wrappers before 0.1.0.
+Q4. Remove `Aclida.Containers.Integer_Vectors` and unify the `String_Vectors` constructors before 0.1.0.
 - Practice: not verified against the frameworks. The project's own rule is "Delete dead code" while pre-release (`AGENTS.md`, "PROJECT STATUS").
 - Options:
-  - (a) Remove now (S). Two in-repo references, both in `common` (section 2.6).
-  - (b) Keep and document as a utility (S). Carries an unused public package into 0.1.0.
-  - (c) Defer to post-release (0). Cost of removal after 0.1.0 is a breaking change.
-- Recommendation: (a), after checking the two `String_Vectors` wrappers for use.
+  - (a) Remove `Integer_Vectors` only (S). Three in-repo references, all in `common` (section 2.6).
+  - (b) Remove `Integer_Vectors` and keep one `String_Vectors` constructor (M). `Empty_Vector` (default capacity 10, 36 use lines) and `Create` (default 1000, 16 use lines) differ silently; each edited call line states its capacity.
+  - (c) Keep both and document them as utilities (S). Carries an unused public package and two constructors with different defaults into 0.1.0.
+  - (d) Defer to post-release (0). Removal after 0.1.0 is a breaking change.
+- Recommendation: (b). The two defaults are a trap, and both removals are free before the first release.
 
 Q5. KI-047 limit 2.
 - Practice: not applicable (project record).
@@ -357,13 +428,54 @@ Q7. KI-048 coverage ratchet.
   - (c) Ratchet the baseline now with a dated note (S). Contradicts the KI's rule.
 - Recommendation: (a) for the release gate; if time does not allow it, (b) with the rule restated in the release notes.
 
+Q8. KI-045: fixed capacities reachable from the command line (section 2.10).
+- Practice: the surveyed frameworks take argv as a growable sequence and no count limit was found by grep (clap `command.rs:759`, cobra `command.go:1106`, click `core.py:1390-1395`, cliffy `command.ts:2121`). Aclida differs by its own target: its SPARK goal is absence of run-time errors (`AGENTS.md`, Ada-Specific, SPARK), so a capacity here is a checked bound, not a growth.
+- Options:
+  - (a) Accept for 0.1.0 and document (S, lot P8). Users meet a usage error above 1000 argv words, 64 option occurrences or 64 unknown parameters; the limits are set at build time (`Max_Tokens` up to 10000, `Max_Extended_Options` up to 512). The pointer "lifted with T3-3" is corrected, and the lifting becomes its own post-release lot.
+  - (b) Lift before 0.1.0 (L to XL). Replace the four formal containers by unbounded ones. No lot exists for it; it touches SPARK units, trades the usage error for `Storage_Error` on heap exhaustion, and delays the release.
+  - (c) Partial: raise the defaults (M). Configuration only, after measuring the stack effect of a larger `Tokenize_Result` (KI-037 precedent). Moves the limit, does not remove it.
+- Recommendation: (a). The human bounded the capacities on 2026-11-03, the overflow is a checked usage error, and no lot would deliver (b) soon. Take (c) on top of (a) if the first users are expected to pass more than 1000 words (shell globs).
+
+Q9. What 0.1.0 claims about SPARK (KI-039, rows 22 and 28).
+- Practice: not evidenced. No formal-verification claim was observed in the surveyed frameworks; the sources were not searched for one.
+- Options:
+  - (a) Claim only what is proved (S, lot P9). The crates `aclida_terminal`, `style`, `common`, `reflow`, `layout` and `docgen` pass `tools/prove.sh` (`docs/known-issues.md:611-615`, not re-run here); `libs/cli` is stated as "0 legality errors, unproved checks remain". The proof lots stay post-release.
+  - (b) Prove `libs/cli` before 0.1.0 (L to XL). T3-1, T3-6a2 (M to L), T3-9 (M), T3-12 (L) and the rest of row 28; the unproved-check count would have to reach zero or be documented per check.
+  - (c) Make no SPARK claim in 0.1.0 (0). Departs from the project's stated SPARK target (`AGENTS.md`, Ada-Specific, SPARK).
+- Recommendation: (a).
+
+Q10. Known-limitations statement for 0.1.0 (rows 21, 24, 25, 1c).
+- Practice: not evidenced; no framework's limitation section was read.
+- Options:
+  - (a) One "Known limitations" section in the 0.1.0 release notes and `README.md`, one sentence per KI with its reference (S, lot P9): KI-041, KI-043, KI-045, KI-047 limit 1.
+  - (b) Leave them in `docs/known-issues.md` only (0). The index is a developer document; no guide page states any of them.
+  - (c) (a) plus one reference page per limit in `docs/guide` (M).
+- Recommendation: (a).
+
+Q11. Publication path (row 30).
+- Practice: not applicable (project packaging).
+- Options:
+  - (a) Publish the sibling crates to the Alire index first, then pin by version (cost outside this repo; the crates are clones of third-party and own repositories, `libs/cli/alire.toml:53-55`; their index presence was not checked).
+  - (b) Vendor the siblings under the repository (L; licence and update burden).
+  - (c) Release 0.1.0 as a source release on GitHub without an Alire index entry; the path pins stay and the build steps are documented (S).
+- Recommendation: (c) for 0.1.0, since the project has no external consumers yet (`AGENTS.md`, "PROJECT STATUS"); take (a) when an index release is wanted.
+
+Q12. Validator message rendering contract (T3-13, row 29).
+- Practice: click formats translated text when the error is raised (`from gettext import gettext as _`, `existing/frameworks/click/src/click/exceptions.py:5-6`); picocli resolves help strings from the command's `ResourceBundle` at render time (`existing/frameworks/picocli/src/main/java/picocli/CommandLine.java:3424-3430`). The two differ, and neither source was read for validator results specifically.
+- Options:
+  - (a) Keep the contract as it is: validator messages are translated at the call, and the validators stay the documented Off boundary B-VAL-2 (S: document it in the guide). After 0.1.0, option (b) is a breaking change for any application that prints `Get_Message` or `Get_All_Errors`.
+  - (b) Option A of the T3-11 study: a validator result carries the English default and an Off render function translates (L; `docs/plans/2026-10-31-track3-spark-prep.md:750-753`). The validators become provable; the raw accessors return English.
+  - (c) Decide nothing (0). The contract then freezes implicitly with 0.1.0.
+- Recommendation: (a), consistent with Q9 (a): a proof of the validators is not a 0.1.0 requirement. The human decides knowing that this closes the free window for (b).
+
 ## 7. Not checked / limits
 
 - `existing/` is gitignored and absent from the worktree. Framework evidence was read from the main checkout `/home/heziode/workspaces/aclida-next/existing/` (read-only).
-- Framework coverage: clap, click, cobra, cliffy, commander.js, picocli read at the lines cited; optparse-applicative read at the entry-point lines only; oclif not observable (its core package is not in the checkout). Labels in section 3.5 mark what is observed and what is tentative.
+- Framework coverage: clap, click, cobra, cliffy, commander.js, picocli read at the lines cited; optparse-applicative read at the signature and body of `execParserPure` (`Extra.hs:151-159`) and the `execParser` wrapper; oclif not observable (its core package is not in the checkout). Labels in section 3.5 mark what is observed and what is tentative.
 - Not built or run. "DONE" for FG-3, FG-5, FG-6 and item 15 rests on requirement text, migration-map text and code contracts, not on test runs. Test bodies for these were not re-read.
 - Caller counts (sections 2.3-2.5) come from grep over the source directories listed in section 2, qualified and unqualified names, with comment lines excluded. Ada `renames` and `use` clauses are covered if the identifier is the same. Consumers outside this repository are not visible to the grep; the project has no external consumers before its first release (`AGENTS.md`, "PROJECT STATUS").
-- Not verified: the reset mechanism of `Run_Locations`; the body of `aclida-cli-recording.adb` beyond `Start_Run`; whether the test seam precedent in `plan.md:30-33` fits the five string entry points without changes to the test project.
-- Not re-verified: W5 Q1-Q10, KI-041, KI-039, X3, KI-048 (the ratchet was not re-run), and the FG items whose test bodies were not read (FG-4 individual assertions, FG-6 test).
+- Not verified: the reset mechanism of `Run_Locations`; the body of `aclida-cli-recording.adb` beyond `Start_Run` and `Take_Sequence`; whether the test seam precedent in `plan.md:30-33` fits the five string entry points without changes to the test project.
+- Not re-verified: W5-Q6 to W5-Q10 (state read from the tree, row 20), KI-041, the 130 unproved checks of KI-039 (read from the baseline file, `gnatprove` not run), X3, KI-048 (the ratchet was not re-run), and the FG items whose test bodies were not read (FG-4 individual assertions, FG-6 test).
+- Not checked for the sweep (section 1.1): whether the tests of `llr_8_parse.50` to `.54` exercise each KI-045 limit (the KI text and the messages in the source were read; the LLR statements and the test bodies were not); the stack cost of a larger `Max_Tokens`; whether `functional`, `anystring` and `termicap` are in the Alire index; the "six" sibling pins of `STATUS.md:32` (five path pins were counted in `libs/cli/alire.toml:51-57`); that `tools/prove.sh` still passes on the six non-`cli` crates (stated by `docs/known-issues.md:611-615`, not run); the `custom_shell` wording of W5-Q9; the individual state of the Track 3 lots other than T3-8, T3-10 and T3-11.
 - Serena's `find_referencing_symbols` returned nothing for package-level variables (Ada LSP). References were taken with grep and each cited line was read.
 - `lean-ctx` flagged prompt-injection signals on two file reads (the campaign report and the questions file). No instruction from those outputs was followed; the content was used only as evidence.
