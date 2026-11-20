@@ -74,7 +74,8 @@ package body Aclida_Middleware_Outcome_Tests is
       Seen_Message := Ctx.Get_Error_Message (Context);
    end Observe;
 
-   --  Nested run started from a middleware: its status and exit code, kept for the test.
+   --  Nested Execute_Command started from a middleware (a nested public Run is rejected, llr_1_cmd.18):
+   --  its status and exit code, kept for the test.
    Nested_Status    : Exec.Execution_Status := Exec.Exec_Success;
    Nested_Exit_Code : Integer := 0;
    Nested_Raised    : Boolean := False;
@@ -371,7 +372,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Append_Log ("mw_after");
    end Twice_Proceed;
 
-   --  Runs a run of its own (the nested engine) before it continues the outer chain.
+   --  Executes a command on its own engine (a nested Execute_Command) before it continues the outer chain.
    procedure Outer_Runs_Raising_Nested_Run (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
       Nested_Result : Exec.Execution_Result;
    begin
@@ -861,7 +862,7 @@ package body Aclida_Middleware_Outcome_Tests is
    end Test_Handler_Error_Then_Outer_Error_Keeps_First_Error;
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Driver Failures and Nested Runs Inside a Chain (study 8.2)
+   --  Test Cases - Driver Failures and Nested Execute_Command Inside a Chain (study 8.2)
    ---------------------------------------------------------------------------
 
    --  Human decision 2026-11-07 (review of d175042): a middleware cannot change the exit code of a failure recorded
@@ -1174,7 +1175,7 @@ package body Aclida_Middleware_Outcome_Tests is
       Exec.Register_Middleware (Engine, 1, Outer_Runs_Raising_Nested_Run'Access);
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
-      --  The nested run has its own chain and outcome; the outer run continues and succeeds.
+      --  The nested Execute_Command has its own chain and outcome; the outer run continues and succeeds.
       Assert (Nested_Status = Exec.Exec_Callback_Error, "the nested run is a callback error");
       Assert (Nested_Exit_Code = Integer (Aclida.Defaults.Exit_Internal), "the nested run exits 3");
       Assert (Nested_Raised, "the nested raise is reported to the nested run only");

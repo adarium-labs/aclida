@@ -15,7 +15,7 @@
 --  The tests record what the libs/cli code does in the status corners of an
 --  enclosing middleware around a raise or an error, in the first-failure rule
 --  at each boundary (raise, plain error, hook rejection), in a precondition
---  failure raised inside a middleware frame, in a nested run started from a
+--  failure raised inside a middleware frame, in a nested Execute_Command started from a
 --  middleware, and in the predicate stage between the pre-stage and the
 --  handler-stage middleware. A test that fails after a later change reports a
 --  change of behaviour to be decided; it is not a test to adjust.
@@ -79,7 +79,7 @@ package Aclida_Middleware_Outcome_Tests is
    procedure Test_Handler_Error_Then_Outer_Error_Keeps_First_Error (T : in out Outcome_Test);
 
    ---------------------------------------------------------------------------
-   --  Test Cases - Driver Failures and Nested Runs Inside a Chain (study 8.2)
+   --  Test Cases - Driver Failures and Nested Execute_Command Inside a Chain (study 8.2)
    ---------------------------------------------------------------------------
 
    --  A middleware sets an exit code after its Next, below which a failure was recorded: the exit code stays frozen.
@@ -122,7 +122,7 @@ package Aclida_Middleware_Outcome_Tests is
    --  A precondition failure of Execute_Command, called from a middleware frame, is a callback error.
    procedure Test_Precondition_Failure_In_Middleware_Is_Callback_Error (T : in out Outcome_Test);
 
-   --  A run nested in a middleware: its own raise does not change the status of the outer run.
+   --  An Execute_Command nested in a middleware: its own raise does not change the status of the outer run.
    procedure Test_Nested_Run_Raise_Does_Not_Change_Outer_Status (T : in out Outcome_Test);
 
    ---------------------------------------------------------------------------
