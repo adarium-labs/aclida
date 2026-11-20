@@ -535,8 +535,11 @@ description:
         Off boundary B-CB-1.
       * The chain value is limited and no access value to it is exposed, so a
         continuation cannot be copied or kept after its middleware returned.
-      * A nested run builds its own chain value, so a run started from a
-        middleware does not disturb the chain of the outer run.
+      * A nested chain inside one run (a nested ``Execute_Command`` reached
+        from a middleware or handler) builds its own chain value, so it does
+        not disturb the chain of the outer execution. A nested public ``Run``
+        is not covered here: it is rejected under llr_1_cmd.18 before any
+        chain is built.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -554,6 +557,9 @@ description:
         re-enters an execution API).  The continuation becomes an explicit
         value, as in the carrier study prototype m1
         (docs/plans/studies/carrier-options-2026-11.md, appendix A).
+        Scope narrowed to nested chains inside one run: Track 2 remnants
+        study § H Q1 (2026-11-20) — a nested public Run is rejected
+        permanently (llr_1_cmd.18); full re-entrancy is dropped.
   22:
     text: |-
       When a middleware raises an exception, the framework shall report it as
