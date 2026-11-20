@@ -55,8 +55,9 @@ package body Aclida.CLI.I18n.Call_Sites is
 
    --  The one consultation point of every helper (ADR-0042, section 3.1).
    --  Identity after the first failure of the run (Default, no call).  The
-   --  translator is handed the request with every sensitive value redacted
-   --  (llr_16_i18n.11).  A raising translator is re-raised under Propagate
+   --  translator is handed the request with each sensitive parameter redacted
+   --  (llr_16_i18n.11): equal to a registered value, or a whole delimited occurrence of it.
+   --  A raising translator is re-raised under Propagate
    --  (standalone Generate_Help) or contained under Fallback: the helper
    --  returns its own Default and the failure is recorded.
    function Consult (Request : Aclida.CLI.I18n.Translation_Request; Default : String_Type) return String_Type is
@@ -175,7 +176,7 @@ package body Aclida.CLI.I18n.Call_Sites is
       end;
    end Tr_Plural;
 
-   --  Record Msgid, Ctxt and Params (as-is) beside Text.
+   --  Record Msgid, Ctxt and Params (raw, not redacted: only the translator call is) beside Text.
    function Make_Text (Msgid : String; Ctxt : String; Params : Param_Array; Text : String_Type) return Translated_Text
    is
       Result : Translated_Text :=

@@ -33,8 +33,15 @@
 --    * Contexts are the msgctxt values of the published inventory
 --      (e.g. "section-title", "error", "annotation", "app-text").
 --    * Msgid templates are written with {N} positional placeholders
---      (0-based) matching the inventory rows; parameters travel AS-IS in
---      the fixed per-msgid order (FUNC-I18N-004).
+--      (0-based) matching the inventory rows; parameters travel in the
+--      fixed per-msgid order (FUNC-I18N-004), unformatted.
+--    * Redaction (llr_16_i18n.11, study section 3.9): a parameter that EQUALS a
+--      registered sensitive value, or holds one as a whole delimited occurrence
+--      (ignoring case), reaches the translator as the marker "<redacted>"; a value
+--      inside a word is passed as it is. Opaque text (a user callback's message,
+--      a join of tokens) loses every occurrence. Only the translator call is
+--      redacted: with no translator installed the default text is unchanged, and
+--      the parameters kept beside a Translated_Text (Tr_Text) stay as read.
 --
 --  External Effects: None beyond Aclida.CLI.I18n.Translate (the active
 --                    seam consultation) and Active_Translation_Installed.
@@ -46,7 +53,7 @@
 --  Requirements Coverage:
 --    - FUNC-I18N-003: identity by default, callback when installed
 --      @relation(FUNC-I18N-003)
---    - FUNC-I18N-004: parameters AS-IS, framework never formats
+--    - FUNC-I18N-004: parameters unformatted (sensitive values redacted), never formatted by the framework
 --      @relation(FUNC-I18N-004)
 --
 --  Architecture:
@@ -88,7 +95,7 @@ is
    --
    --  @param Msgid The published template with {N} slots
    --  @param Ctxt The published msgctxt of the inventory row
-   --  @param Params Ordered parameters, AS-IS, inventory per-msgid order
+   --  @param Params Ordered parameters, inventory per-msgid order (sensitive ones redacted)
    --  @param Default The historical identity composition
    --  @return The text the caller must render verbatim
    --  @pre Params'Length <= Max_Translation_Params
@@ -118,7 +125,7 @@ is
    --  @param Msgid_Plural The canonical en-US plural template
    --  @param Ctxt The published msgctxt of the inventory row
    --  @param N The count driving the message, AS-IS (never used to select)
-   --  @param Params Ordered parameters, AS-IS, inventory per-msgid order
+   --  @param Params Ordered parameters, inventory per-msgid order (sensitive ones redacted)
    --  @param Default The historical identity composition (count-driven)
    --  @return The text the caller must render verbatim
    --  @pre Params'Length <= Max_Translation_Params
@@ -138,7 +145,8 @@ is
    --
    --  @param Msgid The published template with {N} slots
    --  @param Ctxt The published msgctxt of the inventory row
-   --  @param Params Ordered parameters, AS-IS
+   --  @param Params Ordered parameters, as read: kept raw beside the text (the
+   --      redaction applies to the translator call only, see Redaction above)
    --  @param Default The identity composition
    --  @return Msgid, Ctxt, Params and Text = Tr_Template (...)
    --  @pre Params'Length <= Max_Translation_Params
