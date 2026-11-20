@@ -823,7 +823,7 @@ Output MD5 comparison, two separate claims. Direct mode, all three backends (`st
 - KI-045 is unchanged. Its table still holds (the context limit of 64 gives the same usage error, now after a linear parse), so no cross-reference edit was needed.
 - The `CHANGELOG.md` `Unreleased` / `Changed` gets one KI-046 entry: the behaviour changes (U+FFFD ingress on every back end, the code-point rules, the kept BOM) and the removed helpers. No `!` and no breaking-change wording (pre-release).
 - Residuals recorded in KI-046 and not here: the anystring `Display_Width` sum (anystring `docs/text-model.md` § 10.1); the separated-form double conversion (accepted 2026-11-19, § 10.1); suggestions and i18n outside the seam.
-- The § 7.4 "human review before closure" step is open: the closure is a human decision (Q6, Q10).
+- The § 7.4 "human review before closure" step is done: the human reviewed the benchmark (Table A, Table B, the memory numbers) and approved the closure of KI-046 on 2026-11-20 (Q6, Q10).
 
 ## H. Human decisions (2026-11-17)
 
