@@ -8512,7 +8512,13 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  Step 8: Execute command (handler dispatch)
                      Exec.Execute_Command (Engine => Root_Cmd.Engine, Context => Context, Result => Exec_Result);
-                     if not Exec.Is_Success (Exec_Result) then
+                     --  A command without a handler that only groups subcommands (or a topic)
+                     --  is not a failure: it shows its help and succeeds (REQ-TOPIC-009).
+                     if not Exec.Is_Success (Exec_Result)
+                       and then not (Exec_Result.Status in Exec.Exec_No_Handler
+                                     and then (Cmd.Is_Topic_Mode (Resolved_Cmd)
+                                               or else Cmd.Subcommand_Count (Resolved_Cmd) > 0))
+                     then
                         Handler_Number := Aclida.CLI.Recording.Take_Sequence;
                         Decide (Handler_Number);
                      end if;

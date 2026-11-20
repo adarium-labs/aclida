@@ -4107,6 +4107,31 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Run_Shortcut_Provider_Failure_Leaves_No_Guard;
 
+   --  A command that only groups subcommands (no handler) shows its help and
+   --  succeeds (REQ-TOPIC-009): it is not a failure of the handler, so a translator
+   --  failure of its finalization still decides the code: 3.
+   procedure Test_Run_Bare_Group_With_Translator_Failure_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => +"Test application");
+      Remote    : Cmd.Command := Cmd.Make_Command (+"remote", +"Remote repositories");
+      Remote_Id : Cmd.Command_Id;
+      List      : Cmd.Command := Cmd.Make_Command (+"list", +"List remotes");
+      List_Id   : Cmd.Command_Id;
+      Code      : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Root.Add_Subcommand (App, Remote, Remote_Id, null);
+      Root.Add_Subcommand (App, Remote_Id, List, List_Id, null);
+      Root.Set_Translation_Function (App, Spy_Translation'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Code := Run_Spy (App, "remote", Out_Text, Err_Text);
+      Assert (Code = Root.Exit_Internal, "the translator failure decides a bare group run: 3, got" & Code'Image);
+      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is written: " & To_UTF_8 (Err_Text));
+   end Test_Run_Bare_Group_With_Translator_Failure_Exits_3;
+
    --  Rows 5 and 6 on the middleware chain.  The translator seam is armed as a run
    --  arms it, with an observer that records the failure in the reported list.
    procedure Record_To_Reported (Name : String_Type; Message : String_Type) is
@@ -4784,6 +4809,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Run_Shortcut_Provider_Failure_Leaves_No_Guard'Access,
           AUnit.Format ("T3-11 F4: a failure in a shortcut provider leaves no guard for the run")));
+      Add_Routine
+        (T,
+         (Test_Run_Bare_Group_With_Translator_Failure_Exits_3'Access,
+          AUnit.Format ("T3-11 F3: a translator failure in a bare group run still decides exit 3")));
       Add_Routine
         (T,
          (Test_Middleware_Rollback_Restores_Guard_And_Record'Access,
