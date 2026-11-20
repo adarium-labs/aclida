@@ -241,6 +241,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     functions over the discriminant of `Functional.Result`, no longer renamings.
   - The registry handle carries its registration slot, which is what its
     equality compares.
+- A `Run` invoked while another `Run` is in progress is rejected: it returns
+  `Exit_Internal` and writes a fixed error line, without touching the outer run's
+  state. The rejection is a permanent contract (ADR-0013).
+- A raising validator, translator or predicate is reported as a numbered
+  `callback-error` (exit code 3). A validator's failure text is redacted when it
+  holds a sensitive value, and the failures of a run are numbered before their text
+  is built (T3-6c and T3-11, 2026-11-13 and 2026-11-20).
+- Help and version output lists the failures of a run in recording order, not in
+  list position (2026-11-14).
+- A sensitive value is masked when a parameter equals it or holds it as a whole
+  delimited occurrence, ignoring case. A parameter that holds the value only inside
+  a longer word is passed unchanged. The failure report is redacted before it is
+  bounded (2026-11-20).
+- Internal (Track 3 S2, 2026-11-07 to 2026-11-17): the failure-text accessors are
+  in SPARK with their length obligations audited (T3-8); `Root_Command.Internal`
+  stays the private copy-out seam of the help builder (T3-10, decision only).
 
 ### Deprecated
 - Nothing yet
@@ -308,10 +324,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Follow-up B: stale `showcase_app`/`doc_producer_demo` docgen fixtures
 - Follow-up C: the mutual-exclusion msgid no longer uses the modal "may"
 
+- The exit code of a run is decided only by a failure that ended it (T3-11, 2026-11-20).
+- A callback error recorded before a help or version request exits 3 with that output
+  (T3-6c, 2026-11-13).
+- A bare group keeps its success when its handler number is reserved (2026-11-20).
+- The failure report of a consultation is masked when it holds a redacted value
+  (2026-11-20).
+
 ### Security
 - Nothing yet
 
-## [0.1.0] - TBD
+## [1.0.0] - TBD
 
 ### Added
 - Core CLI parsing (Phase 1)
@@ -322,5 +345,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-[Unreleased]: https://github.com/adarium/aclida/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/adarium/aclida/releases/tag/v0.1.0
+[Unreleased]: https://github.com/adarium/aclida/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/adarium/aclida/releases/tag/v1.0.0

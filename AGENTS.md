@@ -218,7 +218,7 @@ cd libs/cli && alr exec -- gnatprove -P aclida_cli.gpr   # or: alr gnatprove
 
 ## NOTES
 - Roadmap: **67/81 features done** (11 pending, 3 skipped); **no feature has status `next`**. Pending: DOC-PIVOT-OPENCLI (T3) and ten T4 features (prompts, progress, terminal integration, Unicode, layout)
-- Pre-release campaign (`docs/plans/2026-10-05-pre-release-verification.md`): Track 0 merged; Track 1 (docs/ADR/requirements) and its code findings branch merged; Tracks 2 (code review) and 3 (SPARK prep) not started
+- Pre-release campaign (`docs/plans/2026-10-05-pre-release-verification.md`): Track 0 and Track 1 merged; Track 2 (code review) merged, with its remnants study of 2026-11-20 (`workflow/track2-remnants/study.md`); Track 3 (SPARK prep) in progress, S2 lots on main (`docs/plans/2026-10-31-track3-spark-prep.md`). Release target 1.0.0, not 0.1.0 (study § H, 2026-11-20)
 - HOOK-POINTS implemented (commit 2fddb93): 10 named points, priority-ordered, Hook_Context KV, per-command scope
 - Terminal stack: `style` and `reflow` implemented (STYLED-OUTPUT, TEXT-REFLOW done); `layout` is a skeleton (TERMINAL-LAYOUT pending, Tier 4)
 - `existing/` is under `.gitignore` (local analysis area): reference clones under `existing/frameworks/` — do NOT modify; `existing/spec-cli/` is its own git repo (pivot proposal + workbench + roadmap snapshots)

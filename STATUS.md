@@ -1,6 +1,9 @@
 # Project Status
 
-> Last updated: 2026-10-27
+> Last updated: 2026-11-20 (main `95bfba56`; Track 2 remnants study, lot P1)
+>
+> Release target: **1.0.0**. There is no 0.1.0. 1.0.0 ships when `libs/cli` is
+> formally proved (human decision, `workflow/track2-remnants/study.md` § H, 2026-11-20).
 
 ## Release-prep batch merged — W5 and follow-up rounds closed
 
@@ -20,23 +23,22 @@ FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
 - **KI-037**: the help path no longer copies the whole command registry on the
   stack (internal `Copy_Registry` seam); the test registries are on the heap and
   the test scripts run on the default 8 MiB stack (ADR-0043 D20b). The
-  `Section_Group` swap (lot L7) is still open.
+  `Section_Group` swap (lot L7) is done; KI-037 is closed (2026-11-17).
 - **Help rendering**: environment-variable type markers use the placeholder
   roles, like option placeholders.
-- **Final gate**: 2,961 tests (0 failures), 2,263 AUnit tests on each of the
-  five string backends, 161 e2e (4 skip, 0 FAIL), coverage 82.37 % stmt+mcdc,
-  validate-reqs / trace-check / check-workflow / .pot / format clean.
+- **Final gate of 2026-10-27** (historic; not re-run for this page): 2,961 tests
+  (0 failures), 2,263 AUnit tests on each of the five string backends, 161 e2e
+  (4 skip, 0 FAIL), coverage 82.37 % stmt+mcdc, validate-reqs / trace-check /
+  check-workflow / .pot / format clean.
 
-Next: the release checklist — FG-8 local CI is in progress, W5-Q5 is closed
-(a client crate no longer adds `-gnat2022`; `gmake check-client` guards it),
-and publishing is blocked by the six local sibling pins (Alire index or
-vendoring, human decision pending). Then Track 3 (SPARK prep), ordered and costed
-in `docs/plans/2026-10-31-track3-spark-prep.md`: KI-039 gives `libs/cli`
-3 150 SPARK errors and 164 unproved checks, `common` and `style` 69 unproved
-check diagnostics each (per `tools/proof_baseline/`), plus proof-scope
-widening, X3 and the API debt. The proof-caching strategy it was waiting for
-is in place: `tools/prove.sh` keeps VCs across runs, and `tools/prove_diff.sh`
-turns a re-run into a delta against the committed baseline.
+Next: the Track 2 remnants lots (`workflow/track2-remnants/study.md` § 5 and § H),
+then Track 3 (SPARK prep), ordered and costed in
+`docs/plans/2026-10-31-track3-spark-prep.md`. KI-039 today: `libs/cli` has 0 legality
+errors and 130 unproved checks (`tools/proof_baseline/cli.txt`). The 3,150-error
+figure of 2026-10-31 is history. Publishing is blocked by the local sibling path
+pins (Q11, human decision pending). The proof-caching strategy is in place:
+`tools/prove.sh` keeps VCs across runs, and `tools/prove_diff.sh` turns a re-run
+into a delta against the committed baseline.
 
 ## What Aclida is
 
@@ -65,8 +67,8 @@ Plan: `docs/plans/2026-10-05-pre-release-verification.md`.
 | 0 | Workflow merge (foundry spine) | Merged (ec434a0) |
 | 1 | Docs / ADR / requirements cleanup | Merged (passes 1–4; run state in `workflow/track1-docs-cleanup/`) |
 | — | Code findings that make CI green (X1–X4) | Merged (`workflow/ci-green-code-findings/report.md`) |
-| 2 | Multi-agent code review campaign | Merged (1e99eef/f6783c9; release-prep batch merged) |
-| 3 | SPARK prep (surgical scoping) | Next — dedicated session with proof caching |
+| 2 | Multi-agent code review campaign | Merged (1e99eef/f6783c9; release-prep batch merged); remnants study 53e313e6–95bfba56 (2026-11-20) |
+| 3 | SPARK prep (surgical scoping) | In progress: S2 lots on main (T3-6c, T3-8, T3-10 decided, T3-11, KI-037, KI-046); proof lots open (Q9: 1.0.0 work) |
 
 Queued for Track 2 (`workflow/track1-docs-cleanup/plan.md` § Queued for
 Track 2):
@@ -94,21 +96,23 @@ read through `tools/roadmap.ts`.
 
 ## Tests and proof
 
-AUnit tests on the `standard` back end, branch `track1-docs-cleanup`:
+AUnit tests on the `standard` back end. `cli` is measured on `main` `95bfba56`
+(2026-11-20); the other rows are the 2026-10-27 counts, not re-run for this page:
 
 | Crate | Tests |
 |-------|-------|
-| cli | 1938 |
+| cli | 2689 on the standard back end (2026-11-20; the other back ends not re-run) |
 | docgen | 310 |
 | style | 172 |
 | reflow | 87 |
 | common | 78 |
 | aclida_terminal | 28 |
 
-- **Proof** (`tools/prove.sh`, crate by crate). `reflow` and `layout` prove.
-  `libs/cli` fails SPARK legality before any proof (KI-039,
-  `docs/known-issues.md`). The script header states that the other crates
-  pass; this was not re-run for this page.
+- **Proof** (`tools/prove.sh`, crate by crate). `reflow` and `layout` prove (as of
+  2026-10-27). `libs/cli` is not GNATprove-green: 0 legality errors and 130
+  unproved checks in `tools/proof_baseline/cli.txt` (KI-039, `docs/known-issues.md`).
+  The script header states that the other crates pass; this was not re-run for
+  this page.
 - **Target**: the verification ladder of ADR-0003.
 
 ## Requirements and ADRs
@@ -121,7 +125,8 @@ AUnit tests on the `standard` back end, branch `track1-docs-cleanup`:
 
 ## Known blockers
 
-- **KI-039**: `libs/cli` does not pass GNATprove (`docs/known-issues.md`).
+- **KI-039**: `libs/cli` does not pass GNATprove: 130 unproved checks remain (`docs/known-issues.md`).
+- **KI-048**: `gmake check-coverage` is red on main (stale baseline); debt before 1.0.0.
 - **KI-042**: closed — the toolchain policy is per crate and the family is
   validated on GNAT 15.1.2.
 
