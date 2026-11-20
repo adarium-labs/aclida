@@ -397,9 +397,10 @@ package body Aclida_Conversion_Golden_Tests is
    --  Root-command runs on a multibyte long option name (KI-046 L6, review
    --  P2-2): Loc_Text cuts the word of an arity error, Token_Text the word of a
    --  deprecation warning.  Both ranges start at the first code point, so the
-   --  golden kills a byte-indexed slice (it would print a truncated name), but
-   --  not a lexer that counts bytes in the range end, which Natural'Min clamps:
-   --  a multibyte character ahead of a range is not reachable in this grammar
+   --  golden kills a byte-indexed slice (it would print a truncated name), and
+   --  also a lexer that counts bytes at the range end: "=x" follows the name,
+   --  so the over-long range takes in the value (mutation check, study § 11).
+   --  A multibyte character ahead of a range is not reachable in this grammar
    --  (short option characters are ASCII, lexer.ads:133).
    ---------------------------------------------------------------------------
 
