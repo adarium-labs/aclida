@@ -338,7 +338,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - Nothing yet
-
----
-
-[Unreleased]: https://github.com/adarium/aclida/compare/main...HEAD
