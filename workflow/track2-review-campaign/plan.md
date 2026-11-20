@@ -98,10 +98,15 @@ post-release; each line gives the orchestrator's recommendation):
 - FG-1 W1 N1: `Get_Option_Value` conflates absent / empty / bare optional value and returns the
   first occurrence. A28 fixed `Last_Wins` validation, but the accessor semantics were never
   re-examined. Rec.: Track 3 API item (X3 error-shape design).
+  **Closed** (2026-11-20): the accessor is deleted (ADR-0043 D3 and L2); `libs/cli/src`
+  no longer declares `Get_Option_Value` (Track 2 remnants study, § 1 row 5).
 - FG-2 W1 N5: unused `Integer_Vectors`, duplicate `String_Vectors` wrappers, two constructors
   with different default capacities. Rec.: post-release cleanup.
 - FG-3 W1 N6: `Tokenize_Args_Leveled` treats argv beyond `Levels'Range` as level 0 instead of
   stating a Pre. Rec.: Track 3 proof-quality queue, next to N2.
+  **Closed** for the contract (2026-11-20): the Pre is stated at
+  `libs/cli/src/aclida-cli-parsing-lexer.ads:196-200` (study § 1 row 7). Body and tests
+  were not re-audited.
 - FG-4 W3 weak-test batch: duplicate `or else` disjunct (help_pipeline), near-unfalsifiable
   non-empty asserts, 8 env-factory `/= null` tests, i18n goldens that never vary the seam,
   duplicate topics-title tests, `Test_Set_Per_Command_Mode` never reads back, root_command
@@ -111,11 +116,18 @@ post-release; each line gives the orchestrator's recommendation):
 - FG-5 Requirement gap: `--help` wins over required / repeat validation, with no test-verified
   LLR. Rec.: llr task (new statement + test), before release, because this is user-visible
   behaviour.
+  **Closed at requirement level** (2026-11-20): `requirements/llr/llr_8_parse.yaml:1039-1057`
+  is `implemented` and cites FG-5 (study § 1 row 9). Its test was not re-checked.
 - FG-6 RRA3-F1 (P2): the total-capacity test does not evidence the strengthened public hook
   registration contracts (no implementation trace). Rec.: one LLR statement on the public
   preconditions + a contract-inventory check, alongside FG-5.
+  **Closed at requirement level** (2026-11-20): the decision is recorded in
+  `requirements/llr/llr_3_hooks.yaml:515-520` (study § 1 row 10). The statement and its test
+  were not re-checked.
 - FG-7 W-RS3 on `llr_1_cmd.17` (3 "shall"). Rec.: split it like A56 (new contiguous statement +
   retag), alongside FG-5; the alternative is `rs3:skip` with a meta.decision.
+  **Closed** (2026-11-20): the split is done. `llr_1_cmd.17` carries the chain statement and
+  `llr_1_cmd.20` the second-`Next` statement (study § 1 row 11).
 - FG-8 W4 carried: CI never run on a GitHub runner; Linux tracer solve untested. Rec.: the first
   push of the release branch is the test; this belongs to the human.
 - FG-9 (found in W5): `tools/ci/checkout-siblings.sh` with `SIBLINGS_DIR=<elsewhere>` still runs
@@ -124,6 +136,9 @@ post-release; each line gives the orchestrator's recommendation):
   pointing into `/tmp/w4ra-rereview3…` since the W4-RA re-review 3. Rec.: document the relink in
   the header + an opt-out (`NO_LINK=1`) before release; re-point the shared links (human, outside
   the repo).
+  **Closed in code** (2026-11-20): `NO_LINK=1` is implemented (`tools/ci/checkout-siblings.sh:105`)
+  and documented in the header (`:28-41`) (study § 1 row 13). Still open, human only: re-pointing
+  the shared Paseo links, which lies outside the repository.
 - Closed: RRG-F1 (W2-RJ `198e7ef`); llr_20_shell.32 (A39, covered, no waiver).
 
 Pre-loaded remediation batch (parallel with W1, does not wait for findings):

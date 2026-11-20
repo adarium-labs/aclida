@@ -66,7 +66,9 @@ State 2026-10-09 (later):
 - W5: N7 (stale package headers).
 - Track 3: X3 (exception value channel), T10, N2-W1 (proof quality).
 - Post-release architecture: private `Command` / `Parse_Tree` (RR02-F2, N4-W1); per-run
-  argument storage for full `Run` re-entrancy (A15); merging the two lexer pipelines (W1 T3).
+  argument storage for full `Run` re-entrancy (A15; **dropped**, human decision 2026-11-20,
+  Track 2 remnants study § H, Q1: nested `Run` stays rejected as a permanent contract); merging
+  the two lexer pipelines (W1 T3).
 
 ## Environment facts
 

@@ -88,7 +88,7 @@ W5 doc questions (`W5-report.md`, Q1-Q10), the ones that need a decision:
 - Q6-Q10: smaller ones (diagnostic style-guide location, libs/layout loose ends, reflow mojibake, two example inconsistencies, contributor docs placement).
 
 Not done in Track 2 (by design): STATUS.md / CHANGELOG refresh (best written against the
-merged state), Track 3 items (X3 exception value channel, proof-scope widening, the unproved
+merged state; done in Track 2 remnants lot P1, 2026-11-20), Track 3 items (X3 exception value channel, proof-scope widening, the unproved
 checks, KI-039).
 
 ## 7. Track 3 queue
@@ -96,5 +96,5 @@ checks, KI-039).
 X3 (exception → result channel, incl. the A68 residual conversion path), KI-039 flow errors in
 `libs/cli`, the unproved checks / proof-scope widening, N2 tautological Posts + FG-3 (N6 Pre), T10,
 FG-1 (accessor semantics, with X3); post-release architecture: per-run argument storage (full
-`Run` re-entrancy, A15), private `Command` / `Parse_Tree`, merging the two lexer pipelines,
+`Run` re-entrancy, A15; **dropped**, human decision 2026-11-20, Track 2 remnants study § H, Q1: nested `Run` stays rejected as a permanent contract), private `Command` / `Parse_Tree`, merging the two lexer pipelines,
 dead-code cleanup (FG-2), the weak-test batch (FG-4).
