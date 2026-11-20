@@ -174,8 +174,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  ran without abort, On_Finalize already fired, the run ended in a topic
    --  dispatch (no On_Finalize, ADR-0022), the resolved command (recorded as
    --  soon as resolution succeeds), the last error and the diagnostic
-   --  argv/path of the invocation are all kept together so a nested Run can
-   --  save the outer run's state and restore it on every exit (RRD2-F1).
+   --  argv/path of the invocation are all kept together for the one active
+   --  run.  A nested Run is rejected before it touches this state (ADR-0013).
    --  @relation(FUNC-HOOK-006) @relation(FUNC-DIAG-001)
    type Run_State is record
       Initialized     : Boolean;
