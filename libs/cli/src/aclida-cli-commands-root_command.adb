@@ -384,7 +384,7 @@ package body Aclida.CLI.Commands.Root_Command is
         I18n_Calls.Tr_Template
           (Msgid   => "the validator raised the exception '{0}': {1}",
            Ctxt    => "error",
-           Params  => [1 => Exception_Name, 2 => Shown],
+           Params  => [1 => Exception_Name, 2 => I18n_Calls.Opaque (Shown)],
            Default =>
              To_String_Type ("the validator raised the exception '") & Exception_Name & To_String_Type ("': ") & Shown);
    end Validator_Raised_Text;
@@ -409,7 +409,7 @@ package body Aclida.CLI.Commands.Root_Command is
         I18n_Calls.Tr_Template
           (Msgid   => "the value provider raised the exception '{0}': {1}",
            Ctxt    => "error",
-           Params  => [1 => Exception_Name, 2 => Exception_Message],
+           Params  => [1 => Exception_Name, 2 => I18n_Calls.Opaque (Exception_Message)],
            Default =>
              To_String_Type ("the value provider raised the exception '")
              & Exception_Name
@@ -424,7 +424,7 @@ package body Aclida.CLI.Commands.Root_Command is
         I18n_Calls.Tr_Template
           (Msgid   => "the shortcut provider raised the exception '{0}': {1}",
            Ctxt    => "error",
-           Params  => [1 => Exception_Name, 2 => Exception_Message],
+           Params  => [1 => Exception_Name, 2 => I18n_Calls.Opaque (Exception_Message)],
            Default =>
              To_String_Type ("the shortcut provider raised the exception '")
              & Exception_Name
@@ -441,7 +441,7 @@ package body Aclida.CLI.Commands.Root_Command is
         I18n_Calls.Tr_Template
           (Msgid   => "a provider raised the exception '{0}': {1}",
            Ctxt    => "error",
-           Params  => [1 => Exception_Name, 2 => Exception_Message],
+           Params  => [1 => Exception_Name, 2 => I18n_Calls.Opaque (Exception_Message)],
            Default =>
              To_String_Type ("a provider raised the exception '")
              & Exception_Name
@@ -801,7 +801,7 @@ package body Aclida.CLI.Commands.Root_Command is
             I18n_Calls.Tr_Template
               (Msgid   => "a hook at {0} reported an error: {1}",
                Ctxt    => "warning",
-               Params  => [1 => Point_Name, 2 => Error_Msg],
+               Params  => [1 => Point_Name, 2 => I18n_Calls.Opaque (Error_Msg)],
                Default =>
                  To_String_Type ("a hook at ") & Point_Name & To_String_Type (" reported an error: ") & Error_Msg)));
    end Emit_Hook_Point_Warning;
@@ -6547,7 +6547,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               I18n_Calls.Tr_Text
                                 (Msgid   => "repeat the option or use a list: '{0}'",
                                  Ctxt    => "help",
-                                 Params  => [1 => List],
+                                 Params  => [1 => I18n_Calls.Opaque (List)],
                                  Default => To_String_Type ("repeat the option or use a list: ") & Quoted (List)));
                         end;
                      else
@@ -6559,7 +6559,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               I18n_Calls.Tr_Text
                                 (Msgid   => "repeat the option: '{0}'",
                                  Ctxt    => "help",
-                                 Params  => [1 => Again],
+                                 Params  => [1 => I18n_Calls.Opaque (Again)],
                                  Default => To_String_Type ("repeat the option: ") & Quoted (Again)));
                         end;
                      end if;
@@ -8061,7 +8061,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                    Msgid_Plural => "unexpected arguments {0}",
                                    Ctxt         => "warning",
                                    N            => Count,
-                                   Params       => [1 => Names],
+                                   Params       => [1 => I18n_Calls.Opaque (Names)],
                                    Default      =>
                                      To_String_Type
                                        (if Count = 1 then "unexpected argument " else "unexpected arguments ")
@@ -8514,10 +8514,14 @@ package body Aclida.CLI.Commands.Root_Command is
                      Exec.Execute_Command (Engine => Root_Cmd.Engine, Context => Context, Result => Exec_Result);
                      --  A command without a handler that only groups subcommands (or a topic)
                      --  is not a failure: it shows its help and succeeds (REQ-TOPIC-009).
-                     if not Exec.Is_Success (Exec_Result)
-                       and then not (Exec_Result.Status in Exec.Exec_No_Handler
-                                     and then (Cmd.Is_Topic_Mode (Resolved_Cmd)
-                                               or else Cmd.Subcommand_Count (Resolved_Cmd) > 0))
+                     --  A handler that ends normally with a non-success exit code it chose itself
+                     --  (Set_Exit_Code, no error) is a failed run whose code is its own: it is kept
+                     --  over a translator failure that comes after it (human decision 2026-11-20, Q-X1).
+                     if (not Exec.Is_Success (Exec_Result)
+                         and then not (Exec_Result.Status in Exec.Exec_No_Handler
+                                       and then (Cmd.Is_Topic_Mode (Resolved_Cmd)
+                                                 or else Cmd.Subcommand_Count (Resolved_Cmd) > 0)))
+                       or else (Exec.Is_Success (Exec_Result) and then Ctx.Get_Exit_Code (Context) /= 0)
                      then
                         Handler_Number := Aclida.CLI.Recording.Take_Sequence;
                         Decide (Handler_Number);

@@ -266,7 +266,8 @@ is
         I18n_Calls.Tr_Template
           (Msgid   => "the command '{0}' failed the prerequisite '{1}' with the exception '{2}': {3}",
            Ctxt    => "error",
-           Params  => [Command_Name, Item.Predicate_Name, Exception_Name, Exception_Message],
+           Params  =>
+             [Command_Name, Item.Predicate_Name, Exception_Name, Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
            Default =>
              To_String_Type ("the command '")
              & Command_Name

@@ -273,7 +273,7 @@ package body Aclida.CLI.Validation.Typed_Rules is
                       (I18n_Calls.Tr_Template
                          (Msgid   => "{0} when {1}",
                           Ctxt    => "error",
-                          Params  => [Effect_Error, R.Condition.To_String],
+                          Params  => [Aclida.CLI.I18n.Call_Sites.Opaque (Effect_Error), R.Condition.To_String],
                           Default => Effect_Error & To_String_Type (" when ") & R.Condition.To_String));
                else
                   --  Generate message from condition and effect

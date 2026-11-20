@@ -60,19 +60,37 @@ is
    --  Register Value as the value of an effectively sensitive argument of the
    --  current run.  An empty value is ignored.  The registry is run-scoped: the
    --  run clears it when it starts and when it ends, and it holds a copy that
-   --  only Redact reads.
+   --  only Redact and Redact_Text read.
    procedure Add_Sensitive_Value (Value : String_Type);
 
    procedure Clear_Sensitive_Values;
 
-   --  Replace by Redaction_Marker each parameter of Request that contains a
-   --  registered sensitive value, so that a translator sees only redacted
-   --  sensitive values at every call site (the Request is the only thing the
-   --  seam hands it).  Redacted is True when a parameter was replaced, or was
-   --  already the marker (a site that redacts before it translates).  The
-   --  default text of the caller is not touched: the framework masks it where it
-   --  masked it before.
+   --  Redaction of the parameters of a request, for the parameters that the
+   --  framework builds from a value it knows (a converted value, a token).  A
+   --  parameter is replaced, whole, by Redaction_Marker when it EQUALS a
+   --  registered value or holds one as a whole delimited occurrence: the
+   --  characters around it are not letters or digits of ASCII (a quote, a
+   --  space, a comma, an '=', the start or the end of the parameter), or the
+   --  edge of the value itself is not a letter or a digit.  The comparison
+   --  ignores case, so a case-folded value is recognised.  A parameter that only
+   --  contains the value inside a word (a short secret "a" inside "alpha") is
+   --  untouched.  Redacted is True when a parameter was replaced, or was already
+   --  the marker (a site that redacts before it translates).  The default text
+   --  of the caller is not touched: the framework masks it where it masked it
+   --  before.
    procedure Redact (Request : in out Aclida.CLI.I18n.Translation_Request; Redacted : out Boolean);
+
+   --  Redaction of an OPAQUE text, one the framework does not format: the
+   --  message of a user callback that may echo a value anywhere (an exception
+   --  message, a hook error), or a join of tokens.  Every occurrence of every
+   --  registered value is replaced by Redaction_Marker, inside words too and
+   --  whatever the case: never leaking has priority over keeping the text.  A text
+   --  that was cut at its bound (it ends with the truncation marker of
+   --  Aclida.CLI.Context) also loses the end of the cut part when it is the
+   --  beginning of a value.  The parameters that are built from such a text call
+   --  this at the place where the text is taken, before it is bounded, quoted or
+   --  joined by anything else.
+   function Redact_Text (Text : String_Type) return String_Type;
 
    --  Longest message the observer receives, in characters.
    Max_Failure_Text : constant := 200;

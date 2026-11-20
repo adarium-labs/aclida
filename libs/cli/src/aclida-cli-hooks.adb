@@ -270,7 +270,8 @@ package body Aclida.CLI.Hooks is
         I18n_Calls.Tr_Template
           (Msgid   => "the hook at {0} raised the exception '{1}': {2}",
            Ctxt    => "error",
-           Params  => [1 => Point_Name, 2 => Exception_Name, 3 => Exception_Message],
+           Params  =>
+             [1 => Point_Name, 2 => Exception_Name, 3 => Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
            Default =>
              To_String_Type ("the hook at ")
              & Point_Name

@@ -459,7 +459,8 @@ package body Aclida.CLI.Errors is
            I18n_Calls.Tr_Template
              (Msgid   => "{0} (at position {1})",
               Ctxt    => "error",
-              Params  => [1 => Message, 2 => To_String_Type (Natural_Image (Position))],
+              Params  =>
+                [1 => Aclida.CLI.I18n.Call_Sites.Opaque (Message), 2 => To_String_Type (Natural_Image (Position))],
               Default => Message & To_String_Type (" (at position " & Natural_Image (Position) & ")"))
          else Message);
    begin

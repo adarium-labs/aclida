@@ -44,7 +44,7 @@ is
         I18n_Calls.Tr_Template
           (Msgid   => "the middleware of the command '{0}' raised the exception '{1}': {2}",
            Ctxt    => "error",
-           Params  => [Command_Name, Exception_Name, Exception_Message],
+           Params  => [Command_Name, Exception_Name, Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
            Default =>
              To_String_Type ("the middleware of the command '")
              & Command_Name
@@ -65,7 +65,7 @@ is
         I18n_Calls.Tr_Template
           (Msgid   => "the handler of the command '{0}' raised the exception '{1}': {2}",
            Ctxt    => "error",
-           Params  => [Command_Name, Exception_Name, Exception_Message],
+           Params  => [Command_Name, Exception_Name, Aclida.CLI.I18n.Call_Sites.Opaque (Exception_Message)],
            Default =>
              To_String_Type ("the handler of the command '")
              & Command_Name

@@ -444,7 +444,9 @@ package body Aclida.CLI.Validation.Concrete_Effects is
              (I18n_Calls.Tr_Template
                 (Msgid   => "at least one of these conditions must be true: ({0}) or ({1})",
                  Ctxt    => "error",
-                 Params  => [Left_Err.Message, Right_Err.Message],
+                 Params  =>
+                   [Aclida.CLI.I18n.Call_Sites.Opaque (Left_Err.Message),
+                    Aclida.CLI.I18n.Call_Sites.Opaque (Right_Err.Message)],
                  Default =>
                    To_String_Type ("at least one of these conditions must be true: (")
                    & Left_Err.Message

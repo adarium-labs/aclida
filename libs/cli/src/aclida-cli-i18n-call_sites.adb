@@ -32,13 +32,18 @@ package body Aclida.CLI.I18n.Call_Sites is
          declare
             Observer : constant Aclida.CLI.I18n.Failure_Observer :=
               Aclida.CLI.Translator_Failure.Current_Observer;
+            Limit    : constant := Aclida.CLI.Translator_Failure.Max_Failure_Text;
+            --  Redacted before it is bounded, so that the cut cannot leave the beginning of a value.
+            Whole    : constant String_Type :=
+              (if Redacted
+               then To_String_Type (Aclida.CLI.Translator_Failure.Redaction_Marker)
+               else
+                 Aclida.CLI.Translator_Failure.Redact_Text
+                   (To_String_Type (Ada.Exceptions.Exception_Message (Occurrence))));
          begin
             Observer.all
               (To_String_Type (Ada.Exceptions.Exception_Name (Occurrence)),
-               To_String_Type
-                 (if Redacted
-                  then Aclida.CLI.Translator_Failure.Redaction_Marker
-                  else Aclida.CLI.Translator_Failure.Bounded_Message (Ada.Exceptions.Exception_Message (Occurrence))));
+               (if Length (Whole) <= Limit then Whole else Slice (Whole, 1, Limit)));
          end;
       end if;
    exception
@@ -211,6 +216,11 @@ package body Aclida.CLI.I18n.Call_Sites is
               Params       => Params,
               Default      => Default));
    end Tr_Text_Plural;
+
+   function Opaque (Text : String_Type) return String_Type is
+   begin
+      return Aclida.CLI.Translator_Failure.Redact_Text (Text);
+   end Opaque;
 
    --  @relation(FUNC-DIAG-001)
    function App_Text (Text : String_Type) return Translated_Text is

@@ -158,4 +158,12 @@ is
    --  @relation(FUNC-DIAG-001)
    function App_Text (Text : String_Type) return Translated_Text;
 
+   --  A text the framework does not format, to be passed as a parameter (the
+   --  message of a user callback, a join of tokens): every occurrence of a
+   --  registered sensitive value is replaced by the redaction marker, whatever
+   --  the case and wherever it stands (llr_16_i18n.11).  The identity when no run
+   --  registered a sensitive value.  Call it where the text is taken, before it
+   --  is cut, quoted or joined.
+   function Opaque (Text : String_Type) return String_Type;
+
 end Aclida.CLI.I18n.Call_Sites;
