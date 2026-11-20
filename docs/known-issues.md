@@ -20,7 +20,8 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-044 | SPARK / float model | GNATprove does not model the x86_64 80-bit `Long_Long_Float` | fixed: no conversion uses `Long_Long_Float`; the public API exposes `Float` and `Long_Float` only |
 | KI-045 | Parsing / capacities | Fixed capacities reachable from the command line are checked usage errors | bounded until T3-3 (unbounded containers) |
 | KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | closed 2026-11-20 (fixed in KI-046 L1–L6; linear on every back end) |
-| KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | open (debt before 0.1.0; lots must not add violations on the files they touch) |
+| KI-047 | Diagnostics / recording order | Recording order of failures: saturation ties and nested runs | open, accepted: limit 1 (saturation ties); limit 2 (nested runs) closed, a nested `Run` is rejected permanently by the gate |
+| KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | open (debt before 1.0.0; lots must not add violations on the files they touch) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -584,11 +585,13 @@ failures, and `gnatprove.out` keeps stale per-unit results):
    types)", reproducible with `-u vss-implementation-referrers.ads`), and
    gnat2why overflows the 8 MB stack on the UCD tables (`ulimit -s 65520`
    works around the latter).
-2. `libs/cli` itself. **Measured 2026-10-31** (baseline
-   `tools/proof_baseline/cli.txt`, grown since the count above was written):
-   **3 150 legality/flow errors** and **164 unproved checks**. Their shape
-   matters more than the total. `tools/ci/partition_cli_errors.py` assigns each
-   SPARK_Mode violation and instantiation error to an **association** tier
+2. `libs/cli` itself. **Current state (2026-11-20):** 0 legality errors (the
+   T3-6c amendment below, and the baseline `tools/proof_baseline/cli.txt`, which
+   records no legality error) and **130 unproved checks** (12 high, 111 medium,
+   7 low). The breakdown that follows is the **2026-10-31** measurement, when
+   the count was 3 150 legality/flow errors and 164 unproved checks; kept as
+   history. `tools/ci/partition_cli_errors.py` assigned each SPARK_Mode
+   violation and instantiation error to an **association** tier
    (co-occurrence, not causation); it exits non-zero only if a diagnostic
    matches no tier:
 
@@ -618,8 +621,10 @@ Point 2 is deferred by decision (2026-10-04): `tools/prove.sh cli` stays
 red until each unit gets either a real SPARK port or an explicit,
 documented SPARK_Mode Off boundary. The ordered work list, with the measured
 cost of each item and the proof-cache tooling it should use, is
-`docs/plans/2026-10-31-track3-spark-prep.md`. A CI proof step is still missing
-(docs/improvement-backlog.md).
+`docs/plans/2026-10-31-track3-spark-prep.md`. The CI job `prove-flow`
+(`.github/workflows/ci.yml`) runs `tools/prove.sh cli -- -k --mode=flow` and
+fails only when its findings are not in `tools/proof_baseline/cli.txt`
+(`tools/ci/check_prove_flow.sh`).
 
 `-help` (2026-10-10, help-extension-contract-v2 prove task): the three
 `E0005` errors of the help units (`Get_Arity_Description`,
@@ -913,7 +918,7 @@ error (`llr_8_parse.50`, `llr_8_parse.53`, `llr_8_parse.54`).
 | Fields of a delimited value in `Arity.Split_By_Delimiter` | `Max_Values` (fixed, 256) | 256 | application code calling the public splitter | `Value_List.Truncated` |
 
 The context overflow is reported after the built-in help/version dispatch, so
-`--help` wins over it (`llr_8_parse.52`). To be lifted with T3-3: replace these formal containers by unbounded ones.
+`--help` wins over it (`llr_8_parse.52`). To be lifted with T3-3: replace these formal containers by unbounded ones. Decision Q8 (2026-11-20, Track 2 remnants study § H): no fixed capacity is kept as the end state; each capacity is to be derived from the input size, so that overflow is impossible by construction. A feasibility study, capacity by capacity, comes first; it also settles the ownership conflict between ADR-0040:132 and the T3-3 section of the Track 3 plan. The ADRs are not rewritten here.
 
 ## KI-046 — Quadratic splitting of long delimited values on `uxstring`
 
@@ -1053,8 +1058,10 @@ The memory cost is accepted (Q14).
 
 ## KI-047 — Recording order of failures: saturation ties and nested runs
 
-**Status:** open, accepted (human decision 2026-11-14, T3-6c review round 8).
-Both limits are documented here, and no code change is planned before A15.
+**Status:** limit 1 open, accepted (human decision 2026-11-14, T3-6c review
+round 8). Limit 2 closed by the gate: a nested `Run` is rejected, and that
+rejection is a permanent contract (human decision Q1, 2026-11-20, Track 2
+remnants study § H). Full `Run` re-entrancy is not planned.
 
 **Context.** Since T3-6c, every failure a run records gets a recording number
 from a per-run counter (`Aclida.CLI.Recording`, a private child): binding
@@ -1071,11 +1078,14 @@ reported diagnostics, then the pending failure. The result is deterministic,
 but it is not always the true chronological order. Reaching the limit takes
 about `Long_Long_Integer'Last` recordings in one run.
 
-**Limit 2: nested runs.** `Start_Run` resets the recording state at the start
-of every `Run`. A `Run` nested inside another one (from user code) therefore
-resets the outer run's recording state, and the outer help or version output
-can lose or misorder its earlier failures. Full `Run` re-entrancy is item A15
-of the Track 2 queue, explicitly outside Track 3 S2; this limit belongs to it.
+**Limit 2: nested runs (closed).** `Recording.Start_Run` resets the recording
+state at the start of every run (`aclida-cli-commands-root_command.adb:7136`).
+Before that reset, every public `Run` overload checks the nested-run gate
+(`aclida-cli-commands-root_command.adb:8761`) and returns `Exit_Internal` for a
+`Run` invoked while another one is in progress, so a nested call cannot reset
+the outer run's recording state. The rejection is a permanent contract
+(ADR-0013; `llr_1_cmd.18`), not a limit to lift at release time. A REPL or an
+embedded shell stays outside `Run`.
 
 **Not affected.** The non-help path, which renders the reported list in
 recording order at the end of the run, and runs without help or version
@@ -1083,7 +1093,7 @@ requests.
 
 ## KI-048 — The coverage ratchet fails on main (stale baseline)
 
-**Status:** open, accepted as debt before the 0.1.0 release (human decision
+**Status:** open, accepted as debt before the 1.0.0 release (human decision
 2026-11-15, T3-8 lot L3). Not part of T3-8.
 
 **Symptom.** `gmake all-coverage && gmake check-coverage` exits 2 on main
