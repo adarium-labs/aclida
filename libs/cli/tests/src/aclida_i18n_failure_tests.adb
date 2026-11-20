@@ -10,6 +10,7 @@ with AUnit.Test_Caller;
 
 with String_Types; use String_Types;
 
+with Aclida.CLI.Context;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Failure_Test_Seam;
@@ -486,6 +487,132 @@ package body Aclida_I18n_Failure_Tests is
          "a cleared registry redacts nothing: " & To_Latin_1 (Seen_Params));
    end Test_Sensitive_Registry_Ignores_Empty_And_Clears;
 
+   --  A short secret masks a parameter only where it is the value: a parameter that is
+   --  the value, or holds it as a whole delimited occurrence, is replaced; one that
+   --  merely contains the letter inside a word is not.
+   procedure Test_Short_Secret_Masks_Only_Where_It_Is_The_Value (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Result : String_Type;
+
+      procedure Check (Param : String; Masked : Boolean) is
+      begin
+         Result :=
+           Sites.Tr_Template
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => To_String_Type (Param)],
+              Default => To_String_Type ("default"));
+         Assert (To_Latin_1 (Result) = "text {0}", "the translator answered");
+         Assert
+           ((To_Latin_1 (Seen_Params) = "<redacted>|") = Masked,
+            "parameter '" & Param & "' expected masked =" & Boolean'Image (Masked) & ": " & To_Latin_1 (Seen_Params));
+      end Check;
+   begin
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("a"));
+      Check ("a", True);
+      Check ("A", True);
+      Check ("'a'", True);
+      Check ("--name=a", True);
+      Check ("x a y", True);
+      Check ("b,a,c", True);
+      Check ("alpha", False);
+      Check ("--max-age", False);
+      Check ("banana", False);
+      Check ("1 .. 16", False);
+      Check ("--bogus", False);
+   end Test_Short_Secret_Masks_Only_Where_It_Is_The_Value;
+
+   --  A quoted, case-folded or joined occurrence is recognised; a value inside a
+   --  longer word is another word.
+   procedure Test_Quoted_Folded_And_Joined_Values_Are_Masked (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Result : String_Type;
+
+      procedure Check (Param : String; Masked : Boolean) is
+      begin
+         Result :=
+           Sites.Tr_Template
+             (Msgid   => "text {0}",
+              Ctxt    => "error",
+              Params  => [1 => To_String_Type (Param)],
+              Default => To_String_Type ("default"));
+         Assert (To_Latin_1 (Result) = "text {0}", "the translator answered");
+         Assert
+           ((To_Latin_1 (Seen_Params) = "<redacted>|") = Masked,
+            "parameter '" & Param & "' expected masked =" & Boolean'Image (Masked) & ": " & To_Latin_1 (Seen_Params));
+      end Check;
+   begin
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("Hunter2"));
+      Check ("Hunter2", True);
+      Check ("hunter2", True);
+      Check ("HUNTER2", True);
+      Check ("value 'hunter2' is not valid", True);
+      Check ("--pin=HuNtEr2", True);
+      Check ("first,hunter2,last", True);
+      Check ("--pin hunter2", True);
+      Check ("hunter2x", False);
+      Check ("xhunter2", False);
+      Check ("hunter", False);
+   end Test_Quoted_Folded_And_Joined_Values_Are_Masked;
+
+   --  An opaque text loses every occurrence of a value, inside words and whatever the
+   --  case, and a text cut at its bound loses the beginning of a value at the cut.
+   procedure Test_Opaque_Text_Loses_Every_Occurrence (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Marker  : constant String := "<redacted>";
+      Secret  : constant String_Type := To_String_Type ("s3cr3t");
+      Kept    : constant := Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH - Aclida.CLI.Context.TRUNCATION_MARKER'Length;
+      Filler  : constant String_Type := To_String_Type (String'(1 .. Kept - 3 => 'z'));
+   begin
+      Reset;
+      Seam.Add_Sensitive_Value (Secret);
+      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("a,s3cr3t,b"))) = "a," & Marker & ",b", "joined");
+      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("xS3CR3Ty"))) = "x" & Marker & "y", "inside a word, folded");
+      Assert
+        (To_Latin_1 (Sites.Opaque (To_String_Type ("s3cr3t and s3CR3T"))) = Marker & " and " & Marker,
+         "every occurrence");
+      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("nothing here"))) = "nothing here", "untouched");
+
+      --  The bound of a failure text cuts the secret after "s3c": the remnant goes too.
+      declare
+         Cut_Text : constant String_Type :=
+           Aclida.CLI.Context.Bounded_Failure_Text (Filler & Secret & To_String_Type (String'(1 .. 40 => 'y')));
+         Opaque   : constant String_Type := Sites.Opaque (Cut_Text);
+         Latin    : constant String := To_Latin_1 (Opaque);
+      begin
+         Assert
+           (Length (Cut_Text) = Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH, "the text was cut at its bound");
+         Assert
+           (Latin (Latin'Last - Aclida.CLI.Context.TRUNCATION_MARKER'Length - Marker'Length + 1 .. Latin'Last)
+            = Marker & Aclida.CLI.Context.TRUNCATION_MARKER,
+            "the cut remnant of the value is masked");
+      end;
+      Seam.Clear_Sensitive_Values;
+      Assert (To_Latin_1 (Sites.Opaque (To_String_Type ("a s3cr3t"))) = "a s3cr3t", "no value, no change");
+   end Test_Opaque_Text_Loses_Every_Occurrence;
+
+   --  The exception message of a failing translator is masked when it holds a value,
+   --  even when no parameter did.
+   procedure Test_Failure_Report_Masks_A_Value_In_The_Message (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Result : String_Type;
+   begin
+      Arm (Raising'Access);
+      Seam.Set_Observer (Observe'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("boom"));
+      Result := Sites.Tr (To_String_Type ("Hello"), "error");
+      Assert (To_Latin_1 (Result) = "Hello", "the default stands");
+      Assert
+        (To_Latin_1 (Observed_Message) = "<redacted>",
+         "the value in the exception message is masked: " & To_Latin_1 (Observed_Message));
+   end Test_Failure_Report_Masks_A_Value_In_The_Message;
+
    package Caller is new AUnit.Test_Caller (I18n_Failure_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -529,6 +656,21 @@ package body Aclida_I18n_Failure_Tests is
         (Caller.Create
            ("Test_Sensitive_Registry_Ignores_Empty_And_Clears",
             Test_Sensitive_Registry_Ignores_Empty_And_Clears'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Short_Secret_Masks_Only_Where_It_Is_The_Value",
+            Test_Short_Secret_Masks_Only_Where_It_Is_The_Value'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Quoted_Folded_And_Joined_Values_Are_Masked",
+            Test_Quoted_Folded_And_Joined_Values_Are_Masked'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Opaque_Text_Loses_Every_Occurrence", Test_Opaque_Text_Loses_Every_Occurrence'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Failure_Report_Masks_A_Value_In_The_Message",
+            Test_Failure_Report_Masks_A_Value_In_The_Message'Access));
       return S;
    end Suite;
 

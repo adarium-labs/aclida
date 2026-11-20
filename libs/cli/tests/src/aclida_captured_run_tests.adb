@@ -11,6 +11,7 @@
 
 with Aclida_Execution_Mirror;
 with Ada.Calendar;
+with Ada.Characters.Handling;
 with Ada.Environment_Variables;
 with Ada.Directories;
 with Ada.Strings.Fixed;
@@ -4354,6 +4355,72 @@ package body Aclida_Captured_Run_Tests is
       Assert (not Has (To_UTF_8 (Err_Text), "88888888"), "the value is in no output");
    end Test_Run_Sensitive_Env_Value_Is_Redacted;
 
+   --  Q-X1 (human decision 2026-11-20): a code chosen by a handler that ends normally
+   --  (a non-success exit code, no error) is kept over a later translator failure; the
+   --  callback-error is still written.
+   procedure Test_Run_Handler_Exit_Code_Kept_Over_Translator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset (Fail_Msgid => To_String_Type (Probe_Msgid));
+      Root.Set_Handler (App, Exit_Code_Handler'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Probe_Hook'Access);
+      Code := Run_Spy (App, "", Out_Text, Err_Text);
+      Assert (Integer (Code) = 4, "the handler's exit code 4 is kept, got" & Code'Image);
+      Assert (Has (To_UTF_8 (Err_Text), "translation boom"), "the record is still written: " & To_UTF_8 (Err_Text));
+   end Test_Run_Handler_Exit_Code_Kept_Over_Translator_Failure;
+
+   --  A short secret is masked where it is the value and nowhere else.
+   procedure Test_Run_Short_Secret_Masks_Only_The_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      --  The value "b" of the sensitive --token is registered; an unrelated parameter that
+      --  holds the letter inside a word is passed as it is.
+      Spy_Reset;
+      Code := Run_Spy (Secret_Spy_App, "--token b --bogus", Out_Text, Err_Text);
+      Assert (Code = Root.Exit_Usage_Error, "the unknown option is a usage error, got" & Code'Image);
+      Assert (Has (To_UTF_8 (Spy_Seen), "--bogus|"), "an unrelated parameter is untouched: " & To_UTF_8 (Spy_Seen));
+      Assert (not Has (To_UTF_8 (Spy_Seen), "<redacted>"), "nothing is masked: " & To_UTF_8 (Spy_Seen));
+
+      --  Where it is the value of a conversion failure, it is masked.
+      Spy_Reset;
+      Code := Run_Spy (Secret_Spy_App, "--pin b", Out_Text, Err_Text);
+      Assert (Code = Root.Exit_Usage_Error, "the conversion fails, got" & Code'Image);
+      Assert (Has (To_UTF_8 (Spy_Seen), "<redacted>|"), "the value is masked: " & To_UTF_8 (Spy_Seen));
+   end Test_Run_Short_Secret_Masks_Only_The_Value;
+
+   --  An opaque text that echoes the value in another case, inside a word, is masked.
+   procedure Echo_Folded_Secret_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+   begin
+      raise Constraint_Error with "id" & Ada.Characters.Handling.To_Upper (Secret) & "x";
+   end Echo_Folded_Secret_Hook;
+
+   procedure Test_Run_Folded_Echo_In_Hook_Message_Is_Redacted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Secret_Spy_App;
+      Code : Root.Exit_Code;
+      Out_Text, Err_Text : String_Type;
+   begin
+      Spy_Reset;
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Echo_Folded_Secret_Hook'Access);
+      Code := Run_Spy (App, "--token " & Secret, Out_Text, Err_Text);
+      Assert (Code = Root.Exit_Internal, "the raised hook ends the run with 3, got" & Code'Image);
+      Assert
+        (not Has (Ada.Characters.Handling.To_Lower (To_UTF_8 (Spy_Seen)), Secret),
+         "the translator never sees the value, whatever its case: " & To_UTF_8 (Spy_Seen));
+      Assert (Has (To_UTF_8 (Spy_Seen), "<redacted>"), "the marker stands in its place: " & To_UTF_8 (Spy_Seen));
+   end Test_Run_Folded_Echo_In_Hook_Message_Is_Redacted;
+
    --  A run without a sensitive value passes its parameters as they are.
    procedure Test_Run_Without_Sensitive_Value_Passes_Parameters (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.4 llr_16_i18n.11
@@ -4837,6 +4904,18 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Run_Sensitive_Env_Value_Is_Redacted'Access,
           AUnit.Format ("T3-11 H.Q5: a sensitive environment value reaches the translator redacted")));
+      Add_Routine
+        (T,
+         (Test_Run_Handler_Exit_Code_Kept_Over_Translator_Failure'Access,
+          AUnit.Format ("T3-11 Q-X1: a handler's exit code is kept over a translator failure")));
+      Add_Routine
+        (T,
+         (Test_Run_Short_Secret_Masks_Only_The_Value'Access,
+          AUnit.Format ("T3-11 H.Q5: a short secret is masked where it is the value only")));
+      Add_Routine
+        (T,
+         (Test_Run_Folded_Echo_In_Hook_Message_Is_Redacted'Access,
+          AUnit.Format ("T3-11 H.Q5: a folded echo of a value in a hook message is redacted")));
       Add_Routine
         (T,
          (Test_Run_Without_Sensitive_Value_Passes_Parameters'Access,
