@@ -6657,7 +6657,6 @@ package body Aclida.CLI.Commands.Root_Command is
       if Diag.Length (Pending) > 0 then
          Emit_Diagnostics (Pending);
       end if;
-      Diag.Clear_Reported;
    exception
       when others =>
          null;
@@ -8707,15 +8706,17 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
 
          --  Step 4 of the T3-11 final sequence (ADR-0042, section 3.3): the lowest
-         --  reported translator record decides the code when it comes before the
-         --  failure that decided the run, or when the run was a success.  A code
-         --  the run returned without a numbered failure is kept.
+         --  reported translator record decides the code when the run succeeded, or
+         --  when it comes before the failure that decided a run that did not
+         --  succeed.  A numbered failure that did not end the run (a warning rule,
+         --  a shortcut error the run went on past) is not a decision.  A code the
+         --  run returned without a numbered failure is kept.
          declare
             Lowest : constant Diag.Sequence_Number := Lowest_Translator_Record;
          begin
             if Lowest > 0
               and then
-                ((Decided_By = 0 and then Integer (Code) = Integer (Exit_Success))
+                (Integer (Code) = Integer (Exit_Success)
                  or else (Decided_By > 0 and then Lowest < Decided_By))
             then
                Code := Exit_Internal;

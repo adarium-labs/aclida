@@ -3775,20 +3775,32 @@ package body Aclida_Captured_Run_Tests is
       Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (Capture_Redacted'Access);
       Observed_Redacted_Calls := 0;
       Spy_Reset (Fail_At => 1);
-      Shown :=
-        Aclida.CLI.I18n.Call_Sites.Tr_Template
-          (Msgid   => "value {0}",
-           Ctxt    => "error",
-           Params  => [1 => To_String_Type ("<redacted>")],
-           Default => Default);
-      Assert (Shown = Default, "the default stands for the failing call");
-      Assert (Observed_Redacted_Calls = 1, "the failure is observed once, calls:" & Observed_Redacted_Calls'Image);
-      Assert
-        (Observed_Redacted_Message = To_String_Type ("<redacted>"),
-         "a redacted consultation masks the report: " & To_UTF_8 (Observed_Redacted_Message));
-      Assert
-        (Spy_Seen = To_String_Type ("<redacted>|"),
-         "the translator sees the marker only: " & To_UTF_8 (Spy_Seen));
+      begin
+         Shown :=
+           Aclida.CLI.I18n.Call_Sites.Tr_Template
+             (Msgid   => "value {0}",
+              Ctxt    => "error",
+              Params  => [1 => To_String_Type ("<redacted>")],
+              Default => Default);
+         Assert (Shown = Default, "the default stands for the failing call");
+         Assert
+           (Observed_Redacted_Calls = 1,
+            "the failure is observed once, calls:" & Observed_Redacted_Calls'Image);
+         Assert
+           (Observed_Redacted_Message = To_String_Type ("<redacted>"),
+            "a redacted consultation masks the report: " & To_UTF_8 (Observed_Redacted_Message));
+         Assert
+           (Spy_Seen = To_String_Type ("<redacted>|"),
+            "the translator sees the marker only: " & To_UTF_8 (Spy_Seen));
+      exception
+         when others =>
+            --  Restore the process-wide state whatever failed, so no later test inherits it.
+            Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (null);
+            Aclida.CLI.I18n.Failure_Test_Seam.Set_Policy (Aclida.CLI.I18n.Propagate);
+            Aclida.CLI.I18n.Failure_Test_Seam.Clear_Translator_Disabled;
+            Aclida.CLI.I18n.Deactivate;
+            raise;
+      end;
       Aclida.CLI.I18n.Failure_Test_Seam.Set_Observer (null);
       Aclida.CLI.I18n.Failure_Test_Seam.Set_Policy (Aclida.CLI.I18n.Propagate);
       Aclida.CLI.I18n.Failure_Test_Seam.Clear_Translator_Disabled;
