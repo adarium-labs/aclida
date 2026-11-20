@@ -266,14 +266,19 @@ description:
   11:
     text: |-
       When a translation callback is called during a run, the framework shall pass
-      it the redaction marker in place of every parameter that holds the value of an
-      effectively sensitive argument (a command-line token, or a value read from the
-      environment, a configuration provider or a declared default), and the
-      callback-error report of a consultation that carried such a value shall mask
-      the exception message as llr_17_env.23 specifies. The redaction applies at the
-      one point every consultation passes through, so it covers every call site,
-      including the text of a callback that echoes the value; the audit of the call
-      sites is recorded in the study of T3-11 (workflow/t3-11/study.md, Appendix C).
+      it the redaction marker in place of every parameter that is, or holds as a whole
+      delimited occurrence, the value of an effectively sensitive argument (a
+      command-line token, or a value read from the environment, a configuration
+      provider or a declared default), ignoring case, and shall pass a text that it
+      does not format (the message of a user callback, a join of tokens) with every
+      occurrence of such a value replaced by the marker, before the text is cut,
+      quoted or joined; a parameter that only holds the value inside a word is passed
+      as it is. The callback-error report of a consultation that carried such a
+      value shall mask the exception message as llr_17_env.23 specifies. The audit of
+      the call sites and the list of the transformations between a value and a
+      parameter (quoting, case folding, joins, truncation, exception text) are
+      recorded in the study of T3-11 (workflow/t3-11/study.md, section 3.9 and
+      Appendix C).
     parent_req:
       - hlr_5_cli_diagnostics.6
     verification: test
@@ -285,4 +290,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "T3-11 H.Q5, 2026-11-17: rule and audit in this work. Lot 2, 2026-11-20: one registry of the run's sensitive values and one redaction at Call_Sites.Consult instead of a redaction at each call site; covered by the redaction tests of the seam and of the run (T9)."
+      decision: "T3-11 H.Q5, 2026-11-17: rule and audit in this work. Lot 2, 2026-11-20: one registry of the run's sensitive values; equality or whole delimited occurrence at the seam, occurrence replacement of opaque text at its source (human decision 2026-11-20: no substring masking of framework parameters, no length threshold, never leaking has priority); covered by the redaction tests of the seam and of the run (T9)."

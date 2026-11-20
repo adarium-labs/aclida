@@ -517,7 +517,10 @@ description:
       that its handler ended with shall take their number when they are detected,
       before their text is built or the finalization of the run starts, so that a
       callback failure raised while building that text or in that finalization is
-      numbered after them and does not take their exit code. A ``callback-error`` report is
+      numbered after them and does not take their exit code. A non-success exit code
+      that a handler chose itself and ended normally with is such a failure: a
+      translator failure that comes after the handler keeps it (it is reported, and
+      does not change the code). A ``callback-error`` report is
       written where its record is drained (the next drain of the reported list, or
       else at the final reporting point of the run), so output written before that
       point precedes it; the number decides the exit code only. This rule amends the
