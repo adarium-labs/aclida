@@ -247,13 +247,11 @@ description:
       otherwise succeeded.
     parent_req:
       - hlr_13_nfr.1
-    verification:
-      - method: review
-        justification: "PENDING: not implemented; the post-report sink test lands with T3-11 lot 4 (run lifecycle)"
+    verification: test
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
-      decision: "T3-11 H.Q10, 2026-11-17: the post-report sink check of study section 3.3 step 7; non-recursive, so a report cannot start a loop of reports and checks. Lot 4 implements it; not yet traced."
+      decision: "T3-11 H.Q10, 2026-11-17: the post-report sink check of study section 3.3 step 7; non-recursive, so a report cannot start a loop of reports and checks. Implemented by the T3-11 lot 4 post-report check; traced by the run tests of lot 6 (--@covers)."
