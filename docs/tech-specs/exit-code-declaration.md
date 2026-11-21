@@ -94,11 +94,11 @@ package Exit_Code_Vectors is new
 --  Exit_Code_Entries_Equal compares Code only: container equality ignores the
 --  description and the bundle flag.
 
---  Public declaration: the exit-code store is opaque.
-type Exit_Code_Store is private;
-
 type Exit_Code_Style is (Style_None, Style_Plain, Style_Sysexits);
 --  @relation(REQ-EXIT-004)
+
+--  Public declaration: the exit-code store is opaque.
+type Exit_Code_Store is private;
 
 --  Full view, in the private part of the package: the entries and the
 --  installed style travel together, so a whole-store assignment copies a
