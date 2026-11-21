@@ -19,8 +19,11 @@ with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
+with Ada.Directories;
+with Ada.Environment_Variables;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
+with Ada.Text_IO;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Command;
@@ -443,6 +446,258 @@ package body Aclida_CLI_Prerequisites_Tests is
             null;
       end;
    end Test_Satisfied_Evaluation_Rejects_Failure_Accessors;
+
+   --  Evaluates one prerequisite as the only entry of a fresh command.
+   procedure Evaluate_Single
+     (Prerequisite : Pri.Prerequisite_Definition; Result : out Pri.Evaluation_Result; Command_Name : String := "deploy")
+   is
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type (Command_Name), To_String_Type ("Deploy application"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite (Command_Definition, Prerequisite);
+      Context.Command_Definition := Command_Definition;
+      Evaluate_Chain (Command_Definition, Context, Result);
+   end Evaluate_Single;
+
+   --  A missing file fails the chain at its position, with the default message
+   --  naming the command and the path.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_File_Prerequisite_Missing_Fails_Default_Message (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3 llr_2_cmd_prerequisites.4
+      pragma Unreferenced (T);
+      Result : Pri.Evaluation_Result;
+   begin
+      Evaluate_Single (Pri.Require_File (To_String_Type ("/nonexistent/aclida-p7/config.toml")), Result);
+
+      Assert (not Pri.Is_Satisfied (Result), "a missing file shall fail the file prerequisite");
+      Assert (Pri.Failed_Index_Of (Result) = 1, "the failing file prerequisite shall be reported at its index");
+      Assert
+        (Pri.Error_Message_Of (Result)
+         = To_String_Type ("the command 'deploy' requires the file '/nonexistent/aclida-p7/config.toml'"),
+         "the default file message shall name the command and the path");
+   end Test_File_Prerequisite_Missing_Fails_Default_Message;
+
+   --  A file prerequisite holds for an ordinary file only: a directory is not one.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_File_Prerequisite_Checks_Ordinary_File (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3
+      pragma Unreferenced (T);
+      Probe  : constant String := "aclida_p7_prereq_probe.tmp";
+      Handle : Ada.Text_IO.File_Type;
+      Result : Pri.Evaluation_Result;
+   begin
+      Ada.Text_IO.Create (Handle, Ada.Text_IO.Out_File, Probe);
+      Ada.Text_IO.Close (Handle);
+
+      Evaluate_Single (Pri.Require_File (To_String_Type (Probe)), Result);
+      Assert (Pri.Is_Satisfied (Result), "an existing ordinary file shall satisfy the file prerequisite");
+
+      Evaluate_Single (Pri.Require_File (To_String_Type (".")), Result);
+      Assert (not Pri.Is_Satisfied (Result), "a directory shall not satisfy the file prerequisite");
+
+      Ada.Directories.Delete_File (Probe);
+   end Test_File_Prerequisite_Checks_Ordinary_File;
+
+   --  A directory prerequisite holds for a directory and fails for an ordinary file.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Directory_Prerequisite_Checks_Directory (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3
+      pragma Unreferenced (T);
+      Probe  : constant String := "aclida_p7_dir_probe.tmp";
+      Handle : Ada.Text_IO.File_Type;
+      Result : Pri.Evaluation_Result;
+   begin
+      Evaluate_Single (Pri.Require_Directory (To_String_Type ("."), To_String_Type ("dir required")), Result);
+      Assert (Pri.Is_Satisfied (Result), "an existing directory shall satisfy the directory prerequisite");
+
+      Ada.Text_IO.Create (Handle, Ada.Text_IO.Out_File, Probe);
+      Ada.Text_IO.Close (Handle);
+      Evaluate_Single (Pri.Require_Directory (To_String_Type (Probe)), Result);
+      Assert (not Pri.Is_Satisfied (Result), "an ordinary file shall not satisfy the directory prerequisite");
+      Assert
+        (Pri.Error_Message_Of (Result)
+         = To_String_Type ("the command 'deploy' requires the directory 'aclida_p7_dir_probe.tmp'"),
+         "the default directory message shall name the command and the path");
+      Ada.Directories.Delete_File (Probe);
+   end Test_Directory_Prerequisite_Checks_Directory;
+
+   --  Environment prerequisites: an unset variable fails with the default message;
+   --  a variable that is set holds for presence and for equality with its value.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Environment_Prerequisites_Evaluated (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3 llr_2_cmd_prerequisites.4
+      pragma Unreferenced (T);
+      Result : Pri.Evaluation_Result;
+   begin
+      Evaluate_Single (Pri.Require_Environment (To_String_Type ("ACLIDA_P7_UNSET_VARIABLE")), Result);
+      Assert (not Pri.Is_Satisfied (Result), "an unset variable shall fail the presence prerequisite");
+      Assert
+        (Pri.Error_Message_Of (Result)
+         = To_String_Type ("the command 'deploy' requires the environment variable 'ACLIDA_P7_UNSET_VARIABLE'"),
+         "the default presence message shall name the command and the variable");
+
+      if Ada.Environment_Variables.Exists ("HOME") then
+         declare
+            Home : constant String := Ada.Environment_Variables.Value ("HOME");
+         begin
+            Evaluate_Single (Pri.Require_Environment (To_String_Type ("HOME")), Result);
+            Assert (Pri.Is_Satisfied (Result), "a set variable shall satisfy the presence prerequisite");
+
+            Evaluate_Single
+              (Pri.Require_Environment_Value
+                 (Variable_Name  => To_String_Type ("HOME"),
+                  Expected_Value => To_String_Type (Home)),
+               Result);
+            Assert (Pri.Is_Satisfied (Result), "a variable equal to its expected value shall satisfy the prerequisite");
+
+            Evaluate_Single
+              (Pri.Require_Environment_Value
+                 (Variable_Name  => To_String_Type ("HOME"),
+                  Expected_Value => To_String_Type ("aclida-p7-not-the-home-value")),
+               Result);
+            Assert (not Pri.Is_Satisfied (Result), "a variable with another value shall fail the prerequisite");
+         end;
+      end if;
+   end Test_Environment_Prerequisites_Evaluated;
+
+   --  Equality compares the variant payload of each kind: equal payloads are equal,
+   --  a differing value or predicate is not, and two kinds are never equal.
+   --  @relation(FUNC-CMD-017)
+   procedure Test_Prerequisite_Equality_Per_Kind (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.8
+      pragma Unreferenced (T);
+      Meta_Release : constant Pri.Prerequisite_Definition :=
+        Pri.Require_Metadata_Value
+          (Key            => To_String_Type ("profile"),
+           Expected_Value => To_String_Type ("release"),
+           Message        => To_String_Type ("release profile required"));
+      Meta_Debug   : constant Pri.Prerequisite_Definition :=
+        Pri.Require_Metadata_Value
+          (Key            => To_String_Type ("profile"),
+           Expected_Value => To_String_Type ("debug"),
+           Message        => To_String_Type ("release profile required"));
+      Env_Release  : constant Pri.Prerequisite_Definition :=
+        Pri.Require_Environment_Value
+          (Variable_Name  => To_String_Type ("ACLIDA_MODE"),
+           Expected_Value => To_String_Type ("release"),
+           Message        => To_String_Type ("release mode required"));
+      Env_Debug    : constant Pri.Prerequisite_Definition :=
+        Pri.Require_Environment_Value
+          (Variable_Name  => To_String_Type ("ACLIDA_MODE"),
+           Expected_Value => To_String_Type ("debug"),
+           Message        => To_String_Type ("release mode required"));
+      First_Pred   : constant Pri.Prerequisite_Definition :=
+        Pri.Predicates.Require_Predicate
+          (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"));
+      Second_Pred  : constant Pri.Prerequisite_Definition :=
+        Pri.Predicates.Require_Predicate
+          (First_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("second"));
+      Other_Key    : constant Pri.Prerequisite_Definition :=
+        Pri.Require_Metadata_Value
+          (Key            => To_String_Type ("channel"),
+           Expected_Value => To_String_Type ("release"),
+           Message        => To_String_Type ("release profile required"));
+      Other_Var    : constant Pri.Prerequisite_Definition :=
+        Pri.Require_Environment_Value
+          (Variable_Name  => To_String_Type ("ACLIDA_CHANNEL"),
+           Expected_Value => To_String_Type ("release"),
+           Message        => To_String_Type ("release mode required"));
+      Other_Pred   : constant Pri.Prerequisite_Definition :=
+        Pri.Predicates.Require_Predicate
+          (Second_Predicate_Succeeds'Access, Predicate_Name => To_String_Type ("first"));
+      Spark_Pred   : constant Pri.Prerequisite_Definition :=
+        Pri.Predicates.Require_Predicate
+          (First_Predicate_Succeeds'Access,
+           Predicate_Name   => To_String_Type ("first"),
+           Spark_Compatible => True);
+   begin
+      Assert (Pri.Prerequisites_Equal (Meta_Release, Meta_Release), "a metadata-equals prerequisite equals itself");
+      --  Each field of the variant decides on its own: a differing key, name or handle, or a differing
+      --  SPARK flag, makes the payloads different even when the others agree.
+      Assert
+        (not Pri.Prerequisites_Equal (Meta_Release, Other_Key),
+         "metadata-equals prerequisites with different keys must not be equal");
+      Assert
+        (not Pri.Prerequisites_Equal (Env_Release, Other_Var),
+         "environment-equals prerequisites with different variables must not be equal");
+      Assert
+        (not Pri.Prerequisites_Equal (First_Pred, Other_Pred),
+         "custom predicate prerequisites with different handles must not be equal");
+      Assert
+        (not Pri.Prerequisites_Equal (First_Pred, Spark_Pred),
+         "custom predicate prerequisites with different SPARK flags must not be equal");
+      Assert
+        (not Pri.Prerequisites_Equal (Meta_Release, Meta_Debug),
+         "metadata-equals prerequisites with different expected values must not be equal");
+      Assert
+        (Pri.Prerequisites_Equal (Env_Release, Env_Release), "an environment-equals prerequisite equals itself");
+      Assert
+        (not Pri.Prerequisites_Equal (Env_Release, Env_Debug),
+         "environment-equals prerequisites with different expected values must not be equal");
+      Assert (Pri.Prerequisites_Equal (First_Pred, First_Pred), "a custom predicate prerequisite equals itself");
+      Assert
+        (not Pri.Prerequisites_Equal (First_Pred, Second_Pred),
+         "custom predicate prerequisites with different names must not be equal");
+      Assert
+        (not Pri.Prerequisites_Equal (Meta_Release, Env_Release),
+         "prerequisites of different kinds must not be equal");
+   end Test_Prerequisite_Equality_Per_Kind;
+
+   --  Is_Callback_Raised is true only for a failed chain whose predicate raised:
+   --  a satisfied result and a failure that is not a raise both report False.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Callback_Raised_Distinguishes_Raise_From_Failure (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.10
+      pragma Unreferenced (T);
+      Holds      : constant Pri.Evaluation_Result := (Satisfied => True);
+      Not_Raised : constant Pri.Evaluation_Result :=
+        (Satisfied        => False,
+         Failed_Index     => 1,
+         Error_Message    => To_String_Type ("failed"),
+         Callback_Raised  => False,
+         Exception_Name   => Empty_String);
+      Raised    : constant Pri.Evaluation_Result :=
+        (Satisfied        => False,
+         Failed_Index     => 1,
+         Error_Message    => To_String_Type ("raised"),
+         Callback_Raised  => True,
+         Exception_Name   => To_String_Type ("Constraint_Error"));
+   begin
+      Assert (not Pri.Is_Callback_Raised (Holds), "a satisfied chain is not a raised predicate");
+      Assert (not Pri.Is_Callback_Raised (Not_Raised), "a predicate that does not hold is not a raised predicate");
+      Assert (Pri.Is_Callback_Raised (Raised), "a predicate that raised shall be reported as raised");
+      Assert
+        (Pri.Exception_Name_Of (Raised) = To_String_Type ("Constraint_Error"),
+         "the raised predicate's exception name shall be readable");
+   end Test_Callback_Raised_Distinguishes_Raise_From_Failure;
+
+   --  A metadata prerequisite holds when the key is set, and a metadata-equals one
+   --  when the key carries the expected value; the chain is then satisfied.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Metadata_Prerequisites_Hold_When_Present (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      Reset_Test_State;
+      Ctx.Set_Metadata (Context, To_String_Type ("profile"), To_String_Type ("release"));
+      Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("profile")));
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Metadata_Value
+           (Key            => To_String_Type ("profile"),
+            Expected_Value => To_String_Type ("release"),
+            Message        => To_String_Type ("release profile required")));
+      Context.Command_Definition := Command_Definition;
+
+      Evaluate_Chain (Command_Definition, Context, Result);
+      Assert (Pri.Is_Satisfied (Result), "a set key and a key with its expected value shall satisfy the chain");
+   end Test_Metadata_Prerequisites_Hold_When_Present;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Evaluation Order (FUNC-CMD-018)
@@ -993,6 +1248,28 @@ package body Aclida_CLI_Prerequisites_Tests is
         (Caller.Create
            ("Test_Satisfied_Evaluation_Rejects_Failure_Accessors",
             Test_Satisfied_Evaluation_Rejects_Failure_Accessors'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_File_Prerequisite_Missing_Fails_Default_Message",
+            Test_File_Prerequisite_Missing_Fails_Default_Message'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_File_Prerequisite_Checks_Ordinary_File", Test_File_Prerequisite_Checks_Ordinary_File'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Directory_Prerequisite_Checks_Directory", Test_Directory_Prerequisite_Checks_Directory'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Environment_Prerequisites_Evaluated", Test_Environment_Prerequisites_Evaluated'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Prerequisite_Equality_Per_Kind", Test_Prerequisite_Equality_Per_Kind'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Callback_Raised_Distinguishes_Raise_From_Failure",
+            Test_Callback_Raised_Distinguishes_Raise_From_Failure'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Metadata_Prerequisites_Hold_When_Present", Test_Metadata_Prerequisites_Hold_When_Present'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Evaluate_Chain_Uses_Registration_Order", Test_Evaluate_Chain_Uses_Registration_Order'Access));
