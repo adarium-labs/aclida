@@ -992,7 +992,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  Three-token argv (String_Type tokens, so a UTF-8 value is decoded to
    --  the backend's real characters rather than mapped byte by byte).
    function Argv (A, B, C : String_Type) return Integ.Str_Vec.Vector is
-      V : Integ.Str_Vec.Vector := Integ.Str_Vec.Empty_Vector;
+      V : Integ.Str_Vec.Vector := Integ.Str_Vec.Empty_Vector (10);
    begin
       Integ.Str_Vec.Append (V, A);
       Integ.Str_Vec.Append (V, B);

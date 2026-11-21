@@ -190,7 +190,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  Split a space-separated ASCII command line into user argv tokens.
    function Argv (Line : String) return Str_Vec.Vector is
-      V     : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      V     : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
       First : Positive := Line'First;
    begin
       for I in Line'Range loop
@@ -1036,7 +1036,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
-      V      : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      V      : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
       Code   : Root.Exit_Code;
       pragma Unreferenced (Sub_Id);
    begin

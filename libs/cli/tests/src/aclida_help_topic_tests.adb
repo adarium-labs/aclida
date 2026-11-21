@@ -89,7 +89,7 @@ package body Aclida_Help_Topic_Tests is
    --  Helper: build an argv vector from up to three user tokens
    --  (no program-name slot; trailing empty tokens are dropped).
    function Make_Argv (T1 : String; T2 : String := ""; T3 : String := "") return Str_Vec.Vector is
-      V : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
    begin
       Str_Vec.Append (V, +T1);
       if T2 /= "" then

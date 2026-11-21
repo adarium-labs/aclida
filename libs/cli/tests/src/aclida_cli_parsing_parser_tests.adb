@@ -957,7 +957,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Options : Par.Option_Vector (Par.Max_Options);
 
       procedure Check (Word : String; Label : String) is
-         Args : SV.Vector := SV.Create (10);
+         Args : SV.Vector := SV.Empty_Vector (10);
       begin
          SV.Append_String (Args, To_String_Type (Word));
          SV.Append_String (Args, Empty_String);
@@ -972,7 +972,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          end;
       end Check;
 
-      Pair_Args : SV.Vector := SV.Create (10);
+      Pair_Args : SV.Vector := SV.Empty_Vector (10);
    begin
       Par.Option_Vectors.Append (Options, Par.Def_Long_Option (To_String_Type ("name"), Max_Values => 1));
       Par.Option_Vectors.Append (Options, Par.Def_Option ('m', To_String_Type ("message"), Max_Values => 1));

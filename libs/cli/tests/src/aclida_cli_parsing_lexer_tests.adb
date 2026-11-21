@@ -522,7 +522,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Tokenize_Args (T : in out Lexer_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Args   : SV.Vector := SV.Create (10);
+      Args   : SV.Vector := SV.Empty_Vector (10);
       Result : Tokenize_Result;
    begin
       SV.Append_String (Args, To_String_Type ("--verbose"));
@@ -549,7 +549,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Cafe_UTF_8 : constant String := String'("caf") & Character'Val (16#C3#) & Character'Val (16#A9#);
       Decoded    : constant UTF_8_Decode_Result := From_UTF_8 (Cafe_UTF_8);
       Defs       : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'o', Requires_Value => True)];
-      Args       : Vector := Create (10);
+      Args       : Vector := Empty_Vector (10);
       Result     : Tokenize_Result;
    begin
       Assert (Is_Ok (Decoded), "Test fixture UTF-8 must decode without error");
@@ -615,9 +615,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Leveled_Empty_Element_Is_Argument (T : in out Lexer_Test) is
       --@covers llr_8_parse.48
       pragma Unreferenced (T);
-      Alone   : SV.Vector := SV.Create (10);
-      Between : SV.Vector := SV.Create (10);
-      Operand : SV.Vector := SV.Create (10);
+      Alone   : SV.Vector := SV.Empty_Vector (10);
+      Between : SV.Vector := SV.Empty_Vector (10);
+      Operand : SV.Vector := SV.Empty_Vector (10);
       Result  : Tokenize_Result;
    begin
       SV.Append_String (Alone, Empty_String);
@@ -659,7 +659,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       pragma Unreferenced (T);
 
       procedure Check (Element : String; Name : String; Value : String; Count : Positive := 2) is
-         Args   : SV.Vector := SV.Create (10);
+         Args   : SV.Vector := SV.Empty_Vector (10);
          Result : Tokenize_Result;
       begin
          SV.Append_String (Args, To_String_Type (Element));
@@ -687,7 +687,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Leveled_Short_Option_Last_In_Cluster (T : in out Lexer_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Args   : SV.Vector := SV.Create (10);
+      Args   : SV.Vector := SV.Empty_Vector (10);
       Result : Tokenize_Result;
    begin
       SV.Append_String (Args, To_String_Type ("-vc"));
@@ -707,7 +707,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Leveled_Levels_Must_Match_Argv (T : in out Lexer_Test) is
       --@covers llr_8_parse.41
       pragma Unreferenced (T);
-      Args  : SV.Vector := SV.Create (10);
+      Args  : SV.Vector := SV.Empty_Vector (10);
       Short : constant Level_Array (1 .. 1) := [others => 0];
    begin
       SV.Append_String (Args, To_String_Type ("a"));
@@ -725,7 +725,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       --  Define 'p' as option requiring value
       Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'p', Requires_Value => True)];
       Result : Tokenize_Result;
@@ -744,7 +744,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       --  Define 'f' as option requiring value
       Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'f', Requires_Value => True)];
       Result : Tokenize_Result;
@@ -763,7 +763,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       --  Define 'v' as flag, 'p' as option requiring value
       Defs   : constant Lexer_Option_Def_Array :=
         [(Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True)];
@@ -784,7 +784,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       --  Define a,b,c as flags, p as option requiring value
       Defs   : constant Lexer_Option_Def_Array :=
         [(Short_Name => 'a', Requires_Value => False),
@@ -810,7 +810,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       --  Define a,b,c all as flags (no value required)
       Defs   : constant Lexer_Option_Def_Array :=
         [(Short_Name => 'a', Requires_Value => False),
@@ -833,7 +833,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       --  Define 'p' as option requiring value
       Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => 'p', Requires_Value => True)];
       Result : Tokenize_Result;
@@ -852,7 +852,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       Result : Tokenize_Result;
    begin
       Append_String (Args, To_String_Type ("-abc"));
@@ -899,7 +899,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       --  Define '?' as a flag (help)
       Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => '?', Requires_Value => False)];
       Result : Tokenize_Result;
@@ -985,7 +985,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
-      Args   : Vector := Create (10);
+      Args   : Vector := Empty_Vector (10);
       --  Define '@' as option requiring value (file list)
       Defs   : constant Lexer_Option_Def_Array := [1 => (Short_Name => '@', Requires_Value => True)];
       Result : Tokenize_Result;
@@ -1153,8 +1153,8 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
         [1 => (Def => (Short_Name => '=', Requires_Value => False), Level => 0, Inherited => True)];
       Val_Defs   : constant Leveled_Option_Def_Array :=
         [1 => (Def => (Short_Name => 'o', Requires_Value => True), Level => 0, Inherited => True)];
-      Equals_Arg : SV.Vector := SV.Create (10);
-      Value_Arg  : SV.Vector := SV.Create (10);
+      Equals_Arg : SV.Vector := SV.Empty_Vector (10);
+      Value_Arg  : SV.Vector := SV.Empty_Vector (10);
       Eq_Result  : Tokenize_Result;
       Val_Result : Tokenize_Result;
    begin
@@ -1276,7 +1276,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
         Character'Val (16#C3#) & Character'Val (16#A9#)
         & Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#)
         & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
-      Args   : Vector := Create (4);
+      Args   : Vector := Empty_Vector (4);
       Result : Tokenize_Result;
    begin
       Append_String (Args, Argv ("--include=" & Eacute_Euro_Emoji));
@@ -1292,7 +1292,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Replacement : constant String := Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
-      Args        : Vector := Create (4);
+      Args        : Vector := Empty_Vector (4);
       Result      : Tokenize_Result;
    begin
       Append_String (Args, Argv ("--include=a" & Replacement & "b"));
@@ -1308,7 +1308,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Eacute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
-      Args   : Vector := Create (4);
+      Args   : Vector := Empty_Vector (4);
       Result : Tokenize_Result;
    begin
       Append_String (Args, Argv ("--" & Eacute & "=x"));
@@ -1328,7 +1328,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
         Character'Val (16#C3#) & Character'Val (16#A9#)
         & Character'Val (16#E2#) & Character'Val (16#82#) & Character'Val (16#AC#)
         & Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
-      Args   : Vector := Create (4);
+      Args   : Vector := Empty_Vector (4);
       Result : Tokenize_Result;
    begin
       Append_String (Args, Argv ("-o=" & Eacute_Euro_Emoji));

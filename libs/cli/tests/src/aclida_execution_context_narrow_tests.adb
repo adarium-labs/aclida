@@ -479,7 +479,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
           (Name        => To_String_Type ("app"),
            Description => To_String_Type ("equivalence"),
            Handler     => Equivalence_Handler'Access);
-      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
    begin
       Equivalence_Ran := False;
       Equivalence_Pos_Seen := Empty_String;

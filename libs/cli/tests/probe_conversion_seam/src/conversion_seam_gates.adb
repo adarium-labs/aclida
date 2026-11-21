@@ -186,7 +186,7 @@ procedure Conversion_Seam_Gates is
    --  Runs App on Words (one argv element each), reads the probe per call
    --  site and prints the sites when Show_Sites is set.
    function Run (Label : String; Words : Word_List; Show_Sites : Boolean) return Measure is
-      Argv     : SV.Vector := SV.Create (8);
+      Argv     : SV.Vector := SV.Empty_Vector (8);
       Argv_CP  : Long_Long_Integer := 0;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
       Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);

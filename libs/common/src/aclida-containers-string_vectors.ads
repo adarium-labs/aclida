@@ -53,10 +53,7 @@ is
    procedure Replace_Element (Container : in out Vector; Index : Positive; New_Item : String_Type)
    renames Vectors.Replace_Element;
 
-   function Empty_Vector (Capacity : Capacity_Range := 10) return Vector renames Vectors.Empty_Vector;
-
-   --  Convenience function: Create with default capacity
-   function Create (Capacity : Capacity_Range := Default_Capacity) return Vector renames Vectors.Empty_Vector;
+   function Empty_Vector (Capacity : Capacity_Range) return Vector renames Vectors.Empty_Vector;
 
    --  Append a String_Type to the vector.
    procedure Append_String (Container : in out Vector; Item : String_Type);

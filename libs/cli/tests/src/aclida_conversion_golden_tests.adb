@@ -408,7 +408,7 @@ package body Aclida_Conversion_Golden_Tests is
 
    --  The argv words of Words (split on ' ').
    function Argv_Of (Words : WWS) return SV.Vector is
-      Result : SV.Vector := SV.Create (8);
+      Result : SV.Vector := SV.Empty_Vector (8);
       Start  : Positive := Words'First;
    begin
       for K in Words'Range loop

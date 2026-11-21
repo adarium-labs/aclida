@@ -214,7 +214,7 @@ package body Aclida_Delimited_Boundary_Tests is
    procedure Check_Continuation (Sizes : Size_List; Nodes, Positionals : Natural; Label : String) is
       use Par;
       Options : Par.Option_Vector (Par.Max_Options);
-      Args    : SV.Vector := SV.Create (Sizes'Length + 1);
+      Args    : SV.Vector := SV.Empty_Vector (Sizes'Length + 1);
    begin
       Par.Option_Vectors.Append
         (Options,

@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- `Aclida.Containers.String_Vectors.Empty_Vector` has no default capacity: `Capacity` is required and every call
+  states its capacity. The call sites that relied on the former default of 10 now pass `10`; no capacity changed.
 - The exit-code state of a `Command` is an opaque store: its declared codes and its installed style (formerly the
   `Exit_Codes` and `Exit_Code_Style_Installed` components) are reachable only through `Add_Exit_Code`,
   `Has_Exit_Code`, `Get_Exit_Code_Count`, `Get_Exit_Code_Entry`, `Set_Exit_Code_Style` and `Get_Exit_Code_Style`.
@@ -286,6 +288,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Aclida.CLI.Parsing.AST.Get_Option_Value` is removed. It returned the first
   occurrence's value and could not tell an absent option from an empty or bare
   one; read the parse tree's option nodes (`Has_Value`) instead.
+- `Aclida.Containers.Integer_Vectors` is removed. It had no user in the repository.
+- `Aclida.Containers.String_Vectors.Create` is removed. `Empty_Vector (Capacity)` is the single constructor.
+
 
 ### Fixed
 

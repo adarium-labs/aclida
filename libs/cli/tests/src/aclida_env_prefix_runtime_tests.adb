@@ -106,7 +106,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  parameters default to empty, so Make_Argv with no arguments is the
    --  canonical "option absent from argv" input for the Run dispatch seam.
    function Make_Argv (T1 : String := ""; T2 : String := ""; T3 : String := "") return Str_Vec.Vector is
-      V : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
    begin
       if T1 /= "" then
          Str_Vec.Append (V, +T1);

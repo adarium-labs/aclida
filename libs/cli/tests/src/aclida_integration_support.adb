@@ -41,7 +41,7 @@ package body Aclida_Integration_Support is
    end Run_Captured;
 
    function Run_Captured (App : Root.Root_Command_Access; Line : String) return Captured_Run is
-      V     : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      V     : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
       First : Positive := Line'First;
    begin
       for I in Line'Range loop

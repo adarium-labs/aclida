@@ -65,7 +65,7 @@ package body Aclida_Utf8_Argv_Tests is
    end Cafe;
 
    function Argv_Of (T1, T2 : String_Type) return Str_Vec.Vector is
-      V : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      V : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
    begin
       Str_Vec.Append (V, T1);
       Str_Vec.Append (V, T2);
@@ -140,7 +140,7 @@ package body Aclida_Utf8_Argv_Tests is
       App  : constant Root.Root_Command_Access := Make_Root;
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
-      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);

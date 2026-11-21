@@ -225,7 +225,7 @@ package body Aclida_Occurrence_Test_Support is
    end Add_Nested;
 
    function Argv (Line : String) return Str_Vec.Vector is
-      V     : Str_Vec.Vector := Str_Vec.Empty_Vector;
+      V     : Str_Vec.Vector := Str_Vec.Empty_Vector (10);
       First : Positive := Line'First;
    begin
       for I in Line'Range loop

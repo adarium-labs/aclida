@@ -917,7 +917,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Argv : constant Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector;
+      Argv : constant Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (10);
       Code : Root.Exit_Code;
    begin
       Root.Set_Handler (R, Sample_Handler'Access);
@@ -935,7 +935,7 @@ package body Aclida_Root_Command_Tests is
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
       Sub  : Cmd.Command := Cmd.Make_Command (To_String_Type ("cmd"), To_String_Type ("A command"));
-      Argv : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector;
+      Argv : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (10);
       Code : Root.Exit_Code;
    begin
       Root.Add_Subcommand (R, Sub);

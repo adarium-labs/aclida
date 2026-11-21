@@ -433,8 +433,8 @@ is
       --     own framework diagnostic; the tool exit contract is recreated
       --     below (0 ok / 1 usage / 2 invalid dump / 3 I-O).
       declare
-         --  Bounded vector: size it to argv (the default capacity is 10,
-         --  which a real invocation easily exceeds).
+         --  Bounded vector: size it to argv (a real invocation easily exceeds
+         --  any small fixed capacity).
          Marshal : Aclida.Containers.String_Vectors.Vector :=
            Aclida.Containers.String_Vectors.Empty_Vector
              (Aclida.Containers.String_Vectors.Capacity_Range (Natural'Max (1, Arguments'Length)));
