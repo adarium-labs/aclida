@@ -1678,6 +1678,38 @@ package body Aclida_CLI_Hooks_Tests is
          "mixed priorities must be one stable ascending order; got " & Get_Order_Log);
    end Test_Mixed_Priorities_Stable;
 
+   --  A legacy pre hook that raises: the run fails at its position, the handler
+   --  does not run, and the hooks after it at the point are not reached.
+   Legacy_Raise_Boom : exception;
+
+   procedure Legacy_Raising_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Order_Log ("legacy_raise");
+      raise Legacy_Raise_Boom with "legacy boom";
+   end Legacy_Raising_Hook;
+
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Legacy_Pre_Hook_Raise_Fails_Run (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Raising_Hook'Access, Priority => 0);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Tail_Hook'Access, Priority => 200);
+
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert (not Exec.Is_Success (Result), "a raising legacy pre hook shall fail the run");
+      Assert
+        (Get_Order_Log = "legacy_raise",
+         "a raising legacy pre hook stops the point: no later hook and no handler; got " & Get_Order_Log);
+   end Test_Legacy_Pre_Hook_Raise_Fails_Run;
+
    --  @relation(FUNC-HOOK-007)
    --  llr_3_hooks.11: a legacy hook and a middleware registered at
    --  Natural'Last run, and nothing overflows scanning for them.
@@ -2375,6 +2407,8 @@ package body Aclida_CLI_Hooks_Tests is
         (Caller.Create
            ("Test_Named_Short_Circuit_Stops_Merged_Chain", Test_Named_Short_Circuit_Stops_Merged_Chain'Access));
       S.Add_Test (Caller.Create ("Test_Mixed_Priorities_Stable", Test_Mixed_Priorities_Stable'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Legacy_Pre_Hook_Raise_Fails_Run", Test_Legacy_Pre_Hook_Raise_Fails_Run'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Hook_Error_Without_Message_Rejects_Run", Test_Hook_Error_Without_Message_Rejects_Run'Access));
