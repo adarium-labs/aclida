@@ -346,7 +346,8 @@ private
       State_Done);           --  Parsing complete
 
    --  Maintains parsing context across token processing.  It is not public
-   --  API (W1-RD): callers use Parse / Parse_String / Parse_With_Options.
+   --  API (W1-RD): production callers use Parse_With_Options; tests reach
+   --  Parse and Parse_String through Parser.Test_Seam.
    type Parser_Context is record
       State         : Parser_State;
       Current_Index : Tok.Token_Index;  --  Current token index
