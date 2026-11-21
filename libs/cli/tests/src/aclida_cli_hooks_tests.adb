@@ -54,6 +54,7 @@ package body Aclida_CLI_Hooks_Tests is
    use type Root.Exit_Code;
    use type Exec.Pre_Run_Hook;
    use type Exec.Post_Run_Hook;
+   use type Exec.Execution_Status;
 
    ---------------------------------------------------------------------------
    --  Test Hook Procedures
@@ -1682,12 +1683,36 @@ package body Aclida_CLI_Hooks_Tests is
    --  does not run, and the hooks after it at the point are not reached.
    Legacy_Raise_Boom : exception;
 
+   --  Sets an exit code, then raises: the effect is discarded with the raise.
    procedure Legacy_Raising_Hook (Context : in out Ctx.Execution_Context) is
-      pragma Unreferenced (Context);
    begin
       Append_Order_Log ("legacy_raise");
+      Ctx.Set_Exit_Code (Context, 7);
       raise Legacy_Raise_Boom with "legacy boom";
    end Legacy_Raising_Hook;
+
+   --  Sets exit code 5 and returns normally: the state a later raise must keep.
+   procedure Legacy_Exit_Five_Hook (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Order_Log ("legacy_exit5");
+      Ctx.Set_Exit_Code (Context, 5);
+   end Legacy_Exit_Five_Hook;
+
+   --  Whether Fragment occurs in the message of a run result.
+   function Message_Has (Message : String_Type; Fragment : String) return Boolean is
+   begin
+      return Ada.Strings.Fixed.Index (To_Latin_1 (Message), Fragment) > 0;
+   end Message_Has;
+
+   --  A named hook that raises, at the pre-handler point.
+   procedure Named_Raising_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+   begin
+      Append_Order_Log ("named_raise");
+      raise Legacy_Raise_Boom with "named boom";
+   end Named_Raising_Hook;
 
    --  @relation(FUNC-HOOK-003)
    procedure Test_Legacy_Pre_Hook_Raise_Fails_Run (T : in out Hooks_Test) is
@@ -1704,11 +1729,87 @@ package body Aclida_CLI_Hooks_Tests is
 
       Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
 
-      Assert (not Exec.Is_Success (Result), "a raising legacy pre hook shall fail the run");
+      Assert
+        (Result.Status = Exec.Exec_Callback_Error,
+         "a raising legacy pre hook shall report the callback-error outcome");
+      --  llr_3_hooks.18: exit code 3, the callback-error diagnostic names the point, the exception and its
+      --  message; the hook's own exit code 7 is discarded with the raise.
+      Assert
+        (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
+         "a raising legacy pre hook shall exit with the callback-error code 3");
+      Assert
+        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
+         "the callback-error text shall name the point and the raised exception");
+      Assert
+        (Message_Has (Exec.Error_Message_Of (Result), "legacy boom"),
+         "the callback-error text shall carry the exception message");
       Assert
         (Get_Order_Log = "legacy_raise",
          "a raising legacy pre hook stops the point: no later hook and no handler; got " & Get_Order_Log);
    end Test_Legacy_Pre_Hook_Raise_Fails_Run;
+
+   --  llr_3_hooks.18: a raise keeps the exit code the run had before the hook ran (5 here) and does not
+   --  change the run into a callback-error.
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Raising_Hook_Keeps_Exit_Code_Set_Before (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Exit_Five_Hook'Access, Priority => 0);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Raising_Hook'Access, Priority => 100);
+
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert
+        (Result.Status /= Exec.Exec_Callback_Error,
+         "a raise after a non-zero exit code shall not become a callback-error outcome");
+      Assert
+        (Exec.Exit_Code_Of (Result) = 5,
+         "the raise shall keep the exit code 5 the run had before the hook ran, got"
+         & Integer'Image (Exec.Exit_Code_Of (Result)));
+      Assert
+        (Get_Order_Log = "legacy_exit5,legacy_raise",
+         "the raising hook stops the point after its own entry; got " & Get_Order_Log);
+   end Test_Raising_Hook_Keeps_Exit_Code_Set_Before;
+
+   --  llr_3_hooks.18 for a named hook: the same callback-error outcome, exit code 3 and text as a legacy hook;
+   --  the handler and the later hooks do not run.
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Named_Hook_Raise_Is_Callback_Error (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Named_Raising_Hook'Access, Cmd.No_Command, Priority => 100);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Tail_Hook'Access, Priority => 200);
+
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert
+        (Result.Status = Exec.Exec_Callback_Error,
+         "a raising named hook shall report the callback-error outcome");
+      Assert
+        (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
+         "a raising named hook shall exit with the callback-error code 3");
+      Assert
+        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
+         "the callback-error text shall name the point and the raised exception");
+      Assert
+        (Message_Has (Exec.Error_Message_Of (Result), "named boom"),
+         "the callback-error text shall carry the exception message");
+      Assert
+        (Get_Order_Log = "named_raise",
+         "a raising named hook stops the point: no later hook and no handler; got " & Get_Order_Log);
+   end Test_Named_Hook_Raise_Is_Callback_Error;
 
    --  @relation(FUNC-HOOK-007)
    --  llr_3_hooks.11: a legacy hook and a middleware registered at
@@ -2409,6 +2510,12 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test (Caller.Create ("Test_Mixed_Priorities_Stable", Test_Mixed_Priorities_Stable'Access));
       S.Add_Test
         (Caller.Create ("Test_Legacy_Pre_Hook_Raise_Fails_Run", Test_Legacy_Pre_Hook_Raise_Fails_Run'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Raising_Hook_Keeps_Exit_Code_Set_Before", Test_Raising_Hook_Keeps_Exit_Code_Set_Before'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Named_Hook_Raise_Is_Callback_Error", Test_Named_Hook_Raise_Is_Callback_Error'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Hook_Error_Without_Message_Rejects_Run", Test_Hook_Error_Without_Message_Rejects_Run'Access));
