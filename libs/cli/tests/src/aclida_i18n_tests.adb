@@ -1302,6 +1302,42 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
    end Test_Parser_Missing_Value_Callback_Params;
 
+   --  The unknown-option diagnostic renders through the seam with the option as
+   --  typed (dashes included) as its only parameter; the parser never consults it.
+   procedure Test_Localized_Unknown_Option_Consults_Seam (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--bogus"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+      Result     : Par.Parse_Result;
+      Rendered   : String_Type;
+   begin
+      I18n.Deactivate;
+      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+      Reset_Recording;
+
+      Par.Option_Vectors.Append
+        (Options, Par.Def_Option ('o', To_String_Type ("out"), True, To_String_Type ("Output file")));
+      Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
+      Assert (Callback_Call_Count = 0, "The parser shall never consult the translation seam");
+
+      Rendered := Aclida.CLI.I18n.Parse_Messages.Localized_Message (Par.Error_Of (Result));
+      Assert
+        (To_Latin_1 (Rendered) = "the option '--bogus' is not defined",
+         String'("Rendered unknown-option message mismatch, got '") & To_Latin_1 (Rendered) & String'("'"));
+      Assert (Callback_Call_Count = 1, "The rendered unknown-option message shall consult the seam exactly once");
+      Assert
+        (To_Latin_1 (Last_Msgid) = "the option '{0}' is not defined",
+         String'("The unknown-option msgid template shall travel untouched, got '")
+         & To_Latin_1 (Last_Msgid)
+         & String'("'"));
+      Assert (Last_Param_Count = 1, "The unknown-option template carries exactly one parameter");
+      Assert (To_Latin_1 (Last_Params (1)) = "--bogus", "Parameter 1 (option name, as typed) shall arrive AS-IS");
+
+      I18n.Deactivate;
+   end Test_Localized_Unknown_Option_Consults_Seam;
+
    --  @relation(FUNC-I18N-001)
    --  Prerequisite default-failure identity for the two deterministic
    --  kinds (metadata key, custom predicate).  Published templates:
@@ -2163,6 +2199,9 @@ package body Aclida_I18n_Tests is
             Test_Arity_Validate_Callback_Params_In_Documented_Order'Access));
       S.Add_Test
         (Caller.Create ("Test_Parser_Missing_Value_Callback_Params", Test_Parser_Missing_Value_Callback_Params'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Localized_Unknown_Option_Consults_Seam", Test_Localized_Unknown_Option_Consults_Seam'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Prerequisite_Callback_Params_In_Documented_Order",

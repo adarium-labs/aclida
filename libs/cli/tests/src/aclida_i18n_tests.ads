@@ -240,6 +240,7 @@ package Aclida_I18n_Tests is
    --  Test that the parser missing-value callback receives the published
    --  template and the option-with-dashes parameter @relation(FUNC-I18N-004)
    procedure Test_Parser_Missing_Value_Callback_Params (T : in out I18n_Test);
+   procedure Test_Localized_Unknown_Option_Consults_Seam (T : in out I18n_Test);
 
    --  Test that the deterministic prerequisite kinds keep their exact
    --  current default-failure-message bytes @relation(FUNC-I18N-001)
