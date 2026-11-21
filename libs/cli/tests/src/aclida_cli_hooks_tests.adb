@@ -1691,6 +1691,14 @@ package body Aclida_CLI_Hooks_Tests is
       raise Legacy_Raise_Boom with "legacy boom";
    end Legacy_Raising_Hook;
 
+   --  Sets a distinctive error message, then raises: the message is discarded with the raise.
+   procedure Legacy_Set_Error_Then_Raise_Hook (Context : in out Ctx.Execution_Context) is
+   begin
+      Append_Order_Log ("legacy_set_error_raise");
+      Ctx.Set_Error (Context, To_String_Type ("leaked hook message"));
+      raise Legacy_Raise_Boom with "error boom";
+   end Legacy_Set_Error_Then_Raise_Hook;
+
    --  Sets exit code 5 and returns normally: the state a later raise must keep.
    procedure Legacy_Exit_Five_Hook (Context : in out Ctx.Execution_Context) is
    begin
@@ -1776,6 +1784,46 @@ package body Aclida_CLI_Hooks_Tests is
         (Get_Order_Log = "legacy_exit5,legacy_raise",
          "the raising hook stops the point after its own entry; got " & Get_Order_Log);
    end Test_Raising_Hook_Keeps_Exit_Code_Set_Before;
+
+   --  llr_3_hooks.18: the error state a raising hook set before raising is discarded with the raise, so neither
+   --  the callback-error outcome nor the run's context carries the message the hook set.
+   --  @relation(FUNC-HOOK-003)
+   procedure Test_Raising_Hook_Does_Not_Leak_Error_State (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Set_Error_Then_Raise_Hook'Access, Priority => 0);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Tail_Hook'Access, Priority => 200);
+
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+
+      Assert
+        (Result.Status = Exec.Exec_Callback_Error,
+         "a raising legacy pre hook that set an error shall report the callback-error outcome");
+      Assert
+        (Exec.Exit_Code_Of (Result) = Integer (Root.Exit_Internal),
+         "a raising legacy pre hook that set an error shall exit with the callback-error code 3");
+      Assert
+        (Message_Has (Exec.Error_Message_Of (Result), "the hook at On_Pre_Handler raised the exception"),
+         "the callback-error text shall name the point and the raised exception");
+      Assert
+        (Message_Has (Exec.Error_Message_Of (Result), "error boom"),
+         "the callback-error text shall carry the exception message");
+      Assert
+        (not Message_Has (Exec.Error_Message_Of (Result), "leaked hook message"),
+         "the error message the raising hook set shall not reach the callback-error outcome");
+      Assert
+        (not Message_Has (Ctx.Get_Error_Message (Context), "leaked hook message"),
+         "the error message the raising hook set shall not remain in the run's context");
+      Assert
+        (Get_Order_Log = "legacy_set_error_raise",
+         "a raising legacy pre hook stops the point: no later hook and no handler; got " & Get_Order_Log);
+   end Test_Raising_Hook_Does_Not_Leak_Error_State;
 
    --  llr_3_hooks.18 for a named hook: the same callback-error outcome, exit code 3 and text as a legacy hook;
    --  the handler and the later hooks do not run.
@@ -2516,6 +2564,9 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Named_Hook_Raise_Is_Callback_Error", Test_Named_Hook_Raise_Is_Callback_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Raising_Hook_Does_Not_Leak_Error_State", Test_Raising_Hook_Does_Not_Leak_Error_State'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Hook_Error_Without_Message_Rejects_Run", Test_Hook_Error_Without_Message_Rejects_Run'Access));
