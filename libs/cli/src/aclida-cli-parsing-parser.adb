@@ -12,7 +12,6 @@
 --    @relation(FUNC-PARSE-027)
 
 with Aclida.CLI.Arity;
-with Aclida.CLI.Parsing.Lexer;
 
 package body Aclida.CLI.Parsing.Parser
   with SPARK_Mode
@@ -20,7 +19,6 @@ is
 
    use type Tok.Token_Kind;
 
-   package Lex renames Aclida.CLI.Parsing.Lexer;
    package Ari renames Aclida.CLI.Arity;
 
    ---------------------------------------------------------------------------
@@ -448,20 +446,6 @@ is
 
       return Result;
    end Parse;
-
-   ---------------------------------------------------------------------------
-   --  Parse_String Implementation
-   ---------------------------------------------------------------------------
-
-   function Parse_String (Input : String_Type) return Parse_Result is
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (Input);
-   begin
-      if not Lex.Is_Success (Lex_Result) then
-         return (Status => Parse_Error, Tree => AST.Empty_Tree, Error => Lex.Error_Of (Lex_Result));
-      end if;
-
-      return Parse (Lex_Result.Tokens);
-   end Parse_String;
 
    ---------------------------------------------------------------------------
    --  Parse_With_Options Implementation

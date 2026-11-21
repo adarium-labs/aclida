@@ -15,6 +15,7 @@ with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
 with String_Types; use String_Types;
@@ -23,6 +24,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    use AUnit.Assertions;
    use Aclida.CLI.Parsing.Lexer;
+   use Aclida.CLI.Parsing.Lexer.Test_Seam;
 
    package Tok renames Aclida.CLI.Parsing.Tokens;
    use type Tok.Token_Kind;

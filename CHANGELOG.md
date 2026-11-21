@@ -41,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Whole-value assignment of a store is still allowed and keeps the state consistent. `Command_Registry` is a private
   type: use `Command_Count`, `Get_Root_Id`, `Has_Root`, `Get_Command` and `Add_Command`. The entries and the style
   cannot be read or written field-wise (pre-release, no compatibility shim).
+- The string tokenization and parse entry points (`Lexer.Tokenize`, `Lexer.Tokenize_Args`,
+  `Lexer.Tokenize_Args_With_Options`, `Parser.Parse`, `Parser.Parse_String`) are no longer public API. Production
+  parses argv through `Lexer.Tokenize_Args_Leveled` and `Parser.Parse_With_Options`; the test project reaches the five
+  through `Aclida.CLI.Parsing.Lexer.Test_Seam` and `Aclida.CLI.Parsing.Parser.Test_Seam`. No behaviour change.
 - Delimited option values split in linear time on every back end, not quadratic on `uxstring` (KI-046: 2,000 fields
   61 s before, 0.36 s after, with `alr exec`). Behaviour changes with it, on every back end: invalid UTF-8 in argv and
   environment values becomes U+FFFD (`uxstring` raised `DATA_ERROR`, `standard` kept the raw bytes); surrogates and

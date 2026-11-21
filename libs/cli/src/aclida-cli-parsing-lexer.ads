@@ -86,20 +86,6 @@ is
    with Pre => Is_Error (Result);
 
    ---------------------------------------------------------------------------
-   --  Main Tokenization Interface
-   ---------------------------------------------------------------------------
-
-   --  @relation(FUNC-PARSE-001)
-   function Tokenize (Input : String_Type) return Tokenize_Result
-   with
-     Pre  => Length (Input) <= 10_000,
-     Post => (if Is_Success (Tokenize'Result) then Tok.Length (Tokenize'Result.Tokens) >= 1);
-
-   --  @relation(FUNC-PARSE-001)
-   function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result
-   with Post => (if Is_Success (Tokenize_Args'Result) then Tok.Length (Tokenize_Args'Result.Tokens) >= 1);
-
-   ---------------------------------------------------------------------------
    --  Token Classification Utilities
    ---------------------------------------------------------------------------
 
@@ -157,16 +143,6 @@ is
 
    No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := [others => (Character_Type'Val (0), False)];
 
-   --  Every token records the argv element it comes from and its code-point
-   --  range inside it (Tok.Token.Loc, ADR-0030).
-   --  @relation(FUNC-PARSE-001) @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018)
-   function Tokenize_Args_With_Options
-     (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
-   with
-     Post =>
-       (if Is_Success (Tokenize_Args_With_Options'Result)
-        then Tok.Length (Tokenize_Args_With_Options'Result.Tokens) >= 1);
-
    ---------------------------------------------------------------------------
    --  Classification by Command Level (FUNC-PARSE-027, amended)
    ---------------------------------------------------------------------------
@@ -223,12 +199,39 @@ private
       State_Done);
 
    --  Cross-element lexer state.  It is not public API (W1-RD): callers use
-   --  Tokenize / Tokenize_Args / Tokenize_Args_With_Options directly.
+   --  Tokenize_Args_Leveled directly.
    type Lexer_Context is record
       State : Lexer_State;
    end record;
 
    Initial_Context : constant Lexer_Context := (State => State_Start);
+
+   ---------------------------------------------------------------------------
+   --  String Tokenization Entry Points (not public API, Track 2 study Q3)
+   ---------------------------------------------------------------------------
+
+   --  Production tokenizes argv through the public Tokenize_Args_Leveled.
+   --  These string entry points are reached only by the test project, through
+   --  Aclida.CLI.Parsing.Lexer.Test_Seam, which forwards to them.
+   --  @relation(FUNC-PARSE-001)
+   function Tokenize (Input : String_Type) return Tokenize_Result
+   with
+     Pre  => Length (Input) <= 10_000,
+     Post => (if Is_Success (Tokenize'Result) then Tok.Length (Tokenize'Result.Tokens) >= 1);
+
+   --  @relation(FUNC-PARSE-001)
+   function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result
+   with Post => (if Is_Success (Tokenize_Args'Result) then Tok.Length (Tokenize_Args'Result.Tokens) >= 1);
+
+   --  Every token records the argv element it comes from and its code-point
+   --  range inside it (Tok.Token.Loc, ADR-0030).
+   --  @relation(FUNC-PARSE-001) @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018)
+   function Tokenize_Args_With_Options
+     (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
+   with
+     Post =>
+       (if Is_Success (Tokenize_Args_With_Options'Result)
+        then Tok.Length (Tokenize_Args_With_Options'Result.Tokens) >= 1);
 
    --  An empty Arg is a valid, present argument (an explicitly quoted empty
    --  word); the body handles it before any length-sensitive classification.

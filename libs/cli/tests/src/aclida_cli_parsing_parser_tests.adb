@@ -16,8 +16,10 @@ with Aclida.Containers.String_Vectors;
 
 with Aclida.CLI.Parsing;
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.Parser.Test_Seam;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Parse_Messages;
 with Aclida.CLI.Parsing.Tokens;
@@ -29,9 +31,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    use AUnit.Assertions;
 
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package AST renames Aclida.CLI.Parsing.AST;
    package Occ_Support renames Aclida_Occurrence_Test_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Par_Seam renames Aclida.CLI.Parsing.Parser.Test_Seam;
    package Tok renames Aclida.CLI.Parsing.Tokens;
    package SV renames Aclida.Containers.String_Vectors;
    package Parsing renames Aclida.CLI.Parsing;
@@ -52,11 +56,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
 
    --  Tokenize and parse a string, assert success
    function Parse_OK (Input : String) return Par.Parse_Result is
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type (Input));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type (Input));
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
       declare
-         Parse_Result : constant Par.Parse_Result := Par.Parse (Lex_Result.Tokens);
+         Parse_Result : constant Par.Parse_Result := Par_Seam.Parse (Lex_Result.Tokens);
       begin
          Assert (Par.Is_Success (Parse_Result), String'("Parser should succeed for: ") & Input);
          return Parse_Result;
@@ -409,7 +413,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Variadic_Option_Before_Sep (T : in out Parser_Test) is
       --@covers llr_8_parse.31
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar ++ baz qux"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-i foo bar ++ baz qux"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -432,7 +436,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Variadic_Option_Sep_Then_Option (T : in out Parser_Test) is
       --@covers llr_8_parse.31
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar ++ --port 3000"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-i foo bar ++ --port 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -461,7 +465,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Parse_String_Simple (T : in out Parser_Test) is
       --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("hello world"));
+      Result : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("hello world"));
    begin
       Assert (Par.Is_Success (Result), "Parse_String should succeed");
       Assert (Result.Tree.Argument_Count = 2, "Should have 2 arguments");
@@ -471,7 +475,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
       --  Use the attached '=' value format for basic parsing (W1-RD T3)
-      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose -o=output.txt input.txt"));
+      Result : constant Par.Parse_Result :=
+        Par_Seam.Parse_String (To_String_Type ("--verbose -o=output.txt input.txt"));
    begin
       Assert (Par.Is_Success (Result), "Parse_String should succeed");
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
@@ -486,7 +491,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Valid_Options (T : in out Parser_Test) is
       --@covers none: generic parse-tree construction is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-v --output=file.txt input.txt"));
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex_Seam.Tokenize (To_String_Type ("-v --output=file.txt input.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -509,7 +515,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Unknown_Option_Error (T : in out Parser_Test) is
       --@covers none: asserts a parser error only; llr_8_parse.40's diagnostic, exit code and modes are unchecked
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--unknown-option"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--unknown-option"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -528,7 +534,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Missing_Value_Error (T : in out Parser_Test) is
       --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--output"));  --  Missing value
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--output"));  --  Missing value
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -551,7 +557,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Space_Separated_Long_Option (T : in out Parser_Test) is
       --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--port 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -574,7 +580,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Space_Separated_Short_Option (T : in out Parser_Test) is
       --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-o output.txt"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-o output.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -596,7 +602,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Space_Separated_Multiple_Options (T : in out Parser_Test) is
       --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000 --host localhost"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--port 3000 --host localhost"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -623,7 +629,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Mixed_Equals_And_Space_Syntax (T : in out Parser_Test) is
       --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000 --name=test -v"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--port 3000 --name=test -v"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -653,7 +659,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Space_Sep_Option_Followed_By_Option (T : in out Parser_Test) is
       --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port --verbose"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--port --verbose"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -673,7 +679,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Space_Sep_Option_At_End (T : in out Parser_Test) is
       --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--verbose --port"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--verbose --port"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -693,7 +699,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Space_Sep_Option_Before_Delimiter (T : in out Parser_Test) is
       --@covers llr_8_parse.8
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port -- 3000"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--port -- 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -711,7 +717,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Space_Sep_Option_Before_Variadic_Sep (T : in out Parser_Test) is
       --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port ++ 3000"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--port ++ 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -730,7 +736,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result :=
-        Lex.Tokenize (To_String_Type ("--output result.txt input1.txt input2.txt"));
+        Lex_Seam.Tokenize (To_String_Type ("--output result.txt input1.txt input2.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -807,7 +813,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Variadic_Option_Multiple_Values (T : in out Parser_Test) is
       --@covers llr_8_parse.31
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar baz"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-i foo bar baz"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -830,7 +836,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Variadic_Option_Followed_By_Flag (T : in out Parser_Test) is
       --@covers llr_8_parse.31
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar -v"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-i foo bar -v"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -854,7 +860,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Variadic_Option_Followed_By_Positional (T : in out Parser_Test) is
       --@covers llr_8_parse.31 llr_8_parse.8
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-i foo bar -- output.txt"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-i foo bar -- output.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -932,7 +938,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Long_Option_Equals_Empty_Has_Value (T : in out Parser_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name="));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--name="));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
@@ -1014,7 +1020,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
-      Result := Par.Parse (Tokens);
+      Result := Par_Seam.Parse (Tokens);
       Assert (Par.Is_Success (Result), "600 positionals must parse: the 500-node cap is gone");
       Assert (Result.Tree.Argument_Count = Count, "all 600 positionals are in the tree");
    end Test_Six_Hundred_Positionals_Succeed;
@@ -1030,7 +1036,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
-      Result := Par.Parse (Tokens);
+      Result := Par_Seam.Parse (Tokens);
       Assert (Par.Is_Error (Result), "a stream past the node capacity must be a checked parse error");
       Assert
         (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "the parse error kind names the capacity overflow");
@@ -1078,7 +1084,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       end loop;
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
 
-      Result := Par.Parse (Tokens);
+      Result := Par_Seam.Parse (Tokens);
       Assert (Par.Is_Success (Result), "exactly Max_Nodes node-producing tokens plus the sentinel must parse");
       Assert (Result.Tree.Argument_Count = Count, "the full capacity is in the tree");
 
@@ -1104,7 +1110,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Tok.Append (Tokens, Tok.Make_End_Of_Input);
 
       declare
-         Result : constant Par.Parse_Result := Par.Parse (Tokens);
+         Result : constant Par.Parse_Result := Par_Seam.Parse (Tokens);
       begin
          Assert (Par.Is_Error (Result), "Parse: past Max_Nodes is a checked error");
          Assert (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "Parse: the kind names the capacity");
@@ -1147,7 +1153,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Flag_Attached_Value_Long_Is_Error (T : in out Parser_Test) is
       --@covers llr_8_parse.51
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--verbose=x"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--verbose=x"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
@@ -1166,7 +1172,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Flag_Attached_Value_Short_Is_Error (T : in out Parser_Test) is
       --@covers llr_8_parse.51
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-v=x"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("-v=x"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
@@ -1183,7 +1189,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Value_Option_Attached_Value_Still_Succeeds (T : in out Parser_Test) is
       --@covers none: attached value of a value option (llr_8_parse.24, review); llr_8_parse.51 is about flags
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name=v"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--name=v"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
@@ -1209,7 +1215,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_Exact_No_Prefix_Beats_Negation (T : in out Parser_Test) is
       --@covers llr_8_parse.12
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--no-color"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--no-color"));
    begin
       Assert (Lex.Is_Success (Lex_Result), "T6: lexer succeeds");
       declare
@@ -1253,7 +1259,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    procedure Test_No_Prefix_Still_Negates_Counterpart (T : in out Parser_Test) is
       --@covers llr_8_parse.12
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--no-colour"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--no-colour"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "T6: lexer succeeds");
@@ -1320,7 +1326,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--") & Name);
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
@@ -1340,7 +1346,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--") & Name);
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
@@ -1362,7 +1368,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name & To_String_Type ("=x"));
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex_Seam.Tokenize (To_String_Type ("--") & Name & To_String_Type ("=x"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the attached value");
@@ -1382,7 +1389,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name & To_String_Type ("=x"));
+      Lex_Result : constant Lex.Tokenize_Result :=
+        Lex_Seam.Tokenize (To_String_Type ("--") & Name & To_String_Type ("=x"));
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the attached value");
@@ -1402,7 +1410,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--") & Name);
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Assert (Lex.Is_Success (Lex_Result), "llr_8_parse.55: the lexer accepts the long option");
@@ -1424,7 +1432,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.55
       pragma Unreferenced (T);
       Name       : constant String_Type := Name_Of_Length (Parsing.MAX_DIAGNOSTIC_TOKEN_LENGTH + 1);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--") & Name);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--") & Name);
       Options    : Par.Option_Vector (Par.Max_Options);
    begin
       Aclida.CLI.I18n.Deactivate;

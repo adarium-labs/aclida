@@ -24,7 +24,9 @@ with Aclida.CLI.Execution;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.Parser.Test_Seam;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Containers.String_Vectors;
 
@@ -38,7 +40,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
    package I18n renames Aclida.CLI.I18n;
    package AST renames Aclida.CLI.Parsing.AST;
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Par_Seam renames Aclida.CLI.Parsing.Parser.Test_Seam;
    package Str_Vec renames Aclida.Containers.String_Vectors;
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
@@ -216,11 +220,11 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    --  Parse an argv through the Tokenize_Args path (the one Run uses).
    function Parse_Argv (Line : String) return AST.Parse_Tree is
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args (Argv (Line));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize_Args (Argv (Line));
    begin
       Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed for: " & Line);
       declare
-         Parse_Result : constant Par.Parse_Result := Par.Parse (Lex_Result.Tokens);
+         Parse_Result : constant Par.Parse_Result := Par_Seam.Parse (Lex_Result.Tokens);
       begin
          Assert (Par.Is_Success (Parse_Result), "Parser should succeed for: " & Line);
          return Parse_Result.Tree;

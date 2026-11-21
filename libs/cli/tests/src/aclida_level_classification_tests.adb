@@ -20,6 +20,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing;
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Tokens;
 
 with Aclida_Integration_Support;
@@ -30,6 +31,7 @@ package body Aclida_Level_Classification_Tests is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package Tok renames Aclida.CLI.Parsing.Tokens;
    package Integ renames Aclida_Integration_Support;
 
@@ -346,7 +348,8 @@ package body Aclida_Level_Classification_Tests is
       pragma Unreferenced (T);
       Defs   : constant Lex.Lexer_Option_Def_Array :=
         [(Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True)];
-      Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_With_Options (Argv ("--port=8080 -vp1234 x"), Defs);
+      Result : constant Lex.Tokenize_Result :=
+        Lex_Seam.Tokenize_Args_With_Options (Argv ("--port=8080 -vp1234 x"), Defs);
 
       function Loc_At (I : Positive) return Aclida.CLI.Parsing.Source_Loc
       is (Tok.Element (Result.Tokens, I).Loc);

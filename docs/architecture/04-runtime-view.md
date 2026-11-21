@@ -152,12 +152,12 @@ former "Did you mean" / "Usage" / "For more info" lines are not printed.
 
 ```ada
 -- Each phase returns a Result type (ADR-0010)
-Tokens : constant Lexer_Result := Lexer.Tokenize (Args);
+Tokens : constant Lexer_Result := Lexer.Tokenize_Args_Leveled (Args, Defs, Levels);
 if Tokens.Is_Err then
    return Err (Convert_Lexer_Error (Tokens.Unwrap_Err));
 end if;
 
-Parse_Tree : constant Parser_Result := Parser.Parse (Tokens.Unwrap, Cmd);
+Parse_Tree : constant Parser_Result := Parser.Parse_With_Options (Tokens.Unwrap, Options, Mode);
 if Parse_Tree.Is_Err then
    return Err (Convert_Parser_Error (Parse_Tree.Unwrap_Err));
 end if;

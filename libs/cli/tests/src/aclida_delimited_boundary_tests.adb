@@ -13,6 +13,7 @@ with AUnit.Test_Caller;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.Containers.String_Vectors;
 with String_Types; use String_Types;
@@ -25,6 +26,7 @@ package body Aclida_Delimited_Boundary_Tests is
    package Ari renames Aclida.CLI.Arity;
    package AST renames Aclida.CLI.Parsing.AST;
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package Par renames Aclida.CLI.Parsing.Parser;
    package SV renames Aclida.Containers.String_Vectors;
 
@@ -226,7 +228,7 @@ package body Aclida_Delimited_Boundary_Tests is
       end loop;
 
       declare
-         Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args (Args);
+         Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize_Args (Args);
          Result     : Par.Parse_Result;
       begin
          Assert (Lex.Is_Success (Lex_Result), Label & ": tokenization succeeds");

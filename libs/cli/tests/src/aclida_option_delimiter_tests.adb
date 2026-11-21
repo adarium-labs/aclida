@@ -23,6 +23,7 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
@@ -39,6 +40,7 @@ package body Aclida_Option_Delimiter_Tests is
    package Occ renames Aclida.CLI.Occurrences;
    package AST renames Aclida.CLI.Parsing.AST;
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Integ renames Aclida_Integration_Support;
    package Vec renames Args.String_Type_Vectors;
@@ -136,7 +138,7 @@ package body Aclida_Option_Delimiter_Tests is
 
    --  Parse a command line against option definitions (flat parser).
    function Parse_With (Line : String; Defs : Par.Option_Vector) return AST.Parse_Tree is
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (+Line);
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (+Line);
    begin
       Assert (Lex.Is_Success (Lex_Result), "lexer must succeed for: " & Line);
       declare

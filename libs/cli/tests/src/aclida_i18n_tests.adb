@@ -45,6 +45,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Parse_Messages;
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
@@ -78,6 +79,7 @@ package body Aclida_I18n_Tests is
    package Errs renames Aclida.Errors;
    package Install renames Aclida.CLI.Completion.Install;
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Pri renames Aclida.CLI.Prerequisites;
    package SC renames Aclida.CLI.Shortcuts;
@@ -1213,7 +1215,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Parser_Missing_Value_Message_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--out"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--out"));
       Options    : Par.Option_Vector (Par.Max_Options);
       Result     : Par.Parse_Result;
    begin
@@ -1235,7 +1237,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Parser_Unknown_Option_Message_Identity (T : in out I18n_Test) is
       --@covers llr_16_i18n.1
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--bogus"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--bogus"));
       Options    : Par.Option_Vector (Par.Max_Options);
       Result     : Par.Parse_Result;
    begin
@@ -1258,7 +1260,7 @@ package body Aclida_I18n_Tests is
    procedure Test_Parser_Missing_Value_Callback_Params (T : in out I18n_Test) is
       --@covers llr_16_i18n.4
       pragma Unreferenced (T);
-      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--out"));
+      Lex_Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type ("--out"));
       Options    : Par.Option_Vector (Par.Max_Options);
       Result     : Par.Parse_Result;
       Rendered   : String_Type;

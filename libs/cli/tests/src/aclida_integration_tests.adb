@@ -41,7 +41,9 @@ with Ada.Strings.Fixed;
 --  Core CLI packages
 with String_Types;         use String_Types;
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.Parser.Test_Seam;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Arguments;
@@ -64,7 +66,9 @@ package body Aclida_Integration_Tests is
    use type Ada.Containers.Count_Type;
 
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Par_Seam renames Aclida.CLI.Parsing.Parser.Test_Seam;
    package Tok renames Aclida.CLI.Parsing.Tokens;
    package AST renames Aclida.CLI.Parsing.AST;
    package Args renames Aclida.CLI.Arguments;
@@ -313,7 +317,7 @@ package body Aclida_Integration_Tests is
       Reset_Handlers;
 
       --  Step 1: Parse command line
-      Parse_Res := Par.Parse_String (To_String_Type ("serve --port 8080"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("serve --port 8080"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Step 2: Resolve command
@@ -349,7 +353,7 @@ package body Aclida_Integration_Tests is
       Reset_Handlers;
 
       --  Parse with options and flags
-      Parse_Res := Par.Parse_String (To_String_Type ("serve --output result.txt --verbose"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("serve --output result.txt --verbose"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Resolve
@@ -408,7 +412,7 @@ package body Aclida_Integration_Tests is
       Reset_Handlers;
 
       --  Parse with positional argument
-      Parse_Res := Par.Parse_String (To_String_Type ("serve input.txt"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("serve input.txt"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Resolve
@@ -447,7 +451,7 @@ package body Aclida_Integration_Tests is
       Resolve_Res     : Cmd.Resolution_Result;
    begin
       --  Parse input with unknown first argument (interpreted as subcommand)
-      Parse_Res := Par.Parse_String (To_String_Type ("unknowncmd --opt value"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("unknowncmd --opt value"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed (parse is lenient)");
 
       --  Resolution result depends on command mode; verify we get a result
@@ -504,7 +508,7 @@ package body Aclida_Integration_Tests is
       Parse_Res       : Par.Parse_Result;
       Resolve_Res     : Cmd.Resolution_Result;
    begin
-      Parse_Res := Par.Parse_String (To_String_Type ("serve"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("serve"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
@@ -528,7 +532,7 @@ package body Aclida_Integration_Tests is
       Parse_Res       : Par.Parse_Result;
       Resolve_Res     : Cmd.Resolution_Result;
    begin
-      Parse_Res := Par.Parse_String (To_String_Type ("config set --key foo --value bar"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("config set --key foo --value bar"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
@@ -553,7 +557,7 @@ package body Aclida_Integration_Tests is
       Resolve_Res     : Cmd.Resolution_Result;
    begin
       --  Mixed options before and after subcommand
-      Parse_Res := Par.Parse_String (To_String_Type ("--verbose serve --port 8080 --daemon"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("--verbose serve --port 8080 --daemon"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
@@ -569,7 +573,7 @@ package body Aclida_Integration_Tests is
       Resolve_Res     : Cmd.Resolution_Result;
    begin
       --  Use alias 's' for 'serve'
-      Parse_Res := Par.Parse_String (To_String_Type ("s --port 9000"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("s --port 9000"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       Resolve_Res := Cmd.Resolve_Command (Registry, Parse_Res.Tree);
@@ -592,7 +596,7 @@ package body Aclida_Integration_Tests is
       Parse_Res       : Par.Parse_Result;
       Resolve_Res     : Cmd.Resolution_Result;
    begin
-      Parse_Res := Par.Parse_String (To_String_Type ("unknownsub"));
+      Parse_Res := Par_Seam.Parse_String (To_String_Type ("unknownsub"));
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
       --  Resolution with unknown subcommand
@@ -649,7 +653,7 @@ package body Aclida_Integration_Tests is
       --@covers none: asserts only parse success and a non-empty tree; the short-option token classification of
       --  llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-p 8080"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("-p 8080"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
       Assert (AST.Length (Parse_Res.Tree.Nodes) >= 1, "Should have parsed nodes");
@@ -658,7 +662,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Long_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: asserts only parse success; the long-option token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--port 8080"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("--port 8080"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Long_Option_With_Value;
@@ -666,7 +670,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Boolean_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: asserts only parse success; the long-option token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose --daemon"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("--verbose --daemon"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Boolean_Flag;
@@ -675,7 +679,7 @@ package body Aclida_Integration_Tests is
       --@covers none: asserts only parse success of -vd; the short-option token classification of llr_8_parse.1 is not
       --  inspected
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-vd"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("-vd"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Combined_Short_Options;
@@ -683,7 +687,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Option_With_Equals_Sign (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: asserts only parse success of --port=8080; the attached value of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--port=8080"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("--port=8080"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Option_With_Equals_Sign;
@@ -692,7 +696,7 @@ package body Aclida_Integration_Tests is
       --@covers none: asserts only parse success of a repeated option; no occurrence is counted or bound
       --  (llr_8_parse.35)
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--file a.txt --file b.txt"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("--file a.txt --file b.txt"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
    end Test_Multiple_Same_Option;
@@ -747,7 +751,7 @@ package body Aclida_Integration_Tests is
 
       --  In direct mode, all positional args go to handler
       declare
-         Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("file.txt"));
+         Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("file.txt"));
       begin
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
          --  Verify direct mode command exists in registry
@@ -777,7 +781,7 @@ package body Aclida_Integration_Tests is
 
       --  Parse and verify subcommand exists
       declare
-         Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("status"));
+         Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("status"));
       begin
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
          --  Subcommand lookup should work
@@ -804,7 +808,7 @@ package body Aclida_Integration_Tests is
 
       --  Parse and verify the input parses correctly
       declare
-         Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("./path"));
+         Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("./path"));
       begin
          Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
       end;
@@ -815,7 +819,7 @@ package body Aclida_Integration_Tests is
       pragma Unreferenced (T);
       Registry_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Create_Integration_Registry;
       Registry        : Cmd.Command_Registry renames Registry_Holder.Ref.all;
-      Parse_Res       : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("notacommand"));
+      Parse_Res       : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("notacommand"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Parsing should succeed");
 
@@ -1323,7 +1327,7 @@ package body Aclida_Integration_Tests is
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: empty-input parser acceptance; no option word is tokenized, so llr_8_parse.1 does not apply
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (Empty_String);
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (Empty_String);
    begin
       --  Empty input should still parse (produces empty tree)
       Assert (Par.Is_Success (Parse_Res), "Empty input should parse");
@@ -1333,7 +1337,7 @@ package body Aclida_Integration_Tests is
       --@covers none: asserts only parse success of two long options; the token classification of llr_8_parse.1 is not
       --  inspected
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose --debug"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("--verbose --debug"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Options only should parse");
    end Test_Only_Options;
@@ -1342,7 +1346,7 @@ package body Aclida_Integration_Tests is
       --@covers none: asserts only parse success; nothing checks that the words after -- are operands rather than
       --  options (llr_8_parse.8)
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-- --not-an-option file.txt"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("-- --not-an-option file.txt"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Double dash should parse");
    --  After --, everything should be positional
@@ -1353,7 +1357,7 @@ package body Aclida_Integration_Tests is
       --  not inspected
       pragma Unreferenced (T);
       Long_Str  : constant String (1 .. 500) := [others => 'x'];
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type (String'("--value ") & Long_Str));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type (String'("--value ") & Long_Str));
    begin
       Assert (Par.Is_Success (Parse_Res), "Long argument should parse");
    end Test_Very_Long_Argument;
@@ -1362,7 +1366,7 @@ package body Aclida_Integration_Tests is
       --@covers none: asserts only parse success of a slash-bearing value; the token classification of llr_8_parse.1 is
       --  not inspected
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--path /usr/local/bin"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("--path /usr/local/bin"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Path with slashes should parse");
    end Test_Special_Characters_In_Value;
@@ -1371,7 +1375,7 @@ package body Aclida_Integration_Tests is
       --@covers none: asserts only parse success of a lone dash; the stdio-marker classification is stated by no
       --  test-verified statement and llr_8_parse.1 covers option tokens
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("- file.txt"));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("- file.txt"));
    begin
       Assert (Par.Is_Success (Parse_Res), "Stdio marker should parse as positional");
    end Test_Stdio_Marker;
@@ -1380,7 +1384,7 @@ package body Aclida_Integration_Tests is
       --@covers none: asserts only parse success of a quoted value; the token classification of llr_8_parse.1 is not
       --  inspected
       pragma Unreferenced (T);
-      Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--message ""hello world"""));
+      Parse_Res : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("--message ""hello world"""));
    begin
       Assert (Par.Is_Success (Parse_Res), "Quoted value should parse");
    end Test_Quoted_Values;
@@ -1430,32 +1434,32 @@ package body Aclida_Integration_Tests is
       Result : Lex.Tokenize_Result;
    begin
       --  Short option
-      Result := Lex.Tokenize (To_String_Type ("-v"));
+      Result := Lex_Seam.Tokenize (To_String_Type ("-v"));
       Assert (Lex.Is_Success (Result), "Short option should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Long option
-      Result := Lex.Tokenize (To_String_Type ("--verbose"));
+      Result := Lex_Seam.Tokenize (To_String_Type ("--verbose"));
       Assert (Lex.Is_Success (Result), "Long option should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Option with value
-      Result := Lex.Tokenize (To_String_Type ("--port=8080"));
+      Result := Lex_Seam.Tokenize (To_String_Type ("--port=8080"));
       Assert (Lex.Is_Success (Result), "Option with value should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Positional argument
-      Result := Lex.Tokenize (To_String_Type ("filename.txt"));
+      Result := Lex_Seam.Tokenize (To_String_Type ("filename.txt"));
       Assert (Lex.Is_Success (Result), "Positional argument should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Delimiter
-      Result := Lex.Tokenize (To_String_Type ("--"));
+      Result := Lex_Seam.Tokenize (To_String_Type ("--"));
       Assert (Lex.Is_Success (Result), "Delimiter should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
 
       --  Stdio marker
-      Result := Lex.Tokenize (To_String_Type ("-"));
+      Result := Lex_Seam.Tokenize (To_String_Type ("-"));
       Assert (Lex.Is_Success (Result), "Stdio marker should tokenize");
       Assert (Tok.Length (Result.Tokens) >= 1, "Should have tokens");
    end Test_Lexer_All_Token_Types;
@@ -1464,7 +1468,7 @@ package body Aclida_Integration_Tests is
       --@covers none: pins the positional classification of a triple-dash word, which no test-verified statement
       --  specifies (llr_8_parse.1 defines short and long option tokens only)
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("---invalid"));
+      Result : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type ("---invalid"));
    begin
       --  A word whose third character is a dash is not a long-option token
       --  (llr_8_parse.1): the lexer/parser treat it as a positional argument,

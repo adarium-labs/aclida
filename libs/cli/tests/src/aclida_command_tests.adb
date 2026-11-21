@@ -18,6 +18,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.Parser.Test_Seam;
 
 package body Aclida_Command_Tests is
 
@@ -26,6 +27,7 @@ package body Aclida_Command_Tests is
    package Cmd renames Aclida.CLI.Command;
    package AST renames Aclida.CLI.Parsing.AST;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Par_Seam renames Aclida.CLI.Parsing.Parser.Test_Seam;
 
    use type Cmd.Command_Mode;
 
@@ -87,7 +89,7 @@ package body Aclida_Command_Tests is
 
    --  Parse a string and return the parse tree
    function Parse_String (Input : String) return AST.Parse_Tree is
-      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type (Input));
+      Result : constant Par.Parse_Result := Par_Seam.Parse_String (To_String_Type (Input));
    begin
       Assert (Par.Is_Success (Result), String'("Parsing should succeed for: ") & Input);
       return Result.Tree;

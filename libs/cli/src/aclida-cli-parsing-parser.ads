@@ -137,31 +137,6 @@ is
    function Too_Many_Unknown_Message return String_Type;
 
    ---------------------------------------------------------------------------
-   --  Main Parsing Interface
-   ---------------------------------------------------------------------------
-
-   --  Parse a token vector into an AST.
-   --  This is the main entry point for parsing.
-   --
-   --  @param Tokens Token vector from lexer
-   --  @return Parse_Result with AST on success, error info on failure
-   --
-   --  Precondition: Token vector should not be empty (should have End_Of_Input)
-   --  Postcondition: On success, parse tree is well-formed
-   function Parse (Tokens : Tok.Token_Vector) return Parse_Result
-   with
-     Pre  => Tok.Length (Tokens) >= 1,
-     Post => (if Is_Success (Parse'Result) then Parse'Result.Status = Parse_Success);
-
-   --  Parse a string directly (combines lexer and parser).
-   --  Convenience function that tokenizes and parses in one call.
-   --
-   --  @param Input Raw command-line string
-   --  @return Parse_Result with AST on success, error info on failure
-   function Parse_String (Input : String_Type) return Parse_Result
-   with Pre => Length (Input) <= 10_000;
-
-   ---------------------------------------------------------------------------
    --  Parser Combinator Types (Applicative Pattern - ADR-0002)
    ---------------------------------------------------------------------------
 
@@ -340,6 +315,24 @@ is
    with Pre => Tok.Length (Tokens) >= 1;
 
 private
+
+   ---------------------------------------------------------------------------
+   --  Token Vector Entry Point (not public API, Track 2 study Q3)
+   ---------------------------------------------------------------------------
+
+   --  Parse a token vector into an AST.  Production parses through
+   --  Parse_With_Options; the test project reaches this function through
+   --  Aclida.CLI.Parsing.Parser.Test_Seam, which forwards to it.
+   --
+   --  @param Tokens Token vector from lexer
+   --  @return Parse_Result with AST on success, error info on failure
+   --
+   --  Precondition: Token vector should not be empty (should have End_Of_Input)
+   --  Postcondition: On success, parse tree is well-formed
+   function Parse (Tokens : Tok.Token_Vector) return Parse_Result
+   with
+     Pre  => Tok.Length (Tokens) >= 1,
+     Post => (if Is_Success (Parse'Result) then Parse'Result.Status = Parse_Success);
 
    ---------------------------------------------------------------------------
    --  Parser State (internal, W1-RD)

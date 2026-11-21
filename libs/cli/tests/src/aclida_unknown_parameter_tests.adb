@@ -12,6 +12,7 @@ with AUnit.Assertions;
 with AUnit.Test_Caller;
 
 with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Lexer.Test_Seam;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Context;
@@ -25,6 +26,7 @@ package body Aclida_Unknown_Parameter_Tests is
    use AUnit.Assertions;
 
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Lex_Seam renames Aclida.CLI.Parsing.Lexer.Test_Seam;
    package AST renames Aclida.CLI.Parsing.AST;
    package Occ_Support renames Aclida_Occurrence_Test_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
@@ -65,7 +67,7 @@ package body Aclida_Unknown_Parameter_Tests is
    ---------------------------------------------------------------------------
 
    function Tokenize_OK (Input : String) return Lex.Tokenize_Result is
-      Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type (Input));
+      Result : constant Lex.Tokenize_Result := Lex_Seam.Tokenize (To_String_Type (Input));
    begin
       Assert (Lex.Is_Success (Result), String'("Lexer should succeed for: ") & Input);
       return Result;
