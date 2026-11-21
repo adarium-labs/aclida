@@ -196,10 +196,13 @@ is
    --  Contiguous result array (ascending by Code) returned by accessors
    type Exit_Code_Entry_Array is array (Natural range <>) of Exit_Code_Entry;
 
-   --  Declared exit codes of one command, as an opaque store.  Its
-   --  representation is private: clients reach the codes only through the
-   --  Exit Code subprograms below, so Add_Exit_Code's validation cannot be
-   --  bypassed by writing the store field-wise.  @relation(REQ-EXIT-002)
+   --  Declared exit codes of one command and the installed bundle style, as
+   --  an opaque store.  Its representation is private: the entries and the
+   --  style are reached only through the Exit Code subprograms below, so
+   --  Add_Exit_Code's validation cannot be bypassed by writing them
+   --  field-wise.  Whole-value assignment of a store is permitted and safe:
+   --  it copies the entries and the style together, a state that was already
+   --  validated and is self-consistent.  @relation(REQ-EXIT-002)
    type Exit_Code_Store is private;
 
    ---------------------------------------------------------------------------
@@ -227,14 +230,9 @@ is
 
       --  Declared exit codes for this command.  Scoping is per command: a
       --  command's help shows ONLY its own declared codes (no inheritance
-      --  from ancestors).  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
+      --  from ancestors).  The installed bundle style is part of the store.
+      --  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
       Exit_Codes : Exit_Code_Store;
-
-      --  Installed conventional bundle flavour (llr_7_exit_codes.16).
-      --  Set_Exit_Code_Style is its only writer; the framework reads it to
-      --  pick its own usage/hook-rejection codes under the installed style
-      --  instead of trusting entry provenance.
-      Exit_Code_Style_Installed : Exit_Code_Style := Style_None;
 
       --  Declarative prerequisite chain evaluated before handler execution.
       --  @relation(FUNC-CMD-016)
@@ -458,8 +456,9 @@ is
    --  Style_None until Set_Exit_Code_Style installs one.  The framework
    --  reads it to select its own usage and hook-rejection codes, so the
    --  guarantee does not depend on which entries happen to be declared.
-   function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
-   is (Cmd.Exit_Code_Style_Installed);
+   --  Set_Exit_Code_Style is the only writer of the installed style.
+   --  Completed in the private part, with the store.
+   function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style;
 
    --  Install a conventional exit-code bundle (or clear the previous one).
    --  This is the only writer of reserved framework-class entries
@@ -539,7 +538,7 @@ is
    --  Equality for commands (by name)
    function Commands_Equal (Left, Right : Command) return Boolean;
 
----------------------------------------------------------------------------
+   ---------------------------------------------------------------------------
    --  Command Registry
    ---------------------------------------------------------------------------
 
@@ -693,12 +692,18 @@ private
 
    type Exit_Code_Store is record
       Entries : Exit_Code_Vector (Max_Exit_Codes);
+      --  Installed conventional bundle flavour (llr_7_exit_codes.16).  Written
+      --  only by Set_Exit_Code_Style, together with the bundle entries it installs.
+      Style_Installed : Exit_Code_Style := Style_None;
    end record;
 
-   --  Completes the visible declaration.  The store is visible here, so the
+   --  Completes the visible declarations.  The store is visible here, so the
    --  proof relates the count to the entries.
    function Get_Exit_Code_Count (Cmd : Command) return Natural
    is (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes.Entries)));
+
+   function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
+   is (Cmd.Exit_Codes.Style_Installed);
 
    --  Bounded vector of commands; full view of the opaque Command_Registry.
    package Command_Vectors is new

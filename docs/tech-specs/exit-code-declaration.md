@@ -89,31 +89,35 @@ end record;
 --  @relation(REQ-EXIT-002)
 
 package Exit_Code_Vectors is new
-  SPARK.Containers.Formal.Bounded_Vectors
+  SPARK.Containers.Formal.Vectors
     (Index_Type => Positive, Element_Type => Exit_Code_Entry, "=" => Exit_Code_Entries_Equal);
---  "=" compares Code only? No — full equality; replacement handled explicitly.
+--  Exit_Code_Entries_Equal compares Code only: container equality ignores the
+--  description and the bundle flag.
 
--- Private full view (private part of the package): the vector wrapped in a record.
-subtype Exit_Code_Vector is Exit_Code_Vectors.Vector;
-type Exit_Code_Store is record
-   Entries : Exit_Code_Vector (Max_Exit_Codes);
-end record;
-
--- Public view: an opaque type, so clients cannot read or write the entries directly.
+--  Public declaration: the exit-code store is opaque.
 type Exit_Code_Store is private;
 
 type Exit_Code_Style is (Style_None, Style_Plain, Style_Sysexits);
 --  @relation(REQ-EXIT-004)
+
+--  Full view, in the private part of the package: the entries and the
+--  installed style travel together, so a whole-store assignment copies a
+--  validated, self-consistent state.
+subtype Exit_Code_Vector is Exit_Code_Vectors.Vector;
+type Exit_Code_Store is record
+   Entries         : Exit_Code_Vector (Max_Exit_Codes);
+   Style_Installed : Exit_Code_Style := Style_None;
+end record;
 ```
 
-`Command` record gains one field after `Options`:
+`Command` record gains one opaque field after `Options`:
 
 ```ada
---  Declared exit codes, per command; help order is ascending by Code
+--  Declared exit codes and the installed bundle style, per command; help order is ascending by Code
 --  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
---  Opaque type: the entries are reached only through the Exit Code subprograms
---  below, so Add_Exit_Code's validation cannot be bypassed (Track 2 remnants
---  study § H Q2, 2026-11-20).
+--  Opaque: the entries and the style are reached only through the Exit Code subprograms
+--  (Add_Exit_Code, Has_Exit_Code, Get_Exit_Code_Count, Get_Exit_Code_Entry, Set_Exit_Code_Style,
+--  Get_Exit_Code_Style).  Track 2 remnants study § H Q2, 2026-11-20.
 Exit_Codes : Exit_Code_Store;
 ```
 

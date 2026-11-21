@@ -33,11 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
-- The exit-code list of `Command` (`Exit_Codes`) and the storage of `Command_Registry` are private types now. Use the
-  accessors: `Add_Exit_Code`, `Has_Exit_Code`, `Get_Exit_Code_Count`, `Get_Exit_Code_Entry` for exit codes, and
-  `Command_Count`, `Get_Root_Id`, `Has_Root`, `Get_Command`, `Add_Command` for the registry. Direct field access (`Cmd.Exit_Codes`,
-  `Registry.Commands`) no longer compiles (pre-release, no compatibility shim). Adding a code now always goes through
-  `Add_Exit_Code`'s validation.
+- The exit-code state of a `Command` is an opaque store: its declared codes and its installed style (formerly the
+  `Exit_Codes` and `Exit_Code_Style_Installed` components) are reachable only through `Add_Exit_Code`,
+  `Has_Exit_Code`, `Get_Exit_Code_Count`, `Get_Exit_Code_Entry`, `Set_Exit_Code_Style` and `Get_Exit_Code_Style`.
+  Whole-value assignment of a store is still allowed and keeps the state consistent. `Command_Registry` is a private
+  type: use `Command_Count`, `Get_Root_Id`, `Has_Root`, `Get_Command` and `Add_Command`. The entries and the style
+  cannot be read or written field-wise (pre-release, no compatibility shim).
 - Delimited option values split in linear time on every back end, not quadratic on `uxstring` (KI-046: 2,000 fields
   61 s before, 0.36 s after, with `alr exec`). Behaviour changes with it, on every back end: invalid UTF-8 in argv and
   environment values becomes U+FFFD (`uxstring` raised `DATA_ERROR`, `standard` kept the raw bytes); surrogates and

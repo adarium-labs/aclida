@@ -43,8 +43,9 @@ is
          Parent_Id                  => No_Command,
          Subcommands                => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
-         Exit_Codes                 => (Entries => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes)),
-         Exit_Code_Style_Installed  => Style_None,
+         Exit_Codes                 =>
+           (Entries         => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes),
+            Style_Installed => Style_None),
          Prerequisites              =>
            Aclida.CLI.Prerequisites.Prerequisite_Vectors.Empty_Vector
              (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command),
@@ -316,7 +317,7 @@ is
    procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style) is
    begin
       Remove_Style_Bundle (Cmd);
-      Cmd.Exit_Code_Style_Installed := Style;
+      Cmd.Exit_Codes.Style_Installed := Style;
       case Style is
          when Style_None     =>
             null;
