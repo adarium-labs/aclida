@@ -10,7 +10,6 @@ Shared utilities used by all Aclida libraries — 16 files.
 | `Aclida.Errors` | Error type definitions |
 | `Aclida.Containers` | Container types namespace |
 | `Aclida.Containers.String_Vectors` | String vector operations |
-| `Aclida.Containers.Integer_Vectors` | Integer vector instantiation |
 | `Aclida.Conversion` | Type conversion utilities |
 | `Aclida.Strings` / `String_Types` / `Standard_Strings` / `Standard_String_Operations` | String abstraction layer (ADR-0006), depends on `anystrings` crate |
 

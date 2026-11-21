@@ -8,95 +8,16 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
-with Aclida.Containers.Integer_Vectors;
 with Aclida.Containers.String_Vectors;
 with Standard_String_Operations;
 
 package body Aclida_Containers_Tests is
 
-   package Int_Vectors renames Aclida.Containers.Integer_Vectors;
    package Str_Vectors renames Aclida.Containers.String_Vectors;
    package Ops renames Standard_String_Operations;
 
    use AUnit.Test_Cases.Registration;
-   use type Int_Vectors.Capacity_Range;
-
-   ---------------------------------------------------------------------------
-   --  Test Case: Integer Vector Operations
-   ---------------------------------------------------------------------------
-   type Integer_Vector_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
-
-   overriding
-   function Name (T : Integer_Vector_Test_Case) return AUnit.Message_String;
-
-   overriding
-   procedure Register_Tests (T : in out Integer_Vector_Test_Case);
-
-   procedure Test_Create (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Append (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Element (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Clear (T : in out AUnit.Test_Cases.Test_Case'Class);
-
-   function Name (T : Integer_Vector_Test_Case) return AUnit.Message_String is
-      pragma Unreferenced (T);
-   begin
-      return AUnit.Format ("Integer Vector Operations");
-   end Name;
-
-   procedure Register_Tests (T : in out Integer_Vector_Test_Case) is
-   begin
-      Register_Routine (T, Test_Create'Access, "Test Create");
-      Register_Routine (T, Test_Append'Access, "Test Append");
-      Register_Routine (T, Test_Element'Access, "Test Element");
-      Register_Routine (T, Test_Clear'Access, "Test Clear");
-   end Register_Tests;
-
-   procedure Test_Create (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      V : constant Int_Vectors.Vector := Int_Vectors.Empty_Vector (100);
-   begin
-      Assert (Int_Vectors.Is_Empty (V), "New vector should be empty");
-      Assert (Int_Vectors.Length (V) = 0, "New vector should have length 0");
-      Assert (Int_Vectors.Capacity (V) = 100, "Capacity should be 100");
-   end Test_Create;
-
-   procedure Test_Append (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      V : Int_Vectors.Vector (Capacity => 100);
-   begin
-      Int_Vectors.Append (V, 42);
-      Assert (not Int_Vectors.Is_Empty (V), "Vector should not be empty after append");
-      Assert (Int_Vectors.Length (V) = 1, "Length should be 1 after one append");
-
-      Int_Vectors.Append (V, 99);
-      Assert (Int_Vectors.Length (V) = 2, "Length should be 2 after two appends");
-   end Test_Append;
-
-   procedure Test_Element (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      V : Int_Vectors.Vector (Capacity => 100);
-   begin
-      Int_Vectors.Append (V, 10);
-      Int_Vectors.Append (V, 20);
-      Int_Vectors.Append (V, 30);
-
-      Assert (Int_Vectors.Element (V, 1) = 10, "First element should be 10");
-      Assert (Int_Vectors.Element (V, 2) = 20, "Second element should be 20");
-      Assert (Int_Vectors.Element (V, 3) = 30, "Third element should be 30");
-   end Test_Element;
-
-   procedure Test_Clear (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-      V : Int_Vectors.Vector (Capacity => 100);
-   begin
-      Int_Vectors.Append (V, 1);
-      Int_Vectors.Append (V, 2);
-      Assert (Int_Vectors.Length (V) = 2, "Length should be 2 before clear");
-
-      Int_Vectors.Clear (V);
-      Assert (Int_Vectors.Is_Empty (V), "Vector should be empty after clear");
-      Assert (Int_Vectors.Length (V) = 0, "Length should be 0 after clear");
-   end Test_Clear;
+   use type Str_Vectors.Capacity_Range;
 
    ---------------------------------------------------------------------------
    --  Test Case: String Vector Operations
@@ -199,7 +120,6 @@ package body Aclida_Containers_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Integer_Vector_Test_Case));
       Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new String_Vector_Test_Case));
       return Result;
    end Suite;
