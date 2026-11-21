@@ -1815,8 +1815,24 @@ package body Aclida_CLI_Hooks_Tests is
         (Message_Has (Exec.Error_Message_Of (Result), "error boom"),
          "the callback-error text shall carry the exception message");
       Assert
+        (Message_Has (Exec.Error_Message_Of (Result), Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
+         "the callback-error text shall carry the exception name");
+      Assert
         (not Message_Has (Exec.Error_Message_Of (Result), "leaked hook message"),
          "the error message the raising hook set shall not reach the callback-error outcome");
+      Assert
+        (Ctx.Get_Exit_Code (Context) = Integer (Root.Exit_Internal),
+         "the run's context shall carry the callback-error exit code 3, got"
+         & Integer'Image (Ctx.Get_Exit_Code (Context)));
+      Assert
+        (Message_Has (Ctx.Get_Error_Message (Context), "the hook at On_Pre_Handler raised the exception"),
+         "the run's context error message shall be the callback-error diagnostic");
+      Assert
+        (Message_Has (Ctx.Get_Error_Message (Context), Ada.Exceptions.Exception_Name (Legacy_Raise_Boom'Identity)),
+         "the run's context error message shall carry the exception name");
+      Assert
+        (Message_Has (Ctx.Get_Error_Message (Context), "error boom"),
+         "the run's context error message shall carry the exception message");
       Assert
         (not Message_Has (Ctx.Get_Error_Message (Context), "leaked hook message"),
          "the error message the raising hook set shall not remain in the run's context");
