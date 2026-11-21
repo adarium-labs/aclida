@@ -19,8 +19,6 @@ with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with Ada.Directories;
-with Ada.Environment_Variables;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
@@ -465,7 +463,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    --  naming the command and the path.
    --  @relation(FUNC-CMD-018)
    procedure Test_File_Prerequisite_Missing_Fails_Default_Message (T : in out Prerequisites_Test) is
-      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3 llr_2_cmd_prerequisites.4
+      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.4
       pragma Unreferenced (T);
       Result : Pri.Evaluation_Result;
    begin
@@ -482,11 +480,13 @@ package body Aclida_CLI_Prerequisites_Tests is
    --  A file prerequisite holds for an ordinary file only: a directory is not one.
    --  @relation(FUNC-CMD-018)
    procedure Test_File_Prerequisite_Checks_Ordinary_File (T : in out Prerequisites_Test) is
-      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3
+      --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
-      Probe  : constant String := "aclida_p7_prereq_probe.tmp";
-      Handle : Ada.Text_IO.File_Type;
-      Result : Pri.Evaluation_Result;
+      --  A scratch directory of this run, removed on every path (see Remove_Scratch_Dir).
+      Scratch : constant String := Aclida_Integration_Support.Make_Scratch_Dir;
+      Probe   : constant String := Scratch & "/probe.tmp";
+      Handle  : Ada.Text_IO.File_Type;
+      Result  : Pri.Evaluation_Result;
    begin
       Ada.Text_IO.Create (Handle, Ada.Text_IO.Out_File, Probe);
       Ada.Text_IO.Close (Handle);
@@ -494,22 +494,27 @@ package body Aclida_CLI_Prerequisites_Tests is
       Evaluate_Single (Pri.Require_File (To_String_Type (Probe)), Result);
       Assert (Pri.Is_Satisfied (Result), "an existing ordinary file shall satisfy the file prerequisite");
 
-      Evaluate_Single (Pri.Require_File (To_String_Type (".")), Result);
+      Evaluate_Single (Pri.Require_File (To_String_Type (Scratch)), Result);
       Assert (not Pri.Is_Satisfied (Result), "a directory shall not satisfy the file prerequisite");
 
-      Ada.Directories.Delete_File (Probe);
+      Aclida_Integration_Support.Remove_Scratch_Dir (Scratch);
+   exception
+      when others =>
+         Aclida_Integration_Support.Remove_Scratch_Dir (Scratch);
+         raise;
    end Test_File_Prerequisite_Checks_Ordinary_File;
 
    --  A directory prerequisite holds for a directory and fails for an ordinary file.
    --  @relation(FUNC-CMD-018)
    procedure Test_Directory_Prerequisite_Checks_Directory (T : in out Prerequisites_Test) is
-      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3
+      --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
-      Probe  : constant String := "aclida_p7_dir_probe.tmp";
-      Handle : Ada.Text_IO.File_Type;
-      Result : Pri.Evaluation_Result;
+      Scratch : constant String := Aclida_Integration_Support.Make_Scratch_Dir;
+      Probe   : constant String := Scratch & "/probe.tmp";
+      Handle  : Ada.Text_IO.File_Type;
+      Result  : Pri.Evaluation_Result;
    begin
-      Evaluate_Single (Pri.Require_Directory (To_String_Type ("."), To_String_Type ("dir required")), Result);
+      Evaluate_Single (Pri.Require_Directory (To_String_Type (Scratch), To_String_Type ("dir required")), Result);
       Assert (Pri.Is_Satisfied (Result), "an existing directory shall satisfy the directory prerequisite");
 
       Ada.Text_IO.Create (Handle, Ada.Text_IO.Out_File, Probe);
@@ -518,48 +523,58 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (not Pri.Is_Satisfied (Result), "an ordinary file shall not satisfy the directory prerequisite");
       Assert
         (Pri.Error_Message_Of (Result)
-         = To_String_Type ("the command 'deploy' requires the directory 'aclida_p7_dir_probe.tmp'"),
+         = To_String_Type ("the command 'deploy' requires the directory '" & Probe & "'"),
          "the default directory message shall name the command and the path");
-      Ada.Directories.Delete_File (Probe);
+
+      Aclida_Integration_Support.Remove_Scratch_Dir (Scratch);
+   exception
+      when others =>
+         Aclida_Integration_Support.Remove_Scratch_Dir (Scratch);
+         raise;
    end Test_Directory_Prerequisite_Checks_Directory;
 
    --  Environment prerequisites: an unset variable fails with the default message;
    --  a variable that is set holds for presence and for equality with its value.
    --  @relation(FUNC-CMD-018)
    procedure Test_Environment_Prerequisites_Evaluated (T : in out Prerequisites_Test) is
-      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3 llr_2_cmd_prerequisites.4
+      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.4
       pragma Unreferenced (T);
+      --  A variable owned by this test: its state is set here, and Restore_Env puts back whatever the
+      --  process had (absent or a value) on every path.
+      Name   : constant String := "ACLIDA_P7_PROBE_VARIABLE";
       Result : Pri.Evaluation_Result;
    begin
-      Evaluate_Single (Pri.Require_Environment (To_String_Type ("ACLIDA_P7_UNSET_VARIABLE")), Result);
-      Assert (not Pri.Is_Satisfied (Result), "an unset variable shall fail the presence prerequisite");
+      Aclida_Integration_Support.Clear_Env (Name);
+      Evaluate_Single (Pri.Require_Environment (To_String_Type (Name)), Result);
+      Assert (not Pri.Is_Satisfied (Result), "an absent variable shall fail the presence prerequisite");
       Assert
         (Pri.Error_Message_Of (Result)
-         = To_String_Type ("the command 'deploy' requires the environment variable 'ACLIDA_P7_UNSET_VARIABLE'"),
+         = To_String_Type ("the command 'deploy' requires the environment variable '" & Name & "'"),
          "the default presence message shall name the command and the variable");
 
-      if Ada.Environment_Variables.Exists ("HOME") then
-         declare
-            Home : constant String := Ada.Environment_Variables.Value ("HOME");
-         begin
-            Evaluate_Single (Pri.Require_Environment (To_String_Type ("HOME")), Result);
-            Assert (Pri.Is_Satisfied (Result), "a set variable shall satisfy the presence prerequisite");
+      Aclida_Integration_Support.Set_Env (Name, "release");
+      Evaluate_Single (Pri.Require_Environment (To_String_Type (Name)), Result);
+      Assert (Pri.Is_Satisfied (Result), "a set variable shall satisfy the presence prerequisite");
 
-            Evaluate_Single
-              (Pri.Require_Environment_Value
-                 (Variable_Name  => To_String_Type ("HOME"),
-                  Expected_Value => To_String_Type (Home)),
-               Result);
-            Assert (Pri.Is_Satisfied (Result), "a variable equal to its expected value shall satisfy the prerequisite");
+      Evaluate_Single
+        (Pri.Require_Environment_Value
+           (Variable_Name  => To_String_Type (Name),
+            Expected_Value => To_String_Type ("release")),
+         Result);
+      Assert (Pri.Is_Satisfied (Result), "a variable equal to its expected value shall satisfy the prerequisite");
 
-            Evaluate_Single
-              (Pri.Require_Environment_Value
-                 (Variable_Name  => To_String_Type ("HOME"),
-                  Expected_Value => To_String_Type ("aclida-p7-not-the-home-value")),
-               Result);
-            Assert (not Pri.Is_Satisfied (Result), "a variable with another value shall fail the prerequisite");
-         end;
-      end if;
+      Evaluate_Single
+        (Pri.Require_Environment_Value
+           (Variable_Name  => To_String_Type (Name),
+            Expected_Value => To_String_Type ("debug")),
+         Result);
+      Assert (not Pri.Is_Satisfied (Result), "a variable with another value shall fail the prerequisite");
+
+      Aclida_Integration_Support.Restore_Env;
+   exception
+      when others =>
+         Aclida_Integration_Support.Restore_Env;
+         raise;
    end Test_Environment_Prerequisites_Evaluated;
 
    --  Equality compares the variant payload of each kind: equal payloads are equal,
@@ -651,33 +666,66 @@ package body Aclida_CLI_Prerequisites_Tests is
    procedure Test_Callback_Raised_Distinguishes_Raise_From_Failure (T : in out Prerequisites_Test) is
       --@covers llr_2_cmd_prerequisites.10
       pragma Unreferenced (T);
-      Holds      : constant Pri.Evaluation_Result := (Satisfied => True);
-      Not_Raised : constant Pri.Evaluation_Result :=
-        (Satisfied        => False,
-         Failed_Index     => 1,
-         Error_Message    => To_String_Type ("failed"),
-         Callback_Raised  => False,
-         Exception_Name   => Empty_String);
-      Raised    : constant Pri.Evaluation_Result :=
-        (Satisfied        => False,
-         Failed_Index     => 1,
-         Error_Message    => To_String_Type ("raised"),
-         Callback_Raised  => True,
-         Exception_Name   => To_String_Type ("Constraint_Error"));
+      Result : Pri.Evaluation_Result;
    begin
-      Assert (not Pri.Is_Callback_Raised (Holds), "a satisfied chain is not a raised predicate");
-      Assert (not Pri.Is_Callback_Raised (Not_Raised), "a predicate that does not hold is not a raised predicate");
-      Assert (Pri.Is_Callback_Raised (Raised), "a predicate that raised shall be reported as raised");
+      --  A predicate that does not hold is a plain failure, not a raise.
+      Evaluate_Single
+        (Pri.Predicates.Require_Predicate (First_Predicate_Fails'Access, Predicate_Name => To_String_Type ("fails")),
+         Result);
+      Assert (not Pri.Is_Satisfied (Result), "a predicate that does not hold shall fail the chain");
+      Assert (not Pri.Is_Callback_Raised (Result), "a predicate that does not hold is not a raised predicate");
+
+      --  A real predicate that propagates an exception (ADR-0042): the raise is reported as Callback_Raised,
+      --  names the exception and carries its message, and is not folded into a failed prerequisite.
+      Evaluate_Single
+        (Pri.Predicates.Require_Predicate (Raising_Predicate'Access, Predicate_Name => To_String_Type ("guard")),
+         Result);
+      Assert (not Pri.Is_Satisfied (Result), "a raising predicate shall fail the chain");
+      Assert (Pri.Is_Callback_Raised (Result), "a predicate that raised shall be reported as Callback_Raised");
       Assert
-        (Pri.Exception_Name_Of (Raised) = To_String_Type ("Constraint_Error"),
-         "the raised predicate's exception name shall be readable");
+        (Pri.Exception_Name_Of (Result) = To_String_Type (Ada.Exceptions.Exception_Name (Program_Error'Identity)),
+         "the Callback_Raised outcome shall name the propagated exception");
+      Assert
+        (Contains_Text (To_Latin_1 (Pri.Error_Message_Of (Result)), "guard exploded"),
+         "the Callback_Raised outcome shall carry the exception message");
+      Assert (Pri.Failed_Index_Of (Result) = 1, "the raising prerequisite shall be the reported failure");
    end Test_Callback_Raised_Distinguishes_Raise_From_Failure;
+
+   --  The chain stops at the first failing prerequisite in registration order: a later predicate is not
+   --  evaluated.
+   --  @relation(FUNC-CMD-018)
+   procedure Test_Chain_Stops_At_First_Failure (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.3
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Command_Definition, Pri.Require_File (To_String_Type ("/nonexistent/aclida-p7/first.toml")));
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Predicates.Require_Predicate
+           (Second_Predicate_Must_Not_Run'Access, Predicate_Name => To_String_Type ("second")));
+      Context.Command_Definition := Command_Definition;
+
+      Evaluate_Chain (Command_Definition, Context, Result);
+
+      Assert (not Pri.Is_Satisfied (Result), "a missing first file shall fail the chain");
+      Assert (Pri.Failed_Index_Of (Result) = 1, "the chain shall stop at the first failing prerequisite");
+      Assert
+        (Second_Predicate_Call_Count = 0,
+         "the predicate after a failed prerequisite shall not be evaluated, got"
+         & Natural'Image (Second_Predicate_Call_Count));
+   end Test_Chain_Stops_At_First_Failure;
 
    --  A metadata prerequisite holds when the key is set, and a metadata-equals one
    --  when the key carries the expected value; the chain is then satisfied.
    --  @relation(FUNC-CMD-018)
    procedure Test_Metadata_Prerequisites_Hold_When_Present (T : in out Prerequisites_Test) is
-      --@covers llr_2_cmd_prerequisites.2 llr_2_cmd_prerequisites.3
+      --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -1270,6 +1318,8 @@ package body Aclida_CLI_Prerequisites_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Metadata_Prerequisites_Hold_When_Present", Test_Metadata_Prerequisites_Hold_When_Present'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Chain_Stops_At_First_Failure", Test_Chain_Stops_At_First_Failure'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Evaluate_Chain_Uses_Registration_Order", Test_Evaluate_Chain_Uses_Registration_Order'Access));
