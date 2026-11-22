@@ -427,24 +427,15 @@ package body Aclida_Command_Serialization_Authors_Tests is
         (Doc_Contains (Doc, Quoted (To_Latin_1 (Ser.To_Json_String (Elodie)))),
          "The facet element must equal To_Json_String of the author");
 
-      --  Astral code points escape as surrogate pairs -- guarded by the
-      --  backend's Character_Type range exactly like the REQ-IRJSON-009
-      --  suite (standard and wide_string backends stop below 0x1F600).
-      --  Scoped warning control: on those narrow backends this guard is
-      --  statically False, so -gnatwc must be off for the guard only.
-      pragma Warnings (Off, "-gnatwc");
-      if Natural (Character_Type'Pos (Character_Type'Last)) >= 16#1F600# then
+      --  Astral code points escape as surrogate pairs. The code point is built
+      --  from its code point (From_Wide_Wide_String), so the standard backend
+      --  (UTF-8 bytes) runs it too; only a 16-bit Character_Type (wide_string)
+      --  holds no astral code point as one character and skips it.
+      if Character_Type'Size /= 16 then
          declare
-            --  Non-static Natural indirection keeps Character_Type'Val
-            --  portable: under backends where the guard is statically false
-            --  the range check must not be a compile-time failure.
-            --  Scoped warning control: -gnatwk would demand `constant`, which
-            --  would make the guard a compile-time failure on narrow backends.
-            pragma Warnings (Off, "-gnatwk");
-            Astral_Cp : Natural := 16#1F600#;
-            pragma Warnings (On, "-gnatwk");
-            Emoji     : constant String_Type := String_Types.From_Character (Character_Type'Val (Astral_Cp));
-            Astral    : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
+            Emoji  : constant String_Type :=
+              From_Wide_Wide_String (Wide_Wide_String'(1 => Wide_Wide_Character'Val (16#1F600#)));
+            Astral : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
             Input2    : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
             Doc2      : String_Type;
          begin
@@ -458,7 +449,6 @@ package body Aclida_Command_Serialization_Authors_Tests is
                "0x1F600 must escape as \ud83d\ude00 (high 0xD83D, low 0xDE00)");
          end;
       end if;
-      pragma Warnings (On, "-gnatwc");
    end Test_Author_Strings_Escaped_Uniformly;
 
    --  Root-only: with subcommands registered, the facet occurs exactly once

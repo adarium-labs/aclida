@@ -1452,22 +1452,14 @@ package body Aclida_Command_Serialization_Tests is
       Assert
         (To_Latin_1 (Ser.To_Json_String (Del)) = "\u007f", "DEL (0x7F) must normalize to the lowercase \\uXXXX escape");
 
-      --  Astral code points use a surrogate pair -- but only where the
-      --  backend's Character_Type can represent them at all (standard and
-      --  wide_string backends stop at 0xFF / 0xFFFF); the out-of-range
-      --  value is only evaluated inside the guard, so the test is portable
-      --  across all four backends.
-      --  Scoped warning control: on narrow backends this guard is statically
-      --  False, so -gnatwc must be off for the guard only.
-      pragma Warnings (Off, "-gnatwc");
-      if Natural (Character_Type'Pos (Character_Type'Last)) >= 16#1F600# then
+      --  Astral code points use a surrogate pair. The code point is built
+      --  from its code point (From_Wide_Wide_String), so the standard backend
+      --  (UTF-8 bytes) runs it too; only a 16-bit Character_Type (wide_string)
+      --  holds no astral code point as one character and skips it.
+      if Character_Type'Size /= 16 then
          declare
-            --  Scoped warning control: -gnatwk would demand `constant`, which
-            --  would make the guard a compile-time failure on narrow backends.
-            pragma Warnings (Off, "-gnatwk");
-            Astral_Cp : Natural := 16#1F600#;
-            pragma Warnings (On, "-gnatwk");
-            Emoji     : constant String_Type := String_Types.From_Character (Character_Type'Val (Astral_Cp));
+            Emoji : constant String_Type :=
+              From_Wide_Wide_String (Wide_Wide_String'(1 => Wide_Wide_Character'Val (16#1F600#)));
          begin
             --  0x1F600 -> high surrogate 0xD83D, low surrogate 0xDE00.
             Assert
@@ -1475,7 +1467,6 @@ package body Aclida_Command_Serialization_Tests is
                "An astral code point must escape as a surrogate pair");
          end;
       end if;
-      pragma Warnings (On, "-gnatwc");
 
       --  Text decoded from UTF-8 escapes one code point at a time on every
       --  backend (the standard backend stores UTF-8 bytes: an em dash was
