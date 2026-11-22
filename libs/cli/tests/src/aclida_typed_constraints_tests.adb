@@ -75,12 +75,6 @@ package body Aclida_Typed_Constraints_Tests is
       return True;
    end Always_Present;
 
-   function Never_Present (Argument_Ref : Cond_If.Argument_Access) return Boolean is
-      pragma Unreferenced (Argument_Ref);
-   begin
-      return False;
-   end Never_Present;
-
    function Always_Failed (Argument_Ref : Cond_If.Argument_Access) return Boolean is
       pragma Unreferenced (Argument_Ref);
    begin
@@ -162,24 +156,6 @@ package body Aclida_Typed_Constraints_Tests is
          "25 below 26 .. 30 shall have the outcome False");
    end Test_Range_Evaluation_Bounds;
 
-   --  llr_9_val.4: an absent option is not present, so no comparison or range fires on it.
-   procedure Test_Absent_Option_Is_Not_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.4
-      pragma Unreferenced (T);
-      Option : constant Age_Args.Argument_Access := Age_Option;
-   begin
-      Assert
-        (not Age_Args.Constraints (Option).Less_Than (30).all.Evaluate (Is_Present => Never_Present'Access),
-         "an absent option shall not satisfy a comparison");
-      Assert
-        (not Age_Args.Constraints (Option).In_Range (20, 30).all.Evaluate (Is_Present => Never_Present'Access),
-         "an absent option shall not satisfy a range");
-      Assert
-        (Age_Args.Constraints (Option).In_Range (20, 30).all.Evaluate_Outcome (Is_Present => Never_Present'Access)
-         = Cond_If.Condition_False,
-         "an absent option shall have the outcome False for a range");
-   end Test_Absent_Option_Is_Not_Present;
-
    --  llr_9_val.17: a value-dependent leaf that reads a conversion-failed
    --  argument is Unknown; one that reads a converted value is not.
    procedure Test_Conversion_Failure_Is_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -236,8 +212,6 @@ package body Aclida_Typed_Constraints_Tests is
         (T, (Test_Outcome_Le_Ge_Ne_On_Present_Option'Access, AUnit.Format ("Outcome of le, ge and ne comparisons")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Range_Evaluation_Bounds'Access, AUnit.Format ("Range evaluation at and beyond the bounds")));
-      AUnit.Test_Cases.Add_Routine
-        (T, (Test_Absent_Option_Is_Not_Present'Access, AUnit.Format ("An absent option is not present")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Conversion_Failure_Is_Unknown'Access,

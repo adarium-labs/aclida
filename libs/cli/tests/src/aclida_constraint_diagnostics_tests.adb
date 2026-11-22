@@ -414,6 +414,98 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_Default_Value_Condition_Not_Present;
 
+   --  llr_9_val.4: for a range rule, a declared default does not make the
+   --  option present, while a value from the command line or from the
+   --  environment does. The run goes through Root_Command: the rule, the
+   --  options and the environment variable are registered the public way.
+   procedure Test_Range_Rule_Presence_Sources (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4
+      pragma Unreferenced (T);
+      Message : constant String := "the age is in the restricted range";
+
+      procedure Assert_Rule_Fires (Run : Integ.Captured_Run; Label : String) is
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, Label & ": usage error, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, Message) > 0,
+            Label & ": the rule message is reported, got" & LF & Run.Stderr);
+         Assert (No_Handler_Ran, Label & ": no handler runs");
+      end Assert_Rule_Fires;
+
+      procedure Assert_Rule_Silent (Run : Integ.Captured_Run; Label : String) is
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, Label & ": the run proceeds: " & Run.Stderr);
+      end Assert_Rule_Silent;
+   begin
+      --  An option with a declared default of 30, inside the range 18 .. 65.
+      declare
+         App : constant Root.Root_Command_Access := New_Plain_App;
+         Age : constant Args.Argument_Access :=
+           Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 30);
+      begin
+         Root.Add_Option (App, Age);
+         Root.Add_Constraint
+           (App,
+            Rules.With_Message (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), +Message));
+
+         Assert_Rule_Silent (Integ.Run_Captured (App, ""), "default 30 only");
+
+         Reset_Spies;
+         Assert_Rule_Fires (Integ.Run_Captured (App, "--age 30"), "--age 30");
+
+         Reset_Spies;
+         Assert_Rule_Silent (Integ.Run_Captured (App, "--age 70"), "--age 70 outside the range");
+      end;
+
+      --  An environment variable with a declared default of 30.
+      declare
+         App : constant Root.Root_Command_Access := New_Plain_App;
+         Age : constant Args.Argument_Access :=
+           Age_Args.Create_Environment_Variable (Name => +"ACLIDA_P7D_RANGE_AGE", Default => 30);
+      begin
+         Root.Add_Environment_Variable (App, Age);
+         Root.Add_Constraint
+           (App,
+            Rules.With_Message (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), +Message));
+
+         Integ.Clear_Env ("ACLIDA_P7D_RANGE_AGE");
+         Reset_Spies;
+         Assert_Rule_Silent (Integ.Run_Captured (App, ""), "environment variable unset, default 30");
+
+         Integ.Set_Env ("ACLIDA_P7D_RANGE_AGE", "30");
+         Reset_Spies;
+         Assert_Rule_Fires (Integ.Run_Captured (App, ""), "environment value 30");
+      end;
+
+      --  A range under an Or: the failing rule collects the arguments it
+      --  involves, which evaluates the range as a Boolean on the absent option.
+      declare
+         App   : constant Root.Root_Command_Access := New_Plain_App;
+         Vip_F : constant Args.Flag_Access := Switch ("vip");
+         Age   : constant Args.Argument_Access :=
+           Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 30);
+      begin
+         Root.Add_Flag (App, Vip_F);
+         Root.Add_Option (App, Age);
+         Root.Add_Constraint
+           (App,
+            Rules.With_Message
+              (Rules.Rule
+                 (Conds."or"
+                    (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Conds.Present (Args.To_Argument_Access (Vip_F))),
+                  Effects.Fail),
+               +Message));
+
+         Reset_Spies;
+         Assert_Rule_Silent (Integ.Run_Captured (App, ""), "neither side present: default 30 only");
+
+         Reset_Spies;
+         Assert_Rule_Fires (Integ.Run_Captured (App, "--vip"), "--vip with the default age");
+         Reset_Spies;
+         Assert_Rule_Fires (Integ.Run_Captured (App, "--age 30"), "--age 30 under an Or");
+      end;
+   end Test_Range_Rule_Presence_Sources;
+
    --  llr_9_val.16: a rule marked As_Warning is reported on stderr but does
    --  not block the run; an error rule still returns the usage code.
    procedure Test_Warning_Rule_Does_Not_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1719,6 +1811,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Default_Not_Present'Access, "A default is not present (VAL-003 AC1, KI-032)");
       Register_Routine
         (T, Test_Default_Value_Condition_Not_Present'Access, "A default does not fire a value condition (VAL-004)");
+      Register_Routine
+        (T, Test_Range_Rule_Presence_Sources'Access, "A range rule reads argv and environment, not the default");
       Register_Routine (T, Test_Warning_Rule_Does_Not_Block'Access, "As_Warning does not block (VAL-016)");
       Register_Routine (T, Test_Requires_One_Of'Access, "One of, no condition token (DIAG-007)");
       Register_Routine (T, Test_Forbids_Value_Condition'Access, "Forbids under a value condition (DIAG-007)");
