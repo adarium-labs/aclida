@@ -50,6 +50,18 @@ package body Aclida_I18n_Failure_Tests is
       return Empty_String;  --  not reached; GNAT requires a return on every path
    end Raising_Long;
 
+   --  A message of 200 characters: "a a a ... a " (the GNAT runtime cap). Redacting the value "a"
+   --  replaces each whole word by the 10-character marker, so the redacted text outgrows the bound.
+   Spaced_Words : constant String := [for I in 1 .. 200 => (if I mod 2 = 1 then 'a' else ' ')];
+
+   function Raising_Words (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      pragma Unreferenced (Request);
+   begin
+      Spy_Calls := Spy_Calls + 1;
+      raise Spy_Failure with Spaced_Words;
+      return Empty_String;  --  not reached; GNAT requires a return on every path
+   end Raising_Words;
+
    --  Raises with an empty message (GNAT fills in a location for a bare raise).
    function Raising_Empty (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
       pragma Unreferenced (Request);
@@ -280,6 +292,28 @@ package body Aclida_I18n_Failure_Tests is
          "the default shall be returned for a long message");
       Assert (Length (Observed_Message) <= 200, "the observed message shall be bounded to 200 characters");
    end Test_Contain_Bounds_Long_Message;
+
+   --  The bound applies to the redacted text: a registered value that the
+   --  redaction expands past the bound is replaced before the observer gets
+   --  its first 200 characters (the marker starts the text).
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Contain_Bounds_Redacted_Expansion (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.10 llr_16_i18n.11
+      pragma Unreferenced (T);
+   begin
+      Arm (Raising_Words'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("a"));
+      Seam.Set_Observer (Observe'Access);
+
+      Assert
+        (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello",
+         "the default shall be returned when the redacted text is bounded");
+      Assert (Observed_Calls = 1, "the observer shall be told once");
+      Assert (Length (Observed_Message) = 200, "the redacted text shall be bounded to 200 characters");
+      Assert
+        (To_Latin_1 (Slice (Observed_Message, 1, 10)) = "<redacted>",
+         "the observer shall receive the redacted text, not the raw message");
+   end Test_Contain_Bounds_Redacted_Expansion;
 
    --  An observer that raises is ignored: the call returns its default, the
    --  guard is set before the observer runs and stays set, and no later call
@@ -851,6 +885,9 @@ package body Aclida_I18n_Failure_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Contain_Bounds_Long_Message", Test_Contain_Bounds_Long_Message'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Contain_Bounds_Redacted_Expansion", Test_Contain_Bounds_Redacted_Expansion'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Observer_That_Raises_Is_Ignored", Test_Observer_That_Raises_Is_Ignored'Access));

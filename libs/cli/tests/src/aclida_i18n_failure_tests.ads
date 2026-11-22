@@ -59,6 +59,10 @@ package Aclida_I18n_Failure_Tests is
    --  @relation(FUNC-I18N-003)
    procedure Test_Contain_Bounds_Long_Message (T : in out I18n_Failure_Test);
 
+   --  The bound applies after redaction: an expanded redacted text keeps its first 200 characters
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Contain_Bounds_Redacted_Expansion (T : in out I18n_Failure_Test);
+
    --  An observer that raises is ignored: default returned, guard set first and kept
    --  @relation(FUNC-I18N-003)
    procedure Test_Observer_That_Raises_Is_Ignored (T : in out I18n_Failure_Test);
