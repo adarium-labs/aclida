@@ -941,10 +941,26 @@ package body Aclida_Execution_Machine_Tests is
       Run : EM.Machine;
       Act : EM.Action;
    begin
+      --  A recorded text stays recorded when the rejection carries none.
+      Start_Plain (Run, Predicate_Total => 1);
+      EM.Next (Run, Act);
+      EM.Report_Predicate (Run, EM.Predicate_Not_Holds, Obs (EM.Phase_Error, 2, True, 1, True), False);
+      Assert (Run.Current.Status.Message_Recorded, "a recorded text is kept when the rejection has none");
+      Expect_Stop (Run, EM.Prerequisite_Error, 2, False, "a rejection keeps the exit code of the error state");
+
+      --  A rejection with a text on a state with none records it.
+      Start_Plain (Run, Predicate_Total => 1);
+      EM.Next (Run, Act);
+      EM.Report_Predicate (Run, EM.Predicate_Not_Holds, Obs (EM.Phase_Error, 2, True, 1, False), True);
+      Assert (Run.Current.Status.Message_Recorded, "a rejection's text is recorded on a state with none");
+      Expect_Stop (Run, EM.Prerequisite_Error, 2, False, "a rejection keeps the error state's exit code");
+
+      --  A rejection with no text on a state with none records nothing.
       Start_Plain (Run, Predicate_Total => 1);
       EM.Next (Run, Act);
       EM.Report_Predicate (Run, EM.Predicate_Not_Holds, Obs (EM.Phase_Error, 2, True, 1, False), False);
-      Expect_Stop (Run, EM.Prerequisite_Error, 2, False, "a rejection keeps the exit code of the error state");
+      Assert (not Run.Current.Status.Message_Recorded, "no text is recorded when neither side has one");
+      Expect_Stop (Run, EM.Prerequisite_Error, 2, False, "a rejection keeps the error state's exit code");
    end Test_Rejection_On_Error_State_Records_No_Text;
 
    --  llr_1_cmd.34: a middleware that records a failure and calls Next when
