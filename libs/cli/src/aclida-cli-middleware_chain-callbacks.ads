@@ -81,18 +81,9 @@ is
    procedure Settle (Next : in out Chain; Context : in out Aclida.CLI.Context.Execution_Context)
    with Global => null;
 
-   --  The driver's own calls (see the body). Each is one machine, observation or chain call. A contract of one of them
-   --  that the driver broke is re-raised as Driver_Fault. No user code runs inside one of them.
-   function Drive_Observe (Context : Aclida.CLI.Context.Execution_Context) return Mach.Observed
-   with Global => null;
-
-   procedure Drive_Start
-     (Run           : out Mach.Machine;
-      Has_Handler   : Boolean;
-      Pre_Count     : Mach.Middleware_Count;
-      Handler_Count : Mach.Middleware_Count;
-      Initial       : Mach.Observed)
-   with Global => null;
+   --  The driver's own calls to the machine and the chain (see the body). Each is one call, and a contract of one of
+   --  them that the driver broke is re-raised as Driver_Fault. No user code runs inside one of them. Observe and Start
+   --  have no wrapper: their postconditions are proved (KI-048 P7b-2), so no caller can break them.
 
    procedure Drive_Next (Run : in out Mach.Machine; Act : out Mach.Action)
    with Global => null;

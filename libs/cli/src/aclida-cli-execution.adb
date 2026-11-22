@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Context.Observation;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Prerequisites.Predicates;
@@ -18,6 +19,7 @@ is
    package Pre renames Aclida.CLI.Prerequisites;
 
    package Mach renames Aclida.CLI.Execution_Machine;
+   package Obs renames Aclida.CLI.Context.Observation;
 
    use type Mach.Hook_Point;
    use type Mach.Stage_Kind;
@@ -458,7 +460,7 @@ is
          --  the command (the public Context.Command_Definition), so the count is taken when the stage returns.
          Mw_Callbacks.Drive_Stage_Done
            (Chain.Run,
-            Mw_Callbacks.Drive_Observe (Context),
+            Obs.Observe (Context),
             (if Stage = Stage_Pre_Prerequisites then Cmd.Prerequisite_Count (Context.Command_Definition) else 0));
 
          if Stage = Stage_Pre_Prerequisites then
@@ -509,7 +511,7 @@ is
 
          if Pre.Is_Satisfied (Evaluation) then
             Mw_Callbacks.Drive_Report_Predicate
-              (Chain.Run, Mach.Predicate_Holds, Mw_Callbacks.Drive_Observe (Context), False);
+              (Chain.Run, Mach.Predicate_Holds, Obs.Observe (Context), False);
 
          else
             Failure := Pre.Error_Message_Of (Evaluation);
@@ -523,12 +525,12 @@ is
                Mw_Message := Failure;
                Mw_Result := Raised_Callback_Result (Context, Failure);
                Mw_Callbacks.Drive_Report_Predicate
-                 (Chain.Run, Mach.Predicate_Raised, Mw_Callbacks.Drive_Observe (Context), Length (Failure) > 0);
+                 (Chain.Run, Mach.Predicate_Raised, Obs.Observe (Context), Length (Failure) > 0);
                Record_Raised_Outcome (Context, Mw_Result);
 
             else
                Mw_Callbacks.Drive_Report_Predicate
-                 (Chain.Run, Mach.Predicate_Not_Holds, Mw_Callbacks.Drive_Observe (Context), Length (Failure) > 0);
+                 (Chain.Run, Mach.Predicate_Not_Holds, Obs.Observe (Context), Length (Failure) > 0);
                Ctx.Set_Error (Context, Failure);
                Final :=
                  (Status          => Exec_Prerequisite_Error,
@@ -557,7 +559,7 @@ is
             Outcome    => Outcome,
             Error_Msg  => Msg);
          Mw_Callbacks.Drive_Report_Hooks
-           (Chain.Run, Machine_Outcome (Outcome), Mw_Callbacks.Drive_Observe (Context), Length (Msg) > 0);
+           (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
 
          if Outcome = Hks.Outcome_Callback_Raised then
             Final := Raised_Callback_Result (Context, Msg);
@@ -607,7 +609,7 @@ is
             Outcome    => Outcome,
             Error_Msg  => Msg);
          Mw_Callbacks.Drive_Report_Hooks
-           (Chain.Run, Machine_Outcome (Outcome), Mw_Callbacks.Drive_Observe (Context), Length (Msg) > 0);
+           (Chain.Run, Machine_Outcome (Outcome), Obs.Observe (Context), Length (Msg) > 0);
 
          if Outcome = Hks.Outcome_Callback_Raised then
             Hook_Raised := True;
@@ -691,12 +693,12 @@ is
          return;
       end if;
 
-      Mw_Callbacks.Drive_Start
+      Mach.Start
         (Chain.Run,
          Has_Handler   => True,
          Pre_Count     => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Pre_Prerequisites),
          Handler_Count => Get_Applicable_Middleware_Count (Engine, Command_Id, Stage_Handler),
-         Initial       => Mw_Callbacks.Drive_Observe (Context));
+         Initial       => Obs.Observe (Context));
 
       loop
          Mw_Callbacks.Drive_Next (Chain.Run, Act);

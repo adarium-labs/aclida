@@ -80,27 +80,6 @@ is
    --  code never runs inside one: the callbacks run outside these blocks (Run_Middleware, Run_Handler), and the
    --  translation seam runs outside them too, so a user exception of any kind keeps its identity.
 
-   function Drive_Observe (Context : Ctx.Execution_Context) return Mach.Observed is
-   begin
-      return Obs.Observe (Context);
-   exception
-      when Error : Ada.Assertions.Assertion_Error =>
-         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
-   end Drive_Observe;
-
-   procedure Drive_Start
-     (Run           : out Mach.Machine;
-      Has_Handler   : Boolean;
-      Pre_Count     : Mach.Middleware_Count;
-      Handler_Count : Mach.Middleware_Count;
-      Initial       : Mach.Observed) is
-   begin
-      Mach.Start (Run, Has_Handler, Pre_Count, Handler_Count, Initial);
-   exception
-      when Error : Ada.Assertions.Assertion_Error =>
-         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
-   end Drive_Start;
-
    procedure Drive_Next (Run : in out Mach.Machine; Act : out Mach.Action) is
    begin
       Mach.Next (Run, Act);
@@ -181,7 +160,7 @@ is
       Context.State.Frozen_Below := Next.Run.Current.Frozen;
       Context.State.In_Hook := Next.Run.In_Hook;
       --  An explicit check, in every build: a mismatch is a defect of the driver, not of a callback.
-      if Drive_Observe (Context) /= Next.Run.Current.Status then
+      if Obs.Observe (Context) /= Next.Run.Current.Status then
          raise Driver_Fault with "driver context disagrees with the machine";
       end if;
    end Settle;
@@ -190,7 +169,7 @@ is
    procedure Frame_Done (Next : in out Chain; Context : in out Ctx.Execution_Context; Child : Mach.Token) is
       Restore : Mach.Restore_Choice;
    begin
-      Drive_Frame_Returned (Next.Run, Child, Mach.Returned, Drive_Observe (Context), False, Restore);
+      Drive_Frame_Returned (Next.Run, Child, Mach.Returned, Obs.Observe (Context), False, Restore);
       Settle (Next, Context);
    end Frame_Done;
 
@@ -212,7 +191,7 @@ is
       Restore : Mach.Restore_Choice;
       First   : constant Boolean := not Next.Run.Raised;
    begin
-      Drive_Frame_Returned (Next.Run, Child, Mach.Raised, Drive_Observe (Context), True, Restore);
+      Drive_Frame_Returned (Next.Run, Child, Mach.Raised, Obs.Observe (Context), True, Restore);
 
       if Restore = Mach.From_Checkpoint then
          Context.State := Next.Checkpoint_State;
@@ -256,9 +235,20 @@ is
          when Driver_Fault =>
             raise;
          when Error : others =>
+            --  Structural-coverage exemption: re-raise of a failure while a raise message is built: a translator
+            --  failure is contained under the run's Fallback policy (root_command), so only a heap Storage_Error
+            --  can reach this arm; no test can provoke it and this Off body is not analysed by GNATprove.
+            pragma
+              Annotate
+                (Xcov,
+                 Exempt_On,
+                 "re-raise of a failure while a raise message is built: a translator failure is contained under the "
+                   & "run's Fallback policy (root_command), so only a heap Storage_Error can reach this arm; no test "
+                   & "can provoke it and this Off body is not analysed by GNATprove");
             if Next.Recording then
                raise;
             end if;
+            pragma Annotate (Xcov, Exempt_Off);
             Failed := True;
             Name := To_String_Type (Ada.Exceptions.Exception_Name (Error));
             Text := To_String_Type (Ada.Exceptions.Exception_Message (Error));
@@ -307,7 +297,7 @@ is
    begin
       --  The continuation is the running frame's own token, so its liveness is not checked here:
       --  Chain_Next's precondition (Is_Live) is the check (llr_1_cmd.26, ADR-0042 § 3.3).
-      Drive_Chain_Next (Next.Run, Caller, Drive_Observe (Context), Act);
+      Drive_Chain_Next (Next.Run, Caller, Obs.Observe (Context), Act);
 
       case Act.Kind is
          when Mach.Noop             =>
