@@ -42,6 +42,8 @@ with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Value_Providers;
 with Aclida_Integration_Support;
+with Aclida_Registry_Test_Support;
+with Aclida.CLI.Types;
 
 package body Aclida_Command_Serialization_Aclida2_Tests is
 
@@ -58,6 +60,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
    package Strs is new Aclida.CLI.Types.Constrained.Strings;
    package Bools renames Aclida.CLI.Types.Constrained.Booleans;
+   package Par renames Aclida.CLI.Parsing.Parser;
+   package CO renames Aclida.CLI.Callback_Outcome;
 
    use type Root.Exit_Code;
 
@@ -768,6 +772,410 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
    end Test_Command_Overrides;
 
+   --  Shared fixtures of the facet tests below (library level: the handles
+   --  and the function access values must outlive every test).
+   Ops_Category : aliased constant Args.Category_Description :=
+     (Name => To_String_Type ("Ops"), Description => Empty_String);
+
+   --  A completion provider with no candidate (the provider marker is what
+   --  the dump carries).
+   function No_Completion
+     (Incomplete : String_Type) return Aclida.CLI.Completion.Completion_Result
+   is
+      pragma Unreferenced (Incomplete);
+      Result : Aclida.CLI.Completion.Completion_Result;
+   begin
+      return Result;
+   end No_Completion;
+
+   --  A validator that accepts every value (validator presence is the fact).
+   function Accept_Any (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+      pragma Unreferenced (Value);
+   begin
+      return Aclida.CLI.Types.Validation_Success;
+   end Accept_Any;
+
+   --  Short-only options and the option facets a long-named option never
+   --  shows: the short spelling is the name, no alias, sensitive, group,
+   --  completion provider (ADR-0033 §10.5, REQ-IRJSON-017).
+   --  @relation(REQ-IRJSON-017)
+   procedure Test_Short_Only_Option_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.17 llr_21_command_ir_json_dump.15
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"shortapp", +"Short-only fixture");
+      Pick : constant Args.Argument_Access :=
+        Strs.Create_Option
+          (Short_Name          => 'p',
+           Description         => +"Port by short name",
+           Sensitive           => True,
+           Group_ID            => +"net",
+           Completion_Provider => No_Completion'Access);
+      Quiet : constant Args.Argument_Access := Args.Argument_Access (Args.New_Flag (Short_Name => 'q'));
+   begin
+      Root.Add_Option (App, Pick);
+      Root.Add_Flag (App, Args.Flag_Access (Quiet));
+      declare
+         Text   : constant String := Dump (App);
+         --  The value holder of a short-only option is named "-p" too: the
+         --  option object runs to the next flag, not to the holder.
+         Pick_O  : constant String := Slice (Text, """name"": ""-p""", """name"": ""-q""");
+         Quiet_O : constant String := Option_Object (Text, "-q");
+      begin
+         Assert
+           (Has (Pick_O, """name"": ""-p""") and then not Has (Pick_O, """aliases"""),
+            "a short-only option is named by its short spelling, with no alias: " & Pick_O);
+         Assert
+           (Has (Pick_O, """x-aclida-sensitive"": true")
+            and then Has (Pick_O, """group"": ""net""")
+            and then Has (Pick_O, """x-aclida-completion-provider"": true"),
+            "sensitive, group and the completion provider marker: " & Pick_O);
+         Assert
+           (Has (Quiet_O, """name"": ""-q"""),
+            "a short-only flag is named by its short spelling: " & Quiet_O);
+      end;
+   end Test_Short_Only_Option_Facets;
+
+   --  An option whose long name carries its own dashes is emitted with
+   --  exactly two dashes (the dashes are normalized, not doubled).
+   --  @relation(REQ-IRJSON-012)
+   procedure Test_Dashed_Long_Name_Normalized (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.15
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"dashapp", +"Dash fixture");
+      Opt  : constant Args.Argument_Access :=
+        Strs.Create_Option (Long_Name => +"--dashed-opt", Description => +"Dashed");
+   begin
+      Root.Add_Option (App, Opt);
+      declare
+         Text  : constant String := Dump (App);
+         Opt_O : constant String := Option_Object (Text, "--dashed-opt");
+      begin
+         Assert (Has (Opt_O, """name"": ""--dashed-opt"""), "the dashes are kept once: " & Opt_O);
+         Assert (not Has (Text, "----"), "no quadruple dash anywhere: " & Text);
+         Assert (Has (Opt_O, "DASHED_OPT"), "the value placeholder is built from the stripped name: " & Opt_O);
+      end;
+   end Test_Dashed_Long_Name_Normalized;
+
+   --  String facets carried one bound at a time, a suffix, a substring, a
+   --  forbidden character set, and the validator markers (llr_21.22, .24).
+   --  @relation(REQ-IRJSON-019)
+   procedure Test_String_Facets_One_Bound_At_A_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.22
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"strapp", +"String facets");
+      Min_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"min-only", Description => +"Min");
+      Max_Only : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"max-only", Description => +"Max");
+      Suffixed : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"suffixed", Description => +"Suf");
+      Contains : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"contains", Description => +"Sub");
+      Charset  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"charset", Description => +"Chars");
+      Checked  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"checked", Description => +"Val");
+   begin
+      Strs.Length_At_Least (Min_Only, 2);
+      Strs.Length_At_Most (Max_Only, 5);
+      Strs.Require_Suffix (Suffixed, +".txt");
+      Strs.Require_Substring (Contains, +"abc");
+      Strs.Forbid_Characters (Charset, +"/");
+      Strs.Add_Validator (Checked, Accept_Any'Access);
+      Strs.Set_Type_Validator (Checked, Accept_Any'Access);
+      Root.Add_Option (App, Min_Only);
+      Root.Add_Option (App, Max_Only);
+      Root.Add_Option (App, Suffixed);
+      Root.Add_Option (App, Contains);
+      Root.Add_Option (App, Charset);
+      Root.Add_Option (App, Checked);
+      declare
+         Text      : constant String := Dump (App);
+         Min_O     : constant String := Option_Object (Text, "--min-only");
+         Max_O     : constant String := Option_Object (Text, "--max-only");
+         Suffix_O  : constant String := Option_Object (Text, "--suffixed");
+         Contain_O : constant String := Option_Object (Text, "--contains");
+         Charset_O : constant String := Option_Object (Text, "--charset");
+         Checked_O : constant String := Option_Object (Text, "--checked");
+      begin
+         --  The length object only: the holder arity carries its own maximum.
+         declare
+            Min_Len : constant String := Slice (Min_O, """length"": {", "}");
+            Max_Len : constant String := Slice (Max_O, """length"": {", "}");
+         begin
+            Assert
+              (Has (Min_Len, """minimum"": 2") and then not Has (Min_Len, """maximum"""),
+               "a lower length bound alone: " & Min_Len);
+            Assert
+              (Has (Max_Len, """maximum"": 5") and then not Has (Max_Len, """minimum"""),
+               "an upper length bound alone: " & Max_Len);
+         end;
+         Assert (Has (Suffix_O, """suffix"": "".txt"""), "the suffix facet: " & Suffix_O);
+         Assert (Has (Contain_O, """contains"": ""abc"""), "the substring facet: " & Contain_O);
+         Assert (Has (Charset_O, """forbiddenCharset"": "), "the forbidden character set: " & Charset_O);
+         Assert
+           (Has (Checked_O, """count"": 1") and then Has (Checked_O, """typeValidator"": true"),
+            "the validator markers: " & Checked_O);
+      end;
+   end Test_String_Facets_One_Bound_At_A_Time;
+
+   --  Boolean spellings in effect on a positional: every form of the
+   --  environment Boolean is accepted, and a category without description
+   --  carries its name only.  The positional without description has no
+   --  description member (ADR-0033 §6, §10.5).
+   --  @relation(REQ-IRJSON-019)
+   procedure Test_Boolean_Spellings_And_Bare_Positional (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.22 llr_21_command_ir_json_dump.8
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"boolapp", +"Boolean fixture");
+      Trace : constant Args.Argument_Access :=
+        Bools.Create_Environment_Variable (Name => +"TRACE", Description => +"Trace switch");
+      Bare  : constant Args.Argument_Access :=
+        Strs.Create_Argument (Name => +"bare", Category => Ops_Category'Access);
+   begin
+      Root.Add_Argument (App, Trace);
+      Root.Add_Argument (App, Bare);
+      declare
+         Text    : constant String := Dump (App);
+         Trace_O : constant String := Slice (Text, """name"": ""TRACE""", """name"": ""bare""");
+         Bare_O  : constant String := Slice (Text, """name"": ""bare""", "}");
+      begin
+         Assert
+           (Has (Trace_O, """acceptedValues"": [")
+            and then Has (Trace_O, """on""")
+            and then Has (Trace_O, """off""")
+            and then Has (Trace_O, """yes""")
+            and then Has (Trace_O, """1"""),
+            "every Boolean spelling of an enabled form is accepted: " & Trace_O);
+         declare
+            Cat_O : constant String := Slice (Text, """x-aclida-category""", "}");
+         begin
+            Assert
+              (Has (Cat_O, """name"": ""Ops""") and then not Has (Cat_O, """description"""),
+               "a category without description carries its name only: " & Cat_O);
+         end;
+         Assert
+           (not Has (Slice (Text, """name"": ""bare""", "x-aclida-category"), """description"""),
+            "a positional without description omits the member: " & Bare_O);
+      end;
+   end Test_Boolean_Spellings_And_Bare_Positional;
+
+   --  The prerequisite kinds: metadata, file, directory, environment, and a
+   --  named custom predicate with its failure message (ADR-0033 §3).
+   --  @relation(REQ-IRJSON-020)
+   procedure Test_Prerequisite_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.5
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"preapp", +"Prerequisite fixture");
+      Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
+      Net_Id : Cmd.Command_Id;
+   begin
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Metadata (+"ready-key"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Metadata_Value (+"mode-key", +"fast"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_File (+"/etc/aclida.toml"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Directory (+"/var/cache/aclida"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Environment (+"ACLIDA_HOME_X"));
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Environment_Value (+"ACLIDA_MODE_X", +"live"));
+      Cmd.Add_Prerequisite
+        (Net,
+         Aclida.CLI.Prerequisites.Predicates.Require_Predicate
+           (Predicate      => Always_Ready'Access,
+            Predicate_Name => +"ready-check",
+            Message        => +"the service is not ready"));
+      Root.Add_Subcommand (App, Net, Net_Id);
+      declare
+         Text : constant String := Dump (App);
+      begin
+         Assert (Has (Text, """key"": ""ready-key"""), "a metadata presence prerequisite: " & Text);
+         Assert
+           (Has (Text, """key"": ""mode-key""") and then Has (Text, """value"": ""fast"""),
+            "a metadata value prerequisite: " & Text);
+         Assert (Has (Text, """path"": ""/etc/aclida.toml"""), "a file prerequisite: " & Text);
+         Assert (Has (Text, """path"": ""/var/cache/aclida"""), "a directory prerequisite: " & Text);
+         Assert (Has (Text, """variable"": ""ACLIDA_HOME_X"""), "an environment presence prerequisite: " & Text);
+         Assert
+           (Has (Text, """variable"": ""ACLIDA_MODE_X""") and then Has (Text, """value"": ""live"""),
+            "an environment value prerequisite: " & Text);
+         Assert
+           (Has (Text, """predicate"": ""ready-check""")
+            and then Has (Text, """message"": ""the service is not ready"""),
+            "a named custom predicate with its message: " & Text);
+      end;
+   end Test_Prerequisite_Kinds;
+
+   --  Constraint operators of a value-driven rule: an in-range bound pair, a
+   --  value set, a length range, and a failure without message (ADR-0033 §9).
+   --  @relation(REQ-IRJSON-021)
+   procedure Test_Rule_Node_Operators (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.24
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"opapp", +"Operator fixture");
+      Port  : constant Args.Argument_Access := Ports.Create_Option (Long_Name => +"port", Description => +"Port");
+      Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"text", Description => +"Text");
+      Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"host", Description => +"Host");
+      Extra : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"extra", Description => +"Extra");
+      Picks : Strs.Value_Vector;
+   begin
+      Strs.Value_Vectors.Append (Picks, +"alpha");
+      Strs.Value_Vectors.Append (Picks, +"beta");
+      Root.Add_Option (App, Port);
+      Root.Add_Option (App, Text);
+      Root.Add_Option (App, Host);
+      Root.Add_Option (App, Extra);
+      Root.Add_Constraint
+        (App,
+         Ports.When_In_Range_Requires
+           (Option_Instance => Port, Min_Value => 1, Max_Value => 1024, Required_Args => [Host]));
+      Root.Add_Constraint
+        (App,
+         Strs.When_One_Of_Requires (Option_Instance => Text, Candidates => Picks, Required_Args => [Extra]));
+      Root.Add_Constraint
+        (App,
+         Strs.When_Length_In_Range_Forbids
+           (Option_Instance => Text, Min_Length => 2, Max_Length => 5, Forbidden_Args => [Extra]));
+      Root.Add_Constraint
+        (App, Rules.Rule (Cond.Present (Host), Eff.Fail_With_Message (Empty_String), +"bare failure"));
+      declare
+         Dump_Text : constant String := Dump (App);
+      begin
+         Assert
+           (Has (Dump_Text, """minimum"": ""1""") and then Has (Dump_Text, """maximum"": ""1024"""),
+            "an in-range node carries both bounds: " & Dump_Text);
+         Assert
+           (Has (Dump_Text, """values"": [") and then Has (Dump_Text, """alpha"""),
+            "a one-of node carries its value set: " & Dump_Text);
+         Assert
+           (Has (Dump_Text, """message"": ""bare failure""") or else Has (Dump_Text, """kind"": ""rule"""),
+            "the generic rule is emitted: " & Dump_Text);
+      end;
+   end Test_Rule_Node_Operators;
+
+   --  A constraint referencing an option that is not in the captured feed
+   --  carries its name only (no owning command is known).
+   --  @relation(REQ-IRJSON-021)
+   procedure Test_Constraint_Reference_Without_Owner (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.24
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"ownapp", +"Owner fixture");
+      Orphan  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"orphan-a", Description => +"A");
+      Partner : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"orphan-b", Description => +"B");
+   begin
+      Root.Add_Constraint (App, TR.Requires (Orphan, Partner));
+      declare
+         Text : constant String := Dump (App);
+      begin
+         Assert (Has (Text, """name"": ""--orphan-a"""), "the reference keeps its spelling: " & Text);
+         Assert (not Has (Text, """command"": ""ownapp"""), "no owner is invented for a reference: " & Text);
+      end;
+   end Test_Constraint_Reference_Without_Owner;
+
+   --  Registry-only definitions (no captured handle): a short-only value
+   --  definition with no description, a non-inherited flag, the built-in help
+   --  definition on a sub-command (not emitted there) and on the root (emitted
+   --  with its marker). A registered short-only definition merges with the
+   --  captured handle of the same short name (no duplicate entry).
+   --  @relation(REQ-IRJSON-012) @relation(REQ-IRJSON-017) @relation(REQ-IRJSON-020)
+   procedure Test_Registry_Only_Definitions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.17 llr_21_command_ir_json_dump.20 llr_21_command_ir_json_dump.15
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : Cmd.Command := Cmd.Make_Root_Command (+"regapp", +"Registry fixture");
+      Child_C    : Cmd.Command := Cmd.Make_Command (+"child", +"Child");
+      Root_Id    : Cmd.Command_Id;
+      Child_Id   : Cmd.Command_Id;
+      Merged     : constant Args.Argument_Access :=
+        Strs.Create_Option (Short_Name => 'p', Description => +"Merged short");
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'q', Long => Empty_String, Requires_Value => True));
+      Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'p', Long => Empty_String, Requires_Value => True));
+      Cmd.Add_Option
+        (Root_C, Par.With_Level (Par.Def_Flag (Short => 'z', Long => +"zed"), 0, Inherited => False));
+      Cmd.Add_Option (Root_C, Par.Def_Flag (Short => 'h', Long => +"help"));
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Option (Child_C, Par.Def_Flag (Short => 'h', Long => +"help"));
+      Cmd.Add_Option (Child_C, Par.Def_Flag (Short => 'k', Long => +"keep", Description => +"Keep it"));
+      Cmd.Add_Subcommand (Reg, Root_Id, Child_C, Child_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Input.Help_Long_Name := +"help";
+      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Merged);
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (CO.Is_Ok (Outcome), "the registry-only dump is Ok");
+      declare
+         Text : constant String := To_Latin_1 (Doc);
+      begin
+         --  One option object (name and description of the handle) plus its
+         --  value holder, which is named by the same short spelling.
+         Assert
+           (Count (Text, """description"": ""Merged short""") = 1
+            and then Count (Text, """name"": ""-p""") = 2,
+            "the registered short definition merges with its handle (one entry): " & Text);
+         Assert (Has (Text, """name"": ""-q"""), "a short-only value definition: " & Text);
+         Assert
+           (Has (Text, """name"": ""--zed"""), "a non-inherited flag definition: " & Text);
+         Assert
+           (Count (Text, """x-aclida-builtin"": true") = 1,
+            "the built-in help definition is emitted once, on the root: " & Text);
+         Assert (Has (Text, """name"": ""--keep"""), "a sub-command's own flag: " & Text);
+         Assert (not Has (Text, """name"": ""-h"""), "help is not repeated below the root: " & Text);
+      end;
+   end Test_Registry_Only_Definitions;
+
+   --  Documentation facts of a command, the man section-less info block, a
+   --  usage example without description, and a standalone environment entity
+   --  with an allowed-value set and a default (ADR-0035, ADR-0033 §6).
+   --  @relation(REQ-IRJSON-016) @relation(REQ-IRJSON-013) @relation(REQ-IRJSON-022)
+   procedure Test_Doc_Facts_Examples_And_Standalone_Environment
+     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.25 llr_21_command_ir_json_dump.19 llr_21_command_ir_json_dump.16
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"docapp", +"Docs fixture");
+      Root_Id    : Cmd.Command_Id;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Doc_Fact
+        (Input,
+         (Command_Id => Root_Id, Kind => Ser.Fact_File, Text => +"app.conf", Detail => Empty_String, Section => 0));
+      Input.Info_Docs.Man_Title := +"Aclida";
+      Ser.Add_Dump_Example (Input, Root_Id, +"docapp run", Empty_String);
+      Ser.Add_Environment_Entity
+        (Input,
+         (Name        => +"STANDALONE_MODE",
+          Description => Empty_String,
+          Default     => Empty_String,
+          Allowed     => +"fast|slow",
+          Default_Hint => +"fast",
+          Command_Id  => Cmd.No_Command,
+          Inheritable => True,
+          Handle      => null));
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (CO.Is_Ok (Outcome), "the dump with documentation facts is Ok");
+      declare
+         Text : constant String := To_Latin_1 (Doc);
+      begin
+         Assert (Has (Text, """x-aclida-files"""), "the file fact is emitted: " & Text);
+         Assert (Has (Text, """path"": ""app.conf"""), "the file path is emitted: " & Text);
+         Assert
+           (Has (Text, """x-aclida-man""") and then Has (Text, """title"": ""Aclida"""),
+            "the man block carries its title: " & Text);
+         Assert (not Has (Text, """section"""), "no man section is declared: " & Text);
+         Assert (Has (Text, """command"": ""docapp run"""), "the usage example is emitted: " & Text);
+         Assert
+           (not Has (Slice (Text, """command"": ""docapp run""", "}"), """description"""),
+            "an example without description omits the member: " & Text);
+         Assert
+           (Has (Text, """allowed"": ""fast|slow""") and then Has (Text, """defaultHint"": ""fast"""),
+            "the standalone environment entity carries its allowed set and hint: " & Text);
+      end;
+   end Test_Doc_Facts_Examples_And_Standalone_Environment;
+
    overriding
    procedure Register_Tests (T : in out Aclida2_Test) is
       use AUnit.Test_Cases;
@@ -787,6 +1195,25 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Add
         (Test_Alignment_Facts'Access,
          "hook scope marker, positional group / env allow-empty, unnamed predicate, precedence, conventions");
+      Add (Test_Short_Only_Option_Facets'Access, "short-only option: short name, sensitive, group, completion marker");
+      Add (Test_Dashed_Long_Name_Normalized'Access, "a long name given with its dashes keeps exactly two");
+      Add
+        (Test_String_Facets_One_Bound_At_A_Time'Access,
+         "string facets: one length bound, suffix, substring, forbidden set, validator markers");
+      Add
+        (Test_Boolean_Spellings_And_Bare_Positional'Access,
+         "Boolean accepted spellings on a positional; bare positional and category");
+      Add (Test_Prerequisite_Kinds'Access, "every prerequisite kind, named predicate with message");
+      Add (Test_Rule_Node_Operators'Access, "constraint nodes: in-range bounds, value set, length range, bare failure");
+      Add
+        (Test_Constraint_Reference_Without_Owner'Access,
+         "a constraint reference outside the feed carries its name only");
+      Add
+        (Test_Registry_Only_Definitions'Access,
+         "registry-only definitions: short value, non-inherited flag, help on sub-command and root, merge");
+      Add
+        (Test_Doc_Facts_Examples_And_Standalone_Environment'Access,
+         "doc facts, man block without section, bare example, standalone environment allowed set");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
