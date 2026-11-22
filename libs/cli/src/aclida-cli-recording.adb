@@ -55,9 +55,21 @@ package body Aclida.CLI.Recording is
 
    procedure Set_Sequence (D : in out Diag.Diagnostic; Number : Diag.Sequence_Number) is
    begin
+      --  Structural-coverage exemption.  The installed setter is always set: the body of
+      --  Diagnostics installs Apply_Sequence when it is elaborated (pragma Elaborate on
+      --  Recording), and no Set_Sequence call runs during elaboration, so the null guard
+      --  is defensive.
+      pragma
+        Annotate
+          (Xcov,
+           Exempt_On,
+           "installed setter is always set: Diagnostics' body installs Apply_Sequence when it is "
+             & "elaborated (pragma Elaborate on Recording) and no Set_Sequence call runs during "
+             & "elaboration, so the null guard is defensive");
       if Installed_Setter /= null then
          Installed_Setter.all (D, Number);
       end if;
+      pragma Annotate (Xcov, Exempt_Off);
    end Set_Sequence;
 
 end Aclida.CLI.Recording;
