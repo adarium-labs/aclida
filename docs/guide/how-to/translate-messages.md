@@ -89,7 +89,9 @@ environment variable or another source you mark as sensitive, the framework
 passes it to the callback redacted (`<redacted>`), and it masks the message of
 a `callback-error` report that names a sensitive argument. Do not rely on the
 callback to hide a value it has already received: treat the parameters as text
-you may print.
+you may print. The matching rules (simple case folding; on the `standard` back
+end, 25 code points such as U+0130 are compared as they are) are described in
+the [API validation reference](../reference/api-validation.md#sensitive-values).
 
 ## See Also
 

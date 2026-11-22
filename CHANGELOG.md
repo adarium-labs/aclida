@@ -278,7 +278,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Metadata vector equality compares the key and the value (it compared the key only).
 - Redaction of sensitive values matches the lower-cased text and values with `Simple_To_Lower`, which keeps the
   length of the text: a value is found at its own positions, and a text whose lower case had another length is no
-  longer masked wholesale.
+  longer masked wholesale. On the `standard` back end the 25 code points whose simple lower-case form has another
+  UTF-8 length (for example U+0130) are compared as they are; the other back ends fold them.
+- Case-insensitive comparisons of names, values, aliases and shell names (command and option names, enumeration
+  values and aliases, boolean values, completion shells, locale tags, suggestion distance) use `Simple_To_Lower`
+  (simple case folding, one code point to one) instead of the full `To_Lower`. ASCII behaviour is unchanged.
 
 ### Deprecated
 - Nothing yet
