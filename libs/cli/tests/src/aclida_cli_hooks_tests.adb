@@ -369,6 +369,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  run and the run's exit code must not change.
    Event_Error_Count     : Natural := 0;
    Event_Follow_Up_Count : Natural := 0;
+   Second_Event_Error_Count : Natural := 0;
 
    procedure Event_Error_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
@@ -388,6 +389,23 @@ package body Aclida_CLI_Hooks_Tests is
       Event_Follow_Up_Count := Event_Follow_Up_Count + 1;
       Result := Hks.Hook_Types.Hook_Continue;
    end Event_Follow_Up_Hook;
+
+   --  A second event hook that fails without recording a message.
+   procedure Second_Event_Error_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Second_Event_Error_Count := Second_Event_Error_Count + 1;
+      Result := Hks.Hook_Types.Hook_Error;
+   end Second_Event_Error_Hook;
+
+   --  A legacy pre hook that requests an exit with code 7 and no failure.
+   procedure Legacy_Exit_Hook (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Request_Exit (Context, 7);
+      Append_Order_Log ("legacy_exit");
+   end Legacy_Exit_Hook;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Hook Point Enumeration (FUNC-HOOK-003)
@@ -2199,6 +2217,128 @@ package body Aclida_CLI_Hooks_Tests is
       Root_Case ("Root_Command.Register_Global_Hook", Root_Reg_Global'Access);
    end Test_Public_Registration_Capacity_Contracts;
 
+   --  llr_3_hooks.4: a legacy pre hook that requests an exit with no failure
+   --  short-circuits the point: the handler does not run, the requested code
+   --  is the run's exit code.
+   procedure Test_Legacy_Pre_Exit_Request_Short_Circuits (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.4
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Exit_Hook'Access, Priority => 0);
+      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+      Assert
+        (Exec.Exit_Code_Of (Result) = 7,
+         "the exit code requested by a legacy pre hook shall be the run's exit code");
+      Assert
+        (Get_Order_Log = "legacy_exit",
+         "a short-circuiting legacy pre hook shall stop the point before the handler; got " & Get_Order_Log);
+   end Test_Legacy_Pre_Exit_Request_Short_Circuits;
+
+   --  llr_3_hooks.4 and .14: an On_Initialize Error with no message rejects the
+   --  run, and the generic diagnostic names the point.
+   procedure Test_On_Initialize_Rejection_Names_Point (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.4 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Error_Without_Message_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (not Occ.Root_Ran, "a Hook_Error on On_Initialize must not run the handler");
+         Assert
+           (Run.Code = Root.Exit_Hook_Rejected,
+            "an On_Initialize rejection shall exit with the hook-rejection code, got" & Run.Code'Image);
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook stopped the run at On_Initialize"),
+            "the rejection shall name On_Initialize on stderr");
+      end;
+   end Test_On_Initialize_Rejection_Names_Point;
+
+   --  llr_3_hooks.12 and .4: an event Error with no message is a warning that
+   --  names its point; the event never rejects the run.
+   procedure Test_Event_Error_Without_Message_Warns_With_Point (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.12 llr_3_hooks.4
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+      --  The unknown-command check needs a user subcommand to be in effect.
+      Deploy : constant Cmd.Command_Id := Occ.Add_Sub (App, "deploy");
+      pragma Unreferenced (Deploy);
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Command_Not_Found, Error_Without_Message_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "nosuchcommand");
+      begin
+         Assert
+           (Run.Code /= Root.Exit_Hook_Rejected,
+            "an event Error shall never reject the run with the hook-rejection code");
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook at On_Command_Not_Found reported an error"),
+            "the event Error shall be reported as a warning naming On_Command_Not_Found");
+      end;
+   end Test_Event_Error_Without_Message_Warns_With_Point;
+
+   --  llr_3_hooks.12: a second event Error does not replace the first warning,
+   --  and every event hook still runs.
+   procedure Test_Second_Event_Error_Keeps_First_Warning (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.12
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Event_Error_Count := 0;
+      Second_Event_Error_Count := 0;
+      Root.Register_Global_Hook (App, Hks.On_Parse_Error, Event_Error_Hook'Access, Priority => 10);
+      Root.Register_Global_Hook (App, Hks.On_Parse_Error, Second_Event_Error_Hook'Access, Priority => 20);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--bogus");
+      begin
+         Assert (Event_Error_Count = 1, "the first failing event hook runs once, got" & Event_Error_Count'Image);
+         Assert
+           (Second_Event_Error_Count = 1,
+            "the second failing event hook still runs, got" & Second_Event_Error_Count'Image);
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "event Errors do not change the usage-error code, got" & Run.Code'Image);
+         Assert
+           (Stderr_Contains (Run.Stderr, "event hook failure"),
+            "the first event Error's warning is the one reported");
+      end;
+   end Test_Second_Event_Error_Keeps_First_Warning;
+
+   --  llr_3_hooks.13: a hook is global only at its own point and only when it
+   --  is not scoped to a command.
+   procedure Test_Global_Registration_Needs_Point_And_Unscoped (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.13
+      pragma Unreferenced (T);
+      Global : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Scoped : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Hks.Register_Global_Hook_In_Vector (Global, Hks.On_Pre_Handler, Continue_Hook'Access);
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Scoped,
+         Hook_Point => Hks.On_Pre_Handler,
+         Hook       => Continue_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 100);
+      Assert
+        (Hks.Is_Global_Hook_Registered_In_Vector (Global, Hks.On_Pre_Handler, Continue_Hook'Access),
+         "a global hook at its own point is registered as global");
+      Assert
+        (not Hks.Is_Global_Hook_Registered_In_Vector (Global, Hks.On_Post_Handler, Continue_Hook'Access),
+         "a global hook is not registered as global at another point");
+      Assert
+        (not Hks.Is_Global_Hook_Registered_In_Vector (Scoped, Hks.On_Pre_Handler, Continue_Hook'Access),
+         "a per-command hook is not registered as global");
+   end Test_Global_Registration_Needs_Point_And_Unscoped;
+
    --  F3 (llr_3_hooks.12): an Event hook returning Error is reported as a
    --  warning naming the point and the hook's message; every hook still runs
    --  and the exit code is unchanged.
@@ -2611,6 +2751,22 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create ("Test_Event_Hook_Error_Warns_And_Continues", Test_Event_Hook_Error_Warns_And_Continues'Access));
       S.Add_Test (Caller.Create ("Test_Finalize_Hook_Error_Warns", Test_Finalize_Hook_Error_Warns'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Legacy_Pre_Exit_Request_Short_Circuits", Test_Legacy_Pre_Exit_Request_Short_Circuits'Access));
+      S.Add_Test
+        (Caller.Create ("Test_On_Initialize_Rejection_Names_Point", Test_On_Initialize_Rejection_Names_Point'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Event_Error_Without_Message_Warns_With_Point",
+            Test_Event_Error_Without_Message_Warns_With_Point'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Second_Event_Error_Keeps_First_Warning", Test_Second_Event_Error_Keeps_First_Warning'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Global_Registration_Needs_Point_And_Unscoped",
+            Test_Global_Registration_Needs_Point_And_Unscoped'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv", Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv'Access));
