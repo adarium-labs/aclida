@@ -814,6 +814,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    begin
       Root.Add_Option (App, Pick);
       Root.Add_Flag (App, Args.Flag_Access (Quiet));
+      --  A reference to a short-only option is named by its short spelling.
+      Root.Add_Constraint (App, TR.Requires (Pick, Quiet));
       declare
          Text   : constant String := Dump (App);
          --  The value holder of a short-only option is named "-p" too: the
@@ -832,6 +834,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Assert
            (Has (Quiet_O, """name"": ""-q"""),
             "a short-only flag is named by its short spelling: " & Quiet_O);
+         Assert
+           (Pos (Text, """name"": ""-p""", Pos (Text, """x-aclida-constraints""")) > 0,
+            "a constraint reference to a short-only option is its short spelling");
       end;
    end Test_Short_Only_Option_Facets;
 
@@ -869,7 +874,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Contains : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"contains", Description => +"Sub");
       Charset  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"charset", Description => +"Chars");
       Checked  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"checked", Description => +"Val");
+      Plain_V  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"plain-v", Description => +"V");
+      Typed_V  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"typed-v", Description => +"T");
    begin
+      Strs.Add_Validator (Plain_V, Accept_Any'Access);
+      Strs.Set_Type_Validator (Typed_V, Accept_Any'Access);
+      Root.Add_Option (App, Plain_V);
+      Root.Add_Option (App, Typed_V);
       Strs.Length_At_Least (Min_Only, 2);
       Strs.Length_At_Most (Max_Only, 5);
       Strs.Require_Suffix (Suffixed, +".txt");
@@ -910,6 +921,16 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Assert
            (Has (Checked_O, """count"": 1") and then Has (Checked_O, """typeValidator"": true"),
             "the validator markers: " & Checked_O);
+         --  Each marker alone: a validator without a type validator, and the
+         --  reverse (the validator presence is one fact, the type validator another).
+         Assert
+           (Has (Option_Object (Text, "--plain-v"), """count"": 1")
+            and then Has (Option_Object (Text, "--plain-v"), """typeValidator"": false"),
+            "a validator alone: count 1, no type validator");
+         Assert
+           (Has (Option_Object (Text, "--typed-v"), """typeValidator"": true")
+            and then Has (Option_Object (Text, "--typed-v"), """count"": 0"),
+            "a type validator alone: an empty validator count");
       end;
    end Test_String_Facets_One_Bound_At_A_Time;
 
@@ -926,14 +947,27 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
         Bools.Create_Environment_Variable (Name => +"TRACE", Description => +"Trace switch");
       Bare  : constant Args.Argument_Access :=
         Strs.Create_Argument (Name => +"bare", Category => Ops_Category'Access);
+      --  Only the true/false spelling pair: every other form switched off.
+      Quiet : constant Args.Argument_Access :=
+        Bools.Create_Environment_Variable
+          (Name => +"QUIET", Enable_Numeric => False, Enable_Yes_No => False, Enable_On_Off => False);
    begin
       Root.Add_Argument (App, Trace);
       Root.Add_Argument (App, Bare);
+      Root.Add_Argument (App, Quiet);
       declare
          Text    : constant String := Dump (App);
          Trace_O : constant String := Slice (Text, """name"": ""TRACE""", """name"": ""bare""");
          Bare_O  : constant String := Slice (Text, """name"": ""bare""", "}");
+         Quiet_O : constant String := Slice (Text, """name"": ""QUIET""", "x-aclida-type");
       begin
+         Assert
+           (Has (Quiet_O, """acceptedValues"": [")
+            and then Has (Quiet_O, """true""")
+            and then Has (Quiet_O, """false""")
+            and then not Has (Quiet_O, """yes""")
+            and then not Has (Quiet_O, """on"""),
+            "a Boolean with its yes/no, numeric and on/off forms off accepts true and false only: " & Quiet_O);
          Assert
            (Has (Trace_O, """acceptedValues"": [")
             and then Has (Trace_O, """on""")
@@ -1096,6 +1130,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Input.Help_Long_Name := +"help";
       Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Merged);
+      --  A captured "help" on the sub-command: its registry help definition
+      --  merges with it (emitted there, unlike the unmatched one).
+      Ser.Add_Dump_Arg
+        (Input, Cmd.Command_Id_Extended (Child_Id), Args.Argument_Access (Args.New_Flag (Long_Name => +"help")));
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
@@ -1132,12 +1170,18 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"docapp", +"Docs fixture");
       Root_Id    : Cmd.Command_Id;
+      Left       : constant Args.Argument_Access :=
+        Strs.Create_Option (Long_Name => +"left-x", Description => +"L");
+      Right      : constant Args.Argument_Access :=
+        Strs.Create_Option (Long_Name => +"right-x", Description => +"R");
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      --  A constraint with no declaring command is the root's.
+      Ser.Add_Dump_Constraint (Input, TR.Requires (Left, Right));
       Ser.Add_Doc_Fact
         (Input,
          (Command_Id => Root_Id, Kind => Ser.Fact_File, Text => +"app.conf", Detail => Empty_String, Section => 0));
@@ -1161,6 +1205,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          Text : constant String := To_Latin_1 (Doc);
       begin
          Assert (Has (Text, """x-aclida-files"""), "the file fact is emitted: " & Text);
+         Assert
+           (Has (Text, """kind"": ""requires""") and then Has (Text, """--left-x"""),
+            "a constraint with no declaring command is emitted on the root: " & Text);
          Assert (Has (Text, """path"": ""app.conf"""), "the file path is emitted: " & Text);
          Assert
            (Has (Text, """x-aclida-man""") and then Has (Text, """title"": ""Aclida"""),
@@ -1175,6 +1222,119 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
             "the standalone environment entity carries its allowed set and hint: " & Text);
       end;
    end Test_Doc_Facts_Examples_And_Standalone_Environment;
+
+   --  Each contact and man member on its own shows its block; with all of
+   --  them empty neither block is emitted (ADR-0035, REQ-IRJSON-022).
+   --  @relation(REQ-IRJSON-022)
+   procedure Test_Info_Doc_Members_Alone (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.25
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"infoapp", +"Info fixture");
+      Root_Id    : Cmd.Command_Id;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+
+      procedure Check (Label : String; Contact_Shown : Boolean; Man_Shown : Boolean) is
+      begin
+         Ser.Serialize_To_JSON (Input, Doc, Outcome);
+         Assert (CO.Is_Ok (Outcome), Label & ": the dump is Ok");
+         Assert
+           ((Pos (To_Latin_1 (Doc), """contact""") > 0) = Contact_Shown,
+            Label & ": the contact block is shown exactly when a member is declared");
+         Assert
+           ((Pos (To_Latin_1 (Doc), """x-aclida-man""") > 0) = Man_Shown,
+            Label & ": the man block is shown exactly when a member is declared");
+      end Check;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Check ("all empty", Contact_Shown => False, Man_Shown => False);
+
+      Input.Info_Docs.Contact_Name := +"Name";
+      Check ("contact name alone", Contact_Shown => True, Man_Shown => False);
+      Input.Info_Docs.Contact_Name := Empty_String;
+
+      Input.Info_Docs.Contact_Url := +"https://example.invalid";
+      Check ("contact url alone", Contact_Shown => True, Man_Shown => False);
+      Input.Info_Docs.Contact_Url := Empty_String;
+
+      Input.Info_Docs.Contact_Email := +"contact@example.invalid";
+      Check ("contact email alone", Contact_Shown => True, Man_Shown => False);
+      Input.Info_Docs.Contact_Email := Empty_String;
+
+      Input.Info_Docs.Man_Title := +"Title";
+      Check ("man title alone", Contact_Shown => False, Man_Shown => True);
+      Input.Info_Docs.Man_Title := Empty_String;
+
+      Input.Info_Docs.Man_Source := +"source";
+      Check ("man source alone", Contact_Shown => False, Man_Shown => True);
+      Input.Info_Docs.Man_Source := Empty_String;
+
+      Input.Info_Docs.Man_Manual := +"manual";
+      Check ("man manual alone", Contact_Shown => False, Man_Shown => True);
+      Input.Info_Docs.Man_Manual := Empty_String;
+
+      Input.Info_Docs.Man_Section := 1;
+      Check ("man section alone", Contact_Shown => False, Man_Shown => True);
+   end Test_Info_Doc_Members_Alone;
+
+   --  Registry definitions match captured handles by their normalized long
+   --  name, or by the short character when one side has no long name. A long
+   --  definition and a short-only handle of the same short character merge;
+   --  a mismatched short character, or a long-only definition, does not
+   --  (D3, ADR-0033 §10.5).
+   --  @relation(REQ-IRJSON-017)
+   procedure Test_Registry_Key_Matching (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.17
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : Cmd.Command := Cmd.Make_Root_Command (+"keyapp", +"Key fixture");
+      Root_Id    : Cmd.Command_Id;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'v', Long => +"verbose", Requires_Value => True));
+      Cmd.Add_Option (Root_C, Par.Def_Option (Short => 'x', Long => +"xray", Requires_Value => True));
+      Cmd.Add_Option
+        (Root_C, Par.Def_Option (Short => Character_Type'Val (0), Long => +"longonly", Requires_Value => True));
+      Cmd.Add_Option (Root_C, Par.Def_Flag (Short => 'z', Long => +"zed"));
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      declare
+         Root_Ext : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Root_Id);
+      begin
+         Ser.Add_Dump_Arg
+           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'v', Description => +"Short v"));
+         Ser.Add_Dump_Arg
+           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'w', Description => +"Short w"));
+         Ser.Add_Dump_Arg
+           (Input, Root_Ext, Strs.Create_Option (Short_Name => 'u', Description => +"Short u"));
+         Ser.Add_Dump_Arg
+           (Input, Root_Ext, Args.Argument_Access (Args.New_Flag (Long_Name => +"zed")));
+      end;
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (CO.Is_Ok (Outcome), "the key-matching dump is Ok");
+      declare
+         Text : constant String := To_Latin_1 (Doc);
+      begin
+         Assert
+           (not Has (Text, """name"": ""--verbose"""),
+            "a long definition merges with the short-only handle of its short character: " & Text);
+         Assert (Has (Text, """name"": ""-v"""), "the merged option is the handle: " & Text);
+         Assert (Has (Text, """name"": ""--xray"""), "a mismatched short character leaves the definition: " & Text);
+         Assert (Has (Text, """name"": ""-w"""), "a mismatched short handle is emitted on its own: " & Text);
+         Assert (Has (Text, """name"": ""--longonly"""), "a long-only definition has no short match: " & Text);
+         Assert (Has (Text, """name"": ""-u"""), "a short handle with no definition is emitted: " & Text);
+         Assert (Has (Text, """name"": ""--zed"""), "a long handle matches its long definition: " & Text);
+      end;
+   end Test_Registry_Key_Matching;
 
    overriding
    procedure Register_Tests (T : in out Aclida2_Test) is
@@ -1214,6 +1374,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Add
         (Test_Doc_Facts_Examples_And_Standalone_Environment'Access,
          "doc facts, man block without section, bare example, standalone environment allowed set");
+      Add (Test_Info_Doc_Members_Alone'Access, "each contact and man member alone shows its block");
+      Add
+        (Test_Registry_Key_Matching'Access,
+         "registry definitions match handles by long name or by short character");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
