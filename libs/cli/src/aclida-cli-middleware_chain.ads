@@ -126,9 +126,6 @@ is
    procedure Add (Item : in out Chain; Middleware : Handle)
    with Pre => not Is_Null (Middleware) and then Item.Count < Max_Chain, Post => Item.Count = Item.Count'Old + 1;
 
-   function Count_Of (Item : Chain) return Natural
-   is (Item.Count);
-
    --  A middleware or the handler raised in this run (the machine's Raised).
    function Has_Raised (Item : Chain) return Boolean
    is (Item.Run.Raised);
