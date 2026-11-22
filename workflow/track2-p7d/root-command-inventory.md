@@ -1,0 +1,170 @@
+# root_command.adb gnatcov inventory (P7d-2)
+
+Source: libs/cli/src/aclida-cli-commands-root_command.adb (10104 lines), TSV /tmp/p7d/aclida-cli-commands-root_command.adb.tsv.
+All dispositions below are PROPOSALS, to decide by the human. No Assume, no clamp, no defensive guard proposed.
+Classification is from reading the code at each line; confidence is medium for groups marked (?). No test was run.
+
+## 0. Row count
+- 501 rows (251 STATEMENT, 163 DECISION, 87 CONDITION), not 499. I cannot explain the brief's 499.
+- 473 distinct lines. 16 (line,kind,message) tuples repeat, 27 extra rows in all: they are separate conditions of one
+  decision (the TSV has no condition column): 3843 x7, 3886 x5, 4097/4609/4849 x3, and 2 each at 269, 932, 1270, 1375,
+  4041, 4429, 4963, 4989, 5691, 6500, 6673. They are not duplicates to drop.
+- 3 rows sit in expression functions with no body header: 1187 Running_Builtins, 2668 No_Root_Error, 2677 No_Provider_Error.
+- Result: REACHABLE 370, UNREACHABLE-by-design 131 (total 501).
+
+## 1. Unreachable families (131 rows) and proposed dispositions (all: to decide by the human)
+| Family | Rows | Lines | Why unreachable | Proposed SPARK-way disposition |
+|---|---|---|---|---|
+| Current_Root = null guards | 34 | 1187,1205-1206,1229-1230,2668,2710,2715-2717,2796-2798,2939-2941,3910,4064-4065,4182,4429(1),9241,9243,9245,9305-9307,9503,9508-9510,9622-9624 | Every user is reached only during Run, after Run_Core sets Current_Root (comment at 4054 says so). Handler Help_Command_Path_Arg / Shell_Arg / Install_Flag / Words_Arg are set when the builtin is registered. | Handlers/callbacks take the root from the run state (not-null access or a Pre Current_Root /= null that Run_Core proves); drop the guards and No_Root_Error. The existing Xcov exemption at 4057-4067 stops being needed. Note: rows 4064/4065 still appear in the TSV, so that exemption is not honoured. |
+| Provider-null guards | 7 | 2677,2832-2834,2891-2893 | Current_Shortcut_Provider is set at 10057 before the handlers are attached. | Make it a not-null access (set once by Register_Builtin_Shortcut_Command); delete No_Provider_Error. |
+| Max_Custom_Args capacity else-branches | 12 | 1655,1665,1676,1845,1856,1868,3078,9162,9182,9204,10072,10087 | Public Add_* already have Pre Has_Declaration_Capacity (ads 702,711,756,769); builtins fit in the BUILTIN_DECLARATIONS headroom of Max_Custom_Args (ads 2227). | Remove the `if Count < Max` guard; for the builtins, a ghost lemma/Pre that User_Count + builtins <= Max_Custom_Args. |
+| Defect handlers (when others) and their text | 26 | 126-132,146-152,6768,8685-8686,8796-8820,8964-8966,9038-9040 | Handlers, hooks, validators, providers and translators are already caught at their own boundary (Try_*/callback outcome). Only a framework defect reaches these. Message_Of/Exception_Identity_Text are called only from them (8685, 8811). Write_Pending_Translator_Records handler (6766) cannot raise: it calls no translator. | Under the AoRTE claim these handlers disappear; delete them and Message_Of/Exception_Identity_Text. If the human keeps a last-resort re-raise, move it to a SPARK_Mode Off wrapper and exempt it there (Off boundary only, last resort). |
+| Spelling/shape conflict re-check | 10 | 3553,3671,3677,3681,3684,3843(1: Depth>=1),7355-7357,7360 | Comment at 3667: registration already rejects it (Pre Has_Conflicting_Declaration, llr_8_parse.42). Conflict is therefore always empty. | Delete Spellings_Conflict use in Build_Option_Definitions, the Conflict out-parameter and the Shape_Conflict exit; carry the invariant "no conflicting declaration" in the registry. |
+| Argument/index/range guards | 42 | see group table (G) | Callee Pre or a field type already excludes the case: Command_Id_Extended field never No_Command (1375,1955,5828), Argument_Access never null (1986,9643,9716,9727), index in range (4152,4184/4187,4308,4401,4465,4521,5323,5522,5624,7275,8118,9793), fallback after a loop proved by Pre (723 needs an Error in Diags, 2464 Example_At, 3354 Custom_Arg_Slot), registered-command guards (1736,1754,1770-1771), empty message (770, nonempty guaranteed by hook channel), unreachable topic leak (8598-8600, comment 8596), Raw_Argv empty (3874), Arguments'Length>0 (1270), Help_Def_Index stale (2607), Path_Len = 0 (5014), Num positional index (5118), Env var vanished (4338), Truncated (5428), Source_Label (n/a). | Per row: Pre on the caller-proved subprogram, narrower type (Custom_Arg_Entry.Command_Id : Command_Id, not Extended), loop restructure so the post-loop return is dead, delete the branch. Rows 1770/1771/1754/1736 (Has_Conflicting_Environment_Variable, public, no Pre on Command_Id) need Pre => Is_Registered_Command; until then a test could reach them. |
+
+(G) Per-group split is in section 2 (column U with the family tag).
+
+## 2. Groups (nearest enclosing subprogram; nested = Parent > Child). Cols: S/D/C rows, R reachable, U unreachable
+Range = body lines. LLR quotes <= 20 words. "no LLR" = none found by grep of requirements/llr.
+
+### 2a: lines 1-1170 (44 rows: R32 U12)
+| Group (lines) | S | D | C | R | U | Verdict / LLR |
+|---|---|---|---|---|---|---|
+| Message_Of (125-133) | 5 | 0 | 0 | 0 | 5 | U defect: only caller is Exception_Identity_Text |
+| Exception_Identity_Text (145-153) | 5 | 0 | 0 | 0 | 5 | U defect: callers 8685 (defect handler), 8811 (failing finalizer) |
+| Record_Translator_Failure (228) | 0 | 1 | 0 | 1 | 0 | R: translator raises with empty message. llr_7_exit_codes.20 "When a translation callback raises during a run, the framework shall record the failure as a callback-error" |
+| Decide (240) | 0 | 0 | 1 | 1 | 0 | R: two failures, lower number wins. llr_7_exit_codes.20; llr_20_shell.56 "...earlier failure already fixed the exit code, keep..." |
+| Lowest_Error_Number (262) | 0 | 0 | 2 | 2 | 0 | R: diag list with warning before error. llr_15_diagnostics.11 (usage error exit code) |
+| Lowest_Translator_Record (280) | 0 | 1 | 0 | 1 | 0 | R: translator record + non-translator report. llr_7_exit_codes.20, llr_16_i18n.10 |
+| Validator_Raised_Text (369) | 1 | 1 | 0 | 2 | 0 | R: validator raises with empty message. llr_9_val.33 "catch, at the validator dispatch boundary, any exception that escapes a user validator" |
+| Bind_Shortcuts (458) | 2 | 2 | 1 | 5 | 0 | R: empty argv, first token "--", Name/Lookup raising. llr_20_shell.58 (public Bind_Shortcuts, provider raises), llr_20_shell.55, llr_20_shell.23 |
+| Field_Loc (666) | 0 | 0 | 1 | 1 | 0 | R (?): Value_Loc.Arg=0 (value from env/default) or empty span. no LLR (FUNC-PARSE-015 only) |
+| Failure_Exit_Code (710) | 1 | 1 | 0 | 1 | 1 | R 718: warning precedes error. U 723: fallback return after the loop (caller always has an error): Pre Has_Errors (Diags) |
+| Late_Failure_Exit_Code (733) | 2 | 2 | 0 | 4 | 0 | R: earlier error with explicit code (callback-error). llr_20_shell.56, llr_9_val.33 |
+| Emit_Hook_Rejection (768) | 0 | 1 | 0 | 0 | 1 | U: Length(Error_Msg)=0 never occurs (comment 763); Pre Length > 0 |
+| Set_Category_Priority (827) | 3 | 1 | 0 | 4 | 0 | R: set the same category twice. llr_12_help.11 "optional descriptions for command categories", llr_1_cmd.3 |
+| Visible_Option_Names (912) + Add | 0+0 | 2+0 | 0+3 | 5 | 0 | R: hidden option, inherited vs same level, duplicate name. llr_9_val.5 "suggest the closest valid names", llr_15_diagnostics.8, llr_8_parse.14 |
+| Add_Suggestions (953) | 2 | 0 | 0 | 2 | 0 | R: several option/value candidates. llr_15_diagnostics.8 "express a did-you-mean suggestion as a help line" |
+| Has_Positional_Arguments (1097) | 0 | 0 | 1 | 1 | 0 | R: owner match but option, not positional. llr_12_help.30 (hybrid/direct, visible sub-command word) |
+| Create_Help_Flag_Fallback (1140), Create_Version_Flag_Long_Only (1153) | 2 | 0 | 0 | 2 | 0 | R: user owns -h / -V. llr_1_cmd.15 "deferred flag registration to resolve conflicts between built-in flags and user-defined flags" |
+
+### 2b: lines 1171-2820 (57 rows: R25 U32)
+| Group | S | D | C | R | U | Verdict / LLR |
+|---|---|---|---|---|---|---|
+| Running_Builtins (1187) | 0 | 1 | 0 | 0 | 1 | U: Current_Root null |
+| Lookup_Argument_By_Long_Name (1203) | 1 | 1 | 0 | 0 | 2 | U: null root (completion runs inside Run) |
+| Lookup_Positional (1225) | 1 | 3 | 0 | 2 | 2 | R 1241 FALSE, 1248 variadic last: llr_20_shell.25 "resolve the completion context for a command chain", llr_20_shell.28. U 1229-1230 null root |
+| Should_Early_Exit (1255) | 0 | 0 | 2 | 0 | 2 | U (?): Arguments'Length > 0 (caller guard 3874); Pre Arguments'Length > 0 |
+| Rel_Is_Argument_Present (1320) | 0 | 0 | 1 | 1 | 0 | R: unset argument in a rule. llr_9_val.4 "treat an argument as present only when the command line, the env..." |
+| Rel_Get_Argument_Value (1334) | 3 | 0 | 0 | 3 | 0 | R: value-role typed rule reads the value. llr_9_val.3, llr_9_val.4 |
+| Has_Visible_Short_Name (1352) | 0 | 0 | 2 | 0 | 2 | U: Owner /= No_Command (field type) |
+| Get_Engine (1534) | 1 | 0 | 0 | 1 | 0 | R: call it. no LLR |
+| Add_Argument/Flag/Option (1653,1663,1674,1843,1854,1866) | 0 | 6 | 0 | 0 | 6 | U capacity |
+| Is_Strict_Ancestor (1732), Is_Env_Entity_In_Scope (1750), Has_Conflicting_Environment_Variable (1762) | 1 | 2 | 2 | 0 | 4 | U: Pre Is_Registered_Command (see section 1) |
+| Is_Visible_Argument (1948), Any_Unreachable (1983) | 0 | 0 | 2 | 0 | 2 | U: Owner/null guards |
+| Add_Subcommand with Handler (2038) | 0 | 1 | 0 | 1 | 0 | R: null handler. no LLR |
+| Add_Exit_Code root (2353) and by Id (2367) | 5 | 1 | 0 | 6 | 0 | R: declare a code, status Declared and not. llr_7_exit_codes.1 "allow applications to declare named exit codes with per-command descriptions" |
+| Example_At (2445) | 1 | 0 | 0 | 0 | 1 | U: `raise Program_Error` after the loop; Pre Position <= Example_Count; make the post-loop dead |
+| Set_Man_Title (2512), Set_Man_Source (2517) | 2 | 0 | 0 | 2 | 0 | R: call them. llr_14_doc_facts.2 "let an application declare the defaults of the man-page header on the root command" |
+| Add_Builtin_Help_Arg_Recursive (2594) | 0 | 0 | 1 | 0 | 1 | U (?): Help_Index > Option_Length stale index; invariant |
+| No_Root_Error (2668), No_Provider_Error (2677) | 2 | 0 | 0 | 0 | 2 | U: see guards |
+| Shortcut_Usage_Error (2686), Shortcut_Failure (2700) | 6 | 0 | 0 | 6 | 0 | R: `shortcut add x`, provider Add fails. llr_20_shell.22 (built-in shortcut command) |
+| Handle_Help (2707) | 2 | 3 | 0 | 1 | 4 | R 2740: empty word `app help ""`. llr_8_parse.52 "When the built-in help flag ... appears ... print the help of ...". U: 2710, 2715-2717 |
+| Handle_Version (2794) | 3 | 2 | 0 | 2 | 3 | R 2805/2809: no version set. llr_1_cmd.14 (version subcommand). U 2796-2798 |
+
+### 2c: 2821-2934 Handle_Shortcut_Add/Remove (33 rows: R27 U6)
+Handle_Shortcut_Add (2821, 18 S): R15 (Count<2, add OK, provider Add failure), U3 (2832-2834 provider null).
+Handle_Shortcut_Remove (2883, 15 S): R12 (Count=0, remove OK/failure), U3 (2891-2893).
+LLR: llr_20_shell.22 "provides a Register_Builtin_Shortcut_Command primitive ... attaches a built-in" ; llr_20_shell.19.
+Test: run `app shortcut add`, `add t x y`, `remove`, `remove t` with a Static_Shortcut_Provider and a failing provider.
+
+### 2d: 2936-3033 Handle_Shortcut_List (46 S: R43 U3)
+R: list with 0/1/2+ providers (Show_Suffix), unsorted entries (insertion sort), multi-token expansion, provider Try_List/Try_Name raising (test double raising; user-callback raise is reachable by a test, no exemption needed), Row_Count >= Max_Rows (1024 entries: reachable but flag to the human: design out with a vector, AoRTE).
+U3: 2939-2941 null root. LLR: llr_20_shell.22, llr_20_shell.57 "When a value or shortcut provider raises an exception during a Run, record the callback-error outcome".
+
+### 2e: 3039-3960 (36 rows: R26 U10)
+| Group | S | D | C | R | U | Verdict / LLR |
+|---|---|---|---|---|---|---|
+| Add_Builtin_Help_Subcommand > Example (3039) | 0 | 1 | 0 | 0 | 1 | U capacity |
+| Get_Path_String (3124) | 1 | 0 | 0 | 1 | 0 | R: call the Context overload. no LLR |
+| Custom_Arg_Slot (3332) | 1 | 0 | 0 | 0 | 1 | U: return after loop under Pre; restructure |
+| "=" Options_Format_Config (3374) | 1 | 1 | 0 | 2 | 0 | R: compare unequal configs. no LLR (FUNC-HELP-004) |
+| Is_Valid_Options_Format_Config (3418) | 4 | 4 | 0 | 8 | 0 | R: Length>16, Length=0, description-left, no left id. no LLR. Design option: subtype Length range 0..16 would make 3423-3424 U |
+| Set_Options_Format_Config (3467) | 1 | 1 | 0 | 2 | 0 | R: invalid config raises Assertion_Error. no LLR |
+| Spellings_Conflict (3546) / Build_Option_Definitions (3645) | 2 | 3 | 0 | 0 | 5 | U conflict re-check |
+| Classify_Levels (3761) | 0 | 2 | 0 | 2 | 0 | R: path at Max_Path_Depth; topic leaf with trailing word. llr_13_help_topics.1, llr_8_parse.25 |
+| Builtin_Shadowed (3834) | 0 | 0 | 7 | 6 | 1 | R: sub-command option shadows --help/--version/-h/-V at its level. llr_1_cmd.15. U: Depth >= 1 |
+| Process_Early_Exit (3857) | 0 | 0 | 7 | 5 | 2 | R 3886 x5: Level 0 vs >0 tokens with --version. llr_1_cmd.10. U: 3874 Raw_Argv empty, 3910 null root |
+
+### 2f: 4017-4522 (38 rows: R24 U14)
+| Group | S | D | C | R | U | Verdict / LLR |
+|---|---|---|---|---|---|---|
+| Visit_Redacted_Tokens (+ Scope_Declares_Sensitive_Positional) (4017) | 1 | 3 | 5 | 6 | 3 | R: sensitive option without token (env/default), option with value, inherited sensitive positional. llr_15_diagnostics.14 "When an argument is marked sensitive, ... render any command-line excerpt with a fixed marker". U 4064-4065 null root, 4107 positional without loc (?) |
+| Register_Sensitive_Tokens > Register (4150) | 0 | 1 | 0 | 0 | 1 | U: Token < Argv length (index from argv) |
+| Help_Word_Loc (4180) | 1 | 2 | 0 | 0 | 3 | U: J>0 and Index in range always |
+| Sensitive_Source_Label (4208) | 0 | 0 | 1 | 1 | 0 | R: sensitive env value. llr_17_env.23 "omit its raw value from every error" |
+| Add_Source_Note (4226) | 2 | 1 | 1 | 4 | 0 | R: value from env/provider/default, with/without name. llr_15_diagnostics (FUNC-DIAG-005), llr_20_shell.12 |
+| Point_At_Argument (4285) | 2 | 2 | 1 | 3 | 2 | R: flag without value, secondary span. llr_15_diagnostics.7. U: 4295 (J <= Count), 4308 -> Pre J <= Count |
+| Env_Value_Error (4317) | 0 | 1 | 0 | 0 | 1 | U (?): Env_Exists false after a value was read |
+| Loc_Text (4399) | 0 | 1 | 0 | 0 | 1 | U: Loc.Arg+1 in argv by construction; Pre |
+| Typed_Name x2 (4416,4427) | 0 | 1 | 3 | 3 | 1 | R: short spelling with long name, positional skip. llr_15_diagnostics.8. U: 4429 null root |
+| Typed_Name_Of (4447) | 0 | 1 | 0 | 1 | 0 | R: option located by value only. no LLR |
+| Arity_Error (4463) | 0 | 1 | 0 | 0 | 1 | U: arg always registered; Pre |
+| Last_Token_Of (4482), Point_At_Word (4496) | 2 | 4 | 0 | 6 | 0 | R: argument with no location (env/default). llr_8_parse.29 (arity), llr_15_diagnostics.7 |
+| Rel_Conversion_Failed (4518) | 0 | 0 | 1 | 0 | 1 | U (?): J=0 never (callback arg registered) |
+
+### 2g: 4531-4900 Constraint_Diagnostic (27 rows: R27 U0; S4 D13 C10)
+R: typed relationship diagnostics: any-of / all-of / forbidden / conditions / value role / message and note overrides.
+Not every branch verified; some shapes (4571 Condition null, 4575 Effect null) depend on the typed-rule constructors: confirm per shape.
+LLR: llr_9_val.3 "validate declared option and argument relationships before the command handler runs, supporting mutually exclusive..."; llr_15_diagnostics.7 "one span per involved argument that has a token"; llr_9_val.4.
+
+### 2h: 4901-5810 (32 rows: R26 U6)
+| Group | S | D | C | R | U | Verdict / LLR |
+|---|---|---|---|---|---|---|
+| Node_Bare_Name (4916) | 3 | 1 | 0 | 4 | 0 | R: `--no-x` negated long flag. llr_8_parse (flag negation); no exact LLR |
+| Bind_Node_Levels (+Is_Builtin, Bind_Target) (4940) | 3 | 2 | 8 | 12 | 1 | R: user flag named help/version/short builtin, negation suppressed, out-of-scope first token. llr_8_parse.41 "report an out-of-scope occurrence with the precedence of a genuinely unknown option". U 5014 (Path_Len=0) |
+| Sync_AST_To_Handles (5084) + Bind_One_Value, Bind_Option_Value | 1+0+0 | 5+1+1 | 1+0+1 | 5 | 5 | R: validator raised (5588-5589), flag present, repeated occurrence, empty context overflow. llr_9_val.33, llr_8_parse.29. U: 5118, 5522, 5624 (occurrence log capacity: bound by design), 5323, 5428 |
+| Bind_Env_Entities (5679) | 1 | 2 | 2 | 5 | 0 | R: env entity out of scope, invalid value, not stored. llr_17_env.15 "When an invalid value read from an option-bound environment variable is reported, emit a diagnostic..."; llr_18_env_prefix_binding.1 |
+
+### 2i: 5811-6790 (23 rows: R21 U2)
+Build_Declared_Path (5819) C1 U: `Current /= No_Command` never false (root reached first). Bind_Source_Elements (5907) 6 R: arity error from provider/env with Source note. Bind_Config_Providers (6031) 6 R: provider raising at each call (6119,6139,6154,6162,6164) and Resolved-or-Raised; llr_20_shell.13 "When a provider returns the Failed state for an argument, ... not abort the parse"; llr_20_shell.57. Apply_Defaults > Apply (6322) 2 R: validator raised on default; llr_9_val.33. Build_Unexpected_Argument (6467) 3 R: Collector mode, llr_15_diagnostics.13. Has_Application_Subcommand (6665) 2 R: llr_12_help.30. Take_Reported_Diagnostics (6690) 1 R (?): pending point for a handle not registered in this root (a foreign handle; or Pre it). Write_Pending_Translator_Records (6754) 1 R (reported non-translator diag) + 1 U (handler 6768, defect).
+
+### 2j: 6791-7700 (36 rows: R31 U5)
+Builtin_Request_Exit (6800) 2 R: warnings before help/version. Run_Core > Fire_Error_Hooks (6974) 3 R (hook raised; unresolved command id). > Add_Shortcut_Note (7012) 2 R: shortcut expanded then a parse error. > Emit_Unknown_Option (7036) 4 R: short unknown option, `-x` suggestion, owner found. llr_9_val.5; llr_15_diagnostics.8. Run_Core up to 7700: R20 U5: On_Initialize hook raises/rejects (7232-7235), shortcut lookup raised/Failed (7283-7290, 7345-7349), mode check, collector mode unknown params, hook at 7689-7695. llr_3_hooks.14; llr_3_hooks.7 "application-level On_Initialize hooks"; llr_20_shell.55/.56. U: 7275 (Level_Of range), 7355-7357, 7360 (Shape_Conflict).
+
+### 2k: 7701-8690 (41 rows: R35 U6)
+Run_Core remainder: collector flags 7761-7799, help/version short-name suppression 7881-7912 (llr_1_cmd.10, llr_1_cmd.15), has-errors late failure 7973-7980, deprecated command/option 8131-8180 (llr_15_diagnostics.12 "When the command line uses a deprecated command on the resolved path or a deprecated option occurrence, print..."), validation-failure and post-hook raise 8475-8505 (llr_3_hooks.2, llr_9_val.33), prerequisite raised 8654-8655 (llr_1_cmd.32 "When a prerequisite predicate raises, the execution machine skips ... pre-handler hooks and the handler"). U: 8118 Token_Text range, 8598-8600 topic leak, 8685-8686 defect handler (counted in defects).
+
+### 2l: 8691-9234 (35 rows: R19 U16)
+Run_With_Argv (8695, 25 rows): R15: nested Run 8761-8762 (llr_1_cmd.18 "reject a nested Run"), translator-record exit 8842 (llr_7_exit_codes.20, llr_39_nfr.11), stdout/stderr write or buffered-loss paths 8868-8956 via a failing terminal test double (llr_39_nfr.8, llr_39_nfr.9, llr_39_nfr.11); U10: defect handlers 8796-8820, 8964-8966. Run (8973) 3 R: nested, and 8985 needs process argv > 0 (run the test exe with arguments or bbt). Run (9018) 3 U: handler 9038-9040. Has_Completion (9100) 1 R: call it. Add_Builtin_Completion_Subcommand > Example (9105) 3 U capacity.
+
+### 2m: 9235-9610 (36 rows: R26 U10)
+Handle_Completion (9235) R21 U6: unrecognised shell, unsupported version, script generation, no backend selected, undeterminable install path (llr_20_shell.31 "built-in completion subcommand ... generates shell completion scripts", llr_20_shell.45 "invoked without a shell positional and detection recognises no registered backend"). Write_And_Report (9269) 1 R: existing file. U: 9241, 9243, 9245, 9305-9307. Handle_Complete (9499) R4 (Arg_Count = 0, Selected null; llr_20_shell.28), U4 (9503, 9508-9510).
+
+### 2n: 9611-10104 (17 rows: R8 U9)
+Handle_Dump_Registry (9617) + Mark: R3 (9637 Dump_Id absent, 9657/9670 Version/Help flag absent; llr_21_command_ir_json_dump.11, llr_20_shell.60), U7 (9622-9624 null root, 9643/9716/9727/9793 null/No_Command guards). Register_Shortcut_Provider (9898) 5 R: alias vs token, existing provider Name/List raising, existing token (llr_20_shell.19, llr_20_shell.59 "provider raises while Register_Shortcut_Provider reads the tokens"). Register_Builtin_Shortcut_Command (10034) 2 U capacity.
+
+## 3. Proposed sub-lots (reachable counts add to 370; U to 131)
+| Sub-lot | Lines | Subprograms | R | U | LLRs to target |
+|---|---|---|---|---|---|
+| P7d-2a | 1-1170 | Message_Of .. Create_Version_Flag_Long_Only | 32 | 12 | llr_7_exit_codes.20, llr_9_val.33, llr_20_shell.55/.56/.58, llr_15_diagnostics.8/.11, llr_12_help.30/.11, llr_1_cmd.15 |
+| P7d-2b | 1171-2820 | Lookup_*, Rel_*, Add_*, Add_Exit_Code, Man_*, Shortcut_*_Error, Handle_Help, Handle_Version | 25 | 32 | llr_9_val.3/.4, llr_7_exit_codes.1, llr_14_doc_facts.2, llr_20_shell.25/.28, llr_8_parse.52, llr_1_cmd.14 |
+| P7d-2c | 2821-2935 | Handle_Shortcut_Add, _Remove | 27 | 6 | llr_20_shell.22, .19 |
+| P7d-2d | 2936-3038 | Handle_Shortcut_List | 43 | 3 | llr_20_shell.22, .57 (one list test family, one handler) |
+| P7d-2e | 3039-3960 | Get_Path_String .. Process_Early_Exit | 26 | 10 | llr_1_cmd.15/.10, llr_13_help_topics.1, llr_8_parse.25; options-format: no LLR |
+| P7d-2f | 4000-4530 | Visit_Redacted_Tokens .. Rel_Conversion_Failed | 24 | 14 | llr_15_diagnostics.14/.7/.8, llr_17_env.23, llr_20_shell.12 |
+| P7d-2g | 4531-4900 | Constraint_Diagnostic | 27 | 0 | llr_9_val.3/.4, llr_15_diagnostics.7 |
+| P7d-2h | 4901-5810 | Node_Bare_Name .. Bind_Env_Entities | 26 | 6 | llr_8_parse.41/.29, llr_9_val.33, llr_17_env.15, llr_18_env_prefix_binding.1 |
+| P7d-2i | 5811-6790 | Build_Declared_Path .. Write_Pending_Translator_Records | 21 | 2 | llr_20_shell.13/.57, llr_9_val.33, llr_15_diagnostics.13, llr_12_help.30 |
+| P7d-2j | 6791-7700 | Builtin_Request_Exit, nested helpers, Run_Core first half | 31 | 5 | llr_3_hooks.14/.7, llr_20_shell.55/.56, llr_9_val.5, llr_15_diagnostics.8 |
+| P7d-2k | 7701-8690 | Run_Core second half | 35 | 6 | llr_1_cmd.10/.15/.32, llr_15_diagnostics.12/.13, llr_3_hooks.2 |
+| P7d-2l | 8691-9234 | Run_With_Argv, Run x2, Has_Completion, Add_Builtin_Completion_Subcommand | 19 | 16 | llr_1_cmd.18, llr_39_nfr.8/.9/.11, llr_7_exit_codes.20 |
+| P7d-2m | 9235-9610 | Handle_Completion, Handle_Complete | 26 | 10 | llr_20_shell.31/.45/.46/.28 |
+| P7d-2n | 9611-10104 | Handle_Dump_Registry, Register_Shortcut_Provider, Register_Builtin_Shortcut_Command | 8 | 9 | llr_21_command_ir_json_dump.11, llr_20_shell.60/.19/.59 |
+2c and 2d could merge (R70) if one test family covers both; 2n could merge with 2m (R34). 2d is the largest single-handler lot.
+
+## 4. Caveats
+- R counts include MC/DC rows whose independence pair needs a specific input shape; each lot's author must confirm by a gnatcov report, not by my reading.
+- Rows marked (?) are medium confidence. Moving a row between R and U changes only the lot's mix, not the line ranges.
+- Run_Core is split at line 7700 (a cut inside the subprogram, by row line, not by nested body).
+- Defect-handler rows (26) and Handle_Help/_Version null-root rows depend on one human decision each: delete under AoRTE, or exempt at a SPARK_Mode Off boundary.
