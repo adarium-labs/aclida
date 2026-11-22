@@ -1657,6 +1657,36 @@ package body Aclida_Value_Providers_Tests is
       Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
    end Test_Serialize_Raising_Shortcut_Name_Reports_Outcome;
 
+   --  Counts the Name and token-list reads it receives: after a raise the
+   --  serializer must read neither from a later static shortcut
+   --  (llr_21_command_ir_json_dump.26).
+   Static_Name_Calls : Natural := 0;
+   Static_List_Calls : Natural := 0;
+
+   type Shortcut_Counting_Static is new SC.Static_Shortcut_Provider with null record;
+
+   overriding
+   function Name (Self : Shortcut_Counting_Static) return String_Type;
+
+   overriding
+   function List (Self : Shortcut_Counting_Static) return SC.Entries;
+
+   overriding
+   function Name (Self : Shortcut_Counting_Static) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      Static_Name_Calls := Static_Name_Calls + 1;
+      return To_String_Type ("counting.static");
+   end Name;
+
+   overriding
+   function List (Self : Shortcut_Counting_Static) return SC.Entries is
+      pragma Unreferenced (Self);
+   begin
+      Static_List_Calls := Static_List_Calls + 1;
+      return SC.Empty_Entries;
+   end List;
+
    --  After a shortcut Name raised, the next static provider is read neither
    --  for its name nor for its token list: the first raise is the one reported
    --  (llr_21_command_ir_json_dump.26).
@@ -1668,7 +1698,7 @@ package body Aclida_Value_Providers_Tests is
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
       Root_Id    : Cmd.Command_Id;
       Name_Raiser : aliased Name_Raising_Static := (SC.Make (+"name.static") with null record);
-      List_Raiser : aliased List_Raising_Static := (SC.Make (+"list.static") with null record);
+      Counted : aliased Shortcut_Counting_Static := (SC.Make (+"counting.static") with null record);
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
@@ -1677,7 +1707,10 @@ package body Aclida_Value_Providers_Tests is
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Input.Shortcuts_Enabled := True;
       Ser.Add_Dump_Shortcut_Provider (Input, Name_Raiser'Unchecked_Access);
-      Ser.Add_Dump_Shortcut_Provider (Input, List_Raiser'Unchecked_Access);
+      Ser.Add_Dump_Shortcut_Provider (Input, Counted'Unchecked_Access);
+
+      Static_Name_Calls := 0;
+      Static_List_Calls := 0;
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
@@ -1686,6 +1719,8 @@ package body Aclida_Value_Providers_Tests is
         (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
          "the outcome names the first raise, not the later token list: " & As_UTF_8 (Outcome.Exception_Message));
       Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+      Assert (Static_Name_Calls = 0, "no later static shortcut is asked for its name after a raise");
+      Assert (Static_List_Calls = 0, "no later static shortcut is asked for its token list after a raise");
    end Test_Serialize_Raise_Skips_Later_Shortcut_Reads;
 
    --  A dynamic shortcut provider (not static) is emitted by its name only:
