@@ -800,7 +800,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  completion provider (ADR-0033 §10.5, REQ-IRJSON-017).
    --  @relation(REQ-IRJSON-017)
    procedure Test_Short_Only_Option_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.17 llr_21_command_ir_json_dump.15
+      --@covers llr_21_command_ir_json_dump.17
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"shortapp", +"Short-only fixture");
       Pick : constant Args.Argument_Access :=
@@ -844,7 +844,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  exactly two dashes (the dashes are normalized, not doubled).
    --  @relation(REQ-IRJSON-012)
    procedure Test_Dashed_Long_Name_Normalized (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.15
+      --@covers llr_21_command_ir_json_dump.17
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"dashapp", +"Dash fixture");
       Opt  : constant Args.Argument_Access :=
@@ -1104,7 +1104,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  captured handle of the same short name (no duplicate entry).
    --  @relation(REQ-IRJSON-012) @relation(REQ-IRJSON-017) @relation(REQ-IRJSON-020)
    procedure Test_Registry_Only_Definitions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.17 llr_21_command_ir_json_dump.20 llr_21_command_ir_json_dump.15
+      --@covers llr_21_command_ir_json_dump.17 llr_21_command_ir_json_dump.20
       pragma Unreferenced (T);
       Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
