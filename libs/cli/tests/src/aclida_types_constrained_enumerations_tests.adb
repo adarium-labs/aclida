@@ -43,6 +43,11 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    type Letter is ('a', 'B', 'c');
    package Letter_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Letter);
 
+   --  Two literals, Kilo and Mega, for the simple-folding test (library level: the instance's options
+   --  are accessed after the test procedure returns the value only).
+   type Unit_Scale is (Kilo, Mega);
+   package Scale_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Unit_Scale);
+
    use type Aclida.CLI.Arguments.Category_Access;
 
    --  Test category constant (Category_Access references long-lived storage).
@@ -89,6 +94,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Valid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Literal_Simple_Folding_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Parse_Invalid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -117,6 +123,10 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Valid_Enum'Access, AUnit.Format ("Parse valid enumeration")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Parse_Case_Insensitive'Access, AUnit.Format ("Parse case-insensitive enumeration")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Literal_Simple_Folding_Non_ASCII'Access,
+          AUnit.Format ("Parse enumeration literal with simple case folding (non-ASCII)")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Parse_Invalid_Enum'Access, AUnit.Format ("Parse invalid enumeration")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Multiple_Values'Access, AUnit.Format ("Store and retrieve multiple values")));
@@ -383,6 +393,34 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       Aclida_Value_Support.Add_Accepted (Log_Opt.all, To_String_Type ("CrItIcAl"));
       Assert (Log_Args.Get_Value_At (Log_Opt, 3) = Critical, "Parsed value should be Critical");
    end Test_Parse_Case_Insensitive;
+
+   --  Simple case folding of an identifier literal: the KELVIN SIGN (U+212A, simple lower-case k)
+   --  folds to k, so the spelling K + "ILO" (KELVIN SIGN first) is a spelling of the literal Kilo on the back ends
+   --  that count code points.
+   --  The standard back end counts bytes (the mapping shrinks the UTF-8 form, so it is not applied
+   --  there, as documented): the same input is rejected there. The ASCII spellings are always accepted.
+   procedure Test_Literal_Simple_Folding_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.2
+      pragma Unreferenced (T);
+      K_Sign  : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#212A#);
+      Kelvin  : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(K_Sign & "ILO"));
+      Upper   : constant Scale_Args.Argument_Access :=
+        Scale_Args.Create_Option (Long_Name => To_String_Type ("upper"));
+      Folded  : constant Scale_Args.Argument_Access :=
+        Scale_Args.Create_Option (Long_Name => To_String_Type ("folded"));
+   begin
+      Aclida_Value_Support.Add_Accepted (Upper.all, To_String_Type ("KILO"));
+      Assert (Scale_Args.Get_Value (Upper) = Kilo, "the ASCII spelling shall parse to Kilo");
+
+      if Length (From_Wide_Wide_String (Wide_Wide_String'(1 => K_Sign))) = 1 then
+         Aclida_Value_Support.Add_Accepted (Folded.all, Kelvin);
+         Assert (Scale_Args.Get_Value (Folded) = Kilo, "the folded spelling shall parse to Kilo");
+      else
+         Assert
+           (Aclida_Value_Support.Rejection_Message (Folded.all'Access, Kelvin) /= "",
+            "standard back end: the KELVIN SIGN is not folded and the spelling is rejected");
+      end if;
+   end Test_Literal_Simple_Folding_Non_ASCII;
 
    procedure Test_Parse_Invalid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2

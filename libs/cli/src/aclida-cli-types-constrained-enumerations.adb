@@ -12,7 +12,6 @@
 
 with Ada.Containers;
 with Ada.Exceptions;
-with Ada.Wide_Wide_Characters.Handling;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.Errors;
 with Aclida.CLI.I18n.Call_Sites;
@@ -174,10 +173,14 @@ is
             Image : constant Wide_Wide_String := T'Wide_Wide_Image (Value);
             Word  : constant Wide_Wide_String := Text (First .. Last);
          begin
+            --  An identifier is compared with simple case folding (one code point to one, the length
+            --  kept); a character literal keeps its quotes and is compared exactly.
             if Image'Length = Word'Length
               and then (if Image (Image'First) = '''
                         then Image = Word
-                        else Image = Ada.Wide_Wide_Characters.Handling.To_Upper (Word))
+                        else
+                          Simple_To_Lower (From_Wide_Wide_String (Image))
+                          = Simple_To_Lower (From_Wide_Wide_String (Word)))
             then
                Parsed_Value := Value;
                return True;
