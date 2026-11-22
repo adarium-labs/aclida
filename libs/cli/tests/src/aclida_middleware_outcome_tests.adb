@@ -9,6 +9,9 @@ with Aclida_Execution_Mirror;
 with Ada.Assertions;
 with Ada.Exceptions;
 with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Context.Observation;
+with Aclida.CLI.Execution_Machine;
+with Aclida.CLI.Middleware_Chain;
 with Aclida.CLI.Middleware_Chain.Callbacks;
 with Aclida.CLI.I18n;
 with AUnit.Assertions;
@@ -1322,6 +1325,9 @@ package body Aclida_Middleware_Outcome_Tests is
    end Report_Drop_Then_Raise;
 
    package Mw_Callbacks renames Aclida.CLI.Middleware_Chain.Callbacks;
+   package MC renames Aclida.CLI.Middleware_Chain;
+   package Mach renames Aclida.CLI.Execution_Machine;
+   package Obs renames Aclida.CLI.Context.Observation;
 
    --  An enclosing frame: it runs the rest of the chain, then logs its own exit.
    procedure Enclosing_Calls_Next (Context : in out Ctx.Execution_Context; Next : in out Exec.Chain) is
@@ -1465,6 +1471,180 @@ package body Aclida_Middleware_Outcome_Tests is
          Aclida.CLI.I18n.Deactivate;
          raise;
    end Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame;
+
+   --  Driver checks (ADR-0042 § 3.3, § 3.4, KI-048 P7b-2). Each one-call wrapper, given a precondition that no driver
+   --  code path can produce, raises Driver_Fault. The machine and the chain are plain records, so a test puts them in
+   --  the state that breaks the precondition and calls the wrapper directly.
+
+   procedure Test_Driver_Next_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test) is
+      pragma Unreferenced (T);
+      Run    : Mach.Machine;
+      Act    : Mach.Action;
+      Raised : Boolean := False;
+   begin
+      Run.Wait := Mach.Await_Hooks;
+      begin
+         Mw_Callbacks.Drive_Next (Run, Act);
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "Next while a hook point is awaited is a driver fault");
+   end Test_Driver_Next_Wrong_Wait_Is_Driver_Fault;
+
+   procedure Test_Driver_Chain_Next_Not_Running_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.25
+      pragma Unreferenced (T);
+      Run    : Mach.Machine;
+      Act    : Mach.Chain_Action;
+      Status : Mach.Observed;
+      Raised : Boolean := False;
+   begin
+      Run.Wait := Mach.Ready;
+      begin
+         Mw_Callbacks.Drive_Chain_Next (Run, Mach.Token_Of (Run, 0), Status, Act);
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "a chain call while no chain runs is a driver fault");
+   end Test_Driver_Chain_Next_Not_Running_Is_Driver_Fault;
+
+   procedure Test_Driver_Chain_Next_Dead_Token_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.26
+      pragma Unreferenced (T);
+      Run    : Mach.Machine;
+      Act    : Mach.Chain_Action;
+      Status : Mach.Observed;
+      Raised : Boolean := False;
+   begin
+      --  Frame 0 is the running frame, so the token of frame 1 is not live.
+      Run.Wait := Mach.Chain_Running;
+      begin
+         Mw_Callbacks.Drive_Chain_Next (Run, (Frame => 1, Gen => 0), Status, Act);
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "a continuation whose frame is not running is a driver fault");
+   end Test_Driver_Chain_Next_Dead_Token_Is_Driver_Fault;
+
+   procedure Test_Driver_Frame_Returned_Frame_Zero_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.28
+      pragma Unreferenced (T);
+      Run     : Mach.Machine;
+      Status  : Mach.Observed;
+      Restore : Mach.Restore_Choice;
+      Raised  : Boolean := False;
+   begin
+      --  Only a middleware or handler frame (Frame >= 1) can return; the stage entry (frame 0) cannot.
+      Run.Wait := Mach.Chain_Running;
+      begin
+         Mw_Callbacks.Drive_Frame_Returned (Run, Mach.Token_Of (Run, 0), Mach.Returned, Status, False, Restore);
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "a return of the stage entry (frame 0) is a driver fault");
+   end Test_Driver_Frame_Returned_Frame_Zero_Is_Driver_Fault;
+
+   procedure Test_Driver_Stage_Done_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test) is
+      pragma Unreferenced (T);
+      Run    : Mach.Machine;
+      Status : Mach.Observed;
+      Raised : Boolean := False;
+   begin
+      Run.Wait := Mach.Ready;
+      begin
+         Mw_Callbacks.Drive_Stage_Done (Run, Status, 0);
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "a stage that is not running cannot be done");
+   end Test_Driver_Stage_Done_Wrong_Wait_Is_Driver_Fault;
+
+   procedure Test_Driver_Report_Predicate_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test) is
+      pragma Unreferenced (T);
+      Run    : Mach.Machine;
+      Status : Mach.Observed;
+      Raised : Boolean := False;
+   begin
+      Run.Wait := Mach.Ready;
+      begin
+         Mw_Callbacks.Drive_Report_Predicate (Run, Mach.Predicate_Holds, Status, False);
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "a predicate report while no predicate is awaited is a driver fault");
+   end Test_Driver_Report_Predicate_Wrong_Wait_Is_Driver_Fault;
+
+   procedure Test_Driver_Report_Hooks_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test) is
+      pragma Unreferenced (T);
+      Run    : Mach.Machine;
+      Status : Mach.Observed;
+      Raised : Boolean := False;
+   begin
+      Run.Wait := Mach.Ready;
+      begin
+         Mw_Callbacks.Drive_Report_Hooks (Run, Mach.Hook_Continue, Status, False);
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "a hook report while no hook point is awaited is a driver fault");
+   end Test_Driver_Report_Hooks_Wrong_Wait_Is_Driver_Fault;
+
+   procedure Test_Driver_Add_Null_Middleware_Is_Driver_Fault (T : in out Outcome_Test) is
+      pragma Unreferenced (T);
+      Item   : MC.Chain;
+      Raised : Boolean := False;
+   begin
+      begin
+         Mw_Callbacks.Drive_Add (Item, MC.No_Handle);
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "a null middleware is not a middleware: a driver fault");
+   end Test_Driver_Add_Null_Middleware_Is_Driver_Fault;
+
+   procedure Test_Driver_Add_Full_Chain_Is_Driver_Fault (T : in out Outcome_Test) is
+      pragma Unreferenced (T);
+      Item   : MC.Chain;
+      Raised : Boolean := False;
+   begin
+      Item.Count := MC.Max_Chain;
+      begin
+         Mw_Callbacks.Drive_Add (Item, Mw_Callbacks.To_Handle (Enclosing_Calls_Next'Access));
+      exception
+         when Mw_Callbacks.Driver_Fault =>
+            Raised := True;
+      end;
+      Assert (Raised, "a middleware beyond the chain capacity is a driver fault");
+   end Test_Driver_Add_Full_Chain_Is_Driver_Fault;
+
+   --  The mirror check: the context must agree with the machine. A divergent status is a driver fault (ADR-0042 § 3.4);
+   --  an agreeing status passes the check.
+   procedure Test_Driver_Settle_Divergent_Status_Is_Driver_Fault (T : in out Outcome_Test) is
+      pragma Unreferenced (T);
+      Next    : MC.Chain;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Raised  : Boolean := False;
+   begin
+      Next.Run.Current.Status := Obs.Observe (Context);
+      Mw_Callbacks.Settle (Next, Context);
+
+      Next.Run.Current.Status.Exit_Code := 7;
+      begin
+         Mw_Callbacks.Settle (Next, Context);
+      exception
+         when Error : Mw_Callbacks.Driver_Fault =>
+            Raised := Ada.Exceptions.Exception_Message (Error) = "driver context disagrees with the machine";
+      end;
+      Assert (Raised, "a context that disagrees with the machine is a driver fault, with its message");
+   end Test_Driver_Settle_Divergent_Status_Is_Driver_Fault;
 
    Assertion_Translation_Calls : Natural := 0;
 
@@ -1731,6 +1911,46 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_Diagnostic_Before_Next_Survives_Raise_Below",
             Test_Diagnostic_Before_Next_Survives_Raise_Below'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Next_Wrong_Wait_Is_Driver_Fault",
+            Test_Driver_Next_Wrong_Wait_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Chain_Next_Not_Running_Is_Driver_Fault",
+            Test_Driver_Chain_Next_Not_Running_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Chain_Next_Dead_Token_Is_Driver_Fault",
+            Test_Driver_Chain_Next_Dead_Token_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Frame_Returned_Frame_Zero_Is_Driver_Fault",
+            Test_Driver_Frame_Returned_Frame_Zero_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Stage_Done_Wrong_Wait_Is_Driver_Fault",
+            Test_Driver_Stage_Done_Wrong_Wait_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Report_Predicate_Wrong_Wait_Is_Driver_Fault",
+            Test_Driver_Report_Predicate_Wrong_Wait_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Report_Hooks_Wrong_Wait_Is_Driver_Fault",
+            Test_Driver_Report_Hooks_Wrong_Wait_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Add_Null_Middleware_Is_Driver_Fault",
+            Test_Driver_Add_Null_Middleware_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Add_Full_Chain_Is_Driver_Fault",
+            Test_Driver_Add_Full_Chain_Is_Driver_Fault'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Settle_Divergent_Status_Is_Driver_Fault",
+            Test_Driver_Settle_Divergent_Status_Is_Driver_Fault'Access));
 
       return S;
    end Suite;

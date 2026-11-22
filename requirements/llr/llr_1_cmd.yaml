@@ -763,7 +763,7 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the driver checks liveness before it uses a continuation (wiring-step obligation, workflow/epull/plan.md)"
+      decision: "ADR-0042 § 4 E-pull, S1 accepted 2026-11-07; the driver checks liveness before it uses a continuation (wiring-step obligation, workflow/epull/plan.md). Amendment KI-048 P7b-2, human decision 2026-11-21: Proceed passes the token of the running frame, so a driver-side liveness check was a tautology and is removed; the liveness check is the precondition of Chain_Next (Is_Live), and the driver reports its failure as Driver_Fault (ADR-0042 § 3.3)."
   27:
     text: |-
       When a live frame makes its first ``Next`` call while a middleware of its stage remains, the execution machine shall select the next middleware of that stage in registration order.

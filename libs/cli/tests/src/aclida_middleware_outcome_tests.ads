@@ -152,6 +152,18 @@ package Aclida_Middleware_Outcome_Tests is
    --  Driver pins: a diagnostic reported before a Next is kept after a raise below it.
    procedure Test_Diagnostic_Before_Next_Survives_Raise_Below (T : in out Outcome_Test);
 
+   --  Driver checks (KI-048 P7b-2): each wrapper, given a precondition no driver path breaks, raises Driver_Fault.
+   procedure Test_Driver_Next_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Chain_Next_Not_Running_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Chain_Next_Dead_Token_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Frame_Returned_Frame_Zero_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Stage_Done_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Report_Predicate_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Report_Hooks_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Add_Null_Middleware_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Add_Full_Chain_Is_Driver_Fault (T : in out Outcome_Test);
+   procedure Test_Driver_Settle_Divergent_Status_Is_Driver_Fault (T : in out Outcome_Test);
+
    ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
