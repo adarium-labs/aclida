@@ -330,7 +330,7 @@ package body Aclida.CLI.Completion.Shells is
    ---------------------------------------------------------------------------
 
    function Parse_Shell_Name (Name : String_Type; Shell : out Shell_Kind) return Boolean is
-      Lower : constant String_Type := To_Lower (Name);
+      Lower : constant String_Type := Simple_To_Lower (Name);
    begin
       for Kind in Shell_Kind loop
          if Lower = Kind_Name (Kind) then
@@ -338,7 +338,7 @@ package body Aclida.CLI.Completion.Shells is
             return True;
          end if;
          for Alias of Kind_Aliases (Kind) loop
-            if Lower = To_Lower (Alias) then
+            if Lower = Simple_To_Lower (Alias) then
                Shell := Kind;
                return True;
             end if;

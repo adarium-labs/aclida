@@ -294,7 +294,7 @@ package Aclida.CLI.I18n is
    --
    --  "fr_FR.UTF-8" -> "fr"; "sr_RS@latin" -> "sr"; "C", "POSIX", and any
    --  value starting "C." / "POSIX." -> "" (gettext "untranslated"
-   --  semantics; lowercase "c" / "posix" accepted via backend To_Lower);
+   --  semantics; lowercase "c" / "posix" accepted via backend Simple_To_Lower);
    --  "" -> "".  Territory subtags are dropped: applications needing
    --  territory-specific catalogs (pt_BR vs pt_PT) read the raw environment
    --  themselves — the framework does not consult LANGUAGE.  No side

@@ -190,7 +190,7 @@ is
       if Length (Trim (Shell_Var)) > 0 then
          declare
             Base     : constant String_Type := Basename_Of (Trim (Shell_Var));
-            Lower    : constant String_Type := To_Lower (Base);
+            Lower    : constant String_Type := Simple_To_Lower (Base);
             Stripped : constant String_Type :=
               (if Length (Lower) > Length (Exe_Suffix) and then Ends_With (Lower, Exe_Suffix)
                then Slice (Lower, 1, Length (Lower) - Length (Exe_Suffix))
@@ -201,7 +201,7 @@ is
                   B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
                begin
                   for S of B.Shell_Name_Suffixes loop
-                     if Ends_With (Stripped, To_Lower (S)) then
+                     if Ends_With (Stripped, Simple_To_Lower (S)) then
                         return Qualified (B, Empty_String);
                      end if;
                   end loop;

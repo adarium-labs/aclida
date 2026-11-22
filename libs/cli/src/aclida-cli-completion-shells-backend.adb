@@ -116,16 +116,16 @@ is
    end Aliases;
 
    procedure Matches_Name (Self : Shell_Backend; Value : String_Type; Matched : out Boolean) is
-      Lower : constant String_Type := To_Lower (Value);
+      Lower : constant String_Type := Simple_To_Lower (Value);
       Names : constant Shell_Name_Array := Aliases (Shell_Backend'Class (Self));
    begin
       Matched := True;
-      if Lower = To_Lower (Name (Shell_Backend'Class (Self))) then
+      if Lower = Simple_To_Lower (Name (Shell_Backend'Class (Self))) then
          return;
       end if;
 
       for Index in Names'Range loop
-         if Lower = To_Lower (Names (Index)) then
+         if Lower = Simple_To_Lower (Names (Index)) then
             return;
          end if;
       end loop;

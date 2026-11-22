@@ -40,7 +40,7 @@ package body Aclida.CLI.I18n is
    Lang_Var        : constant String_Type := To_String_Type ("LANG");
 
    --  gettext "untranslated" markers, compared against the backend-lowered
-   --  value (lowercase c/posix accepted via To_Lower, tech-spec i18n.md
+   --  value (lowercase c/posix accepted via Simple_To_Lower, tech-spec i18n.md
    --  §4.3).
    C_Locale         : constant String_Type := To_String_Type ("c");
    C_Dot_Prefix     : constant String_Type := To_String_Type ("c.");
@@ -176,7 +176,7 @@ package body Aclida.CLI.I18n is
    --       (codeset/modifier first, then territory): the surviving prefix
    --       is the same primary language subtag either way;
    --    3. "" -> "".
-   --  Case conversion is delegated to the backend To_Lower; character
+   --  Case folding is delegated to the backend Simple_To_Lower; character
    --  comparisons are Character_Type work portable across the four
    --  anystrings backends.
    --  @relation(FUNC-I18N-002)
@@ -187,7 +187,7 @@ package body Aclida.CLI.I18n is
       end if;
 
       declare
-         Lower : constant String_Type := To_Lower (Raw);
+         Lower : constant String_Type := Simple_To_Lower (Raw);
       begin
          if Lower = C_Locale
            or else Lower = Posix_Locale

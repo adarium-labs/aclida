@@ -25,7 +25,7 @@ is
    --  Case-insensitive string comparison
    function Equal_Case_Insensitive (Left, Right : String_Type) return Boolean is
    begin
-      return To_Lower (Left) = To_Lower (Right);
+      return Simple_To_Lower (Left) = Simple_To_Lower (Right);
    end Equal_Case_Insensitive;
 
    ---------------------------------------------------------------------------

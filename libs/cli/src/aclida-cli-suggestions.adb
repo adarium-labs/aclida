@@ -148,8 +148,8 @@ is
       end if;
 
       declare
-         WW_Left  : constant Wide_Wide_String := To_Wide_Wide_String (To_Lower (Left));
-         WW_Right : constant Wide_Wide_String := To_Wide_Wide_String (To_Lower (Right));
+         WW_Left  : constant Wide_Wide_String := To_Wide_Wide_String (Simple_To_Lower (Left));
+         WW_Right : constant Wide_Wide_String := To_Wide_Wide_String (Simple_To_Lower (Right));
       begin
          if WW_Left'Length > Aclida_Cli_Config.Max_Suggestion_Input_Length
            or else WW_Right'Length > Aclida_Cli_Config.Max_Suggestion_Input_Length

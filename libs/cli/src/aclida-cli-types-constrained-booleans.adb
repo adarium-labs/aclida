@@ -61,7 +61,7 @@ is
    procedure Add_Value_From_String
      (Arg : in out Boolean_Value_Env_Var; Value : String_Type; Outcome : out Aclida.CLI.Types.Validation_Result)
    is
-      Lower      : constant String_Type := To_Lower (Value);
+      Lower      : constant String_Type := Simple_To_Lower (Value);
       Translated : String_Type := Value;
    begin
       if Arg.Numeric_Enabled and then (Lower = To_String_Type ("1") or else Lower = To_String_Type ("0")) then

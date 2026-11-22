@@ -99,19 +99,13 @@ package body Aclida.CLI.Completion.Shells.Registry is
    --  string yet far below Natural'Last.
    Max_Joined_Length : constant := 1_000_000;
 
-   --  Lower-case copy of a developer-provided name, built character by
-   --  character so that its length is known exactly (a whole-string To_Lower
-   --  carries no length contract).
+   --  Simple case folding of a developer-provided name: one code point to one, so
+   --  the length is kept (the contract of Simple_To_Lower).
    function Lowered (Source : String_Type) return String_Type
    with SPARK_Mode => On, Pre => Length (Source) <= Max_Name_Length, Post => Length (Lowered'Result) = Length (Source)
    is
-      Result : String_Type := To_String_Type ("");
    begin
-      for Index in 1 .. Length (Source) loop
-         pragma Loop_Invariant (Length (Result) = Index - 1);
-         Result := Result & To_Lower (Element (Source, Index));
-      end loop;
-      return Result;
+      return Simple_To_Lower (Source);
    end Lowered;
 
    --  Concatenation whose result length is stated exactly, so the collision

@@ -26,13 +26,13 @@ is
    --  Case-insensitive prefix check: does Name start with Prefix (case-insensitively)?
    function Starts_With_CI (Name : String_Type; Prefix : String_Type) return Boolean is
    begin
-      return Starts_With (To_Lower (Name), To_Lower (Prefix));
+      return Starts_With (Simple_To_Lower (Name), Simple_To_Lower (Prefix));
    end Starts_With_CI;
 
    --  Case-insensitive string comparison
    function Equal_Case_Insensitive (Left, Right : String_Type) return Boolean is
    begin
-      return To_Lower (Left) = To_Lower (Right);
+      return Simple_To_Lower (Left) = Simple_To_Lower (Right);
    end Equal_Case_Insensitive;
 
    --  Create empty option with defaults

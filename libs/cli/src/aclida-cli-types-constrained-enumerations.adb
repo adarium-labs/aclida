@@ -108,9 +108,9 @@ is
 
    function Derived_Representation (Value : T) return String_Type is
       Underscore : constant Character_Type := Character_Type'Val (Character'Pos ('_'));
-      Base       : constant String_Type := To_Lower (From_Wide_Wide_String (T'Wide_Wide_Image (Value)));
-      Prefix     : constant String_Type := To_Lower (Representation_Prefix);
-      Suffix     : constant String_Type := To_Lower (Representation_Suffix);
+      Base       : constant String_Type := Simple_To_Lower (From_Wide_Wide_String (T'Wide_Wide_Image (Value)));
+      Prefix     : constant String_Type := Simple_To_Lower (Representation_Prefix);
+      Suffix     : constant String_Type := Simple_To_Lower (Representation_Suffix);
       First_Idx  : Positive := 1;
       Last_Idx   : Natural := Length (Base);
    begin
@@ -135,7 +135,7 @@ is
 
    function Matches_Representation (Input : String_Type; Value : T) return Boolean is
    begin
-      return To_Lower (Input) = To_Lower (Representation_Of (Value));
+      return Simple_To_Lower (Input) = Simple_To_Lower (Representation_Of (Value));
    end Matches_Representation;
 
    function Try_Parse_Representation (Input : String_Type; Parsed_Value : out T) return Boolean is
@@ -199,7 +199,7 @@ is
       end if;
 
       declare
-         Key : constant String_Type := To_Lower (Value);
+         Key : constant String_Type := Simple_To_Lower (Value);
       begin
          if Alias_Maps.Contains (Alias_Map, Key) then
             Parsed_Value := Alias_Maps.Element (Alias_Map, Key);
@@ -1286,7 +1286,7 @@ is
 
    procedure Add_Alias_For (Entity : Aclida.CLI.Arguments.Argument_Access; Value : T; Alias : String_Type) is
       pragma Unreferenced (Entity);
-      Key : constant String_Type := To_Lower (Alias);
+      Key : constant String_Type := Simple_To_Lower (Alias);
    begin
       if Alias_Maps.Contains (Alias_Map, Key) then
          if Alias_Maps.Element (Alias_Map, Key) /= Value then
