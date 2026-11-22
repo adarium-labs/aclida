@@ -13,6 +13,7 @@ with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arguments.Handle;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Strings;
 
@@ -54,6 +55,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Polymorphic_Argument_Storage (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Argument_Kind_Identification (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Uniform_Handling (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Handle_Is_Null_Only_For_No_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -71,6 +73,8 @@ package body Aclida_Arguments_Tests is
    begin
       AUnit.Test_Cases.Add_Routine (T, (Test_Group_Support'Access, AUnit.Format ("Test Group Support")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Get_Values'Access, AUnit.Format ("Test Get_Values")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Handle_Is_Null_Only_For_No_Handle'Access, AUnit.Format ("Test Handle Is_Null")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Get_Flag_Count'Access, AUnit.Format ("Test Get_Flag_Count")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Get_Default_Value'Access, AUnit.Format ("Test Get_Default_Value")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Set_Flag_Value'Access, AUnit.Format ("Test Set_Flag_Value")));
@@ -111,6 +115,18 @@ package body Aclida_Arguments_Tests is
       Args.Set_Group_ID (Arg.all, To_String_Type ("newgroup"));
       Assert (To_Latin_1 (Args.Get_Group_ID (Arg)) = "newgroup", "Group ID should be updated to 'newgroup'");
    end Test_Group_Support;
+
+   --  The handle of a registered argument is captured and not null; the handle of a record that
+   --  carries no argument is No_Handle, the only null handle.
+   procedure Test_Handle_Is_Null_Only_For_No_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.1
+      pragma Unreferenced (T);
+      package Hdl renames Aclida.CLI.Arguments.Handle;
+      Arg : constant Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("test"));
+   begin
+      Assert (Hdl.Is_Null (Hdl.No_Handle), "No_Handle shall be null");
+      Assert (not Hdl.Is_Null (Hdl.To_Handle (Arg)), "the handle of a registered argument shall not be null");
+   end Test_Handle_Is_Null_Only_For_No_Handle;
 
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the positional value-vector accessor is not cited by a test-verified LLR
