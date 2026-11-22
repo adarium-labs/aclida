@@ -11,6 +11,7 @@ with Ada.Exceptions;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Context.Observation;
 with Aclida.CLI.Execution_Machine;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Middleware_Chain;
 with Aclida.CLI.Middleware_Chain.Callbacks;
 with Aclida.CLI.I18n;
@@ -1472,6 +1473,68 @@ package body Aclida_Middleware_Outcome_Tests is
          raise;
    end Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame;
 
+   --  The translator fails only while the handler below has armed it, so the run's own translations are unaffected.
+   Handler_Translation_Armed : Boolean := False;
+
+   function Armed_Driver_Fault (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   begin
+      if Handler_Translation_Armed then
+         raise Mw_Callbacks.Driver_Fault with "injected driver fault";
+      end if;
+      return Aclida.CLI.I18n.Compose_Identity (Request);
+   end Armed_Driver_Fault;
+
+   --  A handler that asks the translator for a message while the translator is armed.
+   procedure Translating_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Log ("handler");
+      Handler_Translation_Armed := True;
+      declare
+         Ignored : constant String_Type :=
+           Aclida.CLI.I18n.Call_Sites.Tr_Template
+             (Msgid   => "handler probe",
+              Ctxt    => "error",
+              Params  => [To_String_Type ("probe")],
+              Default => To_String_Type ("probe"));
+         pragma Unreferenced (Ignored);
+      begin
+         null;
+      end;
+   end Translating_Handler;
+
+   --  A driver fault raised inside the handler propagates unchanged out of the run: the handler frame does not turn it
+   --  into a callback error (ADR-0042 § 3.3).
+   procedure Test_Driver_Fault_In_Handler_Propagates_Unchanged (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.24
+      pragma Unreferenced (T);
+      Engine     : Exec.Execution_Engine := Exec.Create_Engine;
+      Context    : Ctx.Execution_Context := Create_Test_Context;
+      Result     : Exec.Execution_Result;
+      Propagated : Boolean := False;
+   begin
+      Clear_Log;
+      Exec.Attach_Handler (Engine, 1, Translating_Handler'Access);
+      Handler_Translation_Armed := False;
+      Aclida.CLI.I18n.Activate (Armed_Driver_Fault'Access, To_String_Type ("en"));
+      begin
+         Exec.Execute_Command (Engine, Context, Result);
+      exception
+         when Error : Mw_Callbacks.Driver_Fault =>
+            Propagated := Ada.Exceptions.Exception_Message (Error) = "injected driver fault";
+      end;
+      Aclida.CLI.I18n.Deactivate;
+      Handler_Translation_Armed := False;
+
+      Assert (Propagated, "the driver fault propagates unchanged out of the run");
+      Assert (Get_Log = "handler", "the handler ran once, and nothing after it; log: " & Get_Log);
+   exception
+      when others =>
+         Aclida.CLI.I18n.Deactivate;
+         Handler_Translation_Armed := False;
+         raise;
+   end Test_Driver_Fault_In_Handler_Propagates_Unchanged;
+
    --  Driver checks (ADR-0042 § 3.3, § 3.4, KI-048 P7b-2). Each one-call wrapper, given a precondition that no driver
    --  code path can produce, raises Driver_Fault. The machine and the chain are plain records, so a test puts them in
    --  the state that breaks the precondition and calls the wrapper directly.
@@ -1911,6 +1974,10 @@ package body Aclida_Middleware_Outcome_Tests is
         (Caller.Create
            ("Test_Diagnostic_Before_Next_Survives_Raise_Below",
             Test_Diagnostic_Before_Next_Survives_Raise_Below'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Driver_Fault_In_Handler_Propagates_Unchanged",
+            Test_Driver_Fault_In_Handler_Propagates_Unchanged'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Driver_Next_Wrong_Wait_Is_Driver_Fault",
