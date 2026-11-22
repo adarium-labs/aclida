@@ -51,7 +51,7 @@ Side note for the human: `Test_Fallback_Observer_Message_Is_Bounded` (`aclida_i1
 
 | file:line | kind | snippet | class | LLR / note |
 |---|---|---|---|---|
-| 179 | CONDITION, MC/DC | `Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context)` | REACHABLE, closed | `llr_1_cmd.4` (legacy pre-run hook) and `llr_7_exit_codes.13` (requested code reaches the run unchanged). `Test_Legacy_Pre_Exit_Request_Short_Circuits`. The test does not cover `llr_3_hooks.4`, which is about named hooks' `Hook_Result`. |
+| 179 | CONDITION, MC/DC | `Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context)` | REACHABLE, closed | `llr_1_cmd.4` (legacy pre-run hook). `Test_Legacy_Pre_Exit_Request_Short_Circuits` asserts the handler is skipped and the requested code is the `Execution_Result` code. It does not cover `llr_7_exit_codes.13` (propagation through `Root_Command.Run` to process termination; review-verified) nor `llr_3_hooks.4` (named hooks' `Hook_Result`). |
 | 208 | STATEMENT | `return "On_Initialize";` | REACHABLE, closed | `llr_3_hooks.4` (the generic diagnostic names the point). `Test_On_Initialize_Rejection_Names_Point`. |
 | 220 | STATEMENT | `return "On_Validation_Failure";` | REACHABLE, closed | `llr_3_hooks.12` + `.4`. `Test_Validation_Failure_Event_Warns_With_Point`. |
 | 223 | STATEMENT | `return "On_Command_Not_Found";` | REACHABLE, closed | `llr_3_hooks.12` + `.4`. `Test_Event_Error_Without_Message_Warns_With_Point`. |

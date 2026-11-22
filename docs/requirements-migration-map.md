@@ -260,7 +260,7 @@ violations: 0
 | REQ-EXIT-005 | Approved | Must | 1:1 | `llr_7_exit_codes.8` | implemented |  |
 | REQ-EXIT-006 | Approved | Must | split | `llr_7_exit_codes.9`, `llr_7_exit_codes.10` | implemented | split: the new section kind and its content model are independent of its ordering and participation in the per-section machinery. |
 | REQ-EXIT-007 | Approved | Must | split | `llr_7_exit_codes.11`, `llr_7_exit_codes.12` | implemented | split: the rendered section format is independent of its cross-backend determinism. |
-| REQ-EXIT-008 | Approved | Must | split | `llr_7_exit_codes.13`, `llr_7_exit_codes.14` | implemented | split: the unchanged runtime contract is independent of the documentation mapping convention. KI-048 P7d (2026-11-22): verified by Test_Legacy_Pre_Exit_Request_Short_Circuits (libs/cli/tests/src/aclida_cli_hooks_tests.adb), which asserts that a code requested through the context by a legacy pre-run hook reaches the run unchanged.; split: the unchanged runtime contract is independent of the documentation mapping convention. |
+| REQ-EXIT-008 | Approved | Must | split | `llr_7_exit_codes.13`, `llr_7_exit_codes.14` | implemented | split: the unchanged runtime contract is independent of the documentation mapping convention. |
 | REQ-EXIT-009 | Approved | Should | 1:1 | `llr_7_exit_codes.15` | implemented |  |
 
 ## `02-functional/cli/handler-captured-arg-access.sdoc`

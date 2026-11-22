@@ -2218,12 +2218,12 @@ package body Aclida_CLI_Hooks_Tests is
       Root_Case ("Root_Command.Register_Global_Hook", Root_Reg_Global'Access);
    end Test_Public_Registration_Capacity_Contracts;
 
-   --  llr_1_cmd.4: a legacy pre-run hook is supported for the command. The
-   --  hook requests an exit with no failure; the handler does not run; the
-   --  code it requested through the context reaches the run unchanged
-   --  (llr_7_exit_codes.13).
+   --  llr_1_cmd.4: a legacy pre-run hook runs around the handler. The hook
+   --  requests an exit with no failure: the handler is skipped and the
+   --  requested code is the Execution_Result's exit code. The propagation of
+   --  that code to the process (llr_7_exit_codes.13) is not asserted here.
    procedure Test_Legacy_Pre_Exit_Request_Short_Circuits (T : in out Hooks_Test) is
-      --@covers llr_1_cmd.4 llr_7_exit_codes.13
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
