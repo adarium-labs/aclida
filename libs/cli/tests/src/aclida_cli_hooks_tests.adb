@@ -24,6 +24,7 @@ with AUnit.Test_Caller;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Hooks;
+with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Hook_Handle.Callbacks;
 with Aclida.CLI.Legacy_Pre_Hook_Handle;
 with Aclida.CLI.Legacy_Post_Hook_Handle;
@@ -2285,6 +2286,31 @@ package body Aclida_CLI_Hooks_Tests is
       end;
    end Test_Event_Error_Without_Message_Warns_With_Point;
 
+   package Req_Str_Args is new Aclida.CLI.Types.Constrained.Strings;
+
+   --  llr_3_hooks.12 and .4: a validation failure runs the On_Validation_Failure
+   --  event; an Error with no message is a warning naming the point, and the
+   --  event never rejects the run.
+   procedure Test_Validation_Failure_Event_Warns_With_Point (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.12 llr_3_hooks.4
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Add_Option (App, Req_Str_Args.Create_Option (Long_Name => To_String_Type ("name"), Required => True));
+      Root.Register_Global_Hook (App, Hks.On_Validation_Failure, Error_Without_Message_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code /= Root.Exit_Hook_Rejected,
+            "an event Error shall never reject the run with the hook-rejection code");
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook at On_Validation_Failure reported an error"),
+            "the event Error shall be reported as a warning naming On_Validation_Failure");
+      end;
+   end Test_Validation_Failure_Event_Warns_With_Point;
+
    --  llr_3_hooks.12: a second event Error does not replace the first warning,
    --  and every event hook still runs.
    procedure Test_Second_Event_Error_Keeps_First_Warning (T : in out Hooks_Test) is
@@ -2763,6 +2789,10 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Second_Event_Error_Keeps_First_Warning", Test_Second_Event_Error_Keeps_First_Warning'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Validation_Failure_Event_Warns_With_Point",
+            Test_Validation_Failure_Event_Warns_With_Point'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Global_Registration_Needs_Point_And_Unscoped",
