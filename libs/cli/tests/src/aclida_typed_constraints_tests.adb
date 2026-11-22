@@ -59,6 +59,148 @@ package body Aclida_Typed_Constraints_Tests is
    procedure Test_Condition_String_Representation (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Condition_Primary_Option_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   use type Cond_If.Condition_Outcome;
+
+   --  Evaluation fixtures. The age option declares the default 25, so its typed value exists
+   --  (Has_Typed_Value reads the declared default) and the Is_Present callback decides
+   --  presence: no parsing is needed.
+   function Age_Option return Age_Args.Argument_Access is
+   begin
+      return Age_Args.Create_Argument (Name => To_String_Type ("age"), Default => 25);
+   end Age_Option;
+
+   function Always_Present (Argument_Ref : Cond_If.Argument_Access) return Boolean is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return True;
+   end Always_Present;
+
+   function Never_Present (Argument_Ref : Cond_If.Argument_Access) return Boolean is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return False;
+   end Never_Present;
+
+   function Always_Failed (Argument_Ref : Cond_If.Argument_Access) return Boolean is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return True;
+   end Always_Failed;
+
+   function Never_Failed (Argument_Ref : Cond_If.Argument_Access) return Boolean is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return False;
+   end Never_Failed;
+
+   --  The Boolean evaluation of a condition against a present option.
+   function Holds (Condition : Cond_If.Condition_Interface_Ref) return Boolean
+   is (Condition.all.Evaluate (Is_Present => Always_Present'Access));
+
+   --  The three-valued outcome of a condition against a present option.
+   function Outcome_Of (Condition : Cond_If.Condition_Interface_Ref) return Cond_If.Condition_Outcome
+   is (Condition.all.Evaluate_Outcome (Is_Present => Always_Present'Access));
+
+   --  llr_9_val.12: every comparison operator, evaluated (Boolean) on a present option of value 25.
+   procedure Test_Boolean_Comparisons_On_Present_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.12
+      pragma Unreferenced (T);
+      Option : constant Age_Args.Argument_Access := Age_Option;
+   begin
+      Assert (Holds (Age_Args.Constraints (Option).Less_Than (30)), "25 < 30 shall hold");
+      Assert (not Holds (Age_Args.Constraints (Option).Less_Than (25)), "25 < 25 shall not hold");
+      Assert (Holds (Age_Args.Constraints (Option).Less_Or_Equal (25)), "25 <= 25 shall hold");
+      Assert (not Holds (Age_Args.Constraints (Option).Less_Or_Equal (24)), "25 <= 24 shall not hold");
+      Assert (Holds (Age_Args.Constraints (Option).Greater_Than (20)), "25 > 20 shall hold");
+      Assert (not Holds (Age_Args.Constraints (Option).Greater_Than (25)), "25 > 25 shall not hold");
+      Assert (Holds (Age_Args.Constraints (Option).Greater_Or_Equal (25)), "25 >= 25 shall hold");
+      Assert (not Holds (Age_Args.Constraints (Option).Greater_Or_Equal (26)), "25 >= 26 shall not hold");
+      Assert (Holds (Age_Args.Constraints (Option).Equals (25)), "25 = 25 shall hold");
+      Assert (not Holds (Age_Args.Constraints (Option).Equals (24)), "25 = 24 shall not hold");
+      Assert (Holds (Age_Args.Constraints (Option).Not_Equals (24)), "25 /= 24 shall hold");
+      Assert (not Holds (Age_Args.Constraints (Option).Not_Equals (25)), "25 /= 25 shall not hold");
+   end Test_Boolean_Comparisons_On_Present_Option;
+
+   --  llr_9_val.12: the outcome of the less-or-equal, greater-or-equal and not-equal comparisons.
+   procedure Test_Outcome_Le_Ge_Ne_On_Present_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.12
+      pragma Unreferenced (T);
+      Option : constant Age_Args.Argument_Access := Age_Option;
+   begin
+      Assert (Outcome_Of (Age_Args.Constraints (Option).Less_Or_Equal (25)) = Cond_If.Condition_True,
+              "the outcome of 25 <= 25 shall be True");
+      Assert (Outcome_Of (Age_Args.Constraints (Option).Less_Or_Equal (24)) = Cond_If.Condition_False,
+              "the outcome of 25 <= 24 shall be False");
+      Assert (Outcome_Of (Age_Args.Constraints (Option).Greater_Or_Equal (24)) = Cond_If.Condition_True,
+              "the outcome of 25 >= 24 shall be True");
+      Assert (Outcome_Of (Age_Args.Constraints (Option).Greater_Or_Equal (26)) = Cond_If.Condition_False,
+              "the outcome of 25 >= 26 shall be False");
+      Assert (Outcome_Of (Age_Args.Constraints (Option).Not_Equals (24)) = Cond_If.Condition_True,
+              "the outcome of 25 /= 24 shall be True");
+      Assert (Outcome_Of (Age_Args.Constraints (Option).Not_Equals (25)) = Cond_If.Condition_False,
+              "the outcome of 25 /= 25 shall be False");
+   end Test_Outcome_Le_Ge_Ne_On_Present_Option;
+
+   --  llr_9_val.12: an in-range condition is true inside its bounds and false
+   --  below the minimum and above the maximum.
+   procedure Test_Range_Evaluation_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.12
+      pragma Unreferenced (T);
+      Option : constant Age_Args.Argument_Access := Age_Option;
+   begin
+      Assert (Holds (Age_Args.Constraints (Option).In_Range (20, 30)), "25 in 20 .. 30 shall hold (Boolean)");
+      Assert (not Holds (Age_Args.Constraints (Option).In_Range (26, 30)), "25 below 26 .. 30 shall not hold");
+      Assert (not Holds (Age_Args.Constraints (Option).In_Range (10, 24)), "25 above 10 .. 24 shall not hold");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).In_Range (20, 30)) = Cond_If.Condition_True,
+         "25 in 20 .. 30 shall have the outcome True");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).In_Range (10, 24)) = Cond_If.Condition_False,
+         "25 above 10 .. 24 shall have the outcome False");
+   end Test_Range_Evaluation_Bounds;
+
+   --  llr_9_val.4: an absent option is not present, so no comparison or range fires on it.
+   procedure Test_Absent_Option_Is_Not_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4
+      pragma Unreferenced (T);
+      Option : constant Age_Args.Argument_Access := Age_Option;
+   begin
+      Assert
+        (not Age_Args.Constraints (Option).Less_Than (30).all.Evaluate (Is_Present => Never_Present'Access),
+         "an absent option shall not satisfy a comparison");
+      Assert
+        (not Age_Args.Constraints (Option).In_Range (20, 30).all.Evaluate (Is_Present => Never_Present'Access),
+         "an absent option shall not satisfy a range");
+      Assert
+        (Age_Args.Constraints (Option).In_Range (20, 30).all.Evaluate_Outcome (Is_Present => Never_Present'Access)
+         = Cond_If.Condition_False,
+         "an absent option shall have the outcome False for a range");
+   end Test_Absent_Option_Is_Not_Present;
+
+   --  llr_9_val.17: a value-dependent leaf that reads a conversion-failed
+   --  argument is Unknown; one that reads a converted value is not.
+   procedure Test_Conversion_Failure_Is_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      Option : constant Age_Args.Argument_Access := Age_Option;
+   begin
+      Assert
+        (Age_Args.Constraints (Option).Less_Than (30).all.Evaluate_Outcome
+           (Is_Present => Always_Present'Access, Conversion_Failed => Always_Failed'Access)
+         = Cond_If.Condition_Unknown,
+         "a comparison on a conversion-failed value shall be Unknown");
+      Assert
+        (Age_Args.Constraints (Option).In_Range (20, 30).all.Evaluate_Outcome
+           (Is_Present => Always_Present'Access, Conversion_Failed => Always_Failed'Access)
+         = Cond_If.Condition_Unknown,
+         "a range on a conversion-failed value shall be Unknown");
+      Assert
+        (Age_Args.Constraints (Option).Less_Than (30).all.Evaluate_Outcome
+           (Is_Present => Always_Present'Access, Conversion_Failed => Never_Failed'Access)
+         = Cond_If.Condition_True,
+         "a comparison on a converted value shall keep its outcome");
+   end Test_Conversion_Failure_Is_Unknown;
+
    overriding
    function Name (T : Integer_Constraint_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -83,6 +225,20 @@ package body Aclida_Typed_Constraints_Tests is
         (T, (Test_Condition_String_Representation'Access, AUnit.Format ("Condition string representation")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Condition_Primary_Option_Name'Access, AUnit.Format ("Condition primary option name")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Boolean_Comparisons_On_Present_Option'Access,
+          AUnit.Format ("Boolean comparisons on a present option")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Outcome_Le_Ge_Ne_On_Present_Option'Access, AUnit.Format ("Outcome of le, ge and ne comparisons")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Range_Evaluation_Bounds'Access, AUnit.Format ("Range evaluation at and beyond the bounds")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Absent_Option_Is_Not_Present'Access, AUnit.Format ("An absent option is not present")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Conversion_Failure_Is_Unknown'Access,
+          AUnit.Format ("A conversion failure gives an unknown outcome")));
    end Register_Tests;
 
    procedure Test_Create_Less_Than (T : in out AUnit.Test_Cases.Test_Case'Class) is
