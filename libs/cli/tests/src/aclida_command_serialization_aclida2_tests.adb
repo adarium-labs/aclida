@@ -1336,6 +1336,63 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
    end Test_Registry_Key_Matching;
 
+   --  A command chain deeper than the registry depth cap: the walk emits the
+   --  commands up to the cap only, and a reference's command path is bounded
+   --  by the same cap (ADR-0033 §10.5, §4.2).
+   --  @relation(REQ-IRJSON-003)
+   procedure Test_Deep_Chain_Is_Capped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.5 llr_21_command_ir_json_dump.24
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"deepapp", +"Deep fixture");
+      Root_Id    : Cmd.Command_Id;
+      Parent     : Cmd.Command_Id;
+      Deep_Opt   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"deep-opt", Description => +"D");
+      Top_Opt    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"top-opt", Description => +"T");
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Parent := Root_Id;
+      for K in 1 .. 18 loop
+         declare
+            Num   : constant String := Natural'Image (K);
+            Level : Cmd.Command := Cmd.Make_Command (To_String_Type ("n" & Num (Num'First + 1 .. Num'Last)), +"Level");
+            Child : Cmd.Command_Id;
+         begin
+            Cmd.Add_Subcommand (Reg, Parent, Level, Child);
+            Parent := Child;
+         end;
+      end loop;
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Parent), Deep_Opt);
+      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Top_Opt);
+      Ser.Add_Dump_Constraint (Input, TR.Requires (Deep_Opt, Top_Opt));
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (CO.Is_Ok (Outcome), "the deep chain dump is Ok");
+      declare
+         Text : constant String := To_Latin_1 (Doc);
+      begin
+         --  Eighteen levels: the reference path keeps the last 17 names
+         --  (the cap of 16 steps plus the first), so the first name is cut.
+         Assert
+           (Has (Text, """command"": ""n2 n3 ") and then Has (Text, "n18"""),
+            "the reference path keeps the names up to the cap: " & Text);
+         Assert (not Has (Text, "n1 n2"), "the reference path is bounded by the depth cap: " & Text);
+         --  The walk stops one level before n16 (observed cap: n15 is the last).
+         Assert
+           (Has (Text, """name"": ""n15"""),
+            "the walk emits commands up to the depth cap: " & Text);
+         Assert
+           (not Has (Text, """name"": ""n16"""),
+            "no command below the depth cap is emitted: " & Text);
+      end;
+   end Test_Deep_Chain_Is_Capped;
+
    overriding
    procedure Register_Tests (T : in out Aclida2_Test) is
       use AUnit.Test_Cases;
@@ -1375,6 +1432,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
         (Test_Doc_Facts_Examples_And_Standalone_Environment'Access,
          "doc facts, man block without section, bare example, standalone environment allowed set");
       Add (Test_Info_Doc_Members_Alone'Access, "each contact and man member alone shows its block");
+      Add (Test_Deep_Chain_Is_Capped'Access, "a chain deeper than the depth cap: walk and reference path bounded");
       Add
         (Test_Registry_Key_Matching'Access,
          "registry definitions match handles by long name or by short character");
