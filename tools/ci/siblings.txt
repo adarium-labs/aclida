@@ -25,9 +25,10 @@
 # (libs/common and libs/style require `~0.1.1`).
 #
 # name|remote|commit
-# anystring pin: master 7413335 (KI-046 L1: uxstrings UXS5, shared U+FFFD replacement decoder for argv/env on every
-# back end, String_Types.Code_Point_Length; on top of 95a76cf FIXED-9 length contracts; 2026-11-18).
-anystring|https://github.com/adarium-labs/anystring.git|74133358e9ffdf1ecf45e84563a9f7e67e65fc1a
+# anystring pin: master a481663 (Unicode FULL case mapping identical on every back end from generated UCD 15.1.0
+# tables, length-preserving Simple_To_Lower, Full_Lower/Upper_Length contracts, proved case units, ASCII-only byte
+# case functions and algorithm R egress on standard; on top of 7413335 KI-046 L1; 2026-11-22).
+anystring|https://github.com/adarium-labs/anystring.git|a481663d096939015254906b21883df3363c02dd
 umwi|https://github.com/mosteo/umwi.git|9b9bd64ddf6692fe91eed3961d289f635e171705
 radix_literals|https://github.com/adarium-labs/radix_literals.git|7fcdeb1e5f81acda27cd79aa1a64c53510afaa33
 termicap|https://github.com/adarium-labs/termicap.git|2883ec6f3ba8fb2b5a9bf8d7c9ef3e9eebaa620d
