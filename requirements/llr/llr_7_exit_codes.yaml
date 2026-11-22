@@ -284,9 +284,7 @@ description:
       that a requested code is declared.
     parent_req:
       - hlr_1_cli_commands.9
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Context
       - Aclida.CLI.Commands.Root_Command
@@ -298,6 +296,9 @@ description:
       decision: >-
         split: the unchanged runtime contract is independent of the
         documentation mapping convention.
+        KI-048 P7d (2026-11-22): verified by Test_Legacy_Pre_Exit_Request_Short_Circuits
+        (libs/cli/tests/src/aclida_cli_hooks_tests.adb), which asserts that a code requested
+        through the context by a legacy pre-run hook reaches the run unchanged.
   14:
     text: |-
       The framework shall document the mapping convention by which a handler maps

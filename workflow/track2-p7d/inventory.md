@@ -51,7 +51,7 @@ Side note for the human: `Test_Fallback_Observer_Message_Is_Bounded` (`aclida_i1
 
 | file:line | kind | snippet | class | LLR / note |
 |---|---|---|---|---|
-| 179 | CONDITION, MC/DC | `Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context)` | REACHABLE, closed | `llr_3_hooks.4`. `Test_Legacy_Pre_Exit_Request_Short_Circuits`. |
+| 179 | CONDITION, MC/DC | `Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context)` | REACHABLE, closed | `llr_1_cmd.4` (legacy pre-run hook) and `llr_7_exit_codes.13` (requested code reaches the run unchanged). `Test_Legacy_Pre_Exit_Request_Short_Circuits`. The test does not cover `llr_3_hooks.4`, which is about named hooks' `Hook_Result`. |
 | 208 | STATEMENT | `return "On_Initialize";` | REACHABLE, closed | `llr_3_hooks.4` (the generic diagnostic names the point). `Test_On_Initialize_Rejection_Names_Point`. |
 | 220 | STATEMENT | `return "On_Validation_Failure";` | REACHABLE, closed | `llr_3_hooks.12` + `.4`. `Test_Validation_Failure_Event_Warns_With_Point`. |
 | 223 | STATEMENT | `return "On_Command_Not_Found";` | REACHABLE, closed | `llr_3_hooks.12` + `.4`. `Test_Event_Error_Without_Message_Warns_With_Point`. |
@@ -67,7 +67,7 @@ Side note for the human: `Test_Fallback_Observer_Message_Is_Bounded` (`aclida_i1
 | 417 | DECISION, TRUE never | `Length (Error_Msg) = 0` (guaranteed Error) | SPEC CONFLICT | As 382. |
 | 418 | STATEMENT | as 383 | SPEC CONFLICT | As 382. |
 | 456 (C1, C2) | CONDITION, MC/DC | `E.Hook_Point = Hook_Point`; `E.Command_Id = Cmd.No_Command` | REACHABLE, closed | `llr_3_hooks.13`. `Test_Global_Registration_Needs_Point_And_Unscoped`. |
-| 456 (C3) | CONDITION, MC/DC | `not Hook_Handle.Is_Null (E.Hook)` | UNREACHABLE | `Is_Global_Hook_Registered_In_Vector` has no precondition, so `Hook = null` is legal. Its handle is then null, and `E.Hook = Handle` forces `E.Hook` null, so C3 cannot flip with C4 true. Proposal: add `Pre => Hook /= null` (a public contract change), then drop the clause. **To decide by the human.** |
+| 456 (C3) | CONDITION, MC/DC | `not Hook_Handle.Is_Null (E.Hook)` | UNREACHABLE | `Hook_Procedure` is a `not null access procedure` (`libs/cli/src/aclida-cli-hook_handle-callbacks.ads:42-43`, used by `hooks.ads:252`), so `Hook = null` is impossible and `Handle` is non-null. `E.Hook = Handle` then implies `not Is_Null (E.Hook)`, so C3 cannot vary independently. Disposition: drop the redundant clause in the P7e design-out lot. No contract change. **To decide by the human.** |
 
 ## aclida-cli-execution_machine.adb (12 → 3) and .ads (5 → 2)
 
@@ -152,7 +152,7 @@ Merges the agent suggests: 2c with 2d (70 reachable), 2m with 2n (34 reachable).
 
 ## Summary of decisions for the human
 
-- UNREACHABLE dispositions: `execution_machine.adb` 65 and 233; `hooks.adb` 348, 352, 456-C3; the root_command families above.
+- UNREACHABLE dispositions: `execution_machine.adb` 65 and 233; `hooks.adb` 348, 352; `hooks.adb` 456-C3 (redundant clause, since `Hook_Procedure` is non-null; drop it in P7e); the root_command families above.
 - SPEC CONFLICT: `hooks.adb` 382-418 (empty translation vs a guaranteed diagnostic).
 - NO LLR: `execution_machine.adb` 404; `execution_machine.ads` 241, 243; `typed_constraints.adb` 49-51, 322; root_command's six helpers.
 - Existing ratchet gap: `aclida-cli-recording.adb` and `aclida-cli-translator_failure.adb` are absent from the baseline.
