@@ -86,12 +86,9 @@ package body Aclida.CLI.Translator_Failure is
       Start        : Positive := 1;
       Found        : Natural;
    begin
-      if Value_Length = 0 or else Text_Length < Value_Length then
-         return False;
-      end if;
       loop
          Found := Index_From (Text, Value, Start);
-         exit when Found = 0 or else Found > Text_Length;
+         exit when Found = 0;
          declare
             --  The characters after the occurrence: Text_Length - (Found - 1) - Value_Length.
             After : constant Integer := Text_Length - (Found - 1) - Value_Length;
@@ -122,10 +119,10 @@ package body Aclida.CLI.Translator_Failure is
             Redacted := True;
          else
             declare
-               Lower : constant String_Type := To_Lower (Request.Params (I));
+               Lower : constant String_Type := Simple_To_Lower (Request.Params (I));
             begin
                for Value of Sensitive_Values loop
-                  if Holds_Delimited (Lower, To_Lower (Value)) then
+                  if Holds_Delimited (Lower, Simple_To_Lower (Value)) then
                      Request.Params (I) := Marker;
                      Redacted := True;
                      exit;
@@ -136,10 +133,17 @@ package body Aclida.CLI.Translator_Failure is
       end loop;
    exception
       when others =>
+         pragma
+           Annotate
+             (Xcov,
+              Exempt_On,
+              "fail-closed handler of Redact: reached only when the examination raises Storage_Error "
+                & "(heap exhaustion), which no test can provoke; the parameters are masked instead");
          for I in 1 .. Request.Param_Count loop
             Request.Params (I) := Marker;
          end loop;
          Redacted := True;
+         pragma Annotate (Xcov, Exempt_Off);
    end Redact;
 
    package Boolean_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Boolean);
@@ -151,7 +155,7 @@ package body Aclida.CLI.Translator_Failure is
       Marker     : constant String_Type := To_String_Type (Redaction_Marker);
       Cut        : constant String_Type := To_String_Type (Aclida.CLI.Context.TRUNCATION_MARKER);
       Whole      : constant Natural := Length (Text);
-      Lower_Text : constant String_Type := To_Lower (Text);
+      Lower_Text : constant String_Type := Simple_To_Lower (Text);
       --  The part of the text that is the text of the caller: all of it, or, for a text cut at its
       --  bound, what precedes the truncation marker (the marker is the framework's own).
       Is_Cut     : constant Boolean :=
@@ -169,10 +173,6 @@ package body Aclida.CLI.Translator_Failure is
       if Sensitive_Values.Is_Empty or else Whole = 0 then
          return Text;
       end if;
-      if Length (Lower_Text) /= Whole then
-         --  A lower-casing that changes the length cannot be mapped back: mask the whole text.
-         return Marker;
-      end if;
       Masked.Set_Length (Ada.Containers.Count_Type (Whole));
       for K in 1 .. Whole loop
          Masked.Replace_Element (K, False);
@@ -182,12 +182,14 @@ package body Aclida.CLI.Translator_Failure is
       --  contain or overlap one another leave no remnant), whatever the case.
       for Value of Sensitive_Values loop
          declare
-            Lower_Value : constant String_Type := To_Lower (Value);
+            Lower_Value : constant String_Type := Simple_To_Lower (Value);
             Value_Len   : constant Natural := Length (Lower_Value);
             Start       : Positive := 1;
             Found       : Natural;
          begin
-            if Value_Len > 0 and then Value_Len <= Kept then
+            --  A value longer than the kept part has no occurrence in it (the cut remnant below
+            --  still applies). An empty value is never found: Index_From answers 0.
+            if Value_Len <= Kept then
                loop
                   Found := Index_From (Lower_Text, Lower_Value, Start);
                   --  The occurrence fits in the kept part when Found - 1 <= Kept - Value_Len.
@@ -196,7 +198,6 @@ package body Aclida.CLI.Translator_Failure is
                      Masked.Replace_Element (K, True);
                   end loop;
                   Any := True;
-                  exit when Found >= Kept;
                   Start := Found + 1;
                end loop;
             end if;
@@ -244,7 +245,14 @@ package body Aclida.CLI.Translator_Failure is
       when others =>
          --  The declarations of Mask_Text included: nothing the examination raises leaves the
          --  text unmasked or escapes into the caller.
+         pragma
+           Annotate
+             (Xcov,
+              Exempt_On,
+              "fail-closed handler of Redact_Text: reached only when the examination raises Storage_Error "
+                & "(heap exhaustion), which no test can provoke; the text is replaced by the marker");
          return To_String_Type (Redaction_Marker);
+         pragma Annotate (Xcov, Exempt_Off);
    end Redact_Text;
 
    function Bounded_Message (Message : String) return String is
