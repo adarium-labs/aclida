@@ -765,6 +765,15 @@ package body Aclida_I18n_Failure_Tests is
       Check_Param_Masked ("a letter after", To_String_Type (" abcd"), False);
       Check_Param_Masked ("a letter before", To_String_Type ("xabc"), False);
       Check_Param_Masked ("letters on both sides", To_String_Type ("xabcx"), False);
+
+      --  The last character of the value decides on its own: a value that ends with a delimiter is
+      --  masked where the same text, with a letter after the value, is not.
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("-x-"));
+      Check_Param_Masked ("a value ending with a delimiter", To_String_Type ("-x-d"), True);
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("-x"));
+      Check_Param_Masked ("a value ending with a letter", To_String_Type ("-xd"), False);
    end Test_Word_Boundary_Decides_Masking;
 
    --  A value longer than the kept part of a cut text has no occurrence in it: the remnant
