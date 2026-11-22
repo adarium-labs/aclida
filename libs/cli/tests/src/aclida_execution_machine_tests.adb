@@ -817,6 +817,137 @@ package body Aclida_Execution_Machine_Tests is
       Expect_Kind (Act, EM.Run_Hooks, "after the stage, the run goes on to the pre hooks");
    end Test_Stage_Without_Handler_Ends_At_Chain_End;
 
+   --  llr_1_cmd.22 and .34: the failure predicate and the freeze predicate, on
+   --  each phase and recorded state.
+   procedure Test_Failure_Predicates_Truth_Table (T : in out Machine_Test) is
+      --@covers llr_1_cmd.22 llr_1_cmd.34
+      pragma Unreferenced (T);
+   begin
+      Assert (not EM.Has_Failure (Obs), "a clean status records no failure");
+      Assert (EM.Has_Failure (Obs (EM.Phase_Error)), "the error phase is a failure");
+      Assert (EM.Has_Failure (Obs (EM.Phase_Other, 0, False, 0, True)), "a recorded message is a failure");
+      Assert
+        (EM.Has_Failure (Obs (EM.Phase_Error, 0, False, 0, True)),
+         "an error phase with a recorded message is a failure");
+      Assert (not EM.Failure_Frozen (Obs, True, True), "without a failure nothing is frozen");
+      Assert (not EM.Failure_Frozen (Obs (EM.Phase_Error), False, False), "a failure outside the freeze is not frozen");
+      Assert (EM.Failure_Frozen (Obs (EM.Phase_Error), True, False), "a failure under the freeze is frozen");
+      Assert (EM.Failure_Frozen (Obs (EM.Phase_Error), False, True), "a failure inside a hook is frozen");
+   end Test_Failure_Predicates_Truth_Table;
+
+   --  llr_1_cmd.26: a token of an earlier stage's frame is not live while the
+   --  same frame number is active in a later chain (its generation is stale).
+   procedure Test_Stale_Generation_In_Same_Frame_Is_Not_Live (T : in out Machine_Test) is
+      --@covers llr_1_cmd.26
+      pragma Unreferenced (T);
+      Run     : EM.Machine;
+      Act     : EM.Action;
+      Restore : EM.Restore_Choice;
+      Stale   : EM.Token;
+   begin
+      EM.Start (Run, True, 1, 1, Obs);
+      EM.Next (Run, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Stale := EM.Token_Of (Run, 1);
+      Chain_Next (Run, Stale, Obs, Act);
+      Expect_Kind (Act, EM.Chain_End, "the pre stage ends after its middleware");
+      EM.Frame_Returned (Run, Stale, EM.Returned, Obs, False, Restore);
+      EM.Stage_Done (Run, Obs, 0);
+      EM.Next (Run, Act);
+      Expect_Kind (Act, EM.Run_Hooks, "the pre hooks run before the handler stage");
+      EM.Report_Hooks (Run, EM.Hook_Continue, Obs, False);
+      EM.Next (Run, Act);
+      Expect_Kind (Act, EM.Run_Stage, "the handler stage starts its own chain");
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Expect_Kind (Act, EM.Enter_Middleware, "the handler stage enters its middleware as frame 1");
+      Assert (not EM.Is_Live (Run, Stale), "the token of the earlier frame 1 is not live in the later chain");
+      Assert (EM.Is_Live (Run, EM.Token_Of (Run, 1)), "the token of the current frame 1 is live");
+   end Test_Stale_Generation_In_Same_Frame_Is_Not_Live;
+
+   --  llr_1_cmd.32 and .22: a predicate that raises after a recorded text and a
+   --  non-zero exit code keeps that exit code and the recorded text.
+   procedure Test_Predicate_Raise_Keeps_Recorded_Text_And_Exit (T : in out Machine_Test) is
+      --@covers llr_1_cmd.32 llr_1_cmd.22
+      pragma Unreferenced (T);
+      Run : EM.Machine;
+      Act : EM.Action;
+   begin
+      Start_Plain (Run, Predicate_Total => 1);
+      EM.Next (Run, Act);
+      EM.Report_Predicate (Run, EM.Predicate_Raised, Obs (EM.Phase_Prerequisites, 5, False, 0, True), True);
+      EM.Next (Run, Act);
+      EM.Report_Hooks (Run, EM.Hook_Continue, Obs (EM.Phase_Error, 5, True, 1, True), False);
+      Expect_Stop (Run, EM.Success, 5, True, "a raise after a recorded text keeps the exit code of the run");
+   end Test_Predicate_Raise_Keeps_Recorded_Text_And_Exit;
+
+   --  llr_1_cmd.22 and .32: a predicate that raises on a run with a recorded
+   --  text and no exit code is a callback error with code 3; the recorded text
+   --  keeps its (zero) exit code.
+   procedure Test_Predicate_Raise_On_Recorded_Text_Is_Callback_Error (T : in out Machine_Test) is
+      --@covers llr_1_cmd.32 llr_1_cmd.22
+      pragma Unreferenced (T);
+      Run : EM.Machine;
+      Act : EM.Action;
+   begin
+      Start_Plain (Run, Predicate_Total => 1);
+      EM.Next (Run, Act);
+      EM.Report_Predicate (Run, EM.Predicate_Raised, Obs (EM.Phase_Other, 0, False, 0, True), True);
+      EM.Next (Run, Act);
+      EM.Report_Hooks (Run, EM.Hook_Continue, Obs (EM.Phase_Error, 0, True, 1, True), False);
+      Expect_Stop (Run, EM.Callback_Error, 3, True, "a raise on a recorded text is a callback error with code 3");
+   end Test_Predicate_Raise_On_Recorded_Text_Is_Callback_Error;
+
+   --  llr_1_cmd.32: a post hook that fails after a predicate raised keeps the
+   --  raise's outcome.
+   procedure Test_Post_Hook_Error_After_Predicate_Raise_Keeps_Outcome (T : in out Machine_Test) is
+      --@covers llr_1_cmd.32
+      pragma Unreferenced (T);
+      Run : EM.Machine;
+      Act : EM.Action;
+   begin
+      Start_Plain (Run, Predicate_Total => 1);
+      EM.Next (Run, Act);
+      EM.Report_Predicate (Run, EM.Predicate_Raised, Obs, False);
+      EM.Next (Run, Act);
+      Expect_Kind (Act, EM.Run_Hooks, "the post hooks run after a raise");
+      EM.Report_Hooks (Run, EM.Hook_Error, Obs (EM.Phase_Error, 3, True, 1, False), False);
+      Expect_Stop (Run, EM.Callback_Error, 3, True, "a post hook error after a raise keeps the raise's outcome");
+   end Test_Post_Hook_Error_After_Predicate_Raise_Keeps_Outcome;
+
+   --  llr_1_cmd.44: a pre hook that requests an exit with no failure ends the
+   --  run with success and the requested code.
+   procedure Test_Pre_Hook_Exit_Request_Is_Success (T : in out Machine_Test) is
+      --@covers llr_1_cmd.44
+      pragma Unreferenced (T);
+      Run : EM.Machine;
+      Act : EM.Action;
+   begin
+      EM.Start (Run, True, 0, 0, Obs);
+      EM.Next (Run, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      EM.Stage_Done (Run, Obs, 0);
+      EM.Next (Run, Act);
+      Expect_Kind (Act, EM.Run_Hooks, "the pre hooks run");
+      EM.Report_Hooks (Run, EM.Hook_Continue, Obs (Exit_Code => 5, Should_Exit => True), False);
+      Expect_Stop (Run, EM.Success, 5, False, "a pre hook's request to exit with no failure is a success");
+   end Test_Pre_Hook_Exit_Request_Is_Success;
+
+   --  llr_1_cmd.34: a middleware that records a failure and calls Next when
+   --  no stage follows freezes the exit code of the run.
+   procedure Test_Chain_End_After_Failure_Freezes_Exit (T : in out Machine_Test) is
+      --@covers llr_1_cmd.34
+      pragma Unreferenced (T);
+      Run : EM.Machine;
+      Act : EM.Action;
+   begin
+      EM.Start (Run, True, 1, 0, Obs);
+      EM.Next (Run, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs (EM.Phase_Error, 1, True, 1, True), Act);
+      Expect_Kind (Act, EM.Chain_End, "the pre stage ends when its middleware calls Next");
+      Assert (Run.Current.Frozen, "a Next that ends the chain after a recorded failure freezes the exit code");
+   end Test_Chain_End_After_Failure_Freezes_Exit;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -932,6 +1063,29 @@ package body Aclida_Execution_Machine_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Stage_Without_Handler_Ends_At_Chain_End", Test_Stage_Without_Handler_Ends_At_Chain_End'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Failure_Predicates_Truth_Table", Test_Failure_Predicates_Truth_Table'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Stale_Generation_In_Same_Frame_Is_Not_Live",
+            Test_Stale_Generation_In_Same_Frame_Is_Not_Live'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Predicate_Raise_Keeps_Recorded_Text_And_Exit",
+            Test_Predicate_Raise_Keeps_Recorded_Text_And_Exit'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Predicate_Raise_On_Recorded_Text_Is_Callback_Error",
+            Test_Predicate_Raise_On_Recorded_Text_Is_Callback_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Post_Hook_Error_After_Predicate_Raise_Keeps_Outcome",
+            Test_Post_Hook_Error_After_Predicate_Raise_Keeps_Outcome'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Pre_Hook_Exit_Request_Is_Success", Test_Pre_Hook_Exit_Request_Is_Success'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Chain_End_After_Failure_Freezes_Exit", Test_Chain_End_After_Failure_Freezes_Exit'Access));
 
       return S;
    end Suite;
