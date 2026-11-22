@@ -1540,6 +1540,7 @@ package body Aclida_Middleware_Outcome_Tests is
    --  the state that breaks the precondition and calls the wrapper directly.
 
    procedure Test_Driver_Next_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.30
       pragma Unreferenced (T);
       Run    : Mach.Machine;
       Act    : Mach.Action;
@@ -1612,6 +1613,7 @@ package body Aclida_Middleware_Outcome_Tests is
    end Test_Driver_Frame_Returned_Frame_Zero_Is_Driver_Fault;
 
    procedure Test_Driver_Stage_Done_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.30
       pragma Unreferenced (T);
       Run    : Mach.Machine;
       Status : Mach.Observed;
@@ -1628,6 +1630,7 @@ package body Aclida_Middleware_Outcome_Tests is
    end Test_Driver_Stage_Done_Wrong_Wait_Is_Driver_Fault;
 
    procedure Test_Driver_Report_Predicate_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.31
       pragma Unreferenced (T);
       Run    : Mach.Machine;
       Status : Mach.Observed;
@@ -1644,6 +1647,7 @@ package body Aclida_Middleware_Outcome_Tests is
    end Test_Driver_Report_Predicate_Wrong_Wait_Is_Driver_Fault;
 
    procedure Test_Driver_Report_Hooks_Wrong_Wait_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.30
       pragma Unreferenced (T);
       Run    : Mach.Machine;
       Status : Mach.Observed;
@@ -1660,6 +1664,7 @@ package body Aclida_Middleware_Outcome_Tests is
    end Test_Driver_Report_Hooks_Wrong_Wait_Is_Driver_Fault;
 
    procedure Test_Driver_Add_Null_Middleware_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.27
       pragma Unreferenced (T);
       Item   : MC.Chain;
       Raised : Boolean := False;
@@ -1674,6 +1679,7 @@ package body Aclida_Middleware_Outcome_Tests is
    end Test_Driver_Add_Null_Middleware_Is_Driver_Fault;
 
    procedure Test_Driver_Add_Full_Chain_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.27
       pragma Unreferenced (T);
       Item   : MC.Chain;
       Raised : Boolean := False;
@@ -1691,6 +1697,7 @@ package body Aclida_Middleware_Outcome_Tests is
    --  The mirror check: the context must agree with the machine. A divergent status is a driver fault (ADR-0042 § 3.4);
    --  an agreeing status passes the check.
    procedure Test_Driver_Settle_Divergent_Status_Is_Driver_Fault (T : in out Outcome_Test) is
+      --@covers llr_1_cmd.34
       pragma Unreferenced (T);
       Next    : MC.Chain;
       Context : Ctx.Execution_Context := Create_Test_Context;
