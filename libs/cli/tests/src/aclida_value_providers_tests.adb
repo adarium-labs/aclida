@@ -1567,6 +1567,152 @@ package body Aclida_Value_Providers_Tests is
       Assert (Length (Doc) > 0, "the second serialization returns its document");
    end Test_Serialize_Raising_Then_Ok_Is_Independent;
 
+   --  Counts the Name calls it receives: after a raise the serializer must not
+   --  ask a later provider for its name (llr_21_command_ir_json_dump.26).
+   Counted_Name_Calls : Natural := 0;
+
+   type Name_Counting_Provider is new VP.Value_Provider with null record;
+
+   overriding
+   function Name (Self : Name_Counting_Provider) return String_Type;
+
+   overriding
+   function Lookup
+     (Self : Name_Counting_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : Name_Counting_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      Counted_Name_Calls := Counted_Name_Calls + 1;
+      return To_String_Type ("counting");
+   end Name;
+
+   overriding
+   function Lookup
+     (Self : Name_Counting_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is
+      pragma Unreferenced (Self, Long_Name, Path);
+   begin
+      return VP.Make_Absent;
+   end Lookup;
+
+   --  A value provider whose Name raises, followed by a provider that is only
+   --  asked for its name while nothing has been raised: after the raise the
+   --  second name is never read and the outcome names the first exception.
+   procedure Test_Serialize_Raise_Skips_Later_Value_Name (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.26
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id    : Cmd.Command_Id;
+      Raiser     : aliased Name_Raising_Provider;
+      Counter    : aliased Name_Counting_Provider;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Add_Dump_Value_Provider (Input, Raiser'Unchecked_Access);
+      Ser.Add_Dump_Value_Provider (Input, Counter'Unchecked_Access);
+      Counted_Name_Calls := 0;
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (Outcome.Status = CO.Callback_Raised, "the first provider's raise is reported");
+      Assert
+        (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
+         "the outcome carries the first provider's message");
+      Assert (Counted_Name_Calls = 0, "no later provider is asked for its name after a raise");
+      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+   end Test_Serialize_Raise_Skips_Later_Value_Name;
+
+   --  A static shortcut provider whose Name raises is reported through the
+   --  outcome (the shortcut branch of the name read, not the value branch).
+   procedure Test_Serialize_Raising_Shortcut_Name_Reports_Outcome (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.26
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id    : Cmd.Command_Id;
+      P          : aliased Name_Raising_Static := (SC.Make (+"name.static") with null record);
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Input.Shortcuts_Enabled := True;
+      Ser.Add_Dump_Shortcut_Provider (Input, P'Unchecked_Access);
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (Outcome.Status = CO.Callback_Raised, "a raising shortcut Name is reported as Callback_Raised");
+      Assert
+        (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
+         "the outcome carries the shortcut Name message");
+      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+   end Test_Serialize_Raising_Shortcut_Name_Reports_Outcome;
+
+   --  After a shortcut Name raised, the next static provider is read neither
+   --  for its name nor for its token list: the first raise is the one reported
+   --  (llr_21_command_ir_json_dump.26).
+   procedure Test_Serialize_Raise_Skips_Later_Shortcut_Reads (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.26
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id    : Cmd.Command_Id;
+      Name_Raiser : aliased Name_Raising_Static := (SC.Make (+"name.static") with null record);
+      List_Raiser : aliased List_Raising_Static := (SC.Make (+"list.static") with null record);
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Input.Shortcuts_Enabled := True;
+      Ser.Add_Dump_Shortcut_Provider (Input, Name_Raiser'Unchecked_Access);
+      Ser.Add_Dump_Shortcut_Provider (Input, List_Raiser'Unchecked_Access);
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (Outcome.Status = CO.Callback_Raised, "the first shortcut raise is reported");
+      Assert
+        (Mentions (As_UTF_8 (Outcome.Exception_Message), "name boom"),
+         "the outcome names the first raise, not the later token list: " & As_UTF_8 (Outcome.Exception_Message));
+      Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+   end Test_Serialize_Raise_Skips_Later_Shortcut_Reads;
+
+   --  A dynamic shortcut provider (not static) is emitted by its name only:
+   --  its token list is never read, so the outcome is Ok.
+   procedure Test_Serialize_Dynamic_Shortcut_Is_Name_Only (T : in out Value_Providers_Test) is
+      --@covers llr_21_command_ir_json_dump.23
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Root_Id    : Cmd.Command_Id;
+      P          : aliased Raising_Shortcut_Provider;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Input.Shortcuts_Enabled := True;
+      Ser.Add_Dump_Shortcut_Provider (Input, P'Unchecked_Access);
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (CO.Is_Ok (Outcome), "a dynamic shortcut provider reads only its name: no raise");
+      Assert (Mentions (As_UTF_8 (Doc), """raising-shortcut"""), "the dynamic provider is emitted by its name");
+   end Test_Serialize_Dynamic_Shortcut_Is_Name_Only;
+
    --  The dump that a Name runs while an outer dump is in progress. The outer
    --  document must equal the document of the same dump with a provider of the
    --  same name that does not dump: the serializer keeps no state shared between
@@ -2224,6 +2370,19 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Serialize_Raising_List_Reports_Outcome", Test_Serialize_Raising_List_Reports_Outcome'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Raise_Skips_Later_Value_Name", Test_Serialize_Raise_Skips_Later_Value_Name'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Raising_Shortcut_Name_Reports_Outcome",
+            Test_Serialize_Raising_Shortcut_Name_Reports_Outcome'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Raise_Skips_Later_Shortcut_Reads", Test_Serialize_Raise_Skips_Later_Shortcut_Reads'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Serialize_Dynamic_Shortcut_Is_Name_Only", Test_Serialize_Dynamic_Shortcut_Is_Name_Only'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Bind_Shortcuts_Raising_Lookup_Reports_Outcome",
