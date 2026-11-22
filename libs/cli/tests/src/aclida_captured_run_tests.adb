@@ -4147,6 +4147,304 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Run_Shortcut_Provider_Failure_Leaves_No_Guard;
 
+   ---------------------------------------------------------------------------
+   --  KI-048 P7d-2j: branches of the run's hook, shortcut and unknown-option
+   --  paths (Run_Core, Builtin_Request_Exit).
+   ---------------------------------------------------------------------------
+
+   type Scripted_Mode is (Lookup_Fails, Lookup_Raises);
+
+   --  A shortcut provider whose Lookup answers every token with Failed, or
+   --  raises, as Mode says.
+   type Scripted_Shortcut_Provider is new SC.Shortcut_Provider with record
+      Mode : Scripted_Mode := Lookup_Fails;
+   end record;
+
+   overriding
+   function Name (Self : Scripted_Shortcut_Provider) return String_Type;
+   overriding
+   function Lookup (Self : Scripted_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result;
+   overriding
+   function List (Self : Scripted_Shortcut_Provider) return SC.Entries;
+   overriding
+   procedure Add
+     (Self      : in out Scripted_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type);
+   overriding
+   procedure Remove (Self : in out Scripted_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type);
+
+   overriding
+   function Name (Self : Scripted_Shortcut_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return To_String_Type ("scripted");
+   end Name;
+
+   overriding
+   function Lookup (Self : Scripted_Shortcut_Provider; Token : String_Type) return SC.Lookup_Result is
+      pragma Unreferenced (Token);
+   begin
+      case Self.Mode is
+         when Lookup_Fails  =>
+            return SC.Make_Failed (Aclida.Errors.Make_Error (To_String_Type ("scripted failure")));
+
+         when Lookup_Raises =>
+            raise Program_Error with "shortcut boom";
+      end case;
+   end Lookup;
+
+   overriding
+   function List (Self : Scripted_Shortcut_Provider) return SC.Entries is
+      pragma Unreferenced (Self);
+   begin
+      return SC.Empty_Entries;
+   end List;
+
+   overriding
+   procedure Add
+     (Self      : in out Scripted_Shortcut_Provider;
+      Token     : String_Type;
+      Expansion : SC.Token_Vector;
+      Result    : out SC.Result_Type)
+   is
+      pragma Unreferenced (Self, Token, Expansion);
+   begin
+      Result := SC.Make_Failure (Aclida.Errors.Make_Error (To_String_Type ("not supported")));
+   end Add;
+
+   overriding
+   procedure Remove (Self : in out Scripted_Shortcut_Provider; Token : String_Type; Result : out SC.Result_Type) is
+      pragma Unreferenced (Self, Token);
+   begin
+      Result := SC.Make_Failure (Aclida.Errors.Make_Error (To_String_Type ("not supported")));
+   end Remove;
+
+   --  Library-level providers: the registry keeps a non-owning reference, so a
+   --  local object would not outlive its test (accessibility rule).
+   Shortcut_Failing : aliased Scripted_Shortcut_Provider;
+   Shortcut_Raising : aliased Scripted_Shortcut_Provider;
+   Shortcut_Static  : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+
+   --  A global On_Pre_Parse hook that reports a warning on the context.
+   procedure Warning_Probe_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Report (Context, Diag.Warning ("probe-warning", To_String_Type ("careful probe")));
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Warning_Probe_Hook;
+
+   --  A Failed lookup, then a raising lookup for the same token: the run keeps
+   --  the usage code of the earlier failure and reports the raise (llr_20_shell.56).
+   procedure Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.56 llr_20_shell.55
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Result  : SC.Result_Type := SC.Make_Success;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      Shortcut_Raising.Mode := Lookup_Raises;
+      Root.Enable_Shortcuts (App);
+      Root.Register_Shortcut_Provider (App, Shortcut_Failing'Access, Result, Outcome);
+      Root.Register_Shortcut_Provider (App, Shortcut_Raising'Access, Result, Outcome);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "x");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "the earlier failure keeps the usage code, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "failed at provider"), "stderr keeps the aggregated failure; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "shortcut boom"), "stderr reports the raised exception; got: " & R.Stderr);
+         Assert (Occ.No_Handler_Ran, "no handler may run");
+      end;
+   end Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code;
+
+   --  The expansion of a shortcut that reaches an unknown option carries the
+   --  token and the provider name (llr_20_shell.23, Diagnostic traceability).
+   procedure Test_Shortcut_Expansion_Named_On_Parse_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Exp     : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R   : SC.Result_Type := SC.Make_Success;
+      Result  : SC.Result_Type := SC.Make_Success;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      SC.Append (Exp, +"--bogus");
+      SC.Add (Shortcut_Static, +"t", Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "the static token is added");
+      Root.Enable_Shortcuts (App);
+      Root.Register_Shortcut_Provider (App, Shortcut_Static'Access, Result, Outcome);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "t");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "the expanded unknown option is a usage error, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr names the expansion; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "'t'"), "stderr names the shortcut token; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "app.static"), "stderr names the provider; got: " & R.Stderr);
+      end;
+   end Test_Shortcut_Expansion_Named_On_Parse_Error;
+
+   --  An unknown long option, with a registered option of another name
+   --  (llr_1_cmd.16, criterion 3).
+   procedure Test_Unknown_Long_Option_Beside_Registered_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Add_Option (App, New_Output);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "--bogus");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "an unknown long option exits 2, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr names the option; got: " & R.Stderr);
+         Assert (Occ.No_Handler_Ran, "no handler may run");
+      end;
+   end Test_Unknown_Long_Option_Beside_Registered_Option;
+
+   --  An unknown short option, with a registered short option of another
+   --  spelling (llr_1_cmd.16, criterion 3 for the short spelling).
+   procedure Test_Unknown_Short_Option_Beside_Registered_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Add_Option (App, New_Output);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "-x");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "an unknown short option exits 2, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "unknown option '-x'"), "stderr names the option; got: " & R.Stderr);
+         Assert (Occ.No_Handler_Ran, "no handler may run");
+      end;
+   end Test_Unknown_Short_Option_Beside_Registered_Option;
+
+   --  A short flag of a subcommand given before that subcommand is out of
+   --  scope at the root: it is reported as an unknown option, with the
+   --  subcommand that declares it (llr_8_parse.41).
+   procedure Test_Out_Of_Scope_Short_Flag_Is_Unknown_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.41
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+   begin
+      Root.Add_Flag
+        (App,
+         Sub,
+         Args.New_Flag
+           (Long_Name          => +"quiet",
+            Short_Name         => Character_Type'Val (Character'Pos ('q')),
+            Description        => +"Quiet",
+            No_Negation        => True,
+            Hide_Default_Value => True));
+      declare
+         R : constant Captured_Run := Run_Captured (App, "-q sub");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "an out-of-scope flag is a usage error, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "unknown option '-q'"), "stderr names the flag; got: " & R.Stderr);
+         Assert
+           (Has (R.Stderr, "after the command 'sub'"),
+            "stderr says where the flag belongs; got: " & R.Stderr);
+         Assert (not Occ.Sub_Ran, "the subcommand handler must not run");
+      end;
+   end Test_Out_Of_Scope_Short_Flag_Is_Unknown_Option;
+
+   --  An On_Initialize hook on the root that raises: exit 3, the handler does
+   --  not run, the exception reaches stderr (llr_3_hooks.18).
+   procedure Test_On_Initialize_Raise_Exits_Internal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Raising_Named_Hook'Access);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert (R.Code = Root.Exit_Internal, "a raising On_Initialize hook exits 3, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "hook boom"), "stderr reports the raised exception; got: " & R.Stderr);
+         Assert (Occ.No_Handler_Ran, "no handler may run");
+      end;
+   end Test_On_Initialize_Raise_Exits_Internal;
+
+   --  A subcommand-scoped On_Initialize hook that raises, when the subcommand
+   --  is resolved (llr_3_hooks.9, llr_3_hooks.18).
+   procedure Test_Subcommand_On_Initialize_Raise_Exits_Internal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.9 llr_3_hooks.18
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+   begin
+      Root.Register_Hook (App, Hks.On_Initialize, Raising_Named_Hook'Access, Sub);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Internal, "a raising subcommand On_Initialize hook exits 3, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "hook boom"), "stderr reports the raised exception; got: " & R.Stderr);
+         Assert (not Occ.Sub_Ran, "the subcommand handler must not run");
+      end;
+   end Test_Subcommand_On_Initialize_Raise_Exits_Internal;
+
+   --  A subcommand-scoped On_Initialize hook that rejects: exit 4, the
+   --  subcommand handler does not run (llr_3_hooks.14, llr_3_hooks.9).
+   procedure Test_Subcommand_On_Initialize_Error_Exits_Hook_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.14 llr_3_hooks.9
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+   begin
+      Root.Register_Hook (App, Hks.On_Initialize, Rejecting_Named_Hook'Access, Sub);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Hook_Rejected, "a subcommand On_Initialize rejection exits 4, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "hook rejection check"), "stderr carries the rejection; got: " & R.Stderr);
+         Assert (not Occ.Sub_Ran, "the subcommand handler must not run");
+      end;
+   end Test_Subcommand_On_Initialize_Error_Exits_Hook_Rejected;
+
+   --  An On_Parse_Error hook that raises while an unknown option is reported:
+   --  the raise is reported on stderr and does not propagate out of Run
+   --  (llr_3_hooks.18).
+   procedure Test_On_Parse_Error_Raise_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Parse_Error, Raising_Named_Hook'Access);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "--bogus");
+      begin
+         Assert (Has (R.Stderr, "hook boom"), "stderr reports the raised exception; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr keeps the unknown option; got: " & R.Stderr);
+         Assert (R.Code /= Root.Exit_Success, "the run does not succeed, got" & R.Code'Image);
+      end;
+   end Test_On_Parse_Error_Raise_Is_Reported;
+
+   --  A warning recorded by a hook, then "help nonexistent": both are printed on
+   --  stderr, and the first error (the unknown target) decides the exit code
+   --  (llr_15_diagnostics.9).
+   procedure Test_Hook_Warning_Printed_With_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.9
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      pragma Unreferenced (Sub);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Warning_Probe_Hook'Access);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "help nonexistent");
+      begin
+         Assert
+           (R.Code = Root.Exit_Usage_Error,
+            "the unknown help target is the first error: exit 2, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "careful probe"), "stderr carries the hook's warning; got: " & R.Stderr);
+         Assert
+           (Has (R.Stderr, "unknown command 'nonexistent'"),
+            "stderr carries the unknown target; got: " & R.Stderr);
+      end;
+   end Test_Hook_Warning_Printed_With_Help;
+
    --  A command that only groups subcommands (no handler) shows its help and
    --  succeeds (REQ-TOPIC-009): it is not a failure of the handler, so a translator
    --  failure of its finalization still decides the code: 3.
@@ -4948,6 +5246,46 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Run_Shortcut_Provider_Failure_Leaves_No_Guard'Access,
           AUnit.Format ("T3-11 F4: a failure in a shortcut provider leaves no guard for the run")));
+      Add_Routine
+        (T,
+         (Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code'Access,
+          AUnit.Format ("KI-048 P7d-2j: a raise after a Failed lookup keeps the usage code (llr_20_shell.56)")));
+      Add_Routine
+        (T,
+         (Test_Shortcut_Expansion_Named_On_Parse_Error'Access,
+          AUnit.Format ("KI-048 P7d-2j: an expanded shortcut names its token and provider (llr_20_shell.23)")));
+      Add_Routine
+        (T,
+         (Test_Unknown_Long_Option_Beside_Registered_Option'Access,
+          AUnit.Format ("KI-048 P7d-2j: an unknown long option beside a registered option (llr_1_cmd.16)")));
+      Add_Routine
+        (T,
+         (Test_Unknown_Short_Option_Beside_Registered_Option'Access,
+          AUnit.Format ("KI-048 P7d-2j: an unknown short option beside a registered option (llr_1_cmd.16)")));
+      Add_Routine
+        (T,
+         (Test_Out_Of_Scope_Short_Flag_Is_Unknown_Option'Access,
+          AUnit.Format ("KI-048 P7d-2j: a subcommand's short flag before it is an unknown option (llr_8_parse.41)")));
+      Add_Routine
+        (T,
+         (Test_On_Initialize_Raise_Exits_Internal'Access,
+          AUnit.Format ("KI-048 P7d-2j: a raising root On_Initialize hook exits 3 (llr_3_hooks.18)")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_On_Initialize_Raise_Exits_Internal'Access,
+          AUnit.Format ("KI-048 P7d-2j: a raising subcommand On_Initialize hook exits 3 (llr_3_hooks.9, .18)")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_On_Initialize_Error_Exits_Hook_Rejected'Access,
+          AUnit.Format ("KI-048 P7d-2j: a subcommand On_Initialize rejection exits 4 (llr_3_hooks.14, .9)")));
+      Add_Routine
+        (T,
+         (Test_On_Parse_Error_Raise_Is_Reported'Access,
+          AUnit.Format ("KI-048 P7d-2j: a raising On_Parse_Error hook is reported (llr_3_hooks.18)")));
+      Add_Routine
+        (T,
+         (Test_Hook_Warning_Printed_With_Help'Access,
+          AUnit.Format ("KI-048 P7d-2j: a hook warning precedes the unknown help target (llr_15_diagnostics.9)")));
       Add_Routine
         (T,
          (Test_Run_Bare_Group_With_Translator_Failure_Exits_3'Access,
