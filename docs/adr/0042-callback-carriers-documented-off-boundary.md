@@ -738,6 +738,21 @@ The guard and the observer are reset at the start of each run, when the numbers 
 
 Lots 1 to 3 of the study are in place: the seam types, the private state, the containment in the call-site helpers, and the tests of the helpers (`Aclida_I18n_Failure_Tests`). The run lifecycle, the numbering of parse and validation failures, the rollback sites and the run-level tests are lots 4 to 7. `llr_7_exit_codes.20`, `llr_16_i18n.11` and `llr_39_nfr.11` are approved and not yet traced.
 
+## Amendment (2026-11-21): KI-048 P7b-2, driver checks (human decision 2026-11-21)
+
+This amendment changes §§ 3.3 and 3.4 of the 2026-11-08 amendment and records the coverage decisions of KI-048 P7b-2.
+
+Decisions:
+
+1. **Observe and Start need no conversion.** `Context.Observation.Observe` (`aclida-cli-context-observation.ads`, its postcondition) and `Execution_Machine.Start` (`aclida-cli-execution_machine.ads`, its postcondition) are proved at unit level (`tools/prove.sh --subp`). Their `Driver_Fault` wrappers (`Drive_Observe`, `Drive_Start`) are removed: the conversion is needed only where a precondition can fail, and `Execute_Command` calls both directly.
+2. **The continuation check of `Proceed` is removed (§ 3.4, decision 4, for llr_1_cmd.26).** `Proceed` builds the token of the running frame, so `Is_Live` of that token is always true; the check was a tautology. The liveness check is the precondition of `Chain_Next` (`Is_Live`), and the driver reports its failure as `Driver_Fault` through `Drive_Chain_Next`. The `meta.decision` of llr_1_cmd.26 records the amendment.
+3. **Chain actions are exhaustive by type.** `Chain_Next` returns `Chain_Action`, whose kind is the subtype `Noop .. Run_Handler` of `Action_Kind`. `Proceed` has no `others` arm: the four kinds it can receive are the only ones the type admits. The subtype is exact (`Noop`, `Chain_End`, `Enter_Middleware`, `Run_Handler` are the first four values of `Action_Kind`).
+4. **The driver checks are pinned, not exempted.** The wrappers that remain (`Drive_Next`, `Drive_Chain_Next`, `Drive_Frame_Returned`, `Drive_Stage_Done`, `Drive_Report_Predicate`, `Drive_Report_Hooks`, `Drive_Add`, `Drive_Begin_Stage`) and the mirror check `Settle` keep their `Driver_Fault` conversion. Ten pins in `Aclida_Middleware_Outcome_Tests` (`Test_Driver_*_Is_Driver_Fault`) call each wrapper, and `Settle`, with a state that breaks its precondition or the mirror check, and assert `Driver_Fault`. The wrappers are public declarations, so a test can reach them; the run reports a driver fault as before (§ 3.3: it propagates out of `Execute_Command` unchanged, pinned by `Test_Driver_Fault_In_Frame_Propagates_Through_Enclosing_Frame`).
+5. **Re-raise of a message failure is exempted.** In `Run_Middleware`, the `raise` taken while a raise message is built is an Xcov exemption (`pragma Annotate (Xcov, Exempt_On/Exempt_Off)`, the precedent of `root_command`). A translator failure is contained under the run's Fallback policy, so only a heap `Storage_Error` reaches this arm; no test can provoke it, and the body is `SPARK_Mode => Off`.
+6. **Open: `Drive_Begin_Stage`.** `Begin_Stage` has no precondition, and its postcondition (`Item.Count = 0`) is established by its body, which is `SPARK_Mode => Off` (not provable by GNATprove). No input can break it, so no pin is possible. The wrapper is kept until a human decides whether to delete it or to prove `Begin_Stage` in a SPARK body.
+
+Consequences: `Chain_Next` changes its out-parameter type (the machine tests widen it with a local helper); `Drive_Observe` and `Drive_Start` are removed from the spec of `Aclida.CLI.Middleware_Chain.Callbacks`. None of these is part of the middleware or handler contract a user calls (ADR-0042 § 4), so the CHANGELOG records no user-facing change.
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)
