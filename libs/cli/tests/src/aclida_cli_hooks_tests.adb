@@ -2218,27 +2218,48 @@ package body Aclida_CLI_Hooks_Tests is
       Root_Case ("Root_Command.Register_Global_Hook", Root_Reg_Global'Access);
    end Test_Public_Registration_Capacity_Contracts;
 
-   --  llr_1_cmd.4: a legacy pre-run hook runs around the handler. The hook
-   --  requests an exit with no failure: the handler is skipped and the
-   --  requested code is the Execution_Result's exit code. The propagation of
-   --  that code to the process (llr_7_exit_codes.13) is not asserted here.
+   --  llr_1_cmd.4: a legacy pre-run hook and a legacy post-run hook run around
+   --  the handler (pre, handler, post). llr_1_cmd.44: when the legacy pre hook
+   --  requests an exit with no failure, the run is a success with the
+   --  requested code and the handler is skipped. The propagation of that code
+   --  to the process (llr_7_exit_codes.13, review-verified) is not asserted.
    procedure Test_Legacy_Pre_Exit_Request_Short_Circuits (T : in out Hooks_Test) is
-      --@covers llr_1_cmd.4
+      --@covers llr_1_cmd.4 llr_1_cmd.44
       pragma Unreferenced (T);
-      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
-      Context : Ctx.Execution_Context := Create_Test_Context;
-      Result  : Exec.Execution_Result;
    begin
-      Clear_Order_Log;
-      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
-      Exec.Register_Pre_Hook (Engine, 1, Legacy_Exit_Hook'Access, Priority => 0);
-      Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
-      Assert
-        (Exec.Exit_Code_Of (Result) = 7,
-         "the exit code requested by a legacy pre hook shall be the run's exit code");
-      Assert
-        (Get_Order_Log = "legacy_exit",
-         "a short-circuiting legacy pre hook shall stop the point before the handler; got " & Get_Order_Log);
+      declare
+         Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+         Context : Ctx.Execution_Context := Create_Test_Context;
+         Result  : Exec.Execution_Result;
+      begin
+         Clear_Order_Log;
+         Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+         Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 0);
+         Exec.Register_Post_Hook (Engine, 1, Legacy_Order_Priority_Tail_Hook'Access, Priority => 0);
+         Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+         Assert (Exec.Is_Success (Result), "a run with legacy pre and post hooks succeeds");
+         Assert
+           (Get_Order_Log = "legacy0,handler,legacy_tail",
+            "the legacy pre hook runs before the handler and the post hook after it; got " & Get_Order_Log);
+      end;
+
+      declare
+         Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+         Context : Ctx.Execution_Context := Create_Test_Context;
+         Result  : Exec.Execution_Result;
+      begin
+         Clear_Order_Log;
+         Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+         Exec.Register_Pre_Hook (Engine, 1, Legacy_Exit_Hook'Access, Priority => 0);
+         Result := Aclida_Execution_Mirror.Execute_Checked (Engine, Context);
+         Assert (Exec.Is_Success (Result), "an exit requested with no failure is a success");
+         Assert
+           (Exec.Exit_Code_Of (Result) = 7,
+            "the exit code requested by a legacy pre hook shall be the run's exit code");
+         Assert
+           (Get_Order_Log = "legacy_exit",
+            "a short-circuiting legacy pre hook shall stop the point before the handler; got " & Get_Order_Log);
+      end;
    end Test_Legacy_Pre_Exit_Request_Short_Circuits;
 
    --  llr_3_hooks.4 and .14: an On_Initialize Error with no message rejects the
@@ -2279,8 +2300,8 @@ package body Aclida_CLI_Hooks_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "nosuchcommand");
       begin
          Assert
-           (Run.Code /= Root.Exit_Hook_Rejected,
-            "an event Error shall never reject the run with the hook-rejection code");
+           (Run.Code = Root.Exit_Usage_Error,
+            "an event Error never rejects the run: it keeps the unknown-command usage code, got" & Run.Code'Image);
          Assert
            (Stderr_Contains (Run.Stderr, "a hook at On_Command_Not_Found reported an error"),
             "the event Error shall be reported as a warning naming On_Command_Not_Found");
@@ -2304,17 +2325,19 @@ package body Aclida_CLI_Hooks_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
          Assert
-           (Run.Code /= Root.Exit_Hook_Rejected,
-            "an event Error shall never reject the run with the hook-rejection code");
+           (Run.Code = Root.Exit_Usage_Error,
+            "an event Error never rejects the run: it keeps the validation usage code, got" & Run.Code'Image);
          Assert
            (Stderr_Contains (Run.Stderr, "a hook at On_Validation_Failure reported an error"),
             "the event Error shall be reported as a warning naming On_Validation_Failure");
       end;
    end Test_Validation_Failure_Event_Warns_With_Point;
 
-   --  llr_3_hooks.12: a second event Error does not replace the first warning,
-   --  and every event hook still runs.
-   procedure Test_Second_Event_Error_Keeps_First_Warning (T : in out Hooks_Test) is
+   --  llr_3_hooks.12: at an event point every registered hook runs even when
+   --  one returns Error; the run keeps its usage code, and the warning names
+   --  the point and the failing hook's message. How many warnings a point
+   --  emits for several Errors is not stated by the LLR and not asserted.
+   procedure Test_Event_Errors_Run_Every_Hook (T : in out Hooks_Test) is
       --@covers llr_3_hooks.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
@@ -2335,10 +2358,10 @@ package body Aclida_CLI_Hooks_Tests is
            (Run.Code = Root.Exit_Usage_Error,
             "event Errors do not change the usage-error code, got" & Run.Code'Image);
          Assert
-           (Stderr_Contains (Run.Stderr, "event hook failure"),
-            "the first event Error's warning is the one reported");
+           (Stderr_Contains (Run.Stderr, "a hook at On_Parse_Error reported an error: event hook failure"),
+            "the warning names the point and the hook's message; got " & Run.Stderr);
       end;
-   end Test_Second_Event_Error_Keeps_First_Warning;
+   end Test_Event_Errors_Run_Every_Hook;
 
    --  llr_3_hooks.13: a hook is global only at its own point and only when it
    --  is not scoped to a command.
@@ -2792,7 +2815,7 @@ package body Aclida_CLI_Hooks_Tests is
             Test_Event_Error_Without_Message_Warns_With_Point'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Second_Event_Error_Keeps_First_Warning", Test_Second_Event_Error_Keeps_First_Warning'Access));
+           ("Test_Event_Errors_Run_Every_Hook", Test_Event_Errors_Run_Every_Hook'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Validation_Failure_Event_Warns_With_Point",

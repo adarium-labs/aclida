@@ -300,6 +300,10 @@ package body Aclida_I18n_Failure_Tests is
    procedure Test_Contain_Bounds_Redacted_Expansion (T : in out I18n_Failure_Test) is
       --@covers llr_16_i18n.10 llr_16_i18n.11
       pragma Unreferenced (T);
+      --  Every one of the 100 words is replaced, then the text is cut at 200:
+      --  18 whole "<redacted> " units and the first two characters of the 19th.
+      Unit     : constant String := "<redacted> ";
+      Expected : constant String := [for I in 1 .. 200 => Unit ((I - 1) mod Unit'Length + 1)];
    begin
       Arm (Raising_Words'Access);
       Seam.Add_Sensitive_Value (To_String_Type ("a"));
@@ -311,8 +315,10 @@ package body Aclida_I18n_Failure_Tests is
       Assert (Observed_Calls = 1, "the observer shall be told once");
       Assert (Length (Observed_Message) = 200, "the redacted text shall be bounded to 200 characters");
       Assert
-        (To_Latin_1 (Slice (Observed_Message, 1, 10)) = "<redacted>",
-         "the observer shall receive the redacted text, not the raw message");
+        (To_Latin_1 (Observed_Message) = Expected,
+         "the observer shall receive the text with every occurrence redacted, then cut; got ["
+         & To_Latin_1 (Observed_Message)
+         & "]");
    end Test_Contain_Bounds_Redacted_Expansion;
 
    --  An observer that raises is ignored: the call returns its default, the

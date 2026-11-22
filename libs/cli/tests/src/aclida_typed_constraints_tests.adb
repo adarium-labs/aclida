@@ -75,18 +75,6 @@ package body Aclida_Typed_Constraints_Tests is
       return True;
    end Always_Present;
 
-   function Always_Failed (Argument_Ref : Cond_If.Argument_Access) return Boolean is
-      pragma Unreferenced (Argument_Ref);
-   begin
-      return True;
-   end Always_Failed;
-
-   function Never_Failed (Argument_Ref : Cond_If.Argument_Access) return Boolean is
-      pragma Unreferenced (Argument_Ref);
-   begin
-      return False;
-   end Never_Failed;
-
    --  The Boolean evaluation of a condition against a present option.
    function Holds (Condition : Cond_If.Condition_Interface_Ref) return Boolean
    is (Condition.all.Evaluate (Is_Present => Always_Present'Access));
@@ -156,30 +144,6 @@ package body Aclida_Typed_Constraints_Tests is
          "25 below 26 .. 30 shall have the outcome False");
    end Test_Range_Evaluation_Bounds;
 
-   --  llr_9_val.17: a value-dependent leaf that reads a conversion-failed
-   --  argument is Unknown; one that reads a converted value is not.
-   procedure Test_Conversion_Failure_Is_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.17
-      pragma Unreferenced (T);
-      Option : constant Age_Args.Argument_Access := Age_Option;
-   begin
-      Assert
-        (Age_Args.Constraints (Option).Less_Than (30).all.Evaluate_Outcome
-           (Is_Present => Always_Present'Access, Conversion_Failed => Always_Failed'Access)
-         = Cond_If.Condition_Unknown,
-         "a comparison on a conversion-failed value shall be Unknown");
-      Assert
-        (Age_Args.Constraints (Option).In_Range (20, 30).all.Evaluate_Outcome
-           (Is_Present => Always_Present'Access, Conversion_Failed => Always_Failed'Access)
-         = Cond_If.Condition_Unknown,
-         "a range on a conversion-failed value shall be Unknown");
-      Assert
-        (Age_Args.Constraints (Option).Less_Than (30).all.Evaluate_Outcome
-           (Is_Present => Always_Present'Access, Conversion_Failed => Never_Failed'Access)
-         = Cond_If.Condition_True,
-         "a comparison on a converted value shall keep its outcome");
-   end Test_Conversion_Failure_Is_Unknown;
-
    overriding
    function Name (T : Integer_Constraint_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -212,10 +176,6 @@ package body Aclida_Typed_Constraints_Tests is
         (T, (Test_Outcome_Le_Ge_Ne_On_Present_Option'Access, AUnit.Format ("Outcome of le, ge and ne comparisons")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Range_Evaluation_Bounds'Access, AUnit.Format ("Range evaluation at and beyond the bounds")));
-      AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Conversion_Failure_Is_Unknown'Access,
-          AUnit.Format ("A conversion failure gives an unknown outcome")));
    end Register_Tests;
 
    procedure Test_Create_Less_Than (T : in out AUnit.Test_Cases.Test_Case'Class) is

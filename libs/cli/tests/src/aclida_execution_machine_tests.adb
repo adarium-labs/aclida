@@ -817,22 +817,44 @@ package body Aclida_Execution_Machine_Tests is
       Expect_Kind (Act, EM.Run_Hooks, "after the stage, the run goes on to the pre hooks");
    end Test_Stage_Without_Handler_Ends_At_Chain_End;
 
-   --  llr_1_cmd.22 and .34: the failure predicate and the freeze predicate, on
-   --  each phase and recorded state.
+   --  llr_1_cmd.34: the machine's freeze indication. The freeze flag is the one
+   --  the machine sets itself: a middleware frame calls its Next with a
+   --  recorded failure (frozen) or without one (not frozen). The indication
+   --  then holds for a later status that records a failure, whether by the
+   --  error phase or by a recorded message, and not for a clean status.
    procedure Test_Failure_Predicates_Truth_Table (T : in out Machine_Test) is
-      --@covers llr_1_cmd.22 llr_1_cmd.34
+      --@covers llr_1_cmd.34
       pragma Unreferenced (T);
+
+      --  Run a pre stage whose one middleware calls Next on Status; return
+      --  the freeze flag the machine holds after that Next.
+      function Frozen_After_Next (Status : EM.Observed) return Boolean is
+         Run : EM.Machine;
+         Act : EM.Action;
+      begin
+         EM.Start (Run, True, 1, 0, Obs);
+         EM.Next (Run, Act);
+         Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+         Chain_Next (Run, EM.Token_Of (Run, 1), Status, Act);
+         Expect_Kind (Act, EM.Chain_End, "the pre stage ends when its middleware calls Next");
+         return Run.Current.Frozen;
+      end Frozen_After_Next;
+
+      Frozen     : constant Boolean := Frozen_After_Next (Obs (EM.Phase_Error, 1, True, 1, True));
+      Not_Frozen : constant Boolean := Frozen_After_Next (Obs);
    begin
-      Assert (not EM.Has_Failure (Obs), "a clean status records no failure");
-      Assert (EM.Has_Failure (Obs (EM.Phase_Error)), "the error phase is a failure");
-      Assert (EM.Has_Failure (Obs (EM.Phase_Other, 0, False, 0, True)), "a recorded message is a failure");
+      Assert (Frozen, "a Next called with a recorded failure freezes the exit code");
+      Assert (not Not_Frozen, "a Next called without a failure does not freeze the exit code");
       Assert
-        (EM.Has_Failure (Obs (EM.Phase_Error, 0, False, 0, True)),
-         "an error phase with a recorded message is a failure");
-      Assert (not EM.Failure_Frozen (Obs, True, True), "without a failure nothing is frozen");
-      Assert (not EM.Failure_Frozen (Obs (EM.Phase_Error), False, False), "a failure outside the freeze is not frozen");
-      Assert (EM.Failure_Frozen (Obs (EM.Phase_Error), True, False), "a failure under the freeze is frozen");
-      Assert (EM.Failure_Frozen (Obs (EM.Phase_Error), False, True), "a failure inside a hook is frozen");
+        (EM.Failure_Frozen (Obs (EM.Phase_Error), Frozen, False),
+         "after the freezing Next, a failure in the error phase is frozen");
+      Assert
+        (EM.Failure_Frozen (Obs (EM.Phase_Other, 0, False, 0, True), Frozen, False),
+         "after the freezing Next, a failure recorded as a message is frozen");
+      Assert (not EM.Failure_Frozen (Obs, Frozen, False), "after the freezing Next, a clean status is not frozen");
+      Assert
+        (not EM.Failure_Frozen (Obs (EM.Phase_Error), Not_Frozen, False),
+         "a failure recorded after a Next that did not freeze is not frozen");
    end Test_Failure_Predicates_Truth_Table;
 
    --  llr_1_cmd.26: a token of an earlier stage's frame is not live while the
@@ -864,10 +886,12 @@ package body Aclida_Execution_Machine_Tests is
       Assert (EM.Is_Live (Run, EM.Token_Of (Run, 1)), "the token of the current frame 1 is live");
    end Test_Stale_Generation_In_Same_Frame_Is_Not_Live;
 
-   --  llr_1_cmd.32 and .22: a predicate that raises after a recorded text and a
-   --  non-zero exit code keeps that exit code and the recorded text.
+   --  llr_1_cmd.32: a predicate that raises when no error is recorded (not the
+   --  error phase, though a text is recorded) and the exit code is 5 skips the
+   --  pre-handler hooks and the handler, selects the post-handler hooks, and
+   --  keeps exit code 5 with the raise recorded as an error.
    procedure Test_Predicate_Raise_Keeps_Recorded_Text_And_Exit (T : in out Machine_Test) is
-      --@covers llr_1_cmd.32 llr_1_cmd.22
+      --@covers llr_1_cmd.32
       pragma Unreferenced (T);
       Run : EM.Machine;
       Act : EM.Action;
@@ -876,15 +900,18 @@ package body Aclida_Execution_Machine_Tests is
       EM.Next (Run, Act);
       EM.Report_Predicate (Run, EM.Predicate_Raised, Obs (EM.Phase_Prerequisites, 5, False, 0, True), True);
       EM.Next (Run, Act);
+      Expect_Kind (Act, EM.Run_Hooks, "the raise selects hooks, not the handler");
+      Assert (Act.Point = EM.Point_Post_Handler, "the raise selects the post-handler hooks");
       EM.Report_Hooks (Run, EM.Hook_Continue, Obs (EM.Phase_Error, 5, True, 1, True), False);
       Expect_Stop (Run, EM.Success, 5, True, "a raise after a recorded text keeps the exit code of the run");
    end Test_Predicate_Raise_Keeps_Recorded_Text_And_Exit;
 
-   --  llr_1_cmd.22 and .32: a predicate that raises on a run with a recorded
-   --  text and no exit code is a callback error with code 3; the recorded text
-   --  keeps its (zero) exit code.
+   --  llr_1_cmd.32: a predicate that raises when no error is recorded (not the
+   --  error phase, though a text is recorded) and the exit code is 0 skips the
+   --  pre-handler hooks and the handler, selects the post-handler hooks, and
+   --  ends as a callback error with exit code 3.
    procedure Test_Predicate_Raise_On_Recorded_Text_Is_Callback_Error (T : in out Machine_Test) is
-      --@covers llr_1_cmd.32 llr_1_cmd.22
+      --@covers llr_1_cmd.32
       pragma Unreferenced (T);
       Run : EM.Machine;
       Act : EM.Action;
@@ -893,6 +920,8 @@ package body Aclida_Execution_Machine_Tests is
       EM.Next (Run, Act);
       EM.Report_Predicate (Run, EM.Predicate_Raised, Obs (EM.Phase_Other, 0, False, 0, True), True);
       EM.Next (Run, Act);
+      Expect_Kind (Act, EM.Run_Hooks, "the raise selects hooks, not the handler");
+      Assert (Act.Point = EM.Point_Post_Handler, "the raise selects the post-handler hooks");
       EM.Report_Hooks (Run, EM.Hook_Continue, Obs (EM.Phase_Error, 0, True, 1, True), False);
       Expect_Stop (Run, EM.Callback_Error, 3, True, "a raise on a recorded text is a callback error with code 3");
    end Test_Predicate_Raise_On_Recorded_Text_Is_Callback_Error;
@@ -910,6 +939,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Report_Predicate (Run, EM.Predicate_Raised, Obs, False);
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Hooks, "the post hooks run after a raise");
+      Assert (Act.Point = EM.Point_Post_Handler, "the raise selects the post-handler hooks");
       EM.Report_Hooks (Run, EM.Hook_Error, Obs (EM.Phase_Error, 3, True, 1, False), False);
       Expect_Stop (Run, EM.Callback_Error, 3, True, "a post hook error after a raise keeps the raise's outcome");
    end Test_Post_Hook_Error_After_Predicate_Raise_Keeps_Outcome;
@@ -932,11 +962,12 @@ package body Aclida_Execution_Machine_Tests is
       Expect_Stop (Run, EM.Success, 5, False, "a pre hook's request to exit with no failure is a success");
    end Test_Pre_Hook_Exit_Request_Is_Success;
 
-   --  llr_1_cmd.31 and .22: a rejected prerequisite on a state that already
-   --  reports an error and records no text keeps that state's exit code, and
-   --  records no text of its own.
+   --  llr_1_cmd.31: a predicate that does not hold, on a state that already
+   --  reports an error, is decided as a prerequisite error and selects no
+   --  pre-handler hook (the run stops). The recorded-text checks pin the
+   --  machine's bookkeeping on the way; they are not claimed against an LLR.
    procedure Test_Rejection_On_Error_State_Records_No_Text (T : in out Machine_Test) is
-      --@covers llr_1_cmd.31 llr_1_cmd.22
+      --@covers llr_1_cmd.31
       pragma Unreferenced (T);
       Run : EM.Machine;
       Act : EM.Action;

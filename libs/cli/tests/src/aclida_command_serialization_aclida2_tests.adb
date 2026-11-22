@@ -1006,10 +1006,17 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
            (Has (Trace_O, """x-aclida-env"": ""TRACE""")
             and then Has (Trace_O, """x-aclida-env-allow-empty"": false"),
             "a positional bound to an environment variable carries its name and toggle: " & Trace_O);
-         Assert
-           (Has (Text, """x-aclida-env"": ""QUIET""")
-            and then Has (Text, """x-aclida-env-allow-empty"": false"),
-            "the second bound positional carries its name and toggle");
+         --  QUIET is the last positional: its members follow its name, after
+         --  every TRACE member, so the check cannot be met by TRACE's toggle.
+         declare
+            Quiet_At   : constant Natural := Pos (Text, """name"": ""QUIET""");
+            Quiet_Rest : constant String := (if Quiet_At = 0 then "" else Text (Quiet_At .. Text'Last));
+         begin
+            Assert
+              (Has (Quiet_Rest, """x-aclida-env"": ""QUIET""")
+               and then Has (Quiet_Rest, """x-aclida-env-allow-empty"": false"),
+               "the second bound positional carries its name and toggle: " & Quiet_Rest);
+         end;
          declare
             Cat_O : constant String := Slice (Text, """x-aclida-category""", "}");
          begin

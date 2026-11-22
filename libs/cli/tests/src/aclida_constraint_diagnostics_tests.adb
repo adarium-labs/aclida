@@ -108,6 +108,21 @@ package body Aclida_Constraint_Diagnostics_Tests is
         Has_Typed_Value => Age_Args.Has_Value,
         Get_Typed_Value => Age_Args.Get_Value);
 
+   --  A configuration provider (a registered Value_Provider, llr_20_shell.3)
+   --  that answers one long name with one value and skips every other name.
+   type Age_Provider is new VP.Value_Provider with record
+      Match_Name : String_Type := Empty_String;
+      Answer     : String_Type := Empty_String;
+   end record;
+
+   overriding
+   function Name (Self : Age_Provider) return String_Type
+   is (+"age-stub");
+
+   overriding
+   function Lookup (Self : Age_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
+   is (if Self.Match_Name = Long_Name then VP.Make_Found (Self.Answer) else VP.Make_Skipped);
+
    function New_Plain_App return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -414,10 +429,16 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_Default_Value_Condition_Not_Present;
 
-   --  llr_9_val.4: for a range rule, a declared default does not make the
-   --  option present, while a value from the command line or from the
-   --  environment does. The run goes through Root_Command: the rule, the
-   --  options and the environment variable are registered the public way.
+   --  llr_9_val.4, for a typed (range) rule: a declared default does not make
+   --  the option present, while a value from the command line, from the
+   --  environment or from a configuration provider (a registered
+   --  Value_Provider, llr_20_shell.3) does. The run goes through Root_Command:
+   --  the rule, the options, the environment variable and the provider are
+   --  registered the public way. The other clauses of llr_9_val.4 are
+   --  verified elsewhere: the relationship example ("--port requires
+   --  --use-cache") by Test_Requires_Presence_Sources, the Forbids example
+   --  (a forbidden --output with a default) by Test_Default_Not_Present; the
+   --  rendering of the errors is llr_15_diagnostics.7, not claimed here.
    procedure Test_Range_Rule_Presence_Sources (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.4
       pragma Unreferenced (T);
@@ -477,6 +498,34 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Assert_Rule_Fires (Integ.Run_Captured (App, ""), "environment value 30");
       end;
 
+      --  A configuration provider: it gives --age the value 30 in one run,
+      --  and does not set --age (it answers another name) in the other, so
+      --  only the declared default 30 remains.
+      for Provider_Sets_Age in Boolean loop
+         declare
+            App      : constant Root.Root_Command_Access := New_Plain_App;
+            Age      : constant Args.Argument_Access :=
+              Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 30);
+            Provider : aliased Age_Provider;
+         begin
+            Provider.Match_Name := (if Provider_Sets_Age then +"age" else +"other");
+            Provider.Answer := +"30";
+            Root.Add_Option (App, Age);
+            Root.Register_Value_Provider (App, Provider'Unchecked_Access);
+            Root.Add_Constraint
+              (App,
+               Rules.With_Message
+                 (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), +Message));
+
+            Reset_Spies;
+            if Provider_Sets_Age then
+               Assert_Rule_Fires (Integ.Run_Captured (App, ""), "configuration value 30");
+            else
+               Assert_Rule_Silent (Integ.Run_Captured (App, ""), "configuration without --age, default 30");
+            end if;
+         end;
+      end loop;
+
       --  A range under an Or: the failing rule collects the arguments it
       --  involves, which evaluates the range as a Boolean on the absent option.
       declare
@@ -505,6 +554,68 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Assert_Rule_Fires (Integ.Run_Captured (App, "--age 30"), "--age 30 under an Or");
       end;
    end Test_Range_Rule_Presence_Sources;
+
+   --  llr_9_val.4, its relationship example through Root_Command: "--port
+   --  requires --use-cache" is not satisfied by the declared default of
+   --  --use-cache, and is satisfied when the environment variable bound to
+   --  --use-cache is set, when a configuration provider (a registered
+   --  Value_Provider, llr_20_shell.3) gives --use-cache a value, or when
+   --  --use-cache is on the command line.
+   procedure Test_Requires_Presence_Sources (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4
+      pragma Unreferenced (T);
+      Env_Name : constant String := "ACLIDA_P7D_USE_CACHE";
+
+      function New_Requires_App return Root.Root_Command_Access is
+         App       : constant Root.Root_Command_Access := New_Plain_App;
+         Port      : constant Args.Argument_Access := Value_Option ("port");
+         Use_Cache : constant Args.Argument_Access :=
+           String_Args.Create_Option (Long_Name => +"use-cache", Description => +"cache", Default => +"yes");
+      begin
+         Args.Set_Env_Name (Use_Cache.all, +Env_Name);
+         Root.Add_Option (App, Port);
+         Root.Add_Option (App, Use_Cache);
+         Root.Add_Constraint (App, Rel.Requires (Port, Use_Cache));
+         return App;
+      end New_Requires_App;
+
+      procedure Assert_Satisfied (Run : Integ.Captured_Run; Label : String) is
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, Label & ": the requirement holds: " & Run.Stderr);
+      end Assert_Satisfied;
+   begin
+      Integ.Clear_Env (Env_Name);
+
+      --  Only the declared default of --use-cache: the requirement fails.
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (New_Requires_App, "--port 80");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "default only: usage error, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "error: '--port' requires '--use-cache'") = 1,
+            "default only: the requirement is reported, got" & LF & Run.Stderr);
+         Assert (No_Handler_Ran, "default only: no handler runs");
+      end;
+
+      Reset_Spies;
+      Assert_Satisfied (Integ.Run_Captured (New_Requires_App, "--port 80 --use-cache no"), "command line");
+
+      Integ.Set_Env (Env_Name, "no");
+      Reset_Spies;
+      Assert_Satisfied (Integ.Run_Captured (New_Requires_App, "--port 80"), "bound environment variable");
+      Integ.Clear_Env (Env_Name);
+
+      declare
+         App      : constant Root.Root_Command_Access := New_Requires_App;
+         Provider : aliased Age_Provider;
+      begin
+         Provider.Match_Name := +"use-cache";
+         Provider.Answer := +"no";
+         Root.Register_Value_Provider (App, Provider'Unchecked_Access);
+         Reset_Spies;
+         Assert_Satisfied (Integ.Run_Captured (App, "--port 80"), "configuration provider");
+      end;
+   end Test_Requires_Presence_Sources;
 
    --  llr_9_val.16: a rule marked As_Warning is reported on stderr but does
    --  not block the run; an error rule still returns the usage code.
@@ -891,6 +1002,56 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Assert (No_Handler_Ran, "value comparison: no handler runs");
       end;
    end Test_Value_Comparison_Conversion_Blocks;
+
+   --  llr_9_val.17, for a range leaf through Root_Command: a range rule that
+   --  reads a conversion-failed value is a blocking failure (the later rule is
+   --  neither evaluated nor reported); the same rule on a converted value
+   --  fails without blocking, so the later rule is evaluated and reported.
+   procedure Test_Range_Conversion_Blocks (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule (Age_Rules.Make_In_Range_Condition (Age, 18, 65), Effects.Fail), +"range rule"));
+      Root.Add_Constraint
+        (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), +"after range rule"));
+
+      Evaluation_Count := 0;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "conversion failed: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "error: range rule") > 0,
+            "the blocking range rule is reported: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "after range rule") = 0,
+            "the rule after the blocking range rule is not reported: " & Run.Stderr);
+         Assert (Evaluation_Count = 0, "the rule after the blocking range rule is not evaluated");
+         Assert (No_Handler_Ran, "conversion failed: no handler runs");
+      end;
+
+      Reset_Spies;
+      Evaluation_Count := 0;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age 30");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "converted value: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "error: range rule") > 0,
+            "the range rule fails on the converted value: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "after range rule") > 0,
+            "a non-blocking failure lets the later rule report: " & Run.Stderr);
+         Assert (Evaluation_Count = 1, "the later rule is evaluated once");
+         Assert (No_Handler_Ran, "converted value: no handler runs");
+      end;
+   end Test_Range_Conversion_Blocks;
 
    --  llr_9_val.17 (amended, Track 2 A14): the three-valued combination is
    --  exact.  Unknown or else True is True (the bad value cannot change the
@@ -1707,19 +1868,6 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Assert (Ada.Strings.Fixed.Index (Run.Stderr, "internal-error") = 0, Label & ": not a defect; " & Run.Stderr);
    end Assert_Rejected;
 
-   type Age_Provider is new VP.Value_Provider with record
-      Match_Name : String_Type := Empty_String;
-      Answer     : String_Type := Empty_String;
-   end record;
-
-   overriding
-   function Name (Self : Age_Provider) return String_Type
-   is (+"age-stub");
-
-   overriding
-   function Lookup (Self : Age_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result
-   is (if Self.Match_Name = Long_Name then VP.Make_Found (Self.Answer) else VP.Make_Skipped);
-
    function Not_Seven (Value : Age_Range) return Aclida.CLI.Types.Validation_Result
    is (if Value = 7
        then Aclida.CLI.Types.Validation_Failure (+"seven is not accepted")
@@ -1803,6 +1951,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "A presence-only relationship does not stop on a conversion failure");
       Register_Routine
         (T, Test_Value_Comparison_Conversion_Blocks'Access, "A value comparison reading a conversion failure stops");
+      Register_Routine (T, Test_Range_Conversion_Blocks'Access, "A range reading a conversion failure stops");
       Register_Routine (T, Test_Kleene_Mixed_Or_No_Stop'Access, "Unknown or else True is True and does not stop");
       Register_Routine (T, Test_Kleene_Mixed_And_Blocks'Access, "Unknown and then True is Unknown and stops");
       Register_Routine (T, Test_Mutually_Exclusive'Access, "Mutual exclusion (DIAG-007 AC1)");
@@ -1812,7 +1961,13 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine
         (T, Test_Default_Value_Condition_Not_Present'Access, "A default does not fire a value condition (VAL-004)");
       Register_Routine
-        (T, Test_Range_Rule_Presence_Sources'Access, "A range rule reads argv and environment, not the default");
+        (T,
+         Test_Range_Rule_Presence_Sources'Access,
+         "A range rule reads argv, environment and configuration, not the default");
+      Register_Routine
+        (T,
+         Test_Requires_Presence_Sources'Access,
+         "Requires is satisfied by argv, bound environment and configuration, not the default");
       Register_Routine (T, Test_Warning_Rule_Does_Not_Block'Access, "As_Warning does not block (VAL-016)");
       Register_Routine (T, Test_Requires_One_Of'Access, "One of, no condition token (DIAG-007)");
       Register_Routine (T, Test_Forbids_Value_Condition'Access, "Forbids under a value condition (DIAG-007)");
