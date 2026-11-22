@@ -4445,6 +4445,48 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Hook_Warning_Printed_With_Help;
 
+   --  A hook warning and a hook error reported before "help sub": the help
+   --  output is written unchanged, both diagnostics are on stderr, and the
+   --  hook's error decides the exit code (llr_15_diagnostics.9).
+   procedure Test_Hook_Warning_And_Error_Before_Help_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.9
+      pragma Unreferenced (T);
+      Expected : constant String := Clean_Help_Sub_Output;
+      App      : constant Root.Root_Command_Access := New_App;
+      Sub      : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      pragma Unreferenced (Sub);
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Warning_Probe_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Named_Hook'Access);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "help sub");
+      begin
+         Assert
+           (Integer (R.Code) = Reported_Error_Code,
+            "the hook's error decides the code, got" & R.Code'Image & " stderr: " & R.Stderr);
+         Assert (R.Stdout = Expected, "the help output is written unchanged; got: " & R.Stdout);
+         Assert (Has (R.Stderr, "careful probe"), "stderr carries the hook's warning; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "hook report check"), "stderr carries the hook's error; got: " & R.Stderr);
+      end;
+   end Test_Hook_Warning_And_Error_Before_Help_Subcommand;
+
+   --  A bundled short spelling with no visible declaration is an unknown
+   --  option in Strict mode, with the usage-error code (llr_8_parse.40).
+   procedure Test_Unknown_Bundled_Short_Option_Exits_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.40
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Add_Option (App, New_Output);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "-xy");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "an unknown bundled short option exits 2, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "unknown option"), "stderr names an unknown option; got: " & R.Stderr);
+         Assert (Occ.No_Handler_Ran, "no handler may run");
+      end;
+   end Test_Unknown_Bundled_Short_Option_Exits_Usage;
+
    --  A command that only groups subcommands (no handler) shows its help and
    --  succeeds (REQ-TOPIC-009): it is not a failure of the handler, so a translator
    --  failure of its finalization still decides the code: 3.
@@ -5286,6 +5328,14 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Hook_Warning_Printed_With_Help'Access,
           AUnit.Format ("KI-048 P7d-2j: a hook warning precedes the unknown help target (llr_15_diagnostics.9)")));
+      Add_Routine
+        (T,
+         (Test_Hook_Warning_And_Error_Before_Help_Subcommand'Access,
+          AUnit.Format ("KI-048 P7d-2j: a hook warning and error before help sub (llr_15_diagnostics.9)")));
+      Add_Routine
+        (T,
+         (Test_Unknown_Bundled_Short_Option_Exits_Usage'Access,
+          AUnit.Format ("KI-048 P7d-2j: an unknown bundled short option exits 2 (llr_8_parse.40)")));
       Add_Routine
         (T,
          (Test_Run_Bare_Group_With_Translator_Failure_Exits_3'Access,
