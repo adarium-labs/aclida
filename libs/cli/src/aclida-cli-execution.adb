@@ -433,7 +433,7 @@ is
       --  its Proceed runs the chain and returns when the chain has ended.
       procedure Run_Stage (Stage : Middleware_Stage) is
       begin
-         Mw_Callbacks.Drive_Begin_Stage (Chain, (if Stage = Stage_Handler then Handler else Handler_Handle.No_Handle));
+         Mw_Chain.Begin_Stage (Chain, (if Stage = Stage_Handler then Handler else Handler_Handle.No_Handle));
          for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
             declare
                Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);

@@ -43,7 +43,6 @@
 --  SPARK Status:     Spec analysed; the body is SPARK_Mode Off.
 
 with Aclida.CLI.Context;
-with Aclida.CLI.Handler_Handle;
 with Aclida.CLI.User_Code;
 
 package Aclida.CLI.Middleware_Chain.Callbacks
@@ -83,7 +82,8 @@ is
 
    --  The driver's own calls to the machine and the chain (see the body). Each is one call, and a contract of one of
    --  them that the driver broke is re-raised as Driver_Fault. No user code runs inside one of them. Observe and Start
-   --  have no wrapper: their postconditions are proved (KI-048 P7b-2), so no caller can break them.
+   --  have no wrapper: their postconditions are proved (KI-048 P7b-2), so no caller can break them. Begin_Stage has
+   --  no wrapper either: it has no precondition, so no caller can break it (KI-048 P7b-2, human decision 2026-11-21).
 
    procedure Drive_Next (Run : in out Mach.Machine; Act : out Mach.Action)
    with Global => null;
@@ -111,9 +111,6 @@ is
 
    procedure Drive_Report_Hooks
      (Run : in out Mach.Machine; Outcome : Mach.Hook_Outcome; Observed_In : Mach.Observed; Text_Present : Boolean)
-   with Global => null;
-
-   procedure Drive_Begin_Stage (Item : in out Chain; Handler : Aclida.CLI.Handler_Handle.Handle)
    with Global => null;
 
    procedure Drive_Add (Item : in out Chain; Middleware : Handle)

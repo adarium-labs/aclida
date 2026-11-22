@@ -139,14 +139,6 @@ is
          raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
    end Drive_Report_Hooks;
 
-   procedure Drive_Begin_Stage (Item : in out Chain; Handler : Handler_Handle.Handle) is
-   begin
-      Begin_Stage (Item, Handler);
-   exception
-      when Error : Ada.Assertions.Assertion_Error =>
-         raise Driver_Fault with Ada.Exceptions.Exception_Message (Error);
-   end Drive_Begin_Stage;
-
    procedure Drive_Add (Item : in out Chain; Middleware : Handle) is
    begin
       Add (Item, Middleware);
