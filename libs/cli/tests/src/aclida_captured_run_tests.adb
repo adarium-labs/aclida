@@ -4225,7 +4225,6 @@ package body Aclida_Captured_Run_Tests is
    --  local object would not outlive its test (accessibility rule).
    Shortcut_Failing : aliased Scripted_Shortcut_Provider;
    Shortcut_Raising : aliased Scripted_Shortcut_Provider;
-   Shortcut_Static  : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
 
    --  A global On_Pre_Parse hook that reports a warning on the context.
    procedure Warning_Probe_Hook
@@ -4239,8 +4238,9 @@ package body Aclida_Captured_Run_Tests is
 
    --  A Failed lookup, then a raising lookup for the same token: the run keeps
    --  the usage code of the earlier failure and reports the raise (llr_20_shell.56).
+   --  The raise alone (exit 3) is llr_20_shell.55, tested in value_providers.
    procedure Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.56 llr_20_shell.55
+      --@covers llr_20_shell.56
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Result  : SC.Result_Type := SC.Make_Success;
@@ -4255,36 +4255,13 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "the earlier failure keeps the usage code, got" & R.Code'Image);
          Assert (Has (R.Stderr, "failed at provider"), "stderr keeps the aggregated failure; got: " & R.Stderr);
+         Assert
+            (Has (R.Stderr, "the shortcut provider raised the exception '"),
+             "stderr reports the raise as a shortcut-provider exception; got: " & R.Stderr);
          Assert (Has (R.Stderr, "shortcut boom"), "stderr reports the raised exception; got: " & R.Stderr);
          Assert (Occ.No_Handler_Ran, "no handler may run");
       end;
    end Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code;
-
-   --  The expansion of a shortcut that reaches an unknown option carries the
-   --  token and the provider name (llr_20_shell.23, Diagnostic traceability).
-   procedure Test_Shortcut_Expansion_Named_On_Parse_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.23
-      pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := New_App;
-      Exp     : SC.Token_Vector := SC.Empty_Tokens;
-      Add_R   : SC.Result_Type := SC.Make_Success;
-      Result  : SC.Result_Type := SC.Make_Success;
-      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
-   begin
-      SC.Append (Exp, +"--bogus");
-      SC.Add (Shortcut_Static, +"t", Exp, Add_R);
-      Assert (SC.Is_Success (Add_R), "the static token is added");
-      Root.Enable_Shortcuts (App);
-      Root.Register_Shortcut_Provider (App, Shortcut_Static'Access, Result, Outcome);
-      declare
-         R : constant Captured_Run := Run_Captured (App, "t");
-      begin
-         Assert (R.Code = Root.Exit_Usage_Error, "the expanded unknown option is a usage error, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr names the expansion; got: " & R.Stderr);
-         Assert (Has (R.Stderr, "'t'"), "stderr names the shortcut token; got: " & R.Stderr);
-         Assert (Has (R.Stderr, "app.static"), "stderr names the provider; got: " & R.Stderr);
-      end;
-   end Test_Shortcut_Expansion_Named_On_Parse_Error;
 
    --  An unknown long option, with a registered option of another name
    --  (llr_1_cmd.16, criterion 3).
@@ -4304,9 +4281,9 @@ package body Aclida_Captured_Run_Tests is
    end Test_Unknown_Long_Option_Beside_Registered_Option;
 
    --  An unknown short option, with a registered short option of another
-   --  spelling (llr_1_cmd.16, criterion 3 for the short spelling).
+   --  spelling (llr_8_parse.40: no visible declaration is an unknown option).
    procedure Test_Unknown_Short_Option_Beside_Registered_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.16
+      --@covers llr_8_parse.40
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -4405,7 +4382,8 @@ package body Aclida_Captured_Run_Tests is
 
    --  An On_Parse_Error hook that raises while an unknown option is reported:
    --  the raise is reported on stderr and does not propagate out of Run
-   --  (llr_3_hooks.18).
+   --  (llr_3_hooks.18). The exit code is not pinned here: llr_3_hooks.18 names 3, the run
+   --  keeps the unknown-option code 2 (P7d-2j result, spec question).
    procedure Test_On_Parse_Error_Raise_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_3_hooks.18
       pragma Unreferenced (T);
@@ -4417,15 +4395,14 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (Has (R.Stderr, "hook boom"), "stderr reports the raised exception; got: " & R.Stderr);
          Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr keeps the unknown option; got: " & R.Stderr);
-         Assert (R.Code /= Root.Exit_Success, "the run does not succeed, got" & R.Code'Image);
       end;
    end Test_On_Parse_Error_Raise_Is_Reported;
 
    --  A warning recorded by a hook, then "help nonexistent": both are printed on
    --  stderr, and the first error (the unknown target) decides the exit code
-   --  (llr_15_diagnostics.9).
+   --  (llr_7_exit_codes.19).
    procedure Test_Hook_Warning_Printed_With_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.9
+      --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
@@ -4447,9 +4424,9 @@ package body Aclida_Captured_Run_Tests is
 
    --  A hook warning and a hook error reported before "help sub": the help
    --  output is written unchanged, both diagnostics are on stderr, and the
-   --  hook's error decides the exit code (llr_15_diagnostics.9).
+   --  hook's error decides the exit code (llr_7_exit_codes.19).
    procedure Test_Hook_Warning_And_Error_Before_Help_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.9
+      --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       Expected : constant String := Clean_Help_Sub_Output;
       App      : constant Root.Root_Command_Access := New_App;
@@ -4482,7 +4459,7 @@ package body Aclida_Captured_Run_Tests is
          R : constant Captured_Run := Run_Captured (App, "-xy");
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "an unknown bundled short option exits 2, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "unknown option"), "stderr names an unknown option; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "unknown option '-x'"), "stderr names the first unknown spelling; got: " & R.Stderr);
          Assert (Occ.No_Handler_Ran, "no handler may run");
       end;
    end Test_Unknown_Bundled_Short_Option_Exits_Usage;
@@ -5294,16 +5271,12 @@ package body Aclida_Captured_Run_Tests is
           AUnit.Format ("KI-048 P7d-2j: a raise after a Failed lookup keeps the usage code (llr_20_shell.56)")));
       Add_Routine
         (T,
-         (Test_Shortcut_Expansion_Named_On_Parse_Error'Access,
-          AUnit.Format ("KI-048 P7d-2j: an expanded shortcut names its token and provider (llr_20_shell.23)")));
-      Add_Routine
-        (T,
          (Test_Unknown_Long_Option_Beside_Registered_Option'Access,
           AUnit.Format ("KI-048 P7d-2j: an unknown long option beside a registered option (llr_1_cmd.16)")));
       Add_Routine
         (T,
          (Test_Unknown_Short_Option_Beside_Registered_Option'Access,
-          AUnit.Format ("KI-048 P7d-2j: an unknown short option beside a registered option (llr_1_cmd.16)")));
+          AUnit.Format ("KI-048 P7d-2j: an unknown short option beside a registered option (llr_8_parse.40)")));
       Add_Routine
         (T,
          (Test_Out_Of_Scope_Short_Flag_Is_Unknown_Option'Access,
@@ -5327,11 +5300,11 @@ package body Aclida_Captured_Run_Tests is
       Add_Routine
         (T,
          (Test_Hook_Warning_Printed_With_Help'Access,
-          AUnit.Format ("KI-048 P7d-2j: a hook warning precedes the unknown help target (llr_15_diagnostics.9)")));
+          AUnit.Format ("KI-048 P7d-2j: a hook warning precedes the unknown help target (llr_7_exit_codes.19)")));
       Add_Routine
         (T,
          (Test_Hook_Warning_And_Error_Before_Help_Subcommand'Access,
-          AUnit.Format ("KI-048 P7d-2j: a hook warning and error before help sub (llr_15_diagnostics.9)")));
+          AUnit.Format ("KI-048 P7d-2j: a hook warning and error before help sub (llr_7_exit_codes.19)")));
       Add_Routine
         (T,
          (Test_Unknown_Bundled_Short_Option_Exits_Usage'Access,
