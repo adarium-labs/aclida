@@ -157,6 +157,9 @@ package body Aclida_Typed_Constraints_Tests is
       Assert
         (Outcome_Of (Age_Args.Constraints (Option).In_Range (10, 24)) = Cond_If.Condition_False,
          "25 above 10 .. 24 shall have the outcome False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).In_Range (26, 30)) = Cond_If.Condition_False,
+         "25 below 26 .. 30 shall have the outcome False");
    end Test_Range_Evaluation_Bounds;
 
    --  llr_9_val.4: an absent option is not present, so no comparison or range fires on it.

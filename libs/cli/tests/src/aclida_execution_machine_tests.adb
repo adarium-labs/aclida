@@ -932,6 +932,21 @@ package body Aclida_Execution_Machine_Tests is
       Expect_Stop (Run, EM.Success, 5, False, "a pre hook's request to exit with no failure is a success");
    end Test_Pre_Hook_Exit_Request_Is_Success;
 
+   --  llr_1_cmd.31 and .22: a rejected prerequisite on a state that already
+   --  reports an error and records no text keeps that state's exit code, and
+   --  records no text of its own.
+   procedure Test_Rejection_On_Error_State_Records_No_Text (T : in out Machine_Test) is
+      --@covers llr_1_cmd.31 llr_1_cmd.22
+      pragma Unreferenced (T);
+      Run : EM.Machine;
+      Act : EM.Action;
+   begin
+      Start_Plain (Run, Predicate_Total => 1);
+      EM.Next (Run, Act);
+      EM.Report_Predicate (Run, EM.Predicate_Not_Holds, Obs (EM.Phase_Error, 2, True, 1, False), False);
+      Expect_Stop (Run, EM.Prerequisite_Error, 2, False, "a rejection keeps the exit code of the error state");
+   end Test_Rejection_On_Error_State_Records_No_Text;
+
    --  llr_1_cmd.34: a middleware that records a failure and calls Next when
    --  no stage follows freezes the exit code of the run.
    procedure Test_Chain_End_After_Failure_Freezes_Exit (T : in out Machine_Test) is
@@ -1086,6 +1101,10 @@ package body Aclida_Execution_Machine_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Chain_End_After_Failure_Freezes_Exit", Test_Chain_End_After_Failure_Freezes_Exit'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Rejection_On_Error_State_Records_No_Text",
+            Test_Rejection_On_Error_State_Records_No_Text'Access));
 
       return S;
    end Suite;

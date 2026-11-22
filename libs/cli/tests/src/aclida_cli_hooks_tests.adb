@@ -2363,6 +2363,9 @@ package body Aclida_CLI_Hooks_Tests is
       Assert
         (not Hks.Is_Global_Hook_Registered_In_Vector (Scoped, Hks.On_Pre_Handler, Continue_Hook'Access),
          "a per-command hook is not registered as global");
+      Assert
+        (not Hks.Is_Global_Hook_Registered_In_Vector (Global, Hks.On_Pre_Handler, Continue_Hook_2'Access),
+         "another procedure at the same point is not registered as this hook");
    end Test_Global_Registration_Needs_Point_And_Unscoped;
 
    --  F3 (llr_3_hooks.12): an Event hook returning Error is reported as a
