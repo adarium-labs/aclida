@@ -747,6 +747,60 @@ package body Aclida_CLI_Prerequisites_Tests is
       Assert (Pri.Is_Satisfied (Result), "a set key and a key with its expected value shall satisfy the chain");
    end Test_Metadata_Prerequisites_Hold_When_Present;
 
+   --  The equality prerequisite holds only when the key is set to the expected value: an absent
+   --  key fails it, and so does a key set to another value (the key is present, the value differs).
+   procedure Test_Metadata_Equals_Differing_Value_Fails (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Absent_Context     : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Other_Context      : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Right_Context      : Ctx.Execution_Context := Create_Context_For (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      Reset_Test_State;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Metadata_Value
+           (Key            => To_String_Type ("profile"),
+            Expected_Value => To_String_Type ("release"),
+            Message        => To_String_Type ("release profile required")));
+      Ctx.Set_Metadata (Other_Context, To_String_Type ("profile"), To_String_Type ("debug"));
+      Ctx.Set_Metadata (Right_Context, To_String_Type ("profile"), To_String_Type ("release"));
+      Absent_Context.Command_Definition := Command_Definition;
+      Other_Context.Command_Definition := Command_Definition;
+      Right_Context.Command_Definition := Command_Definition;
+
+      Evaluate_Chain (Command_Definition, Absent_Context, Result);
+      Assert (not Pri.Is_Satisfied (Result), "an absent key shall fail the equality prerequisite");
+
+      Evaluate_Chain (Command_Definition, Other_Context, Result);
+      Assert (not Pri.Is_Satisfied (Result), "a key set to another value shall fail the equality prerequisite");
+      Assert
+        (Pri.Error_Message_Of (Result) = To_String_Type ("release profile required"),
+         "the custom message shall report the failure");
+
+      Evaluate_Chain (Command_Definition, Right_Context, Result);
+      Assert (Pri.Is_Satisfied (Result), "a key set to the expected value shall satisfy the prerequisite");
+   end Test_Metadata_Equals_Differing_Value_Fails;
+
+   --  A path the file system refuses (a name with a NUL character) is not a file and not a
+   --  directory: the prerequisite is not met, and no exception reaches the chain.
+   procedure Test_Path_With_Nul_Is_Not_Met (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2
+      pragma Unreferenced (T);
+      Path   : constant String_Type := To_String_Type ("bad" & Character'Val (0));
+      Result : Pri.Evaluation_Result;
+   begin
+      Evaluate_Single (Pri.Require_File (Path), Result);
+      Assert (not Pri.Is_Satisfied (Result), "a path with a NUL character shall not satisfy the file prerequisite");
+
+      Evaluate_Single (Pri.Require_Directory (Path), Result);
+      Assert
+        (not Pri.Is_Satisfied (Result), "a path with a NUL character shall not satisfy the directory prerequisite");
+   end Test_Path_With_Nul_Is_Not_Met;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Evaluation Order (FUNC-CMD-018)
    ---------------------------------------------------------------------------
@@ -1318,6 +1372,11 @@ package body Aclida_CLI_Prerequisites_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Metadata_Prerequisites_Hold_When_Present", Test_Metadata_Prerequisites_Hold_When_Present'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Metadata_Equals_Differing_Value_Fails", Test_Metadata_Equals_Differing_Value_Fails'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Path_With_Nul_Is_Not_Met", Test_Path_With_Nul_Is_Not_Met'Access));
       S.Add_Test
         (Caller.Create ("Test_Chain_Stops_At_First_Failure", Test_Chain_Stops_At_First_Failure'Access));
       S.Add_Test

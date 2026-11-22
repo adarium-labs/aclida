@@ -138,6 +138,10 @@ The packet is the T3-2 task. None of the items below is done by this ADR.
 * T3-3 layers that touch only the carriers (`Predicate_Function`, `Hook_Procedure`, the middleware procedures) do not touch the conversion units and may be prepared on their own branches, but each rebases on T3-2 before its measurement, so that the FIXED/NEW counts of ADR-0040 are taken on the same base.
 * T3-6 (remainder) depends on both (plan § 5 edges `T3-2 --> T3-6` and `T3-3 --> T3-6`); unchanged.
 
+### Prerequisite path checks: defects propagate
+
+The file and directory prerequisites (`Path_Matches`, `aclida-cli-prerequisites-predicates.adb`) carry no exception handler. Defects propagate here: the anystrings directory wrappers are total on every back end (`Exists` answers `False` for a path the file system refuses, including a name with a NUL character; `Kind` answers `Special_File`), so no `Name_Error` or `Use_Error` reaches the check, and an exception that does reach it is a defect of the framework or the environment, not a prerequisite that does not hold.
+
 ## Links
 
 * Implements: ADR-0010 (type converters return `Aclida.Results`; the integration point named there is now real for the primitive)

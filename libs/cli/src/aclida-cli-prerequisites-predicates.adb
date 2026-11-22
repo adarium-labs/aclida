@@ -5,7 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with Ada.IO_Exceptions;
 with Aclida.CLI.I18n.Call_Sites;
 with String_Types.Directories;
 use type String_Types.Directories.File_Kind;
@@ -44,12 +43,9 @@ is
       end if;
 
       return String_Types.Directories.Kind (Path) = String_Types.Directories.Ordinary_File;
-   exception
-      --  The file system refuses the path (malformed name, unreadable
-      --  entry): the prerequisite is not met.  Any other exception is a
-      --  defect and propagates (ADR-0041).
-      when Ada.IO_Exceptions.Name_Error | Ada.IO_Exceptions.Use_Error =>
-         return False;
+      --  The anystrings wrappers are total: Exists answers False for a path the file system
+      --  refuses (malformed name, unreadable entry), Kind answers Special_File. No exception
+      --  reaches this point, so a defect propagates (ADR-0041).
    end Path_Matches;
 
    function Environment_Present (Variable_Name : String_Type) return Boolean is
