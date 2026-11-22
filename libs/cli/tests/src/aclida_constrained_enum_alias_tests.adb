@@ -54,6 +54,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    procedure Test_Multiple_Aliases_For_Same_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CE-001)
    procedure Test_Alias_Lookup_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Alias_Lookup_Non_ASCII_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CE-001)
    procedure Test_Canonical_Image_Still_Resolves_With_Alias_Present (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CE-001)
@@ -89,6 +90,10 @@ package body Aclida_Constrained_Enum_Alias_Tests is
         (T,
          (Test_Alias_Lookup_Is_Case_Insensitive'Access,
           AUnit.Format ("Alias: alias lookup is case-insensitive"))); --  @relation(FUNC-CE-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Alias_Lookup_Non_ASCII_Case_Insensitive'Access,
+          AUnit.Format ("Alias: non-ASCII alias lookup is case-insensitive")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Canonical_Image_Still_Resolves_With_Alias_Present'Access,
@@ -165,6 +170,23 @@ package body Aclida_Constrained_Enum_Alias_Tests is
         (Enum_A.Get_Value (Entity) = Err,
          "Get_Value must return Err when 'ERROR' matches alias 'error' case-insensitively");
    end Test_Alias_Lookup_Is_Case_Insensitive;
+
+   --  Simple case folding of a non-ASCII alias: the capitals of the input find the alias "été"
+   --  ("ÉTÉ"), on every back end.
+   procedure Test_Alias_Lookup_Non_ASCII_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.1
+      pragma Unreferenced (T);
+      E_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#E9#);
+      C_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
+      Entity  : constant Args.Argument_Access :=
+        Enum_A.Create_Environment_Variable (Name => +"ALIAS_NON_ASCII_CASE");
+   begin
+      Enum_A.Add_Alias_For (Entity, Err, From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute)));
+      Aclida_Value_Support.Add_Accepted
+        (Entity.all, From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute)));
+      Assert (Enum_A.Has_Value (Entity), "the capitals of a non-ASCII alias shall resolve to it");
+      Assert (Enum_A.Get_Value (Entity) = Err, "the non-ASCII alias shall resolve to its value");
+   end Test_Alias_Lookup_Non_ASCII_Case_Insensitive;
 
    procedure Test_Canonical_Image_Still_Resolves_With_Alias_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2

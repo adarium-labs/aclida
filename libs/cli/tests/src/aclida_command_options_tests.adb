@@ -698,6 +698,26 @@ package body Aclida_Command_Options_Tests is
       Assert (Opt.Find_By_Short (Opts, 'x') = 0, "Should not find 'x'");
    end Test_Find_By_Short;
 
+   --  Simple case folding of a non-ASCII long name: the capitals of the input find the option whose
+   --  long name holds the small letters ("ÉTÉ" for "été"), on every back end.
+   procedure Test_Find_By_Long_Non_ASCII_Case_Insensitive (T : in out Options_Test) is
+      --@covers none: option collection lookup; no test-verified requirement
+      pragma Unreferenced (T);
+      E_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#E9#);
+      C_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
+      Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
+   begin
+      Opt.Extended_Option_Vectors.Append
+        (Opts,
+         Opt.Make_Flag
+           ('e', From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute)), To_String_Type ("Summer")));
+
+      Assert
+        (Opt.Find_By_Long (Opts, From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute))) = 1,
+         "the capitals of a non-ASCII long name shall find the option");
+      Assert (Opt.Find_By_Long (Opts, To_String_Type ("ete")) = 0, "a plain ASCII look-alike shall not find it");
+   end Test_Find_By_Long_Non_ASCII_Case_Insensitive;
+
    procedure Test_Find_By_Long (T : in out Options_Test) is
       --@covers none: option collection lookup; no test-verified requirement
       pragma Unreferenced (T);
@@ -1027,6 +1047,10 @@ package body Aclida_Command_Options_Tests is
       --  Name matching tests
       S.Add_Test (Caller.Create ("Test_Matches_Short", Test_Matches_Short'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Long_Case_Insensitive", Test_Matches_Long_Case_Insensitive'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Find_By_Long_Non_ASCII_Case_Insensitive",
+            Test_Find_By_Long_Non_ASCII_Case_Insensitive'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Negated", Test_Matches_Negated'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Any", Test_Matches_Any'Access));
 

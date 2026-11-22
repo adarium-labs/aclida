@@ -176,6 +176,22 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Matches_Name (C, To_String_Type ("Rm")), "Should match alias mixed case");
    end Test_Case_Insensitive_Matching;
 
+   --  Simple case folding of a non-ASCII name: the capitals of the input match the small letters of
+   --  the name ("ÉTÉ" for "été"), on every back end; ASCII letters that look alike do not match.
+   procedure Test_Non_ASCII_Case_Insensitive_Matching (T : in out Command_Test) is
+      --@covers none: llr_1_cmd.2 is review-verified
+      pragma Unreferenced (T);
+      E_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#E9#);
+      C_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
+      Word    : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute));
+      C       : constant Cmd.Command := Cmd.Make_Command (Word, To_String_Type ("Summer"));
+   begin
+      Assert
+        (Cmd.Matches_Name (C, From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute))),
+         "the capitals of a non-ASCII name shall match it");
+      Assert (not Cmd.Matches_Name (C, To_String_Type ("ete")), "a plain ASCII look-alike shall not match");
+   end Test_Non_ASCII_Case_Insensitive_Matching;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Command Registry
    ---------------------------------------------------------------------------
@@ -984,6 +1000,9 @@ package body Aclida_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Command_Aliases", Test_Command_Aliases'Access));
       S.Add_Test (Caller.Create ("Test_Matches_Name_With_Aliases", Test_Matches_Name_With_Aliases'Access));
       S.Add_Test (Caller.Create ("Test_Case_Insensitive_Matching", Test_Case_Insensitive_Matching'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Non_ASCII_Case_Insensitive_Matching", Test_Non_ASCII_Case_Insensitive_Matching'Access));
 
       --  Registry tests
       S.Add_Test (Caller.Create ("Test_Default_Registry_Is_Empty", Test_Default_Registry_Is_Empty'Access));

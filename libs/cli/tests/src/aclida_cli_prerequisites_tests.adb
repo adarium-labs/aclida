@@ -801,6 +801,48 @@ package body Aclida_CLI_Prerequisites_Tests is
         (not Pri.Is_Satisfied (Result), "a path with a NUL character shall not satisfy the directory prerequisite");
    end Test_Path_With_Nul_Is_Not_Met;
 
+   --  Two prerequisites of the same kind and payload are equal only when their failure messages
+   --  agree too: the message is part of the full-payload equality of the formal vector.
+   procedure Test_Prerequisite_Equality_Compares_Failure_Message (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.8
+      pragma Unreferenced (T);
+      Same_Message  : constant Pri.Prerequisite_Definition :=
+        Pri.Require_File (To_String_Type ("/tmp/aclida-p7b-msg"), To_String_Type ("first message"));
+      Other_Message : constant Pri.Prerequisite_Definition :=
+        Pri.Require_File (To_String_Type ("/tmp/aclida-p7b-msg"), To_String_Type ("second message"));
+   begin
+      Assert
+        (Pri.Prerequisites_Equal (Same_Message, Same_Message),
+         "a prerequisite shall equal itself");
+      Assert
+        (not Pri.Prerequisites_Equal (Same_Message, Other_Message),
+         "two file prerequisites with the same path and other messages shall not be equal");
+   end Test_Prerequisite_Equality_Compares_Failure_Message;
+
+   --  A satisfied chain is never a raised callback; a failure is a raised callback only when the
+   --  predicate raised (both outcomes of each condition of the decision are observed).
+   procedure Test_Is_Callback_Raised_Per_Outcome (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.10
+      pragma Unreferenced (T);
+      Satisfied : constant Pri.Evaluation_Result := (Satisfied => True);
+      Raised    : constant Pri.Evaluation_Result :=
+        (Satisfied       => False,
+         Failed_Index    => 1,
+         Error_Message   => To_String_Type ("guard failed"),
+         Callback_Raised => True,
+         Exception_Name  => To_String_Type ("Constraint_Error"));
+      Failed    : constant Pri.Evaluation_Result :=
+        (Satisfied       => False,
+         Failed_Index    => 1,
+         Error_Message   => To_String_Type ("missing"),
+         Callback_Raised => False,
+         Exception_Name  => Empty_String);
+   begin
+      Assert (not Pri.Is_Callback_Raised (Satisfied), "a satisfied chain shall not report a raised callback");
+      Assert (Pri.Is_Callback_Raised (Raised), "a predicate that raised shall be reported as raised");
+      Assert (not Pri.Is_Callback_Raised (Failed), "a prerequisite that does not hold is not a raised callback");
+   end Test_Is_Callback_Raised_Per_Outcome;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Evaluation Order (FUNC-CMD-018)
    ---------------------------------------------------------------------------
@@ -1377,6 +1419,12 @@ package body Aclida_CLI_Prerequisites_Tests is
            ("Test_Metadata_Equals_Differing_Value_Fails", Test_Metadata_Equals_Differing_Value_Fails'Access));
       S.Add_Test
         (Caller.Create ("Test_Path_With_Nul_Is_Not_Met", Test_Path_With_Nul_Is_Not_Met'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Prerequisite_Equality_Compares_Failure_Message",
+            Test_Prerequisite_Equality_Compares_Failure_Message'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Is_Callback_Raised_Per_Outcome", Test_Is_Callback_Raised_Per_Outcome'Access));
       S.Add_Test
         (Caller.Create ("Test_Chain_Stops_At_First_Failure", Test_Chain_Stops_At_First_Failure'Access));
       S.Add_Test

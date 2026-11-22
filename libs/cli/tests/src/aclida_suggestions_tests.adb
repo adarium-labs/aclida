@@ -33,6 +33,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Single_Substitution (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Strings (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Case_Insensitive_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Distance_Test_Case) return AUnit.Message_String is
@@ -54,6 +55,8 @@ package body Aclida_Suggestions_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Empty_Strings'Access, AUnit.Format ("Empty string distance equals length")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Case_Insensitive'Access, AUnit.Format ("Case insensitive comparison")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Case_Insensitive_Non_ASCII'Access, AUnit.Format ("Case insensitive comparison, non-ASCII")));
    end Register_Tests;
 
    procedure Test_Identical_Strings (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -118,6 +121,21 @@ package body Aclida_Suggestions_Tests is
         (Edit_Distance_Case_Insensitive (To_String_Type ("Comit"), To_String_Type ("commit")) = 1,
          "Case insensitive: Comit -> commit = 1");
    end Test_Case_Insensitive;
+
+   --  Simple case folding of a non-ASCII word: the capitals and the small letters of "été" are the
+   --  same word for the distance, on every back end.
+   procedure Test_Case_Insensitive_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      E_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#E9#);
+      C_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
+   begin
+      Assert
+        (Edit_Distance_Case_Insensitive
+           (From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute)),
+            From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute))) = 0,
+         "the capitals of a non-ASCII word are at distance 0 from its small letters");
+   end Test_Case_Insensitive_Non_ASCII;
 
    ---------------------------------------------------------------------------
    --  Test Case: Command Suggestions
