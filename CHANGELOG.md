@@ -275,6 +275,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in SPARK with their length obligations audited (T3-8); `Root_Command.Internal`
   stays the private copy-out seam of the help builder (T3-10, decision only).
 
+- Metadata vector equality compares the key and the value (it compared the key only).
+- Redaction of sensitive values matches the lower-cased text and values with `Simple_To_Lower`, which keeps the
+  length of the text: a value is found at its own positions, and a text whose lower case had another length is no
+  longer masked wholesale.
+
 ### Deprecated
 - Nothing yet
 
@@ -294,6 +299,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one; read the parse tree's option nodes (`Has_Value`) instead.
 - `Aclida.Containers.Integer_Vectors` is removed. It had no user in the repository.
 - `Aclida.Containers.String_Vectors.Create` is removed. `Empty_Vector (Capacity)` is the single constructor.
+- `Aclida.CLI.Context.Metadata_Equal` is removed: the metadata vector uses the predefined equality (see Changed).
+- `Aclida.CLI.Middleware_Chain.Count_Of` is removed. It had no caller.
 
 
 ### Fixed
