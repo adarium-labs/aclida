@@ -46,6 +46,16 @@ package body Aclida_Execution_Machine_Tests is
       Assert (Act.Kind = Kind, Message & "; got " & EM.Action_Kind'Image (Act.Kind));
    end Expect_Kind;
 
+   --  Chain_Next of the machine; its action is widened to EM.Action, the type the tests compare.
+   procedure Chain_Next
+     (Run : in out EM.Machine; Continuation : EM.Token; Observed_In : EM.Observed; Act : out EM.Action)
+   is
+      Chain : EM.Chain_Action;
+   begin
+      EM.Chain_Next (Run, Continuation, Observed_In, Chain);
+      Act := (Kind => Chain.Kind, Frame => Chain.Frame, others => <>);
+   end Chain_Next;
+
    --  The run stops with the given outcome.
    procedure Expect_Stop
      (Run : in out EM.Machine; Status : EM.Stop_Status; Exit_Code : Integer; Raised : Boolean; Message : String)
@@ -81,7 +91,7 @@ package body Aclida_Execution_Machine_Tests is
       EM.Start (Run, True, Pre_Count, Handler_Count, Initial);
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Stage, "the pre stage starts");
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Initial, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Initial, Act);
       if Pre_Count = 0 then
          Expect_Kind (Act, EM.Chain_End, "an empty pre stage ends at once");
       end if;
@@ -108,7 +118,7 @@ package body Aclida_Execution_Machine_Tests is
    begin
       EM.Next (Run, Act);
       Expect_Kind (Act, EM.Run_Stage, "the handler stage starts");
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Observed, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Observed, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler is the frame after the stage entry");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), Result, Observed, True, Restore);
       EM.Stage_Done (Run, Observed, 0);
@@ -219,7 +229,7 @@ package body Aclida_Execution_Machine_Tests is
    begin
       EM.Start (Run, True, 1, 0, Obs);
       EM.Next (Run, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the pre-stage middleware runs");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Raised, Obs, True, Restore);
       Assert (Restore = EM.From_Snapshot, "a frame that did not call Next restores its snapshot");
@@ -237,7 +247,7 @@ package body Aclida_Execution_Machine_Tests is
    begin
       EM.Start (Run, True, 1, 0, Obs);
       EM.Next (Run, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the pre-stage middleware runs");
       EM.Frame_Returned
         (Run, EM.Token_Of (Run, 1), EM.Returned, Obs (EM.Phase_Error, 1, True, 1, True), False, Restore);
@@ -255,9 +265,9 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the handler-stage middleware runs");
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "its Next runs the handler");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Raised, Obs, True, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Obs, False, Restore);
@@ -278,14 +288,14 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the middleware runs its frame");
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "the first Next of the middleware runs the handler");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Obs, False, Restore);
       --  The middleware is running again: its second Next is a no-op.
       Before := Run;
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       Expect_Kind (Act, EM.Noop, "a second Next of the middleware is a no-op");
       Assert (Run = Before, "a no-op Next changes nothing");
    end Test_One_Shot_Next_Is_Noop;
@@ -300,11 +310,11 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 2);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the first middleware");
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the second middleware");
-      EM.Chain_Next (Run, EM.Token_Of (Run, 2), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 2), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler is the frame after the last middleware");
       Assert (Act.Frame = 3, "the handler is frame 3");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 3), EM.Returned, Obs, False, Restore);
@@ -324,8 +334,8 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       --  The handler sets exit code 2 and returns.
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Obs (Exit_Code => 2), False, Restore);
       --  The middleware then sets exit code 9 and raises: its own effect is discarded.
@@ -347,8 +357,8 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 2);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Raised, Obs, True, Restore);
       --  The outer middleware then sets an error and returns normally.
       EM.Frame_Returned
@@ -370,7 +380,7 @@ package body Aclida_Execution_Machine_Tests is
    begin
       EM.Start (Run, True, 1, 0, Obs);
       EM.Next (Run, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Stale := EM.Token_Of (Run, 1);
       EM.Frame_Returned (Run, Stale, EM.Returned, Obs, False, Restore);
       Assert (not EM.Is_Live (Run, Stale), "the token of a returned frame is not live");
@@ -392,9 +402,9 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       --  The middleware records its error before its Next (1 write, exit 1); its Next freezes the exit code.
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs (EM.Phase_Error, 1, True, 1, True), Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs (EM.Phase_Error, 1, True, 1, True), Act);
       Assert (EM.Context_Frozen (Run), "a failure recorded before Next freezes the exit code for the handler");
       --  The handler's set of exit code 4 is refused by the frozen context: the observed state keeps exit 1.
       EM.Frame_Returned
@@ -416,8 +426,8 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       --  The handler writes an error during the Next of the middleware: one write, exit 1.
       EM.Frame_Returned
         (Run, EM.Token_Of (Run, 2), EM.Returned, Obs (EM.Phase_Error, 1, True, 1, True), False, Restore);
@@ -437,8 +447,8 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Failed, False, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Failed, False, Restore);
       EM.Stage_Done (Run, Failed, 0);
@@ -513,8 +523,8 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Failed, False, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Failed, False, Restore);
       EM.Stage_Done (Run, Failed, 0);
@@ -532,7 +542,7 @@ package body Aclida_Execution_Machine_Tests is
    begin
       EM.Start (Run, True, 0, 0, Obs);
       EM.Next (Run, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       EM.Stage_Done (Run, Obs (Exit_Code => 5, Should_Exit => True), 0);
       Expect_Stop (Run, EM.Success, 5, False, "a request to exit after the pre stage is a success with its code");
    end Test_Should_Exit_After_Pre_Stage_Is_Success;
@@ -585,7 +595,7 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler runs");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Failed, False, Restore);
       EM.Stage_Done (Run, Failed, 0);
@@ -606,7 +616,7 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler runs");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Requested, False, Restore);
       EM.Stage_Done (Run, Requested, 0);
@@ -625,8 +635,8 @@ package body Aclida_Execution_Machine_Tests is
    begin
       EM.Start (Run, True, 2, 0, Obs);
       EM.Next (Run, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the inner middleware runs");
       --  The inner middleware records the failure and returns; the outer one then raises after its Next.
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Failed, False, Restore);
@@ -710,7 +720,7 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler runs");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Exited, False, Restore);
       EM.Stage_Done (Run, Exited, 0);
@@ -731,8 +741,8 @@ package body Aclida_Execution_Machine_Tests is
    begin
       EM.Start (Run, True, 2, 0, Obs);
       EM.Next (Run, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       --  The inner middleware sets exit code 2 and returns; the outer one then raises after its Next.
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Returned, Exited, False, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Raised, Exited, True, Restore);
@@ -750,8 +760,8 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Exited, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Exited, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler runs with exit code 2 set before it");
       --  The handler raises: its effects are discarded, and the exit code 2 set before it is kept.
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Raised, Obs (Exit_Code => 9), True, Restore);
@@ -772,9 +782,9 @@ package body Aclida_Execution_Machine_Tests is
    begin
       Start_Plain (Run, Handler_Count => 1);
       Enter_Handler_Stage (Run);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       --  The middleware records the error, then its Next runs the handler, which raises.
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Failed, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Failed, Act);
       Expect_Kind (Act, EM.Run_Handler, "the handler runs after the recorded error");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 2), EM.Raised, Failed, True, Restore);
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Failed, False, Restore);
@@ -796,9 +806,9 @@ package body Aclida_Execution_Machine_Tests is
       --  A pre stage has no handler: after its one middleware calls Next, the chain ends; no handler is selected.
       EM.Start (Run, True, 1, 0, Obs);
       EM.Next (Run, Act);
-      EM.Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
       Expect_Kind (Act, EM.Enter_Middleware, "the middleware of the stage runs");
-      EM.Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
       Expect_Kind (Act, EM.Chain_End, "a stage without a handler ends its chain after its middleware");
       Assert (Act.Kind /= EM.Run_Handler, "no handler is selected for a stage without one");
       EM.Frame_Returned (Run, EM.Token_Of (Run, 1), EM.Returned, Obs, False, Restore);

@@ -110,7 +110,7 @@ is
    end Drive_Next;
 
    procedure Drive_Chain_Next
-     (Run : in out Mach.Machine; Continuation : Mach.Token; Observed_In : Mach.Observed; Act : out Mach.Action) is
+     (Run : in out Mach.Machine; Continuation : Mach.Token; Observed_In : Mach.Observed; Act : out Mach.Chain_Action) is
    begin
       Mach.Chain_Next (Run, Continuation, Observed_In, Act);
    exception
@@ -303,14 +303,10 @@ is
 
    procedure Proceed (Next : in out Chain; Context : in out Ctx.Execution_Context) is
       Caller : constant Mach.Token := Mach.Token_Of (Next.Run, Next.Run.Activation);
-      Act    : Mach.Action;
+      Act    : Mach.Chain_Action;
    begin
-      --  Liveness (llr_1_cmd.26): the driver checks the continuation before it runs
-      --  anything. A continuation that is not live is a driver fault, not a callback error.
-      if not Mach.Is_Live (Next.Run, Caller) then
-         raise Driver_Fault with "driver fault: continuation of a frame that is not running";
-      end if;
-
+      --  The continuation is the running frame's own token, so its liveness is not checked here:
+      --  Chain_Next's precondition (Is_Live) is the check (llr_1_cmd.26, ADR-0042 § 3.3).
       Drive_Chain_Next (Next.Run, Caller, Drive_Observe (Context), Act);
 
       case Act.Kind is
@@ -331,9 +327,6 @@ is
             Ctx.Set_Phase (Context, Ctx.Phase_Handler);
             Settle (Next, Context);
             Run_Handler (Next, Context, Act.Frame);
-
-         when others                =>
-            raise Driver_Fault with "driver fault: the machine asked the chain for a stage action";
       end case;
 
       --  The Next of this frame returns now: its checkpoint, then its freeze.

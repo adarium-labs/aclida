@@ -375,10 +375,11 @@ is
    function Freeze_Due (Run : Machine; Caller : Frame_Index) return Boolean
    is (Caller > 0 and then Has_Failure (Run.Current.Status));
 
-   procedure Chain_Next (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Action) is
+   procedure Chain_Next
+     (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Chain_Action) is
       Caller : constant Frame_Index := Continuation.Frame;
    begin
-      Act := (Kind => Noop, others => <>);
+      Act := (Kind => Noop, Frame => 0);
 
       --  One-shot: a second Next from the frame, or a Next after a raise, changes nothing.
       if Run.Raised or else Run.Consumed (Caller) then
@@ -398,14 +399,14 @@ is
          Set_Phase (Run.Current.Status, Phase_Middleware);
          Run.Snapshots (Run.Entered) := Run.Current;
          Run.Saved_Frozen (Run.Entered) := Run.Current.Frozen;
-         Act := (Kind => Enter_Middleware, Frame => Run.Entered, others => <>);
+         Act := (Kind => Enter_Middleware, Frame => Run.Entered);
 
       elsif Run.Chain_Handler and then Run.Entered = Run.Chain_Count then
          Run.Entered := Run.Chain_Count + 1;
          Run.Activation := Run.Entered;
          Set_Phase (Run.Current.Status, Phase_Handler);
          Run.Snapshots (Run.Entered) := Run.Current;
-         Act := (Kind => Run_Handler, Frame => Run.Entered, others => <>);
+         Act := (Kind => Run_Handler, Frame => Run.Entered);
 
       else
          --  Nothing left: this Next ends here, and its checkpoint is the status now.
@@ -413,7 +414,7 @@ is
          if Freeze_Due (Run, Caller) then
             Run.Current.Frozen := True;
          end if;
-         Act := (Kind => Chain_End, others => <>);
+         Act := (Kind => Chain_End, Frame => 0);
       end if;
    end Chain_Next;
 

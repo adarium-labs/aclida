@@ -98,7 +98,7 @@ is
    with Global => null;
 
    procedure Drive_Chain_Next
-     (Run : in out Mach.Machine; Continuation : Mach.Token; Observed_In : Mach.Observed; Act : out Mach.Action)
+     (Run : in out Mach.Machine; Continuation : Mach.Token; Observed_In : Mach.Observed; Act : out Mach.Chain_Action)
    with Global => null;
 
    procedure Drive_Frame_Returned

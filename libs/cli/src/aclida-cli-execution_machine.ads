@@ -178,6 +178,15 @@ is
       Result    : Stop_Result := (others => <>);
    end record;
 
+   --  The actions Chain_Next can return: the one-shot Noop, Chain_End, and the two frame entries. The subtype is
+   --  exact, so a case on Chain_Action_Kind is exhaustive without a catch-all (KI-048 P7b-2).
+   subtype Chain_Action_Kind is Action_Kind range Noop .. Run_Handler;
+
+   type Chain_Action is record
+      Kind  : Chain_Action_Kind := Noop;
+      Frame : Frame_Index := 0;
+   end record;
+
    type Frame_Array is array (Frame_Index) of Generation;
    type Snapshot_Array is array (Frame_Index) of Snapshot;
    type Flag_Array is array (Frame_Index) of Boolean;
@@ -344,7 +353,8 @@ is
 
    --  Stage chain start: the driver calls Chain_Next with the token of frame 0.
    --  Action is the next frame to run, or Chain_End, or Noop.
-   procedure Chain_Next (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Action)
+   procedure Chain_Next
+     (Run : in out Machine; Continuation : Token; Observed_In : Observed; Act : out Chain_Action)
    with
      Global => null,
      Pre    => Run.Wait = Chain_Running and then Well_Formed (Run) and then Is_Live (Run, Continuation),
