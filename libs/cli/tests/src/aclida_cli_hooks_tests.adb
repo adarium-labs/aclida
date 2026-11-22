@@ -2263,10 +2263,10 @@ package body Aclida_CLI_Hooks_Tests is
       end;
    end Test_On_Initialize_Rejection_Names_Point;
 
-   --  llr_3_hooks.12 and .4: an event Error with no message is a warning that
+   --  llr_3_hooks.12: an event Error with no message is a warning that
    --  names its point; the event never rejects the run.
    procedure Test_Event_Error_Without_Message_Warns_With_Point (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.12 llr_3_hooks.4
+      --@covers llr_3_hooks.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
       --  The unknown-command check needs a user subcommand to be in effect.
@@ -2289,11 +2289,11 @@ package body Aclida_CLI_Hooks_Tests is
 
    package Req_Str_Args is new Aclida.CLI.Types.Constrained.Strings;
 
-   --  llr_3_hooks.12 and .4: a validation failure runs the On_Validation_Failure
+   --  llr_3_hooks.12: a validation failure runs the On_Validation_Failure
    --  event; an Error with no message is a warning naming the point, and the
    --  event never rejects the run.
    procedure Test_Validation_Failure_Event_Warns_With_Point (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.12 llr_3_hooks.4
+      --@covers llr_3_hooks.12
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
