@@ -730,6 +730,92 @@ package body Aclida_I18n_Failure_Tests is
       end;
    end Test_Redaction_Boundaries;
 
+   subtype WWS is Wide_Wide_String;
+
+   --  Param goes through the translator: Masked says whether the translator received the
+   --  marker in its place (Seen_Params holds what it received). Label names the case.
+   procedure Check_Param_Masked (Label : String; Param : String_Type; Masked : Boolean) is
+      Result : String_Type;
+   begin
+      Result :=
+        Sites.Tr_Template
+          (Msgid   => "text {0}",
+           Ctxt    => "error",
+           Params  => [1 => Param],
+           Default => To_String_Type ("default"));
+      Assert (To_Latin_1 (Result) = "text {0}", Label & ": the translator answered");
+      Assert
+        ((To_Latin_1 (Seen_Params) = "<redacted>|") = Masked,
+         Label & ": expected masked =" & Boolean'Image (Masked) & ": " & To_Latin_1 (Seen_Params));
+   end Check_Param_Masked;
+
+   --  The word boundary decides a whole-word match (the decision of the value scan): the
+   --  neighbours of an occurrence on both sides must be delimiters. A letter on either side
+   --  makes it another word; the end of the text is a delimiter on that side.
+   procedure Test_Word_Boundary_Decides_Masking (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+   begin
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (To_String_Type ("abc"));
+      Check_Param_Masked ("delimiters on both sides", To_String_Type (" abc "), True);
+      Check_Param_Masked ("a delimiter before, the end after", To_String_Type (" abc"), True);
+      Check_Param_Masked ("the start of the text, a delimiter after", To_String_Type ("abc d"), True);
+      Check_Param_Masked ("the value alone", To_String_Type ("abc"), True);
+      Check_Param_Masked ("a letter after", To_String_Type (" abcd"), False);
+      Check_Param_Masked ("a letter before", To_String_Type ("xabc"), False);
+      Check_Param_Masked ("letters on both sides", To_String_Type ("xabcx"), False);
+   end Test_Word_Boundary_Decides_Masking;
+
+   --  A value longer than the kept part of a cut text has no occurrence in it: the remnant
+   --  of the value at the cut is masked, and the truncation marker stays intact.
+   procedure Test_Secret_Longer_Than_Kept_Text (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Marker   : constant String := "<redacted>";
+      Kept     : constant := Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH - Aclida.CLI.Context.TRUNCATION_MARKER'Length;
+      Cut_Text : constant String_Type :=
+        Aclida.CLI.Context.Bounded_Failure_Text (To_String_Type (String'(1 .. Kept + 100 => 'q')));
+   begin
+      Reset;
+      Seam.Add_Sensitive_Value (To_String_Type (String'(1 .. Kept + 1 => 'q')));
+      Assert (Length (Cut_Text) = Aclida.CLI.Context.MAX_FAILURE_TEXT_LENGTH, "the text was cut at its bound");
+      Assert
+        (To_Latin_1 (Sites.Opaque (Cut_Text)) = Marker & Aclida.CLI.Context.TRUNCATION_MARKER,
+         "the kept part is masked, the marker is intact: " & To_Latin_1 (Sites.Opaque (Cut_Text)));
+   end Test_Secret_Longer_Than_Kept_Text;
+
+   --  The lower case of the scan keeps the length of the text, so a position in the lower-cased
+   --  text is a position in the text. Simple mapping only: U+0130 lower-cases to 'i' where the
+   --  length counts code points, and "Straße" does not fold to "strasse", so "STRASSE" is another word.
+   procedure Test_Length_Preserving_Lower_Case_Matches_Values (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.11
+      pragma Unreferenced (T);
+      Sharp_S  : constant WWS := [1 => Wide_Wide_Character'Val (16#DF#)];
+      Dotted_I : constant WWS := [1 => Wide_Wide_Character'Val (16#130#)];
+   begin
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (From_Wide_Wide_String ("Stra" & Sharp_S & "e"));
+      Check_Param_Masked ("the value itself", From_Wide_Wide_String ("Stra" & Sharp_S & "e"), True);
+      Check_Param_Masked ("the value in capitals", From_Wide_Wide_String ("STRA" & Sharp_S & "E"), True);
+      Check_Param_Masked ("the value in lower case", From_Wide_Wide_String ("stra" & Sharp_S & "e"), True);
+      Check_Param_Masked ("a full fold is not a simple fold", From_Wide_Wide_String ("STRASSE"), False);
+
+      --  Where the length counts code points, U+0130 lower-cases to 'i'. The standard back end counts
+      --  bytes: the mapping would shrink the UTF-8 form of U+0130, so Simple_To_Lower keeps it there (the
+      --  anystrings decision), and a value with U+0130 matches its own occurrences only.
+      Arm (Recording'Access);
+      Seam.Add_Sensitive_Value (From_Wide_Wide_String (Dotted_I & "stanbul"));
+      if Length (From_Wide_Wide_String (Dotted_I)) = 1 then
+         Check_Param_Masked ("U+0130 lower-cases to i", From_Wide_Wide_String ("istanbul"), True);
+         Check_Param_Masked ("U+0130 in capitals", From_Wide_Wide_String (Dotted_I & "STANBUL"), True);
+         Check_Param_Masked ("U+0130 inside a word", From_Wide_Wide_String ("x" & Dotted_I & "stanbul"), False);
+      else
+         Check_Param_Masked ("U+0130 kept, the value itself", From_Wide_Wide_String (Dotted_I & "stanbul"), True);
+         Check_Param_Masked ("U+0130 kept, not lower-cased to i", From_Wide_Wide_String ("istanbul"), False);
+      end if;
+   end Test_Length_Preserving_Lower_Case_Matches_Values;
+
    package Caller is new AUnit.Test_Caller (I18n_Failure_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -790,6 +876,16 @@ package body Aclida_I18n_Failure_Tests is
             Test_Opaque_Text_Handles_Overlapping_And_Marker_Values'Access));
       S.Add_Test
         (Caller.Create ("Test_Redaction_Boundaries", Test_Redaction_Boundaries'Access));
+      S.Add_Test
+         (Caller.Create
+            ("Test_Word_Boundary_Decides_Masking", Test_Word_Boundary_Decides_Masking'Access));
+      S.Add_Test
+         (Caller.Create
+            ("Test_Secret_Longer_Than_Kept_Text", Test_Secret_Longer_Than_Kept_Text'Access));
+      S.Add_Test
+         (Caller.Create
+            ("Test_Length_Preserving_Lower_Case_Matches_Values",
+             Test_Length_Preserving_Lower_Case_Matches_Values'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Failure_Report_Masks_A_Value_In_The_Message",
