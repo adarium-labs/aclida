@@ -141,11 +141,9 @@ is
       Value : String_Type;
    end record;
 
-   function Metadata_Equal (Left, Right : Metadata_Entry) return Boolean
-   is (Left.Key = Right.Key);
-
+   --  Equality of entries is the predefined one: the key and the value.
    package Metadata_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Metadata_Entry, "=" => Metadata_Equal);
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Metadata_Entry, "=" => "=");
 
    subtype Metadata_Vector is Metadata_Vectors.Vector;
 
