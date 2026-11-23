@@ -69,7 +69,6 @@ package body Aclida_Root_Command_Branch_Tests is
    begin
       Context_Path := Root.Get_Path_String (Path_App, Context);
       Command_Path_Text := Root.Get_Path_String (Path_App, Ctx.Get_Command_Path (Context));
-      Handler_Calls := Handler_Calls + 1;
    end Capture_Path;
 
    --  A shortcut provider whose Lookup answers every token with Failed.
@@ -327,14 +326,15 @@ package body Aclida_Root_Command_Branch_Tests is
       Sub : Cmd.Command := Cmd.Make_Command (+"sub", +"A sub-command");
    begin
       Path_App := App;
+      --  Distinct sentinels: if the capturing handler never fills both values,
+      --  the equality below fails; no handler invocation is claimed by the LLR.
+      Context_Path := +"context path not captured";
+      Command_Path_Text := +"command path not captured";
       Root.Add_Subcommand (App, Sub, Capture_Path'Access);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub");
          pragma Unreferenced (Run);
       begin
-         --  The capturing handler must run for the two paths to be read; the
-         --  clause asserted is only the equality of the two overloads.
-         Assert (Handler_Calls = 1, "the capturing handler runs once, got" & Handler_Calls'Image);
          Assert
            (String_Types."=" (Context_Path, Command_Path_Text),
             "the context overload gives the text of the command-path overload");

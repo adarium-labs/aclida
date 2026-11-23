@@ -490,3 +490,8 @@ The rows stay as recorded above: 7548, 7580 and 5051 are open until their defect
 | `./bin/standard/aclida_cli_tests` | 0 | 2812 run, 0 failed assertions, 0 unexpected errors |
 | `gmake validate-reqs` | 0 | migration map refreshed (llr_12_help.32 and llr_15_diagnostics.16 text changes) |
 | `gmake trace-check` | 0 | 52 files, 0 errors, 0 warnings |
+
+### Fix round 3 (Terra r3, 2026-11-23)
+- `Test_Get_Path_String_Context_Overload` (`llr_1_cmd.62`) asserted that the capturing handler runs once, which is not a clause of .62. Now the two captured values start as distinct sentinels, the handler-count assertion (and the counter increment in `Capture_Path`) are gone, and only the equality of the two overloads is asserted; it fails if the handler never fills both values, without claiming a handler invocation.
+- Last scan of the file for an assertion beyond its cited clauses: none left. The remaining non-clause assertion is the field-only guard in `Test_Options_Format_Equality`, which checks the test's own variant (placement and separator unchanged), not behaviour.
+- Gates: `alr build` RC 0; `./bin/standard/aclida_cli_tests` RC 0, 2812 run, 0 failed assertions, 0 unexpected errors; `gmake trace-check` RC 0, 52 files, 0 errors, 0 warnings.
