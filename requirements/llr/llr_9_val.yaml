@@ -813,7 +813,7 @@ description:
   # --- KI-048 P7d-L1 ---
   34:
     text: |-
-      When the presence callback given to a typed condition reports an argument present but the argument has no typed value, the framework shall evaluate the condition as for an absent argument: the Boolean evaluation is False, and the outcome is Condition_False.
+      When the presence callback given to a typed condition reports an argument present but the argument has no typed value, the framework shall evaluate the condition as for an absent argument: the Boolean evaluation is False, and the outcome is Condition_False unless the conversion-failed callback reports a conversion failure for that argument, in which case the outcome is Condition_Unknown.
     parent_req:
       - hlr_3_cli_validation.6
     verification: test
@@ -823,4 +823,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "KI-048 P7d-L1 (human, 2026-11-23): the typed-constraint guard in Try_Get_Value (typed_constraints.adb 49-51) is reached through the public presence callback of Condition_Interface, a caller-supplied input; the guard is the Off-boundary check for that input."
+      decision: "KI-048 P7d-L1 (human, 2026-11-23): the typed-constraint guard in Try_Get_Value (typed_constraints.adb 49-51) is reached through the public presence callback of Condition_Interface, a caller-supplied input; the guard is the Off-boundary check for that input; r2: the conversion-failed callback is read first (Evaluate_Outcome only, the Boolean Evaluate has none), so a reported failure gives Condition_Unknown, consistent with llr_9_val.17."
