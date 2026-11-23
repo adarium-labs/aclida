@@ -1254,7 +1254,7 @@ description:
       - Aclida.CLI.Commands.Root_Command
     meta:
       priority: must
-      status: implemented
+      status: approved
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22): version requests are root-only; on a sub-command they are unknown options. The code does not do this yet (defect D-h); the statement is written as decided, no test pins the current behaviour."
   59:

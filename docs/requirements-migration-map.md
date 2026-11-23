@@ -60,7 +60,7 @@ existed. All seven are dispositioned below.
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
 statements: 818 (hlr 117, llr 701)
-status: approved=45, draft=4, implemented=769
+status: approved=46, draft=4, implemented=768
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -928,7 +928,7 @@ violations: 0
 | `llr_1_cmd.55` | implemented | KI-048 P7d-L1 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the In_Hook operand of the machine's Failure_Frozen (execution_machine.ads 116) mirrors Aclida.CLI.Context.Failure_Frozen; llr_1_cmd.22 states the hook freeze at Run level only. |
 | `llr_1_cmd.56` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the version output is stated exactly here; llr_1_cmd.10 names no text, and the version requests are root-only (llr_1_cmd.58). |
 | `llr_1_cmd.57` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the text of the version output without a version, the counterpart of llr_1_cmd.56. |
-| `llr_1_cmd.58` | implemented | KI-048 P7d-L2 (human decision 2026-11-22): version requests are root-only; on a sub-command they are unknown options. The code does not do this yet (defect D-h); the statement is written as decided, no test pins the current behaviour. |
+| `llr_1_cmd.58` | approved | KI-048 P7d-L2 (human decision 2026-11-22): version requests are root-only; on a sub-command they are unknown options. The code does not do this yet (defect D-h); the statement is written as decided, no test pins the current behaviour. |
 | `llr_1_cmd.59` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the version request of a bundled short spelling is answered on the Run_Core path (root_command.adb 7906-7925), which llr_1_cmd.56 and .57 do not name; llr_8_parse.21 is review-only. |
 | `llr_1_cmd.60` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the null-handler branch of the Add_Subcommand overload with a Handler parameter (root_command.adb 2047) has no LLR; the outcome of the handler-less sub-command itself is llr_13_help_topics.9. |
 | `llr_1_cmd.61` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Get_Engine is public (root_command.ads 294) and no LLR names it. It returns the engine by value (root_command.adb 1534-1537): a handler attached to the returned copy does not reach the root; that is a question for the human, not frozen here. |
