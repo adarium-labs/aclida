@@ -227,3 +227,59 @@ One test added: `Test_Shortcut_Expansion_Note_Is_Translated` (llr_20_shell.23). 
 | `git status` | clean |
 
 Earlier gate at f633dc15 (expansion test deleted): `uxstring wide_wide_string vss` all `ok`, not re-run for the final state beyond vss.
+
+## P7d-2k result (2026-11-23)
+
+Scope: region 2k, lines 7701-8690 (second half of `Run_Core`). Tests only: new suite `aclida_run_core_tests` (13 routines), public `Root_Command.Run` path with captured sinks, no internal mirror.
+Start state (HEAD ec454841): 39 violation messages in the region in `reports/coverage/xml/aclida-cli-commands-root_command.adb.xml` (inventory: 41 rows, R35 U6). Checker `root_command`: 467 (raw 469).
+End state (HEAD after 1062e557, with the P7d-2j fix round 1 on top): 17 messages open in the region, 22 closed. Checker `root_command`: 445 (raw 447). Baseline ratchet 430 is still exceeded, as before this lot. `execution_machine` .adb/.ads unchanged at 3/3 (outside this lot).
+The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, the XML message list is what the gate counts.
+
+### Commits
+- `b5df3a69` deprecated command and option warnings; raised or rejected validation and post-parse hooks; built-in `-V` vs user `-V` (also registers the suite in `aclida_cli_tests.adb`)
+- `97d37a61` Collector mode: undeclared option and out-of-scope flag
+- `ec3b57c0` translator failure after a handler-chosen exit code keeps the code
+- `1062e557` drop three handler-skipped claims that no tagged LLR states
+
+### Closed rows (22)
+| Lines | Behaviour | LLR (verification: test) | Test |
+|---|---|---|---|
+| 7761, 7792, 7797-7799 | Collector collects an undeclared option; out-of-scope flag | llr_8_parse.40 | `Test_Collector_Collects_Undeclared_Long_Option`, `Test_Collector_Collects_Out_Of_Scope_Flag` |
+| 7973, 7980 | On_Post_Parse raise / reject after a recorded conversion error keeps code 2 | llr_3_hooks.18, llr_3_hooks.14 | `Test_Post_Parse_Raise_After_Binding_Error`, `Test_Post_Parse_Reject_After_Binding_Error` |
+| 8131, 8133-8134, 8145, 8147-8151 | deprecated command on the path: warning, span, note | llr_15_diagnostics.12 | `Test_Deprecated_Command_Warns`, `..._Without_Message` |
+| 8161, 8180 | deprecated option not given (silent); no message (no note) | llr_15_diagnostics.12 | `Test_Deprecated_Option_Not_Given_Is_Silent`, `..._Without_Message` |
+| 8477-8478 | On_Validation_Failure raise, usage code kept | llr_3_hooks.18 | `Test_Validation_Failure_Hook_Raise_Keeps_Usage_Code` |
+| 8503-8505 | On_Validation_Success raise, exit 3 | llr_3_hooks.2, llr_3_hooks.18 | `Test_Validation_Success_Hook_Raise_Exits_3` |
+
+### Open rows: unreachable (skip)
+- 8118 `Token_Text` range FALSE; 8598-8600 topic leak; 8685-8686 defect handler. Inventory U, confirmed.
+- 7881 `Builtin_Help_Short_Name /= 0` FALSE and 7892 `Length (Resolved_Help_Short_Str) > 0` (MC/DC, no pair). `Builtin_Help_Short_Name` (root_command.adb:1592) returns only `'?'` or `'h'`, never `Character'Val (0)`, so both are dead. Not in the inventory's U list: misclassification. Design out the `Resolved_Help_Short_Str` conditional.
+- 8654-8655 `if not Exec_Result.Callback_Raised` TRUE and the `Callback_Error_Diagnostic` call. Inventory said R (llr_1_cmd.32). Dead: `Exec_Callback_Error` is built only in `Raised_Callback_Result` (aclida-cli-execution.adb:264-289), which always sets `Callback_Raised => True`; the other producers (319, 526, 565, 619) go through it. Misclassification. Design out.
+
+### Open rows: reachable, no test-verified LLR (NO LLR, no test written)
+- 7906, 7897, 7911, 7912: the version output and the `Version_Wanted` MC/DC run on the Run_Core path only for bundled short spellings (e.g. `-vV`). Unbundled `--version` and `-V` are answered before lexing (`Should_Early_Exit`). The bundled cluster is stated only by llr_8_parse.21, which is review-only. 7906 also needs a version request on a sub-command: no LLR states it.
+- 8165 FALSE (`First.Word.Arg = 0`): reached only by a deprecated positional argument (`Sync_AST_To_Handles`, Run_Locations appended with `No_Loc` at line 5139). The LLRs speak of options; see question Q1.
+
+### Open rows: reachable, LLR exists, not closed
+- 8524 MC/DC (`Ctx.Get_Exit_Code (Context) /= 0` in the handler-chosen-code decision). llr_7_exit_codes.20 is test-verified and `Test_Translator_Failure_After_Handler_Keeps_Chosen_Code` exercises the TRUE side, but gnatcov still reports no independent influence pair. Needs a close look at which operand is unpaired.
+- 8581 MC/DC (`Translator_Records.Contains (Reported_Number)`): same LLR, not closed. Needs a translator failure that is not recorded before the handler (the FALSE side).
+
+### Tagging notes (for review)
+- The collector tests assert exit 0: llr_8_parse.40 says the occurrence is collected, not that it is a usage error. Basis is the contrast with Strict mode's usage-error exit.
+- The `--version` and `-V` tests assert the exact text `app 2.0.0`. No test-verified LLR states the flag's output text (llr_1_cmd.10 is review). They are tagged llr_1_cmd.15 (the built-in long and short forms exist next to a user `-V`). Basis is stretched; see Q2.
+- Positional order of the `warning` and the handler is not observable from captured streams; the deprecated-command tests assert only that the command ran.
+
+### Spec-vs-code questions (for the human)
+- Q1: a deprecated positional argument prints `option '<name>' is deprecated` (the option path at 8166-8177). llr_15_diagnostics.12 covers option occurrences only. Should positionals warn, and with which wording?
+- Q2: no test-verified LLR states the output of `--version` or `-V` (`app <version>` on stdout, exit 0). Add a test-verified statement, or accept the stretched tag above?
+- Q3: a version request on a sub-command (`sub -vV`) falls through to the sub-command. Intended? No LLR says.
+- Q4: 7881 and 7892 are dead (see "Open rows: unreachable"). Remove the `Character'Val (0)` guard at the consumers, or keep it for a future spelling?
+
+### Gates (HEAD after 1062e557 plus the other agent's c335aa3f and 58bea331)
+| Step | Result |
+|---|---|
+| standard suite (`aclida_cli_tests`) | RC 0; 2789 run, 0 failed |
+| `run-all-backends.sh uxstring wide_wide_string vss` | `ok` ×3, 0 failed assertions |
+| `gmake all-coverage` / `check-coverage` | `root_command.adb` 467 → 445 (ratchet 430, still red); `execution_machine.adb` 3 and `.ads` 3 unchanged (red, outside 2k) |
+| `gmake validate-reqs` | RC 0; migration map unchanged |
+| `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
