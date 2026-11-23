@@ -352,8 +352,8 @@ None. No test added: every open element below is unreachable, blocked by a wordi
 ### Open rows (15 elements at HEAD e4b45bbe)
 | Line | Element | Disposition | Evidence |
 |---|---|---|---|
-| 4571 | decision `Rule.Condition /= null` | UNREACHABLE (null branch) | `Rule (Eff)` sets `Condition := Always` (typed_rules.adb:111); no public constructor leaves it null |
-| 4575 | decision `Rule.Effect /= null` | UNREACHABLE (null branch) | all `Concrete_Effects` constructors return a new effect (concrete_effects.ads:66-126) |
+| 4571 | decision `Rule.Condition /= null` | UNREACHABLE (null reference never fails) | the public `Typed_Rule` fields and `Rule (Cond, Eff)` do accept a null `Cond`; `Evaluate_With_Blocking` returns success for a null condition (typed_rules.adb:224-226), so the rule never fails and `Constraint_Diagnostic` (called only on `Is_Failure`, root_command.adb:8438-8440) never sees it |
+| 4575 | decision `Rule.Effect /= null` | UNREACHABLE (null reference never fails) | the public `Typed_Rule` fields and `Rule (Cond, Eff)` do accept a null `Eff`; a null effect returns success (typed_rules.adb:238-242), so the same failure-path argument applies |
 | 4609 | condition `Rule.Condition /= null` (4992) | UNREACHABLE (False outcome) | `Has_Value_Role` is only set from a condition, so it is always true there |
 | 4609 | conditions `N_Forbidden > 0` (4994), `N_Missing > 0` (4995); decision (4988) | BLOCKED by question 3 | the MC/DC pair needs a value-condition rule with no forbidden and no missing argument and no message: only the bare-Fail shape below |
 | 4727 | condition `Has_Value_Role` (5055) | BLOCKED by question 3 | needs a value condition plus two conditions, no message, bare Fail |
@@ -375,7 +375,7 @@ Question 4 also decides 5103. Question 2 extends to requirers in the same way as
 
 ### Misclassifications in the lot table (section 3)
 - Row count "R27 U0" is wrong: 3 elements are unreachable (4571, 4575, 4992), 1 has no LLR (5051), and the rest are blocked (table above).
-- 4571/4575 `/= null` decisions show `-` with condition `.`: gnatcov does not register an outcome for them; the False outcome is unreachable anyway.
+- 4571/4575 `/= null` decisions show `-` with condition `.`: gnatcov does not register an outcome for them; the False outcome (a null reference) cannot reach the diagnostic: a null condition or effect evaluates to success.
 
 ### Gates (this lot)
 | Step | Command | RC | Result |
