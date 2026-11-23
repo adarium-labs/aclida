@@ -1177,3 +1177,42 @@ description:
       status: implemented
       origin: synthesized
       decision: "ADR-0043 D4 (KI-037, T3-10): targeted public queries on the root command replace the by-value Get_Registry, which D5 removes; Root_Command.Internal stays the private copy-out seam. Lot L5 of T3-8."
+  53:
+    text: |-
+      When a prerequisite predicate does not hold, the execution machine shall record the failure-text flag as the flag already recorded or the rejection's text presence while a failure is recorded, and as the rejection's text presence otherwise.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine.Report_Predicate
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L1 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the recorded-text bookkeeping of a rejection (Apply_Set_Error, execution_machine.adb 38) is a machine-level design fact; llr_1_cmd.22 states the text rule at Run level only."
+  54:
+    text: |-
+      When the running handler frame calls its ``Next``, the execution machine shall answer Chain_End, so that no frame is entered after the handler.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine.Chain_Next
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L1 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the driver gives the handler no continuation, so this case is reached only through the machine's contract (Is_Live holds for the running handler frame); execution_machine.adb 404."
+  55:
+    text: |-
+      While a hook runs, the execution machine shall indicate that the exit code of a recorded failure is frozen, even when no middleware frame has called its ``Next``.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution_Machine.Failure_Frozen
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L1 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the In_Hook operand of the machine's Failure_Frozen (execution_machine.ads 116) mirrors Aclida.CLI.Context.Failure_Frozen; llr_1_cmd.22 states the hook freeze at Run level only."
