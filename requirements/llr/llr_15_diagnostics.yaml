@@ -430,3 +430,16 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the name of an option with no typed spelling is its declared name (Typed_Name_Of, root_command.adb 4447-4460, the branch with no command-line word); llr_15_diagnostics.8 covers typed spellings only."
+  17:
+    text: |-
+      When a delimited field of an option value taken from an environment variable fails its conversion, the framework shall report the failure as an error with no source span on that field.
+    parent_req:
+      - hlr_5_cli_diagnostics.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Field_Loc (root_command.adb 666-673) returns the whole value location when the value has no command-line word, so a field of an environment value has no span; llr_15_diagnostics.7 and .8 do not state it."
