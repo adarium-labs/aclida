@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 816 (hlr 117, llr 699)
-status: approved=45, draft=4, implemented=767
+statements: 817 (hlr 117, llr 700)
+status: approved=45, draft=4, implemented=768
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -873,6 +873,7 @@ violations: 0
 | `llr_12_help.31` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the structural equality of Options_Format_Config (root_command.ads 2042) has no LLR; the statement follows its declared contract. |
 | `llr_12_help.32` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the validity rules of Is_Valid_Options_Format_Config (root_command.adb 3418-3462, the section 4.7.4 rules named in its comments) have no LLR; Set_Options_Format_Config's assertion on an invalid configuration is not part of this statement (design-out lot P7e). |
 | `llr_15_diagnostics.15` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the silence for a declared but not given deprecated option is stated as its own clause, the counterpart of llr_15_diagnostics.12; no test may rely on it without this statement. |
+| `llr_15_diagnostics.16` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the name of an option with no typed spelling is its declared name (Typed_Name_Of, root_command.adb 4447-4460, the branch with no command-line word); llr_15_diagnostics.8 covers typed spellings only. |
 | `llr_16_i18n.7` | approved | synthesized (Track 2 A29, ADR-0037, config-v2 design-gate answer A3): installing any callback switches templated messages to the D4 path where the framework substitutes nothing; with the Config text fields removed, the helper keeps an override-only callback to a few lines. Pure and SPARK_Mode On (proof: absence of run-time errors, total without Pre); scanned through To_Wide_Wide_String so it is backend-portable. A50 (human, 2026-10-12): the representational-limit fallback of the proved total implementation is stated (config-v2 re-review P1). |
 | `llr_16_i18n.8` | implemented | T3-11 H.Q1, H.Q4, 2026-11-17: the translator is a carrier of ADR-0042 (record-and-contain, B-CB); containment is in the call-site helpers, which own the default text. Standalone Generate_Help propagates (H.Q4). |
 | `llr_16_i18n.9` | implemented | T3-11 H.Q1, H.Q6, 2026-11-17: one failure disables the translator for the run; the guard is restored with the reported list at the rollback sites (lot 5, llr_16_i18n.8 is unaffected). |
@@ -929,7 +930,7 @@ violations: 0
 | `llr_1_cmd.58` | implemented | KI-048 P7d-L2 (human decision 2026-11-22): version requests are root-only; on a sub-command they are unknown options. The code does not do this yet (defect D-h); the statement is written as decided, no test pins the current behaviour. |
 | `llr_1_cmd.59` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the version request of a bundled short spelling is answered on the Run_Core path (root_command.adb 7906-7925), which llr_1_cmd.56 and .57 do not name; llr_8_parse.21 is review-only. |
 | `llr_1_cmd.60` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the null-handler branch of the Add_Subcommand overload with a Handler parameter (root_command.adb 2047) has no LLR; the outcome of the handler-less sub-command itself is llr_13_help_topics.9. |
-| `llr_1_cmd.61` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Get_Engine is public (root_command.ads 294) and no LLR names it; the test attaches a handler through the returned engine and runs the sub-command. |
+| `llr_1_cmd.61` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Get_Engine is public (root_command.ads 294) and no LLR names it. It returns the engine by value (root_command.adb 1534-1537): a handler attached to the returned copy does not reach the root; that is a question for the human, not frozen here. |
 | `llr_1_cmd.62` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the context overload (root_command.adb 3124) is public and delegates to the path overload; no LLR names it. |
 | `llr_20_shell.51` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the names, aliases, display name, usage example and application name are developer-provided, so bounding them lets GNATprove show the concatenations of the install instructions and of the collision message free of run-time errors. Verified by test; the class-wide contracts are discharged by GNATprove, but the trace chain's PROOF layer anchors only plain Post aspects, not Post'Class. |
 | `llr_20_shell.52` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the number of registered backends is developer-provided and now bounded, which is what lets Register append to the formal vector without a precondition on the caller. |

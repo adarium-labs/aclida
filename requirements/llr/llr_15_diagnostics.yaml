@@ -417,3 +417,16 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the silence for a declared but not given deprecated option is stated as its own clause, the counterpart of llr_15_diagnostics.12; no test may rely on it without this statement."
+  16:
+    text: |-
+      When a relationship rule names an option whose value comes from an environment variable rather than from a command-line word, the framework shall name that option in the rule's message by its declared long name in quotes, and attach no span to that option.
+    parent_req:
+      - hlr_5_cli_diagnostics.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the name of an option with no typed spelling is its declared name (Typed_Name_Of, root_command.adb 4447-4460, the branch with no command-line word); llr_15_diagnostics.8 covers typed spellings only."
