@@ -156,3 +156,35 @@ Merges the agent suggests: 2c with 2d (70 reachable), 2m with 2n (34 reachable).
 - SPEC CONFLICT: `hooks.adb` 382-418 (empty translation vs a guaranteed diagnostic).
 - NO LLR: `execution_machine.adb` 404; `execution_machine.ads` 241, 243; `typed_constraints.adb` 49-51, 322; root_command's six helpers.
 - Existing ratchet gap: `aclida-cli-recording.adb` and `aclida-cli-translator_failure.adb` are absent from the baseline.
+
+## P7d-L1 result (2026-11-23)
+
+Scope: requirements and tests only; no `libs/*/src` change, no exemption. Rows a)-c) of the 2026-11-22 decision.
+
+| Row | Branch | Verdict | LLR (new) | Test | Closed |
+|---|---|---|---|---|---|
+| `execution_machine.adb` 38 | DECISION `Message_Recorded or else Text_Present` in `Apply_Set_Error` | REACHABLE (rejected prerequisite) | `llr_1_cmd.53` | `Test_Rejection_Records_Text_Flag` | yes. Asserts only the flag; `Test_Rejection_On_Error_State_Records_No_Text` keeps its uncited note. |
+| `execution_machine.adb` 404 | CONDITION `Run.Chain_Handler and then Run.Entered = Run.Chain_Count` in `Chain_Next` | REACHABLE through the machine contract only: the live token of the running handler frame (`Is_Live`, `Chain_Next` precondition). The driver gives the handler no `Next` (`middleware_chain-callbacks.adb` `Run_Handler`: context only). | `llr_1_cmd.54` | `Test_Next_From_Running_Handler_Ends_Chain` | yes |
+| `execution_machine.ads` 116 | `In_Hook` operand of `Failure_Frozen` (`Has_Failure and then (In_Hook or else Frozen)`) | REACHABLE: the machine's mirror of `Aclida.CLI.Context.Failure_Frozen`, which hooks reach through `Hooks` (`In_Hook` set around each hook). Machine-level statement, verified by the machine unit. | `llr_1_cmd.55` | `Test_Hook_Freezes_Recorded_Failure_Exit` | yes. The MC/DC pair with `Frozen` only is the existing truth table. |
+| `typed_constraints.adb` 49-51 | `not Has_Typed_Value (Option_Ref)` in `Try_Get_Value` after `Is_Present` | UNREACHABLE | none | none | n/a, goes to P7e |
+
+**Evidence for the unreachable row (49-51).**
+- `Try_Get_Value` returns early unless `Is_Present`. The only production instantiation is `root_command.adb` 8431, which passes `Rel_Is_Argument_Present` (`root_command.adb` 1320): `Args.Is_Set (Arg)` and the source is CLI, Environment or Configuration_Provider.
+- Each typed kind defines `Is_Set` as typed values non-empty: integers (`.adb` 701, 773, 1086), enumerations (1029, 1112, 1394), fixed_point (699, 768, 1077), floats (721, 800, 1119), modular (648, 720, 1032), strings (1368, 1442, 2557).
+- Each kind's `Has_Typed_Value` has the disjunct "typed values non-empty" first, so `Is_Set` implies `Has_Typed_Value`. Present therefore implies typed, and the branch cannot be entered.
+- Caveat: a synthetic `Is_Present` callback can reach it (the former `Test_Conversion_Failure_Is_Unknown` did). No such test is written here.
+- P7e: drop the arm, or state `Is_Present → Has_Typed_Value` as a precondition of `Try_Get_Value`.
+
+**Gates.**
+
+| # | Command | RC | Result |
+|---|---|---|---|
+| 1 | `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 | 2798 run, 0 failures, 0 unexpected errors (after the last test commit) |
+| 2 | `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string vss` | 0 | `ok` for uxstring, wide_wide_string, vss; `alire.toml` files restored |
+| 3 | `gmake all-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli && gmake check-coverage ...` | 1 | ratchet: `execution_machine.adb` and `.ads` "grew 0 → 2" against `tools/coverage_baseline.json`, which has no entry for them. Before the lot the counts were 3 and 3, so the failure is inherited; the lot lowers both to 2. `root_command.adb` (430) and `typed_constraints.adb` (24) are not flagged. The two remaining `.adb` items are consistent with the out-of-scope 65 and 233 (not checked item by item: the xml gives no line numbers); the `.ads` items are presumably 241 and 243. No file grew. |
+| 4 | `gmake validate-reqs` ; `gmake trace-check` | 0 ; 0 | 0 errors; migration map regenerated and committed with the LLRs |
+| 5 | `git status`; `git log --oneline 0c674fcf..HEAD` | clean | see commits below |
+
+**Commits.** `c04d1849` docs(requirements): add machine LLRs for the recorded-text flag, handler-frame Next and the hook freeze. `a62bc74b` test(cli): cover the machine's rejection text flag, handler-frame Next and the hook freeze.
+
+**Open for the human.** Row 49-51 is disposed as unreachable, which is a judgement from the code; there is no end-to-end probe. The coverage ratchet needs a decision: either baseline the two `execution_machine` files, or keep the gate red until P7e.
