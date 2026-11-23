@@ -144,10 +144,24 @@ package body Aclida_Typed_Constraints_Tests is
          "25 below 26 .. 30 shall have the outcome False");
    end Test_Range_Evaluation_Bounds;
 
-   --  llr_9_val.34: a presence callback that answers present for an argument with no typed value (no
-   --  declared default, so none is read) makes each typed condition evaluate as for an absent argument:
-   --  the Boolean evaluation is False and the outcome is Condition_False. Asserted through the public
-   --  condition interface, for every comparison operator and for a range.
+   --  Conversion-failed callbacks for llr_9_val.34.
+   function Conversion_Failed_For_Any (Argument_Ref : Cond_If.Argument_Access) return Boolean is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return True;
+   end Conversion_Failed_For_Any;
+
+   function Conversion_Failed_For_None (Argument_Ref : Cond_If.Argument_Access) return Boolean is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return False;
+   end Conversion_Failed_For_None;
+
+   --  llr_9_val.34 (whole clause): a presence callback that answers present for an argument with no typed
+   --  value (no declared default, so none is read) makes each typed condition evaluate as for an absent
+   --  argument: the Boolean evaluation is False; the outcome is Condition_False when no conversion-failed
+   --  callback is given or it reports no failure for the argument, and Condition_Unknown when it reports a
+   --  failure. Asserted through the public condition interface, for every comparison operator and for a range.
    procedure Test_Present_Without_Typed_Value_Is_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.34
       pragma Unreferenced (T);
@@ -189,6 +203,34 @@ package body Aclida_Typed_Constraints_Tests is
       Assert
         (Outcome_Of (Age_Args.Constraints (Option).In_Range (0, 150)) = Cond_If.Condition_False,
          "present without typed value: the outcome of the range is False");
+
+      --  A conversion-failed callback that reports no failure leaves the outcome Condition_False; one that
+      --  reports a failure gives Condition_Unknown, for a comparison and for a range.
+      declare
+         Comparison : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Option).Less_Than (30);
+         Range_Cond : constant Cond_If.Condition_Interface_Ref := Age_Args.Constraints (Option).In_Range (0, 150);
+      begin
+         Assert
+           (Comparison.all.Evaluate_Outcome
+              (Is_Present => Always_Present'Access, Conversion_Failed => Conversion_Failed_For_None'Access)
+            = Cond_If.Condition_False,
+            "present without typed value, no conversion failure: the comparison outcome is False");
+         Assert
+           (Range_Cond.all.Evaluate_Outcome
+              (Is_Present => Always_Present'Access, Conversion_Failed => Conversion_Failed_For_None'Access)
+            = Cond_If.Condition_False,
+            "present without typed value, no conversion failure: the range outcome is False");
+         Assert
+           (Comparison.all.Evaluate_Outcome
+              (Is_Present => Always_Present'Access, Conversion_Failed => Conversion_Failed_For_Any'Access)
+            = Cond_If.Condition_Unknown,
+            "present without typed value, conversion failed: the comparison outcome is Unknown");
+         Assert
+           (Range_Cond.all.Evaluate_Outcome
+              (Is_Present => Always_Present'Access, Conversion_Failed => Conversion_Failed_For_Any'Access)
+            = Cond_If.Condition_Unknown,
+            "present without typed value, conversion failed: the range outcome is Unknown");
+      end;
    end Test_Present_Without_Typed_Value_Is_Absent;
 
    overriding
