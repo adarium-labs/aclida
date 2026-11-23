@@ -1010,6 +1010,69 @@ package body Aclida_Execution_Machine_Tests is
       Assert (Run.Current.Frozen, "a Next that ends the chain after a recorded failure freezes the exit code");
    end Test_Chain_End_After_Failure_Freezes_Exit;
 
+   --  llr_1_cmd.53: a rejected predicate records the failure-text flag as the flag already recorded or
+   --  the rejection's text, when a failure is recorded, and as the rejection's text otherwise. Only the
+   --  flag is asserted.
+   procedure Test_Rejection_Records_Text_Flag (T : in out Machine_Test) is
+      --@covers llr_1_cmd.53
+      pragma Unreferenced (T);
+      Run : EM.Machine;
+      Act : EM.Action;
+
+      procedure Reject (Status : EM.Observed; Text_Present : Boolean; Expected : Boolean; Message : String) is
+      begin
+         Start_Plain (Run, Predicate_Total => 1);
+         EM.Next (Run, Act);
+         EM.Report_Predicate (Run, EM.Predicate_Not_Holds, Status, Text_Present);
+         Assert (Run.Current.Status.Message_Recorded = Expected, Message);
+      end Reject;
+   begin
+      Reject
+        (Obs (EM.Phase_Error, 2, True, 1, True),
+         False,
+         True,
+         "a recorded text is kept when the rejection has none");
+      Reject
+        (Obs (EM.Phase_Error, 2, True, 1, False),
+         True,
+         True,
+         "a rejection's text is recorded when a failure without text is recorded");
+      Reject
+        (Obs (EM.Phase_Error, 2, True, 1, False),
+         False,
+         False,
+         "no text is recorded when a failure without text is recorded and the rejection has none");
+      Reject (Obs, True, True, "a rejection's text is recorded when no failure is recorded");
+      Reject (Obs, False, False, "no text is recorded when no failure is recorded and the rejection has none");
+   end Test_Rejection_Records_Text_Flag;
+
+   --  llr_1_cmd.54: a Next called by the running handler frame answers Chain_End. The driver gives the
+   --  handler no continuation, so the frame is reached through the machine's own precondition only.
+   procedure Test_Next_From_Running_Handler_Ends_Chain (T : in out Machine_Test) is
+      --@covers llr_1_cmd.54
+      pragma Unreferenced (T);
+      Run : EM.Machine;
+      Act : EM.Action;
+   begin
+      Start_Plain (Run);
+      Enter_Handler_Stage (Run);
+      Chain_Next (Run, EM.Token_Of (Run, 0), Obs, Act);
+      Expect_Kind (Act, EM.Run_Handler, "the handler is the frame entered by the stage entry");
+      Chain_Next (Run, EM.Token_Of (Run, 1), Obs, Act);
+      Expect_Kind (Act, EM.Chain_End, "a Next from the running handler frame ends the chain");
+   end Test_Next_From_Running_Handler_Ends_Chain;
+
+   --  llr_1_cmd.55: while a hook runs, a recorded failure's exit code is frozen even when no Next is in
+   --  progress (the In_Hook operand of Failure_Frozen, with Frozen false).
+   procedure Test_Hook_Freezes_Recorded_Failure_Exit (T : in out Machine_Test) is
+      --@covers llr_1_cmd.55
+      pragma Unreferenced (T);
+   begin
+      Assert
+        (EM.Failure_Frozen (Obs (EM.Phase_Error, 2, True, 1, True), False, True),
+         "a recorded failure is frozen while a hook runs, with no Next in progress");
+   end Test_Hook_Freezes_Recorded_Failure_Exit;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
@@ -1152,6 +1215,14 @@ package body Aclida_Execution_Machine_Tests is
         (Caller.Create
            ("Test_Rejection_On_Error_State_Records_No_Text",
             Test_Rejection_On_Error_State_Records_No_Text'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Rejection_Records_Text_Flag", Test_Rejection_Records_Text_Flag'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Next_From_Running_Handler_Ends_Chain", Test_Next_From_Running_Handler_Ends_Chain'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Freezes_Recorded_Failure_Exit", Test_Hook_Freezes_Recorded_Failure_Exit'Access));
 
       return S;
    end Suite;
