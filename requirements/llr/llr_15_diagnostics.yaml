@@ -210,11 +210,7 @@ description:
       priority: must
       status: implemented
       legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
-      decision: |-
-        A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged
-        KI-048 P7d-2g (human, 2026-11-23): requires, implies and co-occurring give one insertion span for the rule and one help line naming every missing argument in declaration order, replacing a help line for each missing argument (LLR amended to the code)
-        KI-048 P7d-2g (human, 2026-11-23): with several forbidden arguments present, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c)
-        KI-048 P7d-2g (human, 2026-11-23): with several requiring options, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c)
+      decision: "A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged ; KI-048 P7d-2g (human, 2026-11-23): requires, implies and co-occurring give one insertion span for the rule and one help line naming every missing argument in declaration order, replacing a help line for each missing argument (LLR amended to the code) ; KI-048 P7d-2g (human, 2026-11-23): with several forbidden arguments present, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c) ; KI-048 P7d-2g (human, 2026-11-23): with several requiring options, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c)"
 
   8:
     text: |-
