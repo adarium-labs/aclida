@@ -240,6 +240,7 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 - `97d37a61` Collector mode: undeclared option and out-of-scope flag
 - `ec3b57c0` translator failure after a handler-chosen exit code keeps the code
 - `1062e557` drop three handler-skipped claims that no tagged LLR states
+- `71b562f9` fix round 1 (Terra r1): built-in `-V` test dropped, `--version` output removed from the user `-V` test; exact callback-error lines; reported error after a chosen exit (same code); topic with no handler (llr_13_help_topics.9); stderr and stdout claims that no tagged LLR states removed
 
 ### Closed rows (22)
 | Lines | Behaviour | LLR (verification: test) | Test |
@@ -257,29 +258,44 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 - 8654-8655 `if not Exec_Result.Callback_Raised` TRUE and the `Callback_Error_Diagnostic` call. Inventory said R (llr_1_cmd.32). Dead: `Exec_Callback_Error` is built only in `Raised_Callback_Result` (aclida-cli-execution.adb:264-289), which always sets `Callback_Raised => True`; the other producers (319, 526, 565, 619) go through it. Misclassification. Design out.
 
 ### Open rows: reachable, no test-verified LLR (NO LLR, no test written)
-- 7906, 7897, 7911, 7912: the version output and the `Version_Wanted` MC/DC run on the Run_Core path only for bundled short spellings (e.g. `-vV`). Unbundled `--version` and `-V` are answered before lexing (`Should_Early_Exit`). The bundled cluster is stated only by llr_8_parse.21, which is review-only. 7906 also needs a version request on a sub-command: no LLR states it.
+- 7911, 7912: version output on the Run_Core path. Human decision (Terra r1 fix round): version output has no LLR yet; a `--version` output LLR will be written in a later lot, and version requests are root-only. Unbundled `--version` and `-V` are answered before lexing (`Should_Early_Exit`), so these rows run only for bundled short spellings (e.g. `-vV`), which llr_8_parse.21 (review-only) states.
+- 7897 (`Version_Wanted` MC/DC, short-spelling operand) and 7906 (version request on a sub-command): same bundled path; 7906 also needs a sub-command version request, which no LLR states.
 - 8165 FALSE (`First.Word.Arg = 0`): reached only by a deprecated positional argument (`Sync_AST_To_Handles`, Run_Locations appended with `No_Loc` at line 5139). The LLRs speak of options; see question Q1.
 
+### Open rows: dead operand (8524, reclassified from the earlier "not closed" entry)
+- 8524 MC/DC: gnatcov's unpaired condition is SCO #7000, `Cmd.Is_Topic_Mode (Resolved_Cmd)` at line 8522 (`coverage="-"`: never evaluated TRUE). The topic leg can never be TRUE here: Step 6.2 (root_command.adb:7511-7517) returns with the topic description for every topic before dispatch, so a topic never reaches the no-handler decision (same leak as 8598-8600, U). Not NO LLR: llr_13_help_topics.9 (test-verified) states the topic clause, and `Test_Topic_Without_Handler_Is_Not_An_Error` tests it through `Run`, but that path cannot make the operand TRUE. Design-out candidate: drop the topic leg of line 8522 (the 8598 branch goes with it).
+
 ### Open rows: reachable, LLR exists, not closed
-- 8524 MC/DC (`Ctx.Get_Exit_Code (Context) /= 0` in the handler-chosen-code decision). llr_7_exit_codes.20 is test-verified and `Test_Translator_Failure_After_Handler_Keeps_Chosen_Code` exercises the TRUE side, but gnatcov still reports no independent influence pair. Needs a close look at which operand is unpaired.
-- 8581 MC/DC (`Translator_Records.Contains (Reported_Number)`): same LLR, not closed. Needs a translator failure that is not recorded before the handler (the FALSE side).
+- 8581 MC/DC (`Translator_Records.Contains (Reported_Number)`, llr_7_exit_codes.20, test-verified). `Test_Reported_Error_After_Chosen_Exit_Same_Code` reaches the FALSE side: a finalizer error numbered after the handler's chosen exit 4, with the same code 4. The run exits 4, which is correct, but this case does not discriminate the lowest-number rule.
+- **Defect candidate (P1, code vs LLR, not fixed: src is out of scope)**: the same setup with the finalizer error's own code 2 (default usage code) makes the run exit **2**, not 4. llr_7_exit_codes.20 says the exit code is that of the lowest-numbered error, and the handler's chosen exit is numbered before the finalizer's error. Evidence: probe run on b3eb9e3c with the test tree of this round (stderr `error: finalizer reported an error`, code 2). Cause: `Run_Core`, lines 8578-8583, returns `Reported_Code` whenever a reported error exists and the translator-record exception does not apply, so any later non-translator error overrides an earlier chosen code. A test asserting 4 cannot pass; a test asserting 2 would pin the defect. Not committed. Human decision needed.
 
 ### Tagging notes (for review)
 - The collector tests assert exit 0: llr_8_parse.40 says the occurrence is collected, not that it is a usage error. Basis is the contrast with Strict mode's usage-error exit.
-- The `--version` and `-V` tests assert the exact text `app 2.0.0`. No test-verified LLR states the flag's output text (llr_1_cmd.10 is review). They are tagged llr_1_cmd.15 (the built-in long and short forms exist next to a user `-V`). Basis is stretched; see Q2.
+- The built-in `-V` test and the `--version` output were removed (fix round 1). The user `-V` test keeps only the collision: `-V` runs the user flag, the handler runs, stdout is empty (llr_1_cmd.15).
+- The post-parse raise test checks the canonical raise line only. The recorded conversion error is not written in that path (see Q5), so the test does not pin its absence.
 - Positional order of the `warning` and the handler is not observable from captured streams; the deprecated-command tests assert only that the command ran.
 
 ### Spec-vs-code questions (for the human)
 - Q1: a deprecated positional argument prints `option '<name>' is deprecated` (the option path at 8166-8177). llr_15_diagnostics.12 covers option occurrences only. Should positionals warn, and with which wording?
-- Q2: no test-verified LLR states the output of `--version` or `-V` (`app <version>` on stdout, exit 0). Add a test-verified statement, or accept the stretched tag above?
+- Q2: answered by the human (fix round 1): no LLR for version output yet; a `--version` output LLR comes in a later lot, version requests are root-only.
+- Q5 (P1 candidate, code vs llr_7_exit_codes.20): a reported error numbered after a handler-chosen exit with a different code makes the run exit with the reported error's code (probe: 2 instead of 4). See "Open rows: reachable, LLR exists, not closed".
+- Q6 (P2, code vs llr_3_hooks.18 reading): when an On_Post_Parse hook raises after a recorded binding error, the run exits with the recorded code but never writes the recorded diagnostic: `Post_Parse_Hook_Raised` (root_command.adb ~7970-7975) calls only `Report_Raised_Hook`, while the provider branch (~7961-7966) calls `Emit_Diagnostics` first. The LLR says the first failure "keeps its status, message and exit code" and does not state whether its message is written. Intended?
 - Q3: a version request on a sub-command (`sub -vV`) falls through to the sub-command. Intended? No LLR says.
 - Q4: 7881 and 7892 are dead (see "Open rows: unreachable"). Remove the `Character'Val (0)` guard at the consumers, or keep it for a future spelling?
 
-### Gates (HEAD after 1062e557 plus the other agent's c335aa3f and 58bea331)
+### Gates, fix round 1 (HEAD 71b562f9)
+Round gate: standard suite, validate-reqs, trace-check (backends and coverage are for the final P7d gate).
+| Step | Result |
+|---|---|
+| standard suite (`aclida_cli_tests`) | RC 0; 2796 run, 0 failed (includes the 2g agent's tests registered in the same tree) |
+| `gmake validate-reqs` | RC 0; 0 errors; 12 W-RS3 "shall"-count warnings in `requirements/llr/*.yaml`, present before this lot (no requirement file changed since ec454841) |
+| `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
+
+### Gates, lot P7d-2k first round (HEAD after 1062e557 plus the other agent's c335aa3f and 58bea331)
 | Step | Result |
 |---|---|
 | standard suite (`aclida_cli_tests`) | RC 0; 2789 run, 0 failed |
 | `run-all-backends.sh uxstring wide_wide_string vss` | `ok` ×3, 0 failed assertions |
-| `gmake all-coverage` / `check-coverage` | `root_command.adb` 467 → 445 (ratchet 430, still red); `execution_machine.adb` 3 and `.ads` 3 unchanged (red, outside 2k) |
+| `gmake all-coverage` / `check-coverage` | `root_command.adb` 467 → 445 (ratchet 430, still red); `execution_machine.adb` 3 and `.ads` 3 unchanged (red, outside 2k). Measured before fix round 1; not re-measured |
 | `gmake validate-reqs` | RC 0; migration map unchanged |
 | `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
