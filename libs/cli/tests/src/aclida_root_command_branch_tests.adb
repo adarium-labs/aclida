@@ -424,10 +424,11 @@ package body Aclida_Root_Command_Branch_Tests is
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
+         --  The run completes (a failed run could carry any stderr); the
+         --  clause asserted is only the absence of the deprecation warning.
          Assert (Run.Code = Root.Exit_Success, "the command runs, got" & Run.Code'Image);
-         Assert (Handler_Calls = 1, "the handler runs once, got" & Handler_Calls'Image);
          Assert
-           (Run.Stderr = "",
+           (Ada.Strings.Fixed.Index (Run.Stderr, "deprecated") = 0,
             "no deprecation warning for a deprecated option not given, got: [" & Run.Stderr & "]");
       end;
    end Test_Deprecated_Option_Not_Given_Is_Silent;
@@ -459,26 +460,14 @@ package body Aclida_Root_Command_Branch_Tests is
       begin
          Assert (Run.Code = Root.Exit_Usage_Error, "the error decides the exit code: usage, got" & Run.Code'Image);
          Assert (Handler_Calls = 0, "no handler runs, got" & Handler_Calls'Image);
+         --  Only the clauses of llr_9_val.35 are asserted: both diagnostics are
+         --  written. The order and the excerpt layout are not claimed here.
          Assert
-           (Run.Stderr
-            = "warning: vip is deprecated"
-              & LF
-              & "  |"
-              & LF
-              & "  | app --vip --err"
-              & LF
-              & "  |     ^^^^^"
-              & LF
-              & LF
-              & "error: err is not allowed"
-              & LF
-              & "  |"
-              & LF
-              & "  | app --vip --err"
-              & LF
-              & "  |           ^^^^^"
-              & LF,
-            "the warning and the error are written on stderr, got: [" & Run.Stderr & "]");
+           (Ada.Strings.Fixed.Index (Run.Stderr, "warning: vip is deprecated") > 0,
+            "the warning is written on stderr, got: [" & Run.Stderr & "]");
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "error: err is not allowed") > 0,
+            "the error is written on stderr, got: [" & Run.Stderr & "]");
       end;
    end Test_Warning_And_Error_Rules_Together;
 
@@ -497,17 +486,21 @@ package body Aclida_Root_Command_Branch_Tests is
       Root.Register_Shortcut_Provider (App, Failing_Provider'Access, Result, Outcome);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "x");
-         --  The recorded failure is the first line; the parse of the token
-         --  that was not expanded adds a follow-on diagnostic, not pinned here.
-         Shortcut_Line : constant String :=
-           "error: shortcut expansion of 'x' failed at provider failing: failing lookup" & LF;
+         --  llr_20_shell.61 states the diagnostic kind and the exit code, not
+         --  its wording: the first line is an error and carries the provider's
+         --  failure text; the parse of the token that was not expanded adds a
+         --  follow-on diagnostic, not pinned here.
+         Error_Prefix : constant String := "error: ";
       begin
          Assert (Run.Code = Root.Exit_Usage_Error, "a Failed shortcut ends the run with usage, got" & Run.Code'Image);
          Assert (Handler_Calls = 0, "no handler runs, got" & Handler_Calls'Image);
          Assert
-           (Run.Stderr'Length >= Shortcut_Line'Length
-            and then Run.Stderr (1 .. Shortcut_Line'Length) = Shortcut_Line,
-            "the provider's failure is the first stderr line, got: [" & Run.Stderr & "]");
+           (Run.Stderr'Length >= Error_Prefix'Length
+            and then Run.Stderr (1 .. Error_Prefix'Length) = Error_Prefix,
+            "the first stderr line is an error, got: [" & Run.Stderr & "]");
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "failing lookup") > 0,
+            "the provider's failure is written on stderr, got: [" & Run.Stderr & "]");
       end;
    end Test_Failed_Shortcut_Ends_Run_Without_Handler;
 
@@ -534,18 +527,25 @@ package body Aclida_Root_Command_Branch_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--json");
       begin
          Integ.Clear_Env (Env_Name);
-         Assert
-           (Run.Stderr
-            = "error: options '--json', '--yaml' cannot be used together"
-              & LF
-              & "  |"
-              & LF
-              & "  | app --json"
-              & LF
-              & "  |     ^^^^^^"
-              & LF,
-            "the environment option is named by its long name without a span, got: [" & Run.Stderr & "]");
-         Assert (Run.Code = Root.Exit_Usage_Error, "the rule is an error: usage, got" & Run.Code'Image);
+         --  llr_15_diagnostics.16 states the name and the absence of a span on
+         --  the environment option. The message line is llr_9_val's wording;
+         --  the only span allowed is the typed "--json" (six carets).
+         declare
+            Carets : Natural := 0;
+         begin
+            for C of Run.Stderr loop
+               if C = '^' then
+                  Carets := Carets + 1;
+               end if;
+            end loop;
+            Assert
+              (Ada.Strings.Fixed.Index
+                 (Run.Stderr, "error: options '--json', '--yaml' cannot be used together" & LF) = 1,
+               "the environment option is named by its long name in quotes, got: [" & Run.Stderr & "]");
+            Assert
+              (Carets = 6,
+               "no span is attached to the environment option (only --json, six carets), got" & Carets'Image);
+         end;
       end;
    end Test_Rule_Names_Environment_Option;
 
@@ -573,13 +573,14 @@ package body Aclida_Root_Command_Branch_Tests is
       Integ.Set_Env (Env_Name, "80,x,90");
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
-         --  The error text is exact; the environment note is another
-         --  requirement's clause, so only the absence of an excerpt is asserted.
-         Field_Line : constant String := "error: value 'x' is not an integer in the range 1 .. 65535" & LF;
+         --  llr_15_diagnostics.17 states that the failed field is an error with no
+         --  span; the wording of the field message is not stated by any LLR, so
+         --  only the error prefix and the absence of an excerpt are asserted.
+         Error_Prefix : constant String := "error: ";
       begin
          Assert
-           (Run.Stderr'Length >= Field_Line'Length
-            and then Run.Stderr (1 .. Field_Line'Length) = Field_Line,
+           (Run.Stderr'Length >= Error_Prefix'Length
+            and then Run.Stderr (1 .. Error_Prefix'Length) = Error_Prefix,
             "the failed field is reported as an error, got: [" & Run.Stderr & "]");
          Assert
            (Ada.Strings.Fixed.Index (Run.Stderr, "  |") = 0,
