@@ -20,6 +20,10 @@ with Aclida.CLI.Execution;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
+with Ada.Strings.Fixed;
+
+with Aclida.CLI.Arity;
+with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
@@ -545,6 +549,45 @@ package body Aclida_Root_Command_Branch_Tests is
       end;
    end Test_Rule_Names_Environment_Option;
 
+   ---------------------------------------------------------------------------
+   --  llr_15_diagnostics.17: a delimited field of an environment value.
+   ---------------------------------------------------------------------------
+   type Port_Value is range 1 .. 65_535;
+   package Port_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Value);
+
+   procedure Test_Delimited_Environment_Field_Has_No_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.17
+      pragma Unreferenced (T);
+      Env_Name : constant String := "ACLIDA_P7D_L2_PORTS";
+      App      : constant Root.Root_Command_Access := New_Plain_App;
+      Ports    : constant Args.Argument_Access :=
+        Port_Args.Create_Option
+          (Long_Name   => +"ports",
+           Description => +"ports",
+           Arity_In    => Aclida.CLI.Arity.One_Plus,
+           Delimiters  => ",");
+   begin
+      Args.Set_Env_Name (Ports.all, +Env_Name);
+      Root.Add_Option (App, Ports);
+      Root.Set_Handler (App, Count_Handler'Access);
+      Integ.Set_Env (Env_Name, "80,x,90");
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+         --  The error text is exact; the environment note is another
+         --  requirement's clause, so only the absence of an excerpt is asserted.
+         Field_Line : constant String := "error: value 'x' is not an integer in the range 1 .. 65535" & LF;
+      begin
+         Assert
+           (Run.Stderr'Length >= Field_Line'Length
+            and then Run.Stderr (1 .. Field_Line'Length) = Field_Line,
+            "the failed field is reported as an error, got: [" & Run.Stderr & "]");
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "  |") = 0,
+            "the failed field has no source excerpt, got: [" & Run.Stderr & "]");
+         Integ.Clear_Env (Env_Name);
+      end;
+   end Test_Delimited_Environment_Field_Has_No_Span;
+
    overriding
    procedure Register_Tests (T : in out Branch_Test) is
       use AUnit.Test_Cases.Registration;
@@ -566,6 +609,8 @@ package body Aclida_Root_Command_Branch_Tests is
         (T, Test_Failed_Shortcut_Ends_Run_Without_Handler'Access, "Failed shortcut ends the run (SHELL-011)");
       Register_Routine
         (T, Test_Rule_Names_Environment_Option'Access, "rule names an environment option (DIAG-007)");
+      Register_Routine
+        (T, Test_Delimited_Environment_Field_Has_No_Span'Access, "delimited environment field has no span (PARSE-015)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

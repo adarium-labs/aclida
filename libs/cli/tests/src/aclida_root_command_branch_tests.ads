@@ -16,14 +16,16 @@
 --           format equality and validity (llr_12_help.31, .32), a
 --           deprecated option not given (llr_15_diagnostics.15), a warning
 --           rule next to an error rule (llr_9_val.35), a rule that names an
---           environment-sourced option (llr_15_diagnostics.16) and a Failed
---           shortcut provider without a raise (llr_20_shell.61).
+--           environment-sourced option (llr_15_diagnostics.16), a failed
+--           field of an environment value (llr_15_diagnostics.17) and a
+--           Failed shortcut provider without a raise (llr_20_shell.61).
 --
 --  Requirements Coverage: llr_1_cmd.56, llr_1_cmd.57, llr_1_cmd.59,
 --                         llr_1_cmd.60, llr_1_cmd.61, llr_1_cmd.62,
 --                         llr_12_help.31, llr_12_help.32,
 --                         llr_15_diagnostics.15, llr_15_diagnostics.16,
---                         llr_9_val.35, llr_20_shell.61
+--                         llr_15_diagnostics.17, llr_9_val.35,
+--                         llr_20_shell.61
 --  SPARK Status: Not Applicable (test code).
 with AUnit.Test_Suites;
 
