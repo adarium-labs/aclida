@@ -230,7 +230,7 @@ Earlier gate at f633dc15 (expansion test deleted): `uxstring wide_wide_string vs
 
 ## P7d-2k result (2026-11-23)
 
-Scope: region 2k, lines 7701-8690 (second half of `Run_Core`). Tests only: new suite `aclida_run_core_tests` (13 routines), public `Root_Command.Run` path with captured sinks, no internal mirror.
+Scope: region 2k, lines 7701-8690 (second half of `Run_Core`). Tests only: new suite `aclida_run_core_tests` (14 routines after fix round 2), public `Root_Command.Run` path with captured sinks, no internal mirror.
 Start state (HEAD ec454841): 39 violation messages in the region in `reports/coverage/xml/aclida-cli-commands-root_command.adb.xml` (inventory: 41 rows, R35 U6). Checker `root_command`: 467 (raw 469).
 End state (HEAD after 1062e557, with the P7d-2j fix round 1 on top): 17 messages open in the region, 22 closed. Checker `root_command`: 445 (raw 447). Baseline ratchet 430 is still exceeded, as before this lot. `execution_machine` .adb/.ads unchanged at 3/3 (outside this lot).
 The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, the XML message list is what the gate counts.
@@ -242,7 +242,7 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 - `1062e557` drop three handler-skipped claims that no tagged LLR states
 - `71b562f9` fix round 1 (Terra r1): built-in `-V` test dropped, `--version` output removed from the user `-V` test; exact callback-error lines; reported error after a chosen exit (same code); topic with no handler (llr_13_help_topics.9); stderr and stdout claims that no tagged LLR states removed
 
-### Closed rows (22)
+### Closed rows (22 measured at the first round; 8524 added in fix round 2, not re-measured)
 | Lines | Behaviour | LLR (verification: test) | Test |
 |---|---|---|---|
 | 7761, 7792, 7797-7799 | Collector collects an undeclared option; out-of-scope flag | llr_8_parse.40 | `Test_Collector_Collects_Undeclared_Long_Option`, `Test_Collector_Collects_Out_Of_Scope_Flag` |
@@ -251,6 +251,7 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 | 8161, 8180 | deprecated option not given (silent); no message (no note) | llr_15_diagnostics.12 | `Test_Deprecated_Option_Not_Given_Is_Silent`, `..._Without_Message` |
 | 8477-8478 | On_Validation_Failure raise, usage code kept | llr_3_hooks.18 | `Test_Validation_Failure_Hook_Raise_Keeps_Usage_Code` |
 | 8503-8505 | On_Validation_Success raise, exit 3 | llr_3_hooks.2, llr_3_hooks.18 | `Test_Validation_Success_Hook_Raise_Exits_3` |
+| 8524 (SCO #7000, by analysis; not re-measured) | root in `Mode_Topic`, no handler: not an error | llr_13_help_topics.9 | `Test_Root_Topic_Without_Handler_Is_Not_An_Error` |
 
 ### Open rows: unreachable (skip)
 - 8118 `Token_Text` range FALSE; 8598-8600 topic leak; 8685-8686 defect handler. Inventory U, confirmed.
@@ -262,24 +263,27 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 - 7897 (`Version_Wanted` MC/DC, short-spelling operand) and 7906 (version request on a sub-command): same bundled path; 7906 also needs a sub-command version request, which no LLR states.
 - 8165 FALSE (`First.Word.Arg = 0`): reached only by a deprecated positional argument (`Sync_AST_To_Handles`, Run_Locations appended with `No_Loc` at line 5139). The LLRs speak of options; see question Q1.
 
-### Open rows: dead operand (8524, reclassified from the earlier "not closed" entry)
-- 8524 MC/DC: gnatcov's unpaired condition is SCO #7000, `Cmd.Is_Topic_Mode (Resolved_Cmd)` at line 8522 (`coverage="-"`: never evaluated TRUE). The topic leg can never be TRUE here: Step 6.2 (root_command.adb:7511-7517) returns with the topic description for every topic before dispatch, so a topic never reaches the no-handler decision (same leak as 8598-8600, U). Not NO LLR: llr_13_help_topics.9 (test-verified) states the topic clause, and `Test_Topic_Without_Handler_Is_Not_An_Error` tests it through `Run`, but that path cannot make the operand TRUE. Design-out candidate: drop the topic leg of line 8522 (the 8598 branch goes with it).
+### Row 8524: reachable (reclassified in fix round 2; closed by a test, coverage not re-measured)
+- 8524 MC/DC: gnatcov's unpaired condition is SCO #7000, `Cmd.Is_Topic_Mode (Resolved_Cmd)` at line 8522 (`coverage="-"`: never evaluated TRUE). Round 1 called the operand dead; that was wrong. Public `Root.Set_Mode` (root_command.ads) accepts `Mode_Topic` and applies it to the ROOT. Step 6.2 (root_command.adb:7510) only short-circuits `Topic_Id /= Root_Id`, so a root topic bypasses it and reaches the no-handler decision with the topic operand TRUE.
+- Closed by `Test_Root_Topic_Without_Handler_Is_Not_An_Error` (llr_13_help_topics.9, test-verified): root in `Mode_Topic`, no handler, `Run` gives exit 0 and empty stderr (no forgotten-handler diagnostic). Nothing else is asserted: the LLR states no stdout for a topic.
+- The 8598-8600 rows stay U (topic leak) until measured again; do not presume them closed.
 
 ### Open rows: reachable, LLR exists, not closed
-- 8581 MC/DC (`Translator_Records.Contains (Reported_Number)`, llr_7_exit_codes.20, test-verified). `Test_Reported_Error_After_Chosen_Exit_Same_Code` reaches the FALSE side: a finalizer error numbered after the handler's chosen exit 4, with the same code 4. The run exits 4, which is correct, but this case does not discriminate the lowest-number rule.
-- **Defect candidate (P1, code vs LLR, not fixed: src is out of scope)**: the same setup with the finalizer error's own code 2 (default usage code) makes the run exit **2**, not 4. llr_7_exit_codes.20 says the exit code is that of the lowest-numbered error, and the handler's chosen exit is numbered before the finalizer's error. Evidence: probe run on b3eb9e3c with the test tree of this round (stderr `error: finalizer reported an error`, code 2). Cause: `Run_Core`, lines 8578-8583, returns `Reported_Code` whenever a reported error exists and the translator-record exception does not apply, so any later non-translator error overrides an earlier chosen code. A test asserting 4 cannot pass; a test asserting 2 would pin the defect. Not committed. Human decision needed.
+- 8581 MC/DC (`Translator_Records.Contains (Reported_Number)`, llr_7_exit_codes.20, test-verified). **Blocked by production defect D-a** (finalizer error after a handler-chosen exit code changes the run's exit code; llr_1_cmd.22 / llr_7_exit_codes.20); the test comes with the code fix. Fix round 2 deleted `Test_Reported_Error_After_Chosen_Exit_Same_Code`: with the same code 4 on both sides it could not discriminate the lowest-number rule, and its finalizer diagnostic is not a translator callback, so it over-claimed llr_7_exit_codes.20. No coverage-only test (human rule).
+- **Defect D-a (P1, code vs LLR, not fixed: src is out of scope)**: a finalizer error numbered after the handler's chosen exit 4, with its own code 2 (default usage code), makes the run exit **2**, not 4. llr_7_exit_codes.20 says the exit code is that of the lowest-numbered error, and the handler's chosen exit is numbered before the finalizer's error. Evidence: probe run on b3eb9e3c (stderr `error: finalizer reported an error`, code 2). Cause: `Run_Core`, lines 8578-8583, returns `Reported_Code` whenever a reported error exists and the translator-record exception does not apply. A test asserting 4 cannot pass; a test asserting 2 would pin the defect. Human decision needed.
+- **Defect D-b (P2, code vs llr_3_hooks.18 reading)**: see Q6.
 
 ### Tagging notes (for review)
 - The collector tests assert exit 0: llr_8_parse.40 says the occurrence is collected, not that it is a usage error. Basis is the contrast with Strict mode's usage-error exit.
 - The built-in `-V` test and the `--version` output were removed (fix round 1). The user `-V` test keeps only the collision: `-V` runs the user flag, the handler runs, stdout is empty (llr_1_cmd.15).
-- The post-parse raise test checks the canonical raise line only. The recorded conversion error is not written in that path (see Q5), so the test does not pin its absence.
+- The post-parse raise test checks the canonical raise line with `Contains` only. The recorded conversion error is not written in that path (D-b, Q6), so the test does not pin its absence; its header comment says so.
 - Positional order of the `warning` and the handler is not observable from captured streams; the deprecated-command tests assert only that the command ran.
 
 ### Spec-vs-code questions (for the human)
 - Q1: a deprecated positional argument prints `option '<name>' is deprecated` (the option path at 8166-8177). llr_15_diagnostics.12 covers option occurrences only. Should positionals warn, and with which wording?
 - Q2: answered by the human (fix round 1): no LLR for version output yet; a `--version` output LLR comes in a later lot, version requests are root-only.
-- Q5 (P1 candidate, code vs llr_7_exit_codes.20): a reported error numbered after a handler-chosen exit with a different code makes the run exit with the reported error's code (probe: 2 instead of 4). See "Open rows: reachable, LLR exists, not closed".
-- Q6 (P2, code vs llr_3_hooks.18 reading): when an On_Post_Parse hook raises after a recorded binding error, the run exits with the recorded code but never writes the recorded diagnostic: `Post_Parse_Hook_Raised` (root_command.adb ~7970-7975) calls only `Report_Raised_Hook`, while the provider branch (~7961-7966) calls `Emit_Diagnostics` first. The LLR says the first failure "keeps its status, message and exit code" and does not state whether its message is written. Intended?
+- Q5 = defect D-a (P1 candidate, code vs llr_7_exit_codes.20): a reported error numbered after a handler-chosen exit with a different code makes the run exit with the reported error's code (probe: 2 instead of 4). See "Open rows: reachable, LLR exists, not closed".
+- Q6 = defect D-b (P2, code vs llr_3_hooks.18 reading): when an On_Post_Parse hook raises after a recorded binding error, the run exits with the recorded code but never writes the recorded diagnostic: `Post_Parse_Hook_Raised` (root_command.adb ~7970-7975) calls only `Report_Raised_Hook`, while the provider branch (~7961-7966) calls `Emit_Diagnostics` first. The LLR says the first failure "keeps its status, message and exit code" and does not state whether its message is written. Intended?
 - Q3: a version request on a sub-command (`sub -vV`) falls through to the sub-command. Intended? No LLR says.
 - Q4: 7881 and 7892 are dead (see "Open rows: unreachable"). Remove the `Character'Val (0)` guard at the consumers, or keep it for a future spelling?
 
@@ -299,3 +303,11 @@ Round gate: standard suite, validate-reqs, trace-check (backends and coverage ar
 | `gmake all-coverage` / `check-coverage` | `root_command.adb` 467 → 445 (ratchet 430, still red); `execution_machine.adb` 3 and `.ads` 3 unchanged (red, outside 2k). Measured before fix round 1; not re-measured |
 | `gmake validate-reqs` | RC 0; migration map unchanged |
 | `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
+
+### Gates, fix round 2 (Terra r2)
+| Step | Result |
+|---|---|
+| standard suite (`aclida_cli_tests`) | RC 0; 2798 run, 0 failed (includes the 2g agent's tests in the same tree) |
+| `gmake validate-reqs` | RC 0; 0 errors |
+| `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
+| coverage / backends | not run (final P7d gate); row 8524 closure is by analysis, not re-measured |
