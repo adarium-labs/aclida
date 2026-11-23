@@ -334,3 +334,56 @@ Round gate: standard suite, validate-reqs, trace-check (backends and coverage ar
 | coverage / backends | not run (final P7d gate); rows 8161 (reopened) and 8524 (now reached with no handler) not re-measured |
 
 Final adversarial pass (fix round 4): each of the 11 routines read against the full text of its cited LLR (llr_15_diagnostics.12, llr_3_hooks.18, llr_8_parse.40, llr_7_exit_codes.20, llr_13_help_topics.9, llr_1_cmd.15). All go through `Root_Command.Run` with captured sinks; none asserts a converse; none pins D-a or D-b. `Builtin_Version_Short_Name` (root_command.adb:1595) keeps the built-in `-V` when no user flag takes it, and the built-in prints `app (no version set)` when no version is set, so the user `-V` test (empty stdout) discriminates. Table row 8503-8505 now lists only llr_3_hooks.18 (the .2 tag was dropped in fix round 1).
+
+## P7d-2g result (2026-11-23)
+
+Scope: region 2g, lines 4531-4900 (`Constraint_Diagnostic`). Tests only; no production change, no Xcov, no LLR change.
+Start state (HEAD e4b45bbe, `gmake all-coverage` at 11:45): 15 open gnatcov elements in the region (statement/decision/condition with `-` or `!`). The 10:51 XML used before showed 19; 4619 and 4686 (4 elements) closed since, after the single-argument one-of tests of 13b89a06 (not isolated).
+Checker `root_command` (`gmake check-coverage COVERAGE_FILES=aclida-cli-commands-root_command.adb`): 429 non-exempted (ratchet 430; 445 after P7d-2k). Unchanged by this lot.
+
+### Commit audit (98c62814, 13b89a06, file `aclida_constraint_shapes_tests.adb`)
+- Every `--@covers` tag names a `verification: test` LLR (9.3, 9.13, 9.15, 15.7); the exact stderr, exit code 2 and no-handler are asserted in every routine.
+- Over-claim fixed in f41e6067: `Test_Value_Then_Presence_Fault` tagged llr_9_val.14 (AND), but asserts only that the rule fires when both hold; the AND's both-must-hold clause is not asserted. Tag and comment corrected; no assertion changed.
+- No converse readings, no internal seams. All other claims checked against the LLR text.
+
+### Closed rows
+None. No test added: every open element below is unreachable, blocked by a wording or span question, or has no LLR for its text.
+
+### Open rows (15 elements at HEAD e4b45bbe)
+| Line | Element | Disposition | Evidence |
+|---|---|---|---|
+| 4571 | decision `Rule.Condition /= null` | UNREACHABLE (null branch) | `Rule (Eff)` sets `Condition := Always` (typed_rules.adb:111); no public constructor leaves it null |
+| 4575 | decision `Rule.Effect /= null` | UNREACHABLE (null branch) | all `Concrete_Effects` constructors return a new effect (concrete_effects.ads:66-126) |
+| 4609 | condition `Rule.Condition /= null` (4992) | UNREACHABLE (False outcome) | `Has_Value_Role` is only set from a condition, so it is always true there |
+| 4609 | conditions `N_Forbidden > 0` (4994), `N_Missing > 0` (4995); decision (4988) | BLOCKED by question 3 | the MC/DC pair needs a value-condition rule with no forbidden and no missing argument and no message: only the bare-Fail shape below |
+| 4727 | condition `Has_Value_Role` (5055) | BLOCKED by question 3 | needs a value condition plus two conditions, no message, bare Fail |
+| 4727 | decision `N_Conds >= 2` (5051) | NO LLR | needs a bare conditional Fail (one presence condition, no message); llr_9_val.17 requires auto-generated messages shown but states no wording |
+| 4737 | decision `N_Conds >= 1 and then Has_Value_Role` (5058); statements 4738 (5062), 4756 (5074); decision 4754 (5065) | BLOCKED by question 3 | reached only by a value condition with a bare Fail (no forbidden, no missing, no message) |
+| 4770 | decision `K = 1` in the forbidden span loop (5080) | BLOCKED by question 2 | the False outcome needs two forbidden arguments; their span rule is disputed |
+| 4789 | decision `K = 1 and then not Condition_Shown` (5097) | BLOCKED by question 1 | the True outcome needs a value condition, a missing argument and a message: the disputed shape |
+| 4795 | decision `K = 1 and then not Condition_Shown` (5103) | BLOCKED by question 4 | MC/DC for K needs two presence requirers with a message; llr_15_diagnostics.7 bullet 2 names one ("the option that requires") |
+
+Reachable rows with a test-verified LLR and an unambiguous, LLR-stated expected output: none. The value-condition shapes that would close 4994/4995/5055/5058/5065 have no LLR-stated wording (question 3).
+
+### Spec-vs-code findings (for the human; not pinned by any test)
+1. **Confirmed mismatch: spans of a value rule with a message and a missing argument.** Code (root_command.adb:4786-4806): `Condition_Shown` is set only in the built-message branch, so a `With_Message` rule never sets it. The value span becomes primary (`Primary => K = 1 and then not Condition_Shown`) and the insertion span secondary. llr_15_diagnostics.7 bullet 3: for a value rule the condition-value span is secondary and the insertion span is primary for a missing argument, and "the message ... is the message line unchanged while the spans and labels stay". Confidence: high (the LLR's "spans stay" is the basis).
+2. **Confirmed mismatch: several forbidden arguments.** Code (root_command.adb:4768-4771): `if K = 1 then Primary else Secondary` for each forbidden argument. llr_15_diagnostics.7 bullet 3: "a forbidden argument: the primary span on it", stated per argument with "one span per involved argument". Confidence: medium (the singular "a" could be read per rule).
+3. **Question: wording of a value rule with no forbidden and no missing argument** (bare Fail, no message). Code (root_command.adb:4737-4748, 4754-4764): "the combination of '--age' is not allowed" plus note "condition of the rule: ...". llr_15_diagnostics.7 bullet 3: "a rule whose condition reads a value: the built message states the condition first". This wording does not state the condition first and is not one of the three named forms. Decides the wording of rows 4737-4754 and 4994/4995/5055.
+4. **Question: several presence requirers** (`A and B requires C`). Code (root_command.adb:4795): first requirer primary, others secondary. llr_15_diagnostics.7 bullet 2 names one option ("the option that requires"). Not pinned.
+
+Question 4 also decides 5103. Question 2 extends to requirers in the same way as question 4.
+
+### Misclassifications in the lot table (section 3)
+- Row count "R27 U0" is wrong: 3 elements are unreachable (4571, 4575, 4992), 1 has no LLR (5051), and the rest are blocked (table above).
+- 4571/4575 `/= null` decisions show `-` with condition `.`: gnatcov does not register an outcome for them; the False outcome is unreachable anyway.
+
+### Gates (this lot)
+| Step | Command | RC | Result |
+|---|---|---|---|
+| 1 | `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 | 2795 run, 2795 successful, 0 failed assertions, 0 unexpected errors |
+| 2 | `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string vss` | not returned (detached job) | `ok: backend uxstring / wide_wide_string / vss — 2795 tests passed` each; script exited, tree clean |
+| 3 | `gmake all-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli` | 0 | XML refreshed |
+| 3 | `gmake check-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli` | 2 | ratchet regression `aclida-cli-execution_machine.adb` and `.ads` 0 -> 3: pre-existing (same at HEAD e4b45bbe; not in this lot) |
+| 3 | `check-coverage` scoped to `aclida-cli-commands-root_command.adb` | 2 | 429 non-exempted; exit 2 is by design (the scoped gate fails on any non-exempted violation); the ratchet is 430, so the count passes it |
+| 4 | `gmake validate-reqs` | 0 | 57 files, 0 errors; 12 W-RS3 "shall"-count warnings (pre-existing) |
+| 4 | `gmake trace-check` | 0 | 52 files, 0 errors, 0 warnings |
