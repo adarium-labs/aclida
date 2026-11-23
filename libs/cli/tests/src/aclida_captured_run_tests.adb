@@ -4225,6 +4225,7 @@ package body Aclida_Captured_Run_Tests is
    --  local object would not outlive its test (accessibility rule).
    Shortcut_Failing : aliased Scripted_Shortcut_Provider;
    Shortcut_Raising : aliased Scripted_Shortcut_Provider;
+   Shortcut_Static  : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
 
    --  A global On_Pre_Parse hook that reports a warning on the context.
    procedure Warning_Probe_Hook
@@ -4262,6 +4263,34 @@ package body Aclida_Captured_Run_Tests is
          Assert (Occ.No_Handler_Ran, "no handler may run");
       end;
    end Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code;
+
+   --  The expansion of a shortcut that reaches an unknown option carries the
+   --  translatable note that names the token and the provider (llr_20_shell.23,
+   --  Diagnostic traceability; the wording is aligned to the note by a human decision).
+   procedure Test_Shortcut_Expansion_Named_On_Parse_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Exp     : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R   : SC.Result_Type := SC.Make_Success;
+      Result  : SC.Result_Type := SC.Make_Success;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      SC.Append (Exp, +"--bogus");
+      SC.Add (Shortcut_Static, +"t", Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "the static token is added");
+      Root.Enable_Shortcuts (App);
+      Root.Register_Shortcut_Provider (App, Shortcut_Static'Access, Result, Outcome);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "t");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "the expanded unknown option is a usage error, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr keeps the parse diagnostic; got: " & R.Stderr);
+         Assert
+           (Has (R.Stderr, "the command line comes from the shortcut 't' provided by app.static"),
+            "stderr carries the expansion note; got: " & R.Stderr);
+      end;
+   end Test_Shortcut_Expansion_Named_On_Parse_Error;
 
    --  An unknown long option, with a registered option of another name
    --  (llr_1_cmd.16, criterion 3).
@@ -4381,11 +4410,11 @@ package body Aclida_Captured_Run_Tests is
    end Test_Subcommand_On_Initialize_Error_Exits_Hook_Rejected;
 
    --  An On_Parse_Error hook that raises while an unknown option is reported:
-   --  the raise is reported on stderr and does not propagate out of Run
-   --  (llr_3_hooks.18). The exit code is not pinned here: llr_3_hooks.18 names 3, the run
-   --  keeps the unknown-option code 2 (P7d-2j result, spec question).
+   --  the parse error is recorded first, so the run keeps the usage code; the
+   --  raise is still reported on stderr and does not propagate out of Run
+   --  (llr_3_hooks.18, llr_1_cmd.22).
    procedure Test_On_Parse_Error_Raise_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.18
+      --@covers llr_3_hooks.18 llr_1_cmd.22
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -4393,8 +4422,11 @@ package body Aclida_Captured_Run_Tests is
       declare
          R : constant Captured_Run := Run_Captured (App, "--bogus");
       begin
-         Assert (Has (R.Stderr, "hook boom"), "stderr reports the raised exception; got: " & R.Stderr);
-         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr keeps the unknown option; got: " & R.Stderr);
+         Assert (R.Code = Root.Exit_Usage_Error, "the first failure keeps the usage code, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr keeps the parse diagnostic; got: " & R.Stderr);
+         Assert
+           (Has (R.Stderr, "raised the exception 'PROGRAM_ERROR': hook boom"),
+            "stderr reports the raised hook as callback-error; got: " & R.Stderr);
       end;
    end Test_On_Parse_Error_Raise_Is_Reported;
 
@@ -5269,6 +5301,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code'Access,
           AUnit.Format ("KI-048 P7d-2j: a raise after a Failed lookup keeps the usage code (llr_20_shell.56)")));
+      Add_Routine
+        (T,
+         (Test_Shortcut_Expansion_Named_On_Parse_Error'Access,
+          AUnit.Format ("KI-048 P7d-2j: an expanded shortcut names its token and provider (llr_20_shell.23)")));
       Add_Routine
         (T,
          (Test_Unknown_Long_Option_Beside_Registered_Option'Access,
