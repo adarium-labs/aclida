@@ -169,9 +169,16 @@ description:
         comes last on the command line, with a secondary span on each other one
         labelled `cannot be used with this` or the rule-specific label;
       * requires, implies and co-occurring: the primary span on the option that
-        requires, with an insertion span and a `help` line for each missing
-        argument;
-      * a forbidden argument: the primary span on it;
+        requires, with one insertion span for the rule (labelled `add it here`
+        for one missing argument, `add them here` for several, `add one of them
+        here` when one of several is enough) and one `help` line that names
+        every missing argument in declaration order (`help: add '--ssl',
+        '--debug'`; `help: add one of '--ssl', '--debug'`); when several options
+        require, the primary span is on the first of them in command-line order
+        and a secondary span on each other one;
+      * a forbidden argument: the primary span on it; when several forbidden
+        arguments are present, the primary span on the first of them in
+        command-line order and a secondary span on each other one;
       * a condition on a value (typed comparison or range): a span on the value
         token of that argument, primary when the value is the fault, as in
         `--vip` requires `--age >= 18` with `--age 17`;
@@ -203,7 +210,11 @@ description:
       priority: must
       status: implemented
       legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
-      decision: "A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged"
+      decision: |-
+        A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged
+        KI-048 P7d-2g (human, 2026-11-23): requires, implies and co-occurring give one insertion span for the rule and one help line naming every missing argument in declaration order, replacing a help line for each missing argument (LLR amended to the code)
+        KI-048 P7d-2g (human, 2026-11-23): with several forbidden arguments present, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c)
+        KI-048 P7d-2g (human, 2026-11-23): with several requiring options, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c)
 
   8:
     text: |-
