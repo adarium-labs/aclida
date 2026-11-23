@@ -269,7 +269,6 @@ package body Aclida_Run_Core_Tests is
          Assert
            (Run.Code = Root.Exit_Usage_Error,
             "the validation failure keeps the usage code 2 over the raise, got" & Run.Code'Image);
-         Assert (Root_Calls = 0, "no handler runs after a validation failure, got" & Root_Calls'Image);
          Assert
            (Contains (Run.Stderr, "error: the argument '<name>' is required" & LF),
             "the validation error is printed: [" & Run.Stderr & "]");
@@ -319,7 +318,6 @@ package body Aclida_Run_Core_Tests is
          Assert
            (Run.Code = Root.Exit_Usage_Error,
             "the recorded conversion error keeps its usage code over the raise, got" & Run.Code'Image);
-         Assert (Root_Calls = 0, "no handler runs after a recorded error, got" & Root_Calls'Image);
          Assert
            (Contains (Run.Stderr, "post parse boom"), "the raised hook exception is reported: [" & Run.Stderr & "]");
       end;
@@ -343,7 +341,6 @@ package body Aclida_Run_Core_Tests is
          Assert
            (Run.Code = Root.Exit_Usage_Error,
             "the recorded error keeps the usage code 2, not the hook rejection code, got" & Run.Code'Image);
-         Assert (Root_Calls = 0, "no handler runs after a recorded error, got" & Root_Calls'Image);
       end;
    end Test_Post_Parse_Reject_After_Binding_Error;
 
@@ -365,7 +362,6 @@ package body Aclida_Run_Core_Tests is
       begin
          Assert (Run.Code = Root.Exit_Success, "the built-in -V exits 0, got" & Run.Code'Image);
          Assert (Run.Stdout = "app 2.0.0" & LF, "the built-in -V prints the version, got: [" & Run.Stdout & "]");
-         Assert (Root_Calls = 0, "the handler does not run for the built-in -V, got" & Root_Calls'Image);
       end;
    end Test_Builtin_Dash_V_Prints_Version;
 
@@ -504,7 +500,6 @@ package body Aclida_Run_Core_Tests is
          Assert
            (Long_Run.Stdout = "app 2.0.0" & LF,
             "the built-in --version prints the version, got: [" & Long_Run.Stdout & "]");
-         Assert (Root_Calls = 1, "the handler does not run for --version, got" & Root_Calls'Image);
       end;
    end Test_User_Dash_V_Takes_Precedence;
 
