@@ -16,6 +16,8 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.I18n;
+with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types.Constrained.Integers;
 
@@ -425,6 +427,56 @@ package body Aclida_Run_Core_Tests is
       end;
    end Test_Collector_Collects_Out_Of_Scope_Flag;
 
+   ---------------------------------------------------------------------------
+   --  llr_7_exit_codes.20: a translator failure that comes after the handler
+   --  keeps the non-success exit code the handler chose itself.
+   ---------------------------------------------------------------------------
+
+   Probe_Msgid : constant String := "probe.fail";
+
+   procedure Choose_Exit_Four (Context : in out Ctx.Execution_Context) is
+   begin
+      Ctx.Set_Exit_Code (Context, 4);
+   end Choose_Exit_Four;
+
+   function Failing_Translate (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   begin
+      if Request.Msgid = To_String_Type (Probe_Msgid) then
+         raise Program_Error with "translation boom";
+      end if;
+      return Request.Msgid;
+   end Failing_Translate;
+
+   procedure Translate_Probe_On_Finalize
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+      Ignored : constant String_Type := Aclida.CLI.I18n.Call_Sites.Tr (To_String_Type (Probe_Msgid), "error");
+      pragma Unreferenced (Ignored);
+   begin
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Translate_Probe_On_Finalize;
+
+   procedure Test_Translator_Failure_After_Handler_Keeps_Chosen_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Plain_App;
+   begin
+      Root.Set_Handler (App, Choose_Exit_Four'Access);
+      Root.Set_Translation_Function (App, Failing_Translate'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Translate_Probe_On_Finalize'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = 4,
+            "the handler's own exit code 4 is kept over a later translator failure, got" & Run.Code'Image);
+         Assert
+           (Contains (Run.Stderr, "translation boom"),
+            "the translator failure is reported on stderr: [" & Run.Stderr & "]");
+      end;
+   end Test_Translator_Failure_After_Handler_Keeps_Chosen_Code;
+
    procedure Test_User_Dash_V_Takes_Precedence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.15
       pragma Unreferenced (T);
@@ -479,6 +531,10 @@ package body Aclida_Run_Core_Tests is
         (T, Test_Post_Parse_Reject_After_Binding_Error'Access, "Post-parse reject after a recorded error (HOOK-014)");
       Register_Routine (T, Test_User_Dash_V_Takes_Precedence'Access, "User -V takes precedence (CMD-015)");
       Register_Routine (T, Test_Builtin_Dash_V_Prints_Version'Access, "Built-in -V prints the version (CMD-015)");
+      Register_Routine
+        (T,
+         Test_Translator_Failure_After_Handler_Keeps_Chosen_Code'Access,
+         "Translator failure after the handler keeps its code (EXIT-020)");
       Register_Routine
         (T,
          Test_Collector_Collects_Undeclared_Long_Option'Access,
