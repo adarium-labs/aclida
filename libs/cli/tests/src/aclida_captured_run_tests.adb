@@ -4227,6 +4227,33 @@ package body Aclida_Captured_Run_Tests is
    Shortcut_Raising : aliased Scripted_Shortcut_Provider;
    Shortcut_Static  : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
 
+   --  The expansion token "t" lives in Shortcut_Static only for one test: it is
+   --  forgotten before the test adds it and after the test, on every path.
+   procedure Forget_Expansion_Token is
+      Ignored : SC.Result_Type;
+   begin
+      SC.Remove (Shortcut_Static, +"t", Ignored);
+   end Forget_Expansion_Token;
+
+   --  Translates the two messages of the expansion path into French (the
+   --  llr_20_shell.23 note and the unknown-option diagnostic); every other msgid
+   --  is answered unchanged.
+   function Translating_Expansion (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   begin
+      if String_Types."=" (Request.Msgid,
+                          To_String_Type ("the command line comes from the shortcut '{0}' provided by {1}"))
+      then
+         return
+           To_String_Type ("la ligne de commande vient du raccourci '")
+           & Request.Params (1)
+           & To_String_Type ("' fourni par ")
+           & Request.Params (2);
+      elsif String_Types."=" (Request.Msgid, To_String_Type ("unknown option '{0}'")) then
+         return To_String_Type ("option inconnue '") & Request.Params (1) & To_String_Type ("'");
+      end if;
+      return Request.Msgid;
+   end Translating_Expansion;
+
    --  A global On_Pre_Parse hook that reports a warning on the context.
    procedure Warning_Probe_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
@@ -4248,20 +4275,27 @@ package body Aclida_Captured_Run_Tests is
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
       Shortcut_Raising.Mode := Lookup_Raises;
-      Root.Enable_Shortcuts (App);
-      Root.Register_Shortcut_Provider (App, Shortcut_Failing'Access, Result, Outcome);
-      Root.Register_Shortcut_Provider (App, Shortcut_Raising'Access, Result, Outcome);
-      declare
-         R : constant Captured_Run := Run_Captured (App, "x");
       begin
-         Assert (R.Code = Root.Exit_Usage_Error, "the earlier failure keeps the usage code, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "failed at provider"), "stderr keeps the aggregated failure; got: " & R.Stderr);
-         Assert
-            (Has (R.Stderr, "the shortcut provider raised the exception '"),
-             "stderr reports the raise as a shortcut-provider exception; got: " & R.Stderr);
-         Assert (Has (R.Stderr, "shortcut boom"), "stderr reports the raised exception; got: " & R.Stderr);
-         Assert (Occ.No_Handler_Ran, "no handler may run");
+         Root.Enable_Shortcuts (App);
+         Root.Register_Shortcut_Provider (App, Shortcut_Failing'Access, Result, Outcome);
+         Root.Register_Shortcut_Provider (App, Shortcut_Raising'Access, Result, Outcome);
+         declare
+            R : constant Captured_Run := Run_Captured (App, "x");
+         begin
+            Assert (R.Code = Root.Exit_Usage_Error, "the earlier failure keeps the usage code, got" & R.Code'Image);
+            Assert (Has (R.Stderr, "failed at provider"), "stderr keeps the aggregated failure; got: " & R.Stderr);
+            Assert
+              (Has (R.Stderr, "the shortcut provider raised the exception '"),
+               "stderr reports the raise as a shortcut-provider exception; got: " & R.Stderr);
+            Assert (Has (R.Stderr, "shortcut boom"), "stderr reports the raised exception; got: " & R.Stderr);
+            Assert (Occ.No_Handler_Ran, "no handler may run");
+         end;
+      exception
+         when others =>
+            Shortcut_Raising.Mode := Lookup_Fails;
+            raise;
       end;
+      Shortcut_Raising.Mode := Lookup_Fails;
    end Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code;
 
    --  The expansion of a shortcut that reaches an unknown option carries the
@@ -4276,21 +4310,83 @@ package body Aclida_Captured_Run_Tests is
       Result  : SC.Result_Type := SC.Make_Success;
       Outcome : Aclida.CLI.Callback_Outcome.Outcome;
    begin
+      Forget_Expansion_Token;
       SC.Append (Exp, +"--bogus");
       SC.Add (Shortcut_Static, +"t", Exp, Add_R);
       Assert (SC.Is_Success (Add_R), "the static token is added");
-      Root.Enable_Shortcuts (App);
-      Root.Register_Shortcut_Provider (App, Shortcut_Static'Access, Result, Outcome);
-      declare
-         R : constant Captured_Run := Run_Captured (App, "t");
       begin
-         Assert (R.Code = Root.Exit_Usage_Error, "the expanded unknown option is a usage error, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr keeps the parse diagnostic; got: " & R.Stderr);
-         Assert
-           (Has (R.Stderr, "the command line comes from the shortcut 't' provided by app.static"),
-            "stderr carries the expansion note; got: " & R.Stderr);
+         Root.Enable_Shortcuts (App);
+         Root.Register_Shortcut_Provider (App, Shortcut_Static'Access, Result, Outcome);
+         declare
+            R : constant Captured_Run := Run_Captured (App, "t");
+         begin
+            Assert (R.Code = Root.Exit_Usage_Error, "the expanded unknown option is a usage error, got" & R.Code'Image);
+            Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr keeps the parse diagnostic; got: " & R.Stderr);
+            Assert
+              (Has (R.Stderr, "the command line comes from the shortcut 't' provided by app.static"),
+               "stderr carries the expansion note; got: " & R.Stderr);
+         end;
+      exception
+         when others =>
+            Forget_Expansion_Token;
+            raise;
       end;
+      Forget_Expansion_Token;
    end Test_Shortcut_Expansion_Named_On_Parse_Error;
+
+   --  The same expansion with a translation callback installed: the note and the
+   --  unknown-option diagnostic come out translated, with the token and the
+   --  provider still named (llr_20_shell.23, through the translation seam).
+   procedure Test_Shortcut_Expansion_Note_Is_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.23
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Exp     : SC.Token_Vector := SC.Empty_Tokens;
+      Add_R   : SC.Result_Type := SC.Make_Success;
+      Result  : SC.Result_Type := SC.Make_Success;
+      Outcome : Aclida.CLI.Callback_Outcome.Outcome;
+   begin
+      Forget_Expansion_Token;
+      SC.Append (Exp, +"--bogus");
+      SC.Add (Shortcut_Static, +"t", Exp, Add_R);
+      Assert (SC.Is_Success (Add_R), "the static token is added");
+      begin
+         Root.Set_Translation_Function (App, Translating_Expansion'Access);
+         Root.Enable_Shortcuts (App);
+         Root.Register_Shortcut_Provider (App, Shortcut_Static'Access, Result, Outcome);
+         declare
+            R : constant Captured_Run := Run_Captured (App, "t");
+         begin
+            Assert (R.Code = Root.Exit_Usage_Error, "the translated expansion is a usage error, got" & R.Code'Image);
+            Assert
+              (Has (R.Stderr, "option inconnue '--bogus'"),
+               "stderr carries the translated diagnostic; got: " & R.Stderr);
+            Assert
+              (Has (R.Stderr, "la ligne de commande vient du raccourci 't' fourni par app.static"),
+               "stderr carries the translated note with token and provider; got: " & R.Stderr);
+            Assert
+              (not Has (R.Stderr, "the command line comes from the shortcut"),
+               "the English note is replaced by the translation; got: " & R.Stderr);
+         end;
+      exception
+         when others =>
+            Root.Clear_Translation_Function (App);
+            Forget_Expansion_Token;
+            raise;
+      end;
+      Root.Clear_Translation_Function (App);
+      Forget_Expansion_Token;
+   end Test_Shortcut_Expansion_Note_Is_Translated;
+
+   --  The ADR-0030 diagnostic of "--bogus" with its command-line excerpt, byte
+   --  for byte (llr_1_cmd.16, criterion 3).
+   UNKNOWN_BOGUS_OUTPUT : constant String :=
+     "error: unknown option '--bogus'" & LF & "  |" & LF & "  | app --bogus" & LF & "  |     ^^^^^^^" & LF;
+
+   UNKNOWN_SHORT_X_OUTPUT : constant String :=
+     "error: unknown option '-x'" & LF & "  |" & LF & "  | app -x" & LF & "  |     ^^" & LF;
+   UNKNOWN_SHORT_XY_OUTPUT : constant String :=
+     "error: unknown option '-x'" & LF & "  |" & LF & "  | app -xy" & LF & "  |      ^" & LF;
 
    --  An unknown long option, with a registered option of another name
    --  (llr_1_cmd.16, criterion 3).
@@ -4304,7 +4400,8 @@ package body Aclida_Captured_Run_Tests is
          R : constant Captured_Run := Run_Captured (App, "--bogus");
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "an unknown long option exits 2, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "unknown option '--bogus'"), "stderr names the option; got: " & R.Stderr);
+         Assert_Text (R.Stdout, "", "stdout");
+         Assert_Text (R.Stderr, UNKNOWN_BOGUS_OUTPUT, "stderr");
          Assert (Occ.No_Handler_Ran, "no handler may run");
       end;
    end Test_Unknown_Long_Option_Beside_Registered_Option;
@@ -4321,7 +4418,8 @@ package body Aclida_Captured_Run_Tests is
          R : constant Captured_Run := Run_Captured (App, "-x");
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "an unknown short option exits 2, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "unknown option '-x'"), "stderr names the option; got: " & R.Stderr);
+         Assert_Text (R.Stdout, "", "stdout");
+         Assert_Text (R.Stderr, UNKNOWN_SHORT_X_OUTPUT, "stderr");
          Assert (Occ.No_Handler_Ran, "no handler may run");
       end;
    end Test_Unknown_Short_Option_Beside_Registered_Option;
@@ -4371,6 +4469,14 @@ package body Aclida_Captured_Run_Tests is
          Assert (Has (R.Stderr, "hook boom"), "stderr reports the raised exception; got: " & R.Stderr);
          Assert (Occ.No_Handler_Ran, "no handler may run");
       end;
+      declare
+         Bad : constant Captured_Run := Run_Captured (App, "--bogus");
+      begin
+         Assert
+           (Bad.Code = Root.Exit_Internal,
+            "the root hook runs before an invalid command line, got" & Bad.Code'Image);
+         Assert (Has (Bad.Stderr, "hook boom"), "stderr reports the raise for the invalid line; got: " & Bad.Stderr);
+      end;
    end Test_On_Initialize_Raise_Exits_Internal;
 
    --  A subcommand-scoped On_Initialize hook that raises, when the subcommand
@@ -4388,6 +4494,13 @@ package body Aclida_Captured_Run_Tests is
          Assert (R.Code = Root.Exit_Internal, "a raising subcommand On_Initialize hook exits 3, got" & R.Code'Image);
          Assert (Has (R.Stderr, "hook boom"), "stderr reports the raised exception; got: " & R.Stderr);
          Assert (not Occ.Sub_Ran, "the subcommand handler must not run");
+      end;
+      declare
+         Other : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert
+           (not Has (Other.Stderr, "hook boom"),
+            "the subcommand hook does not run without the subcommand; got: " & Other.Stderr);
       end;
    end Test_Subcommand_On_Initialize_Raise_Exits_Internal;
 
@@ -4407,14 +4520,21 @@ package body Aclida_Captured_Run_Tests is
          Assert (Has (R.Stderr, "hook rejection check"), "stderr carries the rejection; got: " & R.Stderr);
          Assert (not Occ.Sub_Ran, "the subcommand handler must not run");
       end;
+      declare
+         Other : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert
+           (not Has (Other.Stderr, "hook rejection check"),
+            "the subcommand hook does not run without the subcommand; got: " & Other.Stderr);
+      end;
    end Test_Subcommand_On_Initialize_Error_Exits_Hook_Rejected;
 
    --  An On_Parse_Error hook that raises while an unknown option is reported:
    --  the parse error is recorded first, so the run keeps the usage code; the
    --  raise is still reported on stderr and does not propagate out of Run
-   --  (llr_3_hooks.18, llr_1_cmd.22).
+   --  (llr_3_hooks.18).
    procedure Test_On_Parse_Error_Raise_Is_Reported (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.18 llr_1_cmd.22
+      --@covers llr_3_hooks.18
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -4430,6 +4550,9 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_On_Parse_Error_Raise_Is_Reported;
 
+   --  Order is not asserted: with "help nonexistent" the unknown-target error is
+   --  printed before the hook warning, where llr_7_exit_codes.19 says the earlier
+   --  recorded diagnostic comes first (P7d-2j finding: a code/LLR mismatch).
    --  A warning recorded by a hook, then "help nonexistent": both are printed on
    --  stderr, and the first error (the unknown target) decides the exit code
    --  (llr_7_exit_codes.19).
@@ -4476,6 +4599,10 @@ package body Aclida_Captured_Run_Tests is
          Assert (R.Stdout = Expected, "the help output is written unchanged; got: " & R.Stdout);
          Assert (Has (R.Stderr, "careful probe"), "stderr carries the hook's warning; got: " & R.Stderr);
          Assert (Has (R.Stderr, "hook report check"), "stderr carries the hook's error; got: " & R.Stderr);
+         Assert
+           (Pos (R.Stderr, "careful probe") > 0
+            and then Pos (R.Stderr, "careful probe") < Pos (R.Stderr, "hook report check"),
+            "the hook warning is written before the hook error; got: " & R.Stderr);
       end;
    end Test_Hook_Warning_And_Error_Before_Help_Subcommand;
 
@@ -4491,7 +4618,8 @@ package body Aclida_Captured_Run_Tests is
          R : constant Captured_Run := Run_Captured (App, "-xy");
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "an unknown bundled short option exits 2, got" & R.Code'Image);
-         Assert (Has (R.Stderr, "unknown option '-x'"), "stderr names the first unknown spelling; got: " & R.Stderr);
+         Assert_Text (R.Stdout, "", "stdout");
+         Assert_Text (R.Stderr, UNKNOWN_SHORT_XY_OUTPUT, "stderr");
          Assert (Occ.No_Handler_Ran, "no handler may run");
       end;
    end Test_Unknown_Bundled_Short_Option_Exits_Usage;
@@ -5305,6 +5433,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Shortcut_Expansion_Named_On_Parse_Error'Access,
           AUnit.Format ("KI-048 P7d-2j: an expanded shortcut names its token and provider (llr_20_shell.23)")));
+      Add_Routine
+        (T,
+         (Test_Shortcut_Expansion_Note_Is_Translated'Access,
+          AUnit.Format ("KI-048 P7d-2j: translated note keeps token and provider (llr_20_shell.23)")));
       Add_Routine
         (T,
          (Test_Unknown_Long_Option_Beside_Registered_Option'Access,
