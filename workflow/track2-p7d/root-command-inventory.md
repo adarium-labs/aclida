@@ -423,7 +423,7 @@ Scope: the reachable no-LLR rows of `root_command.adb` (human decision 2026-11-2
   - `Test_Deprecated_Option_Not_Given_Is_Silent` (`llr_15_diagnostics.15`) asserted a handler run and an empty stderr. Fix round 1: now asserts only the absence of `deprecated` text (no exit code, which the LLR does not state).
 - `Test_Get_Path_String_Context_Overload` (`llr_1_cmd.62`): the extra non-empty-path assertion was removed in fix round 1 (the LLR states only equality); the exit-code assertion was removed too. The capturing handler's run is kept as a precondition.
 - Fix round 1 (Terra r1), also in `aclida_root_command_branch_tests.adb`: `Test_Bundled_Version_Short_Spelling` gained the exit-code assertion of llr_1_cmd.59 for the `-qV` run without a version. `Test_Null_Handler_Subcommand_Like_No_Handler` lost a `Handler_Calls = 0` check that asserted nothing (no handler is attached in that test).
-- Judgement call for the human: `Test_Options_Format_Equality` asserts that configs differing in placement or separator are not equal. llr_12_help.31 states equality as "when they have the same ..."; this reads the clause as an iff, and the per-position branch of `=` needs those cases for row 3374.
+- `Test_Options_Format_Equality` asserts that configs differing in placement or separator are not equal. Resolved by the human (r1): llr_12_help.31 is now stated as "equal if and only if they have the same length and, for every position, the same field, placement and separator" (commit with `docs(requirements): state the options-format equality as an if-and-only-if`). The per-position branch of `=` (row 3374) needs those cases.
 
 ### Rows
 | Row (root_command.adb) | Behaviour | LLR (verification: test) | Test | Closed? |
