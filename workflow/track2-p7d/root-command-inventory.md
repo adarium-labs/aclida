@@ -168,3 +168,49 @@ Handle_Dump_Registry (9617) + Mark: R3 (9637 Dump_Id absent, 9657/9670 Version/H
 - Rows marked (?) are medium confidence. Moving a row between R and U changes only the lot's mix, not the line ranges.
 - Run_Core is split at line 7700 (a cut inside the subprogram, by row line, not by nested body).
 - Defect-handler rows (26) and Handle_Help/_Version null-root rows depend on one human decision each: delete under AoRTE, or exempt at a SPARK_Mode Off boundary.
+
+## P7d-2j result (2026-11-23)
+
+Scope: region 2j, lines 6791-7700 (Builtin_Request_Exit, nested helpers, first half of Run_Core).
+Start state: HEAD fec752c1, 13 open rows of 36 (measure /tmp/p7d2j-viol3.tsv, raw total 469).
+
+### Commit audit (tests only; e6ad4bac, a4137315)
+- `Test_Shortcut_Failed_Then_Raise_Keeps_Usage_Code`: `llr_20_shell.55` removed from its tags (the test asserts exit 2, the `.56` case). `.55` has its own exit-3 test in `aclida_value_providers_tests`. Now also asserts the text `the shortcut provider raised the exception '`.
+- `Test_Shortcut_Expansion_Named_On_Parse_Error`: DELETED (NO LLR). `llr_20_shell.23` requires the phrase `expanded from shortcut '<token>'` with the provider name. The source never produces that phrase; `Add_Shortcut_Note` emits `the command line comes from the shortcut '...' provided by ...`. Spec/code mismatch, human decision.
+- `Test_Hook_Warning_Printed_With_Help`, `Test_Hook_Warning_And_Error_Before_Help_Subcommand`: retagged `llr_15_diagnostics.9` (handler/validator handle diagnostics, wrong) to `llr_7_exit_codes.19` (help request: earlier diagnostics written in order, first recorded error decides, hook-reported errors count).
+- `Test_Unknown_Short_Option_Beside_Registered_Option`: `llr_1_cmd.16` to `llr_8_parse.40` (criterion 3 of `llr_1_cmd.16` is the long spelling).
+- `Test_Unknown_Bundled_Short_Option_Exits_Usage`: weak `unknown option` replaced by exact `unknown option '-x'` (the lexer emits one short token per character; `-xy` reports `x` first).
+- `Test_On_Parse_Error_Raise_Is_Reported`: banned `Code /= Exit_Success` removed. `llr_3_hooks.18` names exit 3; the run keeps 2. Spec question for a human (event-point raise).
+
+### Open rows after the lot (15 raw: 13 at HEAD + 7014, 7025 reopened by the deletion)
+Unreachable (skip; design-out candidates):
+- 6987 `Fire_Error_Hooks`, `Path_Length > 0` conjunct. Inventory said R; it is U: `Command_Id /= No_Command` implies a non-empty path (`Path_Leaf` has `Pre Path_Length > 0`, the only caller passes `Resolution.Path`). Design out: Pre or drop the conjunct.
+- 7061 `Emit_Unknown_Option`, `Length (Name) = 1` (short path). Inventory said R; it is U: the lexer emits one token per short character, so the length test is always true. Design out with a Pre.
+- 7275 `Level_Of` else-branch: an argv token's `Loc.Arg` is always in `Levels'Range` (inventory U).
+- 7355, 7356, 7359, 7360 `Shape_Conflict` block: registration already rejects it (inventory U; 7359 is the same block).
+
+NO LLR (reachable; no test-verified LLR states the branch; no test written):
+- 6859 binding list holding a warning next to an error (`Diag.Severity = Error` false): `llr_9_val.16` says warnings are non-blocking, not that they are rendered.
+- 7014, 7025 `Add_Shortcut_Note`: only covered by the deleted expansion test (see above).
+- 7345, 7346, 7350 shortcut provider `Failed` without a raise: `llr_20_shell.13` (the Failed-provider statement) is review-only; `llr_20_shell.56` needs a raise.
+- 7548 `Mode_Topic` branch of the unknown-command check: `llr_13_help_topics.4` is review-only.
+- 7580 empty or dash-leading first word after a command with subcommands: no test-verified LLR.
+
+Closed in 2j: 21 of 36 rows at this point (23 before the deletion).
+
+### Tests added
+None. No reachable open row had a test-verified LLR that states its branch.
+
+### Side effect to decide
+Deleting the expansion test reopened root_command 7014, 7025 and `aclida-cli-execution_machine.ads` 116 (`Failure_Frozen`: `Has_Failure and then (In_Hook or else Frozen)`), so `.ads` went 2 to 3. These are the only violation changes from this lot. The deleted test is in fec752c1 and is the only test I found that reaches them. Options: restore it tagged `--@covers none` (keeps coverage, breaks the no-test-without-LLR rule), or accept the growth.
+
+### Gates (this lot)
+| Step | Result |
+|---|---|
+| standard suite (`aclida_cli_tests`) | 2774 run, 0 failed (one routine deleted) |
+| `run-all-backends.sh uxstring wide_wide_string vss` | `ok` for all three; RC line lost to an auto-detached job |
+| `gmake all-coverage` | XML written, no make error |
+| `gmake check-coverage` | RC 2: root_command 469 (baseline 430); execution_machine.adb 3 (baseline 0); execution_machine.ads 3 (baseline 0) |
+| `gmake validate-reqs` / `trace-check` | RC 0 / RC 0, 0 errors |
+
+root_command: raw XML count 469 before this lot (`viol3`) and 471 after (7014, 7025 reopened); 2j open 13 before and 15 after. The checker prints 469 after, which I did not reconcile with the raw count.
