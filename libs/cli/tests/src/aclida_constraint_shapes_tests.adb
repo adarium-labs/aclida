@@ -304,6 +304,73 @@ package body Aclida_Constraint_Shapes_Tests is
          "--age 17 --vip");
    end Test_Value_Then_Presence_Fault;
 
+   ---------------------------------------------------------------------------
+   --  llr_9_val.15 (Must_Have_One over one argument: at least one of a set of
+   --  one is that argument), llr_9_val.13 (value condition) and
+   --  llr_15_diagnostics.7 (the missing argument is the fault): the singular
+   --  wording and the insertion point for a single missing argument.
+   ---------------------------------------------------------------------------
+   procedure Test_Value_Condition_Requires_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.13 llr_9_val.15
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Ssl : constant Args.Flag_Access := Switch ("ssl");
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Root.Add_Flag (App, Ssl);
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Must_Have_One ([Args.To_Argument_Access (Ssl)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age 15"),
+         "error: when '--age' < '18', '--ssl' is required"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age 15"
+         & LF
+         & "  |           -- ^ add it here"
+         & LF
+         & "  = help: add '--ssl'"
+         & LF,
+         "--age 15");
+   end Test_Value_Condition_Requires_Single;
+
+   ---------------------------------------------------------------------------
+   --  llr_9_val.3 (dependent options) with llr_9_val.15 (Must_Have_One over
+   --  one argument) and llr_15_diagnostics.7: a presence condition that
+   --  requires a single option, the singular wording.
+   ---------------------------------------------------------------------------
+   procedure Test_Requires_Single_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.15
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Vip  : constant Args.Flag_Access := Switch ("vip");
+      Json : constant Args.Flag_Access := Switch ("json");
+   begin
+      Root.Add_Flag (App, Vip);
+      Root.Add_Flag (App, Json);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Present (Args.To_Argument_Access (Vip)), Effects.Must_Have_One ([Args.To_Argument_Access (Json)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--vip"),
+         "error: '--vip' requires '--json'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --vip"
+         & LF
+         & "  |     ^^^^^ - add it here"
+         & LF
+         & "  = help: add '--json'"
+         & LF,
+         "--vip");
+   end Test_Requires_Single_Present;
+
    overriding
    procedure Register_Tests (T : in out Shapes_Test) is
       use AUnit.Test_Cases.Registration;
@@ -323,6 +390,10 @@ package body Aclida_Constraint_Shapes_Tests is
         (T, Test_Mutually_Exclusive_Reversed'Access, "Mutual exclusion, last occurrence reversed (FUNC-DIAG-007)");
       Register_Routine
         (T, Test_Value_Then_Presence_Fault'Access, "Value and presence rule, the value is the fault (FUNC-DIAG-007)");
+      Register_Routine
+        (T, Test_Value_Condition_Requires_Single'Access, "Value condition requires a single argument (FUNC-DIAG-007)");
+      Register_Routine
+        (T, Test_Requires_Single_Present'Access, "Presence condition requires a single argument (FUNC-DIAG-007)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
