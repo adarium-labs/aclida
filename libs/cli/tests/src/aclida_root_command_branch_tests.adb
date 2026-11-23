@@ -20,6 +20,8 @@ with Aclida.CLI.Execution;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.Errors;
 
@@ -34,6 +36,8 @@ package body Aclida_Root_Command_Branch_Tests is
    package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
+   package Rel renames Aclida.CLI.Validation.Typed_Relationships;
+   package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package SC renames Aclida.CLI.Shortcuts;
    package Integ renames Aclida_Integration_Support;
    package Root renames Aclida.CLI.Commands.Root_Command;
@@ -503,6 +507,44 @@ package body Aclida_Root_Command_Branch_Tests is
       end;
    end Test_Failed_Shortcut_Ends_Run_Without_Handler;
 
+   ---------------------------------------------------------------------------
+   --  llr_15_diagnostics.16: a rule names an option supplied by an environment
+   --  variable by its declared long name.
+   ---------------------------------------------------------------------------
+   procedure Test_Rule_Names_Environment_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.16
+      pragma Unreferenced (T);
+      Env_Name : constant String := "ACLIDA_P7D_L2_YAML";
+      App      : constant Root.Root_Command_Access := New_Plain_App;
+      Json     : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"json", Description => +"json output");
+      Yaml     : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"yaml", Description => +"yaml output");
+   begin
+      Integ.Clear_Env (Env_Name);
+      Args.Set_Env_Name (Yaml.all, +Env_Name);
+      Root.Add_Flag (App, Json);
+      Root.Add_Option (App, Yaml);
+      Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json), Yaml]));
+      Integ.Set_Env (Env_Name, "x");
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--json");
+      begin
+         Integ.Clear_Env (Env_Name);
+         Assert
+           (Run.Stderr
+            = "error: options '--json', '--yaml' cannot be used together"
+              & LF
+              & "  |"
+              & LF
+              & "  | app --json"
+              & LF
+              & "  |     ^^^^^^"
+              & LF,
+            "the environment option is named by its long name without a span, got: [" & Run.Stderr & "]");
+         Assert (Run.Code = Root.Exit_Usage_Error, "the rule is an error: usage, got" & Run.Code'Image);
+      end;
+   end Test_Rule_Names_Environment_Option;
+
    overriding
    procedure Register_Tests (T : in out Branch_Test) is
       use AUnit.Test_Cases.Registration;
@@ -522,6 +564,8 @@ package body Aclida_Root_Command_Branch_Tests is
         (T, Test_Warning_And_Error_Rules_Together'Access, "warning rule next to an error rule (VAL-016)");
       Register_Routine
         (T, Test_Failed_Shortcut_Ends_Run_Without_Handler'Access, "Failed shortcut ends the run (SHELL-011)");
+      Register_Routine
+        (T, Test_Rule_Names_Environment_Option'Access, "rule names an environment option (DIAG-007)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
