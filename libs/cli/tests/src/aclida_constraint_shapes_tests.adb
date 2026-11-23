@@ -298,8 +298,9 @@ package body Aclida_Constraint_Shapes_Tests is
    --  token, primary when the value is the fault": --age 17 is the fault, so
    --  its token is the primary span; the presence flag is a secondary span.
    --  llr_15_diagnostics.7, clause "the message of a rule declared with
-   --  With_Message is the message line unchanged while the spans and labels
-   --  stay": the message is the rule's own text.
+   --  With_Message is the message line unchanged": the message line is the
+   --  rule's own text.  The "spans and labels stay" part of that clause is not
+   --  claimed (no labelled span, no no-message baseline).
    --  llr_9_val.13, clause "conditions expressed as comparisons (<)": 17 < 18
    --  matches and the rule applies (only this matching case is asserted).
    --  The AND of the value and the presence test is only the fixture; the
