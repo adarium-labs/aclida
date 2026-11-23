@@ -180,9 +180,10 @@ package body Aclida_Constraint_Shapes_Tests is
    --  bullet is applied only for its insertion and help part.
    --  llr_9_val.15, clause "Must_Have (require all specified arguments
    --  present)": both options missing make the rule fail.
-   --  llr_15_diagnostics.7, clause "requires ...: an insertion span and a help
-   --  line for each missing argument": one insertion span, one help line
-   --  naming both missing options.
+   --  llr_15_diagnostics.7, clause "requires ...: one insertion span for the
+   --  rule (labelled 'add them here' for several missing arguments) and one
+   --  help line that names every missing argument in declaration order": one
+   --  insertion span, one help line naming both missing options.
    ---------------------------------------------------------------------------
    procedure Test_Requires_All_Unconditional (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.15
@@ -217,9 +218,12 @@ package body Aclida_Constraint_Shapes_Tests is
    --  llr_9_val.15, clause "Must_Have_One (require at least one argument
    --  present)".
    --  llr_15_diagnostics.7, clause "requires ...: the primary span on the
-   --  option that requires, with an insertion span and a help line for each
-   --  missing argument": the primary span on --vip, the insertion span and the
-   --  help line.
+   --  option that requires, with one insertion span for the rule (labelled
+   --  'add one of them here' when one of several is enough) and one help line
+   --  that names every missing argument in declaration order": the primary
+   --  span on --vip, the one insertion span and the one help line naming both
+   --  candidates.  A single requiring option is present: the
+   --  command-line-order clause for several requiring options is not claimed.
    ---------------------------------------------------------------------------
    procedure Test_Requires_One_Of_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.15
@@ -371,9 +375,12 @@ package body Aclida_Constraint_Shapes_Tests is
    --  llr_9_val.15, clause "Must_Have_One (require at least one argument
    --  present)" with one argument.
    --  llr_15_diagnostics.7, clause "requires ...: the primary span on the option
-   --  that requires, with an insertion span and a help line for each missing
-   --  argument": the primary span on --vip, the insertion span and the help
-   --  line.
+   --  that requires, with one insertion span for the rule (labelled 'add it
+   --  here' for one missing argument) and one help line that names every
+   --  missing argument": the primary span on --vip, the one insertion span and
+   --  the one help line naming the single missing option.  A single requiring
+   --  option is present: the command-line-order clause for several requiring
+   --  options is not claimed.
    ---------------------------------------------------------------------------
    procedure Test_Requires_Single_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.15

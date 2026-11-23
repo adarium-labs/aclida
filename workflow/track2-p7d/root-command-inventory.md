@@ -337,7 +337,17 @@ Final adversarial pass (fix round 4): each of the 11 routines read against the f
 
 ## P7d-2g result (2026-11-23)
 
-Scope: region 2g, lines 4531-4900 (`Constraint_Diagnostic`). Tests only; no production change, no Xcov, no LLR change.
+Scope: region 2g, lines 4531-4900 (`Constraint_Diagnostic`). Tests only; no production change, no Xcov. LLR change: llr_15_diagnostics.7 amended by human decision (commit 2d17cccb, see "Human decisions A1-A3").
+
+### Human decisions A1-A3 (2026-11-23)
+Review r2 found that `Test_Requires_All_Unconditional` claimed "a help line for each missing argument" while pinning one combined line, and the code emits ONE insertion span for the rule, not one per missing argument. Decisions, applied to llr_15_diagnostics.7 (verification stays `test`; one `meta.decision` line each):
+- **A1, LLR amended to the code.** requires/implies/co-occurring: one insertion span for the rule (label `add it here` for one missing argument, `add them here` for several, `add one of them here` when one of several is enough) and one `help` line naming every missing argument in declaration order (`add '--ssl', '--debug'` / `add one of ...`). Matches root_command.adb:4801-4835.
+- **A2, command-line order.** Several forbidden arguments present: primary span on the first in command-line order, secondary span on each other one.
+- **A3, command-line order.** Several requiring options: primary span on the first in command-line order, secondary span on each other one.
+- **Production defect D-c (later lot, not pinned):** the code chooses the primary span by rule order, not command-line order: forbidden loop `K = 1` (root_command.adb:4770) and requirer loop `K = 1` (4789, 4795) walk `Involved` order. A test where rule order and command-line order coincide would also pass under the defect and cannot verify the clause, so none was added.
+- **Two further code defects, kept for a production lot, not pinned:** (i) value rule + `With_Message` + missing argument: the code makes the value span primary (LLR: insertion primary, value secondary); (ii) value-condition rule with no forbidden and no missing target: the code says "the combination of ... is not allowed" (LLR: the built message states the condition first).
+
+### Start state
 Start state (HEAD e4b45bbe, `gmake all-coverage` at 11:45): 15 open gnatcov elements in the region (statement/decision/condition with `-` or `!`). The 10:51 XML used before showed 19; 4619 and 4686 (4 elements) closed since, after the single-argument one-of tests of 13b89a06 (not isolated).
 Checker `root_command` (`gmake check-coverage COVERAGE_FILES=aclida-cli-commands-root_command.adb`): 429 non-exempted (ratchet 430; 445 after P7d-2k). Unchanged by this lot.
 
@@ -347,7 +357,7 @@ Checker `root_command` (`gmake check-coverage COVERAGE_FILES=aclida-cli-commands
 - No converse readings, no internal seams. All other claims checked against the LLR text.
 
 ### Closed rows
-None. No test added: every open element below is unreachable, blocked by a wording or span question, or has no LLR for its text.
+None. No test added: every open element below is unreachable, blocked by a production defect (D-c, the value-and-message defect, the bare-value-wording defect), or has no LLR for its text.
 
 ### Open rows (15 elements at HEAD e4b45bbe)
 | Line | Element | Disposition | Evidence |
@@ -359,19 +369,26 @@ None. No test added: every open element below is unreachable, blocked by a wordi
 | 4727 | condition `Has_Value_Role` (5055) | BLOCKED by question 3 | needs a value condition plus two conditions, no message, bare Fail |
 | 4727 | decision `N_Conds >= 2` (5051) | NO LLR | needs a bare conditional Fail (one presence condition, no message); llr_9_val.17 requires auto-generated messages shown but states no wording |
 | 4737 | decision `N_Conds >= 1 and then Has_Value_Role` (5058); statements 4738 (5062), 4756 (5074); decision 4754 (5065) | BLOCKED by question 3 | reached only by a value condition with a bare Fail (no forbidden, no missing, no message) |
-| 4770 | decision `K = 1` in the forbidden span loop (5080) | BLOCKED by question 2 | the False outcome needs two forbidden arguments; their span rule is disputed |
-| 4789 | decision `K = 1 and then not Condition_Shown` (5097) | BLOCKED by question 1 | the True outcome needs a value condition, a missing argument and a message: the disputed shape |
-| 4795 | decision `K = 1 and then not Condition_Shown` (5103) | BLOCKED by question 4 | MC/DC for K needs two presence requirers with a message; llr_15_diagnostics.7 bullet 2 names one ("the option that requires") |
+| 4770 | decision `K = 1` in the forbidden span loop (5080) | blocked by defect D-c (primary span by rule order, not command-line order) | the False outcome needs two forbidden arguments; A2 now fixes the span rule (first in command-line order) and the code uses rule order |
+| 4789 | decision `K = 1 and then not Condition_Shown` (5097) | blocked by the value-and-message defect (human: production lot) | the True outcome needs a value condition, a missing argument and a message: the code makes the value span primary, the LLR wants the insertion span primary |
+| 4795 | decision `K = 1 and then not Condition_Shown` (5103) | blocked by defect D-c (primary span by rule order, not command-line order) | MC/DC for K needs two presence requirers; A3 now fixes the span rule (first in command-line order) and the code uses rule order |
 
 Reachable rows with a test-verified LLR and an unambiguous, LLR-stated expected output: none. The value-condition shapes that would close 4994/4995/5055/5058/5065 have no LLR-stated wording (question 3).
 
 ### Spec-vs-code findings (for the human; not pinned by any test)
 1. **Confirmed mismatch: spans of a value rule with a message and a missing argument.** Code (root_command.adb:4786-4806): `Condition_Shown` is set only in the built-message branch, so a `With_Message` rule never sets it. The value span becomes primary (`Primary => K = 1 and then not Condition_Shown`) and the insertion span secondary. llr_15_diagnostics.7 bullet 3: for a value rule the condition-value span is secondary and the insertion span is primary for a missing argument, and "the message ... is the message line unchanged while the spans and labels stay". Confidence: high (the LLR's "spans stay" is the basis).
-2. **Confirmed mismatch: several forbidden arguments.** Code (root_command.adb:4768-4771): `if K = 1 then Primary else Secondary` for each forbidden argument. llr_15_diagnostics.7 bullet 3: "a forbidden argument: the primary span on it", stated per argument with "one span per involved argument". Confidence: medium (the singular "a" could be read per rule).
+2. **Decided (A2), defect D-c: several forbidden arguments.** Code (root_command.adb:4768-4771): `if K = 1 then Primary else Secondary` in rule order. The LLR now says the first in command-line order is primary. Not pinned.
 3. **Question: wording of a value rule with no forbidden and no missing argument** (bare Fail, no message). Code (root_command.adb:4737-4748, 4754-4764): "the combination of '--age' is not allowed" plus note "condition of the rule: ...". llr_15_diagnostics.7 bullet 3: "a rule whose condition reads a value: the built message states the condition first". This wording does not state the condition first and is not one of the three named forms. Decides the wording of rows 4737-4754 and 4994/4995/5055.
-4. **Question: several presence requirers** (`A and B requires C`). Code (root_command.adb:4795): first requirer primary, others secondary. llr_15_diagnostics.7 bullet 2 names one option ("the option that requires"). Not pinned.
+4. **Decided (A3), defect D-c: several presence requirers** (`A and B requires C`). Code (root_command.adb:4787-4796): first requirer in rule order primary, others secondary. The LLR now says the first in command-line order. Not pinned.
 
-Question 4 also decides 5103. Question 2 extends to requirers in the same way as question 4.
+Findings 1 and 3 (and rows 4789, 4994/4995, 5055, 5058, 5065) are code defects for a production lot by human decision, not LLR questions; findings 2 and 4 (rows 4770, 4795) are defect D-c.
+
+### Adversarial pass over the 8 routines (after A1-A3)
+Each routine read against the amended text of llr_15_diagnostics.7 and the cited llr_9_val clauses; every one goes through `Root_Command.Run` with captured sinks (exact stderr, exit code 2, no handler).
+- Fixed: `Test_Requires_All_Unconditional` header now names the amended A1 clause (assertion unchanged: one `add them here` insertion span, one help line `add '--ssl', '--debug'`).
+- Fixed: `Test_Requires_One_Of_Present` and `Test_Requires_Single_Present` still quoted the replaced clause "an insertion span and a help line for each missing argument"; headers now name the A1 clause and state that the command-line-order clause for several requirers is not claimed. Assertions unchanged.
+- No change: `Test_Forbid_Unconditional` (one forbidden argument: A2 not claimed), `Test_Mutually_Exclusive_Reversed` (last occurrence primary, first secondary with the label), `Test_Value_Condition_Requires_One_Of` / `_Single` (value-rule clause: condition first, value secondary, insertion primary), `Test_Value_Then_Presence_Fault` (value primary, presence secondary, `With_Message` text unchanged).
+- No test pins rule order, none pins the two further defects, none asserts a converse.
 
 ### Misclassifications in the lot table (section 3)
 - Row count "R27 U0" is wrong: 3 elements are unreachable (4571, 4575, 4992), 1 has no LLR (5051), and the rest are blocked (table above).
@@ -387,3 +404,5 @@ Question 4 also decides 5103. Question 2 extends to requirers in the same way as
 | 3 | `check-coverage` scoped to `aclida-cli-commands-root_command.adb` | 2 | 429 non-exempted; exit 2 is by design (the scoped gate fails on any non-exempted violation); the ratchet is 430, so the count passes it |
 | 4 | `gmake validate-reqs` | 0 | 57 files, 0 errors; 12 W-RS3 "shall"-count warnings (pre-existing) |
 | 4 | `gmake trace-check` | 0 | 52 files, 0 errors, 0 warnings |
+| 5 | after A1-A3 (HEAD 2d17cccb + header fixes): `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 / 0 | 2795 run, 2795 successful, 0 failed assertions, 0 unexpected errors |
+| 5 | after A1-A3: `gmake validate-reqs`, `gmake trace-check` | 0 / 0 | 57 files 0 errors (12 W-RS3 pre-existing); trace 52 files, 0 errors, 0 warnings; migration map unchanged by the second run |
