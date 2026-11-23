@@ -166,20 +166,20 @@ Scope: requirements and tests only; no `libs/*/src` change, no exemption. Rows a
 | `execution_machine.adb` 38 | DECISION `Message_Recorded or else Text_Present` in `Apply_Set_Error` | REACHABLE (rejected prerequisite) | `llr_1_cmd.53` | `Test_Rejection_Records_Text_Flag` | yes. Asserts only the flag; `Test_Rejection_On_Error_State_Records_No_Text` keeps its uncited note. |
 | `execution_machine.adb` 404 | CONDITION `Run.Chain_Handler and then Run.Entered = Run.Chain_Count` in `Chain_Next` | REACHABLE through the machine contract only: the live token of the running handler frame (`Is_Live`, `Chain_Next` precondition). The driver gives the handler no `Next` (`middleware_chain-callbacks.adb` `Run_Handler`: context only). | `llr_1_cmd.54` | `Test_Next_From_Running_Handler_Ends_Chain` | yes |
 | `execution_machine.ads` 116 | `In_Hook` operand of `Failure_Frozen` (`Has_Failure and then (In_Hook or else Frozen)`) | REACHABLE: the machine's mirror of `Aclida.CLI.Context.Failure_Frozen`, which hooks reach through `Hooks` (`In_Hook` set around each hook). Machine-level statement, verified by the machine unit. | `llr_1_cmd.55` | `Test_Hook_Freezes_Recorded_Failure_Exit` | yes. The MC/DC pair with `Frozen` only is the existing truth table. |
-| `typed_constraints.adb` 49-51 | `not Has_Typed_Value (Option_Ref)` in `Try_Get_Value` after `Is_Present` | UNREACHABLE | none | none | n/a, goes to P7e |
+| `typed_constraints.adb` 49-51 | `not Has_Typed_Value (Option_Ref)` in `Try_Get_Value` after `Is_Present` | REACHABLE through the public presence callback (`Condition_Interface`, caller-supplied `Is_Present`) that answers present for an argument with no typed value. Fix round 1 (Terra r1 P1) overturned the first "unreachable" reading, which only considered the root command's callback. | `llr_9_val.34` | `Test_Present_Without_Typed_Value_Is_Absent` (`aclida_typed_constraints_tests.adb`, public condition interface) | yes. Both paths asserted: Boolean `Evaluate` False, `Evaluate_Outcome` Condition_False, for every comparison and the range. |
 
-**Evidence for the unreachable row (49-51).**
+**Reachability of 49-51 (revised in fix round 1).** The root-command path alone cannot reach it; the public callback can.
 - `Try_Get_Value` returns early unless `Is_Present`. The only production instantiation is `root_command.adb` 8431, which passes `Rel_Is_Argument_Present` (`root_command.adb` 1320): `Args.Is_Set (Arg)` and the source is CLI, Environment or Configuration_Provider.
 - Each typed kind defines `Is_Set` as typed values non-empty: integers (`.adb` 701, 773, 1086), enumerations (1029, 1112, 1394), fixed_point (699, 768, 1077), floats (721, 800, 1119), modular (648, 720, 1032), strings (1368, 1442, 2557).
 - Each kind's `Has_Typed_Value` has the disjunct "typed values non-empty" first, so `Is_Set` implies `Has_Typed_Value`. Present therefore implies typed, and the branch cannot be entered.
-- Caveat: a synthetic `Is_Present` callback can reach it (the former `Test_Conversion_Failure_Is_Unknown` did). No such test is written here.
-- P7e: drop the arm, or state `Is_Present → Has_Typed_Value` as a precondition of `Try_Get_Value`.
+- Public contract: `Condition_Interface` takes a caller-supplied `Is_Present`. A callback that answers present for an argument with no typed value reaches the guard. The guard is the Off-boundary check for that input (human decision, fix round 1). Covered by `llr_9_val.34`.
+- P7e: keep the guard; it is not dead code.
 
 **Gates.**
 
 | # | Command | RC | Result |
 |---|---|---|---|
-| 1 | `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 | 2798 run, 0 failures, 0 unexpected errors (after the last test commit) |
+| 1 | `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 | 2798 run, 0 failures, 0 unexpected errors (first lot). Fix round 1: 2799 run, 0 failures, 0 unexpected errors (BUILD_RC=0, RUN_RC=0). |
 | 2 | `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string vss` | 0 | `ok` for uxstring, wide_wide_string, vss; `alire.toml` files restored |
 | 3 | `gmake all-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli && gmake check-coverage ...` | 1 | ratchet: `execution_machine.adb` and `.ads` "grew 0 → 2" against `tools/coverage_baseline.json`, which has no entry for them. Before the lot the counts were 3 and 3, so the failure is inherited; the lot lowers both to 2. `root_command.adb` (430) and `typed_constraints.adb` (24) are not flagged. The two remaining `.adb` items are consistent with the out-of-scope 65 and 233 (not checked item by item: the xml gives no line numbers); the `.ads` items are presumably 241 and 243. No file grew. |
 | 4 | `gmake validate-reqs` ; `gmake trace-check` | 0 ; 0 | 0 errors; migration map regenerated and committed with the LLRs |
@@ -187,4 +187,6 @@ Scope: requirements and tests only; no `libs/*/src` change, no exemption. Rows a
 
 **Commits.** `c04d1849` docs(requirements): add machine LLRs for the recorded-text flag, handler-frame Next and the hook freeze. `a62bc74b` test(cli): cover the machine's rejection text flag, handler-frame Next and the hook freeze.
 
-**Open for the human.** Row 49-51 is disposed as unreachable, which is a judgement from the code; there is no end-to-end probe. The coverage ratchet needs a decision: either baseline the two `execution_machine` files, or keep the gate red until P7e.
+**Fix round 1 (Terra r1 P1).** Row 49-51 is reachable through the public presence callback and is covered by `llr_9_val.34` and `Test_Present_Without_Typed_Value_Is_Absent` (2799 tests, 0 failures; `validate-reqs` and `trace-check` RC 0). `typed_constraints.adb` after the fix: 112/112 fully covered, down from 1 partial and 2 not covered; the ratchet no longer flags it. Still red: the two `execution_machine` ratchet entries (2 and 2, unchanged by this round). Commits: `88536e3b` docs(requirements) for `llr_9_val.34` with the regenerated map; `0e37c515` test(cli) for the test; this section's update is the next commit.
+
+**Open for the human.** The coverage ratchet needs a decision: either baseline the two `execution_machine` files, or keep the gate red until P7e.
