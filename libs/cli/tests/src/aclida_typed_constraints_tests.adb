@@ -144,6 +144,53 @@ package body Aclida_Typed_Constraints_Tests is
          "25 below 26 .. 30 shall have the outcome False");
    end Test_Range_Evaluation_Bounds;
 
+   --  llr_9_val.34: a presence callback that answers present for an argument with no typed value (no
+   --  declared default, so none is read) makes each typed condition evaluate as for an absent argument:
+   --  the Boolean evaluation is False and the outcome is Condition_False. Asserted through the public
+   --  condition interface, for every comparison operator and for a range.
+   procedure Test_Present_Without_Typed_Value_Is_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.34
+      pragma Unreferenced (T);
+      Option : constant Age_Args.Argument_Access := Age_Args.Create_Argument (Name => To_String_Type ("age"));
+   begin
+      Assert
+        (not Holds (Age_Args.Constraints (Option).Less_Than (30)),
+         "present without typed value: 'age' < 30 is False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Less_Than (30)) = Cond_If.Condition_False,
+         "present without typed value: the outcome of 'age' < 30 is False");
+      Assert
+        (not Holds (Age_Args.Constraints (Option).Less_Or_Equal (30)),
+         "present without typed value: '<=' is False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Less_Or_Equal (30)) = Cond_If.Condition_False,
+         "present without typed value: the outcome of '<=' is False");
+      Assert (not Holds (Age_Args.Constraints (Option).Greater_Than (0)), "present without typed value: '>' is False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Greater_Than (0)) = Cond_If.Condition_False,
+         "present without typed value: the outcome of '>' is False");
+      Assert
+        (not Holds (Age_Args.Constraints (Option).Greater_Or_Equal (0)),
+         "present without typed value: '>=' is False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Greater_Or_Equal (0)) = Cond_If.Condition_False,
+         "present without typed value: the outcome of '>=' is False");
+      Assert (not Holds (Age_Args.Constraints (Option).Equals (0)), "present without typed value: '=' is False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Equals (0)) = Cond_If.Condition_False,
+         "present without typed value: the outcome of '=' is False");
+      Assert (not Holds (Age_Args.Constraints (Option).Not_Equals (0)), "present without typed value: '/=' is False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).Not_Equals (0)) = Cond_If.Condition_False,
+         "present without typed value: the outcome of '/=' is False");
+      Assert
+        (not Holds (Age_Args.Constraints (Option).In_Range (0, 150)),
+         "present without typed value: the range is False");
+      Assert
+        (Outcome_Of (Age_Args.Constraints (Option).In_Range (0, 150)) = Cond_If.Condition_False,
+         "present without typed value: the outcome of the range is False");
+   end Test_Present_Without_Typed_Value_Is_Absent;
+
    overriding
    function Name (T : Integer_Constraint_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -176,6 +223,10 @@ package body Aclida_Typed_Constraints_Tests is
         (T, (Test_Outcome_Le_Ge_Ne_On_Present_Option'Access, AUnit.Format ("Outcome of le, ge and ne comparisons")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Range_Evaluation_Bounds'Access, AUnit.Format ("Range evaluation at and beyond the bounds")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Present_Without_Typed_Value_Is_Absent'Access,
+          AUnit.Format ("Present without typed value evaluates as absent")));
    end Register_Tests;
 
    procedure Test_Create_Less_Than (T : in out AUnit.Test_Cases.Test_Case'Class) is
