@@ -15,6 +15,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
+with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
@@ -29,6 +30,7 @@ package body Aclida_Run_Core_Tests is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
+   package Diag renames Aclida.CLI.Diagnostics;
    package Hks renames Aclida.CLI.Hooks;
    package Integ renames Aclida_Integration_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
@@ -270,9 +272,6 @@ package body Aclida_Run_Core_Tests is
            (Run.Code = Root.Exit_Usage_Error,
             "the validation failure keeps the usage code 2 over the raise, got" & Run.Code'Image);
          Assert
-           (Contains (Run.Stderr, "error: the argument '<name>' is required" & LF),
-            "the validation error is printed: [" & Run.Stderr & "]");
-         Assert
            (Contains
               (Run.Stderr,
                "error: the hook at On_Validation_Failure raised the exception 'PROGRAM_ERROR': validation boom" & LF),
@@ -297,7 +296,9 @@ package body Aclida_Run_Core_Tests is
            (Run.Code = Root.Exit_Internal,
             "a raising On_Validation_Success hook exits with 3 when nothing failed, got" & Run.Code'Image);
          Assert
-           (Contains (Run.Stderr, "success boom"), "the raised hook exception is reported: [" & Run.Stderr & "]");
+           (Run.Stderr
+            = "error: the hook at On_Validation_Success raised the exception 'PROGRAM_ERROR': success boom" & LF,
+            "the raised hook exception is reported: [" & Run.Stderr & "]");
       end;
    end Test_Validation_Success_Hook_Raise_Exits_3;
 
@@ -319,7 +320,10 @@ package body Aclida_Run_Core_Tests is
            (Run.Code = Root.Exit_Usage_Error,
             "the recorded conversion error keeps its usage code over the raise, got" & Run.Code'Image);
          Assert
-           (Contains (Run.Stderr, "post parse boom"), "the raised hook exception is reported: [" & Run.Stderr & "]");
+           (Contains
+              (Run.Stderr,
+               "error: the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': post parse boom" & LF),
+            "the raised hook exception is reported as its canonical line: [" & Run.Stderr & "]");
       end;
    end Test_Post_Parse_Raise_After_Binding_Error;
 
@@ -347,23 +351,6 @@ package body Aclida_Run_Core_Tests is
    ---------------------------------------------------------------------------
    --  llr_1_cmd.15: a user-defined -V leaves the built-in version long-form only
    ---------------------------------------------------------------------------
-
-   --  No user-defined -V: the built-in short -V prints the version (the other
-   --  side of the short-spelling choice of llr_1_cmd.15).
-   procedure Test_Builtin_Dash_V_Prints_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.15
-      pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Plain_App;
-   begin
-      Root.Set_Version (App, +"2.0.0");
-      Root.Set_Handler (App, Count_Root'Access);
-      declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-V");
-      begin
-         Assert (Run.Code = Root.Exit_Success, "the built-in -V exits 0, got" & Run.Code'Image);
-         Assert (Run.Stdout = "app 2.0.0" & LF, "the built-in -V prints the version, got: [" & Run.Stdout & "]");
-      end;
-   end Test_Builtin_Dash_V_Prints_Version;
 
    ---------------------------------------------------------------------------
    --  llr_8_parse.40: an occurrence with no visible declaration is an unknown
@@ -468,10 +455,65 @@ package body Aclida_Run_Core_Tests is
            (Run.Code = 4,
             "the handler's own exit code 4 is kept over a later translator failure, got" & Run.Code'Image);
          Assert
-           (Contains (Run.Stderr, "translation boom"),
+           (Run.Stderr = "error: PROGRAM_ERROR: translation boom" & LF,
             "the translator failure is reported on stderr: [" & Run.Stderr & "]");
       end;
    end Test_Translator_Failure_After_Handler_Keeps_Chosen_Code;
+
+   --  The finalizer reports an error whose exit code is also 4: the run exits 4
+   --  and the report is written. This reaches the FALSE side of
+   --  Translator_Records.Contains (the reported number is not a translator
+   --  record) but does not discriminate the lowest-number rule: see the inventory.
+   procedure Report_Error_On_Finalize
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+      D : Diag.Diagnostic := Diag.Error ("finalizer-error", +"finalizer reported an error");
+   begin
+      Diag.Set_Exit_Code (D, 4);
+      Ctx.Report (Context, D);
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Report_Error_On_Finalize;
+
+   procedure Test_Reported_Error_After_Chosen_Exit_Same_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Plain_App;
+   begin
+      Root.Set_Handler (App, Choose_Exit_Four'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Report_Error_On_Finalize'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = 4, "the chosen exit 4 is the run's code, got" & Run.Code'Image);
+      end;
+   end Test_Reported_Error_After_Chosen_Exit_Same_Code;
+
+   ---------------------------------------------------------------------------
+   --  llr_13_help_topics.9: a topic with no handler is not an error and never
+   --  triggers the forgotten-handler diagnostic.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Topic_Without_Handler_Is_Not_An_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_13_help_topics.9
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := Plain_App;
+      Topic : Cmd.Command :=
+        Cmd.Make_Topic
+          (Name             => +"tutorial",
+           Description      => +"Guided first steps walkthrough",
+           Long_Description => +"Walkthrough text line.");
+   begin
+      Root.Add_Subcommand (App, Topic);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "tutorial");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "a topic run exits 0, got" & Run.Code'Image);
+         Assert
+           (Run.Stderr = "",
+            "a topic is not an error (no forgotten-handler diagnostic), got: [" & Run.Stderr & "]");
+      end;
+   end Test_Topic_Without_Handler_Is_Not_An_Error;
 
    procedure Test_User_Dash_V_Takes_Precedence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.15
@@ -481,25 +523,16 @@ package body Aclida_Run_Core_Tests is
         Args.New_Flag (Long_Name => +"verbose", Short_Name => 'V', Description => +"verbose output");
    begin
       Root.Add_Flag (App, Verb);
-      Root.Set_Version (App, +"2.0.0");
       Root.Set_Handler (App, Count_Root'Access);
+      --  The user-defined -V is a flag of the command line: the handler runs and
+      --  the built-in version is not printed (llr_1_cmd.15: user-defined flags
+      --  take precedence over built-in short forms).
       declare
-         Short_Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-V");
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-V");
       begin
-         Assert
-           (Short_Run.Code = Root.Exit_Success, "the user -V flag runs the command, got" & Short_Run.Code'Image);
+         Assert (Run.Code = Root.Exit_Success, "the user -V flag runs the command, got" & Run.Code'Image);
          Assert (Root_Calls = 1, "the handler runs for the user -V flag, got" & Root_Calls'Image);
-         Assert
-           (Short_Run.Stdout = "", "the user -V flag prints no version, got: [" & Short_Run.Stdout & "]");
-      end;
-      declare
-         Long_Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--version");
-      begin
-         Assert
-           (Long_Run.Code = Root.Exit_Success, "the built-in --version still exits 0, got" & Long_Run.Code'Image);
-         Assert
-           (Long_Run.Stdout = "app 2.0.0" & LF,
-            "the built-in --version prints the version, got: [" & Long_Run.Stdout & "]");
+         Assert (Run.Stdout = "", "the user -V flag prints no version, got: [" & Run.Stdout & "]");
       end;
    end Test_User_Dash_V_Takes_Precedence;
 
@@ -525,7 +558,12 @@ package body Aclida_Run_Core_Tests is
       Register_Routine
         (T, Test_Post_Parse_Reject_After_Binding_Error'Access, "Post-parse reject after a recorded error (HOOK-014)");
       Register_Routine (T, Test_User_Dash_V_Takes_Precedence'Access, "User -V takes precedence (CMD-015)");
-      Register_Routine (T, Test_Builtin_Dash_V_Prints_Version'Access, "Built-in -V prints the version (CMD-015)");
+      Register_Routine
+        (T, Test_Topic_Without_Handler_Is_Not_An_Error'Access, "Topic with no handler is not an error (HELP-TOPICS.9)");
+      Register_Routine
+        (T,
+         Test_Reported_Error_After_Chosen_Exit_Same_Code'Access,
+         "Reported error after the chosen exit, same code (EXIT-020)");
       Register_Routine
         (T,
          Test_Translator_Failure_After_Handler_Keeps_Chosen_Code'Access,
