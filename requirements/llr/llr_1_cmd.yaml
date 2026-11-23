@@ -1285,7 +1285,7 @@ description:
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the null-handler branch of the Add_Subcommand overload with a Handler parameter (root_command.adb 2047) has no LLR; the outcome of the handler-less sub-command itself is llr_13_help_topics.9."
   61:
     text: |-
-      The framework shall return, from ``Get_Engine``, the execution engine through which the root command attaches handlers, so that a handler attached to a sub-command through that engine runs when the sub-command is resolved.
+      The framework shall return, from ``Get_Engine``, the execution engine of the root command as it holds the handlers attached to its commands at the time of the call.
     parent_req:
       - hlr_1_cli_commands.3
     verification: test
@@ -1295,7 +1295,7 @@ description:
       priority: should
       status: implemented
       origin: synthesized
-      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Get_Engine is public (root_command.ads 294) and no LLR names it; the test attaches a handler through the returned engine and runs the sub-command."
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Get_Engine is public (root_command.ads 294) and no LLR names it. It returns the engine by value (root_command.adb 1534-1537): a handler attached to the returned copy does not reach the root; that is a question for the human, not frozen here."
   62:
     text: |-
       The framework shall return, from the ``Get_Path_String`` overload that takes an execution context, the same text as the overload that takes the command path of that context.
