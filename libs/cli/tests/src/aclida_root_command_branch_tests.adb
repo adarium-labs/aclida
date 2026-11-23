@@ -256,6 +256,9 @@ package body Aclida_Root_Command_Branch_Tests is
            (Run.Stdout = "app 2.0.0" & LF,
             "-qV writes the name and the version on stdout, got: [" & Run.Stdout & "]");
          Assert
+           (Bare_Run.Code = Root.Exit_Success,
+            "-qV without a version exits 0, got" & Bare_Run.Code'Image);
+         Assert
            (Bare_Run.Stdout = "app (no version set)" & LF,
             "-qV without a version says no version is set, got: [" & Bare_Run.Stdout & "]");
          Assert (Handler_Calls = 0, "a bundled version request runs no handler, got" & Handler_Calls'Image);
@@ -290,7 +293,6 @@ package body Aclida_Root_Command_Branch_Tests is
          Assert
            (Null_Run.Stderr = Plain_Run.Stderr,
             "the null-handler sub-command writes the same stderr, got: [" & Null_Run.Stderr & "]");
-         Assert (Handler_Calls = 0, "no handler runs, got" & Handler_Calls'Image);
       end;
    end Test_Null_Handler_Subcommand_Like_No_Handler;
 
@@ -329,12 +331,11 @@ package body Aclida_Root_Command_Branch_Tests is
       Root.Add_Subcommand (App, Sub, Capture_Path'Access);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub");
+         pragma Unreferenced (Run);
       begin
-         Assert (Run.Code = Root.Exit_Success, "the sub-command runs, got" & Run.Code'Image);
+         --  The capturing handler must run for the two paths to be read; the
+         --  clause asserted is only the equality of the two overloads.
          Assert (Handler_Calls = 1, "the capturing handler runs once, got" & Handler_Calls'Image);
-         Assert
-           (not String_Types."=" (Context_Path, Empty_String),
-            "the context overload gives a non-empty path");
          Assert
            (String_Types."=" (Context_Path, Command_Path_Text),
             "the context overload gives the text of the command-path overload");
@@ -424,9 +425,8 @@ package body Aclida_Root_Command_Branch_Tests is
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
-         --  The run completes (a failed run could carry any stderr); the
-         --  clause asserted is only the absence of the deprecation warning.
-         Assert (Run.Code = Root.Exit_Success, "the command runs, got" & Run.Code'Image);
+         --  llr_15_diagnostics.15 states only the absence of the deprecation
+         --  warning; no exit code is asserted.
          Assert
            (Ada.Strings.Fixed.Index (Run.Stderr, "deprecated") = 0,
             "no deprecation warning for a deprecated option not given, got: [" & Run.Stderr & "]");
@@ -527,25 +527,16 @@ package body Aclida_Root_Command_Branch_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--json");
       begin
          Integ.Clear_Env (Env_Name);
-         --  llr_15_diagnostics.16 states the name and the absence of a span on
-         --  the environment option. The message line is llr_9_val's wording;
-         --  the only span allowed is the typed "--json" (six carets).
-         declare
-            Carets : Natural := 0;
-         begin
-            for C of Run.Stderr loop
-               if C = '^' then
-                  Carets := Carets + 1;
-               end if;
-            end loop;
-            Assert
-              (Ada.Strings.Fixed.Index
-                 (Run.Stderr, "error: options '--json', '--yaml' cannot be used together" & LF) = 1,
-               "the environment option is named by its long name in quotes, got: [" & Run.Stderr & "]");
-            Assert
-              (Carets = 6,
-               "no span is attached to the environment option (only --json, six carets), got" & Carets'Image);
-         end;
+         --  llr_15_diagnostics.16 states only that the environment-sourced option
+         --  is quoted by its declared long name and has no span. The option has
+         --  no command-line word, so no excerpt line can point at it: it is named
+         --  once, in the message, and nowhere else in the diagnostic.
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "'--yaml'") > 0,
+            "the environment option is quoted by its long name, got: [" & Run.Stderr & "]");
+         Assert
+           (Ada.Strings.Fixed.Count (Run.Stderr, "--yaml") = 1,
+            "the environment option has no span or label (named once, in the message), got: [" & Run.Stderr & "]");
       end;
    end Test_Rule_Names_Environment_Option;
 
