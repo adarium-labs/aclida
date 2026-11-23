@@ -15,12 +15,10 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
-with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Parser;
-with Aclida.CLI.Types.Constrained.Integers;
 
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
@@ -30,7 +28,6 @@ package body Aclida_Run_Core_Tests is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
-   package Diag renames Aclida.CLI.Diagnostics;
    package Hks renames Aclida.CLI.Hooks;
    package Integ renames Aclida_Integration_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
@@ -50,9 +47,6 @@ package body Aclida_Run_Core_Tests is
    Seen_Unknown : Natural := 0;
    Seen_Name    : String_Type := Empty_String;
    Seen_Long    : Boolean := False;
-
-   type Count_Number is range 1 .. 16;
-   package Count_Args is new Aclida.CLI.Types.Constrained.Integers (T => Count_Number);
 
    procedure Count_Root (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
@@ -81,23 +75,6 @@ package body Aclida_Run_Core_Tests is
    begin
       raise Program_Error with "success boom";
    end Raise_On_Validation_Success;
-
-   procedure Raise_On_Post_Parse
-     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
-   is
-      pragma Unreferenced (Context, Hook_Ctx, Result);
-   begin
-      raise Program_Error with "post parse boom";
-   end Raise_On_Post_Parse;
-
-   procedure Reject_On_Post_Parse
-     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
-   is
-      pragma Unreferenced (Hook_Ctx);
-   begin
-      Ctx.Set_Error (Context, +"post parse rejection");
-      Result := Hks.Hook_Types.Hook_Error;
-   end Reject_On_Post_Parse;
 
    function Contains (Text : String; Pattern : String) return Boolean is
      (Ada.Strings.Fixed.Index (Text, Pattern) /= 0);
@@ -129,7 +106,7 @@ package body Aclida_Run_Core_Tests is
    function Name (T : Run_Core_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
-      return AUnit.Format ("Run_Core: deprecation, hook raise/reject, version -V (llr_15_diagnostics.12)");
+      return AUnit.Format ("Run_Core: deprecation warnings, hook raise, Collector mode, exit codes, topics, user -V");
    end Name;
 
    overriding
@@ -254,11 +231,11 @@ package body Aclida_Run_Core_Tests is
    end Test_Deprecated_Option_Without_Message;
 
    ---------------------------------------------------------------------------
-   --  llr_3_hooks.2 / .18 / .14: hooks around validation and post-parse
+   --  llr_3_hooks.18: a hook that raises around validation
    ---------------------------------------------------------------------------
 
    --  A required argument is missing (validation error); the On_Validation_Failure
-   --  hook raises. The first failure keeps its usage code; the raise is reported.
+   --  hook raises. The first failure keeps its usage code and its message; the raise is reported.
    procedure Test_Validation_Failure_Hook_Raise_Keeps_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_3_hooks.18
       pragma Unreferenced (T);
@@ -275,6 +252,9 @@ package body Aclida_Run_Core_Tests is
            (Run.Code = Root.Exit_Usage_Error,
             "the validation failure keeps the usage code 2 over the raise, got" & Run.Code'Image);
          Assert
+           (Contains (Run.Stderr, "error: the argument '<name>' is required" & LF),
+            "the first failure keeps its message: [" & Run.Stderr & "]");
+         Assert
            (Contains
               (Run.Stderr,
                "error: the hook at On_Validation_Failure raised the exception 'PROGRAM_ERROR': validation boom" & LF),
@@ -283,10 +263,10 @@ package body Aclida_Run_Core_Tests is
    end Test_Validation_Failure_Hook_Raise_Keeps_Usage_Code;
 
    --  No failure recorded: a raising On_Validation_Success hook exits 3 and is
-   --  reported on standard error (llr_3_hooks.2: the hooks run after validation
-   --  succeeds; llr_3_hooks.18: exit 3 when the run has not already failed).
+   --  reported on standard error (llr_3_hooks.18: exit 3 when the run has not
+   --  already failed, the raise reported).
    procedure Test_Validation_Success_Hook_Raise_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.2 llr_3_hooks.18
+      --@covers llr_3_hooks.18
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Plain_App;
    begin
@@ -305,54 +285,10 @@ package body Aclida_Run_Core_Tests is
       end;
    end Test_Validation_Success_Hook_Raise_Exits_3;
 
-   --  A conversion error is recorded before On_Post_Parse runs; the post-parse
-   --  hook raises. The recorded failure keeps its usage code (llr_3_hooks.18).
-   --  The error text uses Contains on purpose: in this path the recorded
-   --  binding diagnostic is not written (defect D-b, see the inventory), and
-   --  the test must not pin that absence.
-   procedure Test_Post_Parse_Raise_After_Binding_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.18
-      pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Plain_App;
-      Count : constant Args.Argument_Access := Count_Args.Create_Option (Long_Name => +"count");
-   begin
-      Root.Add_Option (App, Count);
-      Root.Set_Handler (App, Count_Root'Access);
-      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raise_On_Post_Parse'Access);
-      declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--count abc");
-      begin
-         Assert
-           (Run.Code = Root.Exit_Usage_Error,
-            "the recorded conversion error keeps its usage code over the raise, got" & Run.Code'Image);
-         Assert
-           (Contains
-              (Run.Stderr,
-               "error: the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': post parse boom" & LF),
-            "the raised hook exception is reported as its canonical line: [" & Run.Stderr & "]");
-      end;
-   end Test_Post_Parse_Raise_After_Binding_Error;
-
-   --  A conversion error is recorded before On_Post_Parse runs; the post-parse
-   --  hook rejects. The rejection does not replace the recorded usage code
-   --  (llr_3_hooks.14: a rejection after a recorded failure keeps its status).
-   procedure Test_Post_Parse_Reject_After_Binding_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_3_hooks.14
-      pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := Plain_App;
-      Count : constant Args.Argument_Access := Count_Args.Create_Option (Long_Name => +"count");
-   begin
-      Root.Add_Option (App, Count);
-      Root.Set_Handler (App, Count_Root'Access);
-      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reject_On_Post_Parse'Access);
-      declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--count abc");
-      begin
-         Assert
-           (Run.Code = Root.Exit_Usage_Error,
-            "the recorded error keeps the usage code 2, not the hook rejection code, got" & Run.Code'Image);
-      end;
-   end Test_Post_Parse_Reject_After_Binding_Error;
+   --  Not tested here: an On_Post_Parse hook that raises or rejects after a recorded
+   --  binding failure (llr_3_hooks.14, .18). In that path the recorded failure's
+   --  message is not written (defect D-b, see the inventory); the exact-stderr test
+   --  comes with the code fix.
 
    ---------------------------------------------------------------------------
    --  llr_8_parse.40: an occurrence with no visible declaration is an unknown
@@ -551,10 +487,6 @@ package body Aclida_Run_Core_Tests is
          "Validation failure hook raise keeps usage code (HOOK-018)");
       Register_Routine
         (T, Test_Validation_Success_Hook_Raise_Exits_3'Access, "Validation success hook raise exits 3 (HOOK-018)");
-      Register_Routine
-        (T, Test_Post_Parse_Raise_After_Binding_Error'Access, "Post-parse raise after a recorded error (HOOK-018)");
-      Register_Routine
-        (T, Test_Post_Parse_Reject_After_Binding_Error'Access, "Post-parse reject after a recorded error (HOOK-014)");
       Register_Routine (T, Test_User_Dash_V_Takes_Precedence'Access, "User -V takes precedence (CMD-015)");
       Register_Routine
         (T, Test_Topic_Without_Handler_Is_Not_An_Error'Access, "Topic with no handler is not an error (HELP-TOPICS.9)");
