@@ -230,7 +230,7 @@ Earlier gate at f633dc15 (expansion test deleted): `uxstring wide_wide_string vs
 
 ## P7d-2k result (2026-11-23)
 
-Scope: region 2k, lines 7701-8690 (second half of `Run_Core`). Tests only: new suite `aclida_run_core_tests` (12 routines after fix round 3), public `Root_Command.Run` path with captured sinks, no internal mirror.
+Scope: region 2k, lines 7701-8690 (second half of `Run_Core`). Tests only: new suite `aclida_run_core_tests` (11 routines after fix round 4), public `Root_Command.Run` path with captured sinks, no internal mirror.
 Start state (HEAD ec454841): 39 violation messages in the region in `reports/coverage/xml/aclida-cli-commands-root_command.adb.xml` (inventory: 41 rows, R35 U6). Checker `root_command`: 467 (raw 469).
 End state (HEAD after 1062e557, with the P7d-2j fix round 1 on top): 17 messages open in the region, 22 closed. Checker `root_command`: 445 (raw 447). Baseline ratchet 430 is still exceeded, as before this lot. `execution_machine` .adb/.ads unchanged at 3/3 (outside this lot).
 The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, the XML message list is what the gate counts.
@@ -241,15 +241,18 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 - `ec3b57c0` translator failure after a handler-chosen exit code keeps the code
 - `1062e557` drop three handler-skipped claims that no tagged LLR states
 - `71b562f9` fix round 1 (Terra r1): built-in `-V` test dropped, `--version` output removed from the user `-V` test; exact callback-error lines; reported error after a chosen exit (same code); topic with no handler (llr_13_help_topics.9); stderr and stdout claims that no tagged LLR states removed
+- `35ef5452` fix round 2: root topic without handler; same-code finalizer test dropped
+- `2241fcba` fix round 3: post-parse hook tests dropped (D-b); suite documentation aligned
+- fix round 4 (Terra r4): `Test_Deprecated_Option_Not_Given_Is_Silent` dropped (row 8161 reopened, NO LLR); the root-topic test builds its root without a handler (see row 8524); Collector label PARSE-027 (legacy id of llr_8_parse.40)
 
-### Closed rows (22 measured at the first round; 7973 and 7980 reopened in fix round 3; 8524 added in fix round 2, not re-measured)
+### Closed rows (22 measured at the first round; 7973 and 7980 reopened in fix round 3; 8161 reopened in fix round 4; 8524 added in fix round 2, not re-measured)
 | Lines | Behaviour | LLR (verification: test) | Test |
 |---|---|---|---|
 | 7761, 7792, 7797-7799 | Collector collects an undeclared option; out-of-scope flag | llr_8_parse.40 | `Test_Collector_Collects_Undeclared_Long_Option`, `Test_Collector_Collects_Out_Of_Scope_Flag` |
 | 8131, 8133-8134, 8145, 8147-8151 | deprecated command on the path: warning, span, note | llr_15_diagnostics.12 | `Test_Deprecated_Command_Warns`, `..._Without_Message` |
-| 8161, 8180 | deprecated option not given (silent); no message (no note) | llr_15_diagnostics.12 | `Test_Deprecated_Option_Not_Given_Is_Silent`, `..._Without_Message` |
+| 8180 | deprecated option used, no message (no note) | llr_15_diagnostics.12 | `Test_Deprecated_Option_Without_Message` |
 | 8477-8478 | On_Validation_Failure raise, usage code kept | llr_3_hooks.18 | `Test_Validation_Failure_Hook_Raise_Keeps_Usage_Code` |
-| 8503-8505 | On_Validation_Success raise, exit 3 | llr_3_hooks.2, llr_3_hooks.18 | `Test_Validation_Success_Hook_Raise_Exits_3` |
+| 8503-8505 | On_Validation_Success raise, exit 3 | llr_3_hooks.18 | `Test_Validation_Success_Hook_Raise_Exits_3` |
 | 8524 (SCO #7000, by analysis; not re-measured) | root in `Mode_Topic`, no handler: not an error | llr_13_help_topics.9 | `Test_Root_Topic_Without_Handler_Is_Not_An_Error` |
 
 ### Open rows: unreachable (skip)
@@ -260,11 +263,13 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 ### Open rows: reachable, no test-verified LLR (NO LLR, no test written)
 - 7911, 7912: version output on the Run_Core path. Human decision (Terra r1 fix round): version output has no LLR yet; a `--version` output LLR will be written in a later lot, and version requests are root-only. Unbundled `--version` and `-V` are answered before lexing (`Should_Early_Exit`), so these rows run only for bundled short spellings (e.g. `-vV`), which llr_8_parse.21 (review-only) states.
 - 7897 (`Version_Wanted` MC/DC, short-spelling operand) and 7906 (version request on a sub-command): same bundled path; 7906 also needs a sub-command version request, which no LLR states.
+- 8161 (`not Run_Locations (J).Is_Empty` FALSE: a deprecated option declared but not given). Reopened in fix round 4 (Terra r4, P2): llr_15_diagnostics.12 states the warning only WHEN a deprecated option occurrence is used; "not given, no warning" is the unstated converse. `Test_Deprecated_Option_Not_Given_Is_Silent` was deleted (no coverage-only test, human rule).
 - 8165 FALSE (`First.Word.Arg = 0`): reached only by a deprecated positional argument (`Sync_AST_To_Handles`, Run_Locations appended with `No_Loc` at line 5139). The LLRs speak of options; see question Q1.
 
 ### Row 8524: reachable (reclassified in fix round 2; closed by a test, coverage not re-measured)
 - 8524 MC/DC: gnatcov's unpaired condition is SCO #7000, `Cmd.Is_Topic_Mode (Resolved_Cmd)` at line 8522 (`coverage="-"`: never evaluated TRUE). Round 1 called the operand dead; that was wrong. Public `Root.Set_Mode` (root_command.ads) accepts `Mode_Topic` and applies it to the ROOT. Step 6.2 (root_command.adb:7510) only short-circuits `Topic_Id /= Root_Id`, so a root topic bypasses it and reaches the no-handler decision with the topic operand TRUE.
 - Closed by `Test_Root_Topic_Without_Handler_Is_Not_An_Error` (llr_13_help_topics.9, test-verified): root in `Mode_Topic`, no handler, `Run` gives exit 0 and empty stderr (no forgotten-handler diagnostic). Nothing else is asserted: the LLR states no stdout for a topic.
+- Fix round 4: up to fix round 3 the test built its root with `Plain_App`, whose `New_App` attaches `Root_Handler`; the status was then not `Exec_No_Handler` and line 8522 was never evaluated, so the row was not closed. The test now builds the root with `Root.New_Root_Command` (default `Handler => null`).
 - The 8598-8600 rows stay U (topic leak) until measured again; do not presume them closed.
 
 ### Open rows: reachable, LLR exists, not closed
@@ -319,3 +324,13 @@ Round gate: standard suite, validate-reqs, trace-check (backends and coverage ar
 | `gmake validate-reqs` | RC 0 |
 | `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
 | coverage / backends | not run (final P7d gate) |
+
+### Gates, fix round 4 (Terra r4, test commit 139e781b)
+| Step | Result |
+|---|---|
+| standard suite (`aclida_cli_tests`, fresh build) | build RC 0; run RC 0; 2795 run, 0 failed; the 11 `Run_Core` routines ran |
+| `gmake validate-reqs` | RC 0 |
+| `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
+| coverage / backends | not run (final P7d gate); rows 8161 (reopened) and 8524 (now reached with no handler) not re-measured |
+
+Final adversarial pass (fix round 4): each of the 11 routines read against the full text of its cited LLR (llr_15_diagnostics.12, llr_3_hooks.18, llr_8_parse.40, llr_7_exit_codes.20, llr_13_help_topics.9, llr_1_cmd.15). All go through `Root_Command.Run` with captured sinks; none asserts a converse; none pins D-a or D-b. `Builtin_Version_Short_Name` (root_command.adb:1595) keeps the built-in `-V` when no user flag takes it, and the built-in prints `app (no version set)` when no version is set, so the user `-V` test (empty stdout) discriminates. Table row 8503-8505 now lists only llr_3_hooks.18 (the .2 tag was dropped in fix round 1).
