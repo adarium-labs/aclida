@@ -417,11 +417,13 @@ Scope: the reachable no-LLR rows of `root_command.adb` (human decision 2026-11-2
 - `llr_1_cmd.58` (version on a sub-command is an unknown option) is review-only and its `status` says `implemented`, while the code still answers `--version`/`-V` before `--` (`Should_Early_Exit`, root_command.adb 1282-1286). Defect D-h; see Q4.
 - Over-claims fixed in `0f87c0dd` (tests only):
   - `Test_Warning_And_Error_Rules_Together` (`llr_9_val.35`) pinned the full render of both diagnostics (order, excerpts). Now asserts that both lines are written, the usage exit code and no handler.
-  - `Test_Rule_Names_Environment_Option` (`llr_15_diagnostics.16`) pinned an excerpt. Now asserts the quoted long-name message and exactly six carets (the typed `--json` only, no span on the environment option).
+  - `Test_Rule_Names_Environment_Option` (`llr_15_diagnostics.16`) pinned an excerpt. Fix round 1 (Terra r1): now asserts only that `'--yaml'` is quoted in the diagnostic and that `--yaml` is named once, so no span or label names it. The caret count is gone.
   - `Test_Failed_Shortcut_Ends_Run_Without_Handler` (`llr_20_shell.61`) pinned wording no LLR states. Now asserts an `error:` first line and the provider's failure text.
   - `Test_Delimited_Environment_Field_Has_No_Span` (`llr_15_diagnostics.17`) pinned the field wording `value 'x' is not an integer ...`, stated by no LLR. Now asserts the `error: ` prefix and no excerpt.
-  - `Test_Deprecated_Option_Not_Given_Is_Silent` (`llr_15_diagnostics.15`) asserted a handler run and an empty stderr. Now asserts exit 0 and no `deprecated` text.
-- `Test_Get_Path_String_Context_Overload` (`llr_1_cmd.62`) also asserts a non-empty path so that the equality cannot pass vacuously. Kept; the LLR does not state it, and it is the only extra claim.
+  - `Test_Deprecated_Option_Not_Given_Is_Silent` (`llr_15_diagnostics.15`) asserted a handler run and an empty stderr. Fix round 1: now asserts only the absence of `deprecated` text (no exit code, which the LLR does not state).
+- `Test_Get_Path_String_Context_Overload` (`llr_1_cmd.62`): the extra non-empty-path assertion was removed in fix round 1 (the LLR states only equality); the exit-code assertion was removed too. The capturing handler's run is kept as a precondition.
+- Fix round 1 (Terra r1), also in `aclida_root_command_branch_tests.adb`: `Test_Bundled_Version_Short_Spelling` gained the exit-code assertion of llr_1_cmd.59 for the `-qV` run without a version. `Test_Null_Handler_Subcommand_Like_No_Handler` lost a `Handler_Calls = 0` check that asserted nothing (no handler is attached in that test).
+- Judgement call for the human: `Test_Options_Format_Equality` asserts that configs differing in placement or separator are not equal. llr_12_help.31 states equality as "when they have the same ..."; this reads the clause as an iff, and the per-position branch of `=` needs those cases for row 3374.
 
 ### Rows
 | Row (root_command.adb) | Behaviour | LLR (verification: test) | Test | Closed? |
