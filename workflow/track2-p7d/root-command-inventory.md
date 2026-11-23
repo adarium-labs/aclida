@@ -451,6 +451,15 @@ Scope: the reachable no-LLR rows of `root_command.adb` (human decision 2026-11-2
 - **Q4 (7906, llr_1_cmd.58, defect D-h).** The code answers `--version` and `-V` before `--` on every command (`Should_Early_Exit`, root_command.adb 1282-1286); `Run_Core` answers bundled `-V` on the root only (7906). `llr_1_cmd.58` (root-only, the decided rule) is review-only, and its `status` reads `implemented` although the code does not meet it. Should its `status` say so until the D-h lot lands? The sub-command case is not tested.
 - **Q5 (`Get_Engine`, `llr_1_cmd.61`).** `Get_Engine` returns the engine by value (root_command.adb 1534-1537), so a handler attached to the returned copy does not reach the root. The LLR states the observable clause only. Keep that, or make it a design change (P7e)?
 
+### Dispositions of the questions (human, 2026-11-23)
+- **Q1 (7548), root in `Mode_Topic`:** designed out in P7e: a `Pre` on `Set_Mode` so that a topic is never the root (**D-j**). No LLR, no code change now.
+- **Q2 (7580), empty first word:** the outcome is an `unknown command ''` usage error. LLR and code fix in the production lot (**D-k**). No LLR, no code change now.
+- **Q3 (5051), bare conditional `Fail` wording:** folded into defect **D-e**.
+- **Q4 (7906, `llr_1_cmd.58`):** `llr_1_cmd.58` is marked `status: approved` (decided, not implemented) until the D-h fix lands (commit `52996ec2`). Its sub-command case stays untested.
+- **Q5 (`Get_Engine` by value):** `Get_Engine` is removed from the public API in P7e (**D-l**). `llr_1_cmd.61` and its test `Test_Get_Engine_Holds_Attached_Handler` are removed with it, in that lot. Both stay in place until then.
+
+The rows stay as recorded above: 7548, 7580 and 5051 are open until their defects land; 7906 is open (D-h); 1534 `Get_Engine` stays closed by llr_1_cmd.61 until D-l.
+
 ### Gates (HEAD 0f87c0dd)
 | Step | Command | RC | Result |
 |---|---|---|---|
