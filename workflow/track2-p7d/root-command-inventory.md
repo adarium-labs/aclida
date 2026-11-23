@@ -230,7 +230,7 @@ Earlier gate at f633dc15 (expansion test deleted): `uxstring wide_wide_string vs
 
 ## P7d-2k result (2026-11-23)
 
-Scope: region 2k, lines 7701-8690 (second half of `Run_Core`). Tests only: new suite `aclida_run_core_tests` (14 routines after fix round 2), public `Root_Command.Run` path with captured sinks, no internal mirror.
+Scope: region 2k, lines 7701-8690 (second half of `Run_Core`). Tests only: new suite `aclida_run_core_tests` (12 routines after fix round 3), public `Root_Command.Run` path with captured sinks, no internal mirror.
 Start state (HEAD ec454841): 39 violation messages in the region in `reports/coverage/xml/aclida-cli-commands-root_command.adb.xml` (inventory: 41 rows, R35 U6). Checker `root_command`: 467 (raw 469).
 End state (HEAD after 1062e557, with the P7d-2j fix round 1 on top): 17 messages open in the region, 22 closed. Checker `root_command`: 445 (raw 447). Baseline ratchet 430 is still exceeded, as before this lot. `execution_machine` .adb/.ads unchanged at 3/3 (outside this lot).
 The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, the XML message list is what the gate counts.
@@ -242,11 +242,10 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 - `1062e557` drop three handler-skipped claims that no tagged LLR states
 - `71b562f9` fix round 1 (Terra r1): built-in `-V` test dropped, `--version` output removed from the user `-V` test; exact callback-error lines; reported error after a chosen exit (same code); topic with no handler (llr_13_help_topics.9); stderr and stdout claims that no tagged LLR states removed
 
-### Closed rows (22 measured at the first round; 8524 added in fix round 2, not re-measured)
+### Closed rows (22 measured at the first round; 7973 and 7980 reopened in fix round 3; 8524 added in fix round 2, not re-measured)
 | Lines | Behaviour | LLR (verification: test) | Test |
 |---|---|---|---|
 | 7761, 7792, 7797-7799 | Collector collects an undeclared option; out-of-scope flag | llr_8_parse.40 | `Test_Collector_Collects_Undeclared_Long_Option`, `Test_Collector_Collects_Out_Of_Scope_Flag` |
-| 7973, 7980 | On_Post_Parse raise / reject after a recorded conversion error keeps code 2 | llr_3_hooks.18, llr_3_hooks.14 | `Test_Post_Parse_Raise_After_Binding_Error`, `Test_Post_Parse_Reject_After_Binding_Error` |
 | 8131, 8133-8134, 8145, 8147-8151 | deprecated command on the path: warning, span, note | llr_15_diagnostics.12 | `Test_Deprecated_Command_Warns`, `..._Without_Message` |
 | 8161, 8180 | deprecated option not given (silent); no message (no note) | llr_15_diagnostics.12 | `Test_Deprecated_Option_Not_Given_Is_Silent`, `..._Without_Message` |
 | 8477-8478 | On_Validation_Failure raise, usage code kept | llr_3_hooks.18 | `Test_Validation_Failure_Hook_Raise_Keeps_Usage_Code` |
@@ -271,12 +270,13 @@ The row count differs (41 TSV rows vs 39 XML messages); I did not reconcile it, 
 ### Open rows: reachable, LLR exists, not closed
 - 8581 MC/DC (`Translator_Records.Contains (Reported_Number)`, llr_7_exit_codes.20, test-verified). **Blocked by production defect D-a** (finalizer error after a handler-chosen exit code changes the run's exit code; llr_1_cmd.22 / llr_7_exit_codes.20); the test comes with the code fix. Fix round 2 deleted `Test_Reported_Error_After_Chosen_Exit_Same_Code`: with the same code 4 on both sides it could not discriminate the lowest-number rule, and its finalizer diagnostic is not a translator callback, so it over-claimed llr_7_exit_codes.20. No coverage-only test (human rule).
 - **Defect D-a (P1, code vs LLR, not fixed: src is out of scope)**: a finalizer error numbered after the handler's chosen exit 4, with its own code 2 (default usage code), makes the run exit **2**, not 4. llr_7_exit_codes.20 says the exit code is that of the lowest-numbered error, and the handler's chosen exit is numbered before the finalizer's error. Evidence: probe run on b3eb9e3c (stderr `error: finalizer reported an error`, code 2). Cause: `Run_Core`, lines 8578-8583, returns `Reported_Code` whenever a reported error exists and the translator-record exception does not apply. A test asserting 4 cannot pass; a test asserting 2 would pin the defect. Human decision needed.
-- **Defect D-b (P2, code vs llr_3_hooks.18 reading)**: see Q6.
+- 7973, 7980 (On_Post_Parse raise / reject after a recorded conversion error): **blocked by defect D-b (rejection and raise variants); the exact-stderr test comes with the code fix.** Fix round 3 deleted `Test_Post_Parse_Raise_After_Binding_Error` and `Test_Post_Parse_Reject_After_Binding_Error`: llr_3_hooks.14 and .18 both say the recorded failure keeps its message (and, for .14, the rejection's message follows after "; "), and `Post_Parse_Hook_Raised` / `Post_Parse_Hook_Rejected` (root_command.adb ~7970-7982) write only the hook's own message, so a test could not assert those clauses and would pin the defect if it asserted their absence. Both were closed rows before; they reopen.
+- **Defect D-b (P2, code vs llr_3_hooks.14 and .18)**: when an On_Post_Parse hook raises or rejects after a failure already recorded by the binding steps (e.g. a conversion error), the run exits with the recorded code but the recorded failure's diagnostic is never written. `Post_Parse_Hook_Raised` calls only `Report_Raised_Hook` and `Post_Parse_Hook_Rejected` calls only `Emit_Hook_Rejection`, while the provider branch (~7961-7966) calls `Emit_Diagnostics` first. llr_3_hooks.18: the first failure "keeps its status, message and exit code"; llr_3_hooks.14: the rejection's message follows the recorded message after "; ". Observed counter-case: an On_Validation_Failure hook that raises DOES keep the first failure's message on stderr (`Test_Validation_Failure_Hook_Raise_Keeps_Usage_Code` asserts it).
 
 ### Tagging notes (for review)
 - The collector tests assert exit 0: llr_8_parse.40 says the occurrence is collected, not that it is a usage error. Basis is the contrast with Strict mode's usage-error exit.
 - The built-in `-V` test and the `--version` output were removed (fix round 1). The user `-V` test keeps only the collision: `-V` runs the user flag, the handler runs, stdout is empty (llr_1_cmd.15).
-- The post-parse raise test checks the canonical raise line with `Contains` only. The recorded conversion error is not written in that path (D-b, Q6), so the test does not pin its absence; its header comment says so.
+- The two post-parse tests (raise and reject after a recorded binding error) were deleted in fix round 3 (D-b). The remaining `llr_3_hooks.18` tests assert the clauses their path satisfies: validation failure keeps code 2, keeps its message, reports the raise; validation success raise exits 3 and is reported. The `llr_3_hooks.2` tag was dropped from the success-raise test (it does not assert the ordering clauses of .2).
 - Positional order of the `warning` and the handler is not observable from captured streams; the deprecated-command tests assert only that the command ran.
 
 ### Spec-vs-code questions (for the human)
@@ -307,7 +307,15 @@ Round gate: standard suite, validate-reqs, trace-check (backends and coverage ar
 ### Gates, fix round 2 (Terra r2)
 | Step | Result |
 |---|---|
-| standard suite (`aclida_cli_tests`) | RC 0; 2798 run, 0 failed (includes the 2g agent's tests in the same tree) |
+| standard suite (`aclida_cli_tests`) | superseded: that run used a stale binary (the build had failed on an unused `with`); see fix round 3 |
 | `gmake validate-reqs` | RC 0; 0 errors |
 | `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
 | coverage / backends | not run (final P7d gate); row 8524 closure is by analysis, not re-measured |
+
+### Gates, fix round 3 (Terra r3)
+| Step | Result |
+|---|---|
+| standard suite (`aclida_cli_tests`, fresh build) | RC 0; 2796 run, 0 failed; the 12 `Run_Core` routines ran, root-topic test included |
+| `gmake validate-reqs` | RC 0 |
+| `gmake trace-check` | RC 0; 52 files, 0 errors, 0 warnings |
+| coverage / backends | not run (final P7d gate) |
