@@ -193,11 +193,24 @@ Unreachable (skip; design-out candidates):
 NO LLR (reachable; no test-verified LLR states the branch; no test written):
 - 6859 binding list holding a warning next to an error (`Diag.Severity = Error` false): `llr_9_val.16` says warnings are non-blocking, not that they are rendered.
 - 7345, 7346, 7350 shortcut provider `Failed` without a raise: `llr_20_shell.13` (the Failed-provider statement) is review-only; `llr_20_shell.56` needs a raise.
-- 7548 `Mode_Topic` branch of the unknown-command check: `llr_13_help_topics.4` is review-only.
+- 7548 `Mode_Topic` branch of the unknown-command check. Not U, although the first fix-round brief said so: the root can be put in topic mode with the public `Root.Set_Mode (App, Mode_Topic)`, and Step 6.2 skips the root (`Topic_Id /= Root_Id`, root_command.adb:7510), so the root reaches the `case` at 7547. No test-verified LLR states root topic-mode behaviour (`llr_13_help_topics.4` is review-only).
 - 7580 empty or dash-leading first word after a command with subcommands: no test-verified LLR.
 
 ### Tests added
-None. No reachable open row had a test-verified LLR that states its branch.
+One test added: `Test_Shortcut_Expansion_Note_Is_Translated` (llr_20_shell.23). It runs the expansion with a French translator on the seam and checks the translated note names the token and the provider. It closes no new row (same code path as the English test).
+
+### Fix round 1 (Terra r1, 2026-11-23)
+- F1, `llr_1_cmd.16` criterion 3: the `--bogus` test asserts stdout empty and stderr exactly the ADR-0030 diagnostic with its excerpt (`error: unknown option '--bogus'`, `  |`, `  | app --bogus`, `  |     ^^^^^^^`). The short and bundled-short tests (`llr_8_parse.40`) assert stdout and stderr exactly too.
+- F2, `llr_20_shell.23` translated note: the new test uses a translator on the seam for the note and the unknown-option message, and asserts the translated text with token and provider; the English note must be absent.
+- F3, row 7548: reclassified NO LLR, not U (see the NO LLR list): root topic mode is reachable through `Root.Set_Mode`.
+- F4: `Shortcut_Raising.Mode` is restored to `Lookup_Fails` on both paths; the token `t` in `Shortcut_Static` is forgotten before and after each use (`Forget_Expansion_Token`, both paths).
+- Adversarial pass over the 2j tests:
+  - `Test_On_Parse_Error_Raise_Is_Reported`: `llr_1_cmd.22` removed from its tags; that LLR is about middleware raises, not hook raises. `llr_3_hooks.18` alone.
+  - `Test_Subcommand_On_Initialize_*` (`llr_3_hooks.9`): added the run without the subcommand, the subcommand hook must not run (`hook boom` / `hook rejection check` absent).
+  - `Test_On_Initialize_Raise_Exits_Internal` (`llr_3_hooks.7`, `.9`, `.18`): added the run with an invalid command line, exit 3 and `hook boom`.
+  - `Test_Hook_Warning_And_Error_Before_Help_Subcommand` (`llr_7_exit_codes.19`): asserts the warning is written before the hook error.
+  - Finding, not fixed (code/LLR mismatch): `Test_Hook_Warning_Printed_With_Help` (`help nonexistent`) prints the unknown-target error before the hook warning. `llr_7_exit_codes.19` says diagnostics are written in the order they were recorded (the warning is recorded first). The order is therefore not asserted; the comment in the test says so. Human decision needed.
+  - Item-level tags `llr_8_parse.40`, `llr_8_parse.41`, `llr_3_hooks.9`, `llr_3_hooks.18` and `llr_20_shell.23` cover more clauses than the 2j tests assert; sibling suites carry the rest (`aclida_level_classification_tests`, `aclida_option_level_binding_tests`, `aclida_shortcuts_tests`, `aclida_cli_hooks_tests`).
 
 ### execution_machine.ads 116 (not caused by this lot)
 `aclida-cli-execution_machine.ads` 116 (`Failure_Frozen`: `Has_Failure and then (In_Hook or else Frozen)`), 241 and 243 are open at fec752c1 as well: measured in a temporary worktree at fec752c1, the checker gives `execution_machine.ads: 0 -> 3` and root_command 467 (raw 469), identical to HEAD. The inventory's "REACHABLE, closed" for 116 was statement-level; the open item is the MC/DC pair of the `or else` condition (`llr_1_cmd.34`, `Test_Failure_Predicates_Truth_Table`). Not closed by this lot; a test-verified MC/DC pair for `In_Hook` and `Frozen` is needed.
