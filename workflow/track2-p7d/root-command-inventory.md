@@ -425,6 +425,15 @@ Scope: the reachable no-LLR rows of `root_command.adb` (human decision 2026-11-2
 - Fix round 1 (Terra r1), also in `aclida_root_command_branch_tests.adb`: `Test_Bundled_Version_Short_Spelling` gained the exit-code assertion of llr_1_cmd.59 for the `-qV` run without a version. `Test_Null_Handler_Subcommand_Like_No_Handler` lost a `Handler_Calls = 0` check that asserted nothing (no handler is attached in that test).
 - `Test_Options_Format_Equality` asserts that configs differing in placement or separator are not equal. Resolved by the human (r1): llr_12_help.31 is now stated as "equal if and only if they have the same length and, for every position, the same field, placement and separator" (commit with `docs(requirements): state the options-format equality as an if-and-only-if`). The per-position branch of `=` (row 3374) needs those cases.
 
+### Fix round 2 (Terra r2 findings, 2026-11-23)
+- **R2-1** `Test_Options_Format_Equality` (`llr_12_help.31`): added the pair that differs from the default only in `Fields (1).Field` (placement and separator checked equal by an assertion, so the variant is field-only), next to the placement-only and separator-only pairs. Added the clause's other direction: a difference beyond `Length` (`Fields (Length + 1)`) leaves the configurations equal, since the "if and only if" counts only positions within the length.
+- **R2-2** `Test_Rule_Names_Environment_Option` (`llr_15_diagnostics.16`): the rule is now `Rules.Rule (Effects.Must_Not_Have ([Yaml]))` (condition `Always`, so no other option is involved; the environment option is present, so the rule fails). The diagnostic of that shape is `'--yaml' cannot be used here` with the help line `remove '--yaml'`; `Point_At_Word` finds no run location and attaches no span. No public `Typed_Relationships` shape names a single option and fails (`Mutually_Exclusive`, `Co_Occurring`, `Requires (X, X)` never fail for one present option; `Conflicts (X, X)` names it twice and is degenerate), so the typed rule is the tightest honest shape. The command line carries a registered word (`--json`) that no rule involves, so a span attached to a command-line word would render an excerpt. Asserted: the first line (the message) contains `'--yaml'`; the whole stderr has neither a `  |` gutter nor a `^` caret. The count of `--yaml` is gone (the help line quotes the name too). `llr_15_diagnostics.16` now says "a relationship or typed rule" (as `.7` does; `Constraint_Diagnostic` serves both), so that the shape is within the statement.
+- Own pass, every routine of the lot read against the full text of its clauses and against the code:
+  - `llr_12_help.32`: the validity function is an if-and-only-if (every rule returns False, the end returns True), and the test asserts acceptance of the default, of length zero and of a description on a new line. The LLR said "only when", which does not claim acceptance. It is now stated "if and only if all of the following hold" (decision note updated). The test gained every field other than the three identifiers on the left (arity, default, allowed, environment, deprecated), not only arity.
+  - `Test_Delimited_Environment_Field_Has_No_Span` (`llr_15_diagnostics.17`): the run now carries a registered word (`--verbose`) and the check covers the caret as well as the gutter, so the absence of an excerpt is not an artefact of an empty command line.
+  - Checked, no change: `llr_1_cmd.56/.57/.59` (the `-V` clause "where no application flag takes `-V`" is a condition of the code at `Should_Early_Exit`/`Builtin_Version_Short_Name`, not asserted), `.60` (equality of code, stdout, stderr against the overload without a handler), `.61` (handler count of the returned engine before and after the attach; true until D-l), `.62` (the two overloads, the same path of the context), `llr_9_val.35` (`warning: ` and `error: ` prefixes are the two severities; no order), `llr_20_shell.61` (code `shortcut-error` is not rendered; the first line is an error with the provider's text; the follow-on diagnostic is not pinned). `llr_15_diagnostics.15`: kept as accepted in r1 (no handler or exit assertion; a guard that the handler runs was tried and removed, the clause states only the absence of the warning).
+  - No test pins D-a..D-l. State: `Set_Env` calls are recorded and undone by `Restore_Env` in `Tear_Down`; the counters and captured values are reset in `Set_Up`.
+
 ### Rows
 | Row (root_command.adb) | Behaviour | LLR (verification: test) | Test | Closed? |
 |---|---|---|---|---|
@@ -462,7 +471,7 @@ Scope: the reachable no-LLR rows of `root_command.adb` (human decision 2026-11-2
 
 The rows stay as recorded above: 7548, 7580 and 5051 are open until their defects land; 7906 is open (D-h); 1534 `Get_Engine` stays closed by llr_1_cmd.61 until D-l.
 
-### Gates (HEAD 0f87c0dd)
+### Gates (HEAD 0f87c0dd; fix round 2 gates below)
 | Step | Command | RC | Result |
 |---|---|---|---|
 | 1 | `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 | build 205 s; suite `SUITE_RC=0`: 2812 run, 0 failed assertions, 0 unexpected errors |
@@ -473,3 +482,11 @@ The rows stay as recorded above: 7548, 7580 and 5051 are open until their defect
 | 4 | `gmake validate-reqs` | 0 | no LLR changed in this lot; migration map unchanged |
 | 4 | `gmake trace-check` | 0 | 52 files, 0 errors, 0 warnings |
 | 5 | `git status` | clean | commits: `0f87c0dd` (audit), plus this section's commit |
+
+### Gates, fix round 2 (2026-11-23)
+| Command | RC | Result |
+|---|---|---|
+| `cd libs/cli/tests && alr build` | 0 | build finished |
+| `./bin/standard/aclida_cli_tests` | 0 | 2812 run, 0 failed assertions, 0 unexpected errors |
+| `gmake validate-reqs` | 0 | migration map refreshed (llr_12_help.32 and llr_15_diagnostics.16 text changes) |
+| `gmake trace-check` | 0 | 52 files, 0 errors, 0 warnings |
