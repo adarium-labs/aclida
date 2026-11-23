@@ -1552,3 +1552,16 @@ description:
         callback-error outcome, first failure wins, and the On_Finalize hooks observe it. On a
         root with application subcommands the dump runs in the handler frame; its raise is then
         reported as the handler error with exit code 3 (the handler frame, llr_1_cmd.24).
+  61:
+    text: |-
+      When a shortcut provider answers Failed for a token of the command line and no provider raises, the framework shall write each recorded failure on standard error as a shortcut-error diagnostic, end the run with the usage exit code, and run no handler.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): llr_20_shell.19 records a Failed provider's error and is review-only; the exit code and the handler outcome of a Failed shortcut without a raise are stated here (root_command.adb 7345-7351)."

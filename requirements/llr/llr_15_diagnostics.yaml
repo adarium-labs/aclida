@@ -404,3 +404,16 @@ description:
       priority: must
       status: implemented
       decision: "A86 (human, 2026-10-13): sensitive values redacted in the diagnostic excerpt (PROV-SENS re-review 3); A89 (human, 2026-10-13): pre-bind redaction, display-width aligned carets; A91 (human, 2026-10-13): parser-attributed redaction + conservative fallback; A92 (human, 2026-10-13): whole-tail fallback + scoped positional redaction"
+  15:
+    text: |-
+      When an option is declared deprecated and the command line does not give it, the framework shall write no deprecation warning for that option.
+    parent_req:
+      - hlr_5_cli_diagnostics.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the silence for a declared but not given deprecated option is stated as its own clause, the counterpart of llr_15_diagnostics.12; no test may rely on it without this statement."

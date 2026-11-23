@@ -1216,3 +1216,96 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L1 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the In_Hook operand of the machine's Failure_Frozen (execution_machine.ads 116) mirrors Aclida.CLI.Context.Failure_Frozen; llr_1_cmd.22 states the hook freeze at Run level only."
+  56:
+    text: |-
+      When the command line of a root command carries the built-in ``--version`` flag, or its ``-V`` short spelling where no application flag takes ``-V``, the framework shall write the application name, one space and the version set by ``Set_Version`` to standard output, and exit with code 0 without running a handler.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the version output is stated exactly here; llr_1_cmd.10 names no text, and the version requests are root-only (llr_1_cmd.58)."
+  57:
+    text: |-
+      When the command line of a root command carries the built-in version flag and no version is set, the framework shall write the application name followed by `` (no version set)`` to standard output, and exit with code 0 without running a handler.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the text of the version output without a version, the counterpart of llr_1_cmd.56."
+  58:
+    text: |-
+      When a version request appears on a sub-command, the framework shall treat the built-in version flag and its ``-V`` short spelling as unknown options of the resolved sub-command, so that the version is not written.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification:
+      - method: review
+        justification: "KI-048 D-h: the production code answers --version and -V anywhere before the first -- (Should_Early_Exit, root_command.adb 1282-1286), so this clause is not met by the code yet; its test comes with the production lot."
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22): version requests are root-only; on a sub-command they are unknown options. The code does not do this yet (defect D-h); the statement is written as decided, no test pins the current behaviour."
+  59:
+    text: |-
+      When the command line of a root command bundles the built-in ``-V`` short spelling with other short flags, such as ``-qV`` for an application flag ``-q``, and does not request the built-in help, the framework shall answer the version request as llr_1_cmd.56 or llr_1_cmd.57 and exit with code 0 without running a handler.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the version request of a bundled short spelling is answered on the Run_Core path (root_command.adb 7906-7925), which llr_1_cmd.56 and .57 do not name; llr_8_parse.21 is review-only."
+  60:
+    text: |-
+      When an application adds a sub-command with a null ``Handler``, the framework shall register the sub-command as if it had been added without a handler, so that running it gives the same outcome as a sub-command added through the overload without a handler parameter.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_Subcommand
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the null-handler branch of the Add_Subcommand overload with a Handler parameter (root_command.adb 2047) has no LLR; the outcome of the handler-less sub-command itself is llr_13_help_topics.9."
+  61:
+    text: |-
+      The framework shall return, from ``Get_Engine``, the execution engine through which the root command attaches handlers, so that a handler attached to a sub-command through that engine runs when the sub-command is resolved.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Get_Engine
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Get_Engine is public (root_command.ads 294) and no LLR names it; the test attaches a handler through the returned engine and runs the sub-command."
+  62:
+    text: |-
+      The framework shall return, from the ``Get_Path_String`` overload that takes an execution context, the same text as the overload that takes the command path of that context.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Get_Path_String
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the context overload (root_command.adb 3124) is public and delegates to the path overload; no LLR names it."

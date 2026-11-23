@@ -919,3 +919,29 @@ description:
         ordinary positionals, while the completion command stays reachable.
         The prior synthesized statement documented the KI-026 behaviour as it
         stood on 2026-10-14.
+  31:
+    text: |-
+      The framework shall consider two options format configurations equal when they have the same length and, for every position within that length, the same field, the same placement and the same separator; configurations of different length are not equal.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command."="
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the structural equality of Options_Format_Config (root_command.ads 2042) has no LLR; the statement follows its declared contract."
+  32:
+    text: |-
+      The framework shall accept an options format configuration only when its length does not exceed the maximum number of field specifications, when every option field appears at most once, when a description is placed on the right or on a new line, when only the short flag, the long flag or the value placeholder is placed on the left, and, for a configuration of non-zero length, when at least one of the short flag, the long flag or the value placeholder is placed on the left; a configuration of length zero is valid and stands for the default layout.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Is_Valid_Options_Format_Config
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the validity rules of Is_Valid_Options_Format_Config (root_command.adb 3418-3462, the section 4.7.4 rules named in its comments) have no LLR; Set_Options_Format_Config's assertion on an invalid configuration is not part of this statement (design-out lot P7e)."

@@ -824,3 +824,17 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L1 (human, 2026-11-23): the typed-constraint guard in Try_Get_Value (typed_constraints.adb 49-51) is reached through the public presence callback of Condition_Interface, a caller-supplied input; the guard is the Off-boundary check for that input; r2: the conversion-failed callback is read first (Evaluate_Outcome only, the Boolean Evaluate has none), so a reported failure gives Condition_Unknown, consistent with llr_9_val.17."
+  35:
+    text: |-
+      When a rule of warning severity and a rule of error severity both fail in the same run, the framework shall write the warning and the error on standard error, end the run with the usage exit code, and run no handler.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Validation.Typed_Rules
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): llr_9_val.16 says a warning rule is non-blocking, not what a run with a warning and an error ends with; the error decides the exit code (root_command.adb 6853-6863)."
