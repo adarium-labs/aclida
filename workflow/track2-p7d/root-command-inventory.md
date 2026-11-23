@@ -406,3 +406,59 @@ Each routine read against the amended text of llr_15_diagnostics.7 and the cited
 | 4 | `gmake trace-check` | 0 | 52 files, 0 errors, 0 warnings |
 | 5 | after A1-A3 (HEAD 2d17cccb + header fixes): `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 / 0 | 2795 run, 2795 successful, 0 failed assertions, 0 unexpected errors |
 | 5 | after A1-A3: `gmake validate-reqs`, `gmake trace-check` | 0 / 0 | 57 files 0 errors (12 W-RS3 pre-existing); trace 52 files, 0 errors, 0 warnings; migration map unchanged by the second run |
+
+## P7d-L2 result (KI-048, 2026-11-23)
+
+Scope: the reachable no-LLR rows of `root_command.adb` (human decision 2026-11-22). Requirements and tests only; no `libs/*/src` change, no Xcov exemption, no baseline change. Commits: `039338bc`, `5a32e28e`, `f2706658`, `752ebc31`, `e6c661cd`, `44899b61`, `4a39de58`, `0bd43842` (LLR and tests written by the earlier round), `0f87c0dd` (audit fixes, below).
+
+### Audit of the earlier commits
+- LLR texts checked against the code: `llr_12_help.31` and `.32` (root_command.adb 3374-3464; `Max_Option_Field_Specs` = 16, `Length` is `Natural`, so the test's length 17 is in range), `llr_1_cmd.56`/`.57` (7906-7925 output text), `.59` (bundled `-V` on the root), `.60`, `.61`, `.62`, `llr_20_shell.61`, `llr_9_val.35`, `llr_15_diagnostics.15`, `.16`, `.17`.
+- `llr_15_diagnostics.15` (deprecated option not given is silent) is stated as its own clause, the counterpart of `.12`; it is not a converse reading. Accepted.
+- `llr_1_cmd.58` (version on a sub-command is an unknown option) is review-only and its `status` says `implemented`, while the code still answers `--version`/`-V` before `--` (`Should_Early_Exit`, root_command.adb 1282-1286). Defect D-h; see Q4.
+- Over-claims fixed in `0f87c0dd` (tests only):
+  - `Test_Warning_And_Error_Rules_Together` (`llr_9_val.35`) pinned the full render of both diagnostics (order, excerpts). Now asserts that both lines are written, the usage exit code and no handler.
+  - `Test_Rule_Names_Environment_Option` (`llr_15_diagnostics.16`) pinned an excerpt. Now asserts the quoted long-name message and exactly six carets (the typed `--json` only, no span on the environment option).
+  - `Test_Failed_Shortcut_Ends_Run_Without_Handler` (`llr_20_shell.61`) pinned wording no LLR states. Now asserts an `error:` first line and the provider's failure text.
+  - `Test_Delimited_Environment_Field_Has_No_Span` (`llr_15_diagnostics.17`) pinned the field wording `value 'x' is not an integer ...`, stated by no LLR. Now asserts the `error: ` prefix and no excerpt.
+  - `Test_Deprecated_Option_Not_Given_Is_Silent` (`llr_15_diagnostics.15`) asserted a handler run and an empty stderr. Now asserts exit 0 and no `deprecated` text.
+- `Test_Get_Path_String_Context_Overload` (`llr_1_cmd.62`) also asserts a non-empty path so that the equality cannot pass vacuously. Kept; the LLR does not state it, and it is the only extra claim.
+
+### Rows
+| Row (root_command.adb) | Behaviour | LLR (verification: test) | Test | Closed? |
+|---|---|---|---|---|
+| 666 `Field_Loc` | field of an environment value with no command-line word has no span | llr_15_diagnostics.17 | `Test_Delimited_Environment_Field_Has_No_Span` | yes |
+| 1534 `Get_Engine` | engine as it holds the handlers at the call | llr_1_cmd.61 | `Test_Get_Engine_Holds_Attached_Handler` | yes; by-value copy is Q5 |
+| 2038 `Add_Subcommand`, null `Handler` | registered as without a handler | llr_1_cmd.60 | `Test_Null_Handler_Subcommand_Like_No_Handler` | yes |
+| 3124 `Get_Path_String` (context) | same text as the path overload | llr_1_cmd.62 | `Test_Get_Path_String_Context_Overload` | yes |
+| 3374 `"="` on `Options_Format_Config` | structural equality | llr_12_help.31 | `Test_Options_Format_Equality` | yes |
+| 3418 `Is_Valid_Options_Format_Config` | validity rules 1-5 | llr_12_help.32 | `Test_Options_Format_Validity` | yes (the `Set_` assertion is P7e) |
+| 4447 `Typed_Name_Of` | option with no command-line word named by its declared name | llr_15_diagnostics.16 | `Test_Rule_Names_Environment_Option` | yes |
+| 6859 | warning rule next to an error rule | llr_9_val.35 | `Test_Warning_And_Error_Rules_Together` | yes |
+| 7345, 7346, 7350 | shortcut provider `Failed` without a raise | llr_20_shell.61 | `Test_Failed_Shortcut_Ends_Run_Without_Handler` | yes |
+| 7911, 7912 | version output with and without a version | llr_1_cmd.56, .57 | `Test_Version_Flag_Prints_Version`, `Test_Version_Flag_Without_Version` | yes |
+| 7897 | `Version_Wanted`, short-spelling operand (false side: user `-V`) | llr_1_cmd.15 (existing), .59 | `Test_User_Dash_V_Takes_Precedence` (`aclida_run_core_tests`, 2k), `Test_Bundled_Version_Short_Spelling` | yes, by analysis; the file count is in the gate section |
+| 8161 | deprecated option declared, not given | llr_15_diagnostics.15 | `Test_Deprecated_Option_Not_Given_Is_Silent` | yes |
+| 7906 | version request on a sub-command (false side) | llr_1_cmd.58 (review-only, D-h) | none: sub-command case not tested by decision | **open**, Q4 |
+| 7548 | root in `Mode_Topic` reaches the unknown-command check | none | none | **open**, Q1 |
+| 7580 | empty or dash-leading first word after a command with sub-commands | none | none | **open**, Q2 |
+| 5051 | `N_Conds >= 2` in a bare `Fail` | none | none | **open**, Q3 |
+| 8165 | `First.Word.Arg = 0` | excluded (defect D-g) | none | excluded |
+
+### Questions for the human
+- **Q1 (7548).** A root in topic mode with sub-commands, given an unknown first word. Step 6.5 sets `Mode_Allows_Check := False` for `Mode_Topic` (root_command.adb 7547-7548), and the comment at 7528 says topic is unreachable there. It is reachable for the root through the public `Root.Set_Mode` (Step 6.2 skips only non-root topics, 7510). So an unknown word gets no unknown-command diagnostic; what happens after that was not traced or tested. Proposed rule: a root in topic mode reports an unknown first word as an unknown command, as a non-topic root does. Not written: it would freeze the current silence.
+- **Q2 (7580).** The check at 7580 is `not Is_Empty (First_Arg) and then Element (First_Arg, 1) /= '-'`. An empty first word never gets the unknown-command diagnostic; a dash-leading word is an option, not a command. For the empty word, the outcome is undecided. Proposed rule: an empty word after a command with sub-commands is an unknown command with empty text, or an unexpected argument. Dash-leading: "parsed as an option, never as an unknown command". Not written: the empty-word outcome is a choice for the human.
+- **Q3 (5051).** The bare conditional `Fail` (one presence condition, no message) builds its wording from the condition count (`N_Conds >= 2`, root_command.adb 5051, the same wording question as the 2g finding 3). `llr_9_val.17` states auto-generated messages but no wording. Not written: the wording is the human's choice.
+- **Q4 (7906, llr_1_cmd.58, defect D-h).** The code answers `--version` and `-V` before `--` on every command (`Should_Early_Exit`, root_command.adb 1282-1286); `Run_Core` answers bundled `-V` on the root only (7906). `llr_1_cmd.58` (root-only, the decided rule) is review-only, and its `status` reads `implemented` although the code does not meet it. Should its `status` say so until the D-h lot lands? The sub-command case is not tested.
+- **Q5 (`Get_Engine`, `llr_1_cmd.61`).** `Get_Engine` returns the engine by value (root_command.adb 1534-1537), so a handler attached to the returned copy does not reach the root. The LLR states the observable clause only. Keep that, or make it a design change (P7e)?
+
+### Gates (HEAD 0f87c0dd)
+| Step | Command | RC | Result |
+|---|---|---|---|
+| 1 | `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 | build 205 s; suite `SUITE_RC=0`: 2812 run, 0 failed assertions, 0 unexpected errors |
+| 2 | `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string vss` | not captured as a number (detached job) | `ok  uxstring`, `ok  wide_wide_string`, `ok  vss`; 2812 tests passed on each backend. `libs/cli/alire.toml` and `libs/cli/tests/alire.toml` restored with `git checkout --` |
+| 3 | `gmake all-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli` | 0 | XML refreshed |
+| 3 | `gmake check-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli` | 2 | only regressions: `aclida-cli-execution_machine.adb` 0 -> 2, `.ads` 0 -> 2 (expected; not this lot). `root_command` not reported |
+| 3 | scoped `check-coverage COVERAGE_FILES=aclida-cli-commands-root_command.adb` | 2 (by design, scoped gate) | `root_command`: 403 non-exempted violations (ratchet 430) |
+| 4 | `gmake validate-reqs` | 0 | no LLR changed in this lot; migration map unchanged |
+| 4 | `gmake trace-check` | 0 | 52 files, 0 errors, 0 warnings |
+| 5 | `git status` | clean | commits: `0f87c0dd` (audit), plus this section's commit |
