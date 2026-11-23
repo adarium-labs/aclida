@@ -25,7 +25,6 @@ with Ada.Strings.Fixed;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.Errors;
 
@@ -40,13 +39,13 @@ package body Aclida_Root_Command_Branch_Tests is
    package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
-   package Rel renames Aclida.CLI.Validation.Typed_Relationships;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
    package SC renames Aclida.CLI.Shortcuts;
    package Integ renames Aclida_Integration_Support;
    package Root renames Aclida.CLI.Commands.Root_Command;
 
    use type Root.Exit_Code;
+   use type Root.Field_Placement;
 
    LF : constant String := Integ.LF;
 
@@ -352,16 +351,30 @@ package body Aclida_Root_Command_Branch_Tests is
       A               : constant Root.Options_Format_Config := Root.Default_Options_Format_Config;
       B               : constant Root.Options_Format_Config := Root.Default_Options_Format_Config;
       Shorter         : Root.Options_Format_Config := A;
+      Other_Field     : Root.Options_Format_Config := A;
       Moved           : Root.Options_Format_Config := A;
       Other_Separator : Root.Options_Format_Config := A;
+      Beyond_Length   : Root.Options_Format_Config := A;
    begin
       Assert (Root."=" (A, B), "two default configurations are equal");
       Shorter.Length := A.Length - 1;
       Assert (not Root."=" (A, Shorter), "configurations of different length are not equal");
+      --  Each of the next three differs from A in exactly one component of
+      --  one position: the field only, the placement only, the separator only.
+      Other_Field.Fields (1).Field := Root.Field_Long_Flag;
+      Assert
+        (Other_Field.Fields (1).Placement = A.Fields (1).Placement
+         and then String_Types."=" (Other_Field.Fields (1).Separator, A.Fields (1).Separator),
+         "the field-only variant keeps the placement and the separator");
+      Assert (not Root."=" (A, Other_Field), "a position with another field only is not equal");
       Moved.Fields (3).Placement := Root.Placement_Right;
-      Assert (not Root."=" (A, Moved), "a field with another placement is not equal");
+      Assert (not Root."=" (A, Moved), "a position with another placement only is not equal");
       Other_Separator.Fields (2).Separator := To_String_Type (";");
-      Assert (not Root."=" (A, Other_Separator), "a field with another separator is not equal");
+      Assert (not Root."=" (A, Other_Separator), "a position with another separator only is not equal");
+      --  Only the positions within the length count.
+      Beyond_Length.Fields (A.Length + 1) :=
+        (Field => Root.Field_Env, Placement => Root.Placement_New_Line, Separator => To_String_Type ("!"));
+      Assert (Root."=" (A, Beyond_Length), "a difference beyond the length does not make configurations unequal");
    end Test_Options_Format_Equality;
 
    ---------------------------------------------------------------------------
@@ -392,9 +405,14 @@ package body Aclida_Root_Command_Branch_Tests is
         (Field => Root.Field_Description, Placement => Root.Placement_Left, Separator => To_String_Type (""));
       Assert (not Root.Is_Valid_Options_Format_Config (Config), "a description on the left is invalid");
 
-      Config.Fields (2) :=
-        (Field => Root.Field_Arity, Placement => Root.Placement_Left, Separator => To_String_Type (""));
-      Assert (not Root.Is_Valid_Options_Format_Config (Config), "an arity on the left is invalid");
+      for Candidate in Root.Field_Arity .. Root.Field_Deprecated loop
+         Config.Fields (2) :=
+           (Field => Candidate, Placement => Root.Placement_Left, Separator => To_String_Type (""));
+         Assert
+           (not Root.Is_Valid_Options_Format_Config (Config),
+            "a field other than the short flag, the long flag and the value placeholder on the left is invalid:"
+            & Candidate'Image);
+      end loop;
 
       Config.Fields (2) :=
         (Field => Root.Field_Description, Placement => Root.Placement_New_Line, Separator => To_String_Type (""));
@@ -521,22 +539,27 @@ package body Aclida_Root_Command_Branch_Tests is
       Args.Set_Env_Name (Yaml.all, +Env_Name);
       Root.Add_Flag (App, Json);
       Root.Add_Option (App, Yaml);
-      Root.Add_Constraint (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json), Yaml]));
+      --  A rule that involves only the environment-sourced option: it must not
+      --  be present. The command line carries another, registered word (--json)
+      --  that no rule involves, so that a span wrongly attached to a command-line
+      --  word would render an excerpt.
+      Root.Add_Constraint (App, Rules.Rule (Effects.Must_Not_Have ([Yaml])));
       Integ.Set_Env (Env_Name, "x");
       declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--json");
+         Run        : constant Integ.Captured_Run := Integ.Run_Captured (App, "--json");
+         First_Line : constant String :=
+           Run.Stderr (Run.Stderr'First .. Ada.Strings.Fixed.Index (Run.Stderr, LF) - 1);
       begin
          Integ.Clear_Env (Env_Name);
-         --  llr_15_diagnostics.16 states only that the environment-sourced option
-         --  is quoted by its declared long name and has no span. The option has
-         --  no command-line word, so no excerpt line can point at it: it is named
-         --  once, in the message, and nowhere else in the diagnostic.
+         --  llr_15_diagnostics.16 states two things: the message names the option
+         --  by its declared long name in quotes, and no span is attached to it.
+         --  The wording around the name and the notes are not claimed.
          Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "'--yaml'") > 0,
-            "the environment option is quoted by its long name, got: [" & Run.Stderr & "]");
+           (Ada.Strings.Fixed.Index (First_Line, "'--yaml'") > 0,
+            "the message names the environment option by its long name in quotes, got: [" & Run.Stderr & "]");
          Assert
-           (Ada.Strings.Fixed.Count (Run.Stderr, "--yaml") = 1,
-            "the environment option has no span or label (named once, in the message), got: [" & Run.Stderr & "]");
+           (Ada.Strings.Fixed.Index (Run.Stderr, "  |") = 0 and then Ada.Strings.Fixed.Index (Run.Stderr, "^") = 0,
+            "no span: the diagnostic has no source excerpt and no caret line, got: [" & Run.Stderr & "]");
       end;
    end Test_Rule_Names_Environment_Option;
 
@@ -557,13 +580,17 @@ package body Aclida_Root_Command_Branch_Tests is
            Description => +"ports",
            Arity_In    => Aclida.CLI.Arity.One_Plus,
            Delimiters  => ",");
+      Verbose  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"verbose", Description => +"verbose output");
    begin
       Args.Set_Env_Name (Ports.all, +Env_Name);
+      Root.Add_Flag (App, Verbose);
       Root.Add_Option (App, Ports);
       Root.Set_Handler (App, Count_Handler'Access);
       Integ.Set_Env (Env_Name, "80,x,90");
       declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+         --  The command line carries a registered word (--verbose) so that a
+         --  span wrongly attached to a command-line word would render an excerpt.
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--verbose");
          --  llr_15_diagnostics.17 states that the failed field is an error with no
          --  span; the wording of the field message is not stated by any LLR, so
          --  only the error prefix and the absence of an excerpt are asserted.
@@ -574,8 +601,8 @@ package body Aclida_Root_Command_Branch_Tests is
             and then Run.Stderr (1 .. Error_Prefix'Length) = Error_Prefix,
             "the failed field is reported as an error, got: [" & Run.Stderr & "]");
          Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "  |") = 0,
-            "the failed field has no source excerpt, got: [" & Run.Stderr & "]");
+           (Ada.Strings.Fixed.Index (Run.Stderr, "  |") = 0 and then Ada.Strings.Fixed.Index (Run.Stderr, "^") = 0,
+            "the failed field has no source excerpt and no caret line, got: [" & Run.Stderr & "]");
          Integ.Clear_Env (Env_Name);
       end;
    end Test_Delimited_Environment_Field_Has_No_Span;
