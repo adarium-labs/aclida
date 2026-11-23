@@ -16,6 +16,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
+with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types.Constrained.Integers;
 
 with Aclida_Integration_Support;
@@ -28,6 +29,7 @@ package body Aclida_Run_Core_Tests is
    package Ctx renames Aclida.CLI.Context;
    package Hks renames Aclida.CLI.Hooks;
    package Integ renames Aclida_Integration_Support;
+   package Par renames Aclida.CLI.Parsing.Parser;
 
    use type Root.Exit_Code;
 
@@ -39,6 +41,11 @@ package body Aclida_Run_Core_Tests is
 
    Root_Calls : Natural := 0;
    Sub_Calls  : Natural := 0;
+
+   --  What Record_Unknown observes of the collected unknown parameters.
+   Seen_Unknown : Natural := 0;
+   Seen_Name    : String_Type := Empty_String;
+   Seen_Long    : Boolean := False;
 
    type Count_Number is range 1 .. 16;
    package Count_Args is new Aclida.CLI.Types.Constrained.Integers (T => Count_Number);
@@ -360,6 +367,64 @@ package body Aclida_Run_Core_Tests is
       end;
    end Test_Builtin_Dash_V_Prints_Version;
 
+   ---------------------------------------------------------------------------
+   --  llr_8_parse.40: an occurrence with no visible declaration is an unknown
+   --  parameter; in Collector mode it is collected, with exit code 0.
+   ---------------------------------------------------------------------------
+
+   procedure Record_Unknown (Context : in out Ctx.Execution_Context) is
+   begin
+      Root_Calls := Root_Calls + 1;
+      Seen_Unknown := Ctx.Unknown_Parameter_Count (Context);
+      if Seen_Unknown >= 1 then
+         Seen_Name := Ctx.Get_Unknown_Parameter (Context, 1).Name;
+         Seen_Long := Ctx.Get_Unknown_Parameter (Context, 1).Is_Long;
+      end if;
+   end Record_Unknown;
+
+   procedure Test_Collector_Collects_Undeclared_Long_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.40
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Plain_App;
+   begin
+      Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
+      Root.Set_Handler (App, Record_Unknown'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--bogus");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "a collected unknown option exits 0, got" & Run.Code'Image);
+         Assert (Root_Calls = 1, "the handler runs once, got" & Root_Calls'Image);
+         Assert (Seen_Unknown = 1, "one unknown parameter is collected, got" & Seen_Unknown'Image);
+         Assert (Seen_Name = +"bogus", "the collected name is 'bogus'");
+         Assert (Seen_Long, "the collected option is a long form");
+      end;
+   end Test_Collector_Collects_Undeclared_Long_Option;
+
+   --  A flag declared only on a sub-command, used at the root: out of scope,
+   --  hence an unknown parameter that Collector mode collects.
+   procedure Test_Collector_Collects_Out_Of_Scope_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.40
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := Plain_App;
+      Sub    : Cmd.Command := Cmd.Make_Command (+"sub", +"Sub command");
+      Sub_Id : Cmd.Command_Id;
+      Flag   : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"verbose", Description => +"verbose output");
+   begin
+      Root.Add_Subcommand (App, Sub, Sub_Id, null);
+      Root.Add_Flag (App, Sub_Id, Flag);
+      Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
+      Root.Set_Handler (App, Record_Unknown'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--verbose");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "a collected out-of-scope flag exits 0, got" & Run.Code'Image);
+         Assert (Root_Calls = 1, "the root handler runs once, got" & Root_Calls'Image);
+         Assert (Seen_Unknown = 1, "one unknown parameter is collected, got" & Seen_Unknown'Image);
+         Assert (Seen_Name = +"verbose", "the collected name is 'verbose'");
+         Assert (Seen_Long, "the collected flag is a long form");
+      end;
+   end Test_Collector_Collects_Out_Of_Scope_Flag;
+
    procedure Test_User_Dash_V_Takes_Precedence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.15
       pragma Unreferenced (T);
@@ -414,6 +479,12 @@ package body Aclida_Run_Core_Tests is
         (T, Test_Post_Parse_Reject_After_Binding_Error'Access, "Post-parse reject after a recorded error (HOOK-014)");
       Register_Routine (T, Test_User_Dash_V_Takes_Precedence'Access, "User -V takes precedence (CMD-015)");
       Register_Routine (T, Test_Builtin_Dash_V_Prints_Version'Access, "Built-in -V prints the version (CMD-015)");
+      Register_Routine
+        (T,
+         Test_Collector_Collects_Undeclared_Long_Option'Access,
+         "Collector collects an undeclared option (PARSE-007)");
+      Register_Routine
+        (T, Test_Collector_Collects_Out_Of_Scope_Flag'Access, "Collector collects an out-of-scope flag (PARSE-027)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
