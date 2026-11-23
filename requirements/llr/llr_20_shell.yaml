@@ -645,10 +645,13 @@ description:
         identifying the colliding name, the real command always takes
         precedence, and silent shadowing is not permitted.
       * **Diagnostic traceability** — when argument parsing fails on an
-        expanded argv, the diagnostic output includes the phrase
-        `expanded from shortcut '<token>'` (the original user-supplied token)
-        together with the provider name, so the user can identify the source
-        and reproduce the failure by typing the expanded form directly.
+        expanded argv, the diagnostic output includes a note that names the
+        original user-supplied shortcut token and the provider name, for
+        example `the command line comes from the shortcut '<token>' provided
+        by <provider>`. The note is routed through the translation seam, so
+        its wording may be translated while its content is kept, and the user
+        can identify the source and reproduce the failure by typing the
+        expanded form directly.
       * **Sensitive-value consideration** — shortcut expansion tokens are not
         secrets; sensitive-value handling does not apply to them and no
         redaction mechanism is defined for shortcut content.
@@ -663,6 +666,7 @@ description:
       legacy_parent: [llr_20_shell.16]
       priority: should
       status: implemented
+      decision: "KI-048 P7d-2j, 2026-11-23, human: LLR aligned with the translatable note"
 
   24:
     text: |-

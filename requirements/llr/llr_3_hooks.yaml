@@ -552,9 +552,12 @@ description:
       The framework shall invoke each registered hook only through the dispatch
       procedure of its handle package, with the declared effect on the user
       program state, and report an exception that the hook raises as the
-      ``callback-error`` internal error with exit code 3, instead of propagating
-      it out of ``Run``, with the exit code and the error state of the run as
-      they were before that hook ran. The raise is recorded in the run's context before
+      ``callback-error`` internal error, instead of propagating it out of ``Run``.
+      When the run has not already failed, the run exits with 3. When the run has
+      already failed (for example an ``On_Parse_Error`` hook runs after the parse
+      error is recorded), the first failure keeps its status, message and exit code
+      (llr_1_cmd.22), and the raised hook is still reported on standard error. The
+      raise is recorded in the run's context before
       any later hook and the finalizers run, as llr_1_cmd.22 and llr_1_cmd.24 state for
       a raised middleware and handler.
     parent_req:
@@ -589,3 +592,8 @@ description:
         A later hook of the same point does not run after the raise (the point returns
         at the raise). On_Initialize has no later observer: the run returns Exit_Internal
         and no finalizer runs. On_Finalize has no later observer.
+        human decision 2026-11-23 (KI-048 P7d-2j): the raised hook is reported as
+        callback-error with exit 3 only when the run has not already failed; when it has,
+        the first failure keeps its status, message and exit code (llr_1_cmd.22) and the
+        raised hook is still reported on standard error. The exit code and error state
+        restore rule above applies to that case.
