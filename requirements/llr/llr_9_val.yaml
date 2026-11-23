@@ -809,3 +809,18 @@ description:
       priority: must
       status: implemented
       decision: "human decision 2026-11-03, ADR-0041: user validators return a result and never raise to reject a value; an escaping exception propagates (no catch-all at the validation, conversion or Off-package boundary); traced to CONOPS §7.1. T3-6c 2026-11-13: validator exceptions follow ADR-0042 § 3, human decision. T3-6c 2026-11-13: a raising validator fails closed and is reported as callback-error, exit 3, human decision. T3-6c 2026-11-13 (review): Record_Validator_Outcome is private to Aclida.CLI.Arguments, Validate records the outcome and the typed families only override Check_Validators; name and redaction in the diagnostic, human decision"
+
+  # --- KI-048 P7d-L1 ---
+  34:
+    text: |-
+      When the presence callback given to a typed condition reports an argument present but the argument has no typed value, the framework shall evaluate the condition as for an absent argument: the Boolean evaluation is False, and the outcome is Condition_False.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Constraints
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 P7d-L1 (human, 2026-11-23): the typed-constraint guard in Try_Get_Value (typed_constraints.adb 49-51) is reached through the public presence callback of Condition_Interface, a caller-supplied input; the guard is the Off-boundary check for that input."
