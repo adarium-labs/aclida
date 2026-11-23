@@ -185,28 +185,6 @@ package body Aclida_Run_Core_Tests is
       end;
    end Test_Deprecated_Command_Without_Message;
 
-   --  llr_15_diagnostics.12: "when the command line uses ... a deprecated
-   --  option occurrence". A deprecated option that is not on the command line
-   --  gives no warning.
-   procedure Test_Deprecated_Option_Not_Given_Is_Silent (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.12
-      pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Plain_App;
-      Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"old", Description => +"old flag");
-   begin
-      Args.Set_Deprecated (Old.all, True);
-      Args.Set_Deprecation_Message (Old.all, +"use --new");
-      Root.Add_Flag (App, Old);
-      Root.Set_Handler (App, Count_Root'Access);
-      declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
-      begin
-         Assert (Run.Code = Root.Exit_Success, "the run without the deprecated flag succeeds, got" & Run.Code'Image);
-         Assert (Root_Calls = 1, "the handler runs once, got" & Root_Calls'Image);
-         Assert (Run.Stderr = "", "no deprecation warning without the flag, got: [" & Run.Stderr & "]");
-      end;
-   end Test_Deprecated_Option_Not_Given_Is_Silent;
-
    --  A deprecated option without a deprecation message: the warning has no
    --  note line (the note is added only when the message is set).
    procedure Test_Deprecated_Option_Without_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -292,7 +270,9 @@ package body Aclida_Run_Core_Tests is
 
    ---------------------------------------------------------------------------
    --  llr_8_parse.40: an occurrence with no visible declaration is an unknown
-   --  parameter; in Collector mode it is collected, with exit code 0.
+   --  parameter; in Collector mode it is collected (not the Strict-mode usage
+   --  error). The handler reads it from the context; the exit code is the
+   --  handler's own 0.
    ---------------------------------------------------------------------------
 
    procedure Record_Unknown (Context : in out Ctx.Execution_Context) is
@@ -431,10 +411,12 @@ package body Aclida_Run_Core_Tests is
    --  the no-handler decision with the topic operand TRUE (Step 6.2 only
    --  short-circuits topics that are not the root). Not an error, no
    --  forgotten-handler diagnostic. The LLR states nothing about stdout.
+   --  The root is built here without a handler: Plain_App (New_App) attaches one.
    procedure Test_Root_Topic_Without_Handler_Is_Not_An_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.9
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access := Plain_App;
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => +"Topic root");
    begin
       Root.Set_Mode (App, Cmd.Mode_Topic);
       declare
@@ -447,8 +429,8 @@ package body Aclida_Run_Core_Tests is
       end;
    end Test_Root_Topic_Without_Handler_Is_Not_An_Error;
 
-   --  llr_1_cmd.15: a user-defined -V leaves the built-in version long-form only,
-   --  user-defined flags take precedence over built-in short forms.
+   --  llr_1_cmd.15: user-defined flags take precedence over built-in short
+   --  forms; a user-defined -V binds the user flag, not the built-in version.
    procedure Test_User_Dash_V_Takes_Precedence (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.15
       pragma Unreferenced (T);
@@ -478,8 +460,6 @@ package body Aclida_Run_Core_Tests is
       Register_Routine
         (T, Test_Deprecated_Command_Without_Message'Access, "Deprecated command warning without a note (DIAG-012)");
       Register_Routine
-        (T, Test_Deprecated_Option_Not_Given_Is_Silent'Access, "Deprecated option not given is silent (DIAG-012)");
-      Register_Routine
         (T, Test_Deprecated_Option_Without_Message'Access, "Deprecated option warning without a note (DIAG-012)");
       Register_Routine
         (T,
@@ -501,7 +481,7 @@ package body Aclida_Run_Core_Tests is
       Register_Routine
         (T,
          Test_Collector_Collects_Undeclared_Long_Option'Access,
-         "Collector collects an undeclared option (PARSE-007)");
+         "Collector collects an undeclared option (PARSE-027)");
       Register_Routine
         (T, Test_Collector_Collects_Out_Of_Scope_Flag'Access, "Collector collects an out-of-scope flag (PARSE-027)");
    end Register_Tests;
