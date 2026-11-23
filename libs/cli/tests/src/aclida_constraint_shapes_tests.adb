@@ -105,9 +105,11 @@ package body Aclida_Constraint_Shapes_Tests is
    end Tear_Down;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.15 (Must_Not_Have), llr_15_diagnostics.7 (forbidden argument:
-   --  the primary span on it): an unconditional rule, so no condition
-   --  argument is involved and the forbidden argument is the only span.
+   --  Unconditional rule (no condition argument involved).
+   --  llr_9_val.15, clause "Must_Not_Have (forbid specified arguments)":
+   --  --json given makes the rule fail.
+   --  llr_15_diagnostics.7, clause "a forbidden argument: the primary span on
+   --  it": the primary span covers the --json token.
    ---------------------------------------------------------------------------
    procedure Test_Forbid_Unconditional (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.15 llr_15_diagnostics.7
@@ -133,10 +135,14 @@ package body Aclida_Constraint_Shapes_Tests is
    end Test_Forbid_Unconditional;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.13 (a condition on a value requires other options) with
-   --  llr_9_val.15 (Must_Have_One): the message names the condition first and
-   --  the one-of wording; the value is a secondary span, the insertion point
-   --  the primary one (a missing argument is the fault).
+   --  llr_9_val.13, clause "if an option value matches a condition, require
+   --  other options": --age 15 matches '< 18' and so requires one of the two.
+   --  llr_9_val.15, clause "Must_Have_One (require at least one argument
+   --  present)": the one-of effect.
+   --  llr_15_diagnostics.7, clause "a rule whose condition reads a value": the
+   --  message states the condition first ("when ..., one of ... is required"),
+   --  the value span is secondary and the insertion span primary for the
+   --  missing argument.
    ---------------------------------------------------------------------------
    procedure Test_Value_Condition_Requires_One_Of (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.13 llr_9_val.15
@@ -170,9 +176,13 @@ package body Aclida_Constraint_Shapes_Tests is
    end Test_Value_Condition_Requires_One_Of;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.15 (Must_Have, all arguments present) with llr_15_diagnostics.7
-   --  (one insertion span and one help line for the missing arguments), and
-   --  the plural wording for two missing arguments.
+   --  Unconditional rule: no option requires another, so the "requires"
+   --  bullet is applied only for its insertion and help part.
+   --  llr_9_val.15, clause "Must_Have (require all specified arguments
+   --  present)": both options missing make the rule fail.
+   --  llr_15_diagnostics.7, clause "requires ...: an insertion span and a help
+   --  line for each missing argument": one insertion span, one help line
+   --  naming both missing options.
    ---------------------------------------------------------------------------
    procedure Test_Requires_All_Unconditional (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.15
@@ -201,10 +211,15 @@ package body Aclida_Constraint_Shapes_Tests is
    end Test_Requires_All_Unconditional;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.3 (dependent options, at-least-one requirements) and
-   --  llr_15_diagnostics.7 (the primary span on the option that requires, an
-   --  insertion span and a help line): a presence condition that requires one
-   --  of two options.
+   --  llr_9_val.3, clause "at-least-one requirements (at least one of a set
+   --  present)" under a presence condition, violation case only: --vip present
+   --  and neither --json nor --yaml present.
+   --  llr_9_val.15, clause "Must_Have_One (require at least one argument
+   --  present)".
+   --  llr_15_diagnostics.7, clause "requires ...: the primary span on the
+   --  option that requires, with an insertion span and a help line for each
+   --  missing argument": the primary span on --vip, the insertion span and the
+   --  help line.
    ---------------------------------------------------------------------------
    procedure Test_Requires_One_Of_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.15
@@ -238,11 +253,13 @@ package body Aclida_Constraint_Shapes_Tests is
    end Test_Requires_One_Of_Present;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.3 (mutually exclusive options) with llr_15_diagnostics.7: the
-   --  primary span is on the occurrence that comes last on the command line,
-   --  whatever the order of the declarations. Here the first declared option
-   --  comes first on the command line, so the last occurrence is the second
-   --  declared one.
+   --  llr_9_val.3, clause "mutually exclusive options (which cannot be used
+   --  together)": --json and --yaml given together are rejected.
+   --  llr_15_diagnostics.7, clause "mutual exclusion and conflict: the primary
+   --  span on the occurrence that comes last on the command line, with a
+   --  secondary span on each other one labelled 'cannot be used with this'":
+   --  --yaml comes first on the command line, so the caret is on --json and
+   --  --yaml carries the label.
    ---------------------------------------------------------------------------
    procedure Test_Mutually_Exclusive_Reversed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.3
@@ -273,13 +290,16 @@ package body Aclida_Constraint_Shapes_Tests is
    end Test_Mutually_Exclusive_Reversed;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.13 (a condition on a value) with llr_15_diagnostics.7: the
-   --  value token is the fault, so it is the primary span, and the flag that
-   --  is only present is a secondary span. The message is the rule's own
-   --  (llr_15_diagnostics.7: the message of a With_Message rule is unchanged).
-   --  The AND of the value and the presence test is only the fixture here:
-   --  its both-must-hold clause (llr_9_val.14) is not asserted, so it is not
-   --  claimed.
+   --  llr_15_diagnostics.7, clause "a condition on a value: a span on the value
+   --  token, primary when the value is the fault": --age 17 is the fault, so
+   --  its token is the primary span; the presence flag is a secondary span.
+   --  llr_15_diagnostics.7, clause "the message of a rule declared with
+   --  With_Message is the message line unchanged while the spans and labels
+   --  stay": the message is the rule's own text.
+   --  llr_9_val.13, clause "conditions expressed as comparisons (<)": 17 < 18
+   --  matches and the rule applies (only this matching case is asserted).
+   --  The AND of the value and the presence test is only the fixture; the
+   --  AND clause of llr_9_val.14 is not claimed.
    ---------------------------------------------------------------------------
    procedure Test_Value_Then_Presence_Fault (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.13
@@ -308,10 +328,14 @@ package body Aclida_Constraint_Shapes_Tests is
    end Test_Value_Then_Presence_Fault;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.15 (Must_Have_One over one argument: at least one of a set of
-   --  one is that argument), llr_9_val.13 (value condition) and
-   --  llr_15_diagnostics.7 (the missing argument is the fault): the singular
-   --  wording and the insertion point for a single missing argument.
+   --  llr_9_val.13, clause "if an option value matches a condition, require
+   --  other options": --age 15 matches '< 18' and so requires --ssl.
+   --  llr_9_val.15, clause "Must_Have_One (require at least one argument
+   --  present)" with one argument.
+   --  llr_15_diagnostics.7, clause "a rule whose condition reads a value": the
+   --  message states the condition first ("when ..., ... is required"), the
+   --  value span is secondary and the insertion span primary for the missing
+   --  argument.
    ---------------------------------------------------------------------------
    procedure Test_Value_Condition_Requires_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.13 llr_9_val.15
@@ -342,9 +366,14 @@ package body Aclida_Constraint_Shapes_Tests is
    end Test_Value_Condition_Requires_Single;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.3 (dependent options) with llr_9_val.15 (Must_Have_One over
-   --  one argument) and llr_15_diagnostics.7: a presence condition that
-   --  requires a single option, the singular wording.
+   --  llr_9_val.3, clause "dependent options (which require another option to
+   --  be present)": --vip present requires --json.
+   --  llr_9_val.15, clause "Must_Have_One (require at least one argument
+   --  present)" with one argument.
+   --  llr_15_diagnostics.7, clause "requires ...: the primary span on the option
+   --  that requires, with an insertion span and a help line for each missing
+   --  argument": the primary span on --vip, the insertion span and the help
+   --  line.
    ---------------------------------------------------------------------------
    procedure Test_Requires_Single_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.15
