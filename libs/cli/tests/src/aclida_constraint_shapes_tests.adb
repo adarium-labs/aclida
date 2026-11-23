@@ -273,13 +273,16 @@ package body Aclida_Constraint_Shapes_Tests is
    end Test_Mutually_Exclusive_Reversed;
 
    ---------------------------------------------------------------------------
-   --  llr_9_val.14 (AND of a value condition and a presence condition) and
-   --  llr_9_val.16 (a rule keeps its message), with llr_15_diagnostics.7: the
+   --  llr_9_val.13 (a condition on a value) with llr_15_diagnostics.7: the
    --  value token is the fault, so it is the primary span, and the flag that
-   --  is only present is a secondary span. The message is the rule's own.
+   --  is only present is a secondary span. The message is the rule's own
+   --  (llr_15_diagnostics.7: the message of a With_Message rule is unchanged).
+   --  The AND of the value and the presence test is only the fixture here:
+   --  its both-must-hold clause (llr_9_val.14) is not asserted, so it is not
+   --  claimed.
    ---------------------------------------------------------------------------
    procedure Test_Value_Then_Presence_Fault (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.13 llr_9_val.14
+      --@covers llr_15_diagnostics.7 llr_9_val.13
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Vip_F : constant Args.Flag_Access := Switch ("vip");
