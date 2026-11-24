@@ -369,11 +369,12 @@ is
       --  Keep the first raise of the serialization (name and message).
       procedure Note_Raise (Exception_Name : String_Type; Exception_Message : String_Type) is
       begin
-         if not Provider_Raised then
-            Provider_Raised := True;
-            Provider_Exc_Name := Exception_Name;
-            Provider_Exc_Message := Exception_Message;
-         end if;
+         --  Every caller tests Provider_Raised before its provider call and
+         --  returns early after a raise, so no raise is recorded yet here: the
+         --  first raise is the only one stored (llr_21.26, r3 of KI-048 P7e).
+         Provider_Raised := True;
+         Provider_Exc_Name := Exception_Name;
+         Provider_Exc_Message := Exception_Message;
       end Note_Raise;
 
       --  Name of a value provider, read through the Callbacks dispatch (B-CB-1).

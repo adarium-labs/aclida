@@ -1627,6 +1627,9 @@ package body Aclida_Value_Providers_Tests is
          "the outcome carries the first provider's message");
       Assert (Counted_Name_Calls = 0, "no later provider is asked for its name after a raise");
       Assert (Length (Doc) = 0, "no document is returned with a raised outcome");
+      Assert
+        (As_UTF_8 (Outcome.Exception_Name) = Ada.Exceptions.Exception_Name (Provider_Failure'Identity),
+         "the outcome names the first exception");
    end Test_Serialize_Raise_Skips_Later_Value_Name;
 
    --  A static shortcut provider whose Name raises is reported through the
