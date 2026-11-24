@@ -1979,11 +1979,11 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
 
-      --  True when one non-null handle of Handles is not visible.
+      --  True when one handle of Handles is not visible.
       function Any_Unreachable (Handles : Cond_If.Handle_Vectors.Vector) return Boolean is
       begin
          for H of Handles loop
-            if H /= null and then not Is_Visible_Argument (Root, Command_Id, H) then
+            if not Is_Visible_Argument (Root, Command_Id, H) then
                return True;
             end if;
          end loop;

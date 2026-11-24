@@ -833,11 +833,7 @@ package body Aclida.CLI.Arguments is
 
    function Get_Flag_Default (Argument_Instance : Argument_Access) return Boolean is
    begin
-      if Argument_Instance.all in Flag'Class then
-         return Flag'Class (Argument_Instance.all).Default_Value;
-      else
-         return False;
-      end if;
+      return Flag'Class (Argument_Instance.all).Default_Value;
    end Get_Flag_Default;
 
    ---------------------------------------------------------------------------

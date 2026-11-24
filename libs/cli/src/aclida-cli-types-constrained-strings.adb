@@ -2636,7 +2636,7 @@ is
    --  Structural description of the string conditions (ADR-0033 §9)
    ---------------------------------------------------------------------------
 
-   function Handle (Arg : Argument_Access) return Aclida.CLI.Arguments.Nullable_Argument_Access
+   function Handle (Arg : Argument_Access) return Argument_Access
    is (Arg);
 
    overriding

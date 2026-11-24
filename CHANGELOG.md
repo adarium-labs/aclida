@@ -291,7 +291,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `image` (`""` when the value has no Ada image); a float `x-aclida-type` always carries `digits`. The forms are
   stated in `llr_21_command_ir_json_dump.22`. Pre-release, no compatibility shim.
 - New public `Aclida.CLI.Arguments.Get_Flag_Default (Argument_Instance : Argument_Access) return Boolean`, the boolean
-  default of a flag read from the flag itself (`False` for a non-flag).
+  default of a flag read from the flag itself (requires a flag: `Is_Flag` is its precondition).
+- `Aclida.CLI.Validation.Condition_Interface.Handle_Vectors` holds non-null `Argument_Access` handles, and the
+  value-provider and shortcut feeds of `Aclida.CLI.Command.Serialization` hold non-null provider handles in
+  indefinite vectors. A null entry is no longer representable, so the emitter's null guards on these entries are
+  removed (KI-048 P7e-1). Pre-release, no compatibility shim.
 
 ### Deprecated
 - Nothing yet

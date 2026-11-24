@@ -471,13 +471,16 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Args.Set_Name (Sil.all, +"silent");
       Args.Set_Description (Sil.all, +"Silent");
       Root.Add_Flag (App, Args.Flag_Access (Sil));
+      Root.Add_Flag (App, Args.New_Flag (Long_Name => +"loud", Description => +"Loud", Default_Value => True));
       declare
-         Text    : constant String := Dump (App);
+         Text     : constant String := Dump (App);
          Silent_O : constant String := Option_Object (Text, "--silent");
+         Loud_O   : constant String := Option_Object (Text, "--loud");
       begin
          Assert
            (Has (Silent_O, """x-aclida-default"": ""false"""),
             "the boolean default is emitted although the text default is empty: " & Silent_O);
+         Assert (Has (Loud_O, """x-aclida-default"": ""true"""), "a flag declared true states ""true"": " & Loud_O);
       end;
    end Test_Flag_Default_Emitted_From_Boolean;
 
@@ -492,13 +495,11 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    begin
       Root.Add_Environment_Variable (App, Args.To_Argument_Access (Flag));
       declare
-         Text  : constant String := Dump (App);
+         Text       : constant String := Dump (App);
          Entry_Text : constant String := Slice (Text, """name"": ""quiet""", "]");
       begin
          Assert (Has (Entry_Text, """name"": ""quiet"""), "the flag is listed as an environment entry: " & Text);
-         Assert
-           (not Has (Entry_Text, """type"": {"),
-            "a flag environment entry carries no type object: " & Entry_Text);
+         Assert (not Has (Entry_Text, """type"": {"), "a flag environment entry carries no type object: " & Entry_Text);
       end;
    end Test_Flag_Environment_Entry_Has_No_Type;
 

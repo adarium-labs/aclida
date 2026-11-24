@@ -1417,8 +1417,9 @@ package Aclida.CLI.Arguments is
    function Has_Default_Value_Hidden (Argument_Instance : Argument_Access) return Boolean;
 
    --  The boolean default of a flag, read from the flag itself (not through
-   --  the dispatching Get_Default_Value_As_String).  False for a non-flag.
-   function Get_Flag_Default (Argument_Instance : Argument_Access) return Boolean;
+   --  the dispatching Get_Default_Value_As_String).  Requires a flag.
+   function Get_Flag_Default (Argument_Instance : Argument_Access) return Boolean
+   with Pre => Is_Flag (Argument_Instance);
 
    ---------------------------------------------------------------------------
    --  Conversion Utilities

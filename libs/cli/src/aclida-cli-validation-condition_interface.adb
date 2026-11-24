@@ -101,7 +101,7 @@ package body Aclida.CLI.Validation.Condition_Interface is
       Node : Rule_Node := (Op => Op, others => <>);
    begin
       if Arg /= null then
-         Handle_Vectors.Append (Node.Args, Arg);
+         Handle_Vectors.Append (Node.Args, Argument_Access (Arg));
       end if;
       if Count >= 1 then
          Image_Vectors.Append (Node.Values, Value);

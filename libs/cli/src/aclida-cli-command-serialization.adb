@@ -100,8 +100,6 @@ is
    use type Comp.Value_Hint_Kind;
    use type Comp.Completion_Provider_Access;
    use type Aclida.CLI.Occurrences.Occurrence_Policy;
-   use type Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access;
-   use type Shr.Nullable_Shortcut_Provider_Access;
    package Env renames Aclida.CLI.Environment;
    package Prep renames Aclida.CLI.Prerequisites;
 
@@ -267,17 +265,14 @@ is
    procedure Add_Dump_Value_Provider
      (Input : in out Dump_Input; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access) is
    begin
-      Value_Provider_Feed_Vectors.Append
-        (Input.Value_Providers,
-         Value_Provider_Feed_Entry'(Provider => Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access (Provider)));
+      Value_Provider_Feed_Vectors.Append (Input.Value_Providers, Value_Provider_Feed_Entry'(Provider => Provider));
    end Add_Dump_Value_Provider;
 
    --  @relation(REQ-IRJSON-020)
    procedure Add_Dump_Shortcut_Provider
      (Input : in out Dump_Input; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access) is
    begin
-      Shortcut_Feed_Vectors.Append
-        (Input.Shortcuts, Shortcut_Feed_Entry'(Provider => Shr.Nullable_Shortcut_Provider_Access (Provider)));
+      Shortcut_Feed_Vectors.Append (Input.Shortcuts, Shortcut_Feed_Entry'(Provider => Provider));
    end Add_Dump_Shortcut_Provider;
 
    --  @relation(REQ-IRJSON-021)
@@ -1353,11 +1348,8 @@ is
          --  FUNC-HELP-020).  A valued option carries its default(s) or its
          --  hint (ADR-0033 §4).
          if Args.Is_Flag (Handle) then
-            if not Args.Has_Default_Value_Hidden (Handle)
-              and then Policy /= Aclida.CLI.Occurrences.Repeatable
-            then
-               Emit_Image
-                 (O_Level, "x-aclida-default", (if Args.Get_Flag_Default (Handle) then "true" else "false"));
+            if not Args.Has_Default_Value_Hidden (Handle) and then Policy /= Aclida.CLI.Occurrences.Repeatable then
+               Emit_Image (O_Level, "x-aclida-default", (if Args.Get_Flag_Default (Handle) then "true" else "false"));
             end if;
          else
             Emit_Defaults (O_Level, "x-aclida-default", "x-aclida-default-hint", Handle);
@@ -1547,13 +1539,9 @@ is
       --  spelling and the path of the owning command below the root
       --  (omitted for the root).  A handle absent from the feed has no known
       --  owner: only its name is emitted.  The caller opened the object.
-      procedure Emit_Reference_Members (Level : Natural; Handle : Args.Nullable_Argument_Access) is
+      procedure Emit_Reference_Members (Level : Natural; Handle : Args.Argument_Access) is
          Owner : Cmd.Command_Id_Extended := Cmd.No_Command;
       begin
-         if Handle = null then
-            Emit_Image (Level, "name", "");
-            return;
-         end if;
          Emit_Str (Level, "name", Display_Name (Handle));
          for F in 1 .. Walk_Input.Count loop
             if Owner = Cmd.No_Command and then Walk_Input.Args (F).Handle = Handle then
@@ -2247,9 +2235,7 @@ is
          if not Value_Provider_Feed_Vectors.Is_Empty (Walk_Input.Value_Providers) then
             Emit_Open (2, "x-aclida-value-providers", "[");
             for P of Walk_Input.Value_Providers loop
-               if P.Provider /= null then
-                  Emit_Element (3, Value_Name_Of (P.Provider));
-               end if;
+               Emit_Element (3, Value_Name_Of (P.Provider));
             end loop;
             Emit_Close (2, "]");
          end if;
@@ -2260,33 +2246,31 @@ is
             Emit_Open (2, "x-aclida-shortcuts", "{");
             Emit_Open (3, "providers", "[");
             for S of Walk_Input.Shortcuts loop
-               if S.Provider /= null then
-                  Open_Node_Line (4);
-                  Emit_Str (5, "name", Shortcut_Name_Of (S.Provider));
-                  if S.Provider.all in Shr.Static_Shortcut_Provider'Class then
-                     declare
-                        Listed : constant Shr.Entries := Shortcut_List_Of (S.Provider);
-                     begin
-                        Emit_Open (5, "entries", "[");
-                        for I in 1 .. Shr.Length (Listed) loop
-                           declare
-                              Expansion : constant Shr.Token_Vector := Shr.Expansion (Listed, I);
-                           begin
-                              Open_Node_Line (6);
-                              Emit_Str (7, "alias", Shr.Token (Listed, I));
-                              Emit_Open (7, "expansion", "[");
-                              for K in 1 .. Shr.Length (Expansion) loop
-                                 Emit_Element (8, Shr.Element (Expansion, K));
-                              end loop;
-                              Emit_Close (7, "]");
-                              Emit_Close (6, "}");
-                           end;
-                        end loop;
-                        Emit_Close (5, "]");
-                     end;
-                  end if;
-                  Emit_Close (4, "}");
+               Open_Node_Line (4);
+               Emit_Str (5, "name", Shortcut_Name_Of (S.Provider));
+               if S.Provider.all in Shr.Static_Shortcut_Provider'Class then
+                  declare
+                     Listed : constant Shr.Entries := Shortcut_List_Of (S.Provider);
+                  begin
+                     Emit_Open (5, "entries", "[");
+                     for I in 1 .. Shr.Length (Listed) loop
+                        declare
+                           Expansion : constant Shr.Token_Vector := Shr.Expansion (Listed, I);
+                        begin
+                           Open_Node_Line (6);
+                           Emit_Str (7, "alias", Shr.Token (Listed, I));
+                           Emit_Open (7, "expansion", "[");
+                           for K in 1 .. Shr.Length (Expansion) loop
+                              Emit_Element (8, Shr.Element (Expansion, K));
+                           end loop;
+                           Emit_Close (7, "]");
+                           Emit_Close (6, "}");
+                        end;
+                     end loop;
+                     Emit_Close (5, "]");
+                  end;
                end if;
+               Emit_Close (4, "}");
             end loop;
             Emit_Close (3, "]");
             Emit_Close (2, "}");

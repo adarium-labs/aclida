@@ -140,6 +140,7 @@
 pragma SPARK_Mode (Off);
 
 with Ada.Containers.Indefinite_Holders;
+with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Callback_Outcome;
@@ -315,19 +316,19 @@ package Aclida.CLI.Command.Serialization is
    --  ADR-0033 §7: the registered value providers in precedence order
    --  (captured handles; the emitter reads their Name).
    type Value_Provider_Feed_Entry is record
-      Provider : Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access := null;
+      Provider : Aclida.CLI.Value_Providers.Value_Provider_Access;
    end record;
 
-   package Value_Provider_Feed_Vectors is new Ada.Containers.Vectors (Positive, Value_Provider_Feed_Entry);
+   package Value_Provider_Feed_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Value_Provider_Feed_Entry);
 
    --  ADR-0033 §7 / §10.8: the shortcut providers in chain order (captured
    --  handles; a static provider's entries are enumerated, a dynamic one is
    --  a name only).
    type Shortcut_Feed_Entry is record
-      Provider : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access := null;
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
    end record;
 
-   package Shortcut_Feed_Vectors is new Ada.Containers.Vectors (Positive, Shortcut_Feed_Entry);
+   package Shortcut_Feed_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Shortcut_Feed_Entry);
 
    --  ADR-0033 §9, ADR-0034: one registered constraint, registration
    --  order.  Command_Id is the declaring command, whose node carries the

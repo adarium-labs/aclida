@@ -32,6 +32,7 @@
 --  Thread Safety: Thread-safe (interface only, implementations vary)
 --  SPARK Status: N/A
 
+with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
 
 with Aclida.CLI.Arguments;
@@ -281,9 +282,9 @@ package Aclida.CLI.Validation.Condition_Interface is
 
    --  Argument handles referenced by a node, in declaration order.
    package Handle_Vectors is new
-     Ada.Containers.Vectors
+     Ada.Containers.Indefinite_Vectors
        (Index_Type   => Positive,
-        Element_Type => Aclida.CLI.Arguments.Nullable_Argument_Access,
+        Element_Type => Argument_Access,
         "="          => Aclida.CLI.Arguments."=");
 
    --  Value images referenced by a node (the generic's Image formal for
