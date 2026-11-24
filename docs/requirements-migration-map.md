@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 818 (hlr 117, llr 701)
-status: approved=46, draft=4, implemented=768
+statements: 820 (hlr 117, llr 703)
+status: approved=46, draft=4, implemented=770
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -116,7 +116,7 @@ violations: 0
 |---|---|---|---|---|---|---|
 | REQ-IRJSON-001 | Implemented | Must | split | `llr_21_command_ir_json_dump.1`, `llr_21_command_ir_json_dump.2`, `llr_21_command_ir_json_dump.3` | implemented | split: the package/entry-point and schema-fidelity contract is independent of the dependency policy and the feed mechanism |
 | REQ-IRJSON-002 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.4` | implemented |  |
-| REQ-IRJSON-003 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.5` | implemented |  |
+| REQ-IRJSON-003 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.5` | implemented | human decision 2026-11-24, P7e-2b (command graph closed, clap/cobra): the depth cap bounds the emitted depth only, the root at level 1; the path of a command is never truncated. The dumper's visited set is removed: the registry is a tree by construction (llr_1_cmd.63). |
 | REQ-IRJSON-004 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.6` | implemented |  |
 | REQ-IRJSON-005 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.7` | implemented |  |
 | REQ-IRJSON-006 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.8` | implemented |  |
@@ -133,8 +133,8 @@ violations: 0
 | REQ-IRJSON-017 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.20` | implemented |  |
 | REQ-IRJSON-018 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.21` | implemented | ADR-0043 D16d: x-aclida-implicit-value is emitted whenever an implicit value is declared, even an empty one |
 | REQ-IRJSON-019 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.22` | implemented | human decision A, P7e-1 (2026-11-24): a typed entity announces its kind through Get_Type_Info, and the emitted form is guaranteed by the type: float digits are a Positive, and the values array and each value's image are always emitted (empty when undeclared) for an enumeration |
-| REQ-IRJSON-020 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.23` | implemented | amended (human decision 2026-10-14, W5-Q1): the help and version commands are marked only when registered, i.e. on a root that declares at least one sub-command of its own. |
-| REQ-IRJSON-021 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.24` | implemented | amended: Track 2 A14 (Q14 / RRJ-F3) — the severity member lists all three framework levels (``error`` / ``warning`` / ``fatal``), matching the serializer's three-level emission since the Track 2 A8 Fatal severity. |
+| REQ-IRJSON-020 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.23` | implemented | amended (human decision 2026-10-14, W5-Q1): the help and version commands are marked only when registered, i.e. on a root that declares at least one sub-command of its own. P7e-2b (human decision 2026-11-24, command graph closed): a per-command hook's path is complete at any depth (no step cap). |
+| REQ-IRJSON-021 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.24` | implemented | amended: Track 2 A14 (Q14 / RRJ-F3) — the severity member lists all three framework levels (``error`` / ``warning`` / ``fatal``), matching the serializer's three-level emission since the Track 2 A8 Fatal severity. P7e-2b (human decision 2026-11-24, command graph closed): the reference path is complete at any depth (no step cap). |
 | REQ-IRJSON-022 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.25` | implemented | absorbed: the x-aclida-builtin-role values, their glosses and the shortcut-children rule from llr_14_doc_facts.4 (FUNC-DOCF-004); the info and command IR shapes are stated here only (trimmed from llr_14_doc_facts.1-.4, which keep the declaration API) |
 
 ## `02-functional/cli/config.sdoc`
@@ -933,6 +933,8 @@ violations: 0
 | `llr_1_cmd.60` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the null-handler branch of the Add_Subcommand overload with a Handler parameter (root_command.adb 2047) has no LLR; the outcome of the handler-less sub-command itself is llr_13_help_topics.9. |
 | `llr_1_cmd.61` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Get_Engine is public (root_command.ads 294) and no LLR names it. It returns the engine by value (root_command.adb 1534-1537): a handler attached to the returned copy does not reach the root; that is a question for the human, not frozen here. |
 | `llr_1_cmd.62` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the context overload (root_command.adb 3124) is public and delegates to the path overload; no LLR names it. |
+| `llr_1_cmd.63` | implemented | human decision 2026-11-24, P7e-2b (command graph closed, clap/cobra): one operation owns the attachment of a command. Add_Command leaves the public API (a command is never registered without a parent except the root), Set_Parent is removed, and Initialize_Root creates the root. The dumper's cycle guard and path cap rest on this statement (llr_21_command_ir_json_dump.5, .24). |
+| `llr_1_cmd.64` | implemented | human decision 2026-11-24, P7e-2b: the depth cap of the walk gave a false negative beyond 16 levels. The walk terminates because a parent's ID is always lower than its child's (llr_1_cmd.63). |
 | `llr_20_shell.51` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the names, aliases, display name, usage example and application name are developer-provided, so bounding them lets GNATprove show the concatenations of the install instructions and of the collision message free of run-time errors. Verified by test; the class-wide contracts are discharged by GNATprove, but the trace chain's PROOF layer anchors only plain Post aspects, not Post'Class. |
 | `llr_20_shell.52` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — the number of registered backends is developer-provided and now bounded, which is what lets Register append to the formal vector without a precondition on the caller. |
 | `llr_20_shell.53` | implemented | human decision 2026-11-03: developer-data contracts for shell completion — Name is no longer abstract and defaults to the empty name, so an empty name or alias must be refused or it would match the empty selector value and list an empty candidate. |
