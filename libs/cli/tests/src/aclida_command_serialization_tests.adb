@@ -253,8 +253,8 @@ package body Aclida_Command_Serialization_Tests is
    end Make_Argv;
 
    ---------------------------------------------------------------------------
-   --  Shared fixtures (Add_Command assigns increasing ids; the root Id of a
-   --  freshly built registry is always 1).
+   --  Shared fixtures (Initialize_Root gives the root ID 1;
+   --  Add_Subcommand assigns increasing ids).
    ---------------------------------------------------------------------------
 
    --  Root-only registry: root "app" / "Test application".

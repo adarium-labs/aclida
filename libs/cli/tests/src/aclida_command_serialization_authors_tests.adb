@@ -133,8 +133,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
    end Assert_Structurally_Balanced;
 
    ---------------------------------------------------------------------------
-   --  Shared fixtures (mirroring the sibling serialization suite; Add_Command
-   --  assigns increasing ids, so the root Id of a fresh registry is always 1).
+   --  Shared fixtures (mirroring the sibling serialization suite; Initialize_Root
+   --  gives the root ID 1; Add_Subcommand assigns increasing ids).
    ---------------------------------------------------------------------------
 
    --  Root-only registry: root "app" / "Test application".

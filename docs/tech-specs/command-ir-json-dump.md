@@ -135,7 +135,7 @@ not in the IR → never emitted.
 
 * `aliases`: registry `Alias_Count`/`Get_Alias` order (registration order).
 * `commands[]`: recursive over the `Subcommands` Id list in **registration order**;
-  guards: excluded Id (D8) → visited → depth cap (`Cmd.Max_Path_Depth`); omitted when no
+  guards: excluded Id (D8) → depth cap (`Cmd.Max_Path_Depth`, on the emitted depth); omitted when no
   child is emitted.
 * `x-aclida-builtin`: the commands fed through `Add_Builtin_Command` — `help`, `version`,
   `completion`, `__complete`, `shortcut` and its `add`/`remove`/`list` children.
@@ -314,8 +314,8 @@ Public API is `String_Type`-only (ADR-0006).
 * **Fixed member order everywhere** (as pinned in §3.2); two-space indent per level; one
   member per line; exactly one trailing newline; no timestamps/addresses/hash-order
   content anywhere.
-* **Recursion & guards:** excluded Id (D8) → `Visited` (cycle defence over the
-  `Command_Id` range) → depth cap `Cmd.Max_Path_Depth`. Constraint trees recurse over the
+* **Recursion & guards:** excluded Id (D8) → depth cap `Cmd.Max_Path_Depth`. No visited
+  set: the registry is a tree by construction (llr_1_cmd.63), so a child is reached once. Constraint trees recurse over the
   described `Rule_Node_List`, children before parents, so the recursion strictly descends.
 * **Self-exclusion (D8):** the handler registers the `__dump-registry` child's *Id* in
   `Excluded_Commands`; the serializer never name-matches (ADR-0015). `__complete` and the
@@ -327,8 +327,8 @@ Public API is `String_Type`-only (ADR-0006).
   `Emit_Def_Option` (the built-in help definition only on the root), unmatched feed
   options are appended in feed order (the version flag, fed last, therefore follows
   `--help`).
-* **Paths (§10.5):** `Command_Path` walks `Get_Parent` up to the root, bounded by the
-  depth cap, joining names with one space.
+* **Paths (§10.5):** `Command_Path` walks `Get_Parent` up to the root (no step cap: a parent's ID is
+  lower than its child's), joining names with one space; the path is complete at any depth.
 
 ### 4.3 UTF-8 normalization and JSON escaping — decision D7
 

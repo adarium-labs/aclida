@@ -209,6 +209,24 @@ All cited lines were re-read at HEAD in this revision (each snippet matches the 
 - Gnatcov, `aclida-cli-command-serialization.adb`: 12 violation messages remain in the XML, none at 370-378; the lines still open are outside P7e-2a (182, 190, 521 = r4, 652-653 = r5, 1608-1652 = r12/r13, 2007 = r15, 2293 = r17). `check-coverage`: only the admitted `aclida-cli-execution_machine.{adb,ads}` 0 → 2 regression.
 - Message wording (commit `7aa49c5e`): the Pre messages of the typed factories now say "an option needs a non-dash name (give Long_Name or Short_Name)" (42 lines, all under 120 columns).
 
+### B.1ter P7e-2b state (2026-11-24, human decision "close the command graph")
+
+- **r5 (`Command_Path` step cap, 657 at P7e-1): closed.** The cap is removed. Each parent read by the walk is either `No_Command` or
+  strictly lower than its child (`Add_Subcommand` allocates the child's ID last), so the walk ends within `Command_Count` steps.
+  The root and `No_Command` stops and the feed-ID check stay. The path is complete at any depth: this fixes the truncation at
+  16 levels that llr_21 `.23`/`.24` did not allow. Test: `Test_Deep_Chain_Path_Is_Complete` (reference path and hook on n18).
+- **r15 (`Visited`, 2020 at P7e-1): closed.** The registry is a tree by construction (llr_1_cmd.63: `Initialize_Root` creates the
+  root, `Add_Subcommand` is the only edge creator, `Update_Command` keeps the stored topology), so a child is reached once. The
+  array, its reset and its marks are removed. The descent cap of `commands[]` stays (`Max_Path_Depth` bounds the emitted depth).
+- **Registry (not a study row, decided with the human 2026-11-24):** `Add_Command` and `Set_Parent` leave the public API. Tests:
+  `Test_Initialize_Root_Resets_Registry`, `Test_Add_Subcommand_Attaches_Fresh_Leaf`, `Test_Update_Command_Keeps_Topology`,
+  `Test_Circular_Dependency_Deep_Chain` (llr_1_cmd.63, .64).
+- **Design deviation (reported, not taken):** `Command` stays a public record. Making it private was measured first: the
+  registry's topology can be fixed without it (the single writer is `Add_Subcommand`, `Update_Command` preserves the stored
+  topology, `Initialize_Root` is the only root), while privacy needs accessors and mutators for about ten fields used directly in
+  the tests and examples (`Mode`, `Hidden`, `Deprecated`, `Category`, `Unknown_Mode`, `Collected_Warning`, ...). The invariant does
+  not need it; the privacy is a separate, larger API decision.
+
 ### B.2 hooks (F2, SPARK On spec and body; three Off subprograms)
 
 **F2a, three-null skip (350, 352).** Removed by closing the hook registry (§B.2.1): no caller can build or append an entry, and the only constructors take non-null hooks. This replaces the first draft, which only made the entry discriminated; that was not a design-out (§B.2.1, "Why the first draft failed").

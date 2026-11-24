@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Aclida.CLI.Arguments.Set_Name` takes the subtype `Declarable_Name`: a name made only of dashes is refused after
   declaration too, for every argument kind (positional, environment variable, selector, option). An empty name stays
   allowed (short-only options). Declared names keep the contract that the factories enforce.
+- The command registry is a tree by construction. `Initialize_Root` empties a registry and creates its single root (ID 1);
+  `Add_Subcommand` is the only operation that attaches a command, and `Update_Command` keeps the stored parent, subcommands
+  and root status of the command it replaces. `Add_Command` and `Set_Parent` are removed from the public API; a registry
+  is built from `Initialize_Root` and `Add_Subcommand`.
 - `Aclida.CLI.Command.Serialization.Builtin_Role_Entry.Role` is the subtype `Feed_Builtin_Role` (no `No_Role`): a
   built-in command entry in the dump input always carries a role. `Add_Builtin_Command` already skipped `No_Role`.
 - `Aclida.Containers.String_Vectors.Empty_Vector` has no default capacity: `Capacity` is required and every call
@@ -48,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Exit_Codes` and `Exit_Code_Style_Installed` components) are reachable only through `Add_Exit_Code`,
   `Has_Exit_Code`, `Get_Exit_Code_Count`, `Get_Exit_Code_Entry`, `Set_Exit_Code_Style` and `Get_Exit_Code_Style`.
   Whole-value assignment of a store is still allowed and keeps the state consistent. `Command_Registry` is a private
-  type: use `Command_Count`, `Get_Root_Id`, `Has_Root`, `Get_Command` and `Add_Command`. The entries and the style
+  type: use `Command_Count`, `Get_Root_Id`, `Has_Root`, `Get_Command`, `Initialize_Root` and `Add_Subcommand`. The entries and the style
   cannot be read or written field-wise (pre-release, no compatibility shim).
 - The string tokenization and parse entry points (`Lexer.Tokenize`, `Lexer.Tokenize_Args`,
   `Lexer.Tokenize_Args_With_Options`, `Parser.Parse`, `Parser.Parse_String`) are no longer public API. Production
@@ -330,6 +334,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A flag's `x-aclida-default` in the command IR dump is `"true"` or `"false"` from the flag's Boolean default. It was
   omitted when an application flag type returned an empty `Get_Default_Value_As_String`.
+- The command paths of the command IR dump (a reference's `command`, a hook's `command`) are complete at any depth: they
+  were truncated beyond 16 levels. `Has_Circular_Dependency` no longer misses an ancestor more than 16 levels up.
 
 - Internal: the help group sort no longer uses a 1.9 MB stack temporary (KI-037); group order is unchanged.
 - The environment source is stamped as soon as one field of a delimiter-split value is stored, even when a later field fails; the lower sources then do not apply (ADR-0043 D19).

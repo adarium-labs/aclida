@@ -40,7 +40,7 @@
 --  Example:
 --    Registry : Command_Registry;   --  empty by default initialisation
 --    Root_Id : Command_Id;
---    Add_Command (Registry, Make_Command ("myapp", "My application"), Root_Id);
+--    Initialize_Root (Registry, Make_Root_Command ("myapp", "My application"), Root_Id);
 --    Sub_Id : Command_Id;
 --    Add_Subcommand (Registry, Root_Id,
 --                    Make_Command ("serve", "Start server"), Sub_Id);
