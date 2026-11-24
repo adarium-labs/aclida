@@ -9,6 +9,7 @@
 --    @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
 
 with Ada.Assertions;
+with Ada.Exceptions;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -71,6 +72,21 @@ package body Aclida_Declaration_Checks_Tests is
       when Ada.Assertions.Assertion_Error =>
          return True;
    end Fails_Precondition;
+
+   --  The message of the Assertion_Error the registration raises, or "" when it
+   --  raises none (the contract text is asserted exactly, not just its failure).
+   generic
+      with procedure Register;
+   function Failure_Message return String;
+
+   function Failure_Message return String is
+   begin
+      Register;
+      return "";
+   exception
+      when E : Ada.Assertions.Assertion_Error =>
+         return Ada.Exceptions.Exception_Message (E);
+   end Failure_Message;
 
    --  Registrations exercised against the precondition
    procedure Sub_Option_X is
@@ -158,6 +174,18 @@ package body Aclida_Declaration_Checks_Tests is
    function Dash_Only_Option_Fails is new Fails_Precondition (Declare_Dash_Only_Option);
    function Dash_Only_Short_Option_Fails is new Fails_Precondition (Declare_Dash_Only_Short_Option);
    function Dash_Only_Flag_Fails is new Fails_Precondition (Declare_Dash_Only_Flag);
+   function Dash_Only_Option_Message is new Failure_Message (Declare_Dash_Only_Option);
+   function Dash_Only_Flag_Message is new Failure_Message (Declare_Dash_Only_Flag);
+   function Rename_To_Dashes_Message is new Failure_Message (Rename_To_Dashes);
+
+   --  Exact text of the typed Create_Option precondition and of New_Flag's.
+   Option_Contract_Message : constant String :=
+     "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)";
+   Flag_Contract_Message   : constant String :=
+     "New_Flag: an option needs a non-dash name (give Long_Name or Short_Name)";
+   --  GNAT's dynamic-predicate failure text starts with this; the rest names a
+   --  source position, which is not stable.
+   Predicate_Failure_Prefix : constant String := "Dynamic_Predicate failed";
    function Double_Dash_Option_Fails is new Fails_Precondition (Declare_Double_Dash_Option);
    function Sub_Positional_Name_Fails is new Fails_Precondition (Sub_Positional_Name);
    function Root_Positional_Name_Fails is new Fails_Precondition (Root_Positional_Name);
@@ -323,6 +351,12 @@ package body Aclida_Declaration_Checks_Tests is
       Assert (Dash_Only_Short_Option_Fails, "llr_8_parse.5: a short name does not rescue '---'");
       Assert (Dash_Only_Flag_Fails, "llr_8_parse.5: '---' must fail the New_Flag precondition");
       Assert (not Double_Dash_Option_Fails, "llr_8_parse.5: '--x' is accepted");
+      Assert
+        (Dash_Only_Option_Message = Option_Contract_Message,
+         "llr_8_parse.5: the Create_Option refusal states the non-dash contract");
+      Assert
+        (Dash_Only_Flag_Message = Flag_Contract_Message,
+         "llr_8_parse.5: the New_Flag refusal states the non-dash contract");
    end Test_Dash_Only_Long_Name_Refused;
 
    --  llr_8_parse.5: the name contract outlives the declaration. Set_Name takes
@@ -334,6 +368,15 @@ package body Aclida_Declaration_Checks_Tests is
    begin
       Assert (Rename_To_Dashes_Fails, "llr_8_parse.5: Set_Name must refuse '---' (Declarable_Name predicate)");
       Assert (not Rename_To_Name_Fails, "llr_8_parse.5: Set_Name accepts an ordinary name");
+      declare
+         Message : constant String := Rename_To_Dashes_Message;
+      begin
+         Assert
+           (Message'Length >= Predicate_Failure_Prefix'Length
+            and then Message (Message'First .. Message'First + Predicate_Failure_Prefix'Length - 1)
+                     = Predicate_Failure_Prefix,
+            "llr_8_parse.5: Set_Name refuses '---' through the Declarable_Name predicate");
+      end;
    end Test_Set_Name_Refuses_Dash_Only;
 
    --  AC4: a full root still gets its built-in declarations at Run.

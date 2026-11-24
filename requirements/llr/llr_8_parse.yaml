@@ -101,7 +101,7 @@ description:
   5:
     text: |-
       The framework shall require at least one of a short name or a long name
-      for every option and every flag declared through the Aclida.CLI.Arguments factories. A long name made only of dashes is refused at declaration, with or without a short name; a long name with at least one character other than a dash is accepted. The name stored by Aclida.CLI.Arguments.Set_Name is subject to the same contract after declaration (parameter subtype Declarable_Name).
+      for every option and every flag declared through the Aclida.CLI.Arguments factories. A long name made only of dashes is refused at declaration, with or without a short name; a long name with at least one character other than a dash is accepted. The name of an argument is written only by Aclida.CLI.Arguments.Set_Name (parameter subtype Declarable_Name), which every factory calls, New_Flag included, so the same contract holds after declaration. The refusal of a declaration states the non-dash contract in its exception message.
     parent_req:
       - hlr_2_cli_parsing.3
     verification: test

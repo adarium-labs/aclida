@@ -114,6 +114,7 @@
 --  Thread Safety: Thread-safe (tagged types with controlled state)
 --  SPARK Status: Compatible (tagged types have SPARK limitations)
 
+with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
@@ -395,7 +396,6 @@ package Aclida.CLI.Arguments is
    --  Property Setters (for derived type initialization)
    ---------------------------------------------------------------------------
 
-   --  Sets the argument name
    --  Whether a name is acceptable as a stored argument name: the empty name
    --  (a short-only option) or a name with at least one character other than
    --  '-'. A name made only of dashes has no name after its prefix.
@@ -403,8 +403,9 @@ package Aclida.CLI.Arguments is
    function Is_Declarable_Name (Name : String_Type) return Boolean;
 
    --  The name contract of every argument name, enforced at the one place
-   --  that stores a name (Set_Name, llr_8_parse.5). Not a precondition: a
-   --  type contract, so it holds for every caller of Set_Name.
+   --  that stores a name (Set_Name, llr_8_parse.5; New_Flag stores through
+   --  it too). Not a precondition: a type contract, so it holds for every
+   --  caller of Set_Name.
    subtype Declarable_Name is String_Type with Dynamic_Predicate => Is_Declarable_Name (Declarable_Name);
 
    --  Sets the argument name. The parameter subtype Declarable_Name refuses a
@@ -1299,7 +1300,11 @@ package Aclida.CLI.Arguments is
       Inheritable         : Boolean := True;
       Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default)
       return Flag_Access
-   with Pre => Is_Declarable_Option_Name (Long_Name, Short_Name);
+   with
+     Pre =>
+       (Is_Declarable_Option_Name (Long_Name, Short_Name)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "New_Flag: an option needs a non-dash name (give Long_Name or Short_Name)");
 
    ---------------------------------------------------------------------------
    --  Standalone Environment Variable Type

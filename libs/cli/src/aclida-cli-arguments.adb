@@ -613,7 +613,7 @@ package body Aclida.CLI.Arguments is
    is
       Result : constant Flag_Access := new Flag;
    begin
-      Result.Name := Long_Name;
+      Set_Name (Result.all, Long_Name);
       Result.Description := Description;
       Result.Argument_Arity := Flag_Arity_Constant;
       Result.Is_Deprecated := Is_Deprecated;
