@@ -142,7 +142,7 @@ Families (P7d inventory counts, U from P7d-1 [inv]; re-classify at HEAD in P7e-0
 
 | Family | Lines | U (inv) | Section |
 |---|---|---|---|
-| F5a `when others` handlers | 3172, 4118, 5073, 6767, 8659, 8813, 8963, 9037 [HEAD] (+ 8681, 8790, 8802) | 26 rows; P7e-0 result: 23 R (a raising section renderer reaches them), 3 U | §B.5 |
+| F5a `when others` handlers | 3172, 4118, 5073, 6767, 8659, 8813, 8963, 9037 [HEAD] (+ 8681, 8790, 8802) | 26 rows; P7e-0 result: 23 R (rows of 3172, 8681, 8790, 8963, 9037 and the text helpers 126-152: a raising section renderer reaches them through `--help`), 3 U (6768, 8811, 8814: 6767 and the 8802 / 8813 path, which the renderer does NOT reach; 8802 is tested only after a demonstrated public trigger, otherwise back to the human gate in P7e-15b) | §B.5 |
 | F5b `Current_Root = null` | 1187, 1205, 1229, 2715, 2796, 2939, 4064, 4182 [HEAD]; 9622-9624 [inv] | ~13 | §B.4 |
 | F5c provider null | 2677, 2832-2834, 2891-2893 [inv] | 8 | §B.4 |
 | F5d capacity (silent drop when contracts are off) | 1655, 1665, 1676, 1845, 1856, 1868 [HEAD] (guards); arms 1653-1683, 1843-1875 | 12 | §B.4 (Q1 answered) |
