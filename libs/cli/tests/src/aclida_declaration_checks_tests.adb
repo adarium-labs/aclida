@@ -141,6 +141,20 @@ package body Aclida_Declaration_Checks_Tests is
       null;
    end Declare_Double_Dash_Option;
 
+   procedure Rename_To_Dashes is
+      Handle : constant Args.Argument_Access := New_Option ("mode");
+   begin
+      Args.Set_Name (Handle.all, +"---");
+   end Rename_To_Dashes;
+
+   procedure Rename_To_Name is
+      Handle : constant Args.Argument_Access := New_Option ("mode");
+   begin
+      Args.Set_Name (Handle.all, +"mode2");
+   end Rename_To_Name;
+
+   function Rename_To_Dashes_Fails is new Fails_Precondition (Rename_To_Dashes);
+   function Rename_To_Name_Fails is new Fails_Precondition (Rename_To_Name);
    function Dash_Only_Option_Fails is new Fails_Precondition (Declare_Dash_Only_Option);
    function Dash_Only_Short_Option_Fails is new Fails_Precondition (Declare_Dash_Only_Short_Option);
    function Dash_Only_Flag_Fails is new Fails_Precondition (Declare_Dash_Only_Flag);
@@ -311,6 +325,17 @@ package body Aclida_Declaration_Checks_Tests is
       Assert (not Double_Dash_Option_Fails, "llr_8_parse.5: '--x' is accepted");
    end Test_Dash_Only_Long_Name_Refused;
 
+   --  llr_8_parse.5: the name contract outlives the declaration. Set_Name takes
+   --  a Declarable_Name, so a dash-only name is refused after declaration too.
+   --  @relation(FUNC-PARSE-004)
+   procedure Test_Set_Name_Refuses_Dash_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.5
+      pragma Unreferenced (T);
+   begin
+      Assert (Rename_To_Dashes_Fails, "llr_8_parse.5: Set_Name must refuse '---' (Declarable_Name predicate)");
+      Assert (not Rename_To_Name_Fails, "llr_8_parse.5: Set_Name accepts an ordinary name");
+   end Test_Set_Name_Refuses_Dash_Only;
+
    --  AC4: a full root still gets its built-in declarations at Run.
    --  @relation(FUNC-PARSE-028)
    procedure Test_AC4_Builtins_Fit_A_Full_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -356,6 +381,10 @@ package body Aclida_Declaration_Checks_Tests is
         (T,
          (Test_Dash_Only_Long_Name_Refused'Access,
           AUnit.Format ("llr_8_parse.5: a long name made only of dashes is refused at declaration")));
+      Add_Routine
+        (T,
+         (Test_Set_Name_Refuses_Dash_Only'Access,
+          AUnit.Format ("llr_8_parse.5: Set_Name refuses a dash-only name after declaration")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

@@ -67,22 +67,30 @@ package body Aclida.CLI.Arguments is
    --  Property Setters (for derived type initialization)
    ---------------------------------------------------------------------------
 
-   procedure Set_Name (Argument_Instance : in out Abstract_Argument'Class; Name : String_Type) is
+   procedure Set_Name (Argument_Instance : in out Abstract_Argument'Class; Name : Declarable_Name) is
    begin
       Argument_Instance.Name := Name;
    end Set_Name;
+
+   function Is_Declarable_Name (Name : String_Type) return Boolean is
+   begin
+      if Length (Name) = 0 then
+         return True;
+      end if;
+      for Index in 1 .. Length (Name) loop
+         if Element (Name, Index) /= '-' then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Is_Declarable_Name;
 
    function Is_Declarable_Option_Name (Long_Name : String_Type; Short_Name : Character_Type) return Boolean is
    begin
       if Length (Long_Name) = 0 then
          return Short_Name /= Character_Type'Val (0);
       end if;
-      for Index in 1 .. Length (Long_Name) loop
-         if Element (Long_Name, Index) /= '-' then
-            return True;
-         end if;
-      end loop;
-      return False;
+      return Is_Declarable_Name (Long_Name);
    end Is_Declarable_Option_Name;
 
    procedure Set_Description (Argument_Instance : in out Abstract_Argument'Class; Description : String_Type) is

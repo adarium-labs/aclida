@@ -512,13 +512,16 @@ is
       --  the same spelling pipeline the help renderer shows as <NAME>.
       --  (2026-09-24 amendment, REQ-IRJSON-012: replaced the constant
       --  VALUE placeholder so the dump carries the real display hint.)
+      --  Callers pass a non-empty stored long name. Such a name holds a
+      --  character other than '-' (Set_Name takes Declarable_Name), so the
+      --  leading-dash scan stops inside the name.
       function Holder_Placeholder (Long_Name : String_Type) return String_Type is
          Stored_Length : constant Natural := String_Types.Length (Long_Name);
          Upper_Name    : constant String_Type := String_Types.To_Upper (Long_Name);
          First         : Positive := 1;
          Result        : String_Type := Empty_String;
       begin
-         while First <= Stored_Length and then String_Types.Element (Upper_Name, First) = '-' loop
+         while String_Types.Element (Upper_Name, First) = '-' loop
             First := First + 1;
          end loop;
          for I in First .. Stored_Length loop

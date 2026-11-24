@@ -396,7 +396,20 @@ package Aclida.CLI.Arguments is
    ---------------------------------------------------------------------------
 
    --  Sets the argument name
-   procedure Set_Name (Argument_Instance : in out Abstract_Argument'Class; Name : String_Type);
+   --  Whether a name is acceptable as a stored argument name: the empty name
+   --  (a short-only option) or a name with at least one character other than
+   --  '-'. A name made only of dashes has no name after its prefix.
+   --  @relation(FUNC-PARSE-004)
+   function Is_Declarable_Name (Name : String_Type) return Boolean;
+
+   --  The name contract of every argument name, enforced at the one place
+   --  that stores a name (Set_Name, llr_8_parse.5). Not a precondition: a
+   --  type contract, so it holds for every caller of Set_Name.
+   subtype Declarable_Name is String_Type with Dynamic_Predicate => Is_Declarable_Name (Declarable_Name);
+
+   --  Sets the argument name. The parameter subtype Declarable_Name refuses a
+   --  name made only of dashes (human decision 2026-11-24, KI-048 P7e-2a).
+   procedure Set_Name (Argument_Instance : in out Abstract_Argument'Class; Name : Declarable_Name);
 
    --  Whether an option may be declared with these names: an empty Long_Name
    --  needs a Short_Name; a non-empty Long_Name needs at least one character
