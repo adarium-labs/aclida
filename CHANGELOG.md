@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Is_Root`) has no setter: the registry decides it.
 - The parent of a command is stored in the registry: `Get_Parent (Cmd : Command)` is removed. Use
   `Get_Parent_Command (Registry, Id)`. `Is_Tree` (ghost) states the tree invariant that the registry operations keep.
+- `Aclida.CLI.Command.Serialization.Add_Dump_Arg` takes a `Status : out Feed_Result` (`Aclida.Results` of `Boolean`
+  and `String_Error`). An owner that is neither `No_Command` nor a command of the feed's registry is refused and
+  nothing is added; the `__dump-registry` handler reports the failure as a diagnostic. The walk no longer checks
+  the registry bound on each step (`Command_Path`).
 - `Aclida.CLI.Command.Serialization.Builtin_Role_Entry.Role` is the subtype `Feed_Builtin_Role` (no `No_Role`): a
   built-in command entry in the dump input always carries a role. `Add_Builtin_Command` already skipped `No_Role`.
 - `Aclida.Containers.String_Vectors.Empty_Vector` has no default capacity: `Capacity` is required and every call

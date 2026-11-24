@@ -150,6 +150,8 @@ with Aclida.CLI.Occurrences;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Value_Providers;
+with Aclida.Errors;
+with Aclida.Results;
 --  NOTE: Aclida.CLI.Command is NOT withed: this is a child package of
 --  Aclida.CLI.Command, so the parent's declarations are directly visible
 --  (implicit parent withing).  The explicit with would be flagged as an
@@ -406,6 +408,14 @@ package Aclida.CLI.Command.Serialization is
    --  of it on the stack overflowed the main task (KI-037).
    package Registry_Holders is new Ada.Containers.Indefinite_Holders (Cmd.Command_Registry);
 
+   --  Outcome of a feed builder that checks its input against the registry
+   --  (Q7, human 2026-11-24): success carries True; failure carries the
+   --  message naming the rejected command ID.  Same form as the shell
+   --  backend registry (Registry_Results).
+   package Feed_Results is new Aclida.Results (Success_Type => Boolean, Error_Type => Aclida.Errors.String_Error);
+
+   subtype Feed_Result is Feed_Results.Result;
+
    type Dump_Input is record
       --  Registry walked by the emitter (tree reached from Root_Id).
       Registry : Registry_Holders.Holder;
@@ -565,18 +575,23 @@ package Aclida.CLI.Command.Serialization is
    --  @param Arg        Captured argument handle (never null).
    --  @param Env_Bound  False when the runtime never reads Arg from the
    --                    environment (no x-aclida-env, REQ-IRJSON-006).
+   --  @param Status     Output: success, or failure naming Command_Id when it
+   --                    is neither No_Command nor a command of Input.Registry
+   --                    (Q7, human 2026-11-24).  On failure nothing is added.
    --
    --  **Preconditions:**
    --    - Input.Count < Max_Registry_Args (feed capacity not exhausted).
+   --    - Status is not a constrained object (Feed_Result is discriminated).
    --
    --  @relation(REQ-IRJSON-001)
    procedure Add_Dump_Arg
      (Input      : in out Dump_Input;
       Command_Id : Cmd.Command_Id_Extended;
       Arg        : Aclida.CLI.Arguments.Argument_Access;
+      Status     : out Feed_Result;
       Env_Bound  : Boolean := True;
       Builtin    : Boolean := False)
-   with Pre => Input.Count < Max_Registry_Args;
+   with Pre => Input.Count < Max_Registry_Args and then not Status'Constrained;
 
    --  Add one usage example of command Command_Id (declaration order is the
    --  order of the calls).  @relation(REQ-IRJSON-016)

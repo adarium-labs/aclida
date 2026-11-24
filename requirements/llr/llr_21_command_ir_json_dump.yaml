@@ -1197,3 +1197,28 @@ description:
         document is discarded on a raise. The emitter state and the provider outcome belong to
         one call: the serializer declares them inside Serialize_To_JSON, so no package-level
         variable is shared between calls or between a call and a call nested in a provider.
+
+  27:
+    text: |-
+      When the owning command of a captured-handle feed entry is neither
+      ``No_Command`` nor a command of the feed's registry, the framework shall
+      refuse the entry: the feed builder reports a failure result naming the
+      invalid owner and adds nothing to the feed; a valid owner is appended and
+      reported as success.
+    parent_req:
+      - hlr_8_cli_ir_dump.10
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Add_Dump_Arg
+      - Aclida.CLI.Command.Serialization.Feed_Result
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human 2026-11-24 : Q7 extended to Add_Dump_Arg. The owner of a feed entry is looked
+        up in the registry when the document is walked (Command_Path); an owner past the end
+        of the registry is therefore refused at the feed, not at the walk, and the walk's
+        step guard on the registry bound becomes dead. The failure is a value
+        (Aclida.Results, procedure form Status : out, as the shell backend registry), not a
+        precondition, because the feed is a public entry point of an Off unit.

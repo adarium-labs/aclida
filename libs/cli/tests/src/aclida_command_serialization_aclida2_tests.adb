@@ -21,6 +21,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
+with Aclida_Dump_Feed_Support;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Context;
@@ -1507,10 +1508,10 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       --  The root default policy: registry-only definitions carry it as their
       --  effective policy (llr_21.17).
       Input.Default_Occurrences := Aclida.CLI.Occurrences.Repeatable;
-      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Merged);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Merged);
       --  A captured "help" on the sub-command: its registry help definition
       --  merges with it (emitted there, unlike the unmatched one).
-      Ser.Add_Dump_Arg
+      Aclida_Dump_Feed_Support.Add_Arg
         (Input, Cmd.Command_Id_Extended (Child_Id), Args.Argument_Access (Args.New_Flag (Long_Name => +"help")));
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
@@ -1705,13 +1706,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       declare
          Root_Ext : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Root_Id);
       begin
-         Ser.Add_Dump_Arg
+         Aclida_Dump_Feed_Support.Add_Arg
            (Input, Root_Ext, Strs.Create_Option (Short_Name => 'v', Description => +"Short v"));
-         Ser.Add_Dump_Arg
+         Aclida_Dump_Feed_Support.Add_Arg
            (Input, Root_Ext, Strs.Create_Option (Short_Name => 'w', Description => +"Short w"));
-         Ser.Add_Dump_Arg
+         Aclida_Dump_Feed_Support.Add_Arg
            (Input, Root_Ext, Strs.Create_Option (Short_Name => 'u', Description => +"Short u"));
-         Ser.Add_Dump_Arg
+         Aclida_Dump_Feed_Support.Add_Arg
            (Input, Root_Ext, Args.Argument_Access (Args.New_Flag (Long_Name => +"zed")));
       end;
 
@@ -1765,8 +1766,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          end;
       end loop;
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Parent), Deep_Opt);
-      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Top_Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Parent), Deep_Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Top_Opt);
       Ser.Add_Dump_Constraint (Input, TR.Requires (Deep_Opt, Top_Opt));
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);

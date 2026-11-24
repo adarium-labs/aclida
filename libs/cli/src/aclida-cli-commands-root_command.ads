@@ -108,6 +108,7 @@ with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
+with Aclida.Errors;
 with Aclida.Terminal;
 with String_Types.Command_Line;
 private with Aclida.CLI.Command.Serialization;

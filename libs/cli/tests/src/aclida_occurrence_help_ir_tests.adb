@@ -20,6 +20,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
+with Aclida_Dump_Feed_Support;
 with Aclida.CLI.Help;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
@@ -185,7 +186,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
               Env_Prefix          => Empty_String,
               Default_Occurrences => Default_Policy);
       begin
-         Ser.Add_Dump_Arg (Input, Root_Id, Arg);
+         Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Arg);
          return To_Latin_1 (Dump_Document (Input));
       end;
    end Dump_One;

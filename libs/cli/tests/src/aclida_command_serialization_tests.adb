@@ -25,6 +25,7 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
+with Aclida_Dump_Feed_Support;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
@@ -842,7 +843,7 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Add_Subcommand (Reg, Root_Id, Net_C, Net_Id);
 
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Ser.Add_Dump_Arg (Input, Net_Id, Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Net_Id, Opt);
       Doc := Document (Input);
 
       Assert (Position_Of (Doc, """x-aclida-category""") > 0, "A categorized option must carry its category reference");
@@ -918,8 +919,8 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Add_Subcommand (Reg, Root_Id, Config_C, Config_Id);
 
       Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => +"SVC");
-      Ser.Add_Dump_Arg (Input, Config_Id, Port_Opt);
-      Ser.Add_Dump_Arg (Input, Config_Id, Db_Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Config_Id, Port_Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Config_Id, Db_Opt);
       Doc := Document (Input);
 
       --  Explicit binding: the declared name is carried unchanged.
@@ -961,7 +962,7 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
 
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Plain_Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.No_Command, Plain_Opt);
       Doc := Document (Input);
 
       --  The unbound option still reaches the document (nothing dropped).
@@ -1165,7 +1166,7 @@ package body Aclida_Command_Serialization_Tests is
       Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Initialize, 7, Cmd.No_Command);
       Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Sub_Id);
       String_Args.Add_Validator (Opt, Sample_Validator'Access);
-      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.No_Command, Opt);
       Doc := Document (Input);
 
       Assert (Doc_Contains (Doc, """x-aclida-hooks"""), "the hooks facet is emitted");
@@ -1270,6 +1271,9 @@ package body Aclida_Command_Serialization_Tests is
    --  @relation(REQ-IRJSON-001)
    procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-001)
+   procedure Test_Add_Dump_Arg_Refuses_Unknown_Owner (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Exclusion_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1289,6 +1293,10 @@ package body Aclida_Command_Serialization_Tests is
          (Test_Feed_Count_Contracts'Access,
           AUnit.Format
             ("Add_Dump_Arg / Add_Excluded_Command maintain the feed counts")));    --  @relation(REQ-IRJSON-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Add_Dump_Arg_Refuses_Unknown_Owner'Access,
+          AUnit.Format ("Add_Dump_Arg refuses an owner outside the registry and adds nothing")));
    end Register_Tests;
 
    procedure Test_Self_Exclusion_By_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1329,6 +1337,31 @@ package body Aclida_Command_Serialization_Tests is
          "The registry-only overload emits the snapshot including the dump-like command");
    end Test_Self_Exclusion_By_Id;
 
+   procedure Test_Add_Dump_Arg_Refuses_Unknown_Owner (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.27
+      pragma Unreferenced (T);
+      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Sample_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
+      Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Status     : Ser.Feed_Result;
+   begin
+      --  The registry holds the root only, so ID 2 is past its end.
+      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Cmd.Command_Count (Reg) + 1), Sample_Opt, Status);
+      Assert (not Ser.Feed_Results.Is_Ok (Status), "an owner past the registry is refused");
+      Assert (Input.Count = 0, "a refused owner adds nothing to the feed");
+
+      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Sample_Opt, Status);
+      Assert (Ser.Feed_Results.Is_Ok (Status), "a root-scoped entry is accepted");
+      Assert (Input.Count = 1, "the accepted entry is appended");
+
+      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Sample_Opt, Status);
+      Assert (Ser.Feed_Results.Is_Ok (Status), "an owner inside the registry is accepted");
+      Assert (Input.Count = 2, "the feed counts both accepted entries");
+   end Test_Add_Dump_Arg_Refuses_Unknown_Owner;
+
    procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Dump_Input feed counters (Add_Dump_Arg / Add_Excluded_Command); no document is emitted, so neither
       --  the __dump-registry behaviour of llr_21_command_ir_json_dump.11 nor the review-verified feed API
@@ -1344,7 +1377,7 @@ package body Aclida_Command_Serialization_Tests is
       Assert (Input.Count = 0, "A fresh feed has no argument entries");
       Assert (Input.Excluded_Count = 0, "A fresh feed has no exclusions");
 
-      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Sample_Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.No_Command, Sample_Opt);
       Assert (Input.Count = 1, "Add_Dump_Arg must increment the feed count");
 
       Ser.Add_Excluded_Command (Input, Root_Id, +"app");
@@ -1599,7 +1632,7 @@ package body Aclida_Command_Serialization_Tests is
       Assert_Structurally_Balanced (Document (Minimal_Holder.Ref.all, Root_Id), "Minimal dump");
       Assert_Structurally_Balanced (Document (Reg, Root_Id), "Two-command dump");
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Sample_Flag);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.No_Command, Sample_Flag);
       Assert_Structurally_Balanced (Document (Input), "Feed-supplemented dump");
    end Test_Structural_Balance_Multiple_Docs;
 
@@ -1953,12 +1986,12 @@ package body Aclida_Command_Serialization_Tests is
       declare
          Input : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Root_Id);
       begin
-         Ser.Add_Dump_Arg (Input, Root_Id, A1);
+         Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, A1);
          if A2 /= null then
-            Ser.Add_Dump_Arg (Input, Root_Id, A2);
+            Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, A2);
          end if;
          if A3 /= null then
-            Ser.Add_Dump_Arg (Input, Root_Id, A3);
+            Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, A3);
          end if;
          return To_Latin_1 (Document (Input));
       end;

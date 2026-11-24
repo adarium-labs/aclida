@@ -229,11 +229,23 @@ is
      (Input      : in out Dump_Input;
       Command_Id : Cmd.Command_Id_Extended;
       Arg        : Args.Argument_Access;
+      Status     : out Feed_Result;
       Env_Bound  : Boolean := True;
       Builtin    : Boolean := False) is
    begin
+      --  The owner is looked up in the feed's registry when the document is
+      --  walked (Command_Path), so an owner past its end is refused here.
+      if Command_Id /= Cmd.No_Command
+        and then Natural (Command_Id) > Cmd.Command_Count (Input.Registry.Constant_Reference)
+      then
+         Status :=
+           Feed_Results.Err
+             (Aclida.Errors.Make_Error (To_String_Type ("dump feed: argument owner is not a command of the registry")));
+         return;
+      end if;
       Input.Count := Input.Count + 1;
       Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound, Builtin => Builtin);
+      Status := Feed_Results.Ok (True);
    end Add_Dump_Arg;
 
    --  @relation(REQ-IRJSON-016)
@@ -641,25 +653,28 @@ is
 
       --  The space-separated path of command Id below the root ("" for the
       --  root itself), ADR-0033 §10.5.  Complete at any depth (no step cap).
+      --  Every command that has a parent is named; the parentless root is
+      --  not.  Id is a command of the registry: the feed checks it on entry
+      --  (Add_Dump_Arg), and every parent read is No_Command or a lower
+      --  registered ID (Is_Tree), so the walk never leaves the registry.
       function Command_Path (Id : Cmd.Command_Id) return String_Type is
          Path    : String_Type := Empty_String;
-         Current : Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Id);
+         Current : Cmd.Command_Id := Id;
+         Parent  : Cmd.Command_Id_Extended :=
+           Cmd.Get_Parent_Command (Walk_Input.Registry.Constant_Reference, Id);
       begin
-         while Current /= Cmd.No_Command
-           and then Current /= Cmd.Command_Id_Extended (Walk_Input.Root_Id)
-           and then Natural (Current) <= Cmd.Command_Count (Walk_Input.Registry.Constant_Reference)
-         loop
+         while Parent /= Cmd.No_Command loop
             declare
                C : constant Cmd.Command :=
-                 Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Cmd.Command_Id (Current));
+                 Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Current);
             begin
                if String_Types.Length (Path) = 0 then
                   Path := Cmd.Get_Name (C);
                else
                   Path := String_Types."&" (String_Types."&" (Cmd.Get_Name (C), ' '), Path);
                end if;
-               Current :=
-                 Cmd.Get_Parent_Command (Walk_Input.Registry.Constant_Reference, Cmd.Command_Id (Current));
+               Current := Cmd.Command_Id (Parent);
+               Parent := Cmd.Get_Parent_Command (Walk_Input.Registry.Constant_Reference, Current);
             end;
          end loop;
          return Path;

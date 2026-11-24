@@ -9616,6 +9616,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Input        : Ser.Dump_Input;
       Doc          : String_Type;
       Dump_Outcome : CO.Outcome;
+      Feed_Status  : Ser.Feed_Result;
    begin
       if Current_Root = null then
          Builtin_Failure (Context, No_Root_Error);
@@ -9642,7 +9643,14 @@ package body Aclida.CLI.Commands.Root_Command is
             Ser.Add_Dump_Arg
               (Input,
                Command_Id => Current_Root.Custom_Args.Args (I).Command_Id,
-               Arg        => Current_Root.Custom_Args.Args (I).Arg);
+               Arg        => Current_Root.Custom_Args.Args (I).Arg,
+               Status     => Feed_Status);
+            if Ser.Feed_Results.Is_Err (Feed_Status) then
+               Builtin_Failure
+                 (Context,
+                  Diag.Error ("dump-feed", Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Feed_Status))));
+               return;
+            end if;
          end if;
       end loop;
 
@@ -9657,8 +9665,15 @@ package body Aclida.CLI.Commands.Root_Command is
            (Input,
             Command_Id => Cmd.Command_Id_Extended (Current_Root.Root_Id),
             Arg        => Args.Argument_Access (Current_Root.Version_Flag),
+            Status     => Feed_Status,
             Env_Bound  => False,
             Builtin    => True);
+         if Ser.Feed_Results.Is_Err (Feed_Status) then
+            Builtin_Failure
+              (Context,
+               Diag.Error ("dump-feed", Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Feed_Status))));
+            return;
+         end if;
       end if;
 
       --  Built-in markers (ADR-0033 §3, §10.12): the built-in help flag's

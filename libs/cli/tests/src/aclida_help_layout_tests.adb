@@ -23,6 +23,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
+with Aclida_Dump_Feed_Support;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Builder.Test_Seam;
@@ -809,7 +810,7 @@ package body Aclida_Help_Layout_Tests is
            Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String);
       begin
          if With_Arg then
-            Ser.Add_Dump_Arg (Input, Root_Id, Arg);
+            Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Arg);
          end if;
          return To_UTF_8 (Dump_Document (Input));
       end;

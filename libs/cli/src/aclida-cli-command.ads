@@ -537,7 +537,7 @@ is
 
    --  Empty the registry and create its root: one command, ID 1, no parent,
    --  no subcommand.  Metadata (name, mode, options, ...) is taken from Cmd;
-   --  Is_Root, Parent_Id and Subcommands are set here, whatever Cmd carries.
+   --  Is_Root, the parent (Command_Registry.Parents) and Subcommands are set here, whatever Cmd carries.
    procedure Initialize_Root (Registry : in out Command_Registry; Cmd : Command; Root_Id : out Command_Id)
    with
      Post =>
@@ -548,7 +548,7 @@ is
 
    --  Attach a new command as the last subcommand of Parent_Id.  The only
    --  operation that creates a parent-child edge: Cmd's metadata is kept, its
-   --  Is_Root is forced to False, its Parent_Id is Parent_Id and it starts with
+   --  Is_Root is forced to False, its parent is Parent_Id (kept in Command_Registry.Parents) and it starts with
    --  no subcommand.  The child ID is Command_Count + 1 (always greater than
    --  its parent's), and Cmd is returned holding the normalised copy.
    procedure Add_Subcommand
@@ -565,7 +565,7 @@ is
        and then Is_Tree (Registry);
 
    --  Replace the metadata of command Id.  The topology stored for Id
-   --  (Parent_Id, Subcommands, Is_Root) is kept whatever Cmd carries, so a
+   --  (parent, Subcommands, Is_Root) is kept whatever Cmd carries, so a
    --  stale or foreign copy cannot detach or re-root a command.
    procedure Update_Command (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command)
    with

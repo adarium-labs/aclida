@@ -20,6 +20,7 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command.Serialization;
+with Aclida_Dump_Feed_Support;
 with Aclida.CLI.Context;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Errors;
@@ -1378,8 +1379,8 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          Doc   : String_Type;
       begin
          Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => +App_Prefix);
-         Ser.Add_Dump_Arg (Input, Root_Id, Explicit_Opt);
-         Ser.Add_Dump_Arg (Input, Root_Id, Derived_Opt);
+         Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Explicit_Opt);
+         Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Derived_Opt);
          Doc := Dump_Document (Input);
 
          --  Explicit mappings are emitted unchanged through the dump too.
