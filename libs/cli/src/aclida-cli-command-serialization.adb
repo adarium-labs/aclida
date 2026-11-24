@@ -41,7 +41,7 @@
 --      camelCase.
 --    * D7 (uniform \uXXXX): To_Json_String normalizes every non-ASCII
 --      code point to a lowercase \uXXXX escape (surrogate pairs above
---      0xFFFF, � for invalid points): the output is pure-ASCII
+--      0xFFFF): the output is pure-ASCII
 --      UTF-8, byte-identical on all four STRING_TYPE backends.
 --    * D8 (self-exclusion): excluded command Ids are skip-those-ids;
 --      the walker never name-matches — @relation(REQ-IRJSON-008).
@@ -179,15 +179,15 @@ is
                Put (String'(1 => Character'Val (Cp)));
             elsif Cp <= 16#FFFF# then
                Put_U (Cp);
-            elsif Cp <= 16#10FFFF# then
+            else
+               --  Above the BMP: anystrings stores only Unicode scalars
+               --  (docs/text-model.md section 9.6), so no non-scalar reaches here.
                declare
                   Offset : constant Natural := Cp - 16#10000#;
                begin
                   Put_U (16#D800# + Offset / 16#400#);
                   Put_U (16#DC00# + Offset mod 16#400#);
                end;
-            else
-               Put_U (16#FFFD#);
             end if;
          end;
       end loop;

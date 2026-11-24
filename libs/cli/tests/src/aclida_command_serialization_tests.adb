@@ -1376,6 +1376,9 @@ package body Aclida_Command_Serialization_Tests is
    --  @relation(REQ-IRJSON-009)
    procedure Test_Non_Ascii_Normalization (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-009)
+   procedure Test_Non_Scalar_Ingress_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Escaping_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1401,6 +1404,11 @@ package body Aclida_Command_Serialization_Tests is
          (Test_Non_Ascii_Normalization'Access,
           AUnit.Format
             ("Non-ASCII normalized to lowercase \\uXXXX (surrogate pairs too)")));    --  @relation(REQ-IRJSON-009)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_Scalar_Ingress_Replaced'Access,
+          AUnit.Format
+            ("Non-scalar characters enter as U+FFFD and escape to \\ufffd")));    --  @relation(REQ-IRJSON-009)
    end Register_Tests;
 
    procedure Test_Identity_And_Structural_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1494,6 +1502,34 @@ package body Aclida_Command_Serialization_Tests is
          pragma Warnings (On, "-gnatwc");
       end;
    end Test_Non_Ascii_Normalization;
+
+   procedure Test_Non_Scalar_Ingress_Replaced (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.12
+      pragma Unreferenced (T);
+      --  A runtime value: a static 16#D800# would be rejected at compile time
+      --  by the 8-bit Character_Type of the standard back end.
+      Surrogate_Position : constant Natural := Natural'Value ("55296");
+      Above_Plane        : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#110000#);
+      Replacement        : constant String := Character'Val (16#5C#) & "ufffd";
+   begin
+      --  anystrings stores U+FFFD for a non-scalar at construction
+      --  (docs/text-model.md section 9.6), so the serializer never meets one.
+      --  A surrogate reaches From_Character only where Character_Type holds
+      --  16#D800# (16 bits or more); the standard back end cannot build it.
+      pragma Warnings (Off, "-gnatwc");
+      if Character_Type'Size >= 16 then
+         Assert
+           (To_Latin_1 (Ser.To_Json_String (String_Types.From_Character (Character_Type'Val (Surrogate_Position))))
+            = Replacement,
+            "a surrogate built by From_Character must escape to the replacement escape");
+      end if;
+      pragma Warnings (On, "-gnatwc");
+
+      --  Above U+10FFFF: built through From_Wide_Wide_String, so every back end runs it.
+      Assert
+        (To_Latin_1 (Ser.To_Json_String (From_Wide_Wide_String (Wide_Wide_String'(1 => Above_Plane)))) = Replacement,
+         "a code point above U+10FFFF must escape to the replacement escape");
+   end Test_Non_Scalar_Ingress_Replaced;
 
    ---------------------------------------------------------------------------
    --  Suite 9: structural validity + golden + overload equivalence
