@@ -1,49 +1,54 @@
 # KI-048 P7e-0: classification of the root_command coverage rows at HEAD
 
-Doc only. No production code, no test, no baseline changed. Input: the non-exempted violations of `libs/cli/src/aclida-cli-commands-root_command.adb` in `reports/coverage/xml` (gnatcov, stmt + MC/DC), measured at HEAD of `track2/p7e` (base `68f0fbf8`, study `workflow/track2-p7e/study.md` rev. accepted 2026-11-24).
-Extraction: `vreport.gnatcov.collect_coverage` (the parser `tools/check_coverage.py` uses), script kept under `/tmp/p7e0/` (not committed). Line numbers are HEAD lines (`[inv]` in the study = P7d numbers, see section 6).
+Revision 2 (after the Terra r1 review: the 27 DECISION rows are now resolved by reading the code and the callers at HEAD). Doc only: no production code, no test, no baseline changed.
+
+Input: the non-exempted violations of `libs/cli/src/aclida-cli-commands-root_command.adb` in `reports/coverage/xml` (gnatcov, stmt + MC/DC), measured at HEAD of `track2/p7e` (base `68f0fbf8`; study `workflow/track2-p7e/study.md`, accepted 2026-11-24).
+Extraction: `vreport.gnatcov.collect_coverage` (the parser `tools/check_coverage.py` uses); script kept under `/tmp/p7e0/`, not committed. Line numbers are HEAD lines. `[inv]` in the study = P7d numbers, see section 6.
 
 ## 0. Commands run and results
 
 | Step | Command | RC | Result |
 |---|---|---|---|
-| all-coverage | `gmake all-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli` | 0 | XML written to `reports/coverage/xml`. Build 214 s, suites run under gnatcov. |
-| check-coverage | `gmake check-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli` | 2 | Red, and only on the expected rows: `aclida-cli-execution_machine.adb` 0 → 2 and `aclida-cli-execution_machine.ads` 0 → 2 (ratchet regression). No other file in the gate output. |
+| all-coverage | `gmake all-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli` | 0 | XML written to `reports/coverage/xml`. Build 214 s. |
+| check-coverage | `gmake check-coverage COVERAGE_CRATES=libs/cli/tests:aclida_cli` | 2 | Red, and only on the expected rows: `aclida-cli-execution_machine.adb` 0 -> 2 and `aclida-cli-execution_machine.ads` 0 -> 2 (ratchet regression). No other file in the gate output. |
 | standard tests | `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` | 0 | 2812 run, 2812 successful, 0 failed assertions, 0 unexpected errors. |
 
-Count: the XML holds **406** violations for root_command; **2** are exempted (lines 4064 and 4065, the existing Xcov block at 4057-4067), so **404 non-exempted rows** (the brief expected about 403). All 404 are classified below.
+Count: the XML holds **406** violations for root_command; **2** are exempted (lines 4064 and 4065, the existing Xcov block at 4057-4067). That leaves **404 non-exempted rows** (the brief expected about 403). All 404 are classified below.
 
 ## 1. Summary
 
-| Class | Family | Rows | Sub-lot |
-|---|---|---|---|
-| U | F5a (when others / exception bodies, and the two text helpers they alone call) | 26 | P7e-15b |
-| U | F5b (Current_Root / Running_Builtins null guards) | 30 | P7e-14 |
-| U | F5c (Current_Shortcut_Provider null guards and No_Provider_Error) | 7 | P7e-14 |
-| U | F5d (capacity guard (silent drop when contracts off)) | 12 | P7e-15a |
-| U | F5e (other unreachable guards / dead branches (one decision per row)) | 2 | P7e-12 |
-| U | F5e (other unreachable guards / dead branches (one decision per row)) | 7 | P7e-14 |
-| U | F5f (Example_At post-loop raise) | 1 | P7e-14 |
-| U | F5g (spelling / shape conflict re-check) | 9 | P7e-14 |
-| **U total** | | **94** | |
-| R | F5j (P7d debt (reachable, test owed), not P7e) | 249 | P7d debt |
-| R | D-a (reachable, closed by the defect lot) | 1 | P7e-10 |
-| R | D-b (reachable, closed by the defect lot) | 2 | P7e-10 |
-| R | D-c (reachable, closed by the defect lot) | 3 | P7e-11 |
-| R | D-e (reachable, closed by the defect lot) | 4 | P7e-11 |
-| R | D-g (reachable, closed by the defect lot) | 1 | P7e-12 |
-| R | D-h (reachable, closed by the D-h lot) | 20 | P7e-12 |
-| R | D-k (reachable, closed by the defect lot) | 1 | P7e-13 |
-| R | Q7 (reachable; Q7 Result lot) | 2 | P7e-8 |
-| **R total** | | **283** | |
-| **DECISION** | unverified U candidates, one question each (section 3) | **27** | none until answered |
-| **All** | | **404** | (= 406 XML violations minus 2 exempted) |
+Counts by class, family and sub-lot. They are computed from the row table of section 2 (same data).
 
-Sub-lot totals for U (row count per sub-lot): P7e-12 = 2, P7e-14 = 54, P7e-15a = 12, P7e-15b = 26.
+| Class | Family | Sub-lot | Rows |
+|---|---|---|---|
+| U | F5a | P7e-15b | 26 |
+| U | F5b | P7e-14 | 30 |
+| U | F5c | P7e-14 | 7 |
+| U | F5d | P7e-15a | 12 |
+| U | F5e | P7e-12 | 2 |
+| U | F5e | P7e-14 | 29 |
+| U | F5f | P7e-14 | 1 |
+| U | F5g | P7e-14 | 9 |
+| R | D-a | P7e-10 (D-a) | 1 |
+| R | D-b | P7e-10 (D-b) | 2 |
+| R | D-c | P7e-11 (D-c) | 3 |
+| R | D-e | P7e-11 (D-e) | 4 |
+| R | D-g | P7e-12 (D-g) | 1 |
+| R | D-h | P7e-12 (D-h) | 20 |
+| R | D-k | P7e-13 (D-k) | 1 |
+| R | F5h | P7e-4b (Q4 rule) | 1 |
+| R | F5j | P7d | 253 |
+| R | Q7 | P7e-8 | 2 |
+| **U total** | | | **116** |
+| **R total** | | | **288** |
+| **DECISION** | | | **0** (the 27 revision-1 DECISION rows are resolved, section 3) |
+| **All** | | | **404** (= 406 XML violations minus 2 exempted) |
+
+U families: F5a = `when others` / exception bodies and the two text helpers they alone call; F5b = Current_Root and Running_Builtins null guards; F5c = Current_Shortcut_Provider null guards; F5d = capacity guards (silent drop when contracts are off); F5e = other unreachable guards and dead terms; F5f = Example_At post-loop raise; F5g = spelling and shape conflict re-check. R families: F5j = P7d debt (reachable, test owed); D-x = reachable, closed by the defect lot; Q7 = Q7 Result lot; F5h = empty hook text.
 
 ## 2. Row by row (HEAD lines)
 
-Class: U = unreachable through the public API (reason in the row); R = reachable, test owed; DECISION = not clearly U nor R (question in section 3). Sub-lot from study § E.
+Class: U = unreachable through the public API (reason in the row); R = reachable, test owed (public path in the row). Sub-lot from study section E.
 
 | Line | Genre | Extract (HEAD) | Class | Family | Sub-lot | Justification |
 |---|---|---|---|---|---|---|
@@ -69,12 +74,12 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 548 | DECISION, TRUE never | `CO.Is_Ok (Outcome)` | R | F5j | P7d | R: Bind_Shortcuts empty argv, first token `--`, failed lookup (llr_20_shell.55-.58). |
 | 549 | STATEMENT, not executed | `return Clone_Argv;` | R | F5j | P7d | R: Bind_Shortcuts empty argv, first token `--`, failed lookup (llr_20_shell.55-.58). |
 | 669 | CONDITION, no independent influence | `Value_Loc.Arg = 0` | R | F5j | P7d | R: value from env or default (P7d-2a). |
-| 723 | STATEMENT, not executed | `return Usage_Code (Root, Id);` | DECISION | — | — | Failure_Exit_Code fallback. Callers: 740 (has an error, read), 7965 and 8483 (not read). Confirm every caller records an Error first: then U (internal Pre Has_Errors), else R with a test. |
+| 723 | STATEMENT, not executed | `return Usage_Code (Root, Id);` | U | F5e | P7e-14 | Failure_Exit_Code: the fallback after the loop is unreachable: its 3 callers hold an error. 740 (loop found an Error, 737-740); 7965 (guard `Diag.Has_Errors` at 7962); 8483 (guard `Diag.Has_Errors` at 8459). Mechanism: internal Pre Diag.Has_Errors (Diags) (Off unit, internal Pre allowed). |
 | 737 | DECISION, FALSE never | `Diag."=" (Diag.Severity (Diag.Element (Earlier, K)), Diag.E...` | R | F5j | P7d | R: warning before error (llr_7_exit_codes.20). |
 | 738 | DECISION, TRUE never | `Diag.Has_Explicit_Exit_Code (Diag.Element (Earlier, K))` | R | F5j | P7d | R: warning before error (llr_7_exit_codes.20). |
 | 739 | STATEMENT, not executed | `Emit_Diagnostics (Earlier);` | R | F5j | P7d | R: warning before error (llr_7_exit_codes.20). |
 | 740 | STATEMENT, not executed | `return Failure_Exit_Code (Root, Id, Earlier);` | R | F5j | P7d | R: warning before error (llr_7_exit_codes.20). |
-| 770 | DECISION, FALSE never | `Length (Error_Msg) > 0` | DECISION | — | — | Emit_Hook_Rejection empty text (F5h). The hook channel guarantees a non-empty message (comment 763-767); callers 6912, 7230, 7256, 7694, 7978 not all read. Confirm: U (channel invariant) or R (test). |
+| 770 | DECISION, FALSE never | `Length (Error_Msg) > 0` | R | F5h | P7e-4b (Q4 rule) | Public path: a translator returning "" for msgid "a hook stopped the run at {0}" reaches Emit_Hook_Rejection through the default of hooks.adb:381-383 (a hook Error without message). Consult returns the translator result unchecked (aclida-cli-i18n-call_sites.adb:63-80, 115-146; aclida-cli-i18n.adb:83-90). The review reasoning (channel guarantee) covers the default only, not an empty translation. P7e-4b (empty translation -> default) makes the guard dead afterwards. |
 | 832 | DECISION, FALSE never | `Index = 0` | R | F5j | P7d | R: same category set twice (llr_12_help.11). |
 | 837 | STATEMENT, not executed | `Category_Priority_Vectors.Element (Priorities, Category_Pri...` | R | F5j | P7d | R: same category set twice (llr_12_help.11). |
 | 839 | STATEMENT, not executed | `Updated.Priority := Priority;` | R | F5j | P7d | R: same category set twice (llr_12_help.11). |
@@ -106,15 +111,15 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 1655 | DECISION, FALSE never | `Root.Custom_Args.Count < Max_Custom_Args` | U | F5d | P7e-15a | Add_* body guard `Count < Max_Custom_Args`: public Pre Has_Declaration_Capacity (User_Count < 64, ads:645-657) holds, builtins fit in BUILTIN_DECLARATIONS (6): Count < 70 before the increment; the FALSE arm is dead under -gnata (Q1, read 1653-1657). |
 | 1665 | DECISION, FALSE never | `Root.Custom_Args.Count < Max_Custom_Args` | U | F5d | P7e-15a | Add_* body guard `Count < Max_Custom_Args`: public Pre Has_Declaration_Capacity (User_Count < 64, ads:645-657) holds, builtins fit in BUILTIN_DECLARATIONS (6): Count < 70 before the increment; the FALSE arm is dead under -gnata (Q1, read 1653-1657). |
 | 1676 | DECISION, FALSE never | `Root.Custom_Args.Count < Max_Custom_Args` | U | F5d | P7e-15a | Add_* body guard `Count < Max_Custom_Args`: public Pre Has_Declaration_Capacity (User_Count < 64, ads:645-657) holds, builtins fit in BUILTIN_DECLARATIONS (6): Count < 70 before the increment; the FALSE arm is dead under -gnata (Q1, read 1653-1657). |
-| 1736 | CONDITION, no independent influence | `Is_Registered_Command (Root, Current)` | DECISION | — | — | Is_Strict_Ancestor: `not Is_Registered_Command (Current)` on a parent link. Descendant is registered at every caller (1754, 1997). Confirm the registry invariant that every parent link names a registered command; then U. |
+| 1736 | CONDITION, no independent influence | `Is_Registered_Command (Root, Current)` | U | F5e | P7e-14 | Is_Strict_Ancestor: every parent link names a registered command: Add_Subcommand Pre Parent <= Count and Post Child = Count (aclida-cli-command.ads:578-587); Is_Registered_Command = Id <= Count (root_command.adb:1725-1726); the count only grows. The descendant is registered at each caller (1754, 1997). Mechanism: drop the parent-side test (or Pre on the descendant). |
 | 1756 | CONDITION, no independent influence | `(Root, Get_Env_Entity_Owner (Root, Index), Is_Env_Entity_In...` | R | F5j | P7d | R: env entity owner and inheritance (FUNC-ENV-014). |
 | 1770 | DECISION, TRUE never | `Is_Registered_Command (Root, Command_Id)` | R | F5j | P7d | R: public Has_Conflicting_Environment_Variable with an unregistered id returns False (ads:821 documents it): public-path test. |
 | 1771 | STATEMENT, not executed | `return False;` | R | F5j | P7d | R: public Has_Conflicting_Environment_Variable with an unregistered id returns False (ads:821 documents it): public-path test. |
 | 1845 | DECISION, FALSE never | `Root.Custom_Args.Count < Max_Custom_Args` | U | F5d | P7e-15a | Add_* body guard `Count < Max_Custom_Args`: public Pre Has_Declaration_Capacity (User_Count < 64, ads:645-657) holds, builtins fit in BUILTIN_DECLARATIONS (6): Count < 70 before the increment; the FALSE arm is dead under -gnata (Q1, read 1653-1657). |
 | 1856 | DECISION, FALSE never | `Root.Custom_Args.Count < Max_Custom_Args` | U | F5d | P7e-15a | Add_* body guard `Count < Max_Custom_Args`: public Pre Has_Declaration_Capacity (User_Count < 64, ads:645-657) holds, builtins fit in BUILTIN_DECLARATIONS (6): Count < 70 before the increment; the FALSE arm is dead under -gnata (Q1, read 1653-1657). |
 | 1868 | DECISION, FALSE never | `Root.Custom_Args.Count < Max_Custom_Args` | U | F5d | P7e-15a | Add_* body guard `Count < Max_Custom_Args`: public Pre Has_Declaration_Capacity (User_Count < 64, ads:645-657) holds, builtins fit in BUILTIN_DECLARATIONS (6): Count < 70 before the increment; the FALSE arm is dead under -gnata (Q1, read 1653-1657). |
-| 1955 | CONDITION, no independent influence | `Owner /= Cmd.No_Command` | DECISION | — | — | Is_Visible_Argument: `Owner /= No_Command`. Can a Custom_Args entry carry No_Command as owner? Not read. Confirm (U) or give a test. |
-| 1986 | CONDITION, no independent influence | `H /= null` | DECISION | — | — | Any_Unreachable: `H /= null`. Can a Condition_Interface handle vector hold a null? Not read. Null impossible: U (subtype/Pre); possible: R with test. |
+| 1955 | CONDITION, no independent influence | `Owner /= Cmd.No_Command` | U | F5e | P7e-14 | Is_Visible_Argument: every Custom_Args owner is the root (Root_Id, 1659, 1669, 1680) or a registered command (1849, 1860, 1872, 3081, 9165, 9185, 9207, 10075, 10090); Command_Id is 1..Max (command.ads:113), so the owner is never No_Command. Mechanism: drop the test (or narrow Custom_Arg_Entry.Command_Id). |
+| 1986 | CONDITION, no independent influence | `H /= null` | U | F5e | P7e-14 | Any_Unreachable: handle vectors receive only non-null handles. Condition_Interface appends only under `Arg /= null` (aclida-cli-validation-condition_interface.adb:103-104); the other appends take Argument_Access, which is not null (aclida-cli-arguments.ads:158; concrete_effects.ads:49; constrained-strings.ads:1293). `H /= null` is always TRUE. |
 | 2362 | DECISION, TRUE never | `Status = Cmd.Declared` | R | F5j | P7d | R: Add_Exit_Code, status Declared or not (llr_7_exit_codes.1). |
 | 2363 | STATEMENT, not executed | `Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);` | R | F5j | P7d | R: Add_Exit_Code, status Declared or not (llr_7_exit_codes.1). |
 | 2374 | STATEMENT, not executed | `Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry,...` | R | F5j | P7d | R: Add_Exit_Code, status Declared or not (llr_7_exit_codes.1). |
@@ -240,7 +245,7 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 3848 | CONDITION, no independent influence | `or else (Short /= Character_Type'Val (0) and then Args.Get_...` | R | D-h | P7e-12 (D-h) | R: Builtin_Shadowed short arm needs a user flag shadowing a built-in at a sub-level (D-h tests). |
 | 3848 | CONDITION, no independent influence | `or else (Short /= Character_Type'Val (0) and then Args.Get_...` | R | D-h | P7e-12 (D-h) | R: Builtin_Shadowed short arm needs a user flag shadowing a built-in at a sub-level (D-h tests). |
 | 3848 | CONDITION, no independent influence | `or else (Short /= Character_Type'Val (0) and then Args.Get_...` | R | D-h | P7e-12 (D-h) | R: Builtin_Shadowed short arm needs a user flag shadowing a built-in at a sub-level (D-h tests). |
-| 3874 | CONDITION, no independent influence | `Str_Vec.Is_Empty (Raw_Argv)` | DECISION | — | — | Process_Early_Exit: `not Is_Empty (Raw_Argv)` with Arg_Count > 0. Args_Vector = Bind_Shortcuts (Raw_Argv) (6956); Bind_Shortcuts on an empty input returns an empty vector (499-507; Clone_Argv 471-479 not read). Confirm then U. |
+| 3874 | CONDITION, no independent influence | `Str_Vec.Is_Empty (Raw_Argv)` | U | F5e | P7e-14 | Process_Early_Exit: Args_Vector = Bind_Shortcuts (Raw_Argv) (6956). On empty input Bind_Shortcuts returns the empty clone (499-500, Clone_Argv 471-479), so Arg_Count > 0 implies Raw_Argv non-empty. The single caller is 7325. Mechanism: drop the conjunct. |
 | 3893 | CONDITION, no independent influence | `and then Builtin_Shadowed (Root_Cmd, Path, Level, "", Versi...` | R | D-h | P7e-12 (D-h) | R: blanking of -V at a sub-level (D-h, P7e-12). |
 | 3893 | CONDITION, no independent influence | `and then Builtin_Shadowed (Root_Cmd, Path, Level, "", Versi...` | R | D-h | P7e-12 (D-h) | R: blanking of -V at a sub-level (D-h, P7e-12). |
 | 3893 | CONDITION, no independent influence | `and then Builtin_Shadowed (Root_Cmd, Path, Level, "", Versi...` | R | D-h | P7e-12 (D-h) | R: blanking of -V at a sub-level (D-h, P7e-12). |
@@ -254,26 +259,26 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 4101 | CONDITION, no independent influence | `and then Args.Is_Sensitive (Current_Root.Custom_Args.Args (...` | R | F5j | P7d | R: value or node location from env / default (P7d-2f). |
 | 4101 | CONDITION, no independent influence | `and then Args.Is_Sensitive (Current_Root.Custom_Args.Args (...` | R | F5j | P7d | R: value or node location from env / default (P7d-2f). |
 | 4107 | DECISION, FALSE never | `Node.Arg_Data.Loc.Arg > 0` | R | F5j | P7d | R: value or node location from env / default (P7d-2f). |
-| 4152 | DECISION, FALSE never | `Token < Natural (Current_Run.Argv.Length)` | DECISION | — | — | Register_Sensitive_Tokens: `Token < Argv.Length`. Tokens come from Visit_Redacted_Tokens over the parser locations; index range not read. Confirm then U. |
+| 4152 | DECISION, FALSE never | `Token < Natural (Current_Run.Argv.Length)` | U | F5e | P7e-14 | Register_Sensitive_Tokens: the redacted tokens are AST locations of the words (Loc.Arg >= 1, gated by > 0 at 4098 and 4107). Current_Run.Argv = program name + Args_Vector (7122-7126), so Token < Length (Argv) iff Loc.Arg <= length of Args_Vector, which holds for locations of the lexer over that vector (ast.ads:353, 394). |
 | 4182 | DECISION, TRUE never | `Current_Root = null` | U | F5b | P7e-14 | Current_Root (set at 7114 in Run_Core before any handler runs) or a Running_Builtins handle (set at builtin registration): the null arm is dead; the handlers and Lookup_* callbacks are body-private and reached only from Run_Core (read 1183-1232, 7100-7122, grep). |
-| 4184 | DECISION, FALSE never | `J > 0 and then Index <= Natural (Run_Locations (J).Length)` | DECISION | — | — | Help_Word_Loc: `Index <= Run_Locations (J).Length`. Index is the help word position; caller not read. Confirm: if Index always within the locations, U; else R (test `app help` with a missing word). |
-| 4187 | STATEMENT, not executed | `return Aclida.CLI.Parsing.No_Loc;` | DECISION | — | — | Help_Word_Loc: `return No_Loc` (follows 4184). Same question as 4184. |
+| 4184 | DECISION, FALSE never | `J > 0 and then Index <= Natural (Run_Locations (J).Length)` | U | F5e | P7e-14 | Help_Word_Loc: the only caller is 2762, with Index from the help path values (2709-2713). Each value of that handle is bound through Bind_One_Value, which appends a Run_Locations entry first (5326); the per-run state is reset (Reset_Run_State 6416-6419; Run_Locations cleared 7129-7131). The help handle is registered (3072-3081), so J > 0. Mechanism: Pre Index <= Run_Locations (J).Length. |
+| 4187 | STATEMENT, not executed | `return Aclida.CLI.Parsing.No_Loc;` | U | F5e | P7e-14 | Help_Word_Loc: `return No_Loc` follows the 4184 test; dead with it. |
 | 4214 | CONDITION, no independent influence | `Length (Env_Name) > 0` | R | F5j | P7d | R: env name length (P7d-2f). |
 | 4270 | DECISION, TRUE never | `Source = Aclida.CLI.Value_Source.Default` | R | F5j | P7d | R: value from default source (P7d-2f). |
 | 4277 | STATEMENT, not executed | `Default => To_String_Type ("the value is the default of ") ...` | R | F5j | P7d | R: value from default source (P7d-2f). |
-| 4295 | CONDITION, no independent influence | `J <= Root_Cmd.Custom_Args.Count` | DECISION | — | — | Bind_Env/Rel loop: `J <= Root_Cmd.Custom_Args.Count` (CONDITION) — J comes from a loop over the same Custom_Args; confirm then U. |
+| 4295 | CONDITION, no independent influence | `J <= Root_Cmd.Custom_Args.Count` | U | F5e | P7e-14 | Point_At_Argument: every caller passes J in 1..Count: 6704 (J = Index_Of, guarded by J > 0 at 6703); 4774, 4789, 4859 (Conds / Fault filled at 4582-4589 from J = Index_Of > 0); 5598 (inside the `Target in 1..Count` branch at 5552); 8250, 8410 (loop 8206). `J <= Count` is always TRUE. |
 | 4299 | DECISION, FALSE never | `Last.Value.Arg > 0` | R | F5j | P7d | R: last value / word location (P7d-2f). |
 | 4304 | STATEMENT, not executed | `elsif Last.Word.Arg > 0` | R | F5j | P7d | R: last value / word location (P7d-2f). |
 | 4305 | STATEMENT, not executed | `Diag.Add_Span (D, Span_Of (Last.Word, Kind, Label));` | R | F5j | P7d | R: last value / word location (P7d-2f). |
-| 4308 | DECISION, FALSE never | `J <= Root_Cmd.Custom_Args.Count` | DECISION | — | — | Same loop as 4295: FALSE never. Confirm then U. |
-| 4338 | DECISION, FALSE never | `String_Types.Environment.Env_Exists (Var_Name)` | DECISION | — | — | Env_Validation_Error: `Env_Exists (Var_Name)`. Callers (env-sourced only?) not read. If only env-sourced values reach it, the variable exists: U; else R. |
-| 4401 | DECISION, FALSE never | `Loc.Arg + 1 in 1 .. Natural (Current_Run.Argv.Length)` | DECISION | — | — | Loc_Text: `Loc.Arg + 1 in 1 .. Argv.Length`. Reachable with an empty argv and an env-sourced location (Arg = 0)? If yes, R (test: invalid env value with an empty argv). |
+| 4308 | DECISION, FALSE never | `J <= Root_Cmd.Custom_Args.Count` | U | F5e | P7e-14 | Point_At_Argument: same callers as 4295; the elsif is reached only when J <= Count is FALSE, which never happens. |
+| 4338 | DECISION, FALSE never | `String_Types.Environment.Env_Exists (Var_Name)` | R | F5j | P7d | Public path: the default of a standalone env variable (6378-6393, llr_17_env.26) is validated after the env loop; a default rejected by its validator, with the variable unset, reaches Env_Validation_Error (6393) with Env_Exists FALSE. Test: standalone env variable, invalid default, variable unset. |
+| 4401 | DECISION, FALSE never | `Loc.Arg + 1 in 1 .. Natural (Current_Run.Argv.Length)` | U | F5e | P7e-14 | Loc_Text: the only caller is Typed_Name_Of (4455), guarded by Last.Word.Arg > 0 (4454). Word locations are argv tokens (Arg <= length of Args_Vector), so Arg + 1 is in 1 .. Length (Current_Run.Argv). Env values never reach Loc_Text (no Run_Locations entry is appended for them). Mechanism: drop the range test. |
 | 4419 | CONDITION, no independent influence | `Is_Long_Spelling (Long)` | R | F5j | P7d | R: Typed_Name long spelling (FUNC-DIAG-010). |
 | 4429 | CONDITION, no independent influence | `Length (Spelling) = 2` | R | F5j | P7d | R: Typed_Name length-2 spelling (P7d-2f). |
 | 4429 | CONDITION, no independent influence | `Current_Root /= null` | U | F5b | P7e-14 | Current_Root /= null: Current_Root is set at 7114 before any handler runs (F5b); the FALSE arm of the null test is dead (read 1183-1232, 7100-7122). |
 | 4435 | DECISION, FALSE never | `and then To_String_Type ("-") & From_Character (Args.Get_Sh...` | R | F5j | P7d | R: Typed_Name short spelling (P7d-2f). |
 | 4454 | DECISION, FALSE never | `Last.Word.Arg > 0` | R | F5j | P7d | R: Typed_Name_Of last occurrence word (P7d-2f). |
-| 4465 | DECISION, FALSE never | `Index_Of (Current_Root, Arg) > 0` | DECISION | — | — | Arity_Error: `Index_Of (Current_Root, Arg) > 0`. Is Arg always a registered handle at each caller? Callers not read. |
+| 4465 | DECISION, FALSE never | `Index_Of (Current_Root, Arg) > 0` | U | F5e | P7e-14 | Arity_Error: Index_Of > 0 at every caller: 8248 and 8298 (loop 8206, Reg_Arg 8208); 5877 (behind Args.Is_Option, 5868); 5991 (behind Repeatable, which requires Is_Option, 5919-5920 and 5984). Env variables are not options (standalone entities, Env_Entities 1689). |
 | 4484 | DECISION, TRUE never | `Run_Locations (J).Is_Empty` | R | F5j | P7d | R: run locations empty or last word (P7d-2f). |
 | 4485 | STATEMENT, not executed | `return 0;` | R | F5j | P7d | R: run locations empty or last word (P7d-2f). |
 | 4490 | DECISION, FALSE never | `Last.Word.Arg > 0` | R | F5j | P7d | R: run locations empty or last word (P7d-2f). |
@@ -300,26 +305,26 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 4991 | CONDITION, no independent influence | `and then Args.Get_Short_Name (Reg_Arg) = Element (Name, 1);` | R | D-h | P7e-12 (D-h) | R: user flag named version / help / short built-in (D-h tests). |
 | 4995 | DECISION, FALSE never | `and then not Args.Has_Negation_Suppressed (Reg_Arg);` | R | D-h | P7e-12 (D-h) | R: user flag named version / help / short built-in (D-h tests). |
 | 4997 | CONDITION, no independent influence | `Length (Name) > 0` | R | F5j | P7d | R: name length in Bind_Node_Levels (P7d-2h). |
-| 5014 | CONDITION, no independent influence | `Path_Len = 0` | DECISION | — | — | Bind_Node_Levels: `Path_Len = 0`. The path always holds the root (Path_Leaf Pre Path_Length > 0, P7d-2j). Confirm at the caller, then internal Pre (U). |
+| 5014 | CONDITION, no independent influence | `Path_Len = 0` | U | F5e | P7e-14 | Bind_Node_Levels: Path = Resolution.Path (7475). Path_Leaf (Resolution.Path) (Pre Path_Length > 0, command.ads:631-632) is evaluated at 7461, in the resolution-success block before the call at 7472. Mechanism: Pre Path_Length > 0 on the internal helper. |
 | 5060 | CONDITION, no independent influence | `or else Path_Depth (Path, Root_Cmd.Custom_Args.Args (Start_...` | R | F5j | P7d | R: out-of-scope first token (llr_8_parse.41). |
 | 5066 | DECISION, FALSE never | `First_Out_Of_Scope = 0` | R | F5j | P7d | R: out-of-scope first token (llr_8_parse.41). |
-| 5118 | CONDITION, no independent influence | `Next_Positional_Index > 0` | DECISION | — | — | Positional count: `Next_Positional_Index > 0 and then <= Argument_Count`. Can Remaining_Args be 0 for an optional positional with no token (then R)? Not decided by reading. |
-| 5323 | DECISION, FALSE never | `Open_Entry > 0` | DECISION | — | — | Bind_One_Value: `Open_Entry > 0` FALSE never. Is a positional value ever bound with no open occurrence? If yes, R. |
-| 5428 | CONDITION, no independent influence | `Pieces.Truncated` | DECISION | — | — | Pieces.Truncated: can a value list overflow the piece buffer for a real command line? If yes, R (test); if the bound is by design, U. |
+| 5118 | CONDITION, no independent influence | `Next_Positional_Index > 0` | R | F5j | P7d | Public path: Next_Positional_Index = 0 when no token is left (Remaining_Args, 5088), so the else arm of 5118 runs for an optional positional with no token. Test: command with an optional positional and no tokens. Caveat: the caller of Remaining_Args was not traced here. |
+| 5323 | DECISION, FALSE never | `Open_Entry > 0` | U | F5e | P7e-14 | Bind_One_Value: Open_Entry is 0 only when the occurrence has no log entry: reset at 5533, set at 5631 inside the 5624 guard. The log cannot be full (5624), so every Bind_One_Value sees Open_Entry > 0. Depends on 5624. |
+| 5428 | CONDITION, no independent influence | `Pieces.Truncated` | U | F5e | P7e-14 | Bind_Option_Value: `Count = 1 and then not Truncated` never needs the second term. Truncated means Total > Limit, and the kept count is min (Total, Limit) = Limit = Max_Options + 1 >= 2 (alire.toml:23, Max_Extended_Options first = 1; context.ads:132). So Count = 1 implies not Truncated. Mechanism: drop the term. Note: the piece buffer is fed by caller data; the capacity rule belongs to KI-045 (capacities derived from input size). |
 | 5434 | DECISION, TRUE never | `Is_Empty (Context_Overflow)` | R | F5j | P7d | R: context overflow empty (P7d-2h). |
-| 5522 | DECISION, FALSE never | `Skip_Continuations and then Target in 1 .. Root_Cmd.Custom_...` | DECISION | — | — | Skip_Continuations and `Target in 1 .. Count`: can Target be outside the range for a continuation value? Not read. |
+| 5522 | DECISION, FALSE never | `Skip_Continuations and then Target in 1 .. Root_Cmd.Custom_...` | R | F5j | P7d | Public path: Skip_Continuations is TRUE after an occurrence that is not bound (Single repeat, 5617-5618), and the continuation values of that occurrence reach the `not Skip` FALSE arm. Test: a Single multi-value option repeated with a continuation value. |
 | 5539 | DECISION, FALSE never | `Node.Kind = AST.Node_Flag and then Node.Flag_Data.Present` | R | F5j | P7d | R: flag present / repeated occurrence (P7d-2h). |
 | 5570 | DECISION, FALSE never | `First_Repeat_Node = 0` | R | F5j | P7d | R: flag present / repeated occurrence (P7d-2h). |
 | 5588 | DECISION, TRUE never | `Validator_Raised (Reg_Arg)` | R | F5j | P7d | R: validator raised, reserved diagnostic (llr_9_val.33). |
 | 5589 | STATEMENT, not executed | `Append_Reserved (Diags, Validator_Error (Reg_Arg), Reserve);` | R | F5j | P7d | R: validator raised, reserved diagnostic (llr_9_val.33). |
-| 5624 | DECISION, FALSE never | `Occurrence_Log.Last < Occurrence_Log.Entries'Last` | DECISION | — | — | Occurrence_Log capacity (`Last < Entries'Last`): bound by design or reachable with a long argv? A test with many occurrences decides it. |
+| 5624 | DECISION, FALSE never | `Occurrence_Log.Last < Occurrence_Log.Entries'Last` | U | F5e | P7e-14 | Occurrence_Log: Entries (1 .. AST.Max_Nodes) (4889-4896) and the tree holds at most Max_Nodes nodes (ast.ads:353, 394; Append Pre at 424). A logged occurrence is an option node of that tree, so the FALSE arm needs the (Max_Nodes + 1)-th option. The capacity is derived from the tree bound, which caller data drives: link to KI-045 (capacities derived from input size). |
 | 5693 | CONDITION, no independent influence | `or else Args.Get_Value_Source (Entity) = Aclida.CLI.Value_S...` | R | F5j | P7d | R: env entity source scope (llr_17_env.15). |
 | 5693 | CONDITION, no independent influence | `or else Args.Get_Value_Source (Entity) = Aclida.CLI.Value_S...` | R | F5j | P7d | R: env entity source scope (llr_17_env.15). |
 | 5717 | DECISION, TRUE never | `Aclida.CLI.Types.Validation_Results.Is_Failure (Outcome)` | R | F5j | P7d | R: invalid env value (llr_17_env.15). |
 | 5718 | STATEMENT, not executed | `Append_Reserved (Diags, Env_Value_Error (Entity, Env_Name, ...` | R | F5j | P7d | R: invalid env value (llr_17_env.15). |
 | 5760 | DECISION, FALSE never | `Stored` | R | F5j | P7d | R: Stored (P7d-2h). |
-| 5828 | CONDITION, no independent influence | `Current /= Cmd.No_Command` | DECISION | — | — | Build_Declared_Path: `Current /= No_Command` never FALSE (the root is reached first; P7d). Confirm at the walk, then U. |
-| 5957 | DECISION, FALSE never | `Length (Source_Label) > 0` | DECISION | — | — | Source_Label length: can the source label be empty? Not read. |
+| 5828 | CONDITION, no independent influence | `Current /= Cmd.No_Command` | U | F5e | P7e-14 | Build_Declared_Path: the single caller (6071) passes Custom_Args owners, which are >= 1 (see 1955). Every parent chain reaches the root before No_Command, so the `Current /= No_Command` operand never decides. Mechanism: Cmd_Id : Command_Id and drop the operand. |
+| 5957 | DECISION, FALSE never | `Length (Source_Label) > 0` | R | F5j | P7d | Public path: sensitive option with an invalid value from a configuration provider. Source_Label = the provider Name (Read_Name 6042-6052 returns the user Name unchecked; 6138-6148). An empty Name gives the FALSE arm. Test: sensitive option, provider Name "", invalid value. |
 | 5988 | DECISION, TRUE never | `Result.Is_Valid` | R | F5j | P7d | R: arity error from provider or env (llr_20_shell.13). |
 | 5990 | STATEMENT, not executed | `Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recor...` | R | F5j | P7d | R: arity error from provider or env (llr_20_shell.13). |
 | 5991 | STATEMENT, not executed | `D       : Diag.Diagnostic := Arity_Error (Entity, Result.Er...` | R | F5j | P7d | R: arity error from provider or env (llr_20_shell.13). |
@@ -356,7 +361,7 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 7906 | CONDITION, no independent influence | `Resolved_Cmd_Id = Root_Cmd.Root_Id` | R | D-h | P7e-12 (D-h) | R: bundled -V / sub-command version request (D-h). |
 | 7973 | DECISION, TRUE never | `Diag.Has_Errors (Diags)` | R | D-b | P7e-10 (D-b) | R: recorded diagnostic lost after a raise or rejection (D-b). |
 | 7980 | DECISION, TRUE never | `Diag.Has_Errors (Diags)` | R | D-b | P7e-10 (D-b) | R: recorded diagnostic lost after a raise or rejection (D-b). |
-| 8118 | DECISION, FALSE never | `Loc.Arg in 1 .. Natural (Str_Vec.Length (Args_Vector))` | DECISION | — | — | Token_Text: `Loc.Arg in 1 .. Length (Args_Vector)`. Caller not read. Confirm then U or R. |
+| 8118 | DECISION, FALSE never | `Loc.Arg in 1 .. Natural (Str_Vec.Length (Args_Vector))` | U | F5e | P7e-14 | Token_Text: the caller (8166) passes First.Word when Word.Arg > 0, else First.Value (8163-8165). Word.Arg > 0 for every Run_Locations entry from Bind_One_Value (Word_Loc = option name, 5326, 5479) and for positionals the Value location (5139, Word No_Loc). Loc.Arg is then in 1 .. Length (Args_Vector). Mechanism: drop the range test. |
 | 8165 | DECISION, FALSE never | `First.Word.Arg > 0` | R | D-g | P7e-12 (D-g) | R: deprecated positional (D-g; no first word token). |
 | 8581 | CONDITION, no independent influence | `and then Translator_Records.Contains (Reported_Number))` | R | D-a | P7e-10 (D-a) | R: finalizer error after a handler-chosen exit (D-a, llr_7_exit_codes.20). |
 | 8654 | DECISION, TRUE never | `Exec_Result.Callback_Raised` | U | F5e | P7e-14 | the `when Exec_Callback_Error` arm: Exec_Callback_Error is built only in Raised_Callback_Result (execution.adb:283-287) with Callback_Raised => True, so `not Callback_Raised` is never TRUE (read 8640-8668, execution.adb 264-289). |
@@ -438,12 +443,12 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 9623 | STATEMENT, not executed | `Builtin_Failure (Context, No_Root_Error);` | U | F5b | P7e-14 | Current_Root (set at 7114 in Run_Core before any handler runs) or a Running_Builtins handle (set at builtin registration): the null arm is dead; the handlers and Lookup_* callbacks are body-private and reached only from Run_Core (read 1183-1232, 7100-7122, grep). |
 | 9624 | STATEMENT, not executed | `return;` | U | F5b | P7e-14 | Current_Root (set at 7114 in Run_Core before any handler runs) or a Running_Builtins handle (set at builtin registration): the null arm is dead; the handlers and Lookup_* callbacks are body-private and reached only from Run_Core (read 1183-1232, 7100-7122, grep). |
 | 9637 | DECISION, FALSE never | `Current_Root.Builtins.Dump_Id /= Cmd.No_Command` | R | F5j | P7d | R: dump Dump_Id, version and help flags absent (llr_21_command_ir_json_dump.11). |
-| 9643 | DECISION, FALSE never | `Current_Root.Custom_Args.Args (I).Arg /= null` | DECISION | — | — | Dump: `Custom_Args.Args (I).Arg /= null`. Confirm that every Custom_Args entry stores a non-null handle (Add_* and builtins take factory results). |
+| 9643 | DECISION, FALSE never | `Current_Root.Custom_Args.Args (I).Arg /= null` | U | F5e | P7e-14 | Dump: entries 1..Custom_Args.Count store non-null handles: Add_Argument takes Argument_Access (1653); builtins store Create_Argument results (3080, 9164, 9185, 9207, 10075, 10090). Mechanism: drop the test (the nullable type is for unused slots only). |
 | 9657 | DECISION, FALSE never | `Current_Root.Version_Flag /= null and then Input.Count < Se...` | R | F5j | P7d | R: dump Dump_Id, version and help flags absent (llr_21_command_ir_json_dump.11). |
 | 9670 | DECISION, FALSE never | `Current_Root.Help_Flag /= null` | R | F5j | P7d | R: dump Dump_Id, version and help flags absent (llr_21_command_ir_json_dump.11). |
-| 9716 | DECISION, FALSE never | `P /= null` | DECISION | — | — | Dump: value provider `P /= null`. Confirm the Register_* parameter is not null (then U). |
-| 9727 | DECISION, FALSE never | `P /= null` | DECISION | — | — | Dump: shortcut provider `P /= null`. Same as 9716. |
-| 9793 | DECISION, FALSE never | `E.Command_Id /= Cmd.No_Command` | DECISION | — | — | Dump examples: `E.Command_Id /= No_Command`. Confirm Add_Example always stores a registered id (then U). |
+| 9716 | DECISION, FALSE never | `P /= null` | U | F5e | P7e-14 | Dump value providers: Value_Providers are appended only by Register_Value_Provider (1796, 1802), which takes Value_Provider_Access (not null: value_providers.ads:302; root_command.ads:391, 406). `P /= null` is always TRUE. |
+| 9727 | DECISION, FALSE never | `P /= null` | U | F5e | P7e-14 | Dump shortcut providers: appended only at 10021 by Register_Shortcut_Provider, which takes Shortcut_Provider_Access (not null: shortcuts.ads:130; root_command.ads:507, 515, 531). `P /= null` is always TRUE. |
+| 9793 | DECISION, FALSE never | `E.Command_Id /= Cmd.No_Command` | U | F5e | P7e-14 | Dump examples: Command_Example.Command_Id comes from Add_Example, whose Id is Command_Id (1..Max, command.ads:113; root_command.ads:1656-1658), stored at 2470. No_Command cannot be stored: the test is always TRUE. |
 | 9967 | DECISION, FALSE never | `Alias = Tok` | R | F5j | P7d | R: Register_Shortcut_Provider alias, raising provider, existing token (llr_20_shell.19/.59). |
 | 9999 | DECISION, TRUE never | `Call_Raised` | R | F5j | P7d | R: Register_Shortcut_Provider alias, raising provider, existing token (llr_20_shell.19/.59). |
 | 10000 | STATEMENT, not executed | `Refuse (Call_Name, Call_Message);` | R | F5j | P7d | R: Register_Shortcut_Provider alias, raising provider, existing token (llr_20_shell.19/.59). |
@@ -452,43 +457,45 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 10072 | DECISION, FALSE never | `Self.Custom_Args.Count < Max_Custom_Args` | U | F5d | P7e-15a | builtin registration guard `Count < Max_Custom_Args`: bounded by the number of builtin registrations (BUILTIN_DECLARATIONS = 6); P7e-15a checks the count before the guard goes. |
 | 10087 | DECISION, FALSE never | `Self.Custom_Args.Count < Max_Custom_Args` | U | F5d | P7e-15a | builtin registration guard `Count < Max_Custom_Args`: bounded by the number of builtin registrations (BUILTIN_DECLARATIONS = 6); P7e-15a checks the count before the guard goes. |
 
-## 3. DECISION: one question per row
+## 3. The 27 revision-1 DECISION rows: resolved
 
-These rows are the P7d "U" candidates that this pass could not close by reading: the code path is not read end to end, or the answer depends on a caller. None is a behaviour choice (no framework comparison needed): each is a proof question. For each, the answer turns the row into U (design-out in the sub-lot named by the family) or R (test owed). Ask in P7e-14 before the row is touched.
+Each row was resolved by reading the code at HEAD and the callers (Serena symbol lookups, greps, and reads of the lines cited). No row remains DECISION: the question was answered by the code, so none needs a human answer and no framework comparison applies. Where this pass departs from the review proposal, the row says so and gives the proof.
 
-| Line | Question |
-|---|---|
-| 723 | Failure_Exit_Code fallback. Callers: 740 (has an error, read), 7965 and 8483 (not read). Confirm every caller records an Error first: then U (internal Pre Has_Errors), else R with a test. |
-| 770 | Emit_Hook_Rejection empty text (F5h). The hook channel guarantees a non-empty message (comment 763-767); callers 6912, 7230, 7256, 7694, 7978 not all read. Confirm: U (channel invariant) or R (test). |
-| 1736 | Is_Strict_Ancestor: `not Is_Registered_Command (Current)` on a parent link. Descendant is registered at every caller (1754, 1997). Confirm the registry invariant that every parent link names a registered command; then U. |
-| 1955 | Is_Visible_Argument: `Owner /= No_Command`. Can a Custom_Args entry carry No_Command as owner? Not read. Confirm (U) or give a test. |
-| 1986 | Any_Unreachable: `H /= null`. Can a Condition_Interface handle vector hold a null? Not read. Null impossible: U (subtype/Pre); possible: R with test. |
-| 3874 | Process_Early_Exit: `not Is_Empty (Raw_Argv)` with Arg_Count > 0. Args_Vector = Bind_Shortcuts (Raw_Argv) (6956); Bind_Shortcuts on an empty input returns an empty vector (499-507; Clone_Argv 471-479 not read). Confirm then U. |
-| 4152 | Register_Sensitive_Tokens: `Token < Argv.Length`. Tokens come from Visit_Redacted_Tokens over the parser locations; index range not read. Confirm then U. |
-| 4184 | Help_Word_Loc: `Index <= Run_Locations (J).Length`. Index is the help word position; caller not read. Confirm: if Index always within the locations, U; else R (test `app help` with a missing word). |
-| 4187 | Help_Word_Loc: `return No_Loc` (follows 4184). Same question as 4184. |
-| 4295 | Bind_Env/Rel loop: `J <= Root_Cmd.Custom_Args.Count` (CONDITION) — J comes from a loop over the same Custom_Args; confirm then U. |
-| 4308 | Same loop as 4295: FALSE never. Confirm then U. |
-| 4338 | Env_Validation_Error: `Env_Exists (Var_Name)`. Callers (env-sourced only?) not read. If only env-sourced values reach it, the variable exists: U; else R. |
-| 4401 | Loc_Text: `Loc.Arg + 1 in 1 .. Argv.Length`. Reachable with an empty argv and an env-sourced location (Arg = 0)? If yes, R (test: invalid env value with an empty argv). |
-| 4465 | Arity_Error: `Index_Of (Current_Root, Arg) > 0`. Is Arg always a registered handle at each caller? Callers not read. |
-| 5014 | Bind_Node_Levels: `Path_Len = 0`. The path always holds the root (Path_Leaf Pre Path_Length > 0, P7d-2j). Confirm at the caller, then internal Pre (U). |
-| 5118 | Positional count: `Next_Positional_Index > 0 and then <= Argument_Count`. Can Remaining_Args be 0 for an optional positional with no token (then R)? Not decided by reading. |
-| 5323 | Bind_One_Value: `Open_Entry > 0` FALSE never. Is a positional value ever bound with no open occurrence? If yes, R. |
-| 5428 | Pieces.Truncated: can a value list overflow the piece buffer for a real command line? If yes, R (test); if the bound is by design, U. |
-| 5522 | Skip_Continuations and `Target in 1 .. Count`: can Target be outside the range for a continuation value? Not read. |
-| 5624 | Occurrence_Log capacity (`Last < Entries'Last`): bound by design or reachable with a long argv? A test with many occurrences decides it. |
-| 5828 | Build_Declared_Path: `Current /= No_Command` never FALSE (the root is reached first; P7d). Confirm at the walk, then U. |
-| 5957 | Source_Label length: can the source label be empty? Not read. |
-| 8118 | Token_Text: `Loc.Arg in 1 .. Length (Args_Vector)`. Caller not read. Confirm then U or R. |
-| 9643 | Dump: `Custom_Args.Args (I).Arg /= null`. Confirm that every Custom_Args entry stores a non-null handle (Add_* and builtins take factory results). |
-| 9716 | Dump: value provider `P /= null`. Confirm the Register_* parameter is not null (then U). |
-| 9727 | Dump: shortcut provider `P /= null`. Same as 9716. |
-| 9793 | Dump examples: `E.Command_Id /= No_Command`. Confirm Add_Example always stores a registered id (then U). |
+| Line | Verdict | Family | Sub-lot | Proof (HEAD) |
+|---|---|---|---|---|
+| 723 | U | F5e | P7e-14 | Failure_Exit_Code: the fallback after the loop is unreachable: its 3 callers hold an error. 740 (loop found an Error, 737-740); 7965 (guard `Diag.Has_Errors` at 7962); 8483 (guard `Diag.Has_Errors` at 8459). Mechanism: internal Pre Diag.Has_Errors (Diags) (Off unit, internal Pre allowed). |
+| 770 | R | F5h | P7e-4b (Q4 rule) | Public path: a translator returning "" for msgid "a hook stopped the run at {0}" reaches Emit_Hook_Rejection through the default of hooks.adb:381-383 (a hook Error without message). Consult returns the translator result unchecked (aclida-cli-i18n-call_sites.adb:63-80, 115-146; aclida-cli-i18n.adb:83-90). The review reasoning (channel guarantee) covers the default only, not an empty translation. P7e-4b (empty translation -> default) makes the guard dead afterwards. |
+| 1736 | U | F5e | P7e-14 | Is_Strict_Ancestor: every parent link names a registered command: Add_Subcommand Pre Parent <= Count and Post Child = Count (aclida-cli-command.ads:578-587); Is_Registered_Command = Id <= Count (root_command.adb:1725-1726); the count only grows. The descendant is registered at each caller (1754, 1997). Mechanism: drop the parent-side test (or Pre on the descendant). |
+| 1955 | U | F5e | P7e-14 | Is_Visible_Argument: every Custom_Args owner is the root (Root_Id, 1659, 1669, 1680) or a registered command (1849, 1860, 1872, 3081, 9165, 9185, 9207, 10075, 10090); Command_Id is 1..Max (command.ads:113), so the owner is never No_Command. Mechanism: drop the test (or narrow Custom_Arg_Entry.Command_Id). |
+| 1986 | U | F5e | P7e-14 | Any_Unreachable: handle vectors receive only non-null handles. Condition_Interface appends only under `Arg /= null` (aclida-cli-validation-condition_interface.adb:103-104); the other appends take Argument_Access, which is not null (aclida-cli-arguments.ads:158; concrete_effects.ads:49; constrained-strings.ads:1293). `H /= null` is always TRUE. |
+| 3874 | U | F5e | P7e-14 | Process_Early_Exit: Args_Vector = Bind_Shortcuts (Raw_Argv) (6956). On empty input Bind_Shortcuts returns the empty clone (499-500, Clone_Argv 471-479), so Arg_Count > 0 implies Raw_Argv non-empty. The single caller is 7325. Mechanism: drop the conjunct. |
+| 4152 | U | F5e | P7e-14 | Register_Sensitive_Tokens: the redacted tokens are AST locations of the words (Loc.Arg >= 1, gated by > 0 at 4098 and 4107). Current_Run.Argv = program name + Args_Vector (7122-7126), so Token < Length (Argv) iff Loc.Arg <= length of Args_Vector, which holds for locations of the lexer over that vector (ast.ads:353, 394). |
+| 4184 | U | F5e | P7e-14 | Help_Word_Loc: the only caller is 2762, with Index from the help path values (2709-2713). Each value of that handle is bound through Bind_One_Value, which appends a Run_Locations entry first (5326); the per-run state is reset (Reset_Run_State 6416-6419; Run_Locations cleared 7129-7131). The help handle is registered (3072-3081), so J > 0. Mechanism: Pre Index <= Run_Locations (J).Length. |
+| 4187 | U | F5e | P7e-14 | Help_Word_Loc: `return No_Loc` follows the 4184 test; dead with it. |
+| 4295 | U | F5e | P7e-14 | Point_At_Argument: every caller passes J in 1..Count: 6704 (J = Index_Of, guarded by J > 0 at 6703); 4774, 4789, 4859 (Conds / Fault filled at 4582-4589 from J = Index_Of > 0); 5598 (inside the `Target in 1..Count` branch at 5552); 8250, 8410 (loop 8206). `J <= Count` is always TRUE. |
+| 4308 | U | F5e | P7e-14 | Point_At_Argument: same callers as 4295; the elsif is reached only when J <= Count is FALSE, which never happens. |
+| 4338 | R | F5j | P7d | Public path: the default of a standalone env variable (6378-6393, llr_17_env.26) is validated after the env loop; a default rejected by its validator, with the variable unset, reaches Env_Validation_Error (6393) with Env_Exists FALSE. Test: standalone env variable, invalid default, variable unset. |
+| 4401 | U | F5e | P7e-14 | Loc_Text: the only caller is Typed_Name_Of (4455), guarded by Last.Word.Arg > 0 (4454). Word locations are argv tokens (Arg <= length of Args_Vector), so Arg + 1 is in 1 .. Length (Current_Run.Argv). Env values never reach Loc_Text (no Run_Locations entry is appended for them). Mechanism: drop the range test. |
+| 4465 | U | F5e | P7e-14 | Arity_Error: Index_Of > 0 at every caller: 8248 and 8298 (loop 8206, Reg_Arg 8208); 5877 (behind Args.Is_Option, 5868); 5991 (behind Repeatable, which requires Is_Option, 5919-5920 and 5984). Env variables are not options (standalone entities, Env_Entities 1689). |
+| 5014 | U | F5e | P7e-14 | Bind_Node_Levels: Path = Resolution.Path (7475). Path_Leaf (Resolution.Path) (Pre Path_Length > 0, command.ads:631-632) is evaluated at 7461, in the resolution-success block before the call at 7472. Mechanism: Pre Path_Length > 0 on the internal helper. |
+| 5118 | R | F5j | P7d | Public path: Next_Positional_Index = 0 when no token is left (Remaining_Args, 5088), so the else arm of 5118 runs for an optional positional with no token. Test: command with an optional positional and no tokens. Caveat: the caller of Remaining_Args was not traced here. |
+| 5323 | U | F5e | P7e-14 | Bind_One_Value: Open_Entry is 0 only when the occurrence has no log entry: reset at 5533, set at 5631 inside the 5624 guard. The log cannot be full (5624), so every Bind_One_Value sees Open_Entry > 0. Depends on 5624. |
+| 5428 | U | F5e | P7e-14 | Bind_Option_Value: `Count = 1 and then not Truncated` never needs the second term. Truncated means Total > Limit, and the kept count is min (Total, Limit) = Limit = Max_Options + 1 >= 2 (alire.toml:23, Max_Extended_Options first = 1; context.ads:132). So Count = 1 implies not Truncated. Mechanism: drop the term. Note: the piece buffer is fed by caller data; the capacity rule belongs to KI-045 (capacities derived from input size). |
+| 5522 | R | F5j | P7d | Public path: Skip_Continuations is TRUE after an occurrence that is not bound (Single repeat, 5617-5618), and the continuation values of that occurrence reach the `not Skip` FALSE arm. Test: a Single multi-value option repeated with a continuation value. |
+| 5624 | U | F5e | P7e-14 | Occurrence_Log: Entries (1 .. AST.Max_Nodes) (4889-4896) and the tree holds at most Max_Nodes nodes (ast.ads:353, 394; Append Pre at 424). A logged occurrence is an option node of that tree, so the FALSE arm needs the (Max_Nodes + 1)-th option. The capacity is derived from the tree bound, which caller data drives: link to KI-045 (capacities derived from input size). |
+| 5828 | U | F5e | P7e-14 | Build_Declared_Path: the single caller (6071) passes Custom_Args owners, which are >= 1 (see 1955). Every parent chain reaches the root before No_Command, so the `Current /= No_Command` operand never decides. Mechanism: Cmd_Id : Command_Id and drop the operand. |
+| 5957 | R | F5j | P7d | Public path: sensitive option with an invalid value from a configuration provider. Source_Label = the provider Name (Read_Name 6042-6052 returns the user Name unchecked; 6138-6148). An empty Name gives the FALSE arm. Test: sensitive option, provider Name "", invalid value. |
+| 8118 | U | F5e | P7e-14 | Token_Text: the caller (8166) passes First.Word when Word.Arg > 0, else First.Value (8163-8165). Word.Arg > 0 for every Run_Locations entry from Bind_One_Value (Word_Loc = option name, 5326, 5479) and for positionals the Value location (5139, Word No_Loc). Loc.Arg is then in 1 .. Length (Args_Vector). Mechanism: drop the range test. |
+| 9643 | U | F5e | P7e-14 | Dump: entries 1..Custom_Args.Count store non-null handles: Add_Argument takes Argument_Access (1653); builtins store Create_Argument results (3080, 9164, 9185, 9207, 10075, 10090). Mechanism: drop the test (the nullable type is for unused slots only). |
+| 9716 | U | F5e | P7e-14 | Dump value providers: Value_Providers are appended only by Register_Value_Provider (1796, 1802), which takes Value_Provider_Access (not null: value_providers.ads:302; root_command.ads:391, 406). `P /= null` is always TRUE. |
+| 9727 | U | F5e | P7e-14 | Dump shortcut providers: appended only at 10021 by Register_Shortcut_Provider, which takes Shortcut_Provider_Access (not null: shortcuts.ads:130; root_command.ads:507, 515, 531). `P /= null` is always TRUE. |
+| 9793 | U | F5e | P7e-14 | Dump examples: Command_Example.Command_Id comes from Add_Example, whose Id is Command_Id (1..Max, command.ads:113; root_command.ads:1656-1658), stored at 2470. No_Command cannot be stored: the test is always TRUE. |
 
-## 4. `when others` and catch-all blocks (study § B.5)
+Departures from the review proposal (r1): 4401 (proposed R, here U: Loc_Text only gets word locations); 5428 (proposed R, here U: the `Truncated` term is dead when Count = 1); 5624 (proposed R, here U: the log is sized to the tree node bound); 4338 (proposed U, here R: the default path of a standalone env variable reaches it with the variable unset); 5522 (proposed U, here R: a Single repeated option sets Skip_Continuations); 5957 (proposed U, here R: a provider Name may be empty); 770 (proposed U, here R: an empty translation is not checked); 5118 (proposed R, kept R, but the caller of Remaining_Args was not traced: the R rests on the else arm and a test to write). The other 20 proposals are confirmed by the code (the 19 U rows, and 5118 kept R with that caveat).
 
-Count in the file: 8 `when others` keywords (3172, 4118, 5073, 6767, 8659, 8813, 8963, 9037) and 3 `when E : others` / `when F : others` handlers (8681, 8790, 8802). **Only 5 of the 8 keyword blocks are exception handlers**: 4118, 5073 and 8659 are `case … when others =>` arms (no exception involved). The 3 qualified handlers are missing from the study list. Per block, the human decides (no choice proposed here).
+## 4. `when others` and catch-all blocks (study section B.5)
+
+Count in the file: 8 `when others` keywords (3172, 4118, 5073, 6767, 8659, 8813, 8963, 9037) and 3 `when E : others` / `when F : others` handlers (8681, 8790, 8802). **Only 5 of the 8 keyword blocks are exception handlers**: 4118, 5073 and 8659 are `case ... when others =>` arms (no exception involved). The 3 qualified handlers are missing from the study list. Per block, the human decides (no choice proposed here).
 
 | Line | Kind | Enclosing unit | What it catches (which calls can raise) | Handler action | Violation rows | Options for the human |
 |---|---|---|---|---|---|---|
@@ -508,26 +515,23 @@ Note on the options: Ada has no `finally`. Deleting a re-raising handler removes
 
 ## 5. Study references used (no change proposed)
 
-- Q7 scope (3 entry points) and Q1 capacity decision are applied as written: F5d keeps the public Pre (Q1); the `Set_Options_Format_Config` raise (3470) is R with the Q7 Result lot P7e-8.
+- Q7 scope (3 entry points) and the Q1 capacity decision are applied as written: F5d keeps the public Pre (Q1); the `Set_Options_Format_Config` raise (3470) is R with the Q7 Result lot P7e-8.
 - The 26 defect-handler rows named by P7d (126-132, 146-152, 6768, 8685-8686, 8796-8820, 8964-8966, 9038-9040) are the 26 U F5a rows here.
 
-## 6. Gaps against study § A.5 and the P7d inventory
+## 6. Gaps against study section A.5 and the P7d inventory
 
 1. **Count**: 404 non-exempted (406 XML minus the 2 exempted rows 4064/4065). The ratchet baseline for root_command is 430; HEAD has 404, so the gate shows no regression for this file.
-2. **Lines moved since [inv]**: 3553 → 3556, 3843 → 3848, 3910 → 3911 (now the second operand), 5819 → 5828. Absent at HEAD: 8161 (P7d reopened row), 8598-8600 (topic leak, P7d U), 7911-7912 (version output). Closed or moved; not re-checked row by row.
-3. **F5b**: study § A.5 lists about 13 rows. HEAD has 30 U rows (including the 4429 Current_Root condition and the completion/shortcut handle guards 2674, 2710, 2716-2717, 2797-2798, 2940-2941, 9241-9243, 9305-9307, 9503, 9508-9510). Study § B.4 F5b does not list them: they follow the same argument (Current_Root set at 7114; handles set at registration).
+2. **Lines moved since [inv]**: 3553 -> 3556, 3843 -> 3848, 3910 -> 3911 (now the second operand), 5819 -> 5828. Absent at HEAD: 8161 (P7d reopened row), 8598-8600 (topic leak, P7d U), 7911-7912 (version output). Closed or moved; not re-checked row by row.
+3. **F5b**: study section A.5 lists about 13 rows. HEAD has 30 U rows (including the 4429 Current_Root condition and the completion and shortcut handle guards 2674, 2710, 2716-2717, 2797-2798, 2940-2941, 9241-9243, 9305-9307, 9503, 9508-9510). Study section B.4 F5b does not list them: they follow the same argument (Current_Root set at 7114; handles set at registration).
 4. **F5c**: study says 8 rows; HEAD has 7 (2677 is a function header, not a row).
 5. **F5d**: 12 rows, as the study says. The 6 builtin registration guards (3078, 9162, 9182, 9204, 10072, 10087) rely on BUILTIN_DECLARATIONS = 6; P7e-15a has to check that count.
-6. **F5e**: the study list (1352, 1732, 1750, 1762, 1948, 1983, 2594, 3834, 3874, 3910, 4150, 4180, 4317, 4399, 4463, 4518, 5014, 5118, 5323, 5428, 5522, 5624, 5819, 8118, 9643, 9716, 9727, 9793 [inv]) mostly names function headers or stale lines. The HEAD rows of that area are 1736, 1955, 1986, 2607, 3354, 3874, 4152, 4184, 4295, 4308, 4338, 4401, 4465, 5014, 5118, 5323, 5428, 5522, 5624, 5828, 8118, 8654-8655, 9643, 9716, 9727, 9793, 6987, 7061, 7275, 7881, 7892. In the rows of that area, 9 are U (2607, 3354, 6987, 7061, 7275, 7881, 7892, 8654, 8655) and the others are DECISION (section 3).
+6. **F5e**: the study list (1352, 1732, 1750, 1762, 1948, 1983, 2594, 3834, 3874, 3910, 4150, 4180, 4317, 4399, 4463, 4518, 5014, 5118, 5323, 5428, 5522, 5624, 5819, 8118, 9643, 9716, 9727, 9793 [inv]) mostly names function headers or stale lines. The HEAD rows of that area are resolved in section 3. Of the 31 F5e U rows, 9 were already U in the P7d-based classification, 22 come from section 3.
 7. **F5f**: 1 row (2464), as the study says. Example_At keeps its Pre (Q11).
-8. **F5g**: the study names 3546 and 3645 [inv]; HEAD has 9 U rows (3556, 3671, 3678, 3683, 3684, 7355, 7356, 7359, 7360). The Shape_Conflict block (7355-7360) is absent from § A.5.
-9. **F5h**: 770 is DECISION, not U: the study files it in § C with no sub-lot and no proof.
+8. **F5g**: the study names 3546 and 3645 [inv]; HEAD has 9 U rows (3556, 3671, 3678, 3683, 3684, 7355, 7356, 7359, 7360). The Shape_Conflict block (7355-7360) is absent from section A.5.
+9. **F5h**: 770 is R, not U: the study files it in section C with no sub-lot and no proof. The public path (empty translation of the hook message) is the case the study's Q4 rule (empty translation -> default, P7e-4b) fixes; the guard becomes dead only after that lot.
 10. **F5i**: the study says 3470 is "covered by a test". At HEAD the raise is **not executed** (the statement is in the violation list), so no test reaches it.
-11. **§ B.5 `when others`**: wrong composition (section 4). The study calls 8659 a defect handler; it is a case arm. The defect handlers are the `when E : others` blocks 8681, 8790 and 8802, absent from the study.
-12. **Dead rows not assigned in § E**: 723, 770, 1736, 1955, 1986, 2607, 3354, 6987, 7061, 7275, 7881, 7892, 8654, 8655. I put U rows at P7e-14 (F5e) and 7881/7892 at P7e-12 (the help-short guard and the version area); 6987, 7061, 7275 are P7d-2j-verified and still open. Human to confirm the lots.
-13. **D-h rows**: 3848 (×7), 3893 (×5), 4960-4995 (4), 7897, 7906 are R and close with the D-h tests (P7e-12). The study says those tests flip; the HEAD rows confirm the arms are not covered.
+11. **section B.5 `when others`**: wrong composition (section 4). The study calls 8659 a defect handler; it is a case arm. The defect handlers are the `when E : others` blocks 8681, 8790 and 8802, absent from the study.
+12. **Sub-lots (definitive)**: every U row has its sub-lot in the row table. F5a -> P7e-15b; F5b, F5c, F5f, F5g -> P7e-14; F5d -> P7e-15a; F5e -> P7e-14 except 7881 and 7892 -> P7e-12 (the dead help-short guard, same area as D-h). The rows not listed in section E and now assigned: 2607, 3354, 6987, 7061, 7275, 8654, 8655 (P7e-14); 7881, 7892 (P7e-12); 723, 1736, 1955, 1986, 3874, 4152, 4184, 4187, 4295, 4308, 4401, 4465, 5014, 5323, 5428, 5624, 5828, 8118, 9643, 9716, 9727, 9793 (P7e-14). Section E should list them.
+13. **D-h rows**: 3848 (x7), 3893 (x5), 4960-4995 (4), 7897, 7906 are R and close with the D-h tests (P7e-12). The study says those tests flip; the HEAD rows confirm the arms are not covered.
 14. **Reopened P7d rows**: 7897 and 7906 remain open (D-h); 8581 is D-a (R). 8524 (closed by a P7d test) is absent from the HEAD violation list.
-15. **Not verified in this pass** (kept DECISION, section 3): 723 (2 of 3 callers), 770 (callers), 1736, 1955, 1986, 3874, 4152, 4184/4187, 4295/4308, 4338, 4401, 4465, 5014, 5118, 5323, 5428, 5522, 5624, 5828, 5957, 8118, 9643, 9716, 9727, 9793. Each is one question, section 3.
-
-Commit: one commit on `track2/p7e`, `docs(ki-048): classify the root_command coverage rows at HEAD for P7e`. Only this file is added.
-
+15. **Not re-verified in this pass**: the R notes of the 253 F5j rows and the D-x rows take the P7d classification (the brief allows a short note). The U rows of revision 1 were verified in the first pass; this pass verified the 27 revision-1 DECISION rows (section 3).
