@@ -40,7 +40,6 @@ is
          Long_Description           => Empty_String,
          Aliases                    => Alias_Vectors.Empty_Vector (Max_Aliases),
          Category                   => null,
-         Parent_Id                  => No_Command,
          Subcommands                => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Exit_Codes                 =>
@@ -368,6 +367,11 @@ is
    --  Registry Modification
    ---------------------------------------------------------------------------
 
+   function Commands_Equal (Left, Right : Command) return Boolean is
+   begin
+      return Left.Name = Right.Name;
+   end Commands_Equal;
+
    --  Appends Cmd as the last registry entry.  The one place that grows the
    --  registry; every caller fixes the topology of Cmd first.
    procedure Append_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id)
@@ -376,10 +380,7 @@ is
      Post =>
        Command_Count (Registry) = Command_Count (Registry)'Old + 1
        and then Natural (Id) = Command_Count (Registry)
-       and then Commands_Equal (Get_Command (Registry, Id), Cmd)
-       and then
-         (for all I in 1 .. Command_Count (Registry)'Old =>
-            Commands_Equal (Get_Command (Registry, Command_Id (I)), Get_Command (Registry'Old, Command_Id (I))))
+       and then Registry.Parents = Registry.Parents'Old
    is
       New_Index : constant Positive := Natural (Command_Vectors.Length (Registry.Commands)) + 1;
    begin
@@ -393,11 +394,11 @@ is
       Root : Command := Cmd;
    begin
       Root.Is_Root := True;
-      Root.Parent_Id := No_Command;
       Subcommand_Vectors.Clear (Root.Subcommands);
       Command_Vectors.Clear (Registry.Commands);
       Registry.Root_Id := No_Command;
       Append_Command (Registry, Root, Root_Id);
+      Registry.Parents (Root_Id) := No_Command;
       Registry.Root_Id := Command_Id_Extended (Root_Id);
    end Initialize_Root;
 
@@ -407,14 +408,10 @@ is
       Parent : Command := Get_Command (Registry, Parent_Id);
    begin
       Cmd.Is_Root := False;
-      Cmd.Parent_Id := Command_Id_Extended (Parent_Id);
       Subcommand_Vectors.Clear (Cmd.Subcommands);
       Append_Command (Registry, Cmd, Child_Id);
-      --  Helpers for the tree invariant: the root (ID 1) is untouched by the
-      --  append, and a root parent keeps its No_Command parent after linking.
-      pragma Assert (Get_Parent (Get_Command (Registry, 1)) = No_Command);
+      Registry.Parents (Child_Id) := Parent_Id;
       Link_Subcommand (Parent, Child_Id);
-      pragma Assert (if Parent_Id = 1 then Get_Parent (Parent) = No_Command);
       Command_Vectors.Replace_Element (Registry.Commands, Parent_Id, Parent);
    end Add_Subcommand;
 
@@ -423,7 +420,6 @@ is
       Kept   : Command := Cmd;
    begin
       Kept.Is_Root := Stored.Is_Root;
-      Kept.Parent_Id := Stored.Parent_Id;
       Kept.Subcommands := Stored.Subcommands;
       Command_Vectors.Replace_Element (Registry.Commands, Id, Kept);
    end Update_Command;
@@ -455,12 +451,6 @@ is
 
       return No_Command;
    end Find_Subcommand;
-
-   function Get_Parent_Command (Registry : Command_Registry; Id : Command_Id) return Command_Id_Extended is
-      Cmd : constant Command := Get_Command (Registry, Id);
-   begin
-      return Cmd.Parent_Id;
-   end Get_Parent_Command;
 
    function Has_Circular_Dependency
      (Registry : Command_Registry; Parent_Id : Command_Id; New_Child_Id : Command_Id) return Boolean

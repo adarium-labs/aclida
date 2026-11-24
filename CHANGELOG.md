@@ -46,8 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is built from `Initialize_Root` and `Add_Subcommand`.
 - `Aclida.CLI.Command.Command` is a private type. Its fields are read through accessors (`Get_Name`,
   `Get_Option_Definition`, `Option_Definition_Count`, `Get_Unknown_Mode`, `Get_Collected_Warning`, ...) and written
-  through setters (`Set_Unknown_Mode`, `Set_Collected_Warning`, `Replace_Option_Definition`). The topology (`Parent_Id`,
-  `Subcommands`, `Is_Root`) has no setter: the registry decides it.
+  through setters (`Set_Unknown_Mode`, `Set_Collected_Warning`, `Replace_Option_Definition`). The topology (`Subcommands`,
+  `Is_Root`) has no setter: the registry decides it.
+- The parent of a command is stored in the registry: `Get_Parent (Cmd : Command)` is removed. Use
+  `Get_Parent_Command (Registry, Id)`. `Is_Tree` (ghost) states the tree invariant that the registry operations keep.
 - `Aclida.CLI.Command.Serialization.Builtin_Role_Entry.Role` is the subtype `Feed_Builtin_Role` (no `No_Role`): a
   built-in command entry in the dump input always carries a role. `Add_Builtin_Command` already skipped `No_Role`.
 - `Aclida.Containers.String_Vectors.Empty_Vector` has no default capacity: `Capacity` is required and every call

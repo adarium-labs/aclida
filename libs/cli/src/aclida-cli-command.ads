@@ -225,7 +225,6 @@ is
    with
      Post =>
        Get_Name (Make_Command'Result) = Name
-       and then Get_Parent (Make_Command'Result) = No_Command
        and then not Is_Root_Command (Make_Command'Result)
        and then Get_Mode (Make_Command'Result) = Mode_Normal;
 
@@ -282,8 +281,6 @@ is
    --  Check if command has a long description set
    function Has_Long_Description (Cmd : Command) return Boolean;
 
-   --  Get parent command ID (No_Command if root)
-   function Get_Parent (Cmd : Command) return Command_Id_Extended;
 
    --  Check if command is a root command
    function Is_Root_Command (Cmd : Command) return Boolean;
@@ -500,9 +497,7 @@ is
    --  Command Vector Type (for Registry)
    ---------------------------------------------------------------------------
 
-   --  Equality for commands: same name and same parent.  The parent is part of
-   --  the element relation, so the prover can carry the tree invariant (Is_Tree)
-   --  through the formal vector operations.  Completed in the private part.
+   --  Equality for commands (by name)
    function Commands_Equal (Left, Right : Command) return Boolean;
 
    ---------------------------------------------------------------------------
@@ -588,9 +583,7 @@ is
 
    --  Get parent command (returns No_Command if at root)
    function Get_Parent_Command (Registry : Command_Registry; Id : Command_Id) return Command_Id_Extended
-   with
-     Pre  => Natural (Id) <= Command_Count (Registry),
-     Post => Get_Parent_Command'Result = Get_Parent (Get_Command (Registry, Id));
+   with Pre => Natural (Id) <= Command_Count (Registry);
 
    --  Check for circular dependencies (used during subcommand addition)
    function Has_Circular_Dependency
@@ -700,8 +693,7 @@ private
       --  Aclida.CLI.Arguments.Category_Description / Category_Access.
       Category         : Aclida.CLI.Arguments.Category_Access := null;
 
-      --  Hierarchy references (IDs into registry)
-      Parent_Id   : Command_Id_Extended;   --  Parent command (0 if root)
+      --  Hierarchy: the parent is stored in the registry (Command_Registry.Parents)
       Subcommands : Subcommand_Vector (Max_Subcommands);  --  Child command IDs
 
       --  Option definitions (for this command)
@@ -771,9 +763,6 @@ private
    function Has_Long_Description (Cmd : Command) return Boolean
    is (not Is_Empty (Cmd.Long_Description));
 
-   function Get_Parent (Cmd : Command) return Command_Id_Extended
-   is (Cmd.Parent_Id);
-
    function Is_Root_Command (Cmd : Command) return Boolean
    is (Cmd.Is_Root);
 
@@ -821,18 +810,19 @@ private
    function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
    is (Cmd.Exit_Codes.Style_Installed);
 
-   --  Completion of Commands_Equal (see above).
-   function Commands_Equal (Left, Right : Command) return Boolean
-   is (Left.Name = Right.Name and then Left.Parent_Id = Right.Parent_Id);
-
    --  Bounded vector of commands; full view of the opaque Command_Registry.
    package Command_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
 
    subtype Command_Vector is Command_Vectors.Vector;
 
+   --  Parent of each entry, by ID (No_Command for the root).  The topology lives
+   --  here, not in the records, so the tree invariant reads it without copying.
+   type Parent_Array is array (Command_Id) of Command_Id_Extended;
+
    type Command_Registry is record
       Commands : Command_Vector (Max_Commands);
+      Parents  : Parent_Array := (others => No_Command);
       Root_Id  : Command_Id_Extended := No_Command;  --  ID of root command (0 if none)
    end record;
 
@@ -850,19 +840,22 @@ private
    function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command
    is (Command_Vectors.Element (Registry.Commands, Id));
 
-   --  Completion of the ghost tree invariant (see Is_Tree above).
+   --  Completion of Get_Parent_Command (see above).
+   function Get_Parent_Command (Registry : Command_Registry; Id : Command_Id) return Command_Id_Extended
+   is (Registry.Parents (Id));
+
+   --  Completion of the ghost tree invariant (see Is_Tree above).  It reads the
+   --  parent array only, so the contract does not copy any Command record.
    function Is_Tree (Registry : Command_Registry) return Boolean
    is (for all I in 1 .. Command_Count (Registry) =>
          (if I = 1
-          then Get_Parent (Get_Command (Registry, Command_Id (I))) = No_Command
-          else Natural (Get_Parent (Get_Command (Registry, Command_Id (I)))) in 1 .. I - 1));
+          then Registry.Parents (Command_Id (I)) = No_Command
+          else Natural (Registry.Parents (Command_Id (I))) in 1 .. I - 1));
 
    --  Add subcommand ID to parent's subcommand list
    procedure Link_Subcommand (Parent : in out Command; Child_Id : Command_Id)
    with
      Pre  => Subcommand_Count (Parent) < Max_Subcommands,
-     Post =>
-       Subcommand_Count (Parent) = Subcommand_Count (Parent)'Old + 1
-       and then Parent.Parent_Id = Parent'Old.Parent_Id;
+     Post => Subcommand_Count (Parent) = Subcommand_Count (Parent)'Old + 1;
 
 end Aclida.CLI.Command;

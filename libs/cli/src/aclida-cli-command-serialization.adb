@@ -658,7 +658,8 @@ is
                else
                   Path := String_Types."&" (String_Types."&" (Cmd.Get_Name (C), ' '), Path);
                end if;
-               Current := Cmd.Get_Parent (C);
+               Current :=
+                 Cmd.Get_Parent_Command (Walk_Input.Registry.Constant_Reference, Cmd.Command_Id (Current));
             end;
          end loop;
          return Path;

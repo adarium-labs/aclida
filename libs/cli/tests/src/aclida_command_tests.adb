@@ -107,7 +107,6 @@ package body Aclida_Command_Tests is
       Assert (As_UTF_8 (Cmd.Get_Name (C)) = "test", "Name should be 'test'");
       Assert (As_UTF_8 (Cmd.Get_Description (C)) = "A test command", "Description should match");
       Assert (not Cmd.Is_Root_Command (C), "Should not be root command");
-      Assert (Cmd.Get_Parent (C) = Cmd.No_Command, "Should have no parent");
       Assert (not Cmd.Has_Subcommands (C), "Should have no subcommands");
    end Test_Make_Command;
 
@@ -321,10 +320,10 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Command_Count (R) = 4, "Should have 4 commands");
 
       --  Verify hierarchy
-      Assert (Cmd.Get_Parent (Cmd.Get_Command (R, L3_Id)) = Cmd.Command_Id_Extended (L2_Id), "L3 parent should be L2");
-      Assert (Cmd.Get_Parent (Cmd.Get_Command (R, L2_Id)) = Cmd.Command_Id_Extended (L1_Id), "L2 parent should be L1");
+      Assert (Cmd.Get_Parent_Command (R, L3_Id) = Cmd.Command_Id_Extended (L2_Id), "L3 parent should be L2");
+      Assert (Cmd.Get_Parent_Command (R, L2_Id) = Cmd.Command_Id_Extended (L1_Id), "L2 parent should be L1");
       Assert
-        (Cmd.Get_Parent (Cmd.Get_Command (R, L1_Id)) = Cmd.Command_Id_Extended (Root_Id), "L1 parent should be Root");
+        (Cmd.Get_Parent_Command (R, L1_Id) = Cmd.Command_Id_Extended (Root_Id), "L1 parent should be Root");
    end Test_Nested_Subcommands_3_Levels;
 
    procedure Test_Parent_Child_Relationships (T : in out Command_Test) is
@@ -339,14 +338,14 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Subcommand_Count (Root) = 3, "Root should have 3 subcommands");
 
       --  Check parent relationships
-      Assert (Cmd.Get_Parent (Root) = Cmd.No_Command, "Root should have no parent");
+      Assert (Cmd.Get_Parent_Command (R, Root_Id) = Cmd.No_Command, "Root should have no parent");
 
       --  Check first subcommand's parent
       declare
          Serve_Id : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (Root, 1);
-         Serve    : constant Cmd.Command := Cmd.Get_Command (R, Serve_Id);
       begin
-         Assert (Cmd.Get_Parent (Serve) = Cmd.Command_Id_Extended (Root_Id), "Serve parent should be root");
+         Assert
+           (Cmd.Get_Parent_Command (R, Serve_Id) = Cmd.Command_Id_Extended (Root_Id), "Serve parent should be root");
       end;
    end Test_Parent_Child_Relationships;
 
@@ -685,7 +684,7 @@ package body Aclida_Command_Tests is
       Assert (Natural (Branch_Id) = 4, "the new child takes the next ID");
       Assert (Cmd.Subcommand_Count (Branch) = 0, "the copy handed back is normalised: no subcommand");
       Assert
-        (Cmd.Get_Parent (Branch) = Cmd.Command_Id_Extended (Root_Id),
+        (Cmd.Get_Parent_Command (R, Branch_Id) = Cmd.Command_Id_Extended (Root_Id),
          "the copy handed back holds the new parent");
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Root_Id)) = 2, "the root has two subcommands");
       Assert (Cmd.Get_Subcommand_Id (Cmd.Get_Command (R, Root_Id), 1) = Serve_Id, "first attached stays first");
@@ -693,7 +692,7 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Serve_Id)) = 1, "serve keeps its own child");
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Branch_Id)) = 0, "the re-attached copy is a fresh leaf");
       Assert
-        (Cmd.Get_Parent (Cmd.Get_Command (R, Branch_Id)) = Cmd.Command_Id_Extended (Root_Id),
+        (Cmd.Get_Parent_Command (R, Branch_Id) = Cmd.Command_Id_Extended (Root_Id),
          "the new child's parent is the root");
       Assert (not Cmd.Is_Root_Command (Cmd.Get_Command (R, Branch_Id)), "an attached command is not a root");
    end Test_Add_Subcommand_Attaches_Fresh_Leaf;
@@ -727,7 +726,7 @@ package body Aclida_Command_Tests is
       Cmd.Update_Command (R, Serve_Id, Cmd.Get_Command (R, Root_Id));
       Assert (not Cmd.Is_Root_Command (Cmd.Get_Command (R, Serve_Id)), "a foreign copy cannot make serve a root");
       Assert
-        (Cmd.Get_Parent (Cmd.Get_Command (R, Serve_Id)) = Cmd.Command_Id_Extended (Root_Id),
+        (Cmd.Get_Parent_Command (R, Serve_Id) = Cmd.Command_Id_Extended (Root_Id),
          "a foreign copy keeps the stored parent");
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Serve_Id)) = 1, "a foreign copy keeps the stored child");
    end Test_Update_Command_Keeps_Topology;
@@ -755,7 +754,7 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Get_Root_Id (R) = Cmd.Command_Id_Extended (New_Id), "the new root is the registry root");
       Assert (Cmd.Is_Root_Command (Cmd.Get_Command (R, New_Id)), "the new command is a root");
       Assert
-        (Cmd.Get_Parent (Cmd.Get_Command (R, New_Id)) = Cmd.No_Command,
+        (Cmd.Get_Parent_Command (R, New_Id) = Cmd.No_Command,
          "the new root has no parent");
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, New_Id)) = 0, "the new root has no subcommand");
    end Test_Initialize_Root_Resets_Registry;
