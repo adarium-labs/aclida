@@ -343,7 +343,7 @@ violations: 0
 | FUNC-PARSE-001 | Implemented | Must | 1:1 | `llr_8_parse.1` | implemented |  |
 | FUNC-PARSE-002 | Implemented | Must | 1:1 | `llr_8_parse.2` | implemented |  |
 | FUNC-PARSE-003 | Implemented | Must | 1:1 | `llr_8_parse.3` | implemented |  |
-| FUNC-PARSE-004 | Implemented | Must | split | `llr_8_parse.4`, `llr_8_parse.5` | implemented | split: option kinds and forms are independent of the name-presence precondition |
+| FUNC-PARSE-004 | Implemented | Must | split | `llr_8_parse.4`, `llr_8_parse.5` | implemented | split: option kinds and forms are independent of the name-presence precondition; human decision 2026-11-24, P7e-2a: a long name made only of dashes is refused at declaration (click core.py:2924, clap/cobra need a non-empty name after the prefix). The parser path is covered through the factories: Par.Def_Option (aclida-cli-parsing-parser.adb:81) has no check of its own and is fed only from factory-declared Argument records (aclida-cli-commands-root_command.adb:1629-1648, 3727-3742). Residual: the public Aclida.CLI.Arguments.Set_Name (aclida-cli-arguments.ads:399) can rename an argument after declaration; no Pre is added there (Q11, KI-048 P7e-2a) |
 | FUNC-PARSE-009 | Implemented | Should | 1:1 | `llr_8_parse.11` | implemented |  |
 | FUNC-PARSE-010 | Draft | Should | 1:1 | `llr_8_parse.12` | implemented | W1 triage T6 / A1 (3): an exact long-name match beats the no- negation synthesis at the same visibility level, independently of declaration order |
 | FUNC-PARSE-011 | Draft | Should | 1:1 | `llr_8_parse.13` | implemented |  |

@@ -72,6 +72,19 @@ package body Aclida.CLI.Arguments is
       Argument_Instance.Name := Name;
    end Set_Name;
 
+   function Is_Declarable_Option_Name (Long_Name : String_Type; Short_Name : Character_Type) return Boolean is
+   begin
+      if Length (Long_Name) = 0 then
+         return Short_Name /= Character_Type'Val (0);
+      end if;
+      for Index in 1 .. Length (Long_Name) loop
+         if Element (Long_Name, Index) /= '-' then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Is_Declarable_Option_Name;
+
    procedure Set_Description (Argument_Instance : in out Abstract_Argument'Class; Description : String_Type) is
    begin
       Argument_Instance.Description := Description;

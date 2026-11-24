@@ -113,6 +113,38 @@ package body Aclida_Declaration_Checks_Tests is
       Root.Add_Argument (App, New_Pos ("name"));
    end Root_Positional_Name;
 
+   procedure Declare_Dash_Only_Option is
+      Handle : constant Args.Argument_Access := New_Option ("---");
+      pragma Unreferenced (Handle);
+   begin
+      null;
+   end Declare_Dash_Only_Option;
+
+   procedure Declare_Dash_Only_Short_Option is
+      Handle : constant Args.Argument_Access := New_Option ("---", Short => 'y');
+      pragma Unreferenced (Handle);
+   begin
+      null;
+   end Declare_Dash_Only_Short_Option;
+
+   procedure Declare_Dash_Only_Flag is
+      Handle : constant Args.Flag_Access := New_Switch ("---");
+      pragma Unreferenced (Handle);
+   begin
+      null;
+   end Declare_Dash_Only_Flag;
+
+   procedure Declare_Double_Dash_Option is
+      Handle : constant Args.Argument_Access := New_Option ("--x");
+      pragma Unreferenced (Handle);
+   begin
+      null;
+   end Declare_Double_Dash_Option;
+
+   function Dash_Only_Option_Fails is new Fails_Precondition (Declare_Dash_Only_Option);
+   function Dash_Only_Short_Option_Fails is new Fails_Precondition (Declare_Dash_Only_Short_Option);
+   function Dash_Only_Flag_Fails is new Fails_Precondition (Declare_Dash_Only_Flag);
+   function Double_Dash_Option_Fails is new Fails_Precondition (Declare_Double_Dash_Option);
    function Sub_Positional_Name_Fails is new Fails_Precondition (Sub_Positional_Name);
    function Root_Positional_Name_Fails is new Fails_Precondition (Root_Positional_Name);
    function Sub_Option_X_Fails is new Fails_Precondition (Sub_Option_X);
@@ -265,6 +297,20 @@ package body Aclida_Declaration_Checks_Tests is
          "028-AC5: an option is not a positional (False)");
    end Test_AC5_Duplicate_Positional_Rejected;
 
+   --  llr_8_parse.5: a long name made only of dashes is refused at declaration,
+   --  with or without a short name; a long name with a character after its
+   --  dashes is accepted.
+   --  @relation(FUNC-PARSE-004)
+   procedure Test_Dash_Only_Long_Name_Refused (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.5
+      pragma Unreferenced (T);
+   begin
+      Assert (Dash_Only_Option_Fails, "llr_8_parse.5: '---' must fail the Create_Option precondition");
+      Assert (Dash_Only_Short_Option_Fails, "llr_8_parse.5: a short name does not rescue '---'");
+      Assert (Dash_Only_Flag_Fails, "llr_8_parse.5: '---' must fail the New_Flag precondition");
+      Assert (not Double_Dash_Option_Fails, "llr_8_parse.5: '--x' is accepted");
+   end Test_Dash_Only_Long_Name_Refused;
+
    --  AC4: a full root still gets its built-in declarations at Run.
    --  @relation(FUNC-PARSE-028)
    procedure Test_AC4_Builtins_Fit_A_Full_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -306,6 +352,10 @@ package body Aclida_Declaration_Checks_Tests is
         (T,
          (Test_AC5_Duplicate_Positional_Rejected'Access,
           AUnit.Format ("028-AC5: duplicate positional name on one command fails the precondition")));
+      Add_Routine
+        (T,
+         (Test_Dash_Only_Long_Name_Refused'Access,
+          AUnit.Format ("llr_8_parse.5: a long name made only of dashes is refused at declaration")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

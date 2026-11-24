@@ -398,6 +398,14 @@ package Aclida.CLI.Arguments is
    --  Sets the argument name
    procedure Set_Name (Argument_Instance : in out Abstract_Argument'Class; Name : String_Type);
 
+   --  Whether an option may be declared with these names: an empty Long_Name
+   --  needs a Short_Name; a non-empty Long_Name needs at least one character
+   --  other than '-' (a long name made only of dashes has no name after its
+   --  prefix). The single source of the name contract of every option factory
+   --  (llr_8_parse.5).
+   --  @relation(FUNC-PARSE-004)
+   function Is_Declarable_Option_Name (Long_Name : String_Type; Short_Name : Character_Type) return Boolean;
+
    --  Sets the argument description
    procedure Set_Description (Argument_Instance : in out Abstract_Argument'Class; Description : String_Type);
 
@@ -1226,7 +1234,8 @@ package Aclida.CLI.Arguments is
    --  the flag by name through the execution context (see ADR-0015,
    --  FUNC-HCAA-001, FUNC-HCAA-003, FUNC-HCAA-005).
    --
-   --  At least one of Long_Name or Short_Name must be non-empty / non-NUL.
+   --  At least one of Long_Name or Short_Name must be non-empty / non-NUL, and
+   --  a Long_Name made only of dashes is refused (see Is_Declarable_Option_Name).
    --
    --  **Usage Example:**
    --
@@ -1277,7 +1286,7 @@ package Aclida.CLI.Arguments is
       Inheritable         : Boolean := True;
       Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default)
       return Flag_Access
-   with Pre => Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0);
+   with Pre => Is_Declarable_Option_Name (Long_Name, Short_Name);
 
    ---------------------------------------------------------------------------
    --  Standalone Environment Variable Type

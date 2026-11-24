@@ -315,8 +315,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point with SPARK_Mode => On is
       Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0
-        or else Short_Name /= Character_Type'Val (0)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -379,8 +378,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point with SPARK_Mode => On is
       Default             : T) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0
-        or else Short_Name /= Character_Type'Val (0)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -442,8 +440,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point with SPARK_Mode => On is
       Defaults            : Value_Vector) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0
-        or else Short_Name /= Character_Type'Val (0)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -516,8 +513,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point with SPARK_Mode => On is
       Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0
-        or else Short_Name /= Character_Type'Val (0)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -570,8 +566,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point with SPARK_Mode => On is
       Default             : T) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0
-        or else Short_Name /= Character_Type'Val (0)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -623,8 +618,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point with SPARK_Mode => On is
       Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0
-        or else Short_Name /= Character_Type'Val (0)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
@@ -676,8 +670,7 @@ package Aclida.CLI.Types.Constrained.Fixed_Point with SPARK_Mode => On is
       Defaults            : Value_Vector) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0
-        or else Short_Name /= Character_Type'Val (0)
+       (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
                   with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)

@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- An option or flag whose long name is made only of dashes (`"---"`) is refused at declaration, with or without a short
+  name: `Create_Option`, `Create_Optional_Value_Option` (every typed family) and `New_Flag` fail their precondition.
+  A long name with a character after its dashes (`"--x"`) is still accepted. The check is one predicate,
+  `Aclida.CLI.Arguments.Is_Declarable_Option_Name`, shared by every factory.
 - `Aclida.CLI.Command.Serialization.Builtin_Role_Entry.Role` is the subtype `Feed_Builtin_Role` (no `No_Role`): a
   built-in command entry in the dump input always carries a role. `Add_Builtin_Command` already skipped `No_Role`.
 - `Aclida.Containers.String_Vectors.Empty_Vector` has no default capacity: `Capacity` is required and every call
