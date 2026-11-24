@@ -1028,7 +1028,7 @@ is
          if not String_Types.Is_Empty (Info.Modulus) then
             Emit_Str (Level + 1, "modulus", Info.Modulus);
          end if;
-         if Info.Kind = Args.Kind_Float and then Info.Float_Digits > 0 then
+         if Info.Kind = Args.Kind_Float then
             Emit_Num (Level + 1, "digits", Info.Float_Digits);
          end if;
          if not String_Types.Is_Empty (Info.Delta_Image) then
@@ -1037,14 +1037,12 @@ is
          if Info.Accepts_Radix then
             Emit_Bool (Level + 1, "acceptsRadix", True);
          end if;
-         if Info.Kind = Args.Kind_Enumeration and then Args.Enumeration_Value_Info_Vectors.Length (Info.Values) > 0 then
+         if Info.Kind = Args.Kind_Enumeration then
             Emit_Open (Level + 1, "values", "[");
             for V of Info.Values loop
                Open_Node_Line (Level + 2);
                Emit_Str (Level + 3, "value", V.Value);
-               if not String_Types.Is_Empty (V.Image) then
-                  Emit_Str (Level + 3, "image", V.Image);
-               end if;
+               Emit_Str (Level + 3, "image", V.Image);
                if Args.String_Type_Vectors.Length (V.Aliases) > 0 then
                   Emit_Str_Array (Level + 3, "aliases", V.Aliases);
                end if;
@@ -1357,9 +1355,9 @@ is
          if Args.Is_Flag (Handle) then
             if not Args.Has_Default_Value_Hidden (Handle)
               and then Policy /= Aclida.CLI.Occurrences.Repeatable
-              and then not String_Types.Is_Empty (Args.Get_Default_Value_As_String (Handle))
             then
-               Emit_Str (O_Level, "x-aclida-default", Args.Get_Default_Value_As_String (Handle));
+               Emit_Image
+                 (O_Level, "x-aclida-default", (if Args.Get_Flag_Default (Handle) then "true" else "false"));
             end if;
          else
             Emit_Defaults (O_Level, "x-aclida-default", "x-aclida-default-hint", Handle);

@@ -136,7 +136,7 @@ package body Aclida_Type_Info_Tests is
          Assert (Img (I.Minimum) = "1" and then Img (I.Maximum) = "65535", "bounds 1 .. 65535: " & Img (I.Maximum));
          Assert (I.Accepts_Radix, "radix literals");
          Assert (I.Validator_Count = 2 and then I.Has_Type_Validator, "two validators and a type validator");
-         Assert (Length (I.Modulus) = 0 and then I.Float_Digits = 0, "no modular / float facts");
+         Assert (Length (I.Modulus) = 0 and then I.Float_Digits = 1, "no modular / float facts");
       end;
       Assert (Info (Pos).Kind = Args.Kind_Integer and then Info (Pos).Validator_Count = 0, "positional");
       Assert (not Info (Pos).Has_Type_Validator, "positional: no type validator");

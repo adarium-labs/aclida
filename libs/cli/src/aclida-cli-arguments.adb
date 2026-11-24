@@ -831,6 +831,15 @@ package body Aclida.CLI.Arguments is
       end if;
    end Has_Default_Value_Hidden;
 
+   function Get_Flag_Default (Argument_Instance : Argument_Access) return Boolean is
+   begin
+      if Argument_Instance.all in Flag'Class then
+         return Flag'Class (Argument_Instance.all).Default_Value;
+      else
+         return False;
+      end if;
+   end Get_Flag_Default;
+
    ---------------------------------------------------------------------------
    --  Environment Variable Binding — Stub bodies (FUNC-SHELL-002)
    --  Full implementations are added in the body phase.

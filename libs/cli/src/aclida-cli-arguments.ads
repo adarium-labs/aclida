@@ -940,8 +940,8 @@ package Aclida.CLI.Arguments is
       --  Modular: T'Modulus in decimal.
       Modulus : String_Type := Empty_String;
 
-      --  Float: T'Digits (0 for the other kinds).
-      Float_Digits : Natural := 0;
+      --  Float: T'Digits, at least 1 (1 for the other kinds, not emitted).
+      Float_Digits : Positive := 1;
 
       --  Fixed_Point: T'Delta in the help's decimal form.
       Delta_Image : String_Type := Empty_String;
@@ -1415,6 +1415,10 @@ package Aclida.CLI.Arguments is
    function Has_Default_Value_Hidden (Flag_Instance : Flag_Access) return Boolean;
 
    function Has_Default_Value_Hidden (Argument_Instance : Argument_Access) return Boolean;
+
+   --  The boolean default of a flag, read from the flag itself (not through
+   --  the dispatching Get_Default_Value_As_String).  False for a non-flag.
+   function Get_Flag_Default (Argument_Instance : Argument_Access) return Boolean;
 
    ---------------------------------------------------------------------------
    --  Conversion Utilities

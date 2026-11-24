@@ -286,6 +286,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   values and aliases, boolean values, completion shells, locale tags, suggestion distance) use `Simple_To_Lower`
   (simple case folding, one code point to one) instead of the full `To_Lower`. ASCII behaviour is unchanged.
 
+- `Aclida.CLI.Arguments.Type_Info.Float_Digits` is a `Positive` (the digits of a float type are at least 1). The dump of
+  an enumeration `x-aclida-type` always carries its `values` array (`[]` when no value is declared) and each value's
+  `image` (`""` when the value has no Ada image); a float `x-aclida-type` always carries `digits`. The forms are
+  stated in `llr_21_command_ir_json_dump.22`. Pre-release, no compatibility shim.
+- New public `Aclida.CLI.Arguments.Get_Flag_Default (Argument_Instance : Argument_Access) return Boolean`, the boolean
+  default of a flag read from the flag itself (`False` for a non-flag).
+
 ### Deprecated
 - Nothing yet
 
@@ -310,6 +317,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- A flag's `x-aclida-default` in the command IR dump is `"true"` or `"false"` from the flag's Boolean default. It was
+  omitted when an application flag type returned an empty `Get_Default_Value_As_String`.
 
 - Internal: the help group sort no longer uses a 1.9 MB stack temporary (KI-037); group order is unchanged.
 - The environment source is stamped as soon as one field of a delimiter-split value is stored, even when a later field fails; the lower sources then do not apply (ADR-0043 D19).

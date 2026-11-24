@@ -913,11 +913,14 @@ description:
               ``boolean_presence``;
             - ``minimum``, ``maximum``, ``modulus`` — strings in the decimal
               form the help prints (no precision loss for fixed and modular
-              types); ``digits`` (number, float types); ``delta`` (string,
-              fixed-point types); ``acceptsRadix`` (only when ``true``);
-            - ``values`` — enumeration values ``[{value, image, aliases?,
-              description?}]`` (``value`` the input spelling, ``image`` the Ada
-              image); ``caseInsensitive`` (only when ``true``);
+              types); ``digits`` (number, float types, at least 1); ``delta``
+              (string, fixed-point types); ``acceptsRadix`` (only when
+              ``true``);
+            - ``values`` — for every enumeration kind, ALWAYS emitted (``[]``
+              when the entity declares no value): enumeration values
+              ``[{value, image, aliases?, description?}]`` (``value`` the input
+              spelling, ``image`` the Ada image, ALWAYS emitted: ``""`` when the
+              value has no Ada image); ``caseInsensitive`` (only when ``true``);
             - string constraints: ``length {minimum?, maximum?}``,
               ``nonEmpty`` (``true``), ``charset``, ``forbiddenCharset``,
               ``prefix``, ``suffix``, ``contains``, ``allowedValues[]``,
@@ -969,6 +972,7 @@ description:
       legacy_parent: [REQ-IRJSON-012, REQ-IRJSON-007]
       priority: must
       status: implemented
+      decision: "human decision A, P7e-1 (2026-11-24): a typed entity announces its kind through Get_Type_Info, and the emitted form is guaranteed by the type: float digits are a Positive, and the values array and each value's image are always emitted (empty when undeclared) for an enumeration"
 
   # --- REQ-IRJSON-020 ---
   23:

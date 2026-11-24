@@ -383,6 +383,125 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
    end Test_Metadata_And_Builtins;
 
+   --  Application-defined option types that announce an enumeration through
+   --  Get_Type_Info without the members a constrained generic would fill.
+   --  The dump still emits "values" and every value's "image" (llr_21 .22).
+   type Empty_Enum_Option is new Args.Option with null record;
+
+   overriding
+   function Get_Type_Info (Argument_Instance : Empty_Enum_Option) return Args.Type_Info;
+
+   type Image_Less_Enum_Option is new Args.Option with null record;
+
+   overriding
+   function Get_Type_Info (Argument_Instance : Image_Less_Enum_Option) return Args.Type_Info;
+
+   overriding
+   function Get_Type_Info (Argument_Instance : Empty_Enum_Option) return Args.Type_Info is
+      pragma Unreferenced (Argument_Instance);
+   begin
+      return (Kind => Args.Kind_Enumeration, others => <>);
+   end Get_Type_Info;
+
+   overriding
+   function Get_Type_Info (Argument_Instance : Image_Less_Enum_Option) return Args.Type_Info is
+      pragma Unreferenced (Argument_Instance);
+      Values : Args.Enumeration_Value_Info_Vectors.Vector := Args.Enumeration_Value_Info_Vectors.Empty_Vector;
+   begin
+      Args.Enumeration_Value_Info_Vectors.Append (Values, (Value => +"x", others => <>));
+      return (Kind => Args.Kind_Enumeration, Values => Values, others => <>);
+   end Get_Type_Info;
+
+   --  An enumeration extension with no declared value carries "values": []
+   --  and a value with no Ada image carries "image": "" (never omitted).
+   procedure Test_Enumeration_Members_Always_Emitted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.22
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"extapp", +"Extension fixture");
+      Empty : constant Args.Argument_Access := new Empty_Enum_Option;
+      Blank : constant Args.Argument_Access := new Image_Less_Enum_Option;
+   begin
+      Args.Set_Name (Empty.all, +"empty");
+      Args.Set_Description (Empty.all, +"Empty");
+      Args.Set_Arity (Empty.all, Aclida.CLI.Arity.Exactly (1));
+      Args.Set_Name (Blank.all, +"blank");
+      Args.Set_Description (Blank.all, +"Blank");
+      Args.Set_Arity (Blank.all, Aclida.CLI.Arity.Exactly (1));
+      Root.Add_Option (App, Empty);
+      Root.Add_Option (App, Blank);
+      declare
+         Text    : constant String := Dump (App);
+         Empty_O : constant String := Option_Object (Text, "--empty");
+         Blank_O : constant String := Option_Object (Text, "--blank");
+      begin
+         Assert
+           (Has (Empty_O, """kind"": ""enumeration""")
+            and then Has (Empty_O, """values"": [")
+            and then Count (Slice (Empty_O, """values"": [", "]"), """value""") = 0,
+            "an enumeration with no value emits values: [] " & Empty_O);
+         Assert
+           (Has (Blank_O, """value"": ""x""") and then Has (Blank_O, """image"": """""),
+            "a value with no Ada image emits image: """" " & Blank_O);
+      end;
+   end Test_Enumeration_Members_Always_Emitted;
+
+   --  A flag whose text default is empty: the dump still states its boolean
+   --  default as "true" / "false" (llr_21 .18: a flag's x-aclida-default is
+   --  "true" or "false"; the emission reads the Boolean, not the text).
+   type Silent_Flag is new Args.Flag with null record;
+   type Silent_Flag_Access is access all Silent_Flag;
+
+   overriding
+   function Get_Default_Value_As_String (Flag_Instance : access Silent_Flag) return String_Type;
+
+   overriding
+   function Get_Default_Value_As_String (Flag_Instance : access Silent_Flag) return String_Type is
+      pragma Unreferenced (Flag_Instance);
+   begin
+      return Empty_String;
+   end Get_Default_Value_As_String;
+
+   --  A flag whose default text is empty still carries its boolean default.
+   procedure Test_Flag_Default_Emitted_From_Boolean (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.18
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"silentapp", +"Silent flag fixture");
+      Sil : constant Silent_Flag_Access := new Silent_Flag;
+   begin
+      Args.Set_Name (Sil.all, +"silent");
+      Args.Set_Description (Sil.all, +"Silent");
+      Root.Add_Flag (App, Args.Flag_Access (Sil));
+      declare
+         Text    : constant String := Dump (App);
+         Silent_O : constant String := Option_Object (Text, "--silent");
+      begin
+         Assert
+           (Has (Silent_O, """x-aclida-default"": ""false"""),
+            "the boolean default is emitted although the text default is empty: " & Silent_O);
+      end;
+   end Test_Flag_Default_Emitted_From_Boolean;
+
+   --  A flag declared as a standalone environment variable: its entry carries
+   --  no "type" object, because a flag has no x-aclida-type (llr_21 .22: the
+   --  typed-value omission rule for flags, applied to the environment entry).
+   procedure Test_Flag_Environment_Entry_Has_No_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.22
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Root.New_Root_Command (+"flagenv", +"Flag environment fixture");
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet");
+   begin
+      Root.Add_Environment_Variable (App, Args.To_Argument_Access (Flag));
+      declare
+         Text  : constant String := Dump (App);
+         Entry_Text : constant String := Slice (Text, """name"": ""quiet""", "]");
+      begin
+         Assert (Has (Entry_Text, """name"": ""quiet"""), "the flag is listed as an environment entry: " & Text);
+         Assert
+           (not Has (Entry_Text, """type"": {"),
+            "a flag environment entry carries no type object: " & Entry_Text);
+      end;
+   end Test_Flag_Environment_Entry_Has_No_Type;
+
    --  x-aclida-type of every value kind, acceptedValues, flags and untyped
    --  options carry none (ADR-0033 §5, §10.3, §10.10).
    --  @relation(REQ-IRJSON-019)
@@ -1682,6 +1801,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Add (Test_Info_Settings'Access, "info: epilogue, parser settings, providers, shortcuts, hooks");
       Add (Test_Metadata_And_Builtins'Access, "root metadata, built-in commands and options, --help once");
       Add (Test_Typed_Kinds'Access, "x-aclida-type of every kind, acceptedValues, flags untyped");
+      Add (Test_Enumeration_Members_Always_Emitted'Access, "enumeration: values and image always emitted");
+      Add (Test_Flag_Environment_Entry_Has_No_Type'Access, "flag environment entry carries no type object");
+      Add (Test_Flag_Default_Emitted_From_Boolean'Access, "flag default from its Boolean when the text is empty");
       Add (Test_Defaults_Arity_Positionals'Access, "defaults string/array/empty, unbounded arity, positional facets");
       Add (Test_Environment_Entry_Shape'Access, "x-aclida-environments entry shape");
       Add (Test_Constraints'Access, "x-aclida-constraints: relationships, value-driven, rule, references");
