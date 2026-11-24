@@ -186,6 +186,8 @@ The whole unit is SPARK Off (§A.2). Every Pre here is a **run-time contract (ch
 
 Rows covered: 184/192 (r1), 909/1017/1031/1040/1045/1360/1902 (r2), 377 (r3), 525 (r4), 657 (r5), 1555-1557 (r11), 1621-1646 (r12), 1665 (r13), 2020 (r15), 2252/2265 (r16), 2310 (r17).
 
+Line numbers after P7e-1 (3a5ae55a): r1 182/190, r3 372, r4 520, r5 652, r12 1607/1617/1620/1632, r13 1651 (still open: shifted, not closed), r15 2006, r17 2292. Later lots use these numbers (re-check at their HEAD).
+
 All cited lines were re-read at HEAD in this revision (each snippet matches the row table of §A.2). The four [SKETCH] rows (r4, r5, r13, r15) and r3 are each subject to the Off-unit rule and the Q7 rule of the §B preamble: an internal `Pre` must state what the language still checks when the contract is off (index / range / loop bound), and no new public check is added outside the three Q7 entry points; P7e-2 returns a row to the human when neither an internal `Pre` nor an existing public contract designs it out. r15 and r5 are linked: r5's step cap is only dead if r15's acyclic registry holds, so they ship in the same sub-lot.
 
 **P7e-1 state per row (2026-11-24, after `eb7bfd76`).**
@@ -628,7 +630,7 @@ Standard gate for each sub-lot:
 | Sub-lot | Scope | Gate additions | Est. |
 |---|---|---|---|
 | P7e-0 | Classify every root_command non-exempted row at HEAD (U / R / DECISION) and list the eight `when others` blocks. Doc only (`workflow/track2-p7e/root-classification.md`). The golden inventory, the `prove` syntax and the catalogue command are **already resolved** (§C.3, §E gates). | standard (no code) | 0.5 d |
-| P7e-1 | Serialization type-level rows, as landed 2026-11-24: r2 (909, 1902 dead terms; 1017 tested; 1031/1040/1045 decision A; 1360 flag default); r1 moved to the anystrings lot; r11 and r16 returned to the human (null-excluding element in `Ada.Containers.Vectors`, see §B.1); r12 moved to P7e-1b. Off unit: no proof VC. Boolean arm stays. | standard + 3 backends (string code) | 1 d |
+| P7e-1 | Serialization type-level rows, as landed 2026-11-24: r2 (909, 1902 dead terms; 1017 tested; 1031/1040/1045 decision A; 1360 flag default); r1 moved to the anystrings lot; r11 and r16 closed (non-null elements in `Ada.Containers.Indefinite_Vectors`, see §B.1); r12 moved to P7e-1b. Off unit: no proof VC. Boolean arm stays. | standard + 3 backends (string code) | 1 d |
 | P7e-1b | Serialization `Rule_Node` variant by operation or arity family (r12, rows 1621-1646): variant record per kind so `Value_Count >= 1 / >= 2` holds by kind; public factories of the `Rule_Node` builders; reader `root_command.adb:~2002` updated. Off unit. Placed after P7e-1 (r12 was moved out of it). | standard + 3 backends + coverage (serialization) | 1.5-2 d |
 | P7e-2 | Serialization run-time-contract rows r3, r4, r5, r13, r15, each with its public-path test. | standard + coverage (scoped) | 1 d |
 | P7e-3 | `Add_Dump_Hook` validation + error result (r17, Q7): signature (`Status : out`), the 2310 guard removed, the production caller (`root_command.adb:9736`) and the two test calls check the status; new LLR (`llr_21_command_ir_json_dump`) and invalid-id test; doc; CHANGELOG. | standard + e2e (dump) + validate-reqs | 0.5 d |
