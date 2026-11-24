@@ -254,7 +254,7 @@ package body Aclida_CLI_Prerequisites_Tests is
       Stored_Child    : Cmd.Command;
    begin
       Cmd.Add_Prerequisite (Child_Command, Pri.Require_Metadata (To_String_Type ("workspace_ready")));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Child_Command, Child_Id);
 
       Stored_Root := Cmd.Get_Command (Registry, Root_Id);

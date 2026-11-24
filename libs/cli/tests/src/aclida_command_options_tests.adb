@@ -819,7 +819,7 @@ package body Aclida_Command_Options_Tests is
         Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
       Chain           : Opt.Value_Vector (Opt.Max_Stored_Values);
    begin
-      Cmd.Add_Command (Registry, Root, Root_Id);
+      Cmd.Initialize_Root (Registry, Root, Root_Id);
 
       Opt.Add_Value (O, To_String_Type ("file1.txt"));
       Opt.Add_Value (O, To_String_Type ("file2.txt"));

@@ -1152,7 +1152,7 @@ package body Aclida_Help_Topic_Tests is
       Item            : Comp.Completion_Item;
       Found           : Boolean;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Topic_Cmd, Topic_Id);
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
@@ -1188,7 +1188,7 @@ package body Aclida_Help_Topic_Tests is
       Found           : Boolean;
       Item            : Comp.Completion_Item;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Topic_Cmd, Topic_Id);
 
@@ -1219,7 +1219,7 @@ package body Aclida_Help_Topic_Tests is
       Item            : Comp.Completion_Item;
       Found           : Boolean;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Build_Cmd, Build_Id);
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);

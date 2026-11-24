@@ -64,7 +64,11 @@ package Aclida_Command_Tests is
    procedure Test_Default_Registry_Is_Empty (T : in out Command_Test);
 
    --  Test adding commands to registry
-   procedure Test_Add_Command (T : in out Command_Test);
+   procedure Test_Initialize_Root (T : in out Command_Test);
+   procedure Test_Initialize_Root_Resets_Registry (T : in out Command_Test);
+   procedure Test_Add_Subcommand_Attaches_Fresh_Leaf (T : in out Command_Test);
+   procedure Test_Update_Command_Keeps_Topology (T : in out Command_Test);
+   procedure Test_Circular_Dependency_Deep_Chain (T : in out Command_Test);
 
    --  Test getting commands by ID
    procedure Test_Get_Command (T : in out Command_Test);

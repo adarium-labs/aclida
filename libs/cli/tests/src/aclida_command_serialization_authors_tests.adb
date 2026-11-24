@@ -142,7 +142,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
       Root_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
    end Fill_Minimal_Reg;
 
    function Make_Minimal_Reg return Aclida_Registry_Test_Support.Scoped_Registry is
@@ -159,7 +159,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Root_Id  : Cmd.Command_Id;
       Serve_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Serve_C, Serve_Id);
    end Fill_Two_Command_Reg;
 

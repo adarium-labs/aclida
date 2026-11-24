@@ -803,7 +803,7 @@ package body Aclida_Help_Layout_Tests is
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_Id    : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       declare
          Input : Ser.Dump_Input :=
            Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String);

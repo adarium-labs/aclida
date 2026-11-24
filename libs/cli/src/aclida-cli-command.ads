@@ -492,9 +492,6 @@ is
    function Get_Prerequisite (Cmd : Command; Index : Positive) return Aclida.CLI.Prerequisites.Prerequisite_Definition
    with Pre => Index <= Prerequisite_Count (Cmd);
 
-   --  Set parent ID (internal use)
-   procedure Set_Parent (Cmd : in out Command; Parent_Id : Command_Id_Extended);
-
    --  Set command mode
    procedure Set_Mode (Cmd : in out Command; Mode : Command_Mode);
 
@@ -566,15 +563,21 @@ is
    --  Registry Modification
    ---------------------------------------------------------------------------
 
-   --  Add a command to the registry, returns its ID.
-   --  If this is the first command and it's a root command, sets it as root.
-   procedure Add_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id)
+   --  Empty the registry and create its root: one command, ID 1, no parent,
+   --  no subcommand.  Metadata (name, mode, options, ...) is taken from Cmd;
+   --  Is_Root, Parent_Id and Subcommands are set here, whatever Cmd carries.
+   procedure Initialize_Root (Registry : in out Command_Registry; Cmd : Command; Root_Id : out Command_Id)
    with
-     Pre  => Command_Count (Registry) < Max_Commands,
      Post =>
-       Command_Count (Registry) = Command_Count (Registry)'Old + 1 and then Natural (Id) = Command_Count (Registry);
+       Command_Count (Registry) = 1
+       and then Root_Id = 1
+       and then Get_Root_Id (Registry) = Command_Id_Extended (Root_Id);
 
-   --  Add a subcommand to an existing command
+   --  Attach a new command as the last subcommand of Parent_Id.  The only
+   --  operation that creates a parent-child edge: Cmd's metadata is kept, its
+   --  Is_Root is forced to False, its Parent_Id is Parent_Id and it starts with
+   --  no subcommand.  The child ID is Command_Count + 1 (always greater than
+   --  its parent's), and Cmd is returned holding the normalised copy.
    procedure Add_Subcommand
      (Registry : in out Command_Registry; Parent_Id : Command_Id; Cmd : in out Command; Child_Id : out Command_Id)
    with
@@ -586,7 +589,9 @@ is
        Command_Count (Registry) = Command_Count (Registry)'Old + 1
        and then Natural (Child_Id) = Command_Count (Registry);
 
-   --  Update a command in the registry
+   --  Replace the metadata of command Id.  The topology stored for Id
+   --  (Parent_Id, Subcommands, Is_Root) is kept whatever Cmd carries, so a
+   --  stale or foreign copy cannot detach or re-root a command.
    procedure Update_Command (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command)
    with Pre => Natural (Id) <= Command_Count (Registry);
 

@@ -240,7 +240,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Stop_Cmd                    : Cmd.Command := Cmd.Make_Command (+"stop", +"Stop");
       Config_Cmd                  : Cmd.Command := Cmd.Make_Command (+"config", +"Config");
    begin
-      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
       Cmd.Add_Subcommand (Registry, Serve_Id, Start_Cmd, Other_Id);
       Cmd.Add_Subcommand (Registry, Serve_Id, Stop_Cmd, Other_Id);

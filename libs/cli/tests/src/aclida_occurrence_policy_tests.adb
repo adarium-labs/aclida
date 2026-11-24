@@ -829,7 +829,7 @@ package body Aclida_Occurrence_Policy_Tests is
       Cmd.Add_Option
         (Root_Command, Par.Def_Option ('n', +"name", True, +"A name", Is_Variadic => True, Max_Values => 3));
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('q', +"quiet", +"Quiet"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
    end Build_Completion_Registry;
 
    function Complete_After_Name

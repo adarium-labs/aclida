@@ -175,7 +175,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"irapp", +"IR fixture");
       Root_Id    : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       declare
          Input : Ser.Dump_Input :=
            Ser.Make_Dump_Input
@@ -568,7 +568,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
          Root_Id    : Cmd.Command_Id;
       begin
          Cmd.Add_Option (Root_C, Par.Def_Flag ('q', +"quiet", +"Quiet"));
-         Cmd.Add_Command (Reg, Root_C, Root_Id);
+         Cmd.Initialize_Root (Reg, Root_C, Root_Id);
          return
            To_Latin_1
              (Dump_Document

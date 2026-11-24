@@ -262,7 +262,7 @@ package body Aclida_Command_Serialization_Tests is
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
       Root_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
    end Fill_Minimal_Reg;
 
    function Make_Minimal_Reg return Aclida_Registry_Test_Support.Scoped_Registry is
@@ -278,7 +278,7 @@ package body Aclida_Command_Serialization_Tests is
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"min", Empty_String);
       Root_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
    end Fill_Bare_Reg;
 
    function Make_Bare_Reg return Aclida_Registry_Test_Support.Scoped_Registry is
@@ -296,7 +296,7 @@ package body Aclida_Command_Serialization_Tests is
       Root_Id  : Cmd.Command_Id;
       Serve_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Serve_C, Serve_Id);
    end Fill_Two_Command_Reg;
 
@@ -576,7 +576,7 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Set_Deprecated (Legacy_C, +"Use modern instead");
       Cmd.Set_Hidden (Secret_C);
 
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Zulu_C, Zulu_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Legacy_C, Legacy_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Secret_C, Secret_Id);
@@ -630,7 +630,7 @@ package body Aclida_Command_Serialization_Tests is
       S4         : Cmd.Command_Id;
       Doc        : String_Type;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Normal_C, S1);
       Cmd.Add_Subcommand (Reg, Root_Id, Direct_C, S2);
       Cmd.Add_Subcommand (Reg, Root_Id, Hybrid_C, S3);
@@ -670,7 +670,7 @@ package body Aclida_Command_Serialization_Tests is
       Beta_Id    : Cmd.Command_Id;
       Doc        : String_Type;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Zeta_C, Zeta_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Beta_C, Beta_Id);
       Doc := Document (Reg, Root_Id);
@@ -729,7 +729,7 @@ package body Aclida_Command_Serialization_Tests is
    begin
       Cmd.Add_Exit_Code (Root_C, 0, +"Success");
       Cmd.Add_Exit_Code (Root_C, 69, +"Usage error");
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
 
       Doc := Document (Reg, Root_Id);
@@ -806,7 +806,7 @@ package body Aclida_Command_Serialization_Tests is
       Doc        : String_Type;
    begin
       Cmd.Set_Category (Network_C, Network_Cat'Access);
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Network_C, Net_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
 
@@ -838,7 +838,7 @@ package body Aclida_Command_Serialization_Tests is
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Net_C, Net_Id);
 
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
@@ -914,7 +914,7 @@ package body Aclida_Command_Serialization_Tests is
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Config_C, Config_Id);
 
       Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => +"SVC");
@@ -958,7 +958,7 @@ package body Aclida_Command_Serialization_Tests is
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
 
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Add_Dump_Arg (Input, Cmd.No_Command, Plain_Opt);
@@ -1041,7 +1041,7 @@ package body Aclida_Command_Serialization_Tests is
       Plain_Id   : Cmd.Command_Id;
       Doc        : String_Type;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Guide_C, Guide_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
       Doc := Document (Reg, Root_Id);
@@ -1080,7 +1080,7 @@ package body Aclida_Command_Serialization_Tests is
       Quiet_C.Unknown_Mode := Par.Mode_Permissive;
       Quiet_C.Unknown_Mode_Override := True;
 
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Flex_C, Flex_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Quiet_C, Quiet_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
@@ -1117,7 +1117,7 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Add_Option (Sub_C, Par.Def_Long_Option (+"verbose", False, +"Verbose output"));
       Cmd.Add_Option (Sub_C, Par.Def_Option ('f', +"file", True, +"Input files", Is_Variadic => True));
 
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);
       Doc := Document (Reg, Root_Id);
 
@@ -1157,7 +1157,7 @@ package body Aclida_Command_Serialization_Tests is
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => +"1.0", Env_Prefix => Empty_String);
 
@@ -1309,7 +1309,7 @@ package body Aclida_Command_Serialization_Tests is
       Doc2       : String_Type;
    begin
       Cmd.Set_Hidden (Dump_C);
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Serve_C, Serve_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Dump_C, Dump_Id);
 
@@ -1633,7 +1633,7 @@ package body Aclida_Command_Serialization_Tests is
       After      : String_Type;
       P_Command  : Natural;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Before := Document (Ser.Make_Dump_Input (Reg, Root_Id));
 
       --  Mutation: one new subcommand registered after the first dump.
@@ -1808,7 +1808,7 @@ package body Aclida_Command_Serialization_Tests is
       Result          : Comp.Completion_Result;
    begin
       Cmd.Set_Hidden (Dump_C);
-      Cmd.Add_Command (Registry, Root_C, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_C, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_C, Serve_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Dump_C, Dump_Id);
 
@@ -1951,7 +1951,7 @@ package body Aclida_Command_Serialization_Tests is
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"vsapp", +"Value surface fixture");
       Root_Id    : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       declare
          Input : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Root_Id);
       begin
@@ -2240,7 +2240,7 @@ package body Aclida_Command_Serialization_Tests is
             Default_Hint => Empty_String,
             others       => <>)];
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Set_Environment_Entities (Input, Envs);
       declare
@@ -2558,7 +2558,7 @@ package body Aclida_Command_Serialization_Tests is
    begin
       Cmd.Add_Exit_Code (Root_C, -1, +"Aborted");
       Cmd.Add_Exit_Code (Root_C, -2_147_483_647, +"Lowest");
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       declare
          Text : constant String := To_Latin_1 (Document (Reg, Root_Id));
       begin
@@ -2604,7 +2604,7 @@ package body Aclida_Command_Serialization_Tests is
             Default_Hint => Empty_String,
             others       => <>)];
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Ser.Set_Environment_Entities (Input, Envs);
@@ -2631,7 +2631,7 @@ package body Aclida_Command_Serialization_Tests is
       Net_Id     : Cmd.Command_Id;
    begin
       Cmd.Set_Category (Net_C, Network_Cat'Access);
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Net_C, Net_Id);
       declare
          Text : constant String := To_Latin_1 (Document (Reg, Root_Id));

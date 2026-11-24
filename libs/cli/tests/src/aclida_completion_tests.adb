@@ -634,7 +634,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
       Result          : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Build_Cmd, Build_Id);
 
@@ -658,7 +658,7 @@ package body Aclida_Completion_Tests is
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
@@ -682,7 +682,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
       Result          : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Build_Cmd, Build_Id);
 
@@ -703,7 +703,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--he"];
       Result          : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
 
@@ -724,7 +724,7 @@ package body Aclida_Completion_Tests is
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
@@ -750,7 +750,7 @@ package body Aclida_Completion_Tests is
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Option ('o', +"output", True, +"Output file"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
@@ -874,7 +874,7 @@ package body Aclida_Completion_Tests is
 
       --  Register option at parser level so Analyze_Context sees it
       Cmd.Add_Option (Root_Command, Par.Def_Option ('f', +"format", True, +"Output format"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3, Test_Lookup'Access);
 
@@ -904,7 +904,7 @@ package body Aclida_Completion_Tests is
 
       --  Register at parser level
       Cmd.Add_Option (Root_Command, Par.Def_Option ('o', +"output", True, +"Output file"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3, Test_Lookup'Access);
 
@@ -962,7 +962,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--", 3 => +""];
       Result          : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3, Test_Lookup'Access);
 
@@ -993,7 +993,7 @@ package body Aclida_Completion_Tests is
       Cmd.Add_Option (Root_Command, Par.Def_Option ('v', +"visible", True, +"Visible option"));
       Cmd.Add_Option (Root_Command, Par.Def_Option ('h', +"hidden", True, +"Hidden option"));
       Cmd.Add_Option (Root_Command, Par.Def_Option ('d', +"deprecated", True, +"Deprecated option"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2, Visibility_Lookup'Access);
 
@@ -1056,7 +1056,7 @@ package body Aclida_Completion_Tests is
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
@@ -1074,7 +1074,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"--"];
       Result          : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
 
@@ -1094,7 +1094,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"serve", 3 => +"--"];
       Result          : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
@@ -1226,7 +1226,7 @@ package body Aclida_Completion_Tests is
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Serve_Cmd, Par.Def_Option ('p', +"port", True, +"Port number"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
       --  Cursor=4 (default: last word) → expecting option value for --port
@@ -1250,7 +1250,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"", 3 => +"--verbose"];
       Result          : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Build_Cmd, Build_Id);
 
@@ -1274,7 +1274,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +"ser"];
       Result          : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve_Cmd, Serve_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 2);
@@ -1501,7 +1501,7 @@ package body Aclida_Completion_Tests is
       Words           : constant Args.String_Type_Array := [1 => +"myapp", 2 => +""];
       Completions     : Completion_Result;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Visible_Cmd, Visible_Id);
       Cmd.Set_Hidden (Hidden_Cmd);
       Cmd.Add_Subcommand (Registry, Root_Id, Hidden_Cmd, Hidden_Id);
@@ -2458,7 +2458,7 @@ package body Aclida_Completion_Tests is
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('q', +"quiet", +"Quiet output"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
 
@@ -2501,7 +2501,7 @@ package body Aclida_Completion_Tests is
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('v', +"verbose", +"Single-use flag"));
       Cmd.Add_Option (Root_Command, Par.Def_Option ('t', +"tag", True, +"Repeatable tag", Max_Values => 1));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       Repeatable_Tag_Handle :=
         Args.Nullable_Argument_Access
@@ -2540,7 +2540,7 @@ package body Aclida_Completion_Tests is
       Cmd.Add_Option (Cmd1, Par.Def_Flag ('g', +"global", +"Inheritable option on cmd1"));
       Cmd.Add_Option (Cmd2, Par.Def_Flag ('l', +"local", +"Local option on cmd2"));
 
-      Cmd.Add_Command (Registry, Root, Root_Id);
+      Cmd.Initialize_Root (Registry, Root, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Cmd1, Cmd1_Id);
       Cmd.Add_Subcommand (Registry, Cmd1_Id, Cmd2, Cmd2_Id);
 
@@ -2567,7 +2567,7 @@ package body Aclida_Completion_Tests is
       Result          : Completion_Result;
    begin
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
@@ -2593,7 +2593,7 @@ package body Aclida_Completion_Tests is
    begin
       Cmd.Add_Option (Root_Command, Par.Def_Flag ('d', +"debug", +"Debug output"));
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 4);
@@ -2620,7 +2620,7 @@ package body Aclida_Completion_Tests is
    begin
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('p', +"port", True, +"Server port"));
       Cmd.Add_Option (Install_Cmd, Par.Def_Option ('f', +"format", True, +"Output format"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Install_Cmd, Install_Id);
 
       Result := Engine.Generate_Completions (Registry, Root_Id, Words, 3);
@@ -2671,7 +2671,7 @@ package body Aclida_Completion_Tests is
       Root_Command    : constant Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
       Context         : Engine.Completion_Context;
    begin
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
 
       --  Construct the context directly, independent of Analyze_Context.
       Context :=
@@ -3656,7 +3656,7 @@ package body Aclida_Completion_Tests is
       Cmd.Add_Option (Root_Command, Par.Def_Long_Option (+"name", True, +"Name", Max_Values => 1));
       Cmd.Add_Option (Root_Command, Par.Def_Long_Option (+"label", True, +"Labels", Delimiters => +","));
       Cmd.Add_Option (Run_Cmd, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       if With_Subcommand then
          Cmd.Add_Subcommand (Registry, Root_Id, Run_Cmd, Run_Id);
       end if;
@@ -3872,7 +3872,7 @@ package body Aclida_Completion_Tests is
       String_Args.Allow_Values (Surface_Mode, Values_Of ("alpha", "beta"));
       Cmd.Add_Option
         (Root_Command, Par.Def_Long_Option (+"mode", True, +"Mode", Max_Values => 1, Optional_Value => True));
-      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Command, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Run_Cmd, Run_Id);
       return
         Engine.Generate_Completions

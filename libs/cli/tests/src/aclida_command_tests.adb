@@ -51,7 +51,7 @@ package body Aclida_Command_Tests is
    begin
       --  Create root command
       Root_Cmd := Cmd.Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My Application"));
-      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
 
       --  Create serve subcommand
       Serve_Cmd := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Server commands"));
@@ -207,20 +207,20 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Get_Root_Id (R) = Cmd.No_Command, "Root ID should be No_Command");
    end Test_Default_Registry_Is_Empty;
 
-   procedure Test_Add_Command (T : in out Command_Test) is
-      --@covers none: registry construction is not cited by a test-verified LLR
+   procedure Test_Initialize_Root (T : in out Command_Test) is
+      --@covers llr_1_cmd.63
       pragma Unreferenced (T);
       R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       R        : Cmd.Command_Registry renames R_Holder.Ref.all;
       C        : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("Test app"));
       Id       : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (R, C, Id);
+      Cmd.Initialize_Root (R, C, Id);
 
       Assert (Cmd.Command_Count (R) = 1, "Should have 1 command");
       Assert (Natural (Id) = 1, "ID should be 1");
       Assert (Cmd.Has_Root (R), "Should have root");
-   end Test_Add_Command;
+   end Test_Initialize_Root;
 
    procedure Test_Get_Command (T : in out Command_Test) is
       --@covers none: registry access is not cited by a test-verified LLR
@@ -231,7 +231,7 @@ package body Aclida_Command_Tests is
       Id        : Cmd.Command_Id;
       Retrieved : Cmd.Command;
    begin
-      Cmd.Add_Command (R, C, Id);
+      Cmd.Initialize_Root (R, C, Id);
       Retrieved := Cmd.Get_Command (R, Id);
 
       Assert (As_UTF_8 (Cmd.Get_Name (Retrieved)) = "myapp", "Retrieved name should match");
@@ -247,7 +247,7 @@ package body Aclida_Command_Tests is
       Sub             : Cmd.Command := Cmd.Make_Command (To_String_Type ("sub"), To_String_Type ("Subcommand"));
       Root_Id, Sub_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (R, Root, Root_Id);
+      Cmd.Initialize_Root (R, Root, Root_Id);
       Cmd.Add_Subcommand (R, Root_Id, Sub, Sub_Id);
 
       Assert (Cmd.Get_Root_Id (R) = Cmd.Command_Id_Extended (Root_Id), "Root ID should match first root command");
@@ -269,7 +269,7 @@ package body Aclida_Command_Tests is
       Root_Id, Sub_Id : Cmd.Command_Id;
       Root_After      : Cmd.Command;
    begin
-      Cmd.Add_Command (R, Root, Root_Id);
+      Cmd.Initialize_Root (R, Root, Root_Id);
       Cmd.Add_Subcommand (R, Root_Id, Sub, Sub_Id);
 
       Root_After := Cmd.Get_Command (R, Root_Id);
@@ -289,7 +289,7 @@ package body Aclida_Command_Tests is
       Level2                : Cmd.Command := Cmd.Make_Command (To_String_Type ("show"), To_String_Type ("Show"));
       Root_Id, L1_Id, L2_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (R, Root, Root_Id);
+      Cmd.Initialize_Root (R, Root, Root_Id);
       Cmd.Add_Subcommand (R, Root_Id, Level1, L1_Id);
       Cmd.Add_Subcommand (R, L1_Id, Level2, L2_Id);
 
@@ -313,7 +313,7 @@ package body Aclida_Command_Tests is
         Cmd.Make_Command (To_String_Type ("raw"), To_String_Type ("Raw output"));
       Root_Id, L1_Id, L2_Id, L3_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (R, Root, Root_Id);
+      Cmd.Initialize_Root (R, Root, Root_Id);
       Cmd.Add_Subcommand (R, Root_Id, L1, L1_Id);
       Cmd.Add_Subcommand (R, L1_Id, L2, L2_Id);
       Cmd.Add_Subcommand (R, L2_Id, L3, L3_Id);
@@ -596,14 +596,10 @@ package body Aclida_Command_Tests is
       pragma Unreferenced (T);
       R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       R        : Cmd.Command_Registry renames R_Holder.Ref.all;
-      --  Add a non-root command
-      C        : constant Cmd.Command := Cmd.Make_Command (To_String_Type ("orphan"), To_String_Type ("Orphan cmd"));
-      Id       : Cmd.Command_Id;
       Args     : Cmd.Alias_Vector (Cmd.Max_Aliases);
    begin
-      Cmd.Add_Command (R, C, Id);
-
-      --  Registry has no root command
+      --  A fresh registry is empty: no command, hence no root command
+      Assert (Cmd.Command_Count (R) = 0, "Should have no command");
       Assert (not Cmd.Has_Root (R), "Should not have root");
 
       --  Resolution should fail - but we can't call it due to precondition
@@ -624,7 +620,7 @@ package body Aclida_Command_Tests is
       Child             : Cmd.Command := Cmd.Make_Command (To_String_Type ("child"), To_String_Type ("Child"));
       Root_Id, Child_Id : Cmd.Command_Id;
    begin
-      Cmd.Add_Command (R, Root, Root_Id);
+      Cmd.Initialize_Root (R, Root, Root_Id);
       Cmd.Add_Subcommand (R, Root_Id, Child, Child_Id);
 
       --  Check circular dependency detection
@@ -637,6 +633,132 @@ package body Aclida_Command_Tests is
       --  Non-circular should be fine
       Assert (not Cmd.Has_Circular_Dependency (R, Root_Id, Child_Id), "Should not detect false circular dependency");
    end Test_Circular_Dependency_Detection;
+
+   procedure Test_Circular_Dependency_Deep_Chain (T : in out Command_Test) is
+      --@covers llr_1_cmd.64
+      pragma Unreferenced (T);
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Root_Id  : Cmd.Command_Id;
+      Parent   : Cmd.Command_Id;
+   begin
+      Cmd.Initialize_Root (R, Root, Root_Id);
+      Parent := Root_Id;
+      --  Eighteen levels below the root: beyond the former walk cap of 16 steps
+      for K in 1 .. 18 loop
+         declare
+            Level : Cmd.Command := Cmd.Make_Command (To_String_Type ("level"), To_String_Type ("Level"));
+            Child : Cmd.Command_Id;
+         begin
+            Cmd.Add_Subcommand (R, Parent, Level, Child);
+            Parent := Child;
+         end;
+      end loop;
+
+      Assert (Cmd.Has_Circular_Dependency (R, Parent, Root_Id), "the root is an ancestor of the deep leaf");
+      Assert
+        (not Cmd.Has_Circular_Dependency (R, Root_Id, Parent),
+         "the deep leaf is not an ancestor of the root: no false cycle");
+   end Test_Circular_Dependency_Deep_Chain;
+
+   procedure Test_Add_Subcommand_Attaches_Fresh_Leaf (T : in out Command_Test) is
+      --@covers llr_1_cmd.63
+      pragma Unreferenced (T);
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Serve    : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
+      Config   : Cmd.Command := Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
+      Branch   : Cmd.Command;
+      Root_Id, Serve_Id, Config_Id, Branch_Id : Cmd.Command_Id;
+   begin
+      Cmd.Initialize_Root (R, Root, Root_Id);
+      Cmd.Add_Subcommand (R, Root_Id, Serve, Serve_Id);
+      Cmd.Add_Subcommand (R, Serve_Id, Config, Config_Id);
+
+      --  A copy of the branch (serve, holding config) re-attached under the root
+      --  becomes a fresh leaf: its subcommands are not carried over.
+      Branch := Cmd.Get_Command (R, Serve_Id);
+      Cmd.Add_Subcommand (R, Root_Id, Branch, Branch_Id);
+
+      Assert (Natural (Branch_Id) = 4, "the new child takes the next ID");
+      Assert (Cmd.Subcommand_Count (Branch) = 0, "the copy handed back is normalised: no subcommand");
+      Assert
+        (Cmd.Get_Parent (Branch) = Cmd.Command_Id_Extended (Root_Id),
+         "the copy handed back holds the new parent");
+      Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Root_Id)) = 2, "the root has two subcommands");
+      Assert (Cmd.Get_Subcommand_Id (Cmd.Get_Command (R, Root_Id), 1) = Serve_Id, "first attached stays first");
+      Assert (Cmd.Get_Subcommand_Id (Cmd.Get_Command (R, Root_Id), 2) = Branch_Id, "the new child is appended last");
+      Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Serve_Id)) = 1, "serve keeps its own child");
+      Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Branch_Id)) = 0, "the re-attached copy is a fresh leaf");
+      Assert
+        (Cmd.Get_Parent (Cmd.Get_Command (R, Branch_Id)) = Cmd.Command_Id_Extended (Root_Id),
+         "the new child's parent is the root");
+      Assert (not Cmd.Is_Root_Command (Cmd.Get_Command (R, Branch_Id)), "an attached command is not a root");
+   end Test_Add_Subcommand_Attaches_Fresh_Leaf;
+
+   procedure Test_Update_Command_Keeps_Topology (T : in out Command_Test) is
+      --@covers llr_1_cmd.63
+      pragma Unreferenced (T);
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Serve    : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
+      Config   : Cmd.Command := Cmd.Make_Command (To_String_Type ("config"), To_String_Type ("Config"));
+      Stale    : Cmd.Command;
+      Root_Id, Serve_Id, Config_Id : Cmd.Command_Id;
+   begin
+      Cmd.Initialize_Root (R, Root, Root_Id);
+      Cmd.Add_Subcommand (R, Root_Id, Serve, Serve_Id);
+      Stale := Cmd.Get_Command (R, Serve_Id);
+      Cmd.Add_Subcommand (R, Serve_Id, Config, Config_Id);
+
+      --  A stale copy (taken before serve had its child) updates the metadata
+      --  and keeps the child the registry stores.
+      Cmd.Set_Long_Description (Stale, To_String_Type ("Renamed"));
+      Cmd.Update_Command (R, Serve_Id, Stale);
+      Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Serve_Id)) = 1, "a stale copy keeps the stored child");
+      Assert
+        (As_UTF_8 (Cmd.Get_Long_Description (Cmd.Get_Command (R, Serve_Id))) = "Renamed",
+         "the metadata of the command is updated");
+
+      --  A copy of another command cannot re-root or re-parent serve.
+      Cmd.Update_Command (R, Serve_Id, Cmd.Get_Command (R, Root_Id));
+      Assert (not Cmd.Is_Root_Command (Cmd.Get_Command (R, Serve_Id)), "a foreign copy cannot make serve a root");
+      Assert
+        (Cmd.Get_Parent (Cmd.Get_Command (R, Serve_Id)) = Cmd.Command_Id_Extended (Root_Id),
+         "a foreign copy keeps the stored parent");
+      Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, Serve_Id)) = 1, "a foreign copy keeps the stored child");
+   end Test_Update_Command_Keeps_Topology;
+
+   procedure Test_Initialize_Root_Resets_Registry (T : in out Command_Test) is
+      --@covers llr_1_cmd.63
+      pragma Unreferenced (T);
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Serve    : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
+      Root_Id, Serve_Id, New_Id : Cmd.Command_Id;
+      Carried  : Cmd.Command;
+   begin
+      Cmd.Initialize_Root (R, Root, Root_Id);
+      Cmd.Add_Subcommand (R, Root_Id, Serve, Serve_Id);
+      Carried := Cmd.Get_Command (R, Serve_Id);
+      Assert (Cmd.Command_Count (R) = 2, "the registry holds the root and serve");
+
+      --  Re-initialising empties the registry, whatever the copy given carries:
+      --  here a non-root copy with a parent.
+      Cmd.Initialize_Root (R, Carried, New_Id);
+      Assert (Cmd.Command_Count (R) = 1, "the registry holds one command");
+      Assert (Natural (New_Id) = 1, "the new root has ID 1");
+      Assert (Cmd.Get_Root_Id (R) = Cmd.Command_Id_Extended (New_Id), "the new root is the registry root");
+      Assert (Cmd.Is_Root_Command (Cmd.Get_Command (R, New_Id)), "the new command is a root");
+      Assert
+        (Cmd.Get_Parent (Cmd.Get_Command (R, New_Id)) = Cmd.No_Command,
+         "the new root has no parent");
+      Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, New_Id)) = 0, "the new root has no subcommand");
+   end Test_Initialize_Root_Resets_Registry;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Command Modes (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
@@ -733,12 +855,7 @@ package body Aclida_Command_Tests is
       Result   : Cmd.Resolution_Result;
    begin
       --  Create a direct mode root command
-      declare
-         Root_With_Root : Cmd.Command := Root;
-      begin
-         Root_With_Root.Is_Root := True;
-         Cmd.Add_Command (R, Root_With_Root, Root_Id);
-      end;
+      Cmd.Initialize_Root (R, Root, Root_Id);
 
       --  Add arguments that look like they could be subcommands
       Cmd.Alias_Vectors.Append (Args, To_String_Type ("file1.txt"));
@@ -763,11 +880,10 @@ package body Aclida_Command_Tests is
    begin
       --  Create a direct mode root command WITH subcommands defined
       declare
-         Root : Cmd.Command := Cmd.Make_Direct_Command (To_String_Type ("app"), To_String_Type ("App"));
+         Root : constant Cmd.Command := Cmd.Make_Direct_Command (To_String_Type ("app"), To_String_Type ("App"));
          Sub  : Cmd.Command := Cmd.Make_Command (To_String_Type ("serve"), To_String_Type ("Serve"));
       begin
-         Root.Is_Root := True;
-         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Initialize_Root (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Sub, Sub_Id);
       end;
 
@@ -797,7 +913,7 @@ package body Aclida_Command_Tests is
          Compile : Cmd.Command := Cmd.Make_Direct_Command (To_String_Type ("compile"), To_String_Type ("Compile"));
          Output  : Cmd.Command := Cmd.Make_Command (To_String_Type ("output"), To_String_Type ("Output dir"));
       begin
-         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Initialize_Root (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Compile, Sub1_Id);
          Cmd.Add_Subcommand (R, Sub1_Id, Output, Sub2_Id);
       end;
@@ -830,11 +946,10 @@ package body Aclida_Command_Tests is
    begin
       --  Create a hybrid mode root with subcommands
       declare
-         Root   : Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
+         Root   : constant Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
          Status : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
       begin
-         Root.Is_Root := True;
-         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Initialize_Root (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Status, Sub_Id);
       end;
 
@@ -866,11 +981,10 @@ package body Aclida_Command_Tests is
    begin
       --  Create a hybrid mode root with subcommands
       declare
-         Root   : Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
+         Root   : constant Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
          Status : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
       begin
-         Root.Is_Root := True;
-         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Initialize_Root (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Status, Sub_Id);
       end;
 
@@ -895,12 +1009,11 @@ package body Aclida_Command_Tests is
    begin
       --  Create: git (hybrid) -> add (normal) -> (no subcommands)
       declare
-         Root        : Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
+         Root        : constant Cmd.Command := Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Git"));
          Add         : Cmd.Command := Cmd.Make_Command (To_String_Type ("add"), To_String_Type ("Add files"));
          Interactive : Cmd.Command := Cmd.Make_Command (To_String_Type ("interactive"), To_String_Type ("Interactive"));
       begin
-         Root.Is_Root := True;
-         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Initialize_Root (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Add, Sub1_Id);
          Cmd.Add_Subcommand (R, Sub1_Id, Interactive, Sub2_Id);
       end;
@@ -934,7 +1047,7 @@ package body Aclida_Command_Tests is
          Root    : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
          FileCmd : Cmd.Command := Cmd.Make_Command (To_String_Type ("file"), To_String_Type ("File operations"));
       begin
-         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Initialize_Root (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, FileCmd, Sub_Id);
       end;
 
@@ -969,7 +1082,7 @@ package body Aclida_Command_Tests is
          Root : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
          Src  : Cmd.Command := Cmd.Make_Command (To_String_Type ("src"), To_String_Type ("Source operations"));
       begin
-         Cmd.Add_Command (R, Root, Root_Id);
+         Cmd.Initialize_Root (R, Root, Root_Id);
          Cmd.Add_Subcommand (R, Root_Id, Src, Sub_Id);
       end;
 
@@ -1006,7 +1119,13 @@ package body Aclida_Command_Tests is
 
       --  Registry tests
       S.Add_Test (Caller.Create ("Test_Default_Registry_Is_Empty", Test_Default_Registry_Is_Empty'Access));
-      S.Add_Test (Caller.Create ("Test_Add_Command", Test_Add_Command'Access));
+      S.Add_Test (Caller.Create ("Test_Initialize_Root", Test_Initialize_Root'Access));
+      S.Add_Test (Caller.Create ("Test_Initialize_Root_Resets_Registry", Test_Initialize_Root_Resets_Registry'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Add_Subcommand_Attaches_Fresh_Leaf", Test_Add_Subcommand_Attaches_Fresh_Leaf'Access));
+      S.Add_Test (Caller.Create ("Test_Update_Command_Keeps_Topology", Test_Update_Command_Keeps_Topology'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Circular_Dependency_Deep_Chain", Test_Circular_Dependency_Deep_Chain'Access));
       S.Add_Test (Caller.Create ("Test_Get_Command", Test_Get_Command'Access));
       S.Add_Test (Caller.Create ("Test_Root_Command_Detection", Test_Root_Command_Detection'Access));
 

@@ -459,10 +459,6 @@ is
          return Listed;
       end Shortcut_List_Of;
 
-      --  Cycle-defence set over Command_Id (tech spec §4.2): registries are
-      --  trees by construction, but the dumper terminates regardless.
-      Visited : array (1 .. Cmd.Max_Commands) of Boolean := [others => False];
-
       ---------------------------------------------------------------------------
       --  Option Naming Helpers (tech spec §3.2, §8 risk 6)
       ---------------------------------------------------------------------------
@@ -644,16 +640,14 @@ is
       end Feed_Env_Name;
 
       --  The space-separated path of command Id below the root ("" for the
-      --  root itself), ADR-0033 §10.5.  Bounded by the registry depth cap.
+      --  root itself), ADR-0033 §10.5.  Complete at any depth (no step cap).
       function Command_Path (Id : Cmd.Command_Id) return String_Type is
          Path    : String_Type := Empty_String;
          Current : Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Id);
-         Steps   : Natural := 0;
       begin
          while Current /= Cmd.No_Command
            and then Current /= Cmd.Command_Id_Extended (Walk_Input.Root_Id)
            and then Natural (Current) <= Cmd.Command_Count (Walk_Input.Registry.Constant_Reference)
-           and then Steps <= Cmd.Max_Path_Depth
          loop
             declare
                C : constant Cmd.Command :=
@@ -666,7 +660,6 @@ is
                end if;
                Current := Cmd.Get_Parent (C);
             end;
-            Steps := Steps + 1;
          end loop;
          return Path;
       end Command_Path;
@@ -2003,11 +1996,11 @@ is
          end;
 
          --  commands[] in registration order; guard order is excluded id
-         --  (D8) -> visited -> depth cap (REQ-IRJSON-003, §4.2).  Omitted
+         --  (D8) -> depth cap (REQ-IRJSON-003, §4.2).  Omitted
          --  when no child is emitted.
          declare
             function Is_Walked (Child : Cmd.Command_Id) return Boolean
-            is (not Is_Excluded (Child) and then not Visited (Child) and then Depth + 1 <= Cmd.Max_Path_Depth);
+            is (not Is_Excluded (Child) and then Depth + 1 <= Cmd.Max_Path_Depth);
 
             Opened : Boolean := False;
          begin
@@ -2020,7 +2013,6 @@ is
                         Emit_Open (Level, "commands", "[");
                         Opened := True;
                      end if;
-                     Visited (Child) := True;
                      Open_Node_Line (Level + 1);
                      --  Emit_Command closes the child object itself at Level+1.
                      Emit_Command (Child, Level + 2, Depth + 1);
@@ -2317,9 +2309,6 @@ is
          Walk_Input := Input;
          Doc_Buffer := Empty_String;
          Current_First := False;
-         for J in Visited'Range loop
-            Visited (J) := False;
-         end loop;
 
          App_T ("{");
          Current_First := True;
@@ -2344,7 +2333,6 @@ is
 
          --  command node: Is_Root encoded by position (REQ-IRJSON-002).
          Emit_Open (1, "command", "{");
-         Visited (Walk_Input.Root_Id) := True;
          Emit_Command (Walk_Input.Root_Id, 2, 1);
 
          --  Envelope close, then exactly one trailing newline.

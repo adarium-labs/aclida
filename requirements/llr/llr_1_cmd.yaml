@@ -1309,3 +1309,31 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the context overload (root_command.adb 3124) is public and delegates to the path overload; no LLR names it."
+  63:
+    text: |-
+      The framework shall build the command registry as a tree by construction: ``Initialize_Root`` empties the registry and creates its single root with ID 1, no parent and no subcommand; ``Add_Subcommand`` is the only operation that attaches a command, giving it the next ID, its parent's ID and no subcommand, and appending its ID last to the parent's subcommands; ``Update_Command`` replaces a command's metadata and keeps the parent, subcommands and root status stored for its ID.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Initialize_Root
+      - Aclida.CLI.Command.Add_Subcommand
+      - Aclida.CLI.Command.Update_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-24, P7e-2b (command graph closed, clap/cobra): one operation owns the attachment of a command. Add_Command leaves the public API (a command is never registered without a parent except the root), Set_Parent is removed, and Initialize_Root creates the root. The dumper's cycle guard and path cap rest on this statement (llr_21_command_ir_json_dump.5, .24)."
+  64:
+    text: |-
+      The framework shall report a circular dependency when the new child is the parent itself or an ancestor of the parent, at any depth of the registry: ``Has_Circular_Dependency`` walks the parent chain up to the root without a depth cap.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Has_Circular_Dependency
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-24, P7e-2b: the depth cap of the walk gave a false negative beyond 16 levels. The walk terminates because a parent's ID is always lower than its child's (llr_1_cmd.63)."

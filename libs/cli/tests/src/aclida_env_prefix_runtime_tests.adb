@@ -1371,7 +1371,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         Env.Resolve_Effective_Name
           (Long_Name => +"database-url", Prefix => +App_Prefix, Env_Name => Empty_String, Env_Is_Explicit => False);
    begin
-      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Initialize_Root (Reg, Root_C, Root_Id);
 
       declare
          Input : Ser.Dump_Input;

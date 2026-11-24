@@ -200,8 +200,7 @@ description:
         * ``arguments[]`` — the positional arguments of the command, feed
           registration order (llr_21_command_ir_json_dump.15, llr_21_command_ir_json_dump.22).
         * ``commands[]``  — child command objects (OpenCLI ``commands``; was
-          ``subcommands``), RECURSIVE to arbitrary depth (bounded by the
-          registry depth cap), in REGISTRATION ORDER as stored by the registry.
+          ``subcommands``), RECURSIVE to arbitrary depth (descent bounded by ``Max_Path_Depth``: a command deeper than that is not emitted), in REGISTRATION ORDER as stored by the registry.
           No re-sorting, no name ordering; omitted when no child is emitted.
         * ``exitCodes[]`` — llr_21_command_ir_json_dump.6.
         * ``x-aclida-examples[]`` — llr_21_command_ir_json_dump.19.
@@ -242,6 +241,7 @@ description:
       legacy_parent: [REQ-IRJSON-001]
       priority: must
       status: implemented
+      decision: "human decision 2026-11-24, P7e-2b (command graph closed, clap/cobra): the depth cap bounds the emitted depth only, the root at level 1; the path of a command is never truncated. The dumper's visited set is removed: the registry is a tree by construction (llr_1_cmd.63)."
 
   # --- REQ-IRJSON-004 ---
   6:
@@ -1007,7 +1007,7 @@ description:
               ``point`` the kebab-case of the API hook-point name
               (``on-pre-parse``, ``on-post-handler``, ...); ``global: true`` on
               a global hook (``Register_Global_Hook``); a per-command hook
-              carries ``command``, the space-separated path below the root,
+              carries ``command``, the space-separated path below the root (complete at any depth),
               omitted for a hook of the root command itself (2026-10-04: a root
               hook was indistinguishable from a global one); hooks carry no
               description.
@@ -1046,7 +1046,7 @@ description:
       decision: >-
         amended (human decision 2026-10-14, W5-Q1): the help and version
         commands are marked only when registered, i.e. on a root that
-        declares at least one sub-command of its own.
+        declares at least one sub-command of its own. P7e-2b (human decision 2026-11-24, command graph closed): a per-command hook's path is complete at any depth (no step cap).
 
   # --- REQ-IRJSON-021 ---
   24:
@@ -1082,7 +1082,7 @@ description:
       (``--format``, ``-x`` for a short-only option, a positional's name);
       ``command`` is the space-separated path of the owning command below the
       root (``"config get"``), omitted for the root and omitted when the handle
-      is not in the argument feed.
+      is not in the argument feed.  The path is complete at any depth: it names every command from the root's first child down to the owner.
 
       CONDITION NODES are ``{op, arg?, value?, values?, minimum?, maximum?,
       of?}`` and EFFECT NODES ``{op, args?, message?, of?}``:
@@ -1126,7 +1126,7 @@ description:
         amended: Track 2 A14 (Q14 / RRJ-F3) — the severity member lists all
         three framework levels (``error`` | ``warning`` | ``fatal``), matching
         the serializer's three-level emission since the Track 2 A8 Fatal
-        severity.
+        severity. P7e-2b (human decision 2026-11-24, command graph closed): the reference path is complete at any depth (no step cap).
 
   # --- REQ-IRJSON-022 ---
   25:

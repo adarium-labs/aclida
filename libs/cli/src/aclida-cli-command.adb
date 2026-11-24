@@ -132,11 +132,6 @@ is
       Aclida.CLI.Prerequisites.Prerequisite_Vectors.Append (Cmd.Prerequisites, Item);
    end Add_Prerequisite;
 
-   procedure Set_Parent (Cmd : in out Command; Parent_Id : Command_Id_Extended) is
-   begin
-      Cmd.Parent_Id := Parent_Id;
-   end Set_Parent;
-
    procedure Set_Mode (Cmd : in out Command; Mode : Command_Mode) is
    begin
       Cmd.Mode := Mode;
@@ -361,39 +356,50 @@ is
    --  Registry Modification
    ---------------------------------------------------------------------------
 
-   procedure Add_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id) is
+   --  Appends Cmd as the last registry entry.  The one place that grows the
+   --  registry; every caller fixes the topology of Cmd first.
+   procedure Append_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id) is
       New_Index : constant Positive := Natural (Command_Vectors.Length (Registry.Commands)) + 1;
    begin
       Command_Vectors.Append (Registry.Commands, Cmd);
       Id := New_Index;
+   end Append_Command;
 
-      --  If this is a root command and we don't have one, set it
-      if Cmd.Is_Root and then Registry.Root_Id = No_Command then
-         Registry.Root_Id := Command_Id_Extended (New_Index);
-      end if;
-   end Add_Command;
+   --  Clears the registry in place: a fresh aggregate would be a temporary of
+   --  the whole registry size (KI-037).
+   procedure Initialize_Root (Registry : in out Command_Registry; Cmd : Command; Root_Id : out Command_Id) is
+      Root : Command := Cmd;
+   begin
+      Root.Is_Root := True;
+      Root.Parent_Id := No_Command;
+      Subcommand_Vectors.Clear (Root.Subcommands);
+      Command_Vectors.Clear (Registry.Commands);
+      Registry.Root_Id := No_Command;
+      Append_Command (Registry, Root, Root_Id);
+      Registry.Root_Id := Command_Id_Extended (Root_Id);
+   end Initialize_Root;
 
    procedure Add_Subcommand
      (Registry : in out Command_Registry; Parent_Id : Command_Id; Cmd : in out Command; Child_Id : out Command_Id)
    is
       Parent : Command := Get_Command (Registry, Parent_Id);
    begin
-      --  Set parent reference in child
+      Cmd.Is_Root := False;
       Cmd.Parent_Id := Command_Id_Extended (Parent_Id);
-
-      --  Add child to registry
-      Add_Command (Registry, Cmd, Child_Id);
-
-      --  Link child to parent
+      Subcommand_Vectors.Clear (Cmd.Subcommands);
+      Append_Command (Registry, Cmd, Child_Id);
       Link_Subcommand (Parent, Child_Id);
-
-      --  Update parent in registry
-      Update_Command (Registry, Parent_Id, Parent);
+      Command_Vectors.Replace_Element (Registry.Commands, Parent_Id, Parent);
    end Add_Subcommand;
 
    procedure Update_Command (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command) is
+      Stored : constant Command := Get_Command (Registry, Id);
+      Kept   : Command := Cmd;
    begin
-      Command_Vectors.Replace_Element (Registry.Commands, Id, Cmd);
+      Kept.Is_Root := Stored.Is_Root;
+      Kept.Parent_Id := Stored.Parent_Id;
+      Kept.Subcommands := Stored.Subcommands;
+      Command_Vectors.Replace_Element (Registry.Commands, Id, Kept);
    end Update_Command;
 
    procedure Link_Subcommand (Parent : in out Command; Child_Id : Command_Id) is
@@ -434,17 +440,17 @@ is
      (Registry : Command_Registry; Parent_Id : Command_Id; New_Child_Id : Command_Id) return Boolean
    is
       Current : Command_Id_Extended := Command_Id_Extended (Parent_Id);
-      Depth   : Natural := 0;
    begin
-      --  Walk up the parent chain to check if New_Child_Id is an ancestor
-      while Current /= No_Command and then Depth < Max_Path_Depth loop
+      --  Walk up the parent chain to check if New_Child_Id is an ancestor.  No
+      --  depth cap: a parent's ID is always lower than its child's (Add_Subcommand
+      --  allocates the child's ID last), so the walk ends at the root.
+      while Current /= No_Command loop
          if Current = Command_Id_Extended (New_Child_Id) then
             return True;  --  Circular dependency detected
 
          end if;
 
          Current := Get_Parent_Command (Registry, Command_Id (Current));
-         Depth := Depth + 1;
       end loop;
 
       return False;

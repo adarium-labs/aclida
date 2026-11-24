@@ -698,8 +698,10 @@ package Aclida.CLI.Command.Serialization is
    --  deterministic: no timestamps, addresses, hash ordering, or locale
    --  content; same input yields byte-identical output (REQ-IRJSON-010).
    --
-   --  Traversal guards: excluded Id (D8) -> visited (cycle defence) -> depth
-   --  cap; every reachable command appears exactly once.
+   --  Traversal guards: excluded Id (D8) -> depth cap (Max_Path_Depth on the
+   --  emitted depth).  The registry is a tree by construction, so no visited
+   --  set: every command within the cap appears exactly once.  The path of
+   --  each command (Command_Path) is complete at any depth.
    --
    --  **Preconditions:**
    --    - Root_Id identifies a command currently in Registry (caller

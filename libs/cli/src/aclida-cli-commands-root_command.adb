@@ -1419,7 +1419,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Root_Cmd := Cmd.Make_Root_Command (Name => Name, Description => Description);
 
       --  Add root command to registry
-      Cmd.Add_Command (Result.Registry, Root_Cmd, Root_Id);
+      Cmd.Initialize_Root (Result.Registry, Root_Cmd, Root_Id);
       Result.Root_Id := Root_Id;
 
       --  Create execution engine

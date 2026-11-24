@@ -252,7 +252,7 @@ package body Aclida_Integration_Tests is
         (Config_Set, Par.Def_Option ('V', To_String_Type ("value"), True, To_String_Type ("Config value")));
 
       --  Build registry with hierarchy
-      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Serve, Serve_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Config, Config_Id);
       Cmd.Add_Subcommand (Registry, Config_Id, Config_Set, Config_Set_Id);
@@ -747,7 +747,7 @@ package body Aclida_Integration_Tests is
       Root_Cmd        : constant Cmd.Command :=
         Cmd.Make_Direct_Command (To_String_Type ("cat"), To_String_Type ("Concatenate files"));
    begin
-      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
 
       --  In direct mode, all positional args go to handler
       declare
@@ -770,7 +770,7 @@ package body Aclida_Integration_Tests is
         Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
       Status          : Cmd.Command := Cmd.Make_Command (To_String_Type ("status"), To_String_Type ("Show status"));
    begin
-      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
       Cmd.Add_Subcommand (Registry, Root_Id, Status, Sub_Id);
 
       --  Verify hybrid mode is set
@@ -800,7 +800,7 @@ package body Aclida_Integration_Tests is
       Root_Cmd        : constant Cmd.Command :=
         Cmd.Make_Hybrid_Command (To_String_Type ("git"), To_String_Type ("Version control"));
    begin
-      Cmd.Add_Command (Registry, Root_Cmd, Root_Id);
+      Cmd.Initialize_Root (Registry, Root_Cmd, Root_Id);
 
       --  Verify hybrid mode is set and no subcommands
       Assert (Cmd.Is_Hybrid_Mode (Cmd.Get_Command (Registry, Root_Id)), "Command should be in hybrid mode");
