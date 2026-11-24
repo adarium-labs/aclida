@@ -34,6 +34,7 @@ Source notes (deleted from the tree; content kept here): `workflow/track2-p7e/p7
 | 2026-11-24 | **Q7 (this study): validate and return a Result at the public entry points of Off units.** Supersedes the decided Pre forms of `Set_Mode` (D-j: root cannot be a topic) and `Add_Dump_Hook` (id is `No_Command` or a registered command): both validate and return an `Aclida.Results` error. `Set_Options_Format_Config` follows the same policy (Result instead of the `Pre` and the explicit `Assertion_Error`). Q9 (Pre → subtype for `Set_Mode`) is moot. **Scope (Q11, same day): only these three entry points.** | §B rules, §B.1 r17, §C D-j, §D, §E P7e-3 / 8; Q3 answered by Q7 (human to confirm at P7e-8). |
 | 2026-11-24 | **Q1 (re-asked with the corrected facts, §B.4 F5d):** KEEP the existing public `Pre => Has_Declaration_Capacity (Root)` on the six `Add_*` and DELETE the dead silent-drop branch (design-out by construction). Explicit exception to the Q7 policy for this case, because the contract and its query function already exist. No API change, no call-site churn; `Test_AC3_Capacity` stays as is. The 70 cap is lifted later in the KI-045 lots (plan lots 4-5, capacities derived from input size). Q10 (form of an `Add_*` Result) is moot. | §B.4 F5d, §D, §E P7e-15a; follow-up recorded for KI-045. |
 | 2026-11-24 | **Q11:** Q7 applies ONLY to what P7e touches: `Set_Mode`, `Add_Dump_Hook`, `Set_Options_Format_Config`. The `Root /= null` family of public `Pre`s becomes `not null` parameters in Track 3 (out-of-scope follow-up, not P7e). `Example_At` keeps its `Pre`. | §B rules, §B.1, §B.4 F5f, §D, §E P7e-14. |
+| 2026-11-24 | **Q7 extended to `Add_Dump_Arg` (human, 2026-11-24, after Terra r1 P2 on r5):** `Add_Dump_Arg` gets `Status : out Feed_Result` (the registry form, `Aclida.Results`) and refuses an owner that is neither `No_Command` nor a command of the feed's registry; nothing is added on failure. The walk's registry-bound guard in `Command_Path` is then dead and goes. `Add_Dump_Hook` stays with P7e-3 (its Result form is unchanged by this decision). | §B.1 r5 and r17, §B.1ter; llr_21.27; `Test_Add_Dump_Arg_Refuses_Unknown_Owner`. |
 | 2026-11-24 | **Q8:** (a) close the hook registry as designed (§B.2.1, design E). | §B.2.1, §E P7e-4a. |
 | 2026-11-24 | **Q4:** (a) the empty-translation rule lives in ONE internal step of the i18n seam, used by all four entry points (`Tr`, `Tr_Template`, `Tr_Template_ST`, `Tr_Text`). | §B.2 F2b, §E P7e-4b. |
 | 2026-11-24 | **Q6:** (a) D-i applies to both the range (`typed_constraints.adb:322`) and the comparison (`:308`) conditions: one rule, one LLR. | §C D-i, §C.2, §E P7e-9. |
@@ -211,10 +212,19 @@ All cited lines were re-read at HEAD in this revision (each snippet matches the 
 
 ### B.1ter P7e-2b state (2026-11-24, human decision "close the command graph")
 
-- **r5 (`Command_Path` step cap, 657 at P7e-1): closed.** The cap is removed. Each parent read by the walk is either `No_Command` or
-  strictly lower than its child (`Add_Subcommand` allocates the child's ID last), so the walk ends within `Command_Count` steps.
-  The root and `No_Command` stops and the feed-ID check stay. The path is complete at any depth: this fixes the truncation at
-  16 levels that llr_21 `.23`/`.24` did not allow. Test: `Test_Deep_Chain_Path_Is_Complete` (reference path and hook on n18).
+- **r5 (`Command_Path` step cap, 657 at P7e-1): closed (verified in the XML, 2026-11-24).** The cap is removed. Each parent
+  read by the walk is either `No_Command` or strictly lower than its child (`Add_Subcommand` allocates the child's ID last), so the
+  walk ends within `Command_Count` steps. The path is complete at any depth: this fixes the truncation at 16 levels that llr_21
+  `.23`/`.24` did not allow. Test: `Test_Deep_Chain_Path_Is_Complete` (reference path and hook on n18).
+  **Second pass (Terra r1 P2, human 2026-11-24):** the registry-bound term `Natural (Current) <= Command_Count` stayed live through
+  `Add_Dump_Arg`, which accepted an owner past the registry. Q7 is extended to `Add_Dump_Arg` (`Status : out Feed_Result`, llr_21.27,
+  test `Test_Add_Dump_Arg_Refuses_Unknown_Owner`), and the walk is rewritten to loop while the current command has a parent (the root,
+  which has none, is not named). The gnatcov decision at the walk's loop is then no longer violated (`check-coverage` 2026-11-24,
+  no `command-serialization` violation at the walk).
+  **Inventory of the other `Add_Dump_*` that take a command ID (second pass):** `Add_Dump_Example`, `Add_Dump_Constraint`,
+  `Add_Builtin_Command`, `Add_Excluded_Command`, `Add_Doc_Fact` match the ID by equality only (`Owns_*`, `Is_Excluded`,
+  `Is_Builtin_Command`, `F.Command_Id = Id`); no registry read happens, so they are not validated here (an unknown ID is never
+  emitted). `Add_Dump_Hook` is the one that reads the registry (`Command_Path`) and stays with P7e-3 (r17).
 - **r15 (`Visited`, 2020 at P7e-1): closed.** The registry is a tree by construction (llr_1_cmd.63: `Initialize_Root` creates the
   root, `Add_Subcommand` is the only edge creator, `Update_Command` keeps the stored topology), so a child is reached once. The
   array, its reset and its marks are removed. The descent cap of `commands[]` stays (`Max_Path_Depth` bounds the emitted depth).

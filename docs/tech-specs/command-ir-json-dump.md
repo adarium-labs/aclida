@@ -291,7 +291,9 @@ Reproduces the requirements' audit table; re-validate whenever the IR grows a fa
   `Unknown_Mode`, `Collected_Warning`, `Conflict`, `Shortcuts_Enabled`,
   `Help_Long_Name`.
 * Builders: `Make_Dump_Input` (two overloads), `Add_Dump_Arg` (`Pre => Count <
-  Max_Registry_Args`), `Add_Dump_Example`, `Add_Dump_Metadata`, `Add_Dump_Hook`,
+  Max_Registry_Args`; `Status : out Feed_Result`: an owner that is neither `No_Command`
+  nor a command of the feed's registry is refused, nothing is added; Q7, human 2026-11-24,
+  llr_21.27), `Add_Dump_Example`, `Add_Dump_Metadata`, `Add_Dump_Hook`,
   `Add_Dump_Value_Provider`, `Add_Dump_Shortcut_Provider`, `Add_Dump_Constraint`,
   `Add_Builtin_Command`, `Add_Excluded_Command` (`Pre => Excluded_Count <
   Max_Excluded_Commands`), `Set_Authors` (`Pre => Authors'Length <= Max_Authors`),
@@ -327,8 +329,10 @@ Public API is `String_Type`-only (ADR-0006).
   `Emit_Def_Option` (the built-in help definition only on the root), unmatched feed
   options are appended in feed order (the version flag, fed last, therefore follows
   `--help`).
-* **Paths (§10.5):** `Command_Path` walks `Get_Parent` up to the root (no step cap: a parent's ID is
-  lower than its child's), joining names with one space; the path is complete at any depth.
+* **Paths (§10.5):** `Command_Path` walks `Get_Parent_Command (Registry, Id)` up to the root (no step
+  cap: a parent's ID is lower than its child's; the parent links live in the registry, not in the
+  `Command` record), joining names with one space; the path is complete at any depth. The owner
+  it starts from is checked by `Add_Dump_Arg`.
 
 ### 4.3 UTF-8 normalization and JSON escaping — decision D7
 
