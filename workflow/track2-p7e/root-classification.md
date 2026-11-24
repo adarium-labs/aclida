@@ -1,6 +1,6 @@
 # KI-048 P7e-0: classification of the root_command coverage rows at HEAD
 
-Revision 2 (after the Terra r1 review: the 27 DECISION rows are now resolved by reading the code and the callers at HEAD). Doc only: no production code, no test, no baseline changed.
+Revision 2 (after the Terra r1 review: the 27 DECISION rows are now resolved by reading the code and the callers at HEAD). Doc only: no production code, no test, no baseline changed. Row 5118 was reclassified R -> U after the Terra r2 review (dead term; section 3).
 
 Input: the non-exempted violations of `libs/cli/src/aclida-cli-commands-root_command.adb` in `reports/coverage/xml` (gnatcov, stmt + MC/DC), measured at HEAD of `track2/p7e` (base `68f0fbf8`; study `workflow/track2-p7e/study.md`, accepted 2026-11-24).
 Extraction: `vreport.gnatcov.collect_coverage` (the parser `tools/check_coverage.py` uses); script kept under `/tmp/p7e0/`, not committed. Line numbers are HEAD lines. `[inv]` in the study = P7d numbers, see section 6.
@@ -26,7 +26,7 @@ Counts by class, family and sub-lot. They are computed from the row table of sec
 | U | F5c | P7e-14 | 7 |
 | U | F5d | P7e-15a | 12 |
 | U | F5e | P7e-12 | 2 |
-| U | F5e | P7e-14 | 29 |
+| U | F5e | P7e-14 | 30 |
 | U | F5f | P7e-14 | 1 |
 | U | F5g | P7e-14 | 9 |
 | R | D-a | P7e-10 (D-a) | 1 |
@@ -37,10 +37,10 @@ Counts by class, family and sub-lot. They are computed from the row table of sec
 | R | D-h | P7e-12 (D-h) | 20 |
 | R | D-k | P7e-13 (D-k) | 1 |
 | R | F5h | P7e-4b (Q4 rule) | 1 |
-| R | F5j | P7d | 253 |
+| R | F5j | P7d | 252 |
 | R | Q7 | P7e-8 | 2 |
-| **U total** | | | **116** |
-| **R total** | | | **288** |
+| **U total** | | | **117** |
+| **R total** | | | **287** |
 | **DECISION** | | | **0** (the 27 revision-1 DECISION rows are resolved, section 3) |
 | **All** | | | **404** (= 406 XML violations minus 2 exempted) |
 
@@ -308,7 +308,7 @@ Class: U = unreachable through the public API (reason in the row); R = reachable
 | 5014 | CONDITION, no independent influence | `Path_Len = 0` | U | F5e | P7e-14 | Bind_Node_Levels: Path = Resolution.Path (7475). Path_Leaf (Resolution.Path) (Pre Path_Length > 0, command.ads:631-632) is evaluated at 7461, in the resolution-success block before the call at 7472. Mechanism: Pre Path_Length > 0 on the internal helper. |
 | 5060 | CONDITION, no independent influence | `or else Path_Depth (Path, Root_Cmd.Custom_Args.Args (Start_...` | R | F5j | P7d | R: out-of-scope first token (llr_8_parse.41). |
 | 5066 | DECISION, FALSE never | `First_Out_Of_Scope = 0` | R | F5j | P7d | R: out-of-scope first token (llr_8_parse.41). |
-| 5118 | CONDITION, no independent influence | `Next_Positional_Index > 0` | R | F5j | P7d | Public path: Next_Positional_Index = 0 when no token is left (Remaining_Args, 5088), so the else arm of 5118 runs for an optional positional with no token. Test: command with an optional positional and no tokens. Caveat: the caller of Remaining_Args was not traced here. |
+| 5118 | CONDITION, no independent influence | `Next_Positional_Index > 0` | U | F5e | P7e-14 | Sync_AST_To_Handles: dead term. Next_Positional_Index starts at Remaining_Args (5109) and only grows (5138). The single caller (7704) passes Resolution.Remaining_Args; Resolution is one constant, built at 7451-7452 as `Resolution_Success_Result (Classified_Path, Command_Words + 1)` with Command_Words : Natural (7266), so the value is >= 1 (Resolve_Command and Resolve_Arguments, command.adb:497-648, are not on this path; their values are also >= 1). `> 0` is always TRUE. The `else 0` arm is reachable (argv empty: 1 > Argument_Count = 0), through the second term only. Mechanism: Remaining_Args : Positive (or a Pre) and drop the term. |
 | 5323 | DECISION, FALSE never | `Open_Entry > 0` | U | F5e | P7e-14 | Bind_One_Value: Open_Entry is 0 only when the occurrence has no log entry: reset at 5533, set at 5631 inside the 5624 guard. The log cannot be full (5624), so every Bind_One_Value sees Open_Entry > 0. Depends on 5624. |
 | 5428 | CONDITION, no independent influence | `Pieces.Truncated` | U | F5e | P7e-14 | Bind_Option_Value: `Count = 1 and then not Truncated` never needs the second term. Truncated means Total > Limit, and the kept count is min (Total, Limit) = Limit = Max_Options + 1 >= 2 (alire.toml:23, Max_Extended_Options first = 1; context.ads:132). So Count = 1 implies not Truncated. Mechanism: drop the term. Note: the piece buffer is fed by caller data; the capacity rule belongs to KI-045 (capacities derived from input size). |
 | 5434 | DECISION, TRUE never | `Is_Empty (Context_Overflow)` | R | F5j | P7d | R: context overflow empty (P7d-2h). |
@@ -478,7 +478,7 @@ Each row was resolved by reading the code at HEAD and the callers (Serena symbol
 | 4401 | U | F5e | P7e-14 | Loc_Text: the only caller is Typed_Name_Of (4455), guarded by Last.Word.Arg > 0 (4454). Word locations are argv tokens (Arg <= length of Args_Vector), so Arg + 1 is in 1 .. Length (Current_Run.Argv). Env values never reach Loc_Text (no Run_Locations entry is appended for them). Mechanism: drop the range test. |
 | 4465 | U | F5e | P7e-14 | Arity_Error: Index_Of > 0 at every caller: 8248 and 8298 (loop 8206, Reg_Arg 8208); 5877 (behind Args.Is_Option, 5868); 5991 (behind Repeatable, which requires Is_Option, 5919-5920 and 5984). Env variables are not options (standalone entities, Env_Entities 1689). |
 | 5014 | U | F5e | P7e-14 | Bind_Node_Levels: Path = Resolution.Path (7475). Path_Leaf (Resolution.Path) (Pre Path_Length > 0, command.ads:631-632) is evaluated at 7461, in the resolution-success block before the call at 7472. Mechanism: Pre Path_Length > 0 on the internal helper. |
-| 5118 | R | F5j | P7d | Public path: Next_Positional_Index = 0 when no token is left (Remaining_Args, 5088), so the else arm of 5118 runs for an optional positional with no token. Test: command with an optional positional and no tokens. Caveat: the caller of Remaining_Args was not traced here. |
+| 5118 | U | F5e | P7e-14 | Sync_AST_To_Handles: the term `Next_Positional_Index > 0` is dead. Next_Positional_Index starts at Remaining_Args (5109) and only grows (5138). The single caller (7704) passes Resolution.Remaining_Args; Resolution is one constant, built at 7451-7452 as `Resolution_Success_Result (Classified_Path, Command_Words + 1)` with Command_Words : Natural (7266), so the value is >= 1 (Resolve_Command and Resolve_Arguments, command.adb:497-648, are not on this path; their values are also >= 1: a Positive Arg_Index or the constant 1). `> 0` is always TRUE. The `else 0` arm is reachable (argv empty: 1 > Argument_Count = 0, optional positional), through the second term only, so the arm needs no test for the first. Mechanism: Remaining_Args : Positive on Sync_AST_To_Handles (or a Pre) and drop the term. |
 | 5323 | U | F5e | P7e-14 | Bind_One_Value: Open_Entry is 0 only when the occurrence has no log entry: reset at 5533, set at 5631 inside the 5624 guard. The log cannot be full (5624), so every Bind_One_Value sees Open_Entry > 0. Depends on 5624. |
 | 5428 | U | F5e | P7e-14 | Bind_Option_Value: `Count = 1 and then not Truncated` never needs the second term. Truncated means Total > Limit, and the kept count is min (Total, Limit) = Limit = Max_Options + 1 >= 2 (alire.toml:23, Max_Extended_Options first = 1; context.ads:132). So Count = 1 implies not Truncated. Mechanism: drop the term. Note: the piece buffer is fed by caller data; the capacity rule belongs to KI-045 (capacities derived from input size). |
 | 5522 | R | F5j | P7d | Public path: Skip_Continuations is TRUE after an occurrence that is not bound (Single repeat, 5617-5618), and the continuation values of that occurrence reach the `not Skip` FALSE arm. Test: a Single multi-value option repeated with a continuation value. |
@@ -491,7 +491,7 @@ Each row was resolved by reading the code at HEAD and the callers (Serena symbol
 | 9727 | U | F5e | P7e-14 | Dump shortcut providers: appended only at 10021 by Register_Shortcut_Provider, which takes Shortcut_Provider_Access (not null: shortcuts.ads:130; root_command.ads:507, 515, 531). `P /= null` is always TRUE. |
 | 9793 | U | F5e | P7e-14 | Dump examples: Command_Example.Command_Id comes from Add_Example, whose Id is Command_Id (1..Max, command.ads:113; root_command.ads:1656-1658), stored at 2470. No_Command cannot be stored: the test is always TRUE. |
 
-Departures from the review proposal (r1): 4401 (proposed R, here U: Loc_Text only gets word locations); 5428 (proposed R, here U: the `Truncated` term is dead when Count = 1); 5624 (proposed R, here U: the log is sized to the tree node bound); 4338 (proposed U, here R: the default path of a standalone env variable reaches it with the variable unset); 5522 (proposed U, here R: a Single repeated option sets Skip_Continuations); 5957 (proposed U, here R: a provider Name may be empty); 770 (proposed U, here R: an empty translation is not checked); 5118 (proposed R, kept R, but the caller of Remaining_Args was not traced: the R rests on the else arm and a test to write). The other 20 proposals are confirmed by the code (the 19 U rows, and 5118 kept R with that caveat).
+Departures from the review proposal (r1): 4401 (proposed R, here U: Loc_Text only gets word locations); 5428 (proposed R, here U: the `Truncated` term is dead when Count = 1); 5624 (proposed R, here U: the log is sized to the tree node bound); 4338 (proposed U, here R: the default path of a standalone env variable reaches it with the variable unset); 5522 (proposed U, here R: a Single repeated option sets Skip_Continuations); 5957 (proposed U, here R: a provider Name may be empty); 770 (proposed U, here R: an empty translation is not checked); 5118 (proposed R, here U: Remaining_Args is >= 1 at the single caller, so the `> 0` term is dead; the `else 0` arm is reached through the other term). The other 19 proposals are confirmed by the code (the 19 U rows).
 
 ## 4. `when others` and catch-all blocks (study section B.5)
 
@@ -525,13 +525,13 @@ Note on the options: Ada has no `finally`. Deleting a re-raising handler removes
 3. **F5b**: study section A.5 lists about 13 rows. HEAD has 30 U rows (including the 4429 Current_Root condition and the completion and shortcut handle guards 2674, 2710, 2716-2717, 2797-2798, 2940-2941, 9241-9243, 9305-9307, 9503, 9508-9510). Study section B.4 F5b does not list them: they follow the same argument (Current_Root set at 7114; handles set at registration).
 4. **F5c**: study says 8 rows; HEAD has 7 (2677 is a function header, not a row).
 5. **F5d**: 12 rows, as the study says. The 6 builtin registration guards (3078, 9162, 9182, 9204, 10072, 10087) rely on BUILTIN_DECLARATIONS = 6; P7e-15a has to check that count.
-6. **F5e**: the study list (1352, 1732, 1750, 1762, 1948, 1983, 2594, 3834, 3874, 3910, 4150, 4180, 4317, 4399, 4463, 4518, 5014, 5118, 5323, 5428, 5522, 5624, 5819, 8118, 9643, 9716, 9727, 9793 [inv]) mostly names function headers or stale lines. The HEAD rows of that area are resolved in section 3. Of the 31 F5e U rows, 9 were already U in the P7d-based classification, 22 come from section 3.
+6. **F5e**: the study list (1352, 1732, 1750, 1762, 1948, 1983, 2594, 3834, 3874, 3910, 4150, 4180, 4317, 4399, 4463, 4518, 5014, 5118, 5323, 5428, 5522, 5624, 5819, 8118, 9643, 9716, 9727, 9793 [inv]) mostly names function headers or stale lines. The HEAD rows of that area are resolved in section 3. Of the 32 F5e U rows, 9 were already U in the P7d-based classification, 23 come from section 3.
 7. **F5f**: 1 row (2464), as the study says. Example_At keeps its Pre (Q11).
 8. **F5g**: the study names 3546 and 3645 [inv]; HEAD has 9 U rows (3556, 3671, 3678, 3683, 3684, 7355, 7356, 7359, 7360). The Shape_Conflict block (7355-7360) is absent from section A.5.
 9. **F5h**: 770 is R, not U: the study files it in section C with no sub-lot and no proof. The public path (empty translation of the hook message) is the case the study's Q4 rule (empty translation -> default, P7e-4b) fixes; the guard becomes dead only after that lot.
 10. **F5i**: the study says 3470 is "covered by a test". At HEAD the raise is **not executed** (the statement is in the violation list), so no test reaches it.
 11. **section B.5 `when others`**: wrong composition (section 4). The study calls 8659 a defect handler; it is a case arm. The defect handlers are the `when E : others` blocks 8681, 8790 and 8802, absent from the study.
-12. **Sub-lots (definitive)**: every U row has its sub-lot in the row table. F5a -> P7e-15b; F5b, F5c, F5f, F5g -> P7e-14; F5d -> P7e-15a; F5e -> P7e-14 except 7881 and 7892 -> P7e-12 (the dead help-short guard, same area as D-h). The rows not listed in section E and now assigned: 2607, 3354, 6987, 7061, 7275, 8654, 8655 (P7e-14); 7881, 7892 (P7e-12); 723, 1736, 1955, 1986, 3874, 4152, 4184, 4187, 4295, 4308, 4401, 4465, 5014, 5323, 5428, 5624, 5828, 8118, 9643, 9716, 9727, 9793 (P7e-14). Section E should list them.
+12. **Sub-lots (definitive)**: every U row has its sub-lot in the row table. F5a -> P7e-15b; F5b, F5c, F5f, F5g -> P7e-14; F5d -> P7e-15a; F5e -> P7e-14 except 7881 and 7892 -> P7e-12 (the dead help-short guard, same area as D-h). The rows not listed in section E and now assigned: 2607, 3354, 6987, 7061, 7275, 8654, 8655 (P7e-14); 7881, 7892 (P7e-12); 723, 1736, 1955, 1986, 3874, 4152, 4184, 4187, 4295, 4308, 4401, 4465, 5014, 5118, 5323, 5428, 5624, 5828, 8118, 9643, 9716, 9727, 9793 (P7e-14). Section E should list them.
 13. **D-h rows**: 3848 (x7), 3893 (x5), 4960-4995 (4), 7897, 7906 are R and close with the D-h tests (P7e-12). The study says those tests flip; the HEAD rows confirm the arms are not covered.
 14. **Reopened P7d rows**: 7897 and 7906 remain open (D-h); 8581 is D-a (R). 8524 (closed by a P7d test) is absent from the HEAD violation list.
-15. **Not re-verified in this pass**: the R notes of the 253 F5j rows and the D-x rows take the P7d classification (the brief allows a short note). The U rows of revision 1 were verified in the first pass; this pass verified the 27 revision-1 DECISION rows (section 3).
+15. **Not re-verified in this pass**: the R notes of the 252 F5j rows and the D-x rows take the P7d classification (the brief allows a short note). The U rows of revision 1 were verified in the first pass; this pass verified the 27 revision-1 DECISION rows (section 3).
