@@ -333,7 +333,7 @@ package Aclida.CLI.Types.Constrained.Integers with SPARK_Mode => On is
      Pre =>
        (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
-                  with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
+                  with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
                  or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
                  or else raise Ada.Assertions.Assertion_Error
@@ -396,7 +396,7 @@ package Aclida.CLI.Types.Constrained.Integers with SPARK_Mode => On is
      Pre =>
        (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
-                  with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
+                  with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
                  or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
                  or else raise Ada.Assertions.Assertion_Error
@@ -458,7 +458,7 @@ package Aclida.CLI.Types.Constrained.Integers with SPARK_Mode => On is
      Pre =>
        (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
-                  with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
+                  with "Create_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
                  or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
                  or else raise Ada.Assertions.Assertion_Error
@@ -531,7 +531,7 @@ package Aclida.CLI.Types.Constrained.Integers with SPARK_Mode => On is
      Pre =>
        (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
-                  with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
+                  with "Create_Optional_Value_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
                  or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) /= 1
                  or else raise Ada.Assertions.Assertion_Error
@@ -584,7 +584,7 @@ package Aclida.CLI.Types.Constrained.Integers with SPARK_Mode => On is
      Pre =>
        (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
-                  with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
+                  with "Create_Optional_Value_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
                  or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) /= 1
                  or else raise Ada.Assertions.Assertion_Error
@@ -636,7 +636,7 @@ package Aclida.CLI.Types.Constrained.Integers with SPARK_Mode => On is
      Pre =>
        (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
-                  with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
+                  with "Create_Optional_Value_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
                  or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) /= 1
                  or else raise Ada.Assertions.Assertion_Error
@@ -688,7 +688,7 @@ package Aclida.CLI.Types.Constrained.Integers with SPARK_Mode => On is
      Pre =>
        (Aclida.CLI.Arguments.Is_Declarable_Option_Name (Long_Name, Short_Name)
         or else raise Ada.Assertions.Assertion_Error
-                  with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
+                  with "Create_Optional_Value_Option: an option needs a non-dash name (give Long_Name or Short_Name)")
        and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
                  or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) /= 1
                  or else raise Ada.Assertions.Assertion_Error
