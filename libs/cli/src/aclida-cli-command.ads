@@ -211,54 +211,10 @@ is
 
    --  Represents a CLI command with its metadata and relationships.
    --  Commands can have subcommands (referenced by ID) forming a hierarchy.
-   type Command is record
-      --  Command identity
-      Name             : String_Type;  --  Primary command name
-      Description      : String_Type;  --  Short description (for listings)
-      Long_Description : String_Type;  --  Extended description (for own help)
-      Aliases          : Alias_Vector (Max_Aliases);  --  Alternative names
-      --  Category for help grouping; null = uncategorised.  See
-      --  Aclida.CLI.Arguments.Category_Description / Category_Access.
-      Category         : Aclida.CLI.Arguments.Category_Access := null;
-
-      --  Hierarchy references (IDs into registry)
-      Parent_Id   : Command_Id_Extended;   --  Parent command (0 if root)
-      Subcommands : Subcommand_Vector (Max_Subcommands);  --  Child command IDs
-
-      --  Option definitions (for this command)
-      Options : Par.Option_Vector (Par.Max_Options);
-
-      --  Declared exit codes for this command.  Scoping is per command: a
-      --  command's help shows ONLY its own declared codes (no inheritance
-      --  from ancestors).  The installed bundle style is part of the store.
-      --  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
-      Exit_Codes : Exit_Code_Store;
-
-      --  Declarative prerequisite chain evaluated before handler execution.
-      --  @relation(FUNC-CMD-016)
-      Prerequisites :
-        Aclida.CLI.Prerequisites.Prerequisite_Vector (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command);
-
-      --  Command state
-      Is_Root : Boolean;  --  True if this is a root/application command
-      Mode    : Command_Mode;  --  Execution mode (Normal/Direct/Hybrid/Topic)
-
-      --  Deprecation state
-      Deprecated     : Boolean;  --  True if this command is deprecated
-      Deprecated_Msg : String_Type;  --  Message explaining deprecation
-
-      --  Hidden state (hidden commands are excluded from help output)
-      Hidden : Boolean := False;
-
-      --  Unknown parameter handling mode @relation(FUNC-PARSE-007)
-      Unknown_Mode               : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
-      --  True if Unknown_Mode was explicitly set on this command @relation(FUNC-PARSE-007)
-      Unknown_Mode_Override      : Boolean := False;
-      --  Collector mode: warn on a collected surplus argument (FUNC-DIAG-013)
-      Collected_Warning          : Boolean := True;
-      --  True if Collected_Warning was explicitly set on this command
-      Collected_Warning_Override : Boolean := False;
-   end record;
+   --  The representation is private: the fields are reached through the
+   --  accessors below, and the topology (parent, subcommands, root status) is
+   --  decided by the registry only (Add_Subcommand, Initialize_Root).
+   type Command is private;
 
    ---------------------------------------------------------------------------
    --  Command Creation
@@ -315,85 +271,67 @@ is
    ---------------------------------------------------------------------------
 
    --  Get command name.
-   function Get_Name (Cmd : Command) return String_Type
-   is (Cmd.Name);
+   function Get_Name (Cmd : Command) return String_Type;
 
    --  Get command short description.
-   function Get_Description (Cmd : Command) return String_Type
-   is (Cmd.Description);
+   function Get_Description (Cmd : Command) return String_Type;
 
    --  Get command long description (empty if not set).
-   function Get_Long_Description (Cmd : Command) return String_Type
-   is (Cmd.Long_Description);
+   function Get_Long_Description (Cmd : Command) return String_Type;
 
    --  Check if command has a long description set
-   function Has_Long_Description (Cmd : Command) return Boolean
-   is (not Is_Empty (Cmd.Long_Description));
+   function Has_Long_Description (Cmd : Command) return Boolean;
 
    --  Get parent command ID (No_Command if root)
-   function Get_Parent (Cmd : Command) return Command_Id_Extended
-   is (Cmd.Parent_Id);
+   function Get_Parent (Cmd : Command) return Command_Id_Extended;
 
    --  Check if command is a root command
-   function Is_Root_Command (Cmd : Command) return Boolean
-   is (Cmd.Is_Root);
+   function Is_Root_Command (Cmd : Command) return Boolean;
 
    --  Get command execution mode
-   function Get_Mode (Cmd : Command) return Command_Mode
-   is (Cmd.Mode);
+   function Get_Mode (Cmd : Command) return Command_Mode;
 
    --  Check if command is in direct mode
-   function Is_Direct_Mode (Cmd : Command) return Boolean
-   is (Cmd.Mode = Mode_Direct);
+   function Is_Direct_Mode (Cmd : Command) return Boolean;
 
    --  Check if command is in hybrid mode
-   function Is_Hybrid_Mode (Cmd : Command) return Boolean
-   is (Cmd.Mode = Mode_Hybrid);
+   function Is_Hybrid_Mode (Cmd : Command) return Boolean;
 
    --  Check if command is a declared help-only topic @relation(REQ-TOPIC-002)
-   function Is_Topic_Mode (Cmd : Command) return Boolean
-   is (Cmd.Mode = Mode_Topic);
+   function Is_Topic_Mode (Cmd : Command) return Boolean;
 
    --  Check if command is deprecated
-   function Is_Deprecated (Cmd : Command) return Boolean
-   is (Cmd.Deprecated);
+   function Is_Deprecated (Cmd : Command) return Boolean;
 
    --  Check if command is hidden from help output
-   function Is_Hidden (Cmd : Command) return Boolean
-   is (Cmd.Hidden);
+   function Is_Hidden (Cmd : Command) return Boolean;
 
    --  Get deprecation message (empty if not deprecated or no message).
-   function Get_Deprecation_Message (Cmd : Command) return String_Type
-   is (Cmd.Deprecated_Msg);
+   function Get_Deprecation_Message (Cmd : Command) return String_Type;
 
    --  Get command category reference (null if uncategorised).
    --  See Aclida.CLI.Arguments.Category_Description for the record shape.
-   function Get_Category (Cmd : Command) return Aclida.CLI.Arguments.Category_Access
-   is (Cmd.Category);
+   function Get_Category (Cmd : Command) return Aclida.CLI.Arguments.Category_Access;
 
    --  Check if command has a category set
-   function Has_Category (Cmd : Command) return Boolean
-   is (Cmd.Category /= null);
+   function Has_Category (Cmd : Command) return Boolean;
 
    --  Check if command has subcommands
-   function Has_Subcommands (Cmd : Command) return Boolean
-   is (Subcommand_Vectors.Length (Cmd.Subcommands) > 0);
+   function Has_Subcommands (Cmd : Command) return Boolean;
 
    --  Get number of subcommands
-   function Subcommand_Count (Cmd : Command) return Natural
-   is (Natural (Subcommand_Vectors.Length (Cmd.Subcommands)));
+   function Subcommand_Count (Cmd : Command) return Natural;
 
    --  Get subcommand ID by index (1-based)
    function Get_Subcommand_Id (Cmd : Command; Index : Positive) return Command_Id
-   with Pre => Index <= Natural (Subcommand_Vectors.Length (Cmd.Subcommands));
+   with Pre => Index <= Subcommand_Count (Cmd);
 
    --  Get number of aliases
-   function Alias_Count (Cmd : Command) return Natural
-   is (Natural (Alias_Vectors.Length (Cmd.Aliases)));
+   function Alias_Count (Cmd : Command) return Natural;
 
    --  Get alias by index (1-based).
    function Get_Alias (Cmd : Command; Index : Positive) return String_Type
-   with Pre => Index <= Natural (Alias_Vectors.Length (Cmd.Aliases));
+   with Pre => Index <= Alias_Count (Cmd);
 
    ---------------------------------------------------------------------------
    --  Command Modification
@@ -402,12 +340,24 @@ is
    --  Add an alias to the command
    procedure Add_Alias (Cmd : in out Command; Alias : String_Type)
    with
-     Pre  => Natural (Alias_Vectors.Length (Cmd.Aliases)) < Max_Aliases,
+     Pre  => Alias_Count (Cmd) < Max_Aliases,
      Post => Alias_Count (Cmd) = Alias_Count (Cmd)'Old + 1;
+
+   --  Number of option definitions of the command.
+   function Option_Definition_Count (Cmd : Command) return Natural;
+
+   --  Get the option definition at a 1-based index.
+   function Get_Option_Definition (Cmd : Command; Index : Positive) return Par.Option_Def
+   with Pre => Index <= Option_Definition_Count (Cmd);
+
+   --  Replace the option definition at a 1-based index (the metadata of an option,
+   --  e.g. its short name, changes in place).
+   procedure Replace_Option_Definition (Cmd : in out Command; Index : Positive; Opt : Par.Option_Def)
+   with Pre => Index <= Option_Definition_Count (Cmd);
 
    --  Add an option definition to the command
    procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def)
-   with Pre => Par.Option_Length (Cmd.Options) < Par.Max_Options;
+   with Pre => Option_Definition_Count (Cmd) < Par.Max_Options;
 
    ---------------------------------------------------------------------------
    --  Exit Code Declarations @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
@@ -484,8 +434,7 @@ is
 
    --  Get the number of registered prerequisites.
    --  @relation(FUNC-CMD-016)
-   function Prerequisite_Count (Cmd : Command) return Natural
-   is (Natural (Aclida.CLI.Prerequisites.Prerequisite_Vectors.Length (Cmd.Prerequisites)));
+   function Prerequisite_Count (Cmd : Command) return Natural;
 
    --  Get a prerequisite definition by 1-based index.
    --  @relation(FUNC-CMD-016)
@@ -520,6 +469,25 @@ is
    --  null to clear the category.
    procedure Set_Category (Cmd : in out Command; Category : Aclida.CLI.Arguments.Category_Access)
    with Post => (if Category /= null then Has_Category (Cmd));
+
+   --  Unknown-parameter mode of the command (FUNC-PARSE-007).  The override
+   --  flag tells whether the mode was set on this command (Set_Unknown_Mode),
+   --  or is inherited from the root.
+   function Get_Unknown_Mode (Cmd : Command) return Par.Unknown_Parameter_Mode;
+
+   function Has_Unknown_Mode_Override (Cmd : Command) return Boolean;
+
+   procedure Set_Unknown_Mode (Cmd : in out Command; Mode : Par.Unknown_Parameter_Mode)
+   with Post => Par."=" (Get_Unknown_Mode (Cmd), Mode) and then Has_Unknown_Mode_Override (Cmd);
+
+   --  Collector-mode warning on a collected surplus argument (FUNC-DIAG-013).
+   --  The override flag tells whether it was set on this command.
+   function Get_Collected_Warning (Cmd : Command) return Boolean;
+
+   function Has_Collected_Warning_Override (Cmd : Command) return Boolean;
+
+   procedure Set_Collected_Warning (Cmd : in out Command; Enabled : Boolean)
+   with Post => Get_Collected_Warning (Cmd) = Enabled and then Has_Collected_Warning_Override (Cmd);
 
    ---------------------------------------------------------------------------
    --  Command Name Matching
@@ -701,6 +669,130 @@ private
       --  only by Set_Exit_Code_Style, together with the bundle entries it installs.
       Style_Installed : Exit_Code_Style := Style_None;
    end record;
+
+   --  Full view of Command.  Fields are private: see the accessors above.
+   type Command is record
+      --  Command identity
+      Name             : String_Type;  --  Primary command name
+      Description      : String_Type;  --  Short description (for listings)
+      Long_Description : String_Type;  --  Extended description (for own help)
+      Aliases          : Alias_Vector (Max_Aliases);  --  Alternative names
+      --  Category for help grouping; null = uncategorised.  See
+      --  Aclida.CLI.Arguments.Category_Description / Category_Access.
+      Category         : Aclida.CLI.Arguments.Category_Access := null;
+
+      --  Hierarchy references (IDs into registry)
+      Parent_Id   : Command_Id_Extended;   --  Parent command (0 if root)
+      Subcommands : Subcommand_Vector (Max_Subcommands);  --  Child command IDs
+
+      --  Option definitions (for this command)
+      Options : Par.Option_Vector (Par.Max_Options);
+
+      --  Declared exit codes for this command.  Scoping is per command: a
+      --  command's help shows ONLY its own declared codes (no inheritance
+      --  from ancestors).  The installed bundle style is part of the store.
+      --  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
+      Exit_Codes : Exit_Code_Store;
+
+      --  Declarative prerequisite chain evaluated before handler execution.
+      --  @relation(FUNC-CMD-016)
+      Prerequisites :
+        Aclida.CLI.Prerequisites.Prerequisite_Vector (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command);
+
+      --  Command state
+      Is_Root : Boolean;  --  True if this is a root/application command
+      Mode    : Command_Mode;  --  Execution mode (Normal/Direct/Hybrid/Topic)
+
+      --  Deprecation state
+      Deprecated     : Boolean;  --  True if this command is deprecated
+      Deprecated_Msg : String_Type;  --  Message explaining deprecation
+
+      --  Hidden state (hidden commands are excluded from help output)
+      Hidden : Boolean := False;
+
+      --  Unknown parameter handling mode @relation(FUNC-PARSE-007)
+      Unknown_Mode               : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
+      --  True if Unknown_Mode was explicitly set on this command @relation(FUNC-PARSE-007)
+      Unknown_Mode_Override      : Boolean := False;
+      --  Collector mode: warn on a collected surplus argument (FUNC-DIAG-013)
+      Collected_Warning          : Boolean := True;
+      --  True if Collected_Warning was explicitly set on this command
+      Collected_Warning_Override : Boolean := False;
+   end record;
+
+   --  Completions of the Command accessors declared above: the record is
+   --  visible here, so the bodies read its fields.
+   function Prerequisite_Count (Cmd : Command) return Natural
+   is (Natural (Aclida.CLI.Prerequisites.Prerequisite_Vectors.Length (Cmd.Prerequisites)));
+
+   function Option_Definition_Count (Cmd : Command) return Natural
+   is (Natural (Par.Option_Length (Cmd.Options)));
+
+function Get_Unknown_Mode (Cmd : Command) return Par.Unknown_Parameter_Mode
+   is (Cmd.Unknown_Mode);
+
+function Has_Unknown_Mode_Override (Cmd : Command) return Boolean
+   is (Cmd.Unknown_Mode_Override);
+
+function Get_Collected_Warning (Cmd : Command) return Boolean
+   is (Cmd.Collected_Warning);
+
+function Has_Collected_Warning_Override (Cmd : Command) return Boolean
+   is (Cmd.Collected_Warning_Override);
+
+   function Get_Name (Cmd : Command) return String_Type
+   is (Cmd.Name);
+
+   function Get_Description (Cmd : Command) return String_Type
+   is (Cmd.Description);
+
+   function Get_Long_Description (Cmd : Command) return String_Type
+   is (Cmd.Long_Description);
+
+   function Has_Long_Description (Cmd : Command) return Boolean
+   is (not Is_Empty (Cmd.Long_Description));
+
+   function Get_Parent (Cmd : Command) return Command_Id_Extended
+   is (Cmd.Parent_Id);
+
+   function Is_Root_Command (Cmd : Command) return Boolean
+   is (Cmd.Is_Root);
+
+   function Get_Mode (Cmd : Command) return Command_Mode
+   is (Cmd.Mode);
+
+   function Is_Direct_Mode (Cmd : Command) return Boolean
+   is (Cmd.Mode = Mode_Direct);
+
+   function Is_Hybrid_Mode (Cmd : Command) return Boolean
+   is (Cmd.Mode = Mode_Hybrid);
+
+   function Is_Topic_Mode (Cmd : Command) return Boolean
+   is (Cmd.Mode = Mode_Topic);
+
+   function Is_Deprecated (Cmd : Command) return Boolean
+   is (Cmd.Deprecated);
+
+   function Is_Hidden (Cmd : Command) return Boolean
+   is (Cmd.Hidden);
+
+   function Get_Deprecation_Message (Cmd : Command) return String_Type
+   is (Cmd.Deprecated_Msg);
+
+   function Get_Category (Cmd : Command) return Aclida.CLI.Arguments.Category_Access
+   is (Cmd.Category);
+
+   function Has_Category (Cmd : Command) return Boolean
+   is (Cmd.Category /= null);
+
+   function Has_Subcommands (Cmd : Command) return Boolean
+   is (Subcommand_Vectors.Length (Cmd.Subcommands) > 0);
+
+   function Subcommand_Count (Cmd : Command) return Natural
+   is (Natural (Subcommand_Vectors.Length (Cmd.Subcommands)));
+
+   function Alias_Count (Cmd : Command) return Natural
+   is (Natural (Alias_Vectors.Length (Cmd.Aliases)));
 
    --  Completes the visible declarations.  The store is visible here, so the
    --  proof relates the count to the entries.

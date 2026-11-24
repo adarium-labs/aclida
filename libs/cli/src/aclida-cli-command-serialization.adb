@@ -1893,7 +1893,7 @@ is
          --  built-in help definition is emitted on the root only (ADR-0033
          --  §10.12).
          declare
-            Backbone    : constant Natural := Par.Option_Length (C.Options);
+            Backbone    : constant Natural := Cmd.Option_Definition_Count (C);
             Has_Options : Boolean := False;
 
             --  The feed entry merged with backbone definition O (0 = none).
@@ -1916,7 +1916,7 @@ is
             is (Is_Root or else not Is_Builtin_Help (Def_Rec) or else Match_Of (Def_Rec) > 0);
          begin
             for O in 1 .. Backbone loop
-               if Def_Is_Emitted (Par.Option_Vectors.Element (C.Options, O)) then
+               if Def_Is_Emitted (Cmd.Get_Option_Definition (C, O)) then
                   Has_Options := True;
                end if;
             end loop;
@@ -1931,7 +1931,7 @@ is
 
                for O in 1 .. Backbone loop
                   declare
-                     Def_Rec : constant Par.Option_Def := Par.Option_Vectors.Element (C.Options, O);
+                     Def_Rec : constant Par.Option_Def := Cmd.Get_Option_Definition (C, O);
                      Match   : constant Natural := Match_Of (Def_Rec);
                   begin
                      if Match > 0 then

@@ -2604,24 +2604,24 @@ package body Aclida.CLI.Commands.Root_Command is
       --  public Option_Def field can be forged by an application.
       Help_Index : constant Natural := Root.Builtins.Help_Def_Index (Command_Id);
    begin
-      if Help_Index = 0 or else Help_Index > Par.Option_Length (The_Command.Options) then
+      if Help_Index = 0 or else Help_Index > Cmd.Option_Definition_Count (The_Command) then
          declare
             D : constant Par.Option_Def :=
               Par.Def_Flag (Help_Short, To_String_Type ("help"), To_String_Type ("Display this help message and exit"));
          begin
             Cmd.Add_Option (The_Command, D);
          end;
-         Root.Builtins.Help_Def_Index (Command_Id) := Par.Option_Length (The_Command.Options);
+         Root.Builtins.Help_Def_Index (Command_Id) := Cmd.Option_Definition_Count (The_Command);
          Cmd.Update_Command (Root.Registry, Command_Id, The_Command);
-      elsif Par.Option_Vectors.Element (The_Command.Options, Help_Index).Short_Name /= Help_Short then
+      elsif Cmd.Get_Option_Definition (The_Command, Help_Index).Short_Name /= Help_Short then
          --  The spelling changed since the definition was written: update it
          --  in place so the help row, the IR dump and completion stay in step
          --  with the parser, without registering a second definition.
          declare
-            D : Par.Option_Def := Par.Option_Vectors.Element (The_Command.Options, Help_Index);
+            D : Par.Option_Def := Cmd.Get_Option_Definition (The_Command, Help_Index);
          begin
             D.Short_Name := Help_Short;
-            Par.Option_Vectors.Replace_Element (The_Command.Options, Help_Index, D);
+            Cmd.Replace_Option_Definition (The_Command, Help_Index, D);
          end;
          Cmd.Update_Command (Root.Registry, Command_Id, The_Command);
       end if;
@@ -8037,8 +8037,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  @relation(FUNC-DIAG-013)
                      if First_Surplus_Index > 0
                        and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector)
-                       and then (if Resolved_Cmd.Collected_Warning_Override
-                                 then Resolved_Cmd.Collected_Warning
+                       and then (if Cmd.Has_Collected_Warning_Override (Resolved_Cmd)
+                                 then Cmd.Get_Collected_Warning (Resolved_Cmd)
                                  else Root_Cmd.Collected_Warning)
                      then
                         declare
@@ -9068,8 +9068,7 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
    begin
-      Target_Cmd.Unknown_Mode := Mode;
-      Target_Cmd.Unknown_Mode_Override := True;
+      Cmd.Set_Unknown_Mode (Target_Cmd, Mode);
       Cmd.Update_Command (Root.Registry, Command_Id, Target_Cmd);
    end Set_Unknown_Parameter_Mode;
 
@@ -9083,8 +9082,7 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
    begin
-      Target_Cmd.Collected_Warning := Enabled;
-      Target_Cmd.Collected_Warning_Override := True;
+      Cmd.Set_Collected_Warning (Target_Cmd, Enabled);
       Cmd.Update_Command (Root.Registry, Command_Id, Target_Cmd);
    end Set_Collected_Argument_Warning;
 

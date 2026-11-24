@@ -757,9 +757,9 @@ package body Aclida_Run_Reset_Tests is
          Reg_Sub : constant Cmd.Command := Root.Get_Command (App, Sub_Id);
          Found   : Boolean := False;
       begin
-         for I in 1 .. Par.Option_Length (Reg_Sub.Options) loop
+         for I in 1 .. Cmd.Option_Definition_Count (Reg_Sub) loop
             declare
-               E : constant Par.Option_Def := Par.Option_Vectors.Element (Reg_Sub.Options, I);
+               E : constant Par.Option_Def := Cmd.Get_Option_Definition (Reg_Sub, I);
             begin
                if E.Long_Name = +"forged" then
                   Found := True;

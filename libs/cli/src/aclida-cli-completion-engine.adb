@@ -57,9 +57,9 @@ package body Aclida.CLI.Completion.Engine is
          declare
             Cmd_Rec : constant Cmd.Command := Cmd.Get_Command (Registry, Current);
          begin
-            for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
+            for I in 1 .. Cmd.Option_Definition_Count (Cmd_Rec) loop
                declare
-                  Opt : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
+                  Opt : constant Par.Option_Def := Cmd.Get_Option_Definition (Cmd_Rec, I);
                begin
                   if (if Length (Long) > 0 then Opt.Long_Name = Long else Opt.Short_Name = Short) then
                      Def := Opt;
@@ -329,9 +329,9 @@ package body Aclida.CLI.Completion.Engine is
       procedure Append_Command_Options (Command_Id : Cmd.Command_Id; Is_Target : Boolean) is
          Cmd_Rec : constant Cmd.Command := Cmd.Get_Command (Registry, Command_Id);
       begin
-         for I in 1 .. Par.Option_Length (Cmd_Rec.Options) loop
+         for I in 1 .. Cmd.Option_Definition_Count (Cmd_Rec) loop
             declare
-               Opt           : constant Par.Option_Def := Par.Option_Vectors.Element (Cmd_Rec.Options, I);
+               Opt           : constant Par.Option_Def := Cmd.Get_Option_Definition (Cmd_Rec, I);
                Long          : constant String_Type := Opt.Long_Name;
                Long_Len      : constant Natural := Length (Long);
                Short_Char    : constant Character_Type := Opt.Short_Name;

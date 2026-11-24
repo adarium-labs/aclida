@@ -127,6 +127,16 @@ is
       Par.Option_Vectors.Append (Cmd.Options, Opt);
    end Add_Option;
 
+   function Get_Option_Definition (Cmd : Command; Index : Positive) return Par.Option_Def is
+   begin
+      return Par.Option_Vectors.Element (Cmd.Options, Index);
+   end Get_Option_Definition;
+
+   procedure Replace_Option_Definition (Cmd : in out Command; Index : Positive; Opt : Par.Option_Def) is
+   begin
+      Par.Option_Vectors.Replace_Element (Cmd.Options, Index, Opt);
+   end Replace_Option_Definition;
+
    procedure Add_Prerequisite (Cmd : in out Command; Item : Aclida.CLI.Prerequisites.Prerequisite_Definition) is
    begin
       Aclida.CLI.Prerequisites.Prerequisite_Vectors.Append (Cmd.Prerequisites, Item);
@@ -167,6 +177,18 @@ is
    begin
       Cmd.Category := Category;
    end Set_Category;
+
+         procedure Set_Unknown_Mode (Cmd : in out Command; Mode : Par.Unknown_Parameter_Mode) is
+   begin
+      Cmd.Unknown_Mode := Mode;
+      Cmd.Unknown_Mode_Override := True;
+   end Set_Unknown_Mode;
+
+         procedure Set_Collected_Warning (Cmd : in out Command; Enabled : Boolean) is
+   begin
+      Cmd.Collected_Warning := Enabled;
+      Cmd.Collected_Warning_Override := True;
+   end Set_Collected_Warning;
 
    ---------------------------------------------------------------------------
    --  Command Name Matching
@@ -358,7 +380,13 @@ is
 
    --  Appends Cmd as the last registry entry.  The one place that grows the
    --  registry; every caller fixes the topology of Cmd first.
-   procedure Append_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id) is
+   procedure Append_Command (Registry : in out Command_Registry; Cmd : Command; Id : out Command_Id)
+   with
+     Pre  => Command_Count (Registry) < Max_Commands,
+     Post =>
+       Command_Count (Registry) = Command_Count (Registry)'Old + 1
+       and then Natural (Id) = Command_Count (Registry)
+   is
       New_Index : constant Positive := Natural (Command_Vectors.Length (Registry.Commands)) + 1;
    begin
       Command_Vectors.Append (Registry.Commands, Cmd);
@@ -441,13 +469,15 @@ is
    is
       Current : Command_Id_Extended := Command_Id_Extended (Parent_Id);
    begin
-      --  Walk up the parent chain to check if New_Child_Id is an ancestor.  No
-      --  depth cap: a parent's ID is always lower than its child's (Add_Subcommand
-      --  allocates the child's ID last), so the walk ends at the root.
-      while Current /= No_Command loop
+      --  Walk up the parent chain to check if New_Child_Id is an ancestor.  The
+      --  registry is a tree (llr_1_cmd.63), so an ancestor chain holds at most
+      --  Command_Count commands: the walk is bounded by that count, with no
+      --  depth cap that could miss a deep ancestor.
+      for Step in 1 .. Command_Count (Registry) loop
+         exit when Current = No_Command;
+
          if Current = Command_Id_Extended (New_Child_Id) then
             return True;  --  Circular dependency detected
-
          end if;
 
          Current := Get_Parent_Command (Registry, Command_Id (Current));

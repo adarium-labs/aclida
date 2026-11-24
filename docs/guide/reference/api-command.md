@@ -144,8 +144,10 @@ procedure Add_Environment_Variable
 
 ### Sub-commands
 
-A sub-command is an `Aclida.CLI.Command.Command` record built by a
-constructor, then registered:
+A sub-command is an `Aclida.CLI.Command.Command` value built by a
+constructor, then registered. Its fields are private: read them with the accessors
+(`Get_Name`, `Is_Hidden`, `Subcommand_Count`, ...) and change them with the setters
+(`Set_Hidden`, `Set_Category`, `Set_Unknown_Mode`, ...).
 
 ```ada
 function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command;

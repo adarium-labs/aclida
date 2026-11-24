@@ -221,11 +221,11 @@ All cited lines were re-read at HEAD in this revision (each snippet matches the 
 - **Registry (not a study row, decided with the human 2026-11-24):** `Add_Command` and `Set_Parent` leave the public API. Tests:
   `Test_Initialize_Root_Resets_Registry`, `Test_Add_Subcommand_Attaches_Fresh_Leaf`, `Test_Update_Command_Keeps_Topology`,
   `Test_Circular_Dependency_Deep_Chain` (llr_1_cmd.63, .64).
-- **Design deviation (reported, not taken):** `Command` stays a public record. Making it private was measured first: the
-  registry's topology can be fixed without it (the single writer is `Add_Subcommand`, `Update_Command` preserves the stored
-  topology, `Initialize_Root` is the only root), while privacy needs accessors and mutators for about ten fields used directly in
-  the tests and examples (`Mode`, `Hidden`, `Deprecated`, `Category`, `Unknown_Mode`, `Collected_Warning`, ...). The invariant does
-  not need it; the privacy is a separate, larger API decision.
+- **`Command` is private (done, human decision 2026-11-24, "fermer le graphe").** The record moved to the private part;
+  the accessors of the public part are completed there (expression functions, so the contracts stay provable). Fields that
+  had no accessor gained one: `Get_Unknown_Mode` / `Has_Unknown_Mode_Override` / `Set_Unknown_Mode`,
+  `Get_Collected_Warning` / `Has_Collected_Warning_Override` / `Set_Collected_Warning`, `Option_Definition_Count`,
+  `Get_Option_Definition`, `Replace_Option_Definition`. Parent, subcommands and root status have no setter.
 
 ### B.2 hooks (F2, SPARK On spec and body; three Off subprograms)
 

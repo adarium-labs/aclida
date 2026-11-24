@@ -1075,10 +1075,8 @@ package body Aclida_Command_Serialization_Tests is
       Plain_Id   : Cmd.Command_Id;
       Doc        : String_Type;
    begin
-      Flex_C.Unknown_Mode := Par.Mode_Collector;
-      Flex_C.Unknown_Mode_Override := True;
-      Quiet_C.Unknown_Mode := Par.Mode_Permissive;
-      Quiet_C.Unknown_Mode_Override := True;
+      Cmd.Set_Unknown_Mode (Flex_C, Par.Mode_Collector);
+      Cmd.Set_Unknown_Mode (Quiet_C, Par.Mode_Permissive);
 
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Flex_C, Flex_Id);
