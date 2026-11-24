@@ -113,6 +113,17 @@ aclida/
   - `"$HOME/.deno/bin/deno" run -A tools/roadmap.ts deps`
 - The script is designed for LLM-driven workflows: terse output, stable exit codes, and non-interactive mutations. Validate with `deps` after mutations.
 
+### Before asking the human a question
+- Survey the reference frameworks first (`existing/frameworks/`: clap, click, cobra, cliffy, commander.js, oclif,
+  optparse-applicative, picocli) when the question touches API or behaviour; cite file:line and prefer the majority
+  convention.
+- Get an independent second opinion through Paseo (read-only Codex advisor, fresh context, the code and the question,
+  not the orchestrator's conclusion): `codex/gpt-5.6-terra` (Paseo profile Reviewer) for classification and
+  reachability checks; `codex/gpt-6.2-astra` (thinking high) for hard design or judgement calls (stronger, about 4x
+  the cost of Terra).
+- Ask only what remains a genuine human choice after both steps, with the framework practice and the advisor's view
+  in the options.
+
 ## ANTI-PATTERNS (THIS PROJECT)
 - Do NOT use exceptions for control flow — use `Aclida.Results`
 - Do NOT add source subdirectories — flat `src/` with dash-encoded names
