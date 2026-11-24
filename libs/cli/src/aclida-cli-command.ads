@@ -500,7 +500,9 @@ is
    --  Command Vector Type (for Registry)
    ---------------------------------------------------------------------------
 
-   --  Equality for commands (by name)
+   --  Equality for commands: same name and same parent.  The parent is part of
+   --  the element relation, so the prover can carry the tree invariant (Is_Tree)
+   --  through the formal vector operations.  Completed in the private part.
    function Commands_Equal (Left, Right : Command) return Boolean;
 
    ---------------------------------------------------------------------------
@@ -523,6 +525,13 @@ is
    --  Check if registry has a root command
    function Has_Root (Registry : Command_Registry) return Boolean;
 
+   --  Tree invariant (ghost): the command with ID 1 has no parent, and every
+   --  other command's parent has a smaller ID.  The registry operations keep it
+   --  (Initialize_Root, Add_Subcommand, Update_Command), and it bounds the walk
+   --  up the parent chain.  Ghost: the proof uses it, the executable code does not.
+   function Is_Tree (Registry : Command_Registry) return Boolean
+   with Ghost;
+
    --  Get command by ID
    function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command
    with Pre => Natural (Id) <= Command_Count (Registry);
@@ -539,7 +548,8 @@ is
      Post =>
        Command_Count (Registry) = 1
        and then Root_Id = 1
-       and then Get_Root_Id (Registry) = Command_Id_Extended (Root_Id);
+       and then Get_Root_Id (Registry) = Command_Id_Extended (Root_Id)
+       and then Is_Tree (Registry);
 
    --  Attach a new command as the last subcommand of Parent_Id.  The only
    --  operation that creates a parent-child edge: Cmd's metadata is kept, its
@@ -552,16 +562,20 @@ is
      Pre  =>
        Natural (Parent_Id) <= Command_Count (Registry)
        and then Command_Count (Registry) < Max_Commands
-       and then Subcommand_Count (Get_Command (Registry, Parent_Id)) < Max_Subcommands,
+       and then Subcommand_Count (Get_Command (Registry, Parent_Id)) < Max_Subcommands
+       and then Is_Tree (Registry),
      Post =>
        Command_Count (Registry) = Command_Count (Registry)'Old + 1
-       and then Natural (Child_Id) = Command_Count (Registry);
+       and then Natural (Child_Id) = Command_Count (Registry)
+       and then Is_Tree (Registry);
 
    --  Replace the metadata of command Id.  The topology stored for Id
    --  (Parent_Id, Subcommands, Is_Root) is kept whatever Cmd carries, so a
    --  stale or foreign copy cannot detach or re-root a command.
    procedure Update_Command (Registry : in out Command_Registry; Id : Command_Id; Cmd : Command)
-   with Pre => Natural (Id) <= Command_Count (Registry);
+   with
+     Pre  => Natural (Id) <= Command_Count (Registry) and then Is_Tree (Registry),
+     Post => Is_Tree (Registry);
 
    ---------------------------------------------------------------------------
    --  Command Navigation
@@ -574,13 +588,18 @@ is
 
    --  Get parent command (returns No_Command if at root)
    function Get_Parent_Command (Registry : Command_Registry; Id : Command_Id) return Command_Id_Extended
-   with Pre => Natural (Id) <= Command_Count (Registry);
+   with
+     Pre  => Natural (Id) <= Command_Count (Registry),
+     Post => Get_Parent_Command'Result = Get_Parent (Get_Command (Registry, Id));
 
    --  Check for circular dependencies (used during subcommand addition)
    function Has_Circular_Dependency
      (Registry : Command_Registry; Parent_Id : Command_Id; New_Child_Id : Command_Id) return Boolean
    with
-     Pre => Natural (Parent_Id) <= Command_Count (Registry) and then Natural (New_Child_Id) <= Command_Count (Registry);
+     Pre =>
+       Natural (Parent_Id) <= Command_Count (Registry)
+       and then Natural (New_Child_Id) <= Command_Count (Registry)
+       and then Is_Tree (Registry);
 
    ---------------------------------------------------------------------------
    --  Command Path Type (for Resolution)
@@ -728,16 +747,16 @@ private
    function Option_Definition_Count (Cmd : Command) return Natural
    is (Natural (Par.Option_Length (Cmd.Options)));
 
-function Get_Unknown_Mode (Cmd : Command) return Par.Unknown_Parameter_Mode
+   function Get_Unknown_Mode (Cmd : Command) return Par.Unknown_Parameter_Mode
    is (Cmd.Unknown_Mode);
 
-function Has_Unknown_Mode_Override (Cmd : Command) return Boolean
+   function Has_Unknown_Mode_Override (Cmd : Command) return Boolean
    is (Cmd.Unknown_Mode_Override);
 
-function Get_Collected_Warning (Cmd : Command) return Boolean
+   function Get_Collected_Warning (Cmd : Command) return Boolean
    is (Cmd.Collected_Warning);
 
-function Has_Collected_Warning_Override (Cmd : Command) return Boolean
+   function Has_Collected_Warning_Override (Cmd : Command) return Boolean
    is (Cmd.Collected_Warning_Override);
 
    function Get_Name (Cmd : Command) return String_Type
@@ -802,6 +821,10 @@ function Has_Collected_Warning_Override (Cmd : Command) return Boolean
    function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
    is (Cmd.Exit_Codes.Style_Installed);
 
+   --  Completion of Commands_Equal (see above).
+   function Commands_Equal (Left, Right : Command) return Boolean
+   is (Left.Name = Right.Name and then Left.Parent_Id = Right.Parent_Id);
+
    --  Bounded vector of commands; full view of the opaque Command_Registry.
    package Command_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
@@ -823,10 +846,23 @@ function Has_Collected_Warning_Override (Cmd : Command) return Boolean
    function Has_Root (Registry : Command_Registry) return Boolean
    is (Registry.Root_Id /= No_Command);
 
+   --  Expression completion, so that the prover sees the element read.
+   function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command
+   is (Command_Vectors.Element (Registry.Commands, Id));
+
+   --  Completion of the ghost tree invariant (see Is_Tree above).
+   function Is_Tree (Registry : Command_Registry) return Boolean
+   is (for all I in 1 .. Command_Count (Registry) =>
+         (if I = 1
+          then Get_Parent (Get_Command (Registry, Command_Id (I))) = No_Command
+          else Natural (Get_Parent (Get_Command (Registry, Command_Id (I)))) in 1 .. I - 1));
+
    --  Add subcommand ID to parent's subcommand list
    procedure Link_Subcommand (Parent : in out Command; Child_Id : Command_Id)
    with
      Pre  => Subcommand_Count (Parent) < Max_Subcommands,
-     Post => Subcommand_Count (Parent) = Subcommand_Count (Parent)'Old + 1;
+     Post =>
+       Subcommand_Count (Parent) = Subcommand_Count (Parent)'Old + 1
+       and then Parent.Parent_Id = Parent'Old.Parent_Id;
 
 end Aclida.CLI.Command;

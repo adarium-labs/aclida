@@ -215,11 +215,6 @@ is
    --  Command Equality
    ---------------------------------------------------------------------------
 
-   function Commands_Equal (Left, Right : Command) return Boolean is
-   begin
-      return Left.Name = Right.Name;
-   end Commands_Equal;
-
    ---------------------------------------------------------------------------
    --  Exit Code Declarations @relation(REQ-EXIT-002) @relation(REQ-EXIT-004)
    ---------------------------------------------------------------------------
@@ -369,11 +364,6 @@ is
    --  Command Registry
    ---------------------------------------------------------------------------
 
-   function Get_Command (Registry : Command_Registry; Id : Command_Id) return Command is
-   begin
-      return Command_Vectors.Element (Registry.Commands, Id);
-   end Get_Command;
-
    ---------------------------------------------------------------------------
    --  Registry Modification
    ---------------------------------------------------------------------------
@@ -386,6 +376,10 @@ is
      Post =>
        Command_Count (Registry) = Command_Count (Registry)'Old + 1
        and then Natural (Id) = Command_Count (Registry)
+       and then Commands_Equal (Get_Command (Registry, Id), Cmd)
+       and then
+         (for all I in 1 .. Command_Count (Registry)'Old =>
+            Commands_Equal (Get_Command (Registry, Command_Id (I)), Get_Command (Registry'Old, Command_Id (I))))
    is
       New_Index : constant Positive := Natural (Command_Vectors.Length (Registry.Commands)) + 1;
    begin
@@ -416,7 +410,11 @@ is
       Cmd.Parent_Id := Command_Id_Extended (Parent_Id);
       Subcommand_Vectors.Clear (Cmd.Subcommands);
       Append_Command (Registry, Cmd, Child_Id);
+      --  Helpers for the tree invariant: the root (ID 1) is untouched by the
+      --  append, and a root parent keeps its No_Command parent after linking.
+      pragma Assert (Get_Parent (Get_Command (Registry, 1)) = No_Command);
       Link_Subcommand (Parent, Child_Id);
+      pragma Assert (if Parent_Id = 1 then Get_Parent (Parent) = No_Command);
       Command_Vectors.Replace_Element (Registry.Commands, Parent_Id, Parent);
    end Add_Subcommand;
 
@@ -470,11 +468,12 @@ is
       Current : Command_Id_Extended := Command_Id_Extended (Parent_Id);
    begin
       --  Walk up the parent chain to check if New_Child_Id is an ancestor.  The
-      --  registry is a tree (llr_1_cmd.63), so an ancestor chain holds at most
-      --  Command_Count commands: the walk is bounded by that count, with no
-      --  depth cap that could miss a deep ancestor.
-      for Step in 1 .. Command_Count (Registry) loop
-         exit when Current = No_Command;
+      --  tree invariant (Is_Tree) gives every parent a smaller ID, so the walk
+      --  ends at the root (parent No_Command) with no depth cap that could miss
+      --  a deep ancestor (llr_1_cmd.63).
+      while Current /= No_Command loop
+         pragma Loop_Invariant (Current = No_Command or else Natural (Current) in 1 .. Command_Count (Registry));
+         pragma Loop_Variant (Decreases => Natural (Current));
 
          if Current = Command_Id_Extended (New_Child_Id) then
             return True;  --  Circular dependency detected
