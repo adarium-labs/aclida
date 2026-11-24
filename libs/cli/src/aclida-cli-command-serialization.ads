@@ -348,9 +348,13 @@ package Aclida.CLI.Command.Serialization is
    --  ("x-aclida-builtin-role"); No_Role for the shortcut sub-commands.
    type Builtin_Role is (No_Role, Role_Help, Role_Version, Role_Completion, Role_Complete, Role_Shortcut);
 
+   --  The roles an entry can carry: No_Role is never fed (Add_Builtin_Command
+   --  skips it), so the subtype keeps it out of the feed by construction.
+   subtype Feed_Builtin_Role is Builtin_Role range Role_Help .. Role_Shortcut;
+
    type Builtin_Role_Entry is record
       Id   : Cmd.Command_Id;
-      Role : Builtin_Role := No_Role;
+      Role : Feed_Builtin_Role;
    end record;
 
    package Builtin_Role_Feed_Vectors is new Ada.Containers.Vectors (Positive, Builtin_Role_Entry);

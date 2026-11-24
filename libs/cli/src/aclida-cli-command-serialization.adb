@@ -897,7 +897,7 @@ is
       --  itself, so Integer'First needs no out-of-range negation.
       procedure Emit_Int (Level : Natural; Key : String; N : Integer) is
          Tmp      : Integer := N;
-         Reversed : String (1 .. 11) := [others => ' '];
+         Reversed : String (1 .. Integer'Width) := [others => ' '];
          Len      : Natural := 0;
       begin
          Emit_Key (Level, Key);
@@ -906,7 +906,7 @@ is
             return;
          end if;
          App_T ("-");
-         while Tmp /= 0 and then Len < Reversed'Last loop
+         while Tmp /= 0 loop
             Len := Len + 1;
             Reversed (Len) := Hex_Digits (abs (Tmp rem 10) + 1);
             Tmp := Tmp / 10;
@@ -1899,7 +1899,7 @@ is
             Emit_Bool (Level, "x-aclida-builtin", True);
             --  The entry point it is (ADR-0035)  @relation(REQ-IRJSON-022)
             for R of Walk_Input.Builtin_Roles loop
-               if R.Id = Id and then R.Role /= No_Role then
+               if R.Id = Id then
                   Emit_Image (Level, "x-aclida-builtin-role", Builtin_Role_Image (R.Role));
                end if;
             end loop;
