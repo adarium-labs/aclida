@@ -334,7 +334,7 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-I18N-001 | Approved | Could | 1:1 | `llr_16_i18n.1` | implemented |  |
 | FUNC-I18N-002 | Approved | Could | 1:1 | `llr_16_i18n.2` | implemented |  |
-| FUNC-I18N-003 | Approved | Could | 1:1 | `llr_16_i18n.3` | implemented |  |
+| FUNC-I18N-003 | Approved | Could | 1:1 | `llr_16_i18n.3` | implemented | human 2026-11-24 Q4 (a): an empty translation falls back to the default text for every message; the rule lives in one internal step of Aclida.CLI.I18n.Call_Sites (Consult). Study: workflow/track2-p7e/study.md section B.2 F2b. |
 | FUNC-I18N-004 | Approved | Could | 1:1 | `llr_16_i18n.4` | approved | amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A3): names the opt-in Compose_Identity helper (llr_16_i18n.7) as the one framework substitution, called only by a host callback; the rendering path still expands nothing. |
 | FUNC-I18N-005 | Approved | Could | 1:1 | `llr_16_i18n.5` | implemented |  |
 | FUNC-I18N-006 | Approved | Must | 1:1 | `llr_16_i18n.6` | approved | amended (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A3): the annotation templates of the renderer's translator branch were derived from the active Config fragments (i18n.md §4.4 D4), so the msgid set depended on run-time state; they become the published literals and the extracted catalogue no longer depends on run-time state. |
