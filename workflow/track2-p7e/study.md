@@ -744,7 +744,7 @@ Estimated total (revision 9, 2026-11-24): **19.5-21 Haiku-days** with P7e-1b (1.
 - **Q10 (form of an `Add_*` Result)** → moot: Q1 keeps the existing `Pre`, there is no `Add_*` Result.
 - **Q11 (reach of Q7)** → Q7 applies only to `Set_Mode`, `Add_Dump_Hook` and `Set_Options_Format_Config`. `Example_At` keeps its `Pre`; P7e touches it (F5f, P7e-14), so only its body is restructured. The `Root /= null` family of public `Pre`s becomes `not null` parameters in **Track 3**: an out-of-scope follow-up, not a P7e item.
 
-**Open: Q2 (decided by the P7e-7 spike) and Q5 (decided per lot).** Both are decided inside the lots; neither blocks the start of P7e.
+**Open: Q5 (decided per lot).** Q2 is answered (2026-11-25, Ghost, after the P7e-7 spike; see below and §0.1).
 
 **Q2 — does gnatcov count a Ghost function used only in contracts?** [HEAD] `Well_Formed` rows `.ads:241, 243` are contract-only and are evaluated at run time under `-gnata` (Pre of `Chain_Next`, `.ads:360, 391, 409`). Decided by the spike of P7e-7. Options: (a) ghost function, if gnatcov then drops it; (b) the invariant as a `Type_Invariant` so no run-time predicate exists; (c) a proved postcondition removing the two terms. **Answered 2026-11-25 (human): option (a), `Ghost`.** Spike result in §0.1 and §B.3 r3. `execution_machine` is a SPARK On unit, so Q7 does not apply to it.
 
