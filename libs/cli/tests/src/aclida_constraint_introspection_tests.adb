@@ -40,7 +40,6 @@ package body Aclida_Constraint_Introspection_Tests is
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
 
    use type Args.Nullable_Argument_Access;
-   use type Cond_If.Rule_Op;
    use type Rules.Rule_Origin;
 
    function "+" (S : String) return String_Type renames To_String_Type;
@@ -144,48 +143,163 @@ package body Aclida_Constraint_Introspection_Tests is
       end loop;
    end Assert_Members;
 
-   function Node (List : Cond_If.Rule_Node_List; Index : Positive) return Cond_If.Rule_Node
-   is (Cond_If.Rule_Node_Vectors.Element (List, Index));
+   ---------------------------------------------------------------------------
+   --  Closed descriptions (P7e-1b): a trace of the generic walk
+   ---------------------------------------------------------------------------
 
-   function Count (List : Cond_If.Rule_Node_List) return Natural
-   is (Natural (Cond_If.Rule_Node_Vectors.Length (List)));
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
 
-   function Arg_Of (N : Cond_If.Rule_Node; Index : Positive := 1) return Args.Nullable_Argument_Access
-   is (Cond_If.Handle_Vectors.Element (N.Args, Index));
+   Trace : Ada.Strings.Unbounded.Unbounded_String;
 
-   function Value_Of (N : Cond_If.Rule_Node; Index : Positive := 1) return String
-   is (To_UTF_8 (Cond_If.Image_Vectors.Element (N.Values, Index)));
+   function Digit (N : Natural) return String is (String'(1 => Character'Val (Character'Pos ('0') + N)));
 
-   function Child_Of (N : Cond_If.Rule_Node; Index : Positive) return Positive
-   is (Cond_If.Index_Vectors.Element (N.Children, Index));
-
-   --  The condition of R described: Present (Source) and <value leaf>, the
-   --  leaf being returned.
-   function Value_Leaf (R : Rules.Typed_Rule; Source : Args.Argument_Access; Label : String) return Cond_If.Rule_Node is
-      List : Cond_If.Rule_Node_List;
-      Root : Positive;
+   procedure Emit (Text : String) is
    begin
-      Rules.Describe_Condition (R, List, Root);
-      Assert (Count (List) = 3 and then Root = 3, Label & ": three nodes, root last");
-      Assert (Node (List, 3).Op = Cond_If.Op_And, Label & ": root is and");
-      Assert (Child_Of (Node (List, 3), 1) = 1 and then Child_Of (Node (List, 3), 2) = 2, Label & ": and (1, 2)");
-      Assert (Node (List, 1).Op = Cond_If.Op_Present, Label & ": left is present");
-      Assert (Arg_Of (Node (List, 1)) = Args.Nullable_Argument_Access (Source), Label & ": present on the source");
-      Assert (Arg_Of (Node (List, 2)) = Args.Nullable_Argument_Access (Source), Label & ": leaf on the source");
-      Assert (R.Origin = Rules.Origin_Value_Driven, Label & ": origin value-driven");
-      return Node (List, 2);
-   end Value_Leaf;
+      Ada.Strings.Unbounded.Append (Trace, Text);
+   end Emit;
 
-   --  The effect of R described: one node Op over Target.
-   procedure Assert_Effect (R : Rules.Typed_Rule; Op : Cond_If.Rule_Op; Target : Args.Argument_Access; Label : String)
+   procedure T_Constant (Op : Dsc.Rule_Op; Depth : Natural) is
+   begin
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth));
+   end T_Constant;
+
+   procedure T_Argument (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Depth : Natural) is
+   begin
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & To_UTF_8 (Args.Get_Long_Name (Arg)) & ")");
+   end T_Argument;
+
+   procedure T_Compared (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
+   begin
+      Emit
+        (Dsc.Rule_Op'Image (Op)
+         & "@"
+         & Digit (Depth)
+         & "("
+         & To_UTF_8 (Args.Get_Long_Name (Arg))
+         & ","
+         & To_UTF_8 (Value)
+         & ")");
+   end T_Compared;
+
+   procedure T_Bounded
+     (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural) is
+   begin
+      Emit
+        (Dsc.Rule_Op'Image (Op)
+         & "@"
+         & Digit (Depth)
+         & "("
+         & To_UTF_8 (Args.Get_Long_Name (Arg))
+         & ","
+         & To_UTF_8 (Minimum)
+         & ","
+         & To_UTF_8 (Maximum)
+         & ")");
+   end T_Bounded;
+
+   procedure T_Listed (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Values : Dsc.Value_Vectors.Vector; Depth : Natural)
    is
-      List : Cond_If.Rule_Node_List;
-      Root : Positive;
    begin
-      Rules.Describe_Effect (R, List, Root);
-      Assert (Count (List) = 1 and then Root = 1, Label & ": one effect node");
-      Assert (Node (List, 1).Op = Op, Label & ": effect op " & Node (List, 1).Op'Image);
-      Assert (Arg_Of (Node (List, 1)) = Args.Nullable_Argument_Access (Target), Label & ": effect target");
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & To_UTF_8 (Args.Get_Long_Name (Arg)) & ",");
+      for I in 1 .. Natural (Dsc.Value_Vectors.Length (Values)) loop
+         if I > 1 then
+            Emit ("|");
+         end if;
+         Emit (To_UTF_8 (Dsc.Value_Vectors.Element (Values, I)));
+      end loop;
+      Emit (")");
+   end T_Listed;
+
+   procedure T_Handles (Op : Dsc.Rule_Op; Handles : Dsc.Handle_Vectors.Vector; Depth : Natural) is
+   begin
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(");
+      for I in 1 .. Natural (Dsc.Handle_Vectors.Length (Handles)) loop
+         if I > 1 then
+            Emit (",");
+         end if;
+         Emit (To_UTF_8 (Args.Get_Long_Name (Dsc.Handle_Vectors.Element (Handles, I))));
+      end loop;
+      Emit (")");
+   end T_Handles;
+
+   procedure T_Fail (Message : String_Type; Depth : Natural) is
+   begin
+      Emit ("OP_FAIL@" & Digit (Depth) & "(" & To_UTF_8 (Message) & ")");
+   end T_Fail;
+
+   procedure T_Enter (Op : Dsc.Rule_Op; Depth : Natural) is
+   begin
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "[");
+   end T_Enter;
+
+   procedure T_Enter_Child (Depth : Natural) is
+      pragma Unreferenced (Depth);
+   begin
+      Emit ("(");
+   end T_Enter_Child;
+
+   procedure T_Leave_Child (Depth : Natural) is
+      pragma Unreferenced (Depth);
+   begin
+      Emit (")");
+   end T_Leave_Child;
+
+   procedure T_Leave (Op : Dsc.Rule_Op; Depth : Natural) is
+      pragma Unreferenced (Op, Depth);
+   begin
+      Emit ("]");
+   end T_Leave;
+
+   procedure Trace_Walk is new
+     Dsc.Walk
+       (On_Constant     => T_Constant,
+        On_Argument     => T_Argument,
+        On_Compared     => T_Compared,
+        On_Bounded      => T_Bounded,
+        On_Listed       => T_Listed,
+        On_Handles      => T_Handles,
+        On_Fail         => T_Fail,
+        Enter_Composite => T_Enter,
+        Enter_Child     => T_Enter_Child,
+        Leave_Child     => T_Leave_Child,
+        Leave_Composite => T_Leave);
+
+   function Traced (Item : Dsc.Description) return String is
+   begin
+      Ada.Strings.Unbounded.Set_Unbounded_String (Trace, "");
+      Trace_Walk (Item, 0);
+      return Ada.Strings.Unbounded.To_String (Trace);
+   end Traced;
+
+   Target : Args.Argument_Access := Handle (Switch ("target"));
+
+   function Is_Target (Arg : Args.Argument_Access) return Boolean
+   is (Arg = Target);
+
+   function Mentions_Target is new Dsc.Some_Handle (Is_Target);
+
+   function Name_Of (Arg : Args.Argument_Access) return String
+   is (To_UTF_8 (Args.Get_Long_Name (Arg)));
+
+   function Cond_Trace (R : Rules.Typed_Rule) return String
+   is (Traced (Rules.Describe_Condition (R)));
+
+   function Effect_Trace (R : Rules.Typed_Rule) return String
+   is (Traced (Rules.Describe_Effect (R)));
+
+   --  The condition of a value rule: and (present (Source), Leaf), the leaf at depth 1.
+   function Value_Trace (Source : Args.Argument_Access; Leaf : String) return String
+   is ("OP_AND@0[(OP_PRESENT@1(" & Name_Of (Source) & "))(" & Leaf & ")]");
+
+   procedure Check_Value (R : Rules.Typed_Rule; Source : Args.Argument_Access; Leaf : String; Label : String) is
+   begin
+      Assert (R.Origin = Rules.Origin_Value_Driven, Label & ": origin value-driven");
+      Assert (Cond_Trace (R) = Value_Trace (Source, Leaf), Label & ": condition " & Cond_Trace (R));
+   end Check_Value;
+
+   procedure Assert_Effect (R : Rules.Typed_Rule; Op : String; Target : Args.Argument_Access; Label : String) is
+   begin
+      Assert (Effect_Trace (R) = Op & "@0(" & Name_Of (Target) & ")", Label & ": effect " & Effect_Trace (R));
    end Assert_Effect;
 
    ---------------------------------------------------------------------------
@@ -321,37 +435,30 @@ package body Aclida_Constraint_Introspection_Tests is
    --  The relationship trees: Exactly_One is Always -> exactly-one, the
    --  exclusion an or of the pairs -> Fail
    procedure Test_Relationship_Trees (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the Describe_Condition / Describe_Effect introspection trees are not governed by a test-verified
-      --  LLR
+      --@covers llr_9_val.36
       pragma Unreferenced (T);
-      A    : constant Args.Argument_Access := Handle (Switch ("a"));
-      B    : constant Args.Argument_Access := Handle (Switch ("b"));
-      C    : constant Args.Argument_Access := Handle (Switch ("c"));
-      List : Cond_If.Rule_Node_List;
-      Root : Positive;
+      A  : constant Args.Argument_Access := Handle (Switch ("a"));
+      B  : constant Args.Argument_Access := Handle (Switch ("b"));
+      C  : constant Args.Argument_Access := Handle (Switch ("c"));
+      NA : constant String := Name_Of (A);
+      NB : constant String := Name_Of (B);
+      NC : constant String := Name_Of (C);
    begin
-      Rules.Describe_Condition (Rel.Exactly_One ([A, B, C]), List, Root);
-      Assert (Count (List) = 1 and then Node (List, Root).Op = Cond_If.Op_Always, "exactly-one: always");
-      List.Clear;
-      Rules.Describe_Effect (Rel.Exactly_One ([A, B, C]), List, Root);
-      Assert (Node (List, Root).Op = Cond_If.Op_Exactly_One, "exactly-one effect");
-      Assert (Natural (Cond_If.Handle_Vectors.Length (Node (List, Root).Args)) = 3, "exactly-one: three args");
-      Assert (Arg_Of (Node (List, Root), 3) = Args.Nullable_Argument_Access (C), "exactly-one: third is c");
-
-      --  (a and b) or (a and c) or (b and c)
-      List.Clear;
-      Rules.Describe_Condition (Rel.Mutually_Exclusive ([A, B, C]), List, Root);
-      Assert (Count (List) = 11 and then Root = 11, "exclusion: 9 leaves/ands and 2 ors");
-      Assert (Node (List, Root).Op = Cond_If.Op_Or, "exclusion: root or");
-      Assert (Node (List, 3).Op = Cond_If.Op_And, "exclusion: first pair");
+      Assert (Cond_Trace (Rel.Exactly_One ([A, B, C])) = "OP_ALWAYS@0", "exactly-one: always");
       Assert
-        (Arg_Of (Node (List, 1)) = Args.Nullable_Argument_Access (A)
-         and then Arg_Of (Node (List, 2)) = Args.Nullable_Argument_Access (B),
-         "exclusion: first pair is (a, b)");
-      List.Clear;
-      Rules.Describe_Effect (Rel.Mutually_Exclusive ([A, B]), List, Root);
-      Assert (Node (List, Root).Op = Cond_If.Op_Fail, "exclusion: fail");
-      Assert (Length (Node (List, Root).Message) = 0, "exclusion: no custom message");
+        (Effect_Trace (Rel.Exactly_One ([A, B, C])) = "OP_EXACTLY_ONE@0(" & NA & "," & NB & "," & NC & ")",
+         "exactly-one effect: the three arguments in order");
+
+      --  (a and b) or (a and c) or (b and c), the pairs left to right
+      Assert
+        (Cond_Trace (Rel.Mutually_Exclusive ([A, B, C]))
+         = "OP_OR@0[(OP_OR@1[(OP_AND@2[(OP_PRESENT@3(" & NA & "))(OP_PRESENT@3(" & NB & "))])"
+           & "(OP_AND@2[(OP_PRESENT@3(" & NA & "))(OP_PRESENT@3(" & NC & "))])])"
+           & "(OP_AND@1[(OP_PRESENT@2(" & NB & "))(OP_PRESENT@2(" & NC & "))])]",
+         "exclusion: pairwise or of the pairs");
+      Assert
+        (Effect_Trace (Rel.Mutually_Exclusive ([A, B])) = "OP_FAIL@0()",
+         "exclusion: fail without a custom message");
    end Test_Relationship_Trees;
 
    ---------------------------------------------------------------------------
@@ -359,119 +466,100 @@ package body Aclida_Constraint_Introspection_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Integer_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13
+      --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
       Age     : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age");
       Consent : constant Args.Argument_Access := Handle (Switch ("consent"));
       R       : constant Rules.Typed_Rule := Age_Args.When_Less_Than_Requires (Age, 18, [Consent]);
-      Leaf    : constant Cond_If.Rule_Node := Value_Leaf (R, Age, "integer");
    begin
-      Assert (Leaf.Op = Cond_If.Op_Lt and then Value_Of (Leaf) = "18", "integer: lt 18");
-      Assert_Effect (R, Cond_If.Op_Must_Have, Consent, "integer");
+      Check_Value (R, Age, "OP_LT@1(" & Name_Of (Age) & ",18)", "integer");
+      Assert_Effect (R, "OP_MUST_HAVE", Consent, "integer");
       Assert_Members (R, [Age, Consent], "integer");
    end Test_Integer_Helper;
 
    procedure Test_Float_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13
+      --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
       Ratio_O : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => +"ratio");
       Fast    : constant Args.Argument_Access := Handle (Switch ("fast"));
       R       : constant Rules.Typed_Rule := Ratio_Args.When_In_Range_Forbids (Ratio_O, 0.5, 1.5, [Fast]);
-      Leaf    : constant Cond_If.Rule_Node := Value_Leaf (R, Ratio_O, "float");
    begin
-      Assert (Leaf.Op = Cond_If.Op_In_Range, "float: in range");
-      Assert
-        (Value_Of (Leaf, 1) = "0.5" and then Value_Of (Leaf, 2) = "1.5", "float: 0.5 .. 1.5, got " & Value_Of (Leaf));
-      Assert_Effect (R, Cond_If.Op_Must_Not_Have, Fast, "float");
+      Check_Value (R, Ratio_O, "OP_IN_RANGE@1(" & Name_Of (Ratio_O) & ",0.5,1.5)", "float");
+      Assert_Effect (R, "OP_MUST_NOT_HAVE", Fast, "float");
    end Test_Float_Helper;
 
    procedure Test_Fixed_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13
+      --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
       Price : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => +"price");
       Audit : constant Args.Argument_Access := Handle (Switch ("audit"));
       R     : constant Rules.Typed_Rule := Money_Args.When_Greater_Than_Requires (Price, 99.5, [Audit]);
-      Leaf  : constant Cond_If.Rule_Node := Value_Leaf (R, Price, "fixed");
    begin
-      Assert (Leaf.Op = Cond_If.Op_Gt and then Value_Of (Leaf) = "99.5", "fixed: gt 99.5, got " & Value_Of (Leaf));
-      Assert_Effect (R, Cond_If.Op_Must_Have, Audit, "fixed");
+      Check_Value (R, Price, "OP_GT@1(" & Name_Of (Price) & ",99.5)", "fixed");
+      Assert_Effect (R, "OP_MUST_HAVE", Audit, "fixed");
    end Test_Fixed_Helper;
 
    procedure Test_Modular_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13
+      --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
       Level : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => +"level");
       Safe  : constant Args.Argument_Access := Handle (Switch ("safe"));
       R     : constant Rules.Typed_Rule := Byte_Args.When_Greater_Than_Forbids (Level, 200, [Safe]);
-      Leaf  : constant Cond_If.Rule_Node := Value_Leaf (R, Level, "modular");
    begin
-      Assert (Leaf.Op = Cond_If.Op_Gt and then Value_Of (Leaf) = "200", "modular: gt 200");
-      Assert_Effect (R, Cond_If.Op_Must_Not_Have, Safe, "modular");
+      Check_Value (R, Level, "OP_GT@1(" & Name_Of (Level) & ",200)", "modular");
+      Assert_Effect (R, "OP_MUST_NOT_HAVE", Safe, "modular");
    end Test_Modular_Helper;
 
    procedure Test_Enumeration_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13
+      --@covers llr_9_val.13 llr_9_val.36
       pragma Unreferenced (T);
       Fmt    : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => +"format");
       Schema : constant Args.Argument_Access := Handle (Switch ("schema"));
       R      : constant Rules.Typed_Rule := Format_Args.When_Value_Requires (Fmt, Yaml, [Schema]);
-      List   : Cond_If.Rule_Node_List;
-      Root   : Positive;
    begin
       --  The enumeration helper has no presence node: the condition is the
-      --  comparison itself.
-      Rules.Describe_Condition (R, List, Root);
-      Assert (Count (List) = 1 and then Root = 1, "enumeration: one node");
-      Assert (Node (List, 1).Op = Cond_If.Op_Eq, "enumeration: eq");
-      Assert (Value_Of (Node (List, 1)) = "yaml", "enumeration: the input spelling, got " & Value_Of (Node (List, 1)));
-      Assert (Arg_Of (Node (List, 1)) = Args.Nullable_Argument_Access (Fmt), "enumeration: on --format");
+      --  comparison itself, with the input spelling of the value.
       Assert (R.Origin = Rules.Origin_Value_Driven, "enumeration: value-driven");
+      Assert (Cond_Trace (R) = "OP_EQ@0(" & Name_Of (Fmt) & ",yaml)", "enumeration: eq yaml, got " & Cond_Trace (R));
       Assert_Members (R, [Fmt, Schema], "enumeration");
-      Assert_Effect (R, Cond_If.Op_Must_Have, Schema, "enumeration");
+      Assert_Effect (R, "OP_MUST_HAVE", Schema, "enumeration");
    end Test_Enumeration_Helper;
 
    procedure Test_String_Helpers (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_10_constrained_strings.9
+      --@covers llr_10_constrained_strings.9 llr_9_val.36
       pragma Unreferenced (T);
       Name  : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
       Extra : constant Args.Argument_Access := Handle (Switch ("extra"));
       Picks : Text_Args.Value_Vector;
-      Leaf  : Cond_If.Rule_Node;
+      NName : constant String := Name_Of (Name);
    begin
       Text_Args.Value_Vectors.Append (Picks, +"a");
       Text_Args.Value_Vectors.Append (Picks, +"b");
 
-      Leaf := Value_Leaf (Text_Args.When_One_Of_Requires (Name, Picks, [Extra]), Name, "one-of");
-      Assert
-        (Leaf.Op = Cond_If.Op_One_Of
-         and then Natural (Cond_If.Image_Vectors.Length (Leaf.Values)) = 2
-         and then Value_Of (Leaf, 1) = "a"
-         and then Value_Of (Leaf, 2) = "b",
-         "one-of a, b");
-
-      Leaf := Value_Leaf (Text_Args.When_Length_In_Range_Forbids (Name, 2, 5, [Extra]), Name, "length range");
-      Assert
-        (Leaf.Op = Cond_If.Op_Length_In_Range and then Value_Of (Leaf, 1) = "2" and then Value_Of (Leaf, 2) = "5",
-         "length in 2 .. 5");
-
-      Leaf := Value_Leaf (Text_Args.When_Length_Less_Than_Requires (Name, 3, [Extra]), Name, "length lt");
-      Assert
-        (Leaf.Op = Cond_If.Op_Length_Lt
-         and then Natural (Cond_If.Image_Vectors.Length (Leaf.Values)) = 1
-         and then Value_Of (Leaf) = "3",
-         "length < 3");
-
-      Leaf := Value_Leaf (Text_Args.When_Not_Value_Forbids (Name, +"root", [Extra]), Name, "ne");
-      Assert (Leaf.Op = Cond_If.Op_Ne and then Value_Of (Leaf) = "root", "ne root");
-
-      Leaf := Value_Leaf (Text_Args.When_Starts_With_Requires (Name, +"x-", [Extra]), Name, "starts");
-      Assert (Leaf.Op = Cond_If.Op_Starts_With and then Value_Of (Leaf) = "x-", "starts with x-");
-
-      Leaf := Value_Leaf (Text_Args.When_Contains_Forbids (Name, +"..", [Extra]), Name, "contains");
-      Assert (Leaf.Op = Cond_If.Op_Contains and then Value_Of (Leaf) = "..", "contains ..");
+      Check_Value
+        (Text_Args.When_One_Of_Requires (Name, Picks, [Extra]), Name, "OP_ONE_OF@1(" & NName & ",a|b)", "one-of");
+      Check_Value
+        (Text_Args.When_Length_In_Range_Forbids (Name, 2, 5, [Extra]),
+         Name,
+         "OP_LENGTH_IN_RANGE@1(" & NName & ",2,5)",
+         "length range");
+      Check_Value
+        (Text_Args.When_Length_Less_Than_Requires (Name, 3, [Extra]),
+         Name,
+         "OP_LENGTH_LT@1(" & NName & ",3)",
+         "length lt");
+      Check_Value
+        (Text_Args.When_Not_Value_Forbids (Name, +"root", [Extra]), Name, "OP_NE@1(" & NName & ",root)", "ne");
+      Check_Value
+        (Text_Args.When_Starts_With_Requires (Name, +"x-", [Extra]),
+         Name,
+         "OP_STARTS_WITH@1(" & NName & ",x-)",
+         "starts");
+      Check_Value
+        (Text_Args.When_Contains_Forbids (Name, +"..", [Extra]), Name, "OP_CONTAINS@1(" & NName & ",..)", "contains");
 
       Assert_Effect
-        (Text_Args.When_Ends_With_Forbids (Name, +".tmp", [Extra]), Cond_If.Op_Must_Not_Have, Extra, "ends");
+        (Text_Args.When_Ends_With_Forbids (Name, +".tmp", [Extra]), "OP_MUST_NOT_HAVE", Extra, "ends");
    end Test_String_Helpers;
 
    ---------------------------------------------------------------------------
@@ -479,72 +567,40 @@ package body Aclida_Constraint_Introspection_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Composed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.14 llr_9_val.15
+      --@covers llr_9_val.14 llr_9_val.15 llr_9_val.36
       pragma Unreferenced (T);
       use Conds;
       use Effects;
-      A    : constant Args.Argument_Access := Handle (Switch ("a"));
-      B    : constant Args.Argument_Access := Handle (Switch ("b"));
-      X    : constant Args.Argument_Access := Handle (Switch ("x"));
-      Y    : constant Args.Argument_Access := Handle (Switch ("y"));
-      R    : constant Rules.Typed_Rule :=
+      A  : constant Args.Argument_Access := Handle (Switch ("a"));
+      B  : constant Args.Argument_Access := Handle (Switch ("b"));
+      X  : constant Args.Argument_Access := Handle (Switch ("x"));
+      Y  : constant Args.Argument_Access := Handle (Switch ("y"));
+      R  : constant Rules.Typed_Rule :=
         Rules.Rule
           (Cond => (Present (A) or not Absent (B)) and Always,
            Eff  => Must_Have ([X]) and (Must_Not_Have ([Y]) or Fail_With_Message (+"boom")));
-      List : Cond_If.Rule_Node_List;
-      Root : Positive;
    begin
       Assert (R.Origin = Rules.Origin_Custom, "custom origin");
 
-      --  1 present(a), 2 absent(b), 3 not(2), 4 or(1, 3), 5 always, 6 and(4, 5)
-      Rules.Describe_Condition (R, List, Root);
-      Assert (Count (List) = 6 and then Root = 6, "condition: six nodes");
+      --  (present a or not absent b) and always
       Assert
-        (Node (List, 1).Op = Cond_If.Op_Present and then Arg_Of (Node (List, 1)) = Args.Nullable_Argument_Access (A),
-         "1 present a");
-      Assert
-        (Node (List, 2).Op = Cond_If.Op_Absent and then Arg_Of (Node (List, 2)) = Args.Nullable_Argument_Access (B),
-         "2 absent b");
-      Assert (Node (List, 3).Op = Cond_If.Op_Not and then Child_Of (Node (List, 3), 1) = 2, "3 not (2)");
-      Assert (Natural (Cond_If.Index_Vectors.Length (Node (List, 3).Children)) = 1, "not has one child");
-      Assert
-        (Node (List, 4).Op = Cond_If.Op_Or
-         and then Child_Of (Node (List, 4), 1) = 1
-         and then Child_Of (Node (List, 4), 2) = 3,
-         "4 or (1, 3)");
-      Assert (Node (List, 5).Op = Cond_If.Op_Always, "5 always");
-      Assert
-        (Node (List, 6).Op = Cond_If.Op_And
-         and then Child_Of (Node (List, 6), 1) = 4
-         and then Child_Of (Node (List, 6), 2) = 5,
-         "6 and (4, 5)");
+        (Cond_Trace (R)
+         = "OP_AND@0[(OP_OR@1[(OP_PRESENT@2(" & Name_Of (A) & "))(OP_NOT@2[(OP_ABSENT@3(" & Name_Of (B)
+           & "))])])(OP_ALWAYS@1)]",
+         "condition: " & Cond_Trace (R));
 
-      --  Effect in its own list: 1 must-have x, 2 must-not-have y,
-      --  3 fail "boom", 4 or (2, 3), 5 and (1, 4)
-      List.Clear;
-      Rules.Describe_Effect (R, List, Root);
-      Assert (Count (List) = 5 and then Root = 5, "effect: five nodes");
+      --  must-have x and (must-not-have y or fail "boom")
       Assert
-        (Node (List, 1).Op = Cond_If.Op_Must_Have and then Arg_Of (Node (List, 1)) = Args.Nullable_Argument_Access (X),
-         "1 must-have x");
-      Assert
-        (Node (List, 2).Op = Cond_If.Op_Must_Not_Have
-         and then Arg_Of (Node (List, 2)) = Args.Nullable_Argument_Access (Y),
-         "2 must-not-have y");
-      Assert (Node (List, 3).Op = Cond_If.Op_Fail and then To_UTF_8 (Node (List, 3).Message) = "boom", "3 fail boom");
-      Assert (Node (List, 4).Op = Cond_If.Op_Or and then Child_Of (Node (List, 4), 2) = 3, "4 or (2, 3)");
-      Assert (Node (List, 5).Op = Cond_If.Op_And and then Child_Of (Node (List, 5), 1) = 1, "5 and (1, 4)");
-
-      --  Describing appends: the condition after the effect starts at 6
-      Rules.Describe_Condition (R, List, Root);
-      Assert (Root = 11 and then Node (List, 11).Op = Cond_If.Op_And, "appended tree: root 11");
-      Assert (Child_Of (Node (List, 11), 1) = 9, "appended tree: indices are absolute");
+        (Effect_Trace (R)
+         = "OP_AND@0[(OP_MUST_HAVE@1(" & Name_Of (X) & "))(OP_OR@1[(OP_MUST_NOT_HAVE@2(" & Name_Of (Y)
+           & "))(OP_FAIL@2(boom))])]",
+         "effect: " & Effect_Trace (R));
    end Test_Composed_Rule;
 
    --  Typed and string conditions inside a composed rule; an opaque
    --  condition is Op_Unknown; Must_Have_One and Never
    procedure Test_Composed_Typed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13 llr_9_val.14 llr_9_val.15 llr_10_constrained_strings.8
+      --@covers llr_9_val.13 llr_9_val.14 llr_9_val.15 llr_10_constrained_strings.8 llr_9_val.36
       pragma Unreferenced (T);
       Age    : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age");
       Name   : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
@@ -559,168 +615,19 @@ package body Aclida_Constraint_Introspection_Tests is
                   (Age_Args.Constraints (Age).In_Range (1, 9), Text_Args.Constraints (Name).Only_Characters (+"abc")),
                 Conds.Make_And_Condition (Text_Args.Constraints (Name).Without_Characters (+"!"), Opaque)),
            Eff  => Effects.Must_Have_One ([X, Y]));
-      List   : Cond_If.Rule_Node_List;
-      Root   : Positive;
    begin
-      --  1 in-range, 2 only-chars, 3 or, 4 without-chars, 5 unknown, 6 and, 7 and
-      Rules.Describe_Condition (R, List, Root);
-      Assert (Count (List) = 7 and then Root = 7, "seven nodes");
+      --  or (in-range age, only-chars name) and (without-chars name, opaque)
       Assert
-        (Node (List, 1).Op = Cond_If.Op_In_Range
-         and then Value_Of (Node (List, 1), 1) = "1"
-         and then Value_Of (Node (List, 1), 2) = "9",
-         "in range 1 .. 9");
-      Assert (Node (List, 2).Op = Cond_If.Op_Only_Chars and then Value_Of (Node (List, 2)) = "abc", "only abc");
-      Assert (Node (List, 4).Op = Cond_If.Op_Without_Chars and then Value_Of (Node (List, 4)) = "!", "without !");
-      Assert (Node (List, 5).Op = Cond_If.Op_Unknown, "opaque condition: unknown");
-      Assert (Natural (Cond_If.Handle_Vectors.Length (Node (List, 5).Args)) = 0, "unknown: no argument");
-      Assert (Child_Of (Node (List, 6), 2) = 5 and then Child_Of (Node (List, 7), 2) = 6, "and nesting");
-
-      List.Clear;
-      Rules.Describe_Effect (R, List, Root);
+        (Cond_Trace (R)
+         = "OP_AND@0[(OP_OR@1[(OP_IN_RANGE@2(" & Name_Of (Age) & ",1,9))(OP_ONLY_CHARS@2(" & Name_Of (Name)
+           & ",abc))])(OP_AND@1[(OP_WITHOUT_CHARS@2(" & Name_Of (Name) & ",!))(OP_UNKNOWN@2)])]",
+         "condition: " & Cond_Trace (R));
       Assert
-        (Node (List, Root).Op = Cond_If.Op_Must_Have_One
-         and then Natural (Cond_If.Handle_Vectors.Length (Node (List, Root).Args)) = 2,
-         "must-have-one of two");
-
-      List.Clear;
-      Rules.Describe_Condition (Rules.Rule (Conds.Never, Effects.Fail), List, Root);
-      Assert (Node (List, Root).Op = Cond_If.Op_Never, "never");
-      List.Clear;
-      Rules.Describe_Condition (Rules.Rule (null, Effects.Fail), List, Root);
-      Assert (Node (List, Root).Op = Cond_If.Op_Never, "a null condition never applies");
+        (Effect_Trace (R) = "OP_MUST_HAVE_ONE@0(" & Name_Of (X) & "," & Name_Of (Y) & ")",
+         "effect: must-have-one of two, got " & Effect_Trace (R));
+      Assert (Cond_Trace (Rules.Rule (Conds.Never, Effects.Fail)) = "OP_NEVER@0", "never");
+      Assert (Cond_Trace (Rules.Rule (null, Effects.Fail)) = "OP_NEVER@0", "a null condition never applies");
    end Test_Composed_Typed_Rule;
-
-   ---------------------------------------------------------------------------
-   --  Closed descriptions (P7e-1b): a trace of the generic walk
-   ---------------------------------------------------------------------------
-
-   package Dsc renames Aclida.CLI.Validation.Descriptions;
-
-   Trace : Ada.Strings.Unbounded.Unbounded_String;
-
-   function Digit (N : Natural) return String is (String'(1 => Character'Val (Character'Pos ('0') + N)));
-
-   procedure Emit (Text : String) is
-   begin
-      Ada.Strings.Unbounded.Append (Trace, Text);
-   end Emit;
-
-   procedure T_Constant (Op : Dsc.Rule_Op; Depth : Natural) is
-   begin
-      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth));
-   end T_Constant;
-
-   procedure T_Argument (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Depth : Natural) is
-   begin
-      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & To_UTF_8 (Args.Get_Long_Name (Arg)) & ")");
-   end T_Argument;
-
-   procedure T_Compared (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
-   begin
-      Emit
-        (Dsc.Rule_Op'Image (Op)
-         & "@"
-         & Digit (Depth)
-         & "("
-         & To_UTF_8 (Args.Get_Long_Name (Arg))
-         & ","
-         & To_UTF_8 (Value)
-         & ")");
-   end T_Compared;
-
-   procedure T_Bounded
-     (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural) is
-   begin
-      Emit
-        (Dsc.Rule_Op'Image (Op)
-         & "@"
-         & Digit (Depth)
-         & "("
-         & To_UTF_8 (Args.Get_Long_Name (Arg))
-         & ","
-         & To_UTF_8 (Minimum)
-         & ","
-         & To_UTF_8 (Maximum)
-         & ")");
-   end T_Bounded;
-
-   procedure T_Listed (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Values : Dsc.Value_Vectors.Vector; Depth : Natural)
-   is
-   begin
-      Emit
-        (Dsc.Rule_Op'Image (Op)
-         & "@"
-         & Digit (Depth)
-         & "("
-         & To_UTF_8 (Args.Get_Long_Name (Arg))
-         & ","
-         & Digit (Natural (Dsc.Value_Vectors.Length (Values)))
-         & ")");
-   end T_Listed;
-
-   procedure T_Handles (Op : Dsc.Rule_Op; Handles : Dsc.Handle_Vectors.Vector; Depth : Natural) is
-   begin
-      Emit
-        (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & Digit (Natural (Dsc.Handle_Vectors.Length (Handles)))
-         & ")");
-   end T_Handles;
-
-   procedure T_Fail (Message : String_Type; Depth : Natural) is
-   begin
-      Emit ("OP_FAIL@" & Digit (Depth) & "(" & To_UTF_8 (Message) & ")");
-   end T_Fail;
-
-   procedure T_Enter (Op : Dsc.Rule_Op; Depth : Natural) is
-   begin
-      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "[");
-   end T_Enter;
-
-   procedure T_Enter_Child (Depth : Natural) is
-      pragma Unreferenced (Depth);
-   begin
-      Emit ("(");
-   end T_Enter_Child;
-
-   procedure T_Leave_Child (Depth : Natural) is
-      pragma Unreferenced (Depth);
-   begin
-      Emit (")");
-   end T_Leave_Child;
-
-   procedure T_Leave (Op : Dsc.Rule_Op; Depth : Natural) is
-      pragma Unreferenced (Op, Depth);
-   begin
-      Emit ("]");
-   end T_Leave;
-
-   procedure Trace_Walk is new
-     Dsc.Walk
-       (On_Constant     => T_Constant,
-        On_Argument     => T_Argument,
-        On_Compared     => T_Compared,
-        On_Bounded      => T_Bounded,
-        On_Listed       => T_Listed,
-        On_Handles      => T_Handles,
-        On_Fail         => T_Fail,
-        Enter_Composite => T_Enter,
-        Enter_Child     => T_Enter_Child,
-        Leave_Child     => T_Leave_Child,
-        Leave_Composite => T_Leave);
-
-   function Traced (Item : Dsc.Description) return String is
-   begin
-      Ada.Strings.Unbounded.Set_Unbounded_String (Trace, "");
-      Trace_Walk (Item, 0);
-      return Ada.Strings.Unbounded.To_String (Trace);
-   end Traced;
-
-   Target : Args.Argument_Access := Handle (Switch ("target"));
-
-   function Is_Target (Arg : Args.Argument_Access) return Boolean
-   is (Arg = Target);
-
-   function Mentions_Target is new Dsc.Some_Handle (Is_Target);
 
    --  One leaf per operation, and the empty and messaged forms of fail.
    procedure Test_Description_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -729,6 +636,7 @@ package body Aclida_Constraint_Introspection_Tests is
       A      : constant Args.Argument_Access := Handle (Switch ("alpha"));
       B      : constant Args.Argument_Access := Handle (Switch ("beta"));
       NA     : constant String := To_UTF_8 (Args.Get_Long_Name (A));
+      NB     : constant String := To_UTF_8 (Args.Get_Long_Name (B));
       Pair   : Dsc.Handle_Vectors.Vector;
       Values : Dsc.Value_Vectors.Vector;
    begin
@@ -748,9 +656,9 @@ package body Aclida_Constraint_Introspection_Tests is
       Assert
         (Traced (Dsc.Length_In_Range (A, +"2", +"5")) = "OP_LENGTH_IN_RANGE@0(" & NA & ",2,5)",
          "length in range");
-      Assert (Traced (Dsc.One_Of (A, Values)) = "OP_ONE_OF@0(" & NA & ",2)", "one of two values");
-      Assert (Traced (Dsc.Must_Have (Pair)) = "OP_MUST_HAVE@0(2)", "must have two handles");
-      Assert (Traced (Dsc.Exactly_One (Pair)) = "OP_EXACTLY_ONE@0(2)", "exactly one of two");
+      Assert (Traced (Dsc.One_Of (A, Values)) = "OP_ONE_OF@0(" & NA & ",x|y)", "one of two values");
+      Assert (Traced (Dsc.Must_Have (Pair)) = "OP_MUST_HAVE@0(" & NA & "," & NB & ")", "must have two handles");
+      Assert (Traced (Dsc.Exactly_One (Pair)) = "OP_EXACTLY_ONE@0(" & NA & "," & NB & ")", "exactly one of two");
       Assert (Traced (Dsc.Fail (Empty_String)) = "OP_FAIL@0()", "fail without a message");
       Assert (Traced (Dsc.Fail (+"boom")) = "OP_FAIL@0(boom)", "fail with a message");
       Assert

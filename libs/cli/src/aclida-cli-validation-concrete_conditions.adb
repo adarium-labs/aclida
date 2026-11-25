@@ -9,12 +9,14 @@
 --    @relation(FUNC-VAL-012)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Validation.Descriptions;
 
 package body Aclida.CLI.Validation.Concrete_Conditions is
 
    use type Cond_If.Condition_Outcome;
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    ---------------------------------------------------------------------------
    --  Present_Condition Implementation
@@ -461,55 +463,47 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    ---------------------------------------------------------------------------
 
    overriding
-   procedure Describe (Self : Present_Condition; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Present_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Append_Leaf (Into, Cond_If.Op_Present, Self.Target);
+      Into := Dsc.Present (Self.Target);
    end Describe;
 
    overriding
-   procedure Describe (Self : Absent_Condition; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Absent_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Append_Leaf (Into, Cond_If.Op_Absent, Self.Target);
+      Into := Dsc.Absent (Self.Target);
    end Describe;
 
    overriding
-   procedure Describe (Self : And_Condition; Into : in out Cond_If.Rule_Node_List) is
-      Left, Right : Positive;
+   procedure Describe (Self : And_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Describe_Ref (Self.Left, Into, Left);
-      Cond_If.Describe_Ref (Self.Right, Into, Right);
-      Cond_If.Append_Composite (Into, Cond_If.Op_And, Left, Right);
+      Into := Dsc.Conjoin (Cond_If.Describe_Ref (Self.Left), Cond_If.Describe_Ref (Self.Right));
    end Describe;
 
    overriding
-   procedure Describe (Self : Or_Condition; Into : in out Cond_If.Rule_Node_List) is
-      Left, Right : Positive;
+   procedure Describe (Self : Or_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Describe_Ref (Self.Left, Into, Left);
-      Cond_If.Describe_Ref (Self.Right, Into, Right);
-      Cond_If.Append_Composite (Into, Cond_If.Op_Or, Left, Right);
+      Into := Dsc.Disjoin (Cond_If.Describe_Ref (Self.Left), Cond_If.Describe_Ref (Self.Right));
    end Describe;
 
    overriding
-   procedure Describe (Self : Not_Condition; Into : in out Cond_If.Rule_Node_List) is
-      Inner : Positive;
+   procedure Describe (Self : Not_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Describe_Ref (Self.Inner, Into, Inner);
-      Cond_If.Append_Composite (Into, Cond_If.Op_Not, Inner);
+      Into := Dsc.Negate (Cond_If.Describe_Ref (Self.Inner));
    end Describe;
 
    overriding
-   procedure Describe (Self : Always_Condition; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Always_Condition; Into : in out Cond_If.Description) is
       pragma Unreferenced (Self);
    begin
-      Cond_If.Append_Leaf (Into, Cond_If.Op_Always);
+      Into := Dsc.Always;
    end Describe;
 
    overriding
-   procedure Describe (Self : Never_Condition; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Never_Condition; Into : in out Cond_If.Description) is
       pragma Unreferenced (Self);
    begin
-      Cond_If.Append_Leaf (Into, Cond_If.Op_Never);
+      Into := Dsc.Never;
    end Describe;
 
 end Aclida.CLI.Validation.Concrete_Conditions;

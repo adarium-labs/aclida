@@ -11,11 +11,13 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Concrete_Conditions;
+with Aclida.CLI.Validation.Descriptions;
 
 package body Aclida.CLI.Validation.Typed_Rules is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
    use type Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
 
    ---------------------------------------------------------------------------
@@ -167,27 +169,19 @@ package body Aclida.CLI.Validation.Typed_Rules is
    --  Structural Description (ADR-0033 §9)
    ---------------------------------------------------------------------------
 
-   procedure Describe_Condition (R : Typed_Rule; Into : in out Cond_If.Rule_Node_List; Root : out Positive) is
+   function Describe_Condition (R : Typed_Rule) return Dsc.Description is
       use type Condition_Interface_Ref;
    begin
       if R.Condition = null then
          --  Evaluate treats a null condition as never true.
-         Cond_If.Append_Leaf (Into, Cond_If.Op_Never);
-         Root := Cond_If.Rule_Node_Vectors.Last_Index (Into);
-      else
-         Cond_If.Describe_Into (R.Condition.all, Into, Root);
+         return Dsc.Never;
       end if;
+      return Cond_If.Describe_Of (R.Condition.all);
    end Describe_Condition;
 
-   procedure Describe_Effect (R : Typed_Rule; Into : in out Cond_If.Rule_Node_List; Root : out Positive) is
-      use type Effect_Interface_Ref;
+   function Describe_Effect (R : Typed_Rule) return Dsc.Description is
    begin
-      if R.Effect = null then
-         Cond_If.Append_Leaf (Into, Cond_If.Op_Unknown);
-         Root := Cond_If.Rule_Node_Vectors.Last_Index (Into);
-      else
-         Aclida.CLI.Validation.Effect_Interface.Describe_Into (R.Effect.all, Into, Root);
-      end if;
+      return Aclida.CLI.Validation.Effect_Interface.Describe_Ref (R.Effect);
    end Describe_Effect;
 
    ---------------------------------------------------------------------------

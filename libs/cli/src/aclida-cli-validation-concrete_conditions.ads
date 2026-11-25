@@ -160,7 +160,7 @@ private
    function Get_Primary_Option_Name (Self : Present_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : Present_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : Present_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -189,7 +189,7 @@ private
    function Get_Primary_Option_Name (Self : Absent_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : Absent_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : Absent_Condition; Into : in out Cond_If.Description);
 
    --  AND condition (both must be true)
    type And_Condition is new Cond_If.Condition_Interface with record
@@ -217,7 +217,7 @@ private
    function Get_Primary_Option_Name (Self : And_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : And_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : And_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -252,7 +252,7 @@ private
    function Get_Primary_Option_Name (Self : Or_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : Or_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : Or_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -286,7 +286,7 @@ private
    function Get_Primary_Option_Name (Self : Not_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : Not_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : Not_Condition; Into : in out Cond_If.Description);
 
    --  Always-true condition
    type Always_Condition is new Cond_If.Condition_Interface with null record;
@@ -304,7 +304,7 @@ private
    function Get_Primary_Option_Name (Self : Always_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : Always_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : Always_Condition; Into : in out Cond_If.Description);
 
    --  Always-false condition
    type Never_Condition is new Cond_If.Condition_Interface with null record;
@@ -322,6 +322,6 @@ private
    function Get_Primary_Option_Name (Self : Never_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : Never_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : Never_Condition; Into : in out Cond_If.Description);
 
 end Aclida.CLI.Validation.Concrete_Conditions;

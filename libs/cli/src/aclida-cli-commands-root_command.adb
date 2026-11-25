@@ -47,6 +47,7 @@ with Aclida.CLI.Completion.Shells.Builtins;
 with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Diagnostics.Rendering;
@@ -1991,16 +1992,18 @@ package body Aclida.CLI.Commands.Root_Command is
          return False;
       end Any_Unreachable;
 
-      Nodes     : Cond_If.Rule_Node_List;
-      Cond_Root : Positive;
-      Eff_Root  : Positive;
+      function Is_Hidden (Arg : Args.Argument_Access) return Boolean
+      is (not Is_Visible_Argument (Root, Command_Id, Arg));
+
+      function Hidden_In_Tree is new Aclida.CLI.Validation.Descriptions.Some_Handle (Is_Hidden);
    begin
       if not Is_Registered_Command (Root, Command_Id) then
          return False;
       end if;
-      Aclida.CLI.Validation.Typed_Rules.Describe_Condition (Rule, Nodes, Cond_Root);
-      Aclida.CLI.Validation.Typed_Rules.Describe_Effect (Rule, Nodes, Eff_Root);
-      return Any_Unreachable (Rule.Members) or else (for some Node of Nodes => Any_Unreachable (Node.Args));
+      return
+        Any_Unreachable (Rule.Members)
+        or else Hidden_In_Tree (Aclida.CLI.Validation.Typed_Rules.Describe_Condition (Rule))
+        or else Hidden_In_Tree (Aclida.CLI.Validation.Typed_Rules.Describe_Effect (Rule));
    end Has_Unreachable_Member;
 
    function Constraint_Count (Root : Root_Command_Access) return Natural

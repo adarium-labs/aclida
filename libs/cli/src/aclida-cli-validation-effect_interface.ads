@@ -38,8 +38,12 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Descriptions;
 
 package Aclida.CLI.Validation.Effect_Interface is
+
+   --  The structural description of an effect (see Descriptions).
+   subtype Description is Aclida.CLI.Validation.Descriptions.Description;
 
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
 
@@ -162,21 +166,18 @@ package Aclida.CLI.Validation.Effect_Interface is
    --  Structural Description (ADR-0033 §9)
    ---------------------------------------------------------------------------
 
-   --  Append to Into the nodes describing this effect, children first; the
-   --  node of Self is the last one appended (effect operators:
-   --  Condition_Interface.Op_Must_Have .. Op_Fail, Op_And, Op_Or).  The
-   --  default appends nothing (application-defined effects compile
-   --  unchanged); Describe_Into then records an Op_Unknown node.  No
-   --  evaluation.
+   --  Describe Self into Into (effect operators: Must_Have, Must_Have_One,
+   --  Must_Not_Have, Exactly_One, Fail, Conjoin, Disjoin, built with the
+   --  constructors of Descriptions).  The default leaves Into as it is,
+   --  which reads as Unknown.  No evaluation.
    --  @relation(FUNC-VAL-014)
-   procedure Describe (Self : Effect_Interface; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List)
-   is null;
+   procedure Describe (Self : Effect_Interface; Into : in out Aclida.CLI.Validation.Descriptions.Description) is null;
 
-   --  Describe Effect into Into and return the index of its root node (an
-   --  Op_Unknown node when Effect does not describe itself).
-   procedure Describe_Into
-     (Effect : Effect_Interface'Class;
-      Into   : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List;
-      Root   : out Positive);
+   --  The description of Effect (Unknown when it does not describe itself).
+   --  @relation(FUNC-VAL-014)
+   function Describe_Of (Effect : Effect_Interface'Class) return Aclida.CLI.Validation.Descriptions.Description;
+
+   --  Describe_Of for a reference; a null reference is Unknown.
+   function Describe_Ref (Effect : Effect_Interface_Ref) return Aclida.CLI.Validation.Descriptions.Description;
 
 end Aclida.CLI.Validation.Effect_Interface;

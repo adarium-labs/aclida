@@ -32,14 +32,15 @@
 --  Thread Safety: Thread-safe (interface only, implementations vary)
 --  SPARK Status: N/A
 
-with Ada.Containers.Indefinite_Vectors;
-with Ada.Containers.Vectors;
-
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Validation.Descriptions;
 
 package Aclida.CLI.Validation.Condition_Interface is
 
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
+
+   --  The structural description of a condition (see Descriptions).
+   subtype Description is Aclida.CLI.Validation.Descriptions.Description;
 
    ---------------------------------------------------------------------------
    --  Evaluation Context Functions
@@ -239,103 +240,23 @@ package Aclida.CLI.Validation.Condition_Interface is
    --  Structural Description (ADR-0033 §9)
    ---------------------------------------------------------------------------
 
-   --  The operator of one node of a described condition or effect tree.
-   --  Conditions: Op_Present .. Op_Without_Chars; effects: Op_Must_Have ..
-   --  Op_Exactly_One (Op_And / Op_Or serve both trees).  Op_Unknown stands
-   --  for a condition or effect that does not describe itself (an
-   --  application-defined type keeping the null Describe).
-   type Rule_Op is
-     (Op_Unknown,
-      --  Conditions
-      Op_Present,          --  Args (1) is present
-      Op_Absent,           --  Args (1) is absent
-      Op_And,              --  Children (1) and Children (2)
-      Op_Or,               --  Children (1) or Children (2)
-      Op_Not,              --  not Children (1)
-      Op_Always,
-      Op_Never,
-      Op_Eq,               --  value of Args (1) = Values (1)
-      Op_Ne,               --  value of Args (1) /= Values (1)
-      Op_Lt,               --  value of Args (1) < Values (1)
-      Op_Le,               --  value of Args (1) <= Values (1)
-      Op_Gt,               --  value of Args (1) > Values (1)
-      Op_Ge,               --  value of Args (1) >= Values (1)
-      Op_In_Range,         --  Values (1) <= value of Args (1) <= Values (2)
-      Op_One_Of,           --  value of Args (1) is one of Values
-      Op_Not_One_Of,       --  value of Args (1) is none of Values
-      Op_Length_Lt,        --  length of the value of Args (1) < Values (1)
-      Op_Length_Le,
-      Op_Length_Gt,
-      Op_Length_Ge,
-      Op_Length_In_Range,  --  Values (1) <= length <= Values (2)
-      Op_Starts_With,      --  value of Args (1) starts with Values (1)
-      Op_Ends_With,        --  value of Args (1) ends with Values (1)
-      Op_Contains,         --  value of Args (1) contains Values (1)
-      Op_Only_Chars,       --  every character of the value is in Values (1)
-      Op_Without_Chars,    --  no character of the value is in Values (1)
-      --  Effects
-      Op_Must_Have,        --  every one of Args must be present
-      Op_Must_Have_One,    --  at least one of Args must be present
-      Op_Must_Not_Have,    --  none of Args may be present
-      Op_Exactly_One,      --  exactly one of Args must be present
-      Op_Fail);            --  unconditional failure (Message: its custom text)
+   --  Argument handles of an effect node (the closed description's sequence type).
+   package Handle_Vectors renames Aclida.CLI.Validation.Descriptions.Handle_Vectors;
 
-   --  Argument handles referenced by a node, in declaration order.
-   package Handle_Vectors is new
-     Ada.Containers.Indefinite_Vectors
-       (Index_Type   => Positive,
-        Element_Type => Argument_Access,
-        "="          => Aclida.CLI.Arguments."=");
-
-   --  Value images referenced by a node (the generic's Image formal for
-   --  typed values, decimal digits for lengths, the text for strings).
-   package Image_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => String_Type);
-
-   --  Indices of child nodes in the enclosing Rule_Node_Vectors.Vector.
-   package Index_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Positive);
-
-   --  One node of a described tree.  Children always precede their parent
-   --  in the flat list (post-order), so the root of a tree is the last node
-   --  appended for it.
-   type Rule_Node is record
-      Op       : Rule_Op := Op_Unknown;
-      Args     : Handle_Vectors.Vector := Handle_Vectors.Empty_Vector;
-      Values   : Image_Vectors.Vector := Image_Vectors.Empty_Vector;
-      Children : Index_Vectors.Vector := Index_Vectors.Empty_Vector;
-      Message  : String_Type := Empty_String;
-   end record;
-
-   package Rule_Node_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Rule_Node);
-
-   subtype Rule_Node_List is Rule_Node_Vectors.Vector;
-
-   --  Append to Into the nodes describing this condition, children first;
-   --  the node of Self is the last one appended.  The default appends
-   --  nothing (application-defined conditions compile unchanged);
-   --  Describe_Into then records an Op_Unknown node.  No evaluation.
+   --  Describe Self into Into, composing with the constructors of
+   --  Descriptions (Present, Equal, Conjoin, Negate, ...).  An override
+   --  describes the condition it is; it never evaluates it.  The default
+   --  leaves Into as it is, which reads as Unknown.  Into is built afresh by
+   --  Describe_Of, so an override may simply assign it.
    --  @relation(FUNC-VAL-014)
-   procedure Describe (Self : Condition_Interface; Into : in out Rule_Node_List) is null;
+   procedure Describe (Self : Condition_Interface; Into : in out Aclida.CLI.Validation.Descriptions.Description)
+   is null;
 
-   --  Describe Condition into Into and return the index of its root node
-   --  (an Op_Unknown node when Condition does not describe itself).
-   procedure Describe_Into (Condition : Condition_Interface'Class; Into : in out Rule_Node_List; Root : out Positive);
+   --  The description of Condition (Unknown when it does not describe itself).
+   --  @relation(FUNC-VAL-014)
+   function Describe_Of (Condition : Condition_Interface'Class) return Aclida.CLI.Validation.Descriptions.Description;
 
-   --  Describe_Into for a reference; a null reference yields an Op_Unknown
-   --  node.
-   procedure Describe_Ref (Condition : Condition_Interface_Ref; Into : in out Rule_Node_List; Root : out Positive);
-
-   --  Append a leaf node (Op on Arg, with up to two value images) and return
-   --  its index.  Shared by the concrete conditions and effects.
-   procedure Append_Leaf
-     (Into  : in out Rule_Node_List;
-      Op    : Rule_Op;
-      Arg   : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-      Value : String_Type := Empty_String;
-      Upper : String_Type := Empty_String;
-      Count : Natural := 0);
-
-   --  Append a node with the given children (1 or 2 indices) and no
-   --  argument.
-   procedure Append_Composite (Into : in out Rule_Node_List; Op : Rule_Op; Left : Positive; Right : Natural := 0);
+   --  Describe_Of for a reference; a null reference is Unknown.
+   function Describe_Ref (Condition : Condition_Interface_Ref) return Aclida.CLI.Validation.Descriptions.Description;
 
 end Aclida.CLI.Validation.Condition_Interface;

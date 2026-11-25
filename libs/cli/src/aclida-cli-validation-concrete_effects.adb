@@ -9,10 +9,12 @@
 --    @relation(FUNC-VAL-013)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Validation.Descriptions;
 
 package body Aclida.CLI.Validation.Concrete_Effects is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    ---------------------------------------------------------------------------
    --  Helper: Create Argument List String
@@ -657,75 +659,55 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  Structural Description (ADR-0033 §9)  @relation(FUNC-VAL-014)
    ---------------------------------------------------------------------------
 
-   --  One node Op over every argument of the list.
-   procedure Append_List_Node (Into : in out Cond_If.Rule_Node_List; Op : Cond_If.Rule_Op; List : Argument_Access_Array)
-   is
-      Node : Cond_If.Rule_Node := (Op => Op, others => <>);
+   --  The handles of a list, in order.
+   function Handles (List : Argument_Access_Array) return Dsc.Handle_Vectors.Vector is
+      Result : Dsc.Handle_Vectors.Vector;
    begin
       for Arg of List loop
-         Cond_If.Handle_Vectors.Append (Node.Args, Arg);
+         Dsc.Handle_Vectors.Append (Result, Arg);
       end loop;
-      Cond_If.Rule_Node_Vectors.Append (Into, Node);
-   end Append_List_Node;
-
-   --  A composite's operand (an Op_Unknown node for a null one).
-   procedure Describe_Child (Child : Effect_Interface_Ref; Into : in out Cond_If.Rule_Node_List; Root : out Positive) is
-   begin
-      if Child = null then
-         Cond_If.Append_Leaf (Into, Cond_If.Op_Unknown);
-         Root := Cond_If.Rule_Node_Vectors.Last_Index (Into);
-      else
-         Eff_If.Describe_Into (Child.all, Into, Root);
-      end if;
-   end Describe_Child;
+      return Result;
+   end Handles;
 
    overriding
-   procedure Describe (Self : Must_Have_Effect; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Must_Have_Effect; Into : in out Eff_If.Description) is
    begin
-      Append_List_Node (Into, Cond_If.Op_Must_Have, Self.Arguments);
+      Into := Dsc.Must_Have (Handles (Self.Arguments));
    end Describe;
 
    overriding
-   procedure Describe (Self : Must_Have_One_Effect; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Must_Have_One_Effect; Into : in out Eff_If.Description) is
    begin
-      Append_List_Node (Into, Cond_If.Op_Must_Have_One, Self.Arguments);
+      Into := Dsc.Must_Have_One (Handles (Self.Arguments));
    end Describe;
 
    overriding
-   procedure Describe (Self : Must_Have_Exactly_One_Effect; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Must_Have_Exactly_One_Effect; Into : in out Eff_If.Description) is
    begin
-      Append_List_Node (Into, Cond_If.Op_Exactly_One, Self.Arguments);
+      Into := Dsc.Exactly_One (Handles (Self.Arguments));
    end Describe;
 
    overriding
-   procedure Describe (Self : Must_Not_Have_Effect; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Must_Not_Have_Effect; Into : in out Eff_If.Description) is
    begin
-      Append_List_Node (Into, Cond_If.Op_Must_Not_Have, Self.Arguments);
+      Into := Dsc.Must_Not_Have (Handles (Self.Arguments));
    end Describe;
 
    overriding
-   procedure Describe (Self : Fail_Effect; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Fail_Effect; Into : in out Eff_If.Description) is
    begin
-      Cond_If.Rule_Node_Vectors.Append
-        (Into, Cond_If.Rule_Node'(Op => Cond_If.Op_Fail, Message => Self.Custom_Message, others => <>));
+      Into := Dsc.Fail (Self.Custom_Message);
    end Describe;
 
    overriding
-   procedure Describe (Self : And_Effect; Into : in out Cond_If.Rule_Node_List) is
-      Left, Right : Positive;
+   procedure Describe (Self : And_Effect; Into : in out Eff_If.Description) is
    begin
-      Describe_Child (Self.Left, Into, Left);
-      Describe_Child (Self.Right, Into, Right);
-      Cond_If.Append_Composite (Into, Cond_If.Op_And, Left, Right);
+      Into := Dsc.Conjoin (Eff_If.Describe_Ref (Self.Left), Eff_If.Describe_Ref (Self.Right));
    end Describe;
 
    overriding
-   procedure Describe (Self : Or_Effect; Into : in out Cond_If.Rule_Node_List) is
-      Left, Right : Positive;
+   procedure Describe (Self : Or_Effect; Into : in out Eff_If.Description) is
    begin
-      Describe_Child (Self.Left, Into, Left);
-      Describe_Child (Self.Right, Into, Right);
-      Cond_If.Append_Composite (Into, Cond_If.Op_Or, Left, Right);
+      Into := Dsc.Disjoin (Eff_If.Describe_Ref (Self.Left), Eff_If.Describe_Ref (Self.Right));
    end Describe;
-
 end Aclida.CLI.Validation.Concrete_Effects;

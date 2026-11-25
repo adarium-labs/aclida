@@ -46,6 +46,7 @@
 --  SPARK Status: N/A
 
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Concrete_Effects;
 
@@ -221,18 +222,15 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  Structural Description (ADR-0033 §9)
    ---------------------------------------------------------------------------
 
-   --  Append to Into the nodes of the rule's condition (children first) and
-   --  return the index of its root.  A null condition (the rule never
-   --  applies) is an Op_Never node.  No evaluation.
+   --  The description of the rule's condition.  A null condition (the rule
+   --  never applies) is Never.  No evaluation.
    --  @relation(FUNC-VAL-014)
-   procedure Describe_Condition
-     (R : Typed_Rule; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List; Root : out Positive);
+   function Describe_Condition (R : Typed_Rule) return Aclida.CLI.Validation.Descriptions.Description;
 
-   --  Append to Into the nodes of the rule's effect (children first) and
-   --  return the index of its root (an Op_Unknown node for a null effect).
+   --  The description of the rule's effect (Unknown for a null effect).
    --  @relation(FUNC-VAL-014)
-   procedure Describe_Effect
-     (R : Typed_Rule; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List; Root : out Positive);
+   function Describe_Effect (R : Typed_Rule) return Aclida.CLI.Validation.Descriptions.Description;
+
 
    ---------------------------------------------------------------------------
    --  Rule Evaluation (Internal)

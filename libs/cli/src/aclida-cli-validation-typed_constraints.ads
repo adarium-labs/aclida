@@ -162,7 +162,7 @@ private
    function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : Typed_Comparison_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : Typed_Comparison_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -202,7 +202,7 @@ private
    function Get_Primary_Option_Name (Self : Typed_Range_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : Typed_Range_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : Typed_Range_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved

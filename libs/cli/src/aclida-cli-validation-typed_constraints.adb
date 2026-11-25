@@ -5,7 +5,11 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Aclida.CLI.Validation.Descriptions;
+
 package body Aclida.CLI.Validation.Typed_Constraints is
+
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    use type Cond_If.Argument_Conversion_Failed_Function;
 
@@ -329,28 +333,34 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    ---------------------------------------------------------------------------
 
    overriding
-   procedure Describe (Self : Typed_Comparison_Condition; Into : in out Cond_If.Rule_Node_List) is
-      OPS : constant array (Comparison_Kind) of Cond_If.Rule_Op :=
-        [Lt => Cond_If.Op_Lt,
-         Le => Cond_If.Op_Le,
-         Gt => Cond_If.Op_Gt,
-         Ge => Cond_If.Op_Ge,
-         Eq => Cond_If.Op_Eq,
-         Ne => Cond_If.Op_Ne];
+   procedure Describe (Self : Typed_Comparison_Condition; Into : in out Cond_If.Description) is
+      Value : constant String_Type := Image (Self.Value);
    begin
-      Cond_If.Append_Leaf (Into, OPS (Self.Comparison), Self.Option_Ref, Value => Image (Self.Value), Count => 1);
+      case Self.Comparison is
+         when Lt =>
+            Into := Dsc.Less (Self.Option_Ref, Value);
+
+         when Le =>
+            Into := Dsc.Less_Or_Equal (Self.Option_Ref, Value);
+
+         when Gt =>
+            Into := Dsc.Greater (Self.Option_Ref, Value);
+
+         when Ge =>
+            Into := Dsc.Greater_Or_Equal (Self.Option_Ref, Value);
+
+         when Eq =>
+            Into := Dsc.Equal (Self.Option_Ref, Value);
+
+         when Ne =>
+            Into := Dsc.Not_Equal (Self.Option_Ref, Value);
+      end case;
    end Describe;
 
    overriding
-   procedure Describe (Self : Typed_Range_Condition; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : Typed_Range_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Append_Leaf
-        (Into,
-         Cond_If.Op_In_Range,
-         Self.Option_Ref,
-         Value => Image (Self.Min_Value),
-         Upper => Image (Self.Max_Value),
-         Count => 2);
+      Into := Dsc.In_Range (Self.Option_Ref, Image (Self.Min_Value), Image (Self.Max_Value));
    end Describe;
 
 end Aclida.CLI.Validation.Typed_Constraints;

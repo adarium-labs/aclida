@@ -11,6 +11,7 @@
 package body Aclida.CLI.Validation.Effect_Interface is
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    ---------------------------------------------------------------------------
    --  Obsolescent interface default (T8)
@@ -27,15 +28,21 @@ package body Aclida.CLI.Validation.Effect_Interface is
       end return;
    end Get_Referenced_Arguments;
 
-   procedure Describe_Into (Effect : Effect_Interface'Class; Into : in out Cond_If.Rule_Node_List; Root : out Positive)
-   is
-      Before : constant Natural := Natural (Cond_If.Rule_Node_Vectors.Length (Into));
+   function Describe_Of (Effect : Effect_Interface'Class) return Dsc.Description is
+      --  A fresh description per dispatch: an override assigns it, and a
+      --  description that was never assigned reads as Unknown.
+      Result : Dsc.Description;
    begin
-      Describe (Effect, Into);
-      if Natural (Cond_If.Rule_Node_Vectors.Length (Into)) = Before then
-         Cond_If.Append_Leaf (Into, Cond_If.Op_Unknown);
+      Describe (Effect, Result);
+      return Result;
+   end Describe_Of;
+
+   function Describe_Ref (Effect : Effect_Interface_Ref) return Dsc.Description is
+   begin
+      if Effect = null then
+         return Dsc.Unknown;
       end if;
-      Root := Cond_If.Rule_Node_Vectors.Last_Index (Into);
-   end Describe_Into;
+      return Describe_Of (Effect.all);
+   end Describe_Ref;
 
 end Aclida.CLI.Validation.Effect_Interface;

@@ -76,6 +76,7 @@ with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Shortcuts.Handle;
 with Aclida.CLI.Shortcuts.Handle.Callbacks;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Value_Providers.Handle.Callbacks;
 with Aclida.CLI.Value_Source;
@@ -88,6 +89,7 @@ is
    package Arit renames Aclida.CLI.Arity;
    package Comp renames Aclida.CLI.Completion;
    package Cond renames Aclida.CLI.Validation.Condition_Interface;
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
    package Shr renames Aclida.CLI.Shortcuts;
    package SPH renames Aclida.CLI.Shortcuts.Handle;
@@ -759,8 +761,8 @@ is
       --  Operator image of a described node: the kebab-case of the API name
       --  without its "Op_" prefix (Op_Length_In_Range -> "length-in-range",
       --  Op_Unknown -> "unknown"), ADR-0033 §9 / §10.6.
-      function Op_Image (Op : Cond.Rule_Op) return String is
-         Img : constant String := Cond.Rule_Op'Image (Op);
+      function Op_Image (Op : Dsc.Rule_Op) return String is
+         Img : constant String := Dsc.Rule_Op'Image (Op);
       begin
          return Kebab_Image (Img (Img'First + 3 .. Img'Last));
       end Op_Image;
@@ -1588,92 +1590,107 @@ is
          Emit_Close (Level, "]");
       end Emit_Reference_Array;
 
-      --  The members of node Index of a described tree (conditions: op, arg,
-      --  value, values, minimum, maximum, of; effects: op, args, message,
-      --  of).  Children precede their parent in Nodes, so the recursion
-      --  strictly descends to smaller indices and terminates.  The caller
-      --  opened the node object.
-      procedure Emit_Rule_Node (Level : Natural; Nodes : Cond.Rule_Node_List; Index : Positive) is
-         Node        : constant Cond.Rule_Node := Cond.Rule_Node_Vectors.Element (Nodes, Index);
-         use Cond;
-         Value_Count : constant Natural := Natural (Image_Vectors.Length (Node.Values));
-      begin
-         Emit_Image (Level, "op", Op_Image (Node.Op));
-         case Node.Op is
-            when Op_Present
-               | Op_Absent
-               | Op_Eq
-               | Op_Ne
-               | Op_Lt
-               | Op_Le
-               | Op_Gt
-               | Op_Ge
-               | Op_In_Range
-               | Op_One_Of
-               | Op_Not_One_Of
-               | Op_Length_Lt
-               | Op_Length_Le
-               | Op_Length_Gt
-               | Op_Length_Ge
-               | Op_Length_In_Range
-               | Op_Starts_With
-               | Op_Ends_With
-               | Op_Contains
-               | Op_Only_Chars
-               | Op_Without_Chars                                                    =>
-               if not Handle_Vectors.Is_Empty (Node.Args) then
-                  Emit_Open (Level, "arg", "{");
-                  Emit_Reference_Members (Level + 1, Handle_Vectors.First_Element (Node.Args));
-                  Emit_Close (Level, "}");
-               end if;
-               case Node.Op is
-                  when Op_Present | Op_Absent           =>
-                     null;
+      --  Emit a described condition or effect as the value of a "when" or
+      --  "then" object (the caller opened and closes that object at Level).
+      --  The tree is walked once; every family of node writes its own
+      --  members.  The members of a node at tree depth D sit at
+      --  Level + 1 + 2 * D; a child object opens at Level + 2 * D.
+      procedure Emit_Description (Level : Natural; Item : Dsc.Description) is
 
-                  when Op_In_Range | Op_Length_In_Range =>
-                     if Value_Count >= 1 then
-                        Emit_Str (Level, "minimum", Image_Vectors.Element (Node.Values, 1));
-                     end if;
-                     if Value_Count >= 2 then
-                        Emit_Str (Level, "maximum", Image_Vectors.Element (Node.Values, 2));
-                     end if;
+         function At_Level (Depth : Natural) return Natural
+         is (Level + 1 + 2 * Depth);
 
-                  when Op_One_Of | Op_Not_One_Of        =>
-                     Emit_Open (Level, "values", "[");
-                     for V of Node.Values loop
-                        Emit_Element (Level + 1, V);
-                     end loop;
-                     Emit_Close (Level, "]");
+         procedure Rule_Constant (Op : Dsc.Rule_Op; Depth : Natural) is
+         begin
+            Emit_Image (At_Level (Depth), "op", Op_Image (Op));
+         end Rule_Constant;
 
-                  when others                           =>
-                     if Value_Count >= 1 then
-                        Emit_Str (Level, "value", Image_Vectors.First_Element (Node.Values));
-                     end if;
-               end case;
+         procedure Rule_Argument (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Depth : Natural) is
+         begin
+            Emit_Image (At_Level (Depth), "op", Op_Image (Op));
+            Emit_Open (At_Level (Depth), "arg", "{");
+            Emit_Reference_Members (At_Level (Depth) + 1, Arg);
+            Emit_Close (At_Level (Depth), "}");
+         end Rule_Argument;
 
-            when Op_Must_Have | Op_Must_Have_One | Op_Must_Not_Have | Op_Exactly_One =>
-               Emit_Reference_Array (Level, "args", Node.Args);
+         procedure Rule_Compared
+           (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
+         begin
+            Rule_Argument (Op, Arg, Depth);
+            Emit_Str (At_Level (Depth), "value", Value);
+         end Rule_Compared;
 
-            when Op_Fail                                                             =>
-               if not String_Types.Is_Empty (Node.Message) then
-                  Emit_Str (Level, "message", Node.Message);
-               end if;
+         procedure Rule_Bounded
+           (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural) is
+         begin
+            Rule_Argument (Op, Arg, Depth);
+            Emit_Str (At_Level (Depth), "minimum", Minimum);
+            Emit_Str (At_Level (Depth), "maximum", Maximum);
+         end Rule_Bounded;
 
-            when Op_Unknown | Op_And | Op_Or | Op_Not | Op_Always | Op_Never         =>
-               null;
-         end case;
-         if not Index_Vectors.Is_Empty (Node.Children) then
-            Emit_Open (Level, "of", "[");
-            for Child of Node.Children loop
-               if Child < Index then
-                  Open_Node_Line (Level + 1);
-                  Emit_Rule_Node (Level + 2, Nodes, Child);
-                  Emit_Close (Level + 1, "}");
-               end if;
+         procedure Rule_Listed
+           (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Values : Dsc.Value_Vectors.Vector; Depth : Natural) is
+         begin
+            Rule_Argument (Op, Arg, Depth);
+            Emit_Open (At_Level (Depth), "values", "[");
+            for V of Values loop
+               Emit_Element (At_Level (Depth) + 1, V);
             end loop;
-            Emit_Close (Level, "]");
-         end if;
-      end Emit_Rule_Node;
+            Emit_Close (At_Level (Depth), "]");
+         end Rule_Listed;
+
+         procedure Rule_Handles (Op : Dsc.Rule_Op; Handles : Dsc.Handle_Vectors.Vector; Depth : Natural) is
+         begin
+            Emit_Image (At_Level (Depth), "op", Op_Image (Op));
+            Emit_Reference_Array (At_Level (Depth), "args", Handles);
+         end Rule_Handles;
+
+         procedure Rule_Fail (Message : String_Type; Depth : Natural) is
+         begin
+            Emit_Image (At_Level (Depth), "op", Op_Image (Dsc.Op_Fail));
+            if not String_Types.Is_Empty (Message) then
+               Emit_Str (At_Level (Depth), "message", Message);
+            end if;
+         end Rule_Fail;
+
+         procedure Rule_Enter (Op : Dsc.Rule_Op; Depth : Natural) is
+         begin
+            Emit_Image (At_Level (Depth), "op", Op_Image (Op));
+            Emit_Open (At_Level (Depth), "of", "[");
+         end Rule_Enter;
+
+         procedure Rule_Enter_Child (Depth : Natural) is
+         begin
+            Open_Node_Line (Level + 2 * Depth);
+         end Rule_Enter_Child;
+
+         procedure Rule_Leave_Child (Depth : Natural) is
+         begin
+            Emit_Close (Level + 2 * Depth, "}");
+         end Rule_Leave_Child;
+
+         procedure Rule_Leave (Op : Dsc.Rule_Op; Depth : Natural) is
+            pragma Unreferenced (Op);
+         begin
+            Emit_Close (At_Level (Depth), "]");
+         end Rule_Leave;
+
+         procedure Walk_Item is new
+           Dsc.Walk
+             (On_Constant     => Rule_Constant,
+              On_Argument     => Rule_Argument,
+              On_Compared     => Rule_Compared,
+              On_Bounded      => Rule_Bounded,
+              On_Listed       => Rule_Listed,
+              On_Handles      => Rule_Handles,
+              On_Fail         => Rule_Fail,
+              Enter_Composite => Rule_Enter,
+              Enter_Child     => Rule_Enter_Child,
+              Leave_Child     => Rule_Leave_Child,
+              Leave_Composite => Rule_Leave);
+      begin
+         Walk_Item (Item, 0);
+      end Emit_Description;
 
       --  One x-aclida-constraints entry: kind, id, severity, message, then
       --  members (relationship and value kinds) and the when/then trees
@@ -1702,24 +1719,12 @@ is
             Emit_Reference_Array (Level, "members", R.Members);
          end if;
          if Trees then
-            declare
-               Nodes : Cond.Rule_Node_List;
-               Root  : Positive;
-            begin
-               Rules.Describe_Condition (R, Nodes, Root);
-               Emit_Open (Level, "when", "{");
-               Emit_Rule_Node (Level + 1, Nodes, Root);
-               Emit_Close (Level, "}");
-            end;
-            declare
-               Nodes : Cond.Rule_Node_List;
-               Root  : Positive;
-            begin
-               Rules.Describe_Effect (R, Nodes, Root);
-               Emit_Open (Level, "then", "{");
-               Emit_Rule_Node (Level + 1, Nodes, Root);
-               Emit_Close (Level, "}");
-            end;
+            Emit_Open (Level, "when", "{");
+            Emit_Description (Level, Rules.Describe_Condition (R));
+            Emit_Close (Level, "}");
+            Emit_Open (Level, "then", "{");
+            Emit_Description (Level, Rules.Describe_Effect (R));
+            Emit_Close (Level, "}");
          end if;
       end Emit_Constraint;
 

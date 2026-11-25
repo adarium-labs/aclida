@@ -24,6 +24,7 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Concrete_Conditions;
+with Aclida.CLI.Validation.Descriptions;
 
 package body Aclida.CLI.Types.Constrained.Strings
   with SPARK_Mode => Off
@@ -1522,6 +1523,7 @@ is
    ---------------------------------------------------------------------------
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    --  The option as the diagnostics name it, with its dashes (FUNC-DIAG-010)
    function Quoted_Name (Arg : Argument_Access) return String_Type
@@ -1555,7 +1557,7 @@ is
    function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -1628,7 +1630,7 @@ is
    function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : String_One_Of_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : String_One_Of_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -1728,7 +1730,7 @@ is
    function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -1858,7 +1860,7 @@ is
    function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : String_Pattern_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : String_Pattern_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -1992,7 +1994,7 @@ is
    function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type;
 
    overriding
-   procedure Describe (Self : String_Char_Set_Condition; Into : in out Cond_If.Rule_Node_List);
+   procedure Describe (Self : String_Char_Set_Condition; Into : in out Cond_If.Description);
 
    overriding
    procedure Collect_Involved
@@ -2640,62 +2642,77 @@ is
    is (Arg);
 
    overriding
-   procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Rule_Node_List) is
+   procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Append_Leaf
-        (Into,
-         (if Self.Negated then Cond_If.Op_Ne else Cond_If.Op_Eq),
-         Handle (Self.Option_Ref),
-         Value => Self.Expected,
-         Count => 1);
+      if Self.Negated then
+         Into := Dsc.Not_Equal (Handle (Self.Option_Ref), Self.Expected);
+      else
+         Into := Dsc.Equal (Handle (Self.Option_Ref), Self.Expected);
+      end if;
    end Describe;
 
    overriding
-   procedure Describe (Self : String_One_Of_Condition; Into : in out Cond_If.Rule_Node_List) is
-      Node : Cond_If.Rule_Node :=
-        (Op => (if Self.Negated then Cond_If.Op_Not_One_Of else Cond_If.Op_One_Of), others => <>);
+   procedure Describe (Self : String_One_Of_Condition; Into : in out Cond_If.Description) is
+      Values : Dsc.Value_Vectors.Vector;
    begin
-      Cond_If.Handle_Vectors.Append (Node.Args, Handle (Self.Option_Ref));
       for I in 1 .. Natural (Value_Vectors.Length (Self.Allowed)) loop
-         Cond_If.Image_Vectors.Append (Node.Values, Value_Vectors.Element (Self.Allowed, I));
+         Dsc.Value_Vectors.Append (Values, Value_Vectors.Element (Self.Allowed, I));
       end loop;
-      Cond_If.Rule_Node_Vectors.Append (Into, Node);
+      if Self.Negated then
+         Into := Dsc.Not_One_Of (Handle (Self.Option_Ref), Values);
+      else
+         Into := Dsc.One_Of (Handle (Self.Option_Ref), Values);
+      end if;
    end Describe;
 
    overriding
-   procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Rule_Node_List) is
-      OPS : constant array (Length_Comparison_Kind) of Cond_If.Rule_Op :=
-        [Lt            => Cond_If.Op_Length_Lt,
-         Le            => Cond_If.Op_Length_Le,
-         Gt            => Cond_If.Op_Length_Gt,
-         Ge            => Cond_If.Op_Length_Ge,
-         In_Range_Kind => Cond_If.Op_Length_In_Range];
+   procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Description) is
+      Threshold : constant String_Type := To_String_Type (Count_Image (Self.Threshold));
+      Upper     : constant String_Type := To_String_Type (Count_Image (Self.Max_Threshold));
    begin
-      Cond_If.Append_Leaf
-        (Into,
-         OPS (Self.Kind),
-         Handle (Self.Option_Ref),
-         Value => To_String_Type (Count_Image (Self.Threshold)),
-         Upper => To_String_Type (Count_Image (Self.Max_Threshold)),
-         Count => (if Self.Kind = In_Range_Kind then 2 else 1));
+      case Self.Kind is
+         when Lt            =>
+            Into := Dsc.Length_Less (Handle (Self.Option_Ref), Threshold);
+
+         when Le            =>
+            Into := Dsc.Length_Less_Or_Equal (Handle (Self.Option_Ref), Threshold);
+
+         when Gt            =>
+            Into := Dsc.Length_Greater (Handle (Self.Option_Ref), Threshold);
+
+         when Ge            =>
+            Into := Dsc.Length_Greater_Or_Equal (Handle (Self.Option_Ref), Threshold);
+
+         when In_Range_Kind =>
+            Into := Dsc.Length_In_Range (Handle (Self.Option_Ref), Threshold, Upper);
+      end case;
    end Describe;
 
    overriding
-   procedure Describe (Self : String_Pattern_Condition; Into : in out Cond_If.Rule_Node_List) is
-      OPS : constant array (String_Pattern_Kind) of Cond_If.Rule_Op :=
-        [Starts_With_Kind => Cond_If.Op_Starts_With,
-         Ends_With_Kind   => Cond_If.Op_Ends_With,
-         Contains_Kind    => Cond_If.Op_Contains];
+   procedure Describe (Self : String_Pattern_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Append_Leaf (Into, OPS (Self.Kind), Handle (Self.Option_Ref), Value => Self.Pattern, Count => 1);
+      case Self.Kind is
+         when Starts_With_Kind =>
+            Into := Dsc.Starts_With (Handle (Self.Option_Ref), Self.Pattern);
+
+         when Ends_With_Kind   =>
+            Into := Dsc.Ends_With (Handle (Self.Option_Ref), Self.Pattern);
+
+         when Contains_Kind    =>
+            Into := Dsc.Contains (Handle (Self.Option_Ref), Self.Pattern);
+      end case;
    end Describe;
 
    overriding
-   procedure Describe (Self : String_Char_Set_Condition; Into : in out Cond_If.Rule_Node_List) is
-      OPS : constant array (String_Char_Set_Kind) of Cond_If.Rule_Op :=
-        [Only_Chars_Kind => Cond_If.Op_Only_Chars, Without_Chars_Kind => Cond_If.Op_Without_Chars];
+   procedure Describe (Self : String_Char_Set_Condition; Into : in out Cond_If.Description) is
    begin
-      Cond_If.Append_Leaf (Into, OPS (Self.Kind), Handle (Self.Option_Ref), Value => Self.Char_Set, Count => 1);
+      case Self.Kind is
+         when Only_Chars_Kind    =>
+            Into := Dsc.Only_Characters (Handle (Self.Option_Ref), Self.Char_Set);
+
+         when Without_Chars_Kind =>
+            Into := Dsc.Without_Characters (Handle (Self.Option_Ref), Self.Char_Set);
+      end case;
    end Describe;
 
    overriding
