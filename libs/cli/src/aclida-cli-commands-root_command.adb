@@ -7952,11 +7952,12 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  raised, a hook rejection),
                      --  its output is written here together with the diagnostics, under
                      --  the same first-failure rule as the help flag (human decisions
-                     --  2026-11-13). Without such a failure the command runs as a
-                     --  handler, below.
+                     --  2026-11-13). A diagnostic recorded before it, a warning included,
+                     --  is written in its recording order by the same drain (llr_7_exit_codes.19).
+                     --  Without such a diagnostic the command runs as a handler, below.
                      if Cmd.Command_Id_Extended (Resolved_Cmd_Id) = Root_Cmd.Builtins.Help_Id
                        and then (Diag.Has_Errors (Diags)
-                                 or else Diag.Has_Errors (Diag.Reported)
+                                 or else Diag.Length (Diag.Reported) > 0
                                  or else Pending_Failure.Kind /= No_Failure)
                      then
                         Handle_Help (Context);

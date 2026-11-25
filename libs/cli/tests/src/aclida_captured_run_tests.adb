@@ -4583,13 +4583,10 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_On_Parse_Error_Raise_Is_Reported;
 
-   --  Order is not asserted: with "help nonexistent" the unknown-target error is
-   --  printed before the hook warning, where llr_7_exit_codes.19 says the earlier
-   --  recorded diagnostic comes first (P7d-2j finding: a code/LLR mismatch).
    --  A warning recorded by a hook, then "help nonexistent": both are printed on
-   --  stderr, and the first error (the unknown target) decides the exit code
-   --  (llr_7_exit_codes.19).
-   procedure Test_Hook_Warning_Printed_With_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   --  stderr, the warning first (recording order), and the first error (the unknown
+   --  target, recorded after the warning) decides the exit code (llr_7_exit_codes.19).
+   procedure Test_Help_Unknown_Target_After_Hook_Warning_Keeps_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
@@ -4607,8 +4604,12 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Has (R.Stderr, "unknown command 'nonexistent'"),
             "stderr carries the unknown target; got: " & R.Stderr);
+         Assert
+           (Pos (R.Stderr, "careful probe") > 0
+            and then Pos (R.Stderr, "careful probe") < Pos (R.Stderr, "unknown command 'nonexistent'"),
+            "the hook warning is written before the unknown target; got: " & R.Stderr);
       end;
-   end Test_Hook_Warning_Printed_With_Help;
+   end Test_Help_Unknown_Target_After_Hook_Warning_Keeps_Order;
 
    --  A hook warning and a hook error reported before "help sub": the help
    --  output is written unchanged, both diagnostics are on stderr, and the
@@ -5504,7 +5505,7 @@ package body Aclida_Captured_Run_Tests is
           AUnit.Format ("KI-048 P7d-2j: a raising On_Parse_Error hook is reported (llr_3_hooks.18)")));
       Add_Routine
         (T,
-         (Test_Hook_Warning_Printed_With_Help'Access,
+         (Test_Help_Unknown_Target_After_Hook_Warning_Keeps_Order'Access,
           AUnit.Format ("KI-048 P7d-2j: a hook warning precedes the unknown help target (llr_7_exit_codes.19)")));
       Add_Routine
         (T,

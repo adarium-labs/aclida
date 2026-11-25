@@ -372,6 +372,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- An error reported by an `On_Finalize` hook after a handler chose exit code 4 no longer changes the code: the run keeps 4,
+  the first failure decides (`llr_7_exit_codes.20`).
+- `help <unknown>` after a hook warning writes the warning first: the diagnostics of the help request are written in the
+  order they were recorded, not sorted by position (`llr_7_exit_codes.19`).
 - A flag's `x-aclida-default` in the command IR dump is `"true"` or `"false"` from the flag's Boolean default. It was
   omitted when an application flag type returned an empty `Get_Default_Value_As_String`.
 - The command paths of the command IR dump (a reference's `command`, a hook's `command`) are complete at any depth: they
