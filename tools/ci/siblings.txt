@@ -25,10 +25,9 @@
 # (libs/common and libs/style require `~0.1.1`).
 #
 # name|remote|commit
-# anystring pin: master 2cbdb53 (2026-11-24, U+FFFD ingress on every native constructor: every String_Type value is a
-# Unicode scalar on wide_string, wide_wide_string, uxstring and vss; standard stores bytes and decodes with replacement;
-# on top of a481663 Unicode FULL case mapping, 2026-11-22).
-anystring|https://github.com/adarium-labs/anystring.git|2cbdb5325e2977568302870d9f18c592db8829cc
+# anystring pin: master 914f551 (2026-11-25, String_Type private on wide_wide_string and uxstring; Empty_String deferred
+# there). Earlier: 2cbdb53 (2026-11-24, U+FFFD ingress on every native constructor; Unicode FULL case mapping a481663).
+anystring|https://github.com/adarium-labs/anystring.git|914f551483099595235bd02362acdb5137f63b20
 umwi|https://github.com/mosteo/umwi.git|9b9bd64ddf6692fe91eed3961d289f635e171705
 radix_literals|https://github.com/adarium-labs/radix_literals.git|7fcdeb1e5f81acda27cd79aa1a64c53510afaa33
 termicap|https://github.com/adarium-labs/termicap.git|2883ec6f3ba8fb2b5a9bf8d7c9ef3e9eebaa620d
