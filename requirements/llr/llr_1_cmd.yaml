@@ -1283,6 +1283,19 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the null-handler branch of the Add_Subcommand overload with a Handler parameter (root_command.adb 2047) has no LLR; the outcome of the handler-less sub-command itself is llr_13_help_topics.9."
+  61:
+    text: |-
+      The framework shall return, from ``Get_Engine``, the execution engine of the root command as it holds the handlers attached to its commands at the time of the call.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Get_Engine
+    meta:
+      priority: should
+      status: retired
+      origin: synthesized
+      decision: "human 2026-11-24 D-l: Get_Engine removed (returned the engine by value); 2026-11-25 retired status instead of deletion"
   62:
     text: |-
       The framework shall return, from the ``Get_Path_String`` overload that takes an execution context, the same text as the overload that takes the command path of that context.
