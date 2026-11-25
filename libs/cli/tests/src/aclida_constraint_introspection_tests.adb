@@ -661,6 +661,18 @@ package body Aclida_Constraint_Introspection_Tests is
       Assert (Traced (Dsc.Exactly_One (Pair)) = "OP_EXACTLY_ONE@0(" & NA & "," & NB & ")", "exactly one of two");
       Assert (Traced (Dsc.Fail (Empty_String)) = "OP_FAIL@0()", "fail without a message");
       Assert (Traced (Dsc.Fail (+"boom")) = "OP_FAIL@0(boom)", "fail with a message");
+      Assert (Traced (Dsc.Less_Or_Equal (A, +"5")) = "OP_LE@0(" & NA & ",5)", "less or equal");
+      Assert (Traced (Dsc.Greater_Or_Equal (A, +"5")) = "OP_GE@0(" & NA & ",5)", "greater or equal");
+      Assert
+        (Traced (Dsc.Length_Less_Or_Equal (A, +"4")) = "OP_LENGTH_LE@0(" & NA & ",4)",
+         "length less or equal");
+      Assert
+        (Traced (Dsc.Length_Greater (A, +"4")) = "OP_LENGTH_GT@0(" & NA & ",4)", "length greater");
+      Assert
+        (Traced (Dsc.Length_Greater_Or_Equal (A, +"4")) = "OP_LENGTH_GE@0(" & NA & ",4)",
+         "length greater or equal");
+      Assert (Traced (Dsc.Ends_With (A, +"z")) = "OP_ENDS_WITH@0(" & NA & ",z)", "ends with");
+      Assert (Traced (Dsc.Not_One_Of (A, Values)) = "OP_NOT_ONE_OF@0(" & NA & ",x|y)", "not one of two values");
       Assert
         (Traced (Dsc.Negate (Dsc.Unknown)) = "OP_NOT@0[(OP_UNKNOWN@1)]",
          "negating unknown: the unknown operand is materialised");
@@ -706,11 +718,17 @@ package body Aclida_Constraint_Introspection_Tests is
       A     : constant Args.Argument_Access := Handle (Switch ("alpha"));
       B     : constant Args.Argument_Access := Handle (Switch ("beta"));
       C     : constant Args.Argument_Access := Handle (Switch ("gamma"));
+      Values : Dsc.Value_Vectors.Vector;
       Tree  : constant Dsc.Description :=
         Dsc.Conjoin (Dsc.Present (A), Dsc.Negate (Dsc.Absent (B)));
    begin
+      Dsc.Value_Vectors.Append (Values, +"x");
+      Dsc.Value_Vectors.Append (Values, +"y");
       Target := B;
       Assert (Mentions_Target (Tree), "a handle of a descendant is found");
+      Assert (Mentions_Target (Dsc.Greater_Or_Equal (B, +"1")), "a compared handle is found");
+      Assert (Mentions_Target (Dsc.In_Range (B, +"1", +"9")), "a bounded handle is found");
+      Assert (Mentions_Target (Dsc.Not_One_Of (B, Values)), "a listed handle is found");
       Target := C;
       Assert (not Mentions_Target (Tree), "an absent handle is not found");
       Target := A;
