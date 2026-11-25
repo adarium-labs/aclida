@@ -34,7 +34,6 @@
 
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 
 package Aclida.CLI.Validation.Descriptions is

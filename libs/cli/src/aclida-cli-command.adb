@@ -177,13 +177,13 @@ is
       Cmd.Category := Category;
    end Set_Category;
 
-         procedure Set_Unknown_Mode (Cmd : in out Command; Mode : Par.Unknown_Parameter_Mode) is
+   procedure Set_Unknown_Mode (Cmd : in out Command; Mode : Par.Unknown_Parameter_Mode) is
    begin
       Cmd.Unknown_Mode := Mode;
       Cmd.Unknown_Mode_Override := True;
    end Set_Unknown_Mode;
 
-         procedure Set_Collected_Warning (Cmd : in out Command; Enabled : Boolean) is
+   procedure Set_Collected_Warning (Cmd : in out Command; Enabled : Boolean) is
    begin
       Cmd.Collected_Warning := Enabled;
       Cmd.Collected_Warning_Override := True;

@@ -10,7 +10,6 @@
 
 package body Aclida.CLI.Validation.Effect_Interface is
 
-   package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
    package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    ---------------------------------------------------------------------------

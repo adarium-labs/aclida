@@ -219,9 +219,9 @@ is
    --  The hook point of each hook stage, as a constant table: the merged arm of Next has no decision of its own. Only
    --  the two hook stages are ever looked up; the entries of the other stages are never read.
    Hook_Point_Of : constant array (Stage_Kind) of Hook_Point :=
-     (Stage_Pre_Hooks  => Point_Pre_Handler,
+     [Stage_Pre_Hooks  => Point_Pre_Handler,
       Stage_Post_Hooks => Point_Post_Handler,
-      others           => Point_Pre_Handler);
+      others           => Point_Pre_Handler];
 
    procedure Next (Run : in out Machine; Act : out Action) is
    begin

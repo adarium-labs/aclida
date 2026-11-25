@@ -231,7 +231,6 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @relation(FUNC-VAL-014)
    function Describe_Effect (R : Typed_Rule) return Aclida.CLI.Validation.Descriptions.Description;
 
-
    ---------------------------------------------------------------------------
    --  Rule Evaluation (Internal)
    ---------------------------------------------------------------------------

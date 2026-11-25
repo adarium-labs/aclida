@@ -97,7 +97,6 @@ is
    package VPC renames Aclida.CLI.Value_Providers.Handle.Callbacks;
    package CO renames Aclida.CLI.Callback_Outcome;
 
-   use type Args.Nullable_Argument_Access;
    use type Args.Value_Type_Kind;
    use type Comp.Value_Hint_Kind;
    use type Comp.Completion_Provider_Access;

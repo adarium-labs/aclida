@@ -281,7 +281,6 @@ is
    --  Check if command has a long description set
    function Has_Long_Description (Cmd : Command) return Boolean;
 
-
    --  Check if command is a root command
    function Is_Root_Command (Cmd : Command) return Boolean;
 
@@ -737,7 +736,7 @@ private
    is (Natural (Aclida.CLI.Prerequisites.Prerequisite_Vectors.Length (Cmd.Prerequisites)));
 
    function Option_Definition_Count (Cmd : Command) return Natural
-   is (Natural (Par.Option_Length (Cmd.Options)));
+   is (Par.Option_Length (Cmd.Options));
 
    function Get_Unknown_Mode (Cmd : Command) return Par.Unknown_Parameter_Mode
    is (Cmd.Unknown_Mode);
@@ -822,7 +821,7 @@ private
 
    type Command_Registry is record
       Commands : Command_Vector (Max_Commands);
-      Parents  : Parent_Array := (others => No_Command);
+      Parents  : Parent_Array := [others => No_Command];
       Root_Id  : Command_Id_Extended := No_Command;  --  ID of root command (0 if none)
    end record;
 

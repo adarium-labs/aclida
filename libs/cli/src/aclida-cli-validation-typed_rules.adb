@@ -11,7 +11,6 @@
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Validation.Concrete_Conditions;
-with Aclida.CLI.Validation.Descriptions;
 
 package body Aclida.CLI.Validation.Typed_Rules is
 
