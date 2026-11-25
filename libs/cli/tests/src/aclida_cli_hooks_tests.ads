@@ -242,6 +242,11 @@ package Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-005)
    procedure Test_Legacy_Global_Entry_Is_Not_Named_Global (T : in out Hooks_Test);
 
+   --  A named global entry and a legacy pre entry in one registry: each entry
+   --  is read through the handle of its kind (llr_3_hooks.17)
+   --  @relation(FUNC-HOOK-005)
+   procedure Test_Entry_Handle_Selected_By_Kind (T : in out Hooks_Test);
+
    --  Test that Hook_Vector is a formal container (SPARK.Containers.Formal.Vectors)
    --  @relation(FUNC-HOOK-005)
    procedure Test_Hook_Vector_Is_Formal_Container (T : in out Hooks_Test);

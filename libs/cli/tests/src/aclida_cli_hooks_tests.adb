@@ -1114,6 +1114,32 @@ package body Aclida_CLI_Hooks_Tests is
          "a legacy pre entry must not be reported as a global named hook");
    end Test_Legacy_Global_Entry_Is_Not_Named_Global;
 
+   --  llr_3_hooks.17: each entry holds the one handle of its kind, selected by
+   --  the discriminant.  A named global entry and a legacy pre entry in one
+   --  registry: the named query reads the named entry, and the registration
+   --  summaries report the two entries with their own point and scope.
+   procedure Test_Entry_Handle_Selected_By_Kind (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.17
+      pragma Unreferenced (T);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+   begin
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Continue_Hook'Access, Priority => 100);
+      Hks.Register_Legacy_Pre_Hook_In_Vector
+        (Hooks => Hooks, Hook => Legacy_Pre_Run_Hook'Access, Command_Id => Cmd.No_Command);
+      Assert (Hks.Hook_Total_Count (Hooks) = 2, "both entries must be registered");
+      Assert
+        (Hks.Is_Global_Hook_Registered_In_Vector (Hooks, Hks.On_Pre_Handler, Continue_Hook'Access),
+         "the named entry must be read through its named handle");
+      Assert
+        (Hks.Hook_Summary_At (Hooks, 1).Hook_Point = Hks.On_Pre_Handler
+         and then Hks.Hook_Summary_At (Hooks, 1).Priority = 100,
+         "the first summary must be the named entry");
+      Assert
+        (Hks.Hook_Summary_At (Hooks, 2).Command_Id = Cmd.No_Command,
+         "the second summary must be the legacy pre entry, registered globally");
+   end Test_Entry_Handle_Selected_By_Kind;
+
    --  @relation(FUNC-HOOK-005)
    --  Hook_Vector uses SPARK.Containers.Formal.Vectors
    procedure Test_Hook_Vector_Is_Formal_Container (T : in out Hooks_Test) is
@@ -2680,6 +2706,8 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Legacy_Global_Entry_Is_Not_Named_Global", Test_Legacy_Global_Entry_Is_Not_Named_Global'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Entry_Handle_Selected_By_Kind", Test_Entry_Handle_Selected_By_Kind'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Vector_Is_Formal_Container", Test_Hook_Vector_Is_Formal_Container'Access));
       S.Add_Test
         (Caller.Create ("Test_Hook_Context_Is_Formal_Container", Test_Hook_Context_Is_Formal_Container'Access));
