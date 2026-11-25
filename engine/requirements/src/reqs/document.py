@@ -110,6 +110,16 @@ class _BaseStatement(_Model):
         """Whether the statement is marked `derived: true` (HLR-only)."""
         return False
 
+    @property
+    def is_retired(self) -> bool:
+        """
+        Whether the statement is withdrawn (`meta.status: retired`).
+
+        A retired statement is not a node of the trace: it is required by no
+        check, implements nothing, and no test may cite it.
+        """
+        return self.meta is not None and self.meta.get("status") == "retired"
+
 
 class HlrStatement(_BaseStatement):
     """

@@ -56,11 +56,30 @@ keeps the lineage) and the tests cite the new id.
 | `legacy` | statement | list of StrictDoc UIDs this statement migrates (`[REQ-EXIT-002]`); omitted only with `origin: synthesized` |
 | `legacy_file` | container | the StrictDoc document the container migrates |
 | `priority` | statement | `must` / `should` / `could` / `wont` (MoSCoW, lower case) |
-| `status` | statement | `implemented` / `approved` / `draft` — audited, never copied (see below) |
+| `status` | statement | `implemented` / `approved` / `draft` — audited, never copied (see below); `retired` — withdrawn, needs `decision` (see below) |
 | `decision` | statement | why a split, a merge or a synthesized statement exists; mandatory in those three cases |
 | `origin` | statement | `synthesized` for an umbrella statement with no legacy UID |
 | `legacy_parent` | statement | informational: the legacy `RELATIONS: Parent` UID(s) of the requirement this LLR statement migrates |
 | `status_note` | statement | free text; starts with `undetermined:` when the audit could not settle the status |
+
+### Retired statements
+
+A statement withdrawn from the corpus stays in its container with
+`meta.status: retired` and a `meta.decision` (the reason, and the date). The
+number is kept: the description keys stay contiguous (`E-DESCKEY`), and no
+other statement is renumbered. A retired statement is:
+
+- not a node of the trace: no check requires it to be covered, verified or
+  implemented (`W/E-TRACE-UNCOVERED`, `E-TRACE-UNVERIFIED`,
+  `E-TRACE-UNSELECTED`, `W/E-UNIMPLEMENTED`, `W/E-UNVERIFIED` are not raised);
+- not implemented: its `implemented_by` refs are not read;
+- not coverable: a test whose `--@covers` names it fails with
+  `E-TRACE-RETIRED`, because a withdrawn requirement cannot be verified;
+- still a well-formed statement: its `parent_req` and text are checked as for
+  any other, and `E-RETIRED-DECISION` fires when it names no `meta.decision`.
+
+An HLR left with no live LLR below it is reported as uncovered like any other
+node: the withdrawal of its last child is a real gap to decide on.
 
 `tools/migration_check.py` enforces the vocabulary and the lineage (nothing
 lost, no unexplained merge or split, no untracked statement) and renders

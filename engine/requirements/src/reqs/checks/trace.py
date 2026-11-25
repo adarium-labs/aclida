@@ -14,6 +14,9 @@ anything to say about the other. The engine runs the same checks over every
                              (in practice this is usually E-SCHEMA, but
                              E-TRACE-UNTRACED can occur if there is an upward
                              trace which doesn't match `id_pattern`).
+  E-TRACE-RETIRED          : a lower node's up-ref names a retired upper node
+                             (``meta.status: retired``); a retired node is no
+                             trace node, so nothing may cover it.
   {W,E}-TRACE-UNCOVERED    : an upper node that no lower node covers and no
                              waiver excuses (warning; error under --complete).
                              A ``method`` layer covers only nodes declaring it.
@@ -277,6 +280,8 @@ class _Pair:
     # Node id -> refs that resolve to nothing. Keyed by whichever layer *wrote*
     # the refs: the lower one normally, the upper one when they point down.
     dangling: dict[str, list[str]] = field(default_factory=dict)
+    # Node id -> refs that name a retired upper node (meta.status: retired).
+    retired: dict[str, list[str]] = field(default_factory=dict)
     untraced: list[str] = field(default_factory=list)
 
     @property
@@ -699,6 +704,19 @@ class TraceChecker:
                 )
                 for ref in refs
             )
+        for nid, refs in pair.retired.items():
+            file, line, loc = pair.lower.reqset.loc_of(nid, sub_key="up_ref")
+            out.extend(
+                Diagnostic(
+                    "error",
+                    "E-TRACE-RETIRED",
+                    f"{lo} {nid!r} up-ref {ref!r} names a retired {up} node",
+                    file,
+                    line=line,
+                    path=loc,
+                )
+                for ref in refs
+            )
         for nid in pair.untraced:
             file, line, loc = pair.lower.reqset.loc_of(nid, sub_key="up_ref")
             out.append(
@@ -995,6 +1013,11 @@ def parent_ref_id(layer: Layer, ref: str) -> str | None:
     return m.group(1) if m else None
 
 
+def _resolved_node(resolved: object) -> object:
+    """Return the node a ``statement()`` lookup found: requirement sets give (file, statement)."""
+    return resolved[1] if isinstance(resolved, tuple) else resolved
+
+
 def _analyze(upper: _Loaded, lower: _Loaded) -> _Pair:
     """Resolve the refs linking a pair, in whichever direction they run."""
     if lower.layer.refs_point_down:
@@ -1008,11 +1031,15 @@ def _analyze(upper: _Loaded, lower: _Loaded) -> _Pair:
             if parent is None:
                 continue  # ref does not target this layer -> out of scope
             matched = True
-            if upper.reqset.statement(parent) is not None:
+            target = upper.reqset.statement(parent)
+            if target is None:
+                pair.dangling.setdefault(nid, []).append(ref)
+            elif getattr(_resolved_node(target), "is_retired", False):
+                # A retired node is covered by nothing: a ref to it is an error.
+                pair.retired.setdefault(nid, []).append(ref)
+            else:
                 pair.coverage.setdefault(parent, []).append(nid)
                 pair.resolved.setdefault(nid, []).append(parent)
-            else:
-                pair.dangling.setdefault(nid, []).append(ref)
         if not (statement.is_derived or matched):
             pair.untraced.append(nid)
     return pair

@@ -13,6 +13,9 @@ Checks:
     - E-SCHEMA : structure or types do not match the document schema (see
       ``reqs.document``)
     - E-DESCKEY : description keys are not contiguous from 1
+    - E-RETIRED-DECISION : a retired statement (``meta.status: retired``)
+      names no ``meta.decision``; retired statements are otherwise exempt from
+      the verification and implemented_by completeness checks
     - E-DESCKEY-DUP : a statement number is repeated within a file
     - E-PARENT-FORMAT : a parent_req entry that is not a ``<stem>.<number>``
       statement ID (e.g. a bare container stem)
@@ -67,9 +70,29 @@ class RequirementChecker:
         # Files with duplicate stems still deserve diagnostics.
         for file in (*reqset, *reqset.duplicates):
             diags.extend(self._rs3_lint(file))
+        diags.extend(self._retired_diagnostics(reqset))
         if not any(d.level == "error" for d in diags):
             diags.extend(self._referential_integrity(reqset))
         return diags
+
+    def _retired_diagnostics(self, reqset: RequirementSet) -> list[Diagnostic]:
+        """Report a retired statement that gives no reason for its withdrawal."""
+        out: list[Diagnostic] = []
+        for file in reqset:
+            for key, statement in file.description.items():
+                if statement.is_retired and not (statement.meta or {}).get("decision"):
+                    _path, line, loc = file.loc_of(key)
+                    out.append(
+                        Diagnostic(
+                            "error",
+                            "E-RETIRED-DECISION",
+                            f"retired statement {key} names no meta.decision (the reason and date)",
+                            file.path,
+                            line=line,
+                            path=loc,
+                        )
+                    )
+        return out
 
     def _rs3_lint(self, file: RequirementFile) -> list[Diagnostic]:
         out: list[Diagnostic] = []
@@ -109,7 +132,13 @@ class RequirementChecker:
     def _completeness_diagnostics(
         self, file: LlrFile, key: int, statement: LlrStatement
     ) -> list[Diagnostic]:
-        """Report a statement that names no implementer or declares no verification."""
+        """
+        Report a statement that names no implementer or declares no verification.
+
+        A retired statement is withdrawn: it needs neither.
+        """
+        if statement.is_retired:
+            return []
         gaps = []
         if statement.verification is None:
             methods = ", ".join(VERIFICATION_METHODS)

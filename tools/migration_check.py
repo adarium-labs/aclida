@@ -10,7 +10,8 @@ else is lost. A statement carrying several legacy UIDs is a merge, a legacy
 UID carried by several statements is a split; both must say why
 (``meta.decision``). A statement with no legacy UID must declare
 ``meta.origin: synthesized`` and a decision. Every statement carries a
-``meta.status`` (implemented / approved / draft) and a ``meta.priority``
+``meta.status`` (implemented / approved / draft / retired; a retired statement
+needs a ``meta.decision``) and a ``meta.priority``
 (must / should / could / wont).
 
 Run it through the requirements engine's environment, which provides PyYAML
@@ -40,7 +41,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sdoc_inventory import inventory  # noqa: E402
 
-STATUSES = ("implemented", "approved", "draft")
+STATUSES = ("implemented", "approved", "draft", "retired")
 PRIORITIES = ("must", "should", "could", "wont")
 DISPOSITIONS = ("absorbed", "covered_by", "retired")
 
@@ -151,6 +152,8 @@ def check(root: Path, files: list[str]) -> Result:
             bad.append(f"MISSING-STATUS {st.sid}")
         elif st.status not in STATUSES:
             bad.append(f"BAD-STATUS {st.sid}: {st.status!r} not in {STATUSES}")
+        elif st.status == "retired" and not st.decision:
+            bad.append(f"RETIRED-NO-DECISION {st.sid}: retired without meta.decision")
         if st.priority is None:
             bad.append(f"MISSING-PRIORITY {st.sid}")
         elif st.priority not in PRIORITIES:

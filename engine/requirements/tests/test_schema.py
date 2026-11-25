@@ -162,3 +162,57 @@ def test_count_shall_ignores_markup(statement: str, expected: int) -> None:
     what is prose.
     """
     assert _count_shall(statement) == expected
+
+
+# --- retired statements (meta.status: retired) -------------------------------
+
+_RETIRED_HLR = (
+    "description:\n  1:\n    text: The system shall do a thing.\n    source:\n      - CONOPS §1.1\n"
+)
+_LIVE_LLR = (
+    "description:\n  1:\n    text: The system shall do the first thing.\n"
+    "    parent_req:\n      - hlr_x.1\n    verification: test\n"
+    "    implemented_by:\n      - Pkg.Subp\n"
+)
+
+
+def _retired_corpus(tmp_path: Path, extra: str) -> list[Path]:
+    """Write an HLR, a live LLR (statement 1) and the statements `extra` adds below it."""
+    hlr = tmp_path / "hlr"
+    hlr.mkdir()
+    (hlr / "hlr_x.yaml").write_text(_RETIRED_HLR, encoding="utf-8")
+    llr = tmp_path / "llr"
+    llr.mkdir()
+    (llr / "llr_x.yaml").write_text(_LIVE_LLR + extra, encoding="utf-8")
+    return [hlr, llr]
+
+
+_RETIRED_WITH_DECISION = (
+    "  2:\n    text: The system shall do an old thing.\n    parent_req:\n      - hlr_x.1\n"
+    "    meta:\n      status: retired\n      decision: withdrawn by fixture\n"
+)
+
+
+def test_retired_statement_needs_no_verification_or_implementer(tmp_path: Path) -> None:
+    """A retired statement is not required to declare verification or implemented_by."""
+    assert validate_paths(_retired_corpus(tmp_path, _RETIRED_WITH_DECISION), complete=True) == []
+
+
+def test_retired_statement_without_decision_is_error(tmp_path: Path) -> None:
+    """A retired statement that names no decision is an error, and only that."""
+    extra = (
+        "  2:\n    text: The system shall do an old thing.\n    parent_req:\n      - hlr_x.1\n"
+        "    meta:\n      status: retired\n"
+    )
+    codes = [d.code for d in validate_paths(_retired_corpus(tmp_path, extra), complete=True)]
+    assert codes == ["E-RETIRED-DECISION"]
+
+
+def test_live_statement_still_needs_verification_under_complete(tmp_path: Path) -> None:
+    """The exemption is for retired statements only: a live gap still errors under --complete."""
+    extra = (
+        "  2:\n    text: The system shall do a second thing.\n    parent_req:\n      - hlr_x.1\n"
+    )
+    codes = [d.code for d in validate_paths(_retired_corpus(tmp_path, extra), complete=True)]
+    assert "E-UNVERIFIED" in codes
+    assert "E-UNIMPLEMENTED" in codes

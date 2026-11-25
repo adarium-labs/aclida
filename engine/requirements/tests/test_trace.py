@@ -1578,3 +1578,42 @@ def test_cli_layers_orphaning_a_parent_is_reported(tmp_path: Path) -> None:
     )
     assert result.exit_code != 0
     assert "E-TRACE-PARENT" in result.output
+
+
+# --- retired statements (meta.status: retired) -------------------------------
+
+_RETIRED_LLR_FILE = (
+    "description:\n"
+    "  1:\n    text: The system shall do the first thing.\n    parent_req:\n      - hlr_x.1\n"
+    "    verification: test\n"
+    "  2:\n    text: The system shall do an old thing.\n    parent_req:\n      - hlr_x.1\n"
+    "    meta:\n      status: retired\n      decision: withdrawn by fixture\n"
+)
+
+
+def test_test_citing_a_retired_llr_is_error(tmp_path: Path) -> None:
+    """A test whose --@covers names a retired LLR is E-TRACE-RETIRED: nothing may cover it."""
+    llr_dir = tmp_path / "llr"
+    llr_dir.mkdir()
+    (llr_dir / "llr_x.yaml").write_text(_RETIRED_LLR_FILE, encoding="utf-8")
+    chain = [
+        llr_layer(llr_dir),
+        make_test_layer(write_tests(tmp_path, "u", {"Test_A": ["llr_x.2"]})),
+    ]
+    assert (
+        "E-TRACE-RETIRED",
+        "error",
+        "TEST 'u.Test_A' up-ref 'llr_x.2' names a retired LLR node",
+    ) in summarize(check_trace(chain))
+
+
+def test_retired_llr_is_no_trace_node(tmp_path: Path) -> None:
+    """A retired LLR is required by no check, under --complete included."""
+    llr_dir = tmp_path / "llr"
+    llr_dir.mkdir()
+    (llr_dir / "llr_x.yaml").write_text(_RETIRED_LLR_FILE, encoding="utf-8")
+    chain = [
+        llr_layer(llr_dir),
+        make_test_layer(write_tests(tmp_path, "u", {"Test_A": ["llr_x.1"]}), method="test"),
+    ]
+    assert check_trace(chain, complete=True) == []

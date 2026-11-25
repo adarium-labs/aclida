@@ -248,10 +248,17 @@ class RequirementSet:
         return file, statement
 
     def all_statements(self) -> Iterator[tuple[str, Statement]]:
-        """Yield every resolvable statement of the set as (full ID, statement), in file order."""
+        """
+        Yield every live statement of the set as (full ID, statement), in file order.
+
+        A retired statement (``meta.status: retired``) is left out: it is a
+        node of no trace, so no check requires it. :meth:`statement` still
+        resolves it, so a ref to it can be reported as such.
+        """
         for file in self:
             for number, statement in file.description.items():
-                yield f"{file.stem}.{number}", statement
+                if not statement.is_retired:
+                    yield f"{file.stem}.{number}", statement
 
     def loc_of(
         self, req_id: str, *, sub_key: SubKey | None = None
