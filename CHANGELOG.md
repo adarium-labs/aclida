@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- Application-defined condition and effect `Describe` overrides now build a `Description` with operation-specific constructors; compose children with `Negate`, `Conjoin`, `Disjoin`. The command IR JSON format is unchanged.
 - An option or flag whose long name is made only of dashes (`"---"`) is refused at declaration, with or without a short
   name: `Create_Option`, `Create_Optional_Value_Option` (every typed family) and `New_Flag` fail their precondition.
   A long name with a character after its dashes (`"--x"`) is still accepted. The check is one predicate,

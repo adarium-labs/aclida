@@ -49,7 +49,7 @@ governs every key:
 | `Aclida.CLI.Command.Serialization` (`aclida-cli-command-serialization.ads/.adb`) | IR→JSON emitter (this spec) |
 | `Aclida.CLI.Commands.Root_Command` (`aclida-cli-commands-root_command.ads/.adb`) | `Add_Builtin_Dump_Subcommand`, `Builtins.Dump_Id`, `Handle_Dump_Registry` (feed construction, §4.4), `Should_Early_Exit` first-token check |
 | `Aclida.CLI.Arguments` | `Get_Type_Info` dispatching primitive (+ `Type_Info` record), `Default_Count` / `Get_Default_Value`, overridden by each constrained-type generic (ADR-0033 §5; no behaviour change) |
-| `Aclida.CLI.Validation.Condition_Interface` / `Typed_Rules` | `Describe` primitives on condition/effect nodes (`Rule_Node_List`), `Typed_Rule.Origin` set by each helper (ADR-0033 §9; no evaluation change) |
+| `Aclida.CLI.Validation.Condition_Interface` / `Typed_Rules` | `Describe` primitives on condition/effect nodes (closed `Descriptions.Description`, built with operation-specific constructors), `Typed_Rule.Origin` set by each helper (ADR-0033 §9; no evaluation change) |
 | `libs/cli/tests/src/aclida_command_serialization_tests.ads/.adb` | AUnit suite (goldens), registered in `aclida_cli_tests.adb` |
 | `libs/docgen` (`aclida-doc`) | consumer: strict `aclida-2` gate, reader for the new keys, derivations (§4.6) |
 
@@ -224,8 +224,8 @@ directional kinds), `when` / `then` (kinds `value` and `rule`).
   spelling (`Display_Name`), `command` the path below the root of the handle's owner in
   the feed; omitted for the root and when the handle is not in the feed.
 * Condition node `{op, arg?, value?, values?, minimum?, maximum?, of?}`; effect node
-  `{op, args?, message?, of?}` (`Emit_Rule_Node`, children before parents in the
-  described `Rule_Node_List`). `op` = kebab-case of the `Rule_Op` name without `Op_`
+  `{op, args?, message?, of?}` (`Emit_Description`, a walk of the closed description: each composite lists
+  exactly its children in `of`). `op` = kebab-case of the `Rule_Op` name without `Op_`
   (`Op_Unknown` → `"unknown"`; `Op_Exactly_One` → `"exactly-one"`, only reachable in a
   generic `Rule`). `values` for `one-of`/`not-one-of`; `minimum`/`maximum` for
   `in-range`/`length-in-range`; `value` for the comparisons, `length-lt|le|gt|ge` and the
@@ -320,8 +320,9 @@ Public API is `String_Type`-only (ADR-0006).
   member per line; exactly one trailing newline; no timestamps/addresses/hash-order
   content anywhere.
 * **Recursion & guards:** excluded Id (D8) → depth cap `Cmd.Max_Path_Depth`. No visited
-  set: the registry is a tree by construction (llr_1_cmd.63), so a child is reached once. Constraint trees recurse over the
-  described `Rule_Node_List`, children before parents, so the recursion strictly descends.
+  set: the registry is a tree by construction (llr_1_cmd.63), so a child is reached once. Constraint trees are walked over the
+  closed description (`Descriptions.Walk`): a composite's children are reached through
+  backward distances that always point to an earlier node, so the walk strictly descends.
 * **Self-exclusion (D8):** the handler registers the `__dump-registry` child's *Id* in
   `Excluded_Commands`; the serializer never name-matches (ADR-0015). `__complete` and the
   other built-ins appear in the dump (hidden ones with `"hidden": true`) and carry

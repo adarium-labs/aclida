@@ -1112,6 +1112,13 @@ description:
           takes a one-element ``of``);
         * ``message`` on ``fail`` when the rule carries a custom one.
 
+      The operands of each node are fixed by its operator: a leaf carries exactly
+      the members its operator takes (``present`` / ``absent`` ``arg``; the
+      comparisons ``arg`` and ``value``, the value ``""`` when the text is
+      empty; ``in-range`` ``arg``, ``minimum``, ``maximum``), and a composite
+      lists exactly its children in ``of``.  ``fail`` carries ``message`` only
+      when the message is not empty.  A condition or effect of an application
+      type that does not describe itself is ``{"op": "unknown"}``.
       The facts come from the ``Describe`` primitives of the condition and
       effect nodes and from ``Typed_Rule.Origin`` (no evaluation change);
       ``To_String`` (translated, lossy) is never used as structure. The API has
@@ -1132,6 +1139,9 @@ description:
         three framework levels (``error`` | ``warning`` | ``fatal``), matching
         the serializer's three-level emission since the Track 2 A8 Fatal
         severity. P7e-2b (human decision 2026-11-24, command graph closed): the reference path is complete at any depth (no step cap).
+         P7e-1b (human decision 2026-11-24, closed descriptions): the operator
+         fixes the operands (r12) and a composite lists exactly its children
+         (r13); the JSON format is unchanged.
 
   # --- REQ-IRJSON-022 ---
   25:

@@ -838,3 +838,18 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): llr_9_val.16 says a warning rule is non-blocking, not what a run with a warning and an error ends with; the error decides the exit code (root_command.adb 6853-6863)."
+  36:
+    text: |-
+      The framework shall build a condition or effect description only through the operation-specific constructors of its closed Description type, and shall read it back only by walking it: a constructor takes exactly the operands of its operator, a composition takes descriptions already built, building a description shall evaluate nothing, and a description that was never assigned shall read as unknown.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Descriptions
+      - Aclida.CLI.Validation.Condition_Interface
+      - Aclida.CLI.Validation.Effect_Interface
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-24 P7e-1b (closed Description, r12 arity per operation, r13 closed list): the constructors take the operands of their operator only; Negate, Conjoin and Disjoin take descriptions built earlier, so a composite cannot reference a child that does not exist; the default value is unknown"

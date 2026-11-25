@@ -228,6 +228,17 @@ must-have-one, must-not-have, exactly-one, fail, and, or). The facts come from a
 Contribution 2 is amended to this vocabulary and to root scope (to
 command scope since ADR-0034).
 
+**Amended 2026-11-24 (KI-048 P7e-1b, human decision).** The `Describe`
+primitive of a condition or effect takes a closed `Description`
+(`Aclida.CLI.Validation.Descriptions`), not a public node vector. Each
+operator has its own constructor with exactly its operands (`Present`,
+`Equal`, `In_Range`, `One_Of`, `Must_Have`, `Fail`, ...); composites take
+descriptions already built (`Negate`, `Conjoin`, `Disjoin`), so a node cannot
+mix an operator with the wrong arity (r12) and a composite cannot reference a
+child that does not exist (r13). A description that is never assigned reads as
+`unknown`. The description is read back through a generic walk, not through
+indices. The emitted JSON is unchanged.
+
 **Amended 2026-10-09 (Track 2 A14 / RRJ-F3).** The `severity` member
 carries all three framework levels: `error` (the default), `warning`, and
 `fatal` (the blocking severity of ADR-0030, Track 2 A8). A consumer must
