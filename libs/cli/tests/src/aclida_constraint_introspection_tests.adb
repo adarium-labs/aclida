@@ -10,6 +10,7 @@
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
+with Ada.Strings.Unbounded;
 
 with String_Types; use String_Types;
 
@@ -25,6 +26,7 @@ with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 
@@ -589,10 +591,232 @@ package body Aclida_Constraint_Introspection_Tests is
       Assert (Node (List, Root).Op = Cond_If.Op_Never, "a null condition never applies");
    end Test_Composed_Typed_Rule;
 
+   ---------------------------------------------------------------------------
+   --  Closed descriptions (P7e-1b): a trace of the generic walk
+   ---------------------------------------------------------------------------
+
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
+
+   Trace : Ada.Strings.Unbounded.Unbounded_String;
+
+   function Digit (N : Natural) return String is (String'(1 => Character'Val (Character'Pos ('0') + N)));
+
+   procedure Emit (Text : String) is
+   begin
+      Ada.Strings.Unbounded.Append (Trace, Text);
+   end Emit;
+
+   procedure T_Constant (Op : Dsc.Rule_Op; Depth : Natural) is
+   begin
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth));
+   end T_Constant;
+
+   procedure T_Argument (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Depth : Natural) is
+   begin
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & To_UTF_8 (Args.Get_Long_Name (Arg)) & ")");
+   end T_Argument;
+
+   procedure T_Compared (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Value : String_Type; Depth : Natural) is
+   begin
+      Emit
+        (Dsc.Rule_Op'Image (Op)
+         & "@"
+         & Digit (Depth)
+         & "("
+         & To_UTF_8 (Args.Get_Long_Name (Arg))
+         & ","
+         & To_UTF_8 (Value)
+         & ")");
+   end T_Compared;
+
+   procedure T_Bounded
+     (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Minimum, Maximum : String_Type; Depth : Natural) is
+   begin
+      Emit
+        (Dsc.Rule_Op'Image (Op)
+         & "@"
+         & Digit (Depth)
+         & "("
+         & To_UTF_8 (Args.Get_Long_Name (Arg))
+         & ","
+         & To_UTF_8 (Minimum)
+         & ","
+         & To_UTF_8 (Maximum)
+         & ")");
+   end T_Bounded;
+
+   procedure T_Listed (Op : Dsc.Rule_Op; Arg : Args.Argument_Access; Values : Dsc.Value_Vectors.Vector; Depth : Natural)
+   is
+   begin
+      Emit
+        (Dsc.Rule_Op'Image (Op)
+         & "@"
+         & Digit (Depth)
+         & "("
+         & To_UTF_8 (Args.Get_Long_Name (Arg))
+         & ","
+         & Digit (Natural (Dsc.Value_Vectors.Length (Values)))
+         & ")");
+   end T_Listed;
+
+   procedure T_Handles (Op : Dsc.Rule_Op; Handles : Dsc.Handle_Vectors.Vector; Depth : Natural) is
+   begin
+      Emit
+        (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "(" & Digit (Natural (Dsc.Handle_Vectors.Length (Handles)))
+         & ")");
+   end T_Handles;
+
+   procedure T_Fail (Message : String_Type; Depth : Natural) is
+   begin
+      Emit ("OP_FAIL@" & Digit (Depth) & "(" & To_UTF_8 (Message) & ")");
+   end T_Fail;
+
+   procedure T_Enter (Op : Dsc.Rule_Op; Depth : Natural) is
+   begin
+      Emit (Dsc.Rule_Op'Image (Op) & "@" & Digit (Depth) & "[");
+   end T_Enter;
+
+   procedure T_Enter_Child (Depth : Natural) is
+      pragma Unreferenced (Depth);
+   begin
+      Emit ("(");
+   end T_Enter_Child;
+
+   procedure T_Leave_Child (Depth : Natural) is
+      pragma Unreferenced (Depth);
+   begin
+      Emit (")");
+   end T_Leave_Child;
+
+   procedure T_Leave (Op : Dsc.Rule_Op; Depth : Natural) is
+      pragma Unreferenced (Op, Depth);
+   begin
+      Emit ("]");
+   end T_Leave;
+
+   procedure Trace_Walk is new
+     Dsc.Walk
+       (On_Constant     => T_Constant,
+        On_Argument     => T_Argument,
+        On_Compared     => T_Compared,
+        On_Bounded      => T_Bounded,
+        On_Listed       => T_Listed,
+        On_Handles      => T_Handles,
+        On_Fail         => T_Fail,
+        Enter_Composite => T_Enter,
+        Enter_Child     => T_Enter_Child,
+        Leave_Child     => T_Leave_Child,
+        Leave_Composite => T_Leave);
+
+   function Traced (Item : Dsc.Description) return String is
+   begin
+      Ada.Strings.Unbounded.Set_Unbounded_String (Trace, "");
+      Trace_Walk (Item, 0);
+      return Ada.Strings.Unbounded.To_String (Trace);
+   end Traced;
+
+   Target : Args.Argument_Access := Handle (Switch ("target"));
+
+   function Is_Target (Arg : Args.Argument_Access) return Boolean
+   is (Arg = Target);
+
+   function Mentions_Target is new Dsc.Some_Handle (Is_Target);
+
+   --  One leaf per operation, and the empty and messaged forms of fail.
+   procedure Test_Description_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.36
+      pragma Unreferenced (T);
+      A      : constant Args.Argument_Access := Handle (Switch ("alpha"));
+      B      : constant Args.Argument_Access := Handle (Switch ("beta"));
+      NA     : constant String := To_UTF_8 (Args.Get_Long_Name (A));
+      Pair   : Dsc.Handle_Vectors.Vector;
+      Values : Dsc.Value_Vectors.Vector;
+   begin
+      Dsc.Handle_Vectors.Append (Pair, A);
+      Dsc.Handle_Vectors.Append (Pair, B);
+      Dsc.Value_Vectors.Append (Values, +"x");
+      Dsc.Value_Vectors.Append (Values, +"y");
+
+      Assert (Traced (Dsc.Unknown) = "OP_UNKNOWN@0", "unknown is one unknown leaf");
+      Assert (Traced (Dsc.Always) = "OP_ALWAYS@0", "always");
+      Assert (Traced (Dsc.Never) = "OP_NEVER@0", "never");
+      Assert (Traced (Dsc.Present (A)) = "OP_PRESENT@0(" & NA & ")", "present");
+      Assert (Traced (Dsc.Absent (A)) = "OP_ABSENT@0(" & NA & ")", "absent");
+      Assert (Traced (Dsc.Equal (A, Empty_String)) = "OP_EQ@0(" & NA & ",)", "an empty compared value is kept");
+      Assert (Traced (Dsc.Length_Less (A, +"3")) = "OP_LENGTH_LT@0(" & NA & ",3)", "length less");
+      Assert (Traced (Dsc.In_Range (A, +"1", +"9")) = "OP_IN_RANGE@0(" & NA & ",1,9)", "in range");
+      Assert
+        (Traced (Dsc.Length_In_Range (A, +"2", +"5")) = "OP_LENGTH_IN_RANGE@0(" & NA & ",2,5)",
+         "length in range");
+      Assert (Traced (Dsc.One_Of (A, Values)) = "OP_ONE_OF@0(" & NA & ",2)", "one of two values");
+      Assert (Traced (Dsc.Must_Have (Pair)) = "OP_MUST_HAVE@0(2)", "must have two handles");
+      Assert (Traced (Dsc.Exactly_One (Pair)) = "OP_EXACTLY_ONE@0(2)", "exactly one of two");
+      Assert (Traced (Dsc.Fail (Empty_String)) = "OP_FAIL@0()", "fail without a message");
+      Assert (Traced (Dsc.Fail (+"boom")) = "OP_FAIL@0(boom)", "fail with a message");
+      Assert
+        (Traced (Dsc.Negate (Dsc.Unknown)) = "OP_NOT@0[(OP_UNKNOWN@1)]",
+         "negating unknown: the unknown operand is materialised");
+   end Test_Description_Shapes;
+
+   --  Composition is a value: operands are copied, the tree is read back in
+   --  left-to-right order, a reused operand appears twice, and an operand
+   --  that is itself a composite keeps its own shape.
+   procedure Test_Description_Composition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.36
+      pragma Unreferenced (T);
+      A     : constant Args.Argument_Access := Handle (Switch ("alpha"));
+      B     : constant Args.Argument_Access := Handle (Switch ("beta"));
+      NA    : constant String := To_UTF_8 (Args.Get_Long_Name (A));
+      NB    : constant String := To_UTF_8 (Args.Get_Long_Name (B));
+      Empty : Dsc.Description;
+      Sub   : constant Dsc.Description := Dsc.Present (A);
+   begin
+      Assert
+        (Traced (Dsc.Conjoin (Dsc.Present (A), Dsc.Negate (Dsc.Absent (B))))
+         = "OP_AND@0[(OP_PRESENT@1(" & NA & "))(OP_NOT@1[(OP_ABSENT@2(" & NB & "))])]",
+         "conjoin of a presence and a negated absence");
+      Assert
+        (Traced (Dsc.Disjoin (Dsc.Unknown, Dsc.Present (A))) = "OP_OR@0[(OP_UNKNOWN@1)(OP_PRESENT@1(" & NA & "))]",
+         "an unknown operand is one leaf");
+      Assert
+        (Traced (Dsc.Conjoin (Sub, Sub)) = "OP_AND@0[(OP_PRESENT@1(" & NA & "))(OP_PRESENT@1(" & NA & "))]",
+         "a reused operand appears at both places");
+      Assert
+        (Traced (Dsc.Disjoin (Dsc.Conjoin (Dsc.Present (A), Dsc.Present (B)), Dsc.Absent (A)))
+         = "OP_OR@0[(OP_AND@1[(OP_PRESENT@2(" & NA & "))(OP_PRESENT@2(" & NB & "))])(OP_ABSENT@1(" & NA & "))]",
+         "a deep left operand: the left distance crosses the whole right operand");
+      Assert (Traced (Empty) = "OP_UNKNOWN@0", "a description never assigned reads as unknown");
+      Assert
+        (Traced (Dsc.Conjoin (Empty, Dsc.Present (A))) = "OP_AND@0[(OP_UNKNOWN@1)(OP_PRESENT@1(" & NA & "))]",
+         "an unassigned operand composes as unknown");
+   end Test_Description_Composition;
+
+   --  The handle predicate: found in a descendant, never in a constant.
+   procedure Test_Description_Handles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.36
+      pragma Unreferenced (T);
+      A     : constant Args.Argument_Access := Handle (Switch ("alpha"));
+      B     : constant Args.Argument_Access := Handle (Switch ("beta"));
+      C     : constant Args.Argument_Access := Handle (Switch ("gamma"));
+      Tree  : constant Dsc.Description :=
+        Dsc.Conjoin (Dsc.Present (A), Dsc.Negate (Dsc.Absent (B)));
+   begin
+      Target := B;
+      Assert (Mentions_Target (Tree), "a handle of a descendant is found");
+      Target := C;
+      Assert (not Mentions_Target (Tree), "an absent handle is not found");
+      Target := A;
+      Assert (Mentions_Target (Dsc.Conjoin (Dsc.Present (A), Dsc.Unknown)), "the first handle is found");
+      Assert (not Mentions_Target (Dsc.Unknown), "unknown mentions no handle");
+   end Test_Description_Handles;
+
    overriding
    procedure Register_Tests (T : in out Introspection_Test) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine (T, Test_Description_Shapes'Access, "Descriptions: one shape per operation");
+      Register_Routine (T, Test_Description_Composition'Access, "Descriptions: composition and default");
+      Register_Routine (T, Test_Description_Handles'Access, "Descriptions: handle predicate");
       Register_Routine (T, Test_Exactly_One_None'Access, "Exactly_One: none present");
       Register_Routine (T, Test_Exactly_One_One'Access, "Exactly_One: one present");
       Register_Routine (T, Test_Exactly_One_Two'Access, "Exactly_One: two present");
