@@ -309,7 +309,8 @@ Reproduces the requirements' audit table; re-validate whenever the IR grows a fa
   `Dump_Options` from its root and calls `Make_Dump_Input` once (the private child
   `Aclida.CLI.Dump_Feed` is removed).
 * `Serialize_To_JSON (Input : Dump_Input; Document : out String_Type; Outcome : out Callback_Outcome.Outcome)`
-  with `Pre => Natural (Input.Root_Id) <= Command_Count (Registry)`; registry-only overload
+  without precondition: the request's `Root_Id` and owners are established by `Make_Dump_Input`
+  (its precondition, `Is_Dump_Owner`) and by the checked builders; registry-only overload
   `Serialize_To_JSON (Registry, Root_Id; Document : out String_Type; Outcome : out Callback_Outcome.Outcome)`.
   `Outcome` is `Ok` with the document, or `Callback_Raised` with the exception name and message of a provider that
   raised while the document was built; the document is then empty (`llr_21_command_ir_json_dump.26`, human decision

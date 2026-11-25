@@ -336,9 +336,10 @@ package Aclida.CLI.Command.Serialization is
    --  defaults are the Root_Command defaults, so (others => <>) is a dump
    --  with no identity strings, no captured handles and no hooks.
    --
-   --  The Captured_Args and Hooks owners of a registry-built request are
-   --  not re-checked by Make_Dump_Input (see its contract); the Add_Dump_Arg
-   --  and Add_Dump_Hook builders are the checked forms.
+   --  Every owner of Captured_Args and Hooks must satisfy Is_Dump_Owner for
+   --  the Root_Id of the request: Make_Dump_Input states it in its
+   --  precondition.  The Add_Dump_Arg and Add_Dump_Hook builders are the
+   --  checked forms for an owner added after the request is built.
    type Dump_Options is record
       --  Application version string (REQ-IRJSON-002 "info.version" source).
       --  Always emitted (OpenCLI requires it); Empty_String when the

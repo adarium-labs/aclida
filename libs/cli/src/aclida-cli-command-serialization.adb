@@ -707,9 +707,10 @@ is
       --  The space-separated path of command Id below the dump's root
       --  (Walk_Input.Root_Id; "" for the root itself), ADR-0033 §10.5.
       --  Complete at any depth (no step cap).  Id is a command of the walked
-      --  tree: the feed checks every argument owner on entry (Is_Dump_Owner)
-      --  and the hook emission checks its own, so the climb meets Root_Id and
-      --  never leaves the registry.
+      --  tree: Add_Dump_Arg and Add_Dump_Hook check their owner on entry
+      --  (Is_Dump_Owner), and the precondition of Make_Dump_Input checks the
+      --  owners of the request it is given (llr_21.29), so the climb meets
+      --  Root_Id and never leaves the registry.
       function Command_Path (Id : Cmd.Command_Id) return String_Type is
          Path    : String_Type := Empty_String;
          Current : Cmd.Command_Id := Id;

@@ -16,6 +16,7 @@
 
 with Aclida_Registry_Test_Support;
 with Ada.Assertions;
+with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -1546,17 +1547,23 @@ package body Aclida_Command_Serialization_Tests is
       Input      : Ser.Dump_Input;
       Doc        : String_Type;
 
-      --  Make_Dump_Input must fail its precondition on Request over Root.
+      --  Make_Dump_Input must fail its precondition on Request over Root, and
+      --  the Assertion_Error must carry exactly the message of that precondition.
       procedure Expect_Refusal (Label : String; Request : Ser.Dump_Options; Root : Cmd.Command_Id) is
          Refused : Boolean := False;
+         Exact   : Boolean := False;
       begin
          begin
             Input := Ser.Make_Dump_Input (Reg, Root, Request);
          exception
-            when Ada.Assertions.Assertion_Error =>
+            when Occurrence : Ada.Assertions.Assertion_Error =>
                Refused := True;
+               Exact :=
+                 Ada.Exceptions.Exception_Message (Occurrence)
+                 = "Make_Dump_Input: an owner of Options is not a command of the tree of Root_Id";
          end;
-         Assert (Refused, Label);
+         Assert (Refused, Label & ": the precondition fails");
+         Assert (Exact, Label & ": the failure carries exactly the precondition message");
       end Expect_Refusal;
    begin
       Cmd.Initialize_Root (Reg, Global_C, Global_Id);
