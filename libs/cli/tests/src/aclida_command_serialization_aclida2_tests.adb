@@ -1863,6 +1863,65 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
    end Test_Path_Is_Relative_To_Dump_Root;
 
+   --  Characterization (P7e-1b): the JSON shapes the Describe refactoring must
+   --  keep byte for byte.  An empty comparison value is still emitted as
+   --  "value": "", a bare fail has no message member, a messaged fail keeps
+   --  it, and a negated presence inside a conjunction keeps its not node.
+   procedure Test_Rule_Node_Shapes_Characterized (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.22 llr_21_command_ir_json_dump.24
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"shapeapp", +"Shape fixture");
+      Text  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"text", Description => +"Text");
+      Host  : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"host", Description => +"Host");
+      Extra : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"extra", Description => +"Extra");
+   begin
+      Root.Add_Option (App, Text);
+      Root.Add_Option (App, Host);
+      Root.Add_Option (App, Extra);
+      Root.Add_Constraint
+        (App, Rules.Rule (Strs.Constraints (Text).Equals (Empty_String), Eff.Must_Have ([Host])));
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Cond.Make_And_Condition (Cond.Present (Host), Cond.Make_Not_Condition (Cond.Absent (Extra))),
+            Eff.Fail));
+      Root.Add_Constraint (App, Rules.Rule (Cond.Always, Eff.Fail_With_Message (+"boom")));
+      declare
+         Dump_Text  : constant String := Dump (App);
+         Block      : constant String := From_Anchor (Dump_Text, """x-aclida-constraints""");
+         Empty_E    : constant String := Constraint_Entry (Block, 1);
+         Bare_E     : constant String := Constraint_Entry (Block, 2);
+         Msg_E      : constant String := Constraint_Entry (Block, 3);
+         Empty_When : constant String := Slice (Empty_E, """when"": {", """then"": {");
+         Empty_Then : constant String := From_Anchor (Empty_E, """then"": {");
+         Bare_When  : constant String := Slice (Bare_E, """when"": {", """then"": {");
+         Bare_Then  : constant String := From_Anchor (Bare_E, """then"": {");
+         Msg_Then   : constant String := From_Anchor (Msg_E, """then"": {");
+      begin
+         Assert
+           (First_Op (Empty_When) = "eq"
+            and then Has (Empty_When, """name"": ""--text""")
+            and then Has (Empty_When, """value"": """""),
+            "an empty comparison value is emitted as an empty string: " & Empty_When);
+         Assert
+           (First_Op (Empty_Then) = "must-have",
+            "the empty comparison keeps its must-have effect: " & Empty_Then);
+         Assert
+           (First_Op (Bare_When) = "and"
+            and then Has (Bare_When, """op"": ""not"""),
+            "the conjunction keeps its not node: " & Bare_When);
+         Assert
+           (First_Op (Bare_Then) = "fail" and then not Has (Bare_Then, """message"""),
+            "a fail without a message has no message member: " & Bare_Then);
+         Assert
+           (First_Op (Msg_E) = "always" or else Has (Msg_E, """op"": ""always"""),
+            "the always condition is emitted: " & Msg_E);
+         Assert
+           (Has (Msg_Then, """message"": ""boom"""),
+            "a fail with a message keeps it: " & Msg_Then);
+      end;
+   end Test_Rule_Node_Shapes_Characterized;
+
    overriding
    procedure Register_Tests (T : in out Aclida2_Test) is
       use AUnit.Test_Cases;
@@ -1881,6 +1940,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Add (Test_Defaults_Arity_Positionals'Access, "defaults string/array/empty, unbounded arity, positional facets");
       Add (Test_Environment_Entry_Shape'Access, "x-aclida-environments entry shape");
       Add (Test_Constraints'Access, "x-aclida-constraints: relationships, value-driven, rule, references");
+      Add
+        (Test_Rule_Node_Shapes_Characterized'Access,
+         "x-aclida-constraints: empty value, bare and messaged fail, negated conjunction");
       Add (Test_Command_Overrides'Access, "per-command unknown-params / collected-argument-warning overrides");
       Add
         (Test_Alignment_Facts'Access,
