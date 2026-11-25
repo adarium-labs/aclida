@@ -46,6 +46,8 @@ function Compose_Identity (Request : Translation_Request) return String_Type;
   does both. `Compose_Identity` is the English behaviour (plural pick by
   `N = 1`, then `{k}` substitution); a callback that overrides only some
   messages returns `Compose_Identity (Request)` for the others.
+- An empty result (`""`) is not a translation: the framework renders the
+  default text of that message instead, as it does when the callback raises.
 - The request has no locale field: the callback never receives the locale.
 
 ## Root Command API
