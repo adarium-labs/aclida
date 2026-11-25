@@ -72,7 +72,7 @@ is
       return
         (Handlers   => Handler_Vectors.Empty_Vector (Max_Handlers),
          Middleware => Middleware_Vectors.Empty_Vector (Max_Middleware),
-         Hooks      => Hks.Hook_Vectors.Empty_Vector (Hks.Max_Total_Hooks));
+         Hooks      => Hks.Empty_Hook_Vector);
    end Create_Engine;
 
    procedure Attach_Handler (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Handler : Handler_Procedure)

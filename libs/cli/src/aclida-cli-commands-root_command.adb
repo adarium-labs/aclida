@@ -1573,7 +1573,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Total_Hook_Count (Root : Root_Command_Access) return Natural is
    begin
-      return Natural (Hks.Hook_Vectors.Length (Root.Engine.Hooks));
+      return Hks.Hook_Total_Count (Root.Engine.Hooks);
    end Total_Hook_Count;
 
    ---------------------------------------------------------------------------
@@ -9683,9 +9683,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Options.Shortcuts_Enabled := Current_Root.Shortcuts_Enabled;
 
       --  Registered hooks of this root's engine, registration order (ADR-0033 §7).
-      for I in 1 .. Natural (Hks.Hook_Vectors.Length (Current_Root.Engine.Hooks)) loop
+      for I in 1 .. Hks.Hook_Total_Count (Current_Root.Engine.Hooks) loop
          declare
-            H : constant Hks.Hook_Entry := Hks.Hook_Vectors.Element (Current_Root.Engine.Hooks, I);
+            H : constant Hks.Hook_Summary := Hks.Hook_Summary_At (Current_Root.Engine.Hooks, I);
          begin
             Options.Hooks.Append
               (Ser.Hook_Feed_Entry'(Point => H.Hook_Point, Priority => H.Priority, Command_Id => H.Command_Id));

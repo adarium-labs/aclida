@@ -265,37 +265,33 @@ is
    --  the same priority level, registration order determines tie-breaking.
    --  Global hooks with the same priority execute before per-command hooks.
    --  @relation(FUNC-HOOK-007)
-   type Hook_Entry is record
-      Hook        : Hook_Handle.Handle := Hook_Handle.No_Handle;
-      Legacy_Pre  : Legacy_Pre_Hook_Handle.Handle := Legacy_Pre_Hook_Handle.No_Handle;
-      Legacy_Post : Legacy_Post_Hook_Handle.Handle := Legacy_Post_Hook_Handle.No_Handle;
-      Command_Id  : Cmd.Command_Id_Extended;  --  No_Command = global
-      Priority    : Natural;                   --  Lower = runs first
-      Hook_Point  : Hook_Point_Name;
-      --  A legacy entry has Hook = null and exactly one of Legacy_Pre /
-      --  Legacy_Post set.  Registration_Order is implicit via vector index
-      --  for tie-breaking.
+   --  The registry is closed (ADR-0042, layer 2; human decision Q8 (a)): the
+   --  hook vector is a private type, its entries are built only by the
+   --  Register_* subprograms, and the registry is read through
+   --  Hook_Total_Count and Hook_Summary_At.
+   type Hook_Summary is record
+      Hook_Point : Hook_Point_Name;
+      Priority   : Natural;
+      Command_Id : Cmd.Command_Id_Extended;  --  No_Command = global
    end record;
 
-   --  Full-payload equality for Hook_Entry (Track 2 A7 N6 / opus:F24): two
-   --  entries are equal only when priority, command scope, hook point AND the
-   --  hook access fields all agree, so a vector lookup cannot report two
-   --  different procedures registered with the same priority, command and
-   --  point as equal.  The hook access comparison is the one
-   --  Is_Global_Hook_Registered_In_Vector already performs.
-   --  @relation(FUNC-HOOK-005)
-   function Hooks_Equal (Left, Right : Hook_Entry) return Boolean
-   is (Left.Priority = Right.Priority
-       and then Left.Command_Id = Right.Command_Id
-       and then Left.Hook_Point = Right.Hook_Point
-       and then Left.Hook = Right.Hook
-       and then Left.Legacy_Pre = Right.Legacy_Pre
-       and then Left.Legacy_Post = Right.Legacy_Post);
+   type Hook_Vector is private;
 
-   package Hook_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Hook_Entry, "=" => Hooks_Equal);
+   --  Number of registrations held by a hook vector (all points, all scopes).
+   --  @relation(FUNC-HOOK-007)
+   function Hook_Total_Count (Hooks : Hook_Vector) return Natural;
 
-   subtype Hook_Vector is Hook_Vectors.Vector;
+   --  The empty registry, of capacity Max_Total_Hooks: the only way, with the
+   --  Register_* subprograms, to obtain a hook vector.
+   --  @relation(FUNC-HOOK-007)
+   function Empty_Hook_Vector return Hook_Vector
+   with Post => Hook_Total_Count (Empty_Hook_Vector'Result) = 0;
+
+   --  The registration at position Index of the registry, in execution order
+   --  (registry dump).
+   --  @relation(FUNC-HOOK-007)
+   function Hook_Summary_At (Hooks : Hook_Vector; Index : Positive) return Hook_Summary
+   with Pre => Index <= Hook_Total_Count (Hooks);
 
    ---------------------------------------------------------------------------
    --  Hook Point Category and Descriptor (FUNC-HOOK-007)
@@ -373,7 +369,7 @@ is
    with
      Pre  =>
        Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
-       and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
+       and then Hook_Total_Count (Hooks) < Max_Total_Hooks,
      Post => Hook_Count_In_Vector (Hooks, Hook_Point) = Hook_Count_In_Vector (Hooks, Hook_Point)'Old + 1;
 
    --  Register a global hook at a named point in a hook vector.
@@ -389,7 +385,7 @@ is
    with
      Pre =>
        Hook_Count_In_Vector (Hooks, Hook_Point) < Max_Hooks_Per_Point
-       and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks;
+       and then Hook_Total_Count (Hooks) < Max_Total_Hooks;
 
    --  Register a legacy Pre_Run_Hook as an On_Pre_Handler entry.  The
    --  adapter keeps the legacy procedure profile and its stop rule: after the
@@ -405,7 +401,7 @@ is
    with
      Pre  =>
        Hook_Count_In_Vector (Hooks, On_Pre_Handler) < Max_Hooks_Per_Point
-       and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
+       and then Hook_Total_Count (Hooks) < Max_Total_Hooks,
      Post => Hook_Count_In_Vector (Hooks, On_Pre_Handler) = Hook_Count_In_Vector (Hooks, On_Pre_Handler)'Old + 1;
 
    --  Register a legacy Post_Run_Hook as an On_Post_Handler entry.  Legacy
@@ -419,7 +415,7 @@ is
    with
      Pre  =>
        Hook_Count_In_Vector (Hooks, On_Post_Handler) < Max_Hooks_Per_Point
-       and then Natural (Hook_Vectors.Length (Hooks)) < Max_Total_Hooks,
+       and then Hook_Total_Count (Hooks) < Max_Total_Hooks,
      Post => Hook_Count_In_Vector (Hooks, On_Post_Handler) = Hook_Count_In_Vector (Hooks, On_Post_Handler)'Old + 1;
 
    ---------------------------------------------------------------------------
@@ -509,5 +505,38 @@ is
    --  @relation(FUNC-HOOK-007)
    function Is_Global_Hook_Registered_In_Vector
      (Hooks : Hook_Vector; Hook_Point : Hook_Point_Name; Hook : Hook_Procedure) return Boolean;
+
+private
+
+   --  Kind of a registry entry: a named hook, or one of the two legacy
+   --  adapters.  The discriminant is defaulted so the type is definite for
+   --  the formal vector (RM 3.7).
+   type Hook_Kind is (Named_Hook, Legacy_Pre_Hook, Legacy_Post_Hook);
+
+   --  One registration.  Built only by the Register_* bodies, each with a
+   --  non-null handle of the kind it sets; there is no empty entry.
+   type Hook_Entry (Kind : Hook_Kind := Named_Hook) is record
+      Command_Id : Cmd.Command_Id_Extended;  --  No_Command = global
+      Priority   : Natural;                   --  Lower = runs first
+      Hook_Point : Hook_Point_Name;
+      case Kind is
+         when Named_Hook =>
+            Hook : Hook_Handle.Handle;
+
+         when Legacy_Pre_Hook =>
+            Legacy_Pre : Legacy_Pre_Hook_Handle.Handle;
+
+         when Legacy_Post_Hook =>
+            Legacy_Post : Legacy_Post_Hook_Handle.Handle;
+      end case;
+   end record;
+
+   package Hook_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Hook_Entry);
+
+   --  Full view of the registry: capacity fixed at Max_Total_Hooks.
+   type Hook_Vector is record
+      Items : Hook_Vectors.Vector (Max_Total_Hooks);
+   end record;
 
 end Aclida.CLI.Hooks;

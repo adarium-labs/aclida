@@ -46,7 +46,10 @@ is
         Result   : out Aclida.CLI.Hook_Types.Hook_Result);
 
    --  Turn a hook into the handle a registry entry stores.
-   function To_Handle (Hook : Hook_Procedure) return Hook_Handle.Handle;
+   --  Trusted contract of boundary B-CB-1 (docs/proof/boundaries.md): the body
+   --  is SPARK_Mode Off; checked at run time under -gnata.
+   function To_Handle (Hook : Hook_Procedure) return Hook_Handle.Handle
+   with Post => not Hook_Handle.Is_Null (To_Handle'Result);
 
    --  Call the hook behind Item. Item must not be No_Handle (the caller checks
    --  it). Status is Returned and Result holds the hook's value, or Status is

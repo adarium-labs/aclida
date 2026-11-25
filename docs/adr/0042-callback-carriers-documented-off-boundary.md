@@ -753,6 +753,20 @@ Decisions:
 
 Consequences: `Chain_Next` changes its out-parameter type (the machine tests widen it with a local helper); `Drive_Observe`, `Drive_Start` and `Drive_Begin_Stage` are removed from the spec of `Aclida.CLI.Middleware_Chain.Callbacks`. None of these is part of the middleware or handler contract a user calls (ADR-0042 § 4), so the CHANGELOG records no user-facing change.
 
+## Amendment (2026-11-25): the hook registry is closed (layer 2, KI-048 P7e-4a, human decision Q8 (a) 2026-11-24)
+
+This amendment retires the layer-2 hook plan of § 2 (bullet "Hooks (M2)"): `Hooks_Equal` is not kept, and the Off equality helper of option E4 is not needed.
+
+Decisions:
+
+1. **The hook vector is a private type.** `Aclida.CLI.Hooks.Hook_Vector` is private, with capacity `Max_Total_Hooks`. Its full view, the formal-vector instance and `Hook_Entry` are in the private part. The public surface is `Empty_Hook_Vector`, `Hook_Total_Count`, and `Hook_Summary_At` (scalar summary of one registration, for the registry dump), plus the unchanged `Register_*_In_Vector`, `Execute_Hooks_At_Point`, `Hook_Count_In_Vector` and `Is_Global_Hook_Registered_In_Vector`.
+2. **`Hook_Entry` is a discriminated private record** with a default (`Kind : Hook_Kind := Named_Hook`; `Legacy_Pre_Hook`, `Legacy_Post_Hook`), one handle per kind. An empty entry is not constructible by any caller: the three `Register_*` bodies are the only code that builds one, each from a non-null hook. The skip of an all-null entry in `Execute_Hooks_At_Point` is removed, and `Invoke_Hook_Entry` dispatches on `Kind`.
+3. **`Hooks_Equal` is deleted.** Nothing called it: the `=` of a vector is reached only through `Contains` / `Find` / vector equality, and none is used on a `Hook_Vector` in `libs/`. The vector instance uses the predefined `=` of the record; SPARK accepts it (step-0 spike of P7e-4a: `gmake prove-unit` on `aclida-cli-hooks.ads`, 0 unproved).
+4. **Trust boundary B-CB-1.** The three `To_Handle` functions carry `Post => not Is_Null (To_Handle'Result)`, a trusted contract of the Off body (`docs/proof/boundaries.md`). It is checked at run time under `-gnata`; no `pragma Assume`.
+5. **Rejected alternatives.** A `Type_Invariant` over every stored entry (option E+) was not chosen: proof risk through `Insert`, +1 to 1.5 day. Keeping the public vector and testing the all-null skip (option C) was rejected as defensive code for a state the framework can avoid.
+
+Consequences: `Hooks_Equal`, `Hook_Entry` (public), `Hook_Vectors` (public) and the `Hook_Vector (Max_Total_Hooks)` subtype are removed from the public spec of `Aclida.CLI.Hooks`. The registry dump reads `Hook_Summary_At`. The public change is recorded under `CHANGELOG.md` `[Unreleased]` (`### Changed` and `### Removed`), without a breaking marker (pre-release rule).
+
 ## Links
 
 * Supersedes: [ADR-0040](0040-carrier-boundary-for-spark-legality.md)

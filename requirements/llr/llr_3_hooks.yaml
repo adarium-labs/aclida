@@ -452,13 +452,11 @@ description:
         recorded message after "; ". A rejection with no earlier failure is unchanged.
   15:
     text: |-
-      The framework shall compare two hook registration entries by their full
-      payload: two entries are equal only when their priority, their command
-      scope, their named hook point and their hook access fields (the named
-      hook procedure and the legacy pre/post procedure) all agree, so the
-      equality used by the public bounded hook vector (``Contains`` / ``Find``)
-      cannot report two different procedures registered with the same priority,
-      command and point as equal.
+      The framework shall build a hook registration entry only through the
+      registration subprograms, each from a non-null hook procedure of the kind
+      it registers, and shall not expose the registry: the hook vector is a
+      private type, read only through its total count and the summary of one
+      registration at a given position.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -470,10 +468,14 @@ description:
       origin: synthesized
       decision: >-
         synthesized: Track 2 review remediation, human answer A7 (N6 /
-        opus:F24) — Hooks_Equal ignored the hook access field, so two
-        registrations with different procedures at the same priority, command
-        and point compared equal.  The full comparison is the one
-        Is_Global_Hook_Registered_In_Vector already performs.
+        opus:F24), superseded by the closed registry (human decision Q8 (a),
+        2026-11-24; workflow/track2-p7e/study.md §B.2.1, design E, P7e-4a).
+        Hooks_Equal and the public Hook_Entry and Hook_Vectors are removed: a
+        private entry cannot hold an empty payload and no caller compared
+        entries.  The claim that two procedures at the same priority, command
+        and point stay distinct is tested by
+        Test_Hook_Registration_Order_Tiebreaking and
+        Test_Global_Registration_Needs_Point_And_Unscoped.
   16:
     text: |-
       The framework shall reject, through the precondition of each public hook
@@ -526,8 +528,8 @@ description:
     text: |-
       The framework shall store each named hook, legacy pre hook and legacy post
       hook in its registry entry as an opaque handle, with no package-level table,
-      index or registry, and shall compare those handles with their predefined
-      equality inside the full-payload equality of requirement 15.
+      index or registry; the entry is a private type whose discriminant selects
+      the one handle of its kind.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -535,7 +537,6 @@ description:
       - Aclida.CLI.Hook_Handle
       - Aclida.CLI.Legacy_Pre_Hook_Handle
       - Aclida.CLI.Legacy_Post_Hook_Handle
-      - Aclida.CLI.Hooks.Hooks_Equal
     meta:
       priority: must
       status: implemented

@@ -33,7 +33,10 @@ is
    type Legacy_Pre_Run_Hook is not null access procedure (Context : in out Aclida.CLI.Context.Execution_Context);
 
    --  Turn a legacy pre hook into the handle a registry entry stores.
-   function To_Handle (Hook : Legacy_Pre_Run_Hook) return Legacy_Pre_Hook_Handle.Handle;
+   --  Trusted contract of boundary B-CB-1 (docs/proof/boundaries.md): the body
+   --  is SPARK_Mode Off; checked at run time under -gnata.
+   function To_Handle (Hook : Legacy_Pre_Run_Hook) return Legacy_Pre_Hook_Handle.Handle
+   with Post => not Legacy_Pre_Hook_Handle.Is_Null (To_Handle'Result);
 
    --  Call the hook behind Item with Context. Item must not be No_Handle. An
    --  exception raised by the hook is caught: Raised is True, and

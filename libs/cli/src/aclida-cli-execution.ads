@@ -134,7 +134,7 @@ is
    type Execution_Engine is record
       Handlers   : Handler_Vector (Max_Handlers);
       Middleware : Middleware_Vector (Max_Middleware);
-      Hooks      : Hks.Hook_Vector (Hks.Max_Total_Hooks);
+      Hooks      : Hks.Hook_Vector;
    end record;
 
    function Handler_Count (Engine : Execution_Engine) return Natural
@@ -255,7 +255,7 @@ is
    is (Hks.Hook_Count_In_Vector (Engine.Hooks, Hook_Point));
 
    function Total_Hook_Count (Engine : Execution_Engine) return Natural
-   is (Natural (Hks.Hook_Vectors.Length (Engine.Hooks)));
+   is (Hks.Hook_Total_Count (Engine.Hooks));
 
    function Is_Global_Hook_Registered
      (Engine : Execution_Engine; Hook_Point : Hks.Hook_Point_Name; Hook : Hks.Hook_Procedure) return Boolean

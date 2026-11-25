@@ -25,9 +25,6 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.CLI.Hook_Handle.Callbacks;
-with Aclida.CLI.Legacy_Pre_Hook_Handle;
-with Aclida.CLI.Legacy_Post_Hook_Handle;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
@@ -180,7 +177,7 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  Create an empty Hook_Vector with proper capacity for testing
    function Create_Test_Hook_Vector return Hks.Hook_Vector
-   is (Hks.Hook_Vectors.Empty_Vector (Hks.Max_Total_Hooks));
+   is (Hks.Empty_Hook_Vector);
 
    --  Create an Execution_Context with command ID for testing hooks
    --  that require Has_Command to be True
@@ -795,7 +792,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-007)
    --  Hooks with equal priority execute in registration order
    procedure Test_Hook_Registration_Order_Tiebreaking (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11
+      --@covers llr_3_hooks.11 llr_3_hooks.15
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
       Outcome  : Hks.Hook_Outcome;
@@ -1099,48 +1096,23 @@ package body Aclida_CLI_Hooks_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-HOOK-005)
-   --  Hooks_Equal compares the full payload: priority, command scope, hook
-   --  point AND the hook access fields (Track 2 A7 N6 / opus:F24).  Two
-   --  entries with the same deterministic fields but different procedures are
-   --  not equal; the same procedure is equal.
-   procedure Test_Hooks_Equal_Compares_Access_Field (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.15 llr_3_hooks.17
+   --  llr_3_hooks.15: the registry is closed.  A legacy pre entry registered
+   --  globally at On_Pre_Handler is an entry of another kind: it is not
+   --  reported as a global named hook, and the query does not read its
+   --  (absent) named handle.
+   procedure Test_Legacy_Global_Entry_Is_Not_Named_Global (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.15
       pragma Unreferenced (T);
-      Entry_A  : constant Hks.Hook_Entry :=
-        (Hook        => Aclida.CLI.Hook_Handle.Callbacks.To_Handle (Continue_Hook'Access),
-         Legacy_Pre  => Aclida.CLI.Legacy_Pre_Hook_Handle.No_Handle,
-         Legacy_Post => Aclida.CLI.Legacy_Post_Hook_Handle.No_Handle,
-         Command_Id  => Cmd.No_Command,
-         Priority    => 100,
-         Hook_Point  => Hks.On_Pre_Handler);
-      Entry_B  : constant Hks.Hook_Entry :=
-        (Hook        => Aclida.CLI.Hook_Handle.Callbacks.To_Handle (Continue_Hook_2'Access),
-         Legacy_Pre  => Aclida.CLI.Legacy_Pre_Hook_Handle.No_Handle,
-         Legacy_Post => Aclida.CLI.Legacy_Post_Hook_Handle.No_Handle,
-         Command_Id  => Cmd.No_Command,
-         Priority    => 100,
-         Hook_Point  => Hks.On_Pre_Handler);
-      Entry_C  : constant Hks.Hook_Entry :=
-        (Hook        => Aclida.CLI.Hook_Handle.Callbacks.To_Handle (Continue_Hook'Access),
-         Legacy_Pre  => Aclida.CLI.Legacy_Pre_Hook_Handle.No_Handle,
-         Legacy_Post => Aclida.CLI.Legacy_Post_Hook_Handle.No_Handle,
-         Command_Id  => Cmd.Command_Id_Extended (1),
-         Priority    => 100,
-         Hook_Point  => Hks.On_Pre_Handler);
-      Entry_A2 : constant Hks.Hook_Entry :=
-        (Hook        => Aclida.CLI.Hook_Handle.Callbacks.To_Handle (Continue_Hook'Access),
-         Legacy_Pre  => Aclida.CLI.Legacy_Pre_Hook_Handle.No_Handle,
-         Legacy_Post => Aclida.CLI.Legacy_Post_Hook_Handle.No_Handle,
-         Command_Id  => Cmd.No_Command,
-         Priority    => 100,
-         Hook_Point  => Hks.On_Pre_Handler);
+      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
+      Hks.Register_Legacy_Pre_Hook_In_Vector
+        (Hooks => Hooks, Hook => Legacy_Pre_Run_Hook'Access, Command_Id => Cmd.No_Command);
       Assert
-        (not Hks.Hooks_Equal (Entry_A, Entry_B),
-         "Hooks_Equal must distinguish two entries with different hook procedures");
-      Assert (not Hks.Hooks_Equal (Entry_A, Entry_C), "Hooks_Equal must detect a different Command_Id");
-      Assert (Hks.Hooks_Equal (Entry_A, Entry_A2), "Hooks_Equal must compare two full-payload-equal entries as equal");
-   end Test_Hooks_Equal_Compares_Access_Field;
+        (Hks.Hook_Total_Count (Hooks) = 1, "the legacy pre entry must be registered");
+      Assert
+        (not Hks.Is_Global_Hook_Registered_In_Vector (Hooks, Hks.On_Pre_Handler, Continue_Hook'Access),
+         "a legacy pre entry must not be reported as a global named hook");
+   end Test_Legacy_Global_Entry_Is_Not_Named_Global;
 
    --  @relation(FUNC-HOOK-005)
    --  Hook_Vector uses SPARK.Containers.Formal.Vectors
@@ -1149,10 +1121,10 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (T);
       Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
-      Assert (Natural (Hks.Hook_Vectors.Length (Hooks)) = 0, "Empty Hook_Vector should have length 0");
+      Assert (Hks.Hook_Total_Count (Hooks) = 0, "Empty Hook_Vector should have length 0");
       Hks.Register_Global_Hook_In_Vector
         (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Continue_Hook'Access, Priority => 100);
-      Assert (Natural (Hks.Hook_Vectors.Length (Hooks)) = 1, "Hook_Vector should have length 1 after registration");
+      Assert (Hks.Hook_Total_Count (Hooks) = 1, "Hook_Vector should have length 1 after registration");
    end Test_Hook_Vector_Is_Formal_Container;
 
    --  @relation(FUNC-HOOK-005)
@@ -2366,7 +2338,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  llr_3_hooks.13: a hook is global only at its own point and only when it
    --  is not scoped to a command.
    procedure Test_Global_Registration_Needs_Point_And_Unscoped (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.13
+      --@covers llr_3_hooks.13 llr_3_hooks.15
       pragma Unreferenced (T);
       Global : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Scoped : Hks.Hook_Vector := Create_Test_Hook_Vector;
@@ -2706,7 +2678,8 @@ package body Aclida_CLI_Hooks_Tests is
 
       --  SPARK Compatibility tests (FUNC-HOOK-005)
       S.Add_Test
-        (Caller.Create ("Test_Hooks_Equal_Compares_Access_Field", Test_Hooks_Equal_Compares_Access_Field'Access));
+        (Caller.Create
+           ("Test_Legacy_Global_Entry_Is_Not_Named_Global", Test_Legacy_Global_Entry_Is_Not_Named_Global'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Vector_Is_Formal_Container", Test_Hook_Vector_Is_Formal_Container'Access));
       S.Add_Test
         (Caller.Create ("Test_Hook_Context_Is_Formal_Container", Test_Hook_Context_Is_Formal_Container'Access));

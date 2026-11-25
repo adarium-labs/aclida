@@ -33,6 +33,22 @@ package body Aclida.CLI.Hooks is
    --  Hook_Vector Operations
    ---------------------------------------------------------------------------
 
+   function Hook_Total_Count (Hooks : Hook_Vector) return Natural is
+   begin
+      return Natural (Hook_Vectors.Length (Hooks.Items));
+   end Hook_Total_Count;
+
+   function Empty_Hook_Vector return Hook_Vector is
+   begin
+      return (Items => Hook_Vectors.Empty_Vector (Max_Total_Hooks));
+   end Empty_Hook_Vector;
+
+   function Hook_Summary_At (Hooks : Hook_Vector; Index : Positive) return Hook_Summary is
+      E : constant Hook_Entry := Hook_Vectors.Element (Hooks.Items, Index);
+   begin
+      return (Hook_Point => E.Hook_Point, Priority => E.Priority, Command_Id => E.Command_Id);
+   end Hook_Summary_At;
+
    --  Insert Entry_Obj keeping the vector sorted by:
    --  1. Priority (ascending, lower = runs first)
    --  2. Global before per-command at same priority
@@ -40,12 +56,12 @@ package body Aclida.CLI.Hooks is
    --  The vector has no capacity precondition here; every caller checks
    --  Max_Hooks_Per_Point / Max_Total_Hooks before calling.
    procedure Insert_Hook_Entry (Hooks : in out Hook_Vector; Entry_Obj : Hook_Entry) is
-      Insert_Pos : Positive := Natural (Hook_Vectors.Length (Hooks)) + 1;
+      Insert_Pos : Positive := Hook_Total_Count (Hooks) + 1;
    begin
       --  Scan for the first element that should come AFTER our new entry
-      for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
+      for I in 1 .. Hook_Total_Count (Hooks) loop
          declare
-            Existing : constant Hook_Entry := Hook_Vectors.Element (Hooks, I);
+            Existing : constant Hook_Entry := Hook_Vectors.Element (Hooks.Items, I);
          begin
             if Entry_Obj.Priority < Existing.Priority then
                --  New hook has lower priority number (runs earlier)
@@ -62,10 +78,10 @@ package body Aclida.CLI.Hooks is
          end;
       end loop;
 
-      if Insert_Pos > Natural (Hook_Vectors.Length (Hooks)) then
-         Hook_Vectors.Append (Hooks, Entry_Obj);
+      if Insert_Pos > Hook_Total_Count (Hooks) then
+         Hook_Vectors.Append (Hooks.Items, Entry_Obj);
       else
-         Hook_Vectors.Insert (Hooks, Insert_Pos, Entry_Obj);
+         Hook_Vectors.Insert (Hooks.Items, Insert_Pos, Entry_Obj);
       end if;
    end Insert_Hook_Entry;
 
@@ -78,12 +94,11 @@ package body Aclida.CLI.Hooks is
       Priority   : Natural := 100)
    is
       Entry_Obj : constant Hook_Entry :=
-        (Hook        => Hook_Handle.Callbacks.To_Handle (Hook),
-         Legacy_Pre  => Legacy_Pre_Hook_Handle.No_Handle,
-         Legacy_Post => Legacy_Post_Hook_Handle.No_Handle,
-         Command_Id  => Command_Id,
-         Priority    => Priority,
-         Hook_Point  => Hook_Point);
+        (Kind       => Named_Hook,
+         Hook       => Hook_Handle.Callbacks.To_Handle (Hook),
+         Command_Id => Command_Id,
+         Priority   => Priority,
+         Hook_Point => Hook_Point);
    begin
       Insert_Hook_Entry (Hooks, Entry_Obj);
    end Register_Hook_In_Vector;
@@ -103,12 +118,11 @@ package body Aclida.CLI.Hooks is
       Priority   : Natural := 100)
    is
       Entry_Obj : constant Hook_Entry :=
-        (Hook        => Hook_Handle.No_Handle,
-         Legacy_Pre  => Legacy_Pre_Hook_Handle.Callbacks.To_Handle (Hook),
-         Legacy_Post => Legacy_Post_Hook_Handle.No_Handle,
-         Command_Id  => Command_Id,
-         Priority    => Priority,
-         Hook_Point  => On_Pre_Handler);
+        (Kind       => Legacy_Pre_Hook,
+         Legacy_Pre => Legacy_Pre_Hook_Handle.Callbacks.To_Handle (Hook),
+         Command_Id => Command_Id,
+         Priority   => Priority,
+         Hook_Point => On_Pre_Handler);
    begin
       Insert_Hook_Entry (Hooks, Entry_Obj);
    end Register_Legacy_Pre_Hook_In_Vector;
@@ -121,8 +135,7 @@ package body Aclida.CLI.Hooks is
       Priority   : Natural := 100)
    is
       Entry_Obj : constant Hook_Entry :=
-        (Hook        => Hook_Handle.No_Handle,
-         Legacy_Pre  => Legacy_Pre_Hook_Handle.No_Handle,
+        (Kind        => Legacy_Post_Hook,
          Legacy_Post => Legacy_Post_Hook_Handle.Callbacks.To_Handle (Hook),
          Command_Id  => Command_Id,
          Priority    => Priority,
@@ -171,25 +184,29 @@ package body Aclida.CLI.Hooks is
       Context.State.In_Hook := True;
       Result := Hook_Continue;
 
-      if not Legacy_Pre_Hook_Handle.Is_Null (E.Legacy_Pre) then
-         Legacy_Pre_Hook_Handle.Callbacks.Run (E.Legacy_Pre, Context, Legacy_Raised, Exception_Name, Exception_Message);
-         if Legacy_Raised then
-            Raised := True;
-            Result := Hook_Error;
-         elsif Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context) then
-            Result := Hook_Short_Circuit;
-         end if;
-      elsif not Legacy_Post_Hook_Handle.Is_Null (E.Legacy_Post) then
-         Legacy_Post_Hook_Handle.Callbacks.Run
-           (E.Legacy_Post, Context, Legacy_Raised, Exception_Name, Exception_Message);
-         if Legacy_Raised then
-            Raised := True;
-            Result := Hook_Error;
-         end if;
-      else
-         Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result, Status, Exception_Name, Exception_Message);
-         Raised := Status = Hook_Handle.Raised;
-      end if;
+      case E.Kind is
+         when Legacy_Pre_Hook  =>
+            Legacy_Pre_Hook_Handle.Callbacks.Run
+              (E.Legacy_Pre, Context, Legacy_Raised, Exception_Name, Exception_Message);
+            if Legacy_Raised then
+               Raised := True;
+               Result := Hook_Error;
+            elsif Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context) then
+               Result := Hook_Short_Circuit;
+            end if;
+
+         when Legacy_Post_Hook =>
+            Legacy_Post_Hook_Handle.Callbacks.Run
+              (E.Legacy_Post, Context, Legacy_Raised, Exception_Name, Exception_Message);
+            if Legacy_Raised then
+               Raised := True;
+               Result := Hook_Error;
+            end if;
+
+         when Named_Hook       =>
+            Hook_Handle.Callbacks.Invoke (E.Hook, Context, Hook_Ctx, Result, Status, Exception_Name, Exception_Message);
+            Raised := Status = Hook_Handle.Raised;
+      end case;
 
       if Raised then
          Context.State := Outcome_Before;
@@ -326,9 +343,9 @@ package body Aclida.CLI.Hooks is
          --  The error write count before this hook ran (see Rejection_Text).
          Writes_Before : Ctx.Write_Count;
       begin
-         for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
+         for I in 1 .. Hook_Total_Count (Hooks) loop
             declare
-               E : constant Hook_Entry := Hook_Vectors.Element (Hooks, I);
+               E : constant Hook_Entry := Hook_Vectors.Element (Hooks.Items, I);
             begin
                --  Filter by point and command scope
                if E.Hook_Point /= Hook_Point then
@@ -343,13 +360,6 @@ package body Aclida.CLI.Hooks is
                   if E.Command_Id /= Cmd.Command_Id_Extended (Command_Id) then
                      goto Continue;
                   end if;
-               end if;
-
-               if Hook_Handle.Is_Null (E.Hook)
-                 and then Legacy_Pre_Hook_Handle.Is_Null (E.Legacy_Pre)
-                 and then Legacy_Post_Hook_Handle.Is_Null (E.Legacy_Post)
-               then
-                  goto Continue;
                end if;
 
                Failed_Before := Ctx.Has_Failure (Context);
@@ -435,8 +445,8 @@ package body Aclida.CLI.Hooks is
    function Hook_Count_In_Vector (Hooks : Hook_Vector; Hook_Point : Hook_Point_Name) return Natural is
       Count : Natural := 0;
    begin
-      for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
-         if Hook_Vectors.Element (Hooks, I).Hook_Point = Hook_Point then
+      for I in 1 .. Hook_Total_Count (Hooks) loop
+         if Hook_Vectors.Element (Hooks.Items, I).Hook_Point = Hook_Point then
             Count := Count + 1;
          end if;
       end loop;
@@ -449,13 +459,13 @@ package body Aclida.CLI.Hooks is
    is
       Handle : constant Hook_Handle.Handle := Hook_Handle.Callbacks.To_Handle (Hook);
    begin
-      for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
+      for I in 1 .. Hook_Total_Count (Hooks) loop
          declare
-            E : Hook_Entry renames Hook_Vectors.Element (Hooks, I);
+            E : Hook_Entry renames Hook_Vectors.Element (Hooks.Items, I);
          begin
-            if E.Hook_Point = Hook_Point
+            if E.Kind = Named_Hook
+              and then E.Hook_Point = Hook_Point
               and then E.Command_Id = Cmd.No_Command
-              and then not Hook_Handle.Is_Null (E.Hook)
               and then E.Hook = Handle
             then
                return True;
