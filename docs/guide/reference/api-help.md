@@ -165,9 +165,13 @@ function Default_Help_Styles return Help_Styles;
 --  Aclida.CLI.Commands.Root_Command
 procedure Set_Help_Layout (Root : Root_Command_Access; Layout : Aclida.CLI.Help.Help_Layout);
 procedure Set_Help_Styles (Root : Root_Command_Access; Styles : Aclida.CLI.Help.Help_Styles);
-procedure Set_Options_Format_Config (Root : Root_Command_Access; Config : Options_Format_Config)
-with Pre => Is_Valid_Options_Format_Config (Config);
+function Set_Options_Format_Config
+  (Root : Root_Command_Access; Config : Options_Format_Config) return Aclida.CLI.Types.Validation_Result;
 ```
+
+`Set_Options_Format_Config` stores the configuration when
+`Is_Valid_Options_Format_Config` accepts it. Otherwise it returns an error and
+keeps the configuration stored before the call.
 
 (Condensed: the specification declares one `Help_Styles` component per line
 and gives the `Help_Layout` defaults.) The document copies the layout and the

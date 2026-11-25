@@ -16,7 +16,6 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Callback_Outcome;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
-with Aclida.CLI.Execution;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
@@ -35,7 +34,6 @@ package body Aclida_Root_Command_Branch_Tests is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
-   package Exec renames Aclida.CLI.Execution;
    package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
@@ -293,27 +291,6 @@ package body Aclida_Root_Command_Branch_Tests is
             "the null-handler sub-command writes the same stderr, got: [" & Null_Run.Stderr & "]");
       end;
    end Test_Null_Handler_Subcommand_Like_No_Handler;
-
-   ---------------------------------------------------------------------------
-   --  llr_1_cmd.61: Get_Engine holds the handlers attached at the call.
-   ---------------------------------------------------------------------------
-   procedure Test_Get_Engine_Holds_Attached_Handler (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.61
-      pragma Unreferenced (T);
-      App      : constant Root.Root_Command_Access := New_Plain_App;
-      Sub      : Cmd.Command := Cmd.Make_Command (+"sub", +"A sub-command");
-      Child_Id : Cmd.Command_Id;
-      Before   : constant Natural := Exec.Handler_Count (Root.Get_Engine (App));
-   begin
-      Root.Add_Subcommand (App, Sub, Child_Id, Handler => Count_Handler'Access);
-      declare
-         After : constant Natural := Exec.Handler_Count (Root.Get_Engine (App));
-      begin
-         Assert
-           (After = Before + 1,
-            "the engine holds the sub-command's handler: before" & Before'Image & ", after" & After'Image);
-      end;
-   end Test_Get_Engine_Holds_Attached_Handler;
 
    ---------------------------------------------------------------------------
    --  llr_1_cmd.62: the context overload of Get_Path_String gives the text of
@@ -616,7 +593,6 @@ package body Aclida_Root_Command_Branch_Tests is
       Register_Routine (T, Test_Bundled_Version_Short_Spelling'Access, "bundled -V is answered (CMD-015)");
       Register_Routine
         (T, Test_Null_Handler_Subcommand_Like_No_Handler'Access, "null-handler sub-command (CMD)");
-      Register_Routine (T, Test_Get_Engine_Holds_Attached_Handler'Access, "Get_Engine holds handlers (CMD)");
       Register_Routine (T, Test_Get_Path_String_Context_Overload'Access, "Get_Path_String context overload (CMD)");
       Register_Routine (T, Test_Options_Format_Equality'Access, "options format equality (HELP-004)");
       Register_Routine (T, Test_Options_Format_Validity'Access, "options format validity (HELP-004)");

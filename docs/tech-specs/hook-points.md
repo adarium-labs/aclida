@@ -35,7 +35,7 @@ The design preserves **full backward compatibility**: existing `Register_Pre_Hoo
 
 - **`Aclida.CLI.Commands.Root_Command`** (`aclida-cli-commands-root_command.ads`)
   - `Run` function pipeline extended to invoke new hook points at appropriate lifecycle boundaries.
-  - No new public surface; hook registration remains on `Execution_Engine` accessed via `Get_Engine`.
+  - No new public surface; hook registration goes through the root's hook registration procedures (`Get_Engine` was removed, KI-048 P7e-8).
 
 ### Unchanged Packages
 - `Aclida.CLI.Command` — no changes.

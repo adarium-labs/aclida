@@ -154,7 +154,11 @@ Engine   : Execution_Engine := Get_Engine (Root);
 > **Superseded in part by [ADR-0043](0043-option-occurrence-state-and-registry-queries.md) (D5, T3-8 lot L5).**
 > `Get_Registry` is removed. It returned the whole registry by value (KI-037). Read the root's
 > registry through `Has_Root (Root)`, `Command_Count (Root)` and `Get_Command (Root, Id)`, which
-> read it in place. `Get_Engine` is unchanged.
+> read it in place.
+>
+> **Amended 2026-11-25 (KI-048 P7e-8, D-l, human decision):** `Get_Engine` is removed. It returned
+> the engine by value, so a handler attached to the returned copy never reached the root. The
+> component-access example above is no longer valid.
 
 ## Metadata Support
 

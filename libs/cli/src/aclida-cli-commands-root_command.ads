@@ -104,6 +104,7 @@ with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Shortcuts.Handle;
 with Aclida.CLI.Suggestions;
+with Aclida.CLI.Types;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Validation;
@@ -201,7 +202,15 @@ package Aclida.CLI.Commands.Root_Command is
    --  FUNC-CMD-007). @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
    --  This determines how arguments are resolved.
    --  See Command_Mode for details.
-   procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode);
+   --
+   --  Mode_Topic is refused: the root command cannot be a topic (llr_1_cmd.65).
+   --  The result is then an error naming the refusal, and the mode is unchanged.
+   --  Set_Direct_Mode and Set_Hybrid_Mode cannot fail.
+   --
+   --  @return Success, or an error naming the refused mode.
+   --  @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
+   function Set_Mode
+     (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode) return Aclida.CLI.Types.Validation_Result;
 
    --  Set direct mode for the root command (FUNC-CMD-006). @relation(FUNC-CMD-006)
    --  In direct mode, all positional arguments are treated as command arguments,
@@ -289,9 +298,6 @@ package Aclida.CLI.Commands.Root_Command is
    --  backend) in a precondition would overflow the main stack (KI-037).
    --  @relation(REQ-TOPIC-003)
    function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
-
-   --  Get read-only access to the execution engine
-   function Get_Engine (Root : Root_Command_Access) return Aclida.CLI.Execution.Execution_Engine;
 
    ---------------------------------------------------------------------------
    --  Hook Registration (FUNC-HOOK-001..007)
@@ -2070,11 +2076,14 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-HELP-004)
    function Is_Valid_Options_Format_Config (Config : Options_Format_Config) return Boolean;
 
-   --  Store the configuration on the root command.
-   --  Pre: Is_Valid_Options_Format_Config (Config).
+   --  Store the configuration on the root command.  A configuration that
+   --  Is_Valid_Options_Format_Config refuses is not stored: the result is an
+   --  error and the previous configuration is kept (llr_12_help.33).
+   --
+   --  @return Success, or an error naming the refused configuration.
    --  @relation(FUNC-HELP-004)
-   procedure Set_Options_Format_Config (Root : Root_Command_Access; Config : Options_Format_Config)
-   with Pre => Is_Valid_Options_Format_Config (Config);
+   function Set_Options_Format_Config
+     (Root : Root_Command_Access; Config : Options_Format_Config) return Aclida.CLI.Types.Validation_Result;
 
    --  Return the active config; if none set, returns Default_Options_Format_Config.
    --  @relation(FUNC-HELP-004)

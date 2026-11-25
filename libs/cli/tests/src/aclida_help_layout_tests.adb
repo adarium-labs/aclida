@@ -892,7 +892,9 @@ package body Aclida_Help_Layout_Tests is
       --  path (Measure_Configured_Left_Width), the renderer's C5 site.
       Config.Length := 1;
       Config.Fields (1) := (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => +" ");
-      Root.Set_Options_Format_Config (App, Config);
+      Assert
+        (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (App, Config)),
+         "Set_Options_Format_Config must store a valid configuration");
       Root.Add_Option (App, Strs.Create_Option (Long_Name => +"alpha", Description => +"Alpha option"));
 
       declare

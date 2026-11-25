@@ -235,7 +235,7 @@ package Aclida_Help_Pipeline_Tests is
    procedure Test_Annotation_Field_Placement_Left_Is_Invalid (T : in out Help_Pipeline_Test);
 
    --  @relation(FUNC-HELP-004)
-   procedure Test_Set_Options_Format_Config_Invalid_Config_Raises (T : in out Help_Pipeline_Test);
+   procedure Test_Set_Options_Format_Config_Invalid_Config_Is_Refused (T : in out Help_Pipeline_Test);
 
    ---------------------------------------------------------------------------
    --  Suite H: Pass A — Group Description Rendering (§4.3.1)

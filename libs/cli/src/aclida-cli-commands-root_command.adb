@@ -35,7 +35,6 @@ with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
 with String_Types.Environment;
 with Aclida.CLI.Environment;
-with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_State;
@@ -1490,20 +1489,37 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
    end Set_Long_Description;
 
-   procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode) is
+   --  Store the mode on the root command.  Callers have validated it.
+   procedure Store_Root_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode) is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin
       Cmd.Set_Mode (Root_Cmd, Mode);
       Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
+   end Store_Root_Mode;
+
+   function Set_Mode
+     (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode) return Aclida.CLI.Types.Validation_Result is
+   begin
+      case Mode is
+         when Aclida.CLI.Command.Mode_Topic =>
+            return
+              Aclida.CLI.Types.Validation_Results.Err
+                (Aclida.Errors.Make_Error (To_String_Type ("the root command cannot be a topic (Mode_Topic)")));
+
+         when Aclida.CLI.Command.Mode_Normal | Aclida.CLI.Command.Mode_Direct | Aclida.CLI.Command.Mode_Hybrid =>
+            Store_Root_Mode (Root, Mode);
+            return Aclida.CLI.Types.Validation_Results.Ok (True);
+      end case;
    end Set_Mode;
+
    procedure Set_Direct_Mode (Root : Root_Command_Access) is
    begin
-      Set_Mode (Root, Aclida.CLI.Command.Mode_Direct);
+      Store_Root_Mode (Root, Aclida.CLI.Command.Mode_Direct);
    end Set_Direct_Mode;
 
    procedure Set_Hybrid_Mode (Root : Root_Command_Access) is
    begin
-      Set_Mode (Root, Aclida.CLI.Command.Mode_Hybrid);
+      Store_Root_Mode (Root, Aclida.CLI.Command.Mode_Hybrid);
    end Set_Hybrid_Mode;
 
    function Get_Command_Id (Root : Root_Command_Access) return Cmd.Command_Id is
@@ -1530,11 +1546,6 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Cmd.Is_Topic_Mode (Cmd.Get_Command (Root.Registry, Command_Id));
    end Is_Topic_Command;
-
-   function Get_Engine (Root : Root_Command_Access) return Exec.Execution_Engine is
-   begin
-      return Root.Engine;
-   end Get_Engine;
 
    ---------------------------------------------------------------------------
    --  Hook Registration (FUNC-HOOK-001..007)
@@ -3466,13 +3477,17 @@ package body Aclida.CLI.Commands.Root_Command is
    end Is_Valid_Options_Format_Config;
 
    --  @relation(FUNC-HELP-004)
-   procedure Set_Options_Format_Config (Root : Root_Command_Access; Config : Options_Format_Config) is
+   function Set_Options_Format_Config
+     (Root : Root_Command_Access; Config : Options_Format_Config) return Aclida.CLI.Types.Validation_Result is
    begin
       if not Is_Valid_Options_Format_Config (Config) then
-         raise Ada.Assertions.Assertion_Error with "invalid Options_Format_Config";
+         return
+           Aclida.CLI.Types.Validation_Results.Err
+             (Aclida.Errors.Make_Error (To_String_Type ("invalid Options_Format_Config")));
       end if;
 
       Root.Opt_Format_Config := Config;
+      return Aclida.CLI.Types.Validation_Results.Ok (True);
    end Set_Options_Format_Config;
 
    --  @relation(FUNC-HELP-004)
@@ -7505,13 +7520,12 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  ("resolving a topic name ends the dispatch" — REQ-TOPIC-
                   --  001; leftover tokens are neither diagnosed nor
                   --  dispatched).  On_Finalize is deliberately suppressed
-                  --  here (tech-spec O-1, ADR-0022 divergence).
+                  --  here (tech-spec O-1, ADR-0022 divergence).  The root is never
+                  --  a topic: Set_Mode refuses Mode_Topic (llr_1_cmd.65).
                   declare
                      Topic_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
                   begin
-                     if Topic_Id /= Root_Cmd.Root_Id
-                       and then Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Topic_Id))
-                     then
+                     if Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Topic_Id)) then
                         Current_Run.Skip_Finalize := True;
                         Emit_Topic_Description (Root_Cmd, Topic_Id);
                         return Exit_Success;
@@ -7543,10 +7557,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         when Cmd.Mode_Hybrid =>
                            Mode_Allows_Check := not Has_Positional_Arguments (Root_Cmd, Resolved_Id);
 
-                        when Cmd.Mode_Direct =>
-                           Mode_Allows_Check := False;
-
-                        when Cmd.Mode_Topic  =>
+                        --  Mode_Topic: unreachable here (Step 6.2 returned; the root is never a topic).
+                        when Cmd.Mode_Direct | Cmd.Mode_Topic =>
                            Mode_Allows_Check := False;
                      end case;
 

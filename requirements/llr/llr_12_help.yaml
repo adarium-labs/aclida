@@ -945,3 +945,16 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the validity rules of Is_Valid_Options_Format_Config (root_command.adb 3418-3462, the section 4.7.4 rules named in its comments) have no LLR; Set_Options_Format_Config's assertion on an invalid configuration is not part of this statement (design-out lot P7e); r2: stated as if-and-only-if, which Is_Valid_Options_Format_Config is (every rule returns False, the end returns True)."
+  33:
+    text: |-
+      The framework shall refuse an options format configuration that ``Is_Valid_Options_Format_Config`` rejects: ``Set_Options_Format_Config`` returns an error result that names the refusal, and the configuration stored before the call stays in effect.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Set_Options_Format_Config
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-24, Q7 and Q3 (validate and return a Result at the public entry points of Off units): the explicit Assertion_Error and the precondition of Set_Options_Format_Config are replaced by an error result. Q3 is answered by Q7; the query Is_Valid_Options_Format_Config stays public."

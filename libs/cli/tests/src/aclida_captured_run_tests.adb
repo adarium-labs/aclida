@@ -4721,8 +4721,8 @@ package body Aclida_Captured_Run_Tests is
    --  frame is rolled back: its translator record is gone, the guard is restored,
    --  and the frame's own callback-error text is built with the translator enabled.
    --  Full-run variants of rows 5 and 6 are not written: a Run never reaches a
-   --  middleware frame, because Root.Get_Engine returns a read-only copy and the root
-   --  command exposes no middleware registration. The frames are driven on an engine
+   --  middleware frame, because the root command exposes no middleware registration
+   --  and no engine is reachable from the root. The frames are driven on an engine
    --  of their own below (study section 3.7, rows 5 and 6).
    procedure Test_Middleware_Rollback_Restores_Guard_And_Record (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_16_i18n.9 llr_7_exit_codes.20 llr_1_cmd.22

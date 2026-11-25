@@ -335,6 +335,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   value-provider and shortcut feeds of `Aclida.CLI.Command.Serialization` hold non-null provider handles in
   indefinite vectors. A null entry is no longer representable, so the emitter's null guards on these entries are
   removed (KI-048 P7e-1). Pre-release, no compatibility shim.
+- `Set_Mode` is a function returning `Aclida.CLI.Types.Validation_Result`. It refuses `Mode_Topic` for the root command:
+  the result is an error and the mode is unchanged (KI-048 P7e-8). `Set_Direct_Mode` and `Set_Hybrid_Mode` are unchanged.
+- `Set_Options_Format_Config` is a function returning `Aclida.CLI.Types.Validation_Result`. An invalid configuration is
+  refused with an error and the previous configuration is kept. Its precondition and the explicit `Assertion_Error` are
+  removed (KI-048 P7e-8). `Is_Valid_Options_Format_Config` stays public.
 
 ### Deprecated
 - Nothing yet
@@ -343,6 +348,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Aclida.CLI.Hooks.Hooks_Equal`, the public `Hook_Entry` record and the public `Hook_Vectors` instance are removed
   (KI-048 P7e-4a). `Hook_Vector` is a private type: the registry is read through `Empty_Hook_Vector`,
   `Hook_Total_Count` and `Hook_Summary_At`, so `Contains`, `Find` and vector equality on a hook registry no longer exist.
+- `Aclida.CLI.Commands.Root_Command.Get_Engine` is removed (KI-048 P7e-8). It returned the execution engine by value, so a
+  handler attached to the returned copy never reached the root. No replacement: hooks are registered through the root's
+  registration procedures.
   The `Hook_Vector (Max_Total_Hooks)` subtype is replaced by `Hook_Vector`.
 - The framework no longer advertises `help` and `version` sub-commands on a
   leafless root, nor copies the whole command registry in the help path

@@ -1283,19 +1283,6 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the null-handler branch of the Add_Subcommand overload with a Handler parameter (root_command.adb 2047) has no LLR; the outcome of the handler-less sub-command itself is llr_13_help_topics.9."
-  61:
-    text: |-
-      The framework shall return, from ``Get_Engine``, the execution engine of the root command as it holds the handlers attached to its commands at the time of the call.
-    parent_req:
-      - hlr_1_cli_commands.3
-    verification: test
-    implemented_by:
-      - Aclida.CLI.Commands.Root_Command.Get_Engine
-    meta:
-      priority: should
-      status: implemented
-      origin: synthesized
-      decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Get_Engine is public (root_command.ads 294) and no LLR names it. It returns the engine by value (root_command.adb 1534-1537): a handler attached to the returned copy does not reach the root; that is a question for the human, not frozen here."
   62:
     text: |-
       The framework shall return, from the ``Get_Path_String`` overload that takes an execution context, the same text as the overload that takes the command path of that context.
@@ -1337,3 +1324,16 @@ description:
       status: implemented
       origin: synthesized
       decision: "human decision 2026-11-24, P7e-2b: the depth cap of the walk gave a false negative beyond 16 levels. The walk terminates because a parent's ID is always lower than its child's (llr_1_cmd.63)."
+  65:
+    text: |-
+      The framework shall refuse ``Mode_Topic`` for the root command: ``Set_Mode`` returns an error result that names the refusal and leaves the root command's mode unchanged; ``Set_Direct_Mode`` and ``Set_Hybrid_Mode`` cannot fail.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Set_Mode
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "human decision 2026-11-24, D-j and Q7 (validate and return a Result at the public entry points of Off units): the root command cannot be a topic. Set_Mode returns an error result for Mode_Topic instead of storing it; the dispatch branch that handled a root topic is removed, the root never reaches it. The Pre form decided earlier is superseded."

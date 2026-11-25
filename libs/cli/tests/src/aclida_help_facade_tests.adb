@@ -1001,7 +1001,9 @@ package body Aclida_Help_Facade_Tests is
       Config.Length := 1;
       Config.Fields (1) :=
         (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
-      Root.Set_Options_Format_Config (R, Config);
+      Assert
+        (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (R, Config)),
+         "Set_Options_Format_Config must store a valid configuration");
       Build_Doc (R, Doc);
       Pos := Help.Find_Section (Doc, Help.Section_Options);
       Assert (Pos > 0, "the fixture has options");

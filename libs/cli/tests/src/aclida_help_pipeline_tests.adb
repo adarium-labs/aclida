@@ -29,7 +29,9 @@ with Aclida.CLI.Help.Test_Seam;
 with Aclida.Terminal;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.Errors;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
@@ -1563,7 +1565,9 @@ package body Aclida_Help_Pipeline_Tests is
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Config : constant Root.Options_Format_Config := Root.Default_Options_Format_Config;
    begin
-      Root.Set_Options_Format_Config (R, Config);
+      Assert
+        (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (R, Config)),
+         "Set_Options_Format_Config must store a valid configuration");
       Assert
         (Root.Get_Options_Format_Config (R) = Config,
          "Get_Options_Format_Config must return the config set by Set_Options_Format_Config");
@@ -1617,7 +1621,9 @@ package body Aclida_Help_Pipeline_Tests is
         (Field => Root.Field_Description, Placement => Root.Placement_New_Line, Separator => To_String_Type ("  "));
       Config.Fields (5) :=
         (Field => Root.Field_Default, Placement => Root.Placement_New_Line, Separator => To_String_Type ("  "));
-      Root.Set_Options_Format_Config (R, Config);
+      Assert
+        (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (R, Config)),
+         "Set_Options_Format_Config must store a valid configuration");
       declare
          Output      : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
          Pos_Option  : constant Natural := Ada.Strings.Fixed.Index (Output, String'("--port"));
@@ -1658,33 +1664,42 @@ package body Aclida_Help_Pipeline_Tests is
          "Config with Field_Description on Placement_Left must not be valid");
    end Test_Annotation_Field_Placement_Left_Is_Invalid;
 
+   --  An invalid configuration is refused with an error naming it, and the
+   --  configuration stored before the call stays in effect (llr_12_help.33).
    --  @relation(FUNC-HELP-004)
-   procedure Test_Set_Options_Format_Config_Invalid_Config_Raises (T : in out Help_Pipeline_Test) is
-      --@covers none: Options_Format_Config behaviour is not governed by a test-verified requirement
+   procedure Test_Set_Options_Format_Config_Invalid_Config_Is_Refused (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.33
       pragma Unreferenced (T);
-      pragma Assertion_Policy (Pre => Check);
-      R      : constant Root.Root_Command_Access := Make_Test_Root;
-      Config : Root.Options_Format_Config;
-      Raised : Boolean := False;
+      R       : constant Root.Root_Command_Access := Make_Test_Root;
+      Valid   : Root.Options_Format_Config;
+      Invalid : Root.Options_Format_Config;
+      Status  : Aclida.CLI.Types.Validation_Result;
    begin
-      Config.Length := 2;
-      Config.Fields (1) :=
+      Valid.Length := 1;
+      Valid.Fields (1) :=
         (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
-      Config.Fields (2) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Right, Separator => To_String_Type (" "));
+      Assert
+        (Aclida.CLI.Types.Validation_Results.Is_Ok (Root.Set_Options_Format_Config (R, Valid)),
+         "a valid configuration is stored");
 
-      begin
-         Root.Set_Options_Format_Config (R, Config);
-      exception
-         when Ada.Assertions.Assertion_Error =>
-            Raised := True;
-      end;
+      Invalid.Length := 2;
+      Invalid.Fields (1) :=
+        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
+      Invalid.Fields (2) :=
+        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Right, Separator => To_String_Type (" "));
+      Status := Root.Set_Options_Format_Config (R, Invalid);
 
       Assert
-        (Raised,
-         "Set_Options_Format_Config must reject invalid configs"
-         & String'(" via its precondition when Assertion_Policy(Pre => Check) is active"));
-   end Test_Set_Options_Format_Config_Invalid_Config_Raises;
+        (Aclida.CLI.Types.Validation_Results.Is_Err (Status),
+         "Set_Options_Format_Config must return an error for an invalid configuration");
+      Assert
+        (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Status))
+         = To_String_Type ("invalid Options_Format_Config"),
+         "the refusal names the configuration");
+      Assert
+        (Root.Get_Options_Format_Config (R) = Valid,
+         "the configuration stored before the refused call stays in effect");
+   end Test_Set_Options_Format_Config_Invalid_Config_Is_Refused;
 
    ---------------------------------------------------------------------------
    --  Suite H: Pass A — Group Description Rendering (§4.3.1)
@@ -2698,8 +2713,8 @@ package body Aclida_Help_Pipeline_Tests is
            ("Test_Annotation_Field_Placement_Left_Is_Invalid", Test_Annotation_Field_Placement_Left_Is_Invalid'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Set_Options_Format_Config_Invalid_Config_Raises",
-            Test_Set_Options_Format_Config_Invalid_Config_Raises'Access));
+           ("Test_Set_Options_Format_Config_Invalid_Config_Is_Refused",
+            Test_Set_Options_Format_Config_Invalid_Config_Is_Refused'Access));
 
       --  Suite H: Pass A — Group Description Rendering
       S.Add_Test

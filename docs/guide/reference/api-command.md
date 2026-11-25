@@ -72,10 +72,16 @@ function Run
 ### Mode
 
 ```ada
-procedure Set_Mode (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode);
+function Set_Mode
+  (Root : Root_Command_Access; Mode : Aclida.CLI.Command.Command_Mode) return Aclida.CLI.Types.Validation_Result;
 procedure Set_Direct_Mode (Root : Root_Command_Access);
 procedure Set_Hybrid_Mode (Root : Root_Command_Access);
 ```
+
+`Set_Mode` returns an error for `Mode_Topic`: the root command cannot be a
+topic, and its mode stays as it was. Check the result with
+`Aclida.CLI.Types.Validation_Results.Is_Err`. `Set_Direct_Mode` and
+`Set_Hybrid_Mode` cannot fail.
 
 In direct mode every positional token is an argument value. In hybrid mode
 a token is a sub-command when one matches, else an argument value. A root

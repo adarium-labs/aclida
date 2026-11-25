@@ -19,6 +19,7 @@ with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Types;
 
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
@@ -33,6 +34,7 @@ package body Aclida_Run_Core_Tests is
    package Par renames Aclida.CLI.Parsing.Parser;
 
    use type Root.Exit_Code;
+   use type Cmd.Command_Mode;
 
    LF : constant String := Integ.LF;
 
@@ -407,27 +409,23 @@ package body Aclida_Run_Core_Tests is
       end;
    end Test_Topic_Without_Handler_Is_Not_An_Error;
 
-   --  A root declared Mode_Topic (Set_Mode) with no handler: the dispatch reaches
-   --  the no-handler decision with the topic operand TRUE (Step 6.2 only
-   --  short-circuits topics that are not the root). Not an error, no
-   --  forgotten-handler diagnostic. The LLR states nothing about stdout.
-   --  The root is built here without a handler: Plain_App (New_App) attaches one.
-   procedure Test_Root_Topic_Without_Handler_Is_Not_An_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_13_help_topics.9
+   --  A root command cannot be a topic: Set_Mode refuses Mode_Topic with an
+   --  error result and the root keeps its mode (llr_1_cmd.65).
+   procedure Test_Set_Mode_Topic_On_Root_Is_Refused (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.65
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access :=
+      App     : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Topic root");
+      Status  : constant Aclida.CLI.Types.Validation_Result := Root.Set_Mode (App, Cmd.Mode_Topic);
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
    begin
-      Root.Set_Mode (App, Cmd.Mode_Topic);
-      declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
-      begin
-         Assert (Run.Code = Root.Exit_Success, "a root topic run exits 0, got" & Run.Code'Image);
-         Assert
-           (Run.Stderr = "",
-            "a root topic is not an error (no forgotten-handler diagnostic), got: [" & Run.Stderr & "]");
-      end;
-   end Test_Root_Topic_Without_Handler_Is_Not_An_Error;
+      Assert
+        (Aclida.CLI.Types.Validation_Results.Is_Err (Status),
+         "Set_Mode (Mode_Topic) on the root must return an error result");
+      Assert
+        (Cmd.Get_Mode (Root.Get_Command (App, Root_Id)) = Cmd.Mode_Normal,
+         "a refused Mode_Topic leaves the root in Mode_Normal");
+   end Test_Set_Mode_Topic_On_Root_Is_Refused;
 
    --  llr_1_cmd.15: user-defined flags take precedence over built-in short
    --  forms; a user-defined -V binds the user flag, not the built-in version.
@@ -471,9 +469,7 @@ package body Aclida_Run_Core_Tests is
       Register_Routine
         (T, Test_Topic_Without_Handler_Is_Not_An_Error'Access, "Topic with no handler is not an error (HELP-TOPICS.9)");
       Register_Routine
-        (T,
-         Test_Root_Topic_Without_Handler_Is_Not_An_Error'Access,
-         "Root topic with no handler is not an error (HELP-TOPICS.9)");
+        (T, Test_Set_Mode_Topic_On_Root_Is_Refused'Access, "Set_Mode with Mode_Topic on the root is refused (CMD-065)");
       Register_Routine
         (T,
          Test_Translator_Failure_After_Handler_Keeps_Chosen_Code'Access,
