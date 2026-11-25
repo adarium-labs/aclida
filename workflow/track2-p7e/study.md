@@ -313,7 +313,7 @@ Verdict: far below the 100 ms threshold, so the closed `Description` design is k
 ### B.3 execution_machine (F3, 4 rows, SPARK On)
 
 Caller map [HEAD, grep]:
-- `Record_Raised` is called only inside the unit: `.adb:270, 295, 336, 483, 511`. `Apply_Record_Failure` only from `Record_Raised` (`.adb:87`). So a Pre on these two is **proof-backed** (SPARK On callers).
+- `Record_Raised` is called only inside the unit: `.adb:284, 309, 350, 497, 525` [b6ee816f; the P7e-6 edit moved them]. `Apply_Record_Failure` only from `Record_Raised` (`.adb:90`). So a Pre on these two is **proof-backed** (SPARK On callers).
 - `Start`, `Next`, `Chain_Next`, `Report_Predicate`, `Report_Hooks` are the public surface. Their callers are the Off callback package `Aclida.CLI.Middleware_Chain.Callbacks` (body `SPARK_Mode => Off`, `aclida-cli-middleware_chain-callbacks.adb:20`): `Drive_Next` (`:85`), `Drive_Chain_Next` (`:94`), `Report_Predicate` (`:127`), `Report_Hooks` (`:136`); and `execution.adb:696` (`Mach.Start`) through `Drive_Next` (`execution.adb:704`). So a Pre on these is a **run-time contract** from the Off side (checked under `-gnata`), not proof-backed.
 - No Off caller writes a machine field: grep of `execution.adb`, `middleware_chain-callbacks.adb` and `context-observation.adb` for `.Wait :=`, `.Stage :=`, `.Predicate_Total :=`, `.Predicate_Done :=` is empty [HEAD].
 
@@ -321,9 +321,9 @@ Caller map [HEAD, grep]:
 
 **CLOSED (P7e-5, `de76a96f`, 2026-11-25).** Implemented as written below: `Pre` on `Apply_Record_Failure` (`not Has_Error (Status) and then Status.Exit_Code = 0`) and on `Record_Raised` (`if Outcome = Callback_Error then` the same conjunction); `Status.Message_Recorded := True` in the `Has_Failure` branch, the `else` branch unchanged. Both subprograms are local to the body: no `.ads` change, no public contract, no CHANGELOG (behaviour unchanged). Evidence: `prove-unit` on `.adb` and `.ads` 0 unproved; `prove-diff cli` NEW 0; standard suite 2839 tests, 0 failed, 0 error; gnatcov: the row `.adb 65` is gone; `execution_machine` is now `.adb` 1 (`Emit_Hooks`, r2) and `.ads` 2 (`Well_Formed`, r3), the admitted deviation of the ratchet gate (`0 -> 1`, `0 -> 2`; baseline not regenerated, human decision).
 
-Current code [HEAD, `:51-72`]:
+Current code [696d601b, `:51-72`, before P7e-5]:
 - `Apply_Record_Failure (Status, Text_Present, Exit_Code)`. The branch `if Has_Failure (Status)` (`:64`) and the `else` (`:66-68`) assign `Message_Recorded := Text_Present` on the first failure.
-- Its only caller is `Record_Raised (Callback_Error)` (`:86-87`). `Record_Raised` has five callers, all passing `Outcome` = `Raised_Outcome` of the same status it gets as `Status`: `Report_Predicate` (`:265-270`, `Mw_Status_Of := Raised_Outcome (Run.Current.Status)`); `Report_Hooks` (`:293-295`, and `:334-336` behind `if Raised_Status_Of = Callback_Error`); and `Stage_Done` (`:480-483` and `:505-511`), where `Run.Current := Run.Raised_Snapshot` (`:482`, `:510`) runs before the call, so `Status_Of = Raised_Outcome (Run.Current.Status)` holds there too.
+- Its only caller is `Record_Raised (Callback_Error)` (`:90`) [b6ee816f]. `Record_Raised` has five callers, all passing `Outcome` = `Raised_Outcome` of the same status it gets as `Status`: `Report_Predicate` (`:284`, after `Mw_Status_Of := Raised_Outcome (Run.Current.Status)` at `:279`); `Report_Hooks` (`:309`, and `:350` behind `if Raised_Status_Of = Callback_Error`); and `Stage_Done` (`:497` and `:525`), where `Run.Current := Run.Raised_Snapshot` (`:496`, `:524`) runs before the call, so `Status_Of = Raised_Outcome (Run.Current.Status)` holds there too.
 - `Raised_Outcome (S)` (`adb:18-19`) returns `Callback_Error` only when `not Has_Error (S)` and `S.Exit_Code = 0`. `Has_Error (S)` is `S.Phase = Phase_Error` (`.ads:108-109`); `Has_Failure (S)` is `S.Phase = Phase_Error or else S.Message_Recorded` (`.ads:111-112`).
 
 Invariant that makes the arm dead:
@@ -339,14 +339,24 @@ Tests: the TRUE branch is covered by `Test_Predicate_Raise_On_Recorded_Text_Is_C
 
 #### r2, `.adb:232-233` (the `Stage_Pre_Hooks` arm of `Next`) — a state invariant, then a merged arm
 
-What the arm is: the **invalid combination** `Run.Stage = Stage_Pre_Hooks` with `Run.Wait = Ready`, not an unreachable stage. `Next` reaches the arm only when the stage is `Stage_Pre_Hooks` and the wait is `Ready` (after the `Stopped` early return at `:211-214`). A Post on "the step that leaves" the stage does not exclude it: the step that **enters** `Stage_Pre_Hooks` (`:227-229`) also calls `Emit_Hooks`, which sets `Wait := Await_Hooks`, so the entry is consistent, but nothing forbids a later `Ready` in the same stage.
+[Refs re-verified at b6ee816f: the merged arm is `.adb:249-250`, `Next` `.adb:226-256`, `Stage_Done` `.adb:485-530`.]
 
-**State invariant (new, in the machine spec next to `Well_Formed`, `.ads:238-`):**
+**CLOSED (P7e-6, `b6ee816f`, 2026-11-25).** Implemented as designed below, with four choices the design left open:
+- `Wait_Consistent` is a non-Ghost expression function next to `Well_Formed` (`.ads`). Ghost was not used: the Off callers run `Next` and the `Report_*` Pres under `-gnata`, and the other contract functions of the unit are non-Ghost.
+- `Hook_Point_Of` is indexed by the whole `Stage_Kind` with `others => Point_Pre_Handler` (never read). The subrange `Stage_Pre_Hooks .. Stage_Post_Hooks` was rejected: the enumeration range contains `Stage_Handler_Chain`, and `prove-unit` on the body failed with "missing index value".
+- `Stage_Done` (the chain end) is a write site that the table omitted; its Post gains `Wait_Consistent`.
+- The `Report_Predicate` and `Report_Hooks` Pres gain the conjunct as asked. It is implied by their existing `Wait = Await_*` conjuncts, so it adds no proof obligation; it only adds the Off-side run-time check.
+
+Evidence: `prove-unit` `.ads` and `.adb` 0 unproved; `prove-diff cli` NEW 0 (127 unproved, all in the baseline; 3 FIXED outside the unit, baseline not regenerated); standard suite 2839 tests, 0 failed, 0 error. Multi-backend and coverage: see the P7e-6 report.
+
+What the arm is: the **invalid combination** `Run.Stage = Stage_Pre_Hooks` with `Run.Wait = Ready`, not an unreachable stage. `Next` reaches the arm only when the stage is `Stage_Pre_Hooks` and the wait is `Ready` (after the `Stopped` early return at `:228-231` [b6ee816f]). A Post on "the step that leaves" the stage does not exclude it: the step that **enters** `Stage_Pre_Hooks` (`:244-246` [b6ee816f]) also calls `Emit_Hooks`, which sets `Wait := Await_Hooks`, so the entry is consistent, but nothing forbids a later `Ready` in the same stage.
+
+**State invariant (new, in the machine spec next to `Well_Formed`, `.ads:247-248` [b6ee816f]):**
 
     Wait_Consistent (Run) :=
       Run.Stage = Stage_Pre_Hooks  ->  (Run.Wait = Await_Hooks or else Run.Wait = Stopped)
 
-Every stage-setting and wait-setting site must establish it. Write sites [HEAD]:
+Every stage-setting and wait-setting site must establish it. Write sites [696d601b]:
 
 | Site | Writes | Establishes the invariant because |
 |---|---|---|
@@ -358,16 +368,16 @@ Every stage-setting and wait-setting site must establish it. Write sites [HEAD]:
 | `Report_Predicate`, Predicate_Holds (`adb:255`) | `Wait := Ready` | runs under `Stage_Predicates` (Pre `.ads:326-327`) |
 | `Report_Predicate`, Predicate_Raised (`adb:271-272`) | `Stage := Stage_Post_Hooks`, `Wait := Ready` | stage changes away |
 | `Report_Hooks`, Continue (`adb:305-306`) | `Stage := Stage_Handler_Chain`, `Wait := Ready` | stage changes away |
-| `Next`, chain end (`adb:495-498`, `513-514`) | `Stage := Stage_Predicates` / `Stage_Post_Hooks`, `Wait := Ready` | stage changes away |
+| `Stage_Done`, the chain end (`adb:495-498`, `513-514` [696d601b]; `adb:509-512`, `527-528` [b6ee816f]) | `Stage := Stage_Predicates` / `Stage_Post_Hooks`, `Wait := Ready` | stage changes away |
 
-Strengthening: `Next`'s Pre (`.ads:287`) gains `Wait_Consistent (Run)`; each site above gains it in its Post. Proof: GNATprove must discharge each Post (SPARK On); the invariant is inductive over these sites.
+Strengthening: `Next`'s Pre (`.ads:293-296` [b6ee816f]) gains `Wait_Consistent (Run)`; each site above gains it in its Post. Proof: GNATprove must discharge each Post (SPARK On); the invariant is inductive over these sites.
 
 **Arm removal.** With the invariant and `Next`'s Pre (`Wait = Ready or Stopped`), the arm body `Emit_Hooks (Run, Point_Pre_Handler, Act)` is unreachable. But a `case` over `Stage_Kind` must still list the value, so the arm cannot simply be deleted, and a body that is not executed still counts as a violation. The row clears only when the arm's action is **merged into a covered arm**, without a new decision:
 
     when Stage_Pre_Hooks | Stage_Post_Hooks =>
        Emit_Hooks (Run, Hook_Point_Of (Run.Stage), Act);
 
-where `Hook_Point_Of` is a constant array indexed by `Stage_Pre_Hooks .. Stage_Post_Hooks` (no decision). The Post_Hooks path (`:239-240`) is covered, so the merged statement is covered. Under `Wait_Consistent`, the Pre_Hooks element is never reached with `Ready`, so the merge changes no reachable behaviour.
+where `Hook_Point_Of` is a constant array (no decision; as built, indexed by `Stage_Kind`, see the CLOSED note above). The Post_Hooks path (`:249-250` [b6ee816f], the merged arm) is covered, so the merged statement is covered. Under `Wait_Consistent`, the Pre_Hooks element is never reached with `Ready`, so the merge changes no reachable behaviour.
 
 Proof risk (prove-diff): about 10 new Post conjuncts and one Pre conjunct. Any Post GNATprove cannot discharge is a NEW unproved check: a human decision, not a silent edit. Run-time side: the Off callers (§B.3 caller map) call `Next` and `Report_*` with the `Machine` record, whose fields are visible (`.ads:196-233`). No Off caller writes the fields today [HEAD, grep]. So the new `Wait_Consistent` conjunct in `Next`'s Pre and in the `Report_*` Pres is **a run-time contract from the Off side** (checked under `-gnata`), and proof-backed only inside the unit. Making `Machine` a private type, or giving it a `Type_Invariant`, would enforce it at the Off boundary too: a follow-up decision, outside Q7 (Q7 concerns the public entry points of Off units; the machine is a SPARK On unit).
 
