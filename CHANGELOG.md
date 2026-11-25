@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- The hook registry is closed (KI-048 P7e-4a): `Hook_Vector` has a fixed capacity of `Max_Total_Hooks`, and its entries
+  are built only by the `Register_*_In_Vector` subprograms from a non-null hook. The registry dump reads
+  `Hook_Summary_At` (scalars only). The hook-point and registration behaviour is unchanged.
 - Application-defined condition and effect `Describe` overrides now build a `Description` with operation-specific constructors; compose children with `Negate`, `Conjoin`, `Disjoin`. The command IR JSON format is unchanged.
 - An option or flag whose long name is made only of dashes (`"---"`) is refused at declaration, with or without a short
   name: `Create_Option`, `Create_Optional_Value_Option` (every typed family) and `New_Flag` fail their precondition.
@@ -334,6 +337,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Nothing yet
 
 ### Removed
+- `Aclida.CLI.Hooks.Hooks_Equal`, the public `Hook_Entry` record and the public `Hook_Vectors` instance are removed
+  (KI-048 P7e-4a). `Hook_Vector` is a private type: the registry is read through `Empty_Hook_Vector`,
+  `Hook_Total_Count` and `Hook_Summary_At`, so `Contains`, `Find` and vector equality on a hook registry no longer exist.
+  The `Hook_Vector (Max_Total_Hooks)` subtype is replaced by `Hook_Vector`.
 - The framework no longer advertises `help` and `version` sub-commands on a
   leafless root, nor copies the whole command registry in the help path
 - `Root_Command.Get_Registry` is removed. Use `Has_Root`, `Command_Count` and

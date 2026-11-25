@@ -113,32 +113,43 @@ Rationale: One access type for all named hook points. Old `Pre_Run_Hook` and `Po
 ### 3.5 Hook Entry and Vector
 
 ```ada
-type Hook_Entry is record
-   Hook       : Hook_Procedure;
+--  Public (Aclida.CLI.Hooks): the registry is closed (KI-048 P7e-4a).
+type Hook_Vector is private;
+
+function Empty_Hook_Vector return Hook_Vector
+  with Post => Hook_Total_Count (Empty_Hook_Vector'Result) = 0;
+
+function Hook_Total_Count (Hooks : Hook_Vector) return Natural;
+
+function Hook_Summary_At (Hooks : Hook_Vector; Index : Positive) return Hook_Summary
+  with Pre => Index <= Hook_Total_Count (Hooks);
+
+--  Private part: one registration, discriminated by its kind.
+type Hook_Entry (Kind : Hook_Kind := Named_Hook) is record
    Command_Id : Aclida.CLI.Command.Command_Id_Extended; -- No_Command = global
    Priority   : Natural;                                 -- lower = first
    Hook_Point : Hook_Point_Name;
-   --  Registration_Order is implicit via vector index for tie-breaking
+   case Kind is
+      when Named_Hook       => Hook        : Hook_Handle.Handle;
+      when Legacy_Pre_Hook  => Legacy_Pre  : Legacy_Pre_Hook_Handle.Handle;
+      when Legacy_Post_Hook => Legacy_Post : Legacy_Post_Hook_Handle.Handle;
+   end case;
 end record;
-
-function Hooks_Equal (Left, Right : Hook_Entry) return Boolean
-   is (Left.Priority = Right.Priority
-       and then Left.Command_Id = Right.Command_Id
-       and then Left.Hook_Point = Right.Hook_Point);
 
 package Hook_Vectors is new
    SPARK.Containers.Formal.Vectors
      (Index_Type   => Positive,
-      Element_Type => Hook_Entry,
-      "="          => Hooks_Equal);
+      Element_Type => Hook_Entry);
 
-subtype Hook_Vector is Hook_Vectors.Vector;
+type Hook_Vector is record
+   Items : Hook_Vectors.Vector (Max_Total_Hooks);
+end record;
 
 Max_Hooks_Per_Point : constant := 16;
 Max_Total_Hooks     : constant := 128;  -- 10 points * 16 ≈ 160, capped for SPARK
 ```
 
-Rationale: A single vector replaces the separate `Pre_Hook_Vector` and `Post_Hook_Vector`. Hooks are filtered by `Hook_Point` at execution time. The `Hooks_Equal` function intentionally ignores the `Hook` access field (as required by SPARK formal vectors when the element contains an access type) and uses priority + command + point for equality.
+Rationale: A single vector replaces the separate `Pre_Hook_Vector` and `Post_Hook_Vector`. Hooks are filtered by `Hook_Point` at execution time. The vector and its entry are private: an entry is built only by the `Register_*_In_Vector` subprograms, from a non-null hook, so no caller can hold an empty entry and no public equality or lookup on the registry exists. The registry dump reads `Hook_Summary_At`, which returns scalars only.
 
 ### 3.6 Hook Point Semantics Descriptor
 
@@ -315,7 +326,7 @@ Key pipeline rules:
 | `Hook_Point_Name` enumeration | Gold | Pure type, no side effects |
 | `Hook_Result` enumeration | Gold | Discriminant-less, pure |
 | `Hook_Context` vector operations | Gold | Formal bounded vector, identical pattern to `Metadata_Vector` |
-| `Hook_Entry` record | Gold | Scalar + enumeration fields; access type field is allowed in SPARK but its dereference is treated as external |
+| `Hook_Entry` (private, discriminated) | Gold | Scalar + enumeration fields and one handle per kind; the handle's dereference is treated as external (B-CB-1) |
 | `Hook_Vector` sorting/filtering | Gold | Vector indexing, loops with invariants |
 | Hook priority ordering logic | Gold | Integer comparison, deterministic tie-breaking by registration index |
 | `Hook_Point_Descriptor` table | Gold | Constant lookup table |

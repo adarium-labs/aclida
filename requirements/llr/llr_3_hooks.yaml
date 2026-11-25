@@ -454,8 +454,8 @@ description:
     text: |-
       The framework shall build a hook registration entry only through the
       registration subprograms, each from a non-null hook procedure of the kind
-      it registers, and shall not expose the registry: the hook vector is a
-      private type, read only through its total count and the summary of one
+      it registers; the registry is not exposed: the hook vector is a private
+      type, read only through its total count and the summary of one
       registration at a given position.
     parent_req:
       - hlr_1_cli_commands.4

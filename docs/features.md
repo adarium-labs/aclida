@@ -216,9 +216,10 @@
 > no-handler and hook-rejection statuses carry no code, because
 > `Root_Command` decides their process exit code.  Every observable exit
 > code is unchanged.  `Prerequisites_Equal`
-> and `Hooks_Equal` now compare the full payload, so `Contains` / `Find` on
-> `Prerequisite_Vector` and `Hook_Vector` distinguish entries that previously
-> compared equal (two file paths; two hook procedures).
+> now compares the full payload, so `Contains` / `Find` on
+> `Prerequisite_Vector` distinguish entries that previously compared equal
+> (two file paths).  The hook registry is private (KI-048 P7e-4a): `Hook_Vector`
+> has no public equality or lookup.
 
 ---
 
