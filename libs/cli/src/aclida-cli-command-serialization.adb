@@ -236,23 +236,23 @@ is
 
    function Excluded_Count (Input : Dump_Input) return Natural is (Input.Excluded_Count);
 
-   --  True when Command_Id may own an entry of the dump Input describes:
-   --  No_Command (root-scoped metadata), or Input.Root_Id or one of its
-   --  descendants (llr_21.27, human 2026-11-24 and 2026-11-25).  An ID past
-   --  the registry and a registered command outside that subtree are false.
-   function Is_Dump_Owner (Input : Dump_Input; Command_Id : Cmd.Command_Id_Extended) return Boolean is
+   --  The owner rule of a dump (llr_21.27, llr_21.29; the public declaration
+   --  states it): No_Command, or Root_Id or one of its descendants.
+   function Is_Dump_Owner
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Id : Cmd.Command_Id_Extended) return Boolean
+   is
    begin
-      if Command_Id = Cmd.No_Command then
+      if Id = Cmd.No_Command then
          return True;
       end if;
-      if Natural (Command_Id) > Cmd.Command_Count (Input.Registry.Constant_Reference) then
+      if Natural (Id) > Cmd.Command_Count (Registry) then
          return False;
       end if;
       declare
-         Current : Cmd.Command_Id_Extended := Command_Id;
+         Current : Cmd.Command_Id_Extended := Id;
       begin
-         while Current /= Cmd.No_Command and then Current /= Cmd.Command_Id_Extended (Input.Root_Id) loop
-            Current := Cmd.Get_Parent_Command (Input.Registry.Constant_Reference, Cmd.Command_Id (Current));
+         while Current /= Cmd.No_Command and then Current /= Cmd.Command_Id_Extended (Root_Id) loop
+            Current := Cmd.Get_Parent_Command (Registry, Cmd.Command_Id (Current));
          end loop;
          return Current /= Cmd.No_Command;
       end;
@@ -283,7 +283,7 @@ is
       --  The owner is looked up in the feed's registry when the document is
       --  walked (Command_Path, which stops at the dump's root), so an owner
       --  that is not in the walked tree is refused here, naming it.
-      if not Is_Dump_Owner (Input, Command_Id) then
+      if not Is_Dump_Owner (Input.Registry.Constant_Reference, Input.Root_Id, Command_Id) then
          Status := Owner_Refusal ("argument", Command_Id);
          return;
       end if;
@@ -317,7 +317,7 @@ is
    begin
       --  Same owner rule as Add_Dump_Arg (llr_21.28): a hook owned by a command
       --  outside the walked tree would be emitted without its path.
-      if not Is_Dump_Owner (Input, Command_Id) then
+      if not Is_Dump_Owner (Input.Registry.Constant_Reference, Input.Root_Id, Command_Id) then
          Status := Owner_Refusal ("hook", Command_Id);
          return;
       end if;

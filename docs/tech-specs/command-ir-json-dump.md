@@ -295,7 +295,8 @@ Reproduces the requirements' audit table; re-validate whenever the IR grows a fa
   `Builtin_Commands`, `Constraints`. It is read through `Arg_Count` and `Excluded_Count` only.
 * Builders: `Make_Dump_Input (Registry, Root_Id, Options)` (one constructor; `Options` defaults
   to none; `Pre`: `Root_Id` is in the registry, at most `Max_Registry_Args` captured handles,
-  each non-null; the owners of `Options` are not re-checked, llr_21.29). `Add_Dump_Arg`
+  each non-null, and every owner of `Options` (captured handles and hooks) is accepted by the
+  public query `Is_Dump_Owner (Registry, Root_Id, Id)`, llr_21.29). `Add_Dump_Arg`
   (`Pre => Arg_Count (Input) < Max_Registry_Args`; `Status : out Feed_Result`: an owner that is
   neither `No_Command` nor a command of the tree the dump walks (`Root_Id` and its descendants)
   is refused, the failure names it, nothing is added; Q7, human 2026-11-24 and 2026-11-25,

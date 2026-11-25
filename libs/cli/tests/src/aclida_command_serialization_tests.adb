@@ -15,6 +15,7 @@
 --  See package spec for the coverage map.
 
 with Aclida_Registry_Test_Support;
+with Ada.Assertions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -1281,6 +1282,9 @@ package body Aclida_Command_Serialization_Tests is
    --  @relation(REQ-IRJSON-001)
    procedure Test_Dump_Options_Reach_Document (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-001)
+   procedure Test_Dump_Options_Refuses_Owner_Outside_Tree (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Exclusion_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1312,6 +1316,10 @@ package body Aclida_Command_Serialization_Tests is
         (T,
          (Test_Dump_Options_Reach_Document'Access,
           AUnit.Format ("Make_Dump_Input takes the settings and the captured feed of Dump_Options as one record")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Dump_Options_Refuses_Owner_Outside_Tree'Access,
+          AUnit.Format ("Make_Dump_Input refuses a captured or hook owner outside the dump tree (precondition)")));
    end Register_Tests;
 
    procedure Test_Self_Exclusion_By_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1520,6 +1528,75 @@ package body Aclida_Command_Serialization_Tests is
       Assert (Doc_Contains (Doc, """x-aclida-epilogue"": ""Bye now"""), "Epilogue of the options reaches info");
       Assert (Doc_Contains (Doc, """name"": ""--sample"""), "the captured handle of the options is emitted");
    end Test_Dump_Options_Reach_Document;
+
+   procedure Test_Dump_Options_Refuses_Owner_Outside_Tree (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.29
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"optapp", +"Options owner fixture");
+      Inner_C    : Cmd.Command := Cmd.Make_Command (+"inner", +"Dump root");
+      Sibling_C  : Cmd.Command := Cmd.Make_Command (+"sibling", +"Outside the dump tree");
+      Global_Id  : Cmd.Command_Id;
+      Inner_Id   : Cmd.Command_Id;
+      Sibling_Id : Cmd.Command_Id;
+      Sample_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
+      Options    : Ser.Dump_Options;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+
+      --  Make_Dump_Input must fail its precondition on Request over Root.
+      procedure Expect_Refusal (Label : String; Request : Ser.Dump_Options; Root : Cmd.Command_Id) is
+         Refused : Boolean := False;
+      begin
+         begin
+            Input := Ser.Make_Dump_Input (Reg, Root, Request);
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               Refused := True;
+         end;
+         Assert (Refused, Label);
+      end Expect_Refusal;
+   begin
+      Cmd.Initialize_Root (Reg, Global_C, Global_Id);
+      Cmd.Add_Subcommand (Reg, Global_Id, Inner_C, Inner_Id);
+      Cmd.Add_Subcommand (Reg, Global_Id, Sibling_C, Sibling_Id);
+
+      --  A hook owned by a sibling of the dump's root is outside the tree.
+      Options.Hooks.Append
+        (Ser.Hook_Feed_Entry'
+           (Point      => Aclida.CLI.Hooks.On_Pre_Handler,
+            Priority   => 1,
+            Command_Id => Cmd.Command_Id_Extended (Sibling_Id)));
+      Expect_Refusal ("a hook owner outside the dump tree is refused", Options, Inner_Id);
+
+      --  A captured handle owned by the registry root, above the dump's root.
+      Options := (others => <>);
+      Options.Captured_Args.Append
+        (Ser.Dump_Arg_Entry'
+           (Command_Id => Cmd.Command_Id_Extended (Global_Id),
+            Handle     => Sample_Opt,
+            Env_Bound  => True,
+            Builtin    => False));
+      Expect_Refusal ("a captured owner above the dump's root is refused", Options, Inner_Id);
+
+      --  Global hooks and owners inside the tree of the dump's root are accepted.
+      Options := (others => <>);
+      Options.Hooks.Append
+        (Ser.Hook_Feed_Entry'
+           (Point      => Aclida.CLI.Hooks.On_Pre_Handler,
+            Priority   => 1,
+            Command_Id => Cmd.No_Command));
+      Options.Hooks.Append
+        (Ser.Hook_Feed_Entry'
+           (Point      => Aclida.CLI.Hooks.On_Pre_Handler,
+            Priority   => 2,
+            Command_Id => Cmd.Command_Id_Extended (Inner_Id)));
+      Input := Ser.Make_Dump_Input (Reg, Inner_Id, Options);
+      Doc := Document (Input);
+      Assert (Doc_Contains (Doc, """x-aclida-hooks"""), "a request with owners inside the tree is accepted");
+   end Test_Dump_Options_Refuses_Owner_Outside_Tree;
 
    procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Dump_Input feed counters (Add_Dump_Arg / Add_Excluded_Command); no document is emitted, so neither

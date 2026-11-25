@@ -60,7 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Env_Prefix`, `Default_Occurrences`, `Help_Long_Name`, `Version_Short_Name`, `Info_Docs`, `Epilogue`, `Unknown_Mode`,
   `Collected_Warning`, `Conflict`, `Shortcuts_Enabled`), the captured argument handles and the hooks. The other feed
   entries are added with the `Add_*` builders, and the feed is read through `Arg_Count` and `Excluded_Count`. The
-  former `Make_Dump_Input` overloads are removed, and so is the private package `Aclida.CLI.Dump_Feed`.
+  former `Make_Dump_Input` overloads are removed, and so is the private package `Aclida.CLI.Dump_Feed`. Every owner of the
+  `Options` (the captured handles and the hooks) must be `No_Command` or a command of the tree of `Root_Id`: the
+  precondition states it, checked with `Is_Dump_Owner (Registry, Root_Id, Id)`, the public owner query of the dump.
 - The per-command `Add_Argument`, `Add_Flag` and `Add_Option` require `Command_Id` to be a command of the root
   (`Is_Registered_Command`, added to their existing precondition; the `Assertion_Error` names the command). A
   declaration on an unknown ID was recorded and could never be used; it now violates the precondition.

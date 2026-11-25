@@ -140,6 +140,7 @@
 
 pragma SPARK_Mode (Off);
 
+with Ada.Assertions;
 with Ada.Containers.Indefinite_Holders;
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Containers.Vectors;
@@ -400,13 +401,24 @@ package Aclida.CLI.Command.Serialization is
    --  Excluded_Count.
    type Dump_Input is private;
 
+   --  Owner rule of a dump (llr_21.27, llr_21.29, human 2026-11-24 and
+   --  2026-11-25): True when Id may own an entry of the dump of Root_Id over
+   --  Registry, that is No_Command (root-scoped) or Root_Id itself or one of its
+   --  descendants.  False for an ID past the registry and for a registered
+   --  command outside that subtree.  A pure query.
+   --
+   --  @relation(REQ-IRJSON-001)
+   function Is_Dump_Owner
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Id : Cmd.Command_Id_Extended) return Boolean;
+
    --  Build a dump request over the given registry (a registry snapshot,
    --  copied into the request) with the dump's settings and captured feed.
    --
-   --  The Options owners are not re-checked: the caller builds them from the
-   --  registry it dumps (the __dump-registry handler), and every owner must be
-   --  No_Command or a command of the tree of Root_Id (llr_21.29).  Add_Dump_Arg
-   --  and Add_Dump_Hook are the checked forms for any other owner.
+   --  Every owner of Options (the Command_Id of a captured handle and of a hook)
+   --  must be No_Command or a command of the tree of Root_Id, the rule of
+   --  Is_Dump_Owner (llr_21.29); the precondition states it, and the failure
+   --  names the contract.  Add_Dump_Arg and Add_Dump_Hook are the checked
+   --  forms for an owner added after the request is built.
    --
    --  @param Registry Registry snapshot to walk (includes Root_Id's tree).
    --  @param Root_Id  Root command Id for the envelope "command" member.
@@ -417,6 +429,8 @@ package Aclida.CLI.Command.Serialization is
    --    - Root_Id identifies a command of Registry.
    --    - Options.Captured_Args holds at most Max_Registry_Args entries, each
    --      with a non-null Handle.
+   --    - Every owner of Options.Captured_Args and Options.Hooks is accepted by
+   --      Is_Dump_Owner (Registry, Root_Id, Owner).
    --
    --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-014) @relation(REQ-IRJSON-020)
    function Make_Dump_Input
@@ -424,9 +438,14 @@ package Aclida.CLI.Command.Serialization is
       return Dump_Input
    with
      Pre =>
-       Natural (Root_Id) <= Cmd.Command_Count (Registry)
-       and then Options.Captured_Args.Length <= Max_Registry_Args
-       and then (for all Arg of Options.Captured_Args => Arg.Handle /= null);
+       (Natural (Root_Id) <= Cmd.Command_Count (Registry)
+        and then Options.Captured_Args.Length <= Max_Registry_Args
+        and then (for all Arg of Options.Captured_Args => Arg.Handle /= null))
+       and then
+         (((for all Arg of Options.Captured_Args => Is_Dump_Owner (Registry, Root_Id, Arg.Command_Id))
+           and then (for all H of Options.Hooks => Is_Dump_Owner (Registry, Root_Id, H.Command_Id)))
+          or else raise Ada.Assertions.Assertion_Error
+                  with "Make_Dump_Input: an owner of Options is not a command of the tree of Root_Id");
 
    --  Number of captured-handle feed entries of Input (0 .. Max_Registry_Args),
    --  registration order.  @relation(REQ-IRJSON-001)

@@ -1281,15 +1281,18 @@ description:
       Make_Dump_Input, which takes the settings and the captured-handle and hook
       feeds of one dump as one record (Dump_Options), and through the checked
       Add_* builders.  The request record is private, so no caller writes its feed
-      behind the owner checks.  The owners of a constructor's captured handles and
-      hooks are the commands of the registry it dumps; the constructor does not
-      re-check them.  Arg_Count and Excluded_Count are the only readers of a request.
+      behind the owner checks.  Every owner of the captured handles and of the hooks
+      given to the constructor is No_Command or a command of the tree of its Root_Id
+      (Is_Dump_Owner): the precondition of Make_Dump_Input states it, and a request
+      with an owner outside that tree fails the precondition with an Assertion_Error
+      naming the contract.  Arg_Count and Excluded_Count are the only readers of a request.
     parent_req:
       - hlr_8_cli_ir_dump.10
     verification: test
     implemented_by:
       - Aclida.CLI.Command.Serialization.Make_Dump_Input
       - Aclida.CLI.Command.Serialization.Dump_Options
+      - Aclida.CLI.Command.Serialization.Is_Dump_Owner
       - Aclida.CLI.Command.Serialization.Arg_Count
       - Aclida.CLI.Command.Serialization.Excluded_Count
     meta:
@@ -1299,7 +1302,10 @@ description:
       decision: >-
         human 2026-11-25 P7e-3: Dump_Input is private; the grouped record Dump_Options
         (settings, captured handles, hooks) is the single public entry of the feed constructor,
-        an explicit exception to Q11 limited to this entry (as Q1 and Set_Name).  The
-        constructor's owners are not re-checked; the checked builders keep the owner rule of
-        llr_21.27 and llr_21.28.  Verified by the refusal tests and the constructor tests of the
-        command serialization suites.
+        an explicit exception to Q11 limited to this entry (as Q1 and Set_Name).  Orchestrator
+        2026-11-25 (after the review): the owner rule Is_Dump_Owner is a public query, and the
+        constructor's precondition checks every owner of its captured handles and hooks against
+        it (this entry only, under the same exception); the checked builders keep the owner
+        rule of llr_21.27 and llr_21.28.  Verified by the refusal tests of the command
+        serialization suite (Test_Dump_Options_Refuses_Owner_Outside_Tree) and the constructor
+        tests.
