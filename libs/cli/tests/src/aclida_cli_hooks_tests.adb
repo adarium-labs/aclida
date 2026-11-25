@@ -175,6 +175,40 @@ package body Aclida_CLI_Hooks_Tests is
       null;
    end Legacy_Post_Run_Hook;
 
+   --  One distinguishable callback per registry entry kind (llr_3_hooks.17):
+   --  each counts only its own calls, so a test can tell which handle ran.
+   Named_Entry_Calls       : Natural := 0;
+   Legacy_Pre_Entry_Calls  : Natural := 0;
+   Legacy_Post_Entry_Calls : Natural := 0;
+
+   procedure Reset_Entry_Kind_Calls is
+   begin
+      Named_Entry_Calls := 0;
+      Legacy_Pre_Entry_Calls := 0;
+      Legacy_Post_Entry_Calls := 0;
+   end Reset_Entry_Kind_Calls;
+
+   procedure Named_Entry_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Named_Entry_Calls := Named_Entry_Calls + 1;
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Named_Entry_Hook;
+
+   procedure Legacy_Pre_Entry_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Legacy_Pre_Entry_Calls := Legacy_Pre_Entry_Calls + 1;
+   end Legacy_Pre_Entry_Hook;
+
+   procedure Legacy_Post_Entry_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Legacy_Post_Entry_Calls := Legacy_Post_Entry_Calls + 1;
+   end Legacy_Post_Entry_Hook;
+
    --  Create an empty Hook_Vector with proper capacity for testing
    function Create_Test_Hook_Vector return Hks.Hook_Vector
    is (Hks.Empty_Hook_Vector);
@@ -1114,30 +1148,52 @@ package body Aclida_CLI_Hooks_Tests is
          "a legacy pre entry must not be reported as a global named hook");
    end Test_Legacy_Global_Entry_Is_Not_Named_Global;
 
-   --  llr_3_hooks.17: each entry holds the one handle of its kind, selected by
-   --  the discriminant.  A named global entry and a legacy pre entry in one
-   --  registry: the named query reads the named entry, and the registration
-   --  summaries report the two entries with their own point and scope.
+   --  llr_3_hooks.17: "each named hook, legacy pre hook and legacy post hook
+   --  is stored in its registry entry as an opaque handle ... the entry is a
+   --  private type whose discriminant selects the one handle of its kind."
+   --  One entry of each kind is registered, and each point is executed through
+   --  Execute_Hooks_At_Point: each callback runs there, and only its own.
    procedure Test_Entry_Handle_Selected_By_Kind (T : in out Hooks_Test) is
       --@covers llr_3_hooks.17
       pragma Unreferenced (T);
-      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Outcome  : Hks.Hook_Outcome;
+      Err_Msg  : String_Type;
    begin
+      Reset_Entry_Kind_Calls;
       Hks.Register_Global_Hook_In_Vector
-        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Continue_Hook'Access, Priority => 100);
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Named_Entry_Hook'Access, Priority => 100);
       Hks.Register_Legacy_Pre_Hook_In_Vector
-        (Hooks => Hooks, Hook => Legacy_Pre_Run_Hook'Access, Command_Id => Cmd.No_Command);
-      Assert (Hks.Hook_Total_Count (Hooks) = 2, "both entries must be registered");
+        (Hooks => Hooks, Hook => Legacy_Pre_Entry_Hook'Access, Command_Id => Cmd.No_Command);
+      Hks.Register_Legacy_Post_Hook_In_Vector
+        (Hooks => Hooks, Hook => Legacy_Post_Entry_Hook'Access, Command_Id => Cmd.No_Command);
+      Assert (Hks.Hook_Total_Count (Hooks) = 3, "one entry per kind must be registered");
+
+      --  On_Pre_Handler: the named entry and the legacy pre entry run; the legacy post entry does not.
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
       Assert
-        (Hks.Is_Global_Hook_Registered_In_Vector (Hooks, Hks.On_Pre_Handler, Continue_Hook'Access),
-         "the named entry must be read through its named handle");
+        (Named_Entry_Calls = 1 and then Legacy_Pre_Entry_Calls = 1 and then Legacy_Post_Entry_Calls = 0,
+         "On_Pre_Handler must call the named and legacy pre callbacks, and no other");
+
+      --  On_Post_Handler: only the legacy post entry runs.
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Post_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
       Assert
-        (Hks.Hook_Summary_At (Hooks, 1).Hook_Point = Hks.On_Pre_Handler
-         and then Hks.Hook_Summary_At (Hooks, 1).Priority = 100,
-         "the first summary must be the named entry");
-      Assert
-        (Hks.Hook_Summary_At (Hooks, 2).Command_Id = Cmd.No_Command,
-         "the second summary must be the legacy pre entry, registered globally");
+        (Named_Entry_Calls = 1 and then Legacy_Pre_Entry_Calls = 1 and then Legacy_Post_Entry_Calls = 1,
+         "On_Post_Handler must call only the legacy post callback");
+      Assert (Outcome = Hks.Outcome_Continue, "the kind-selected entries must all continue");
    end Test_Entry_Handle_Selected_By_Kind;
 
    --  @relation(FUNC-HOOK-005)
