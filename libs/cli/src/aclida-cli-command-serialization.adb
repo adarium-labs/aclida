@@ -181,8 +181,9 @@ is
             elsif Cp <= 16#FFFF# then
                Put_U (Cp);
             else
-               --  Above the BMP: anystrings stores only Unicode scalars
-               --  (docs/text-model.md section 9.6), so no non-scalar reaches here.
+               --  Above the BMP: Conversion_Boundary.To_Wide yields scalars only
+                --  (anystrings pin 914f551, docs/text-model.md section 9.6): invalid
+                --  input is replaced at the conversion, so no non-scalar reaches here.
                declare
                   Offset : constant Natural := Cp - 16#10000#;
                begin

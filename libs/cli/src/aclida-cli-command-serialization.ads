@@ -52,7 +52,7 @@
 --      function Aclida.CLI.Environment.Resolve_Effective_Name at emit time —
 --      no runtime state, no side effects, so the dependency is safe.
 --    * D7 (uniform \uXXXX): To_Json_String escapes ALL non-ASCII code points
---      as \uXXXX (surrogate pairs above 0xFFFF; a non-scalar cannot reach it) on
+--      as \uXXXX (surrogate pairs above 0xFFFF; scalars only, see item 7) on
 --      every backend, so output is pure-ASCII UTF-8 and byte-identical across
 --      all four STRING_TYPE backends.  Total function, never raises
 --      (REQ-IRJSON-009; amendment of the uxstring raw-UTF-8 clause owned by
@@ -785,9 +785,13 @@ package Aclida.CLI.Command.Serialization is
    --       of the REQ-IRJSON-009 uxstring raw-UTF-8 clause, see tech spec
    --       §4.3 and the D7 Design Note).
    --    6. Cp in 0x10000..0x10FFFF -> surrogate pair of two \uXXXX escapes.
-   --    7. A surrogate or Cp > 0x10FFFF cannot occur: anystrings stores only
-   --       Unicode scalars in every String_Type (docs/text-model.md section
-   --       9.6, pin 2cbdb53), so the replacement happens at ingress, not here.
+   --    7. A surrogate or Cp > 0x10FFFF cannot occur here: the conversion
+   --       Conversion_Boundary.To_Wide (To_Wide_Wide_String of anystrings,
+   --       pin 914f551) yields scalars only. Per back end: standard and
+   --       wide_string replace invalid input at the conversion; wide_wide_string
+   --       and uxstring keep a private String_Type; vss constructs it from
+   --       scalars. Not a property of every String_Type (docs/text-model.md
+   --       section 9.6).
    --
    --  Total function: never raises, never truncates (REQ-IRJSON-009).
    --

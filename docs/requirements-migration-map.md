@@ -122,7 +122,7 @@ violations: 0
 | REQ-IRJSON-006 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.8` | implemented |  |
 | REQ-IRJSON-007 | Implemented | Must | split | `llr_21_command_ir_json_dump.9`, `llr_21_command_ir_json_dump.10` | implemented | split: the dialect rule is independent of the coverage-audit process obligation |
 | REQ-IRJSON-008 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.11` | implemented |  |
-| REQ-IRJSON-009 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.12` | implemented |  |
+| REQ-IRJSON-009 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.12` | implemented | 2026-11-25 P7e-1c: normalization at the anystrings ingress/conversion (pin 914f551) |
 | REQ-IRJSON-010 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.13` | implemented |  |
 | REQ-IRJSON-011 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.14` | implemented |  |
 | REQ-IRJSON-012 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.15` | implemented |  |
