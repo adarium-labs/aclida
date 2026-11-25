@@ -20,6 +20,7 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types;
+with Aclida.Errors;
 
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
@@ -410,21 +411,35 @@ package body Aclida_Run_Core_Tests is
    end Test_Topic_Without_Handler_Is_Not_An_Error;
 
    --  A root command cannot be a topic: Set_Mode refuses Mode_Topic with an
-   --  error result and the root keeps its mode (llr_1_cmd.65).
+   --  error result that names it, and the root keeps the mode it had. A valid
+   --  mode is stored and read back first, so the refusal is seen against a
+   --  mode that differs from Mode_Topic (llr_1_cmd.65).
    procedure Test_Set_Mode_Topic_On_Root_Is_Refused (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_1_cmd.65
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Topic root");
-      Status  : constant Aclida.CLI.Types.Validation_Result := Root.Set_Mode (App, Cmd.Mode_Topic);
       Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
+      Stored  : constant Aclida.CLI.Types.Validation_Result := Root.Set_Mode (App, Cmd.Mode_Direct);
+      Refused : constant Aclida.CLI.Types.Validation_Result := Root.Set_Mode (App, Cmd.Mode_Topic);
    begin
       Assert
-        (Aclida.CLI.Types.Validation_Results.Is_Err (Status),
+        (Aclida.CLI.Types.Validation_Results.Is_Ok (Stored),
+         "Set_Mode (Mode_Direct) on the root must return success");
+      Assert
+        (Cmd.Get_Mode (Root.Get_Command (App, Root_Id)) = Cmd.Mode_Direct,
+         "Set_Mode (Mode_Direct) stores Mode_Direct on the root");
+
+      Assert
+        (Aclida.CLI.Types.Validation_Results.Is_Err (Refused),
          "Set_Mode (Mode_Topic) on the root must return an error result");
       Assert
-        (Cmd.Get_Mode (Root.Get_Command (App, Root_Id)) = Cmd.Mode_Normal,
-         "a refused Mode_Topic leaves the root in Mode_Normal");
+        (Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Refused))
+         = To_String_Type ("the root command cannot be a topic (Mode_Topic)"),
+         "the refusal names Mode_Topic exactly");
+      Assert
+        (Cmd.Get_Mode (Root.Get_Command (App, Root_Id)) = Cmd.Mode_Direct,
+         "a refused Mode_Topic leaves the root in Mode_Direct, the mode it had");
    end Test_Set_Mode_Topic_On_Root_Is_Refused;
 
    --  llr_1_cmd.15: user-defined flags take precedence over built-in short
