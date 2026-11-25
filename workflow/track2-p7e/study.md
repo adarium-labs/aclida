@@ -237,7 +237,7 @@ Verdict: far below the 100 ms threshold, so the closed `Description` design is k
   registry) and left the walk without a stop at `Root_Id`. The walk is now `while Current /= Walk_Input.Root_Id` (one decision, both
   outcomes covered). It is total because the owner is in the subtree of `Root_Id`: `Add_Dump_Arg` refuses any other owner
   (`Is_Dump_Owner`, the failure names the id, llr_21.27) and production feeds only owners of the registry it dumps
-  (then `Dump_Feed.Add_Registered_Dump_Arg`, a private seam; since P7e-3 it builds the feed through `Dump_Options` / `Make_Dump_Input`, no branch). The three per-command `Add_*` require a registered command (§0.1, llr_8_parse.43), so
+  (in P7e-2b it went through the private seam `Dump_Feed.Add_Registered_Dump_Arg`, which P7e-3 removed; today it passes its captured arguments and hooks in `Dump_Options` to `Make_Dump_Input`, whose `Pre` checks every owner with `Is_Dump_Owner`, so there is no branch). The three per-command `Add_*` require a registered command (§0.1, llr_8_parse.43), so
   `Handle_Dump_Registry` has no failure branch left. Test: `Test_Path_Is_Relative_To_Dump_Root`.
   **Inventory of the other `Add_Dump_*` that take a command ID (second pass):** `Add_Dump_Example`, `Add_Dump_Constraint`,
   `Add_Builtin_Command`, `Add_Excluded_Command`, `Add_Doc_Fact` match the ID by equality only (`Owns_*`, `Is_Excluded`,
