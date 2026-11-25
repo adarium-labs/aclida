@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 821 (hlr 117, llr 704)
-status: approved=46, draft=4, implemented=771
+statements: 822 (hlr 117, llr 705)
+status: approved=46, draft=4, implemented=772
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -134,7 +134,10 @@ violations: 0
 | REQ-IRJSON-018 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.21` | implemented | ADR-0043 D16d: x-aclida-implicit-value is emitted whenever an implicit value is declared, even an empty one |
 | REQ-IRJSON-019 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.22` | implemented | human decision A, P7e-1 (2026-11-24): a typed entity announces its kind through Get_Type_Info, and the emitted form is guaranteed by the type: float digits are a Positive, and the values array and each value's image are always emitted (empty when undeclared) for an enumeration |
 | REQ-IRJSON-020 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.23` | implemented | amended (human decision 2026-10-14, W5-Q1): the help and version commands are marked only when registered, i.e. on a root that declares at least one sub-command of its own. P7e-2b (human decision 2026-11-24, command graph closed): a per-command hook's path is complete at any depth (no step cap). |
-| REQ-IRJSON-021 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.24` | implemented | amended: Track 2 A14 (Q14 / RRJ-F3) — the severity member lists all three framework levels (``error`` / ``warning`` / ``fatal``), matching the serializer's three-level emission since the Track 2 A8 Fatal severity. P7e-2b (human decision 2026-11-24, command graph closed): the reference path is complete at any depth (no step cap). |
+| REQ-IRJSON-021 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.24` | implemented | amended: Track 2 A14 (Q14 / RRJ-F3) — the severity member lists all three framework levels (``error`` / ``warning`` / ``fatal``), matching the serializer's three-level emission since the Track 2 A8 Fatal severity. P7e-2b (human decision 2026-11-24, command graph closed): the reference path is complete at any depth (no step cap).
+ P7e-1b (human decision 2026-11-24, closed descriptions): the operator
+ fixes the operands (r12) and a composite lists exactly its children
+ (r13); the JSON format is unchanged. |
 | REQ-IRJSON-022 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.25` | implemented | absorbed: the x-aclida-builtin-role values, their glosses and the shortcut-children rule from llr_14_doc_facts.4 (FUNC-DOCF-004); the info and command IR shapes are stated here only (trimmed from llr_14_doc_facts.1-.4, which keep the declaration API) |
 
 ## `02-functional/cli/config.sdoc`
@@ -985,6 +988,7 @@ violations: 0
 | `llr_9_val.33` | implemented | human decision 2026-11-03, ADR-0041: user validators return a result and never raise to reject a value; an escaping exception propagates (no catch-all at the validation, conversion or Off-package boundary); traced to CONOPS §7.1. T3-6c 2026-11-13: validator exceptions follow ADR-0042 § 3, human decision. T3-6c 2026-11-13: a raising validator fails closed and is reported as callback-error, exit 3, human decision. T3-6c 2026-11-13 (review): Record_Validator_Outcome is private to Aclida.CLI.Arguments, Validate records the outcome and the typed families only override Check_Validators; name and redaction in the diagnostic, human decision |
 | `llr_9_val.34` | implemented | KI-048 P7d-L1 (human, 2026-11-23): the typed-constraint guard in Try_Get_Value (typed_constraints.adb 49-51) is reached through the public presence callback of Condition_Interface, a caller-supplied input; the guard is the Off-boundary check for that input; r2: the conversion-failed callback is read first (Evaluate_Outcome only, the Boolean Evaluate has none), so a reported failure gives Condition_Unknown, consistent with llr_9_val.17. |
 | `llr_9_val.35` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): llr_9_val.16 says a warning rule is non-blocking, not what a run with a warning and an error ends with; the error decides the exit code (root_command.adb 6853-6863). |
+| `llr_9_val.36` | implemented | human decision 2026-11-24 P7e-1b (closed Description, r12 arity per operation, r13 closed list): the constructors take the operands of their operator only; Negate, Conjoin and Disjoin take descriptions built earlier, so a composite cannot reference a child that does not exist; the default value is unknown |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |
