@@ -51,6 +51,7 @@ is
    procedure Apply_Record_Failure (Status : in out Observed; Text_Present : Boolean; Exit_Code : Integer)
    with
      Global => null,
+     Pre    => not Has_Error (Status) and then Status.Exit_Code = 0,
      Post   =>
        Status.Phase = Phase_Error
        and then Status.Should_Exit
@@ -62,7 +63,8 @@ is
    begin
       Status.Writes := Status.Writes + 1;
       if Has_Failure (Status) then
-         Status.Message_Recorded := Status.Message_Recorded or else Text_Present;
+         --  Without Has_Error (Pre), Has_Failure is the recorded text flag: it is set.
+         Status.Message_Recorded := True;
       else
          Status.Message_Recorded := Text_Present;
          Status.Exit_Code := Exit_Code;
@@ -77,6 +79,7 @@ is
    procedure Record_Raised (Status : in out Observed; Outcome : Stop_Status; Text_Present : Boolean)
    with
      Global => null,
+     Pre    => (if Outcome = Callback_Error then not Has_Error (Status) and then Status.Exit_Code = 0),
      Post   =>
        (if Outcome = Callback_Error or else Outcome = Success
         then Status.Phase = Phase_Error and then Status.Should_Exit
