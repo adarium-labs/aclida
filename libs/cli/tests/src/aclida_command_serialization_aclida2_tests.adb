@@ -1789,7 +1789,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
 
       --  A hook scoped to n18 carries the same complete path (its own dump).
-      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Parent));
+      Aclida_Dump_Feed_Support.Add_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Parent));
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 
       Assert (CO.Is_Ok (Outcome), "the deep chain dump with a hook is Ok");
@@ -1825,6 +1825,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Inner_Opt   : constant Args.Argument_Access :=
         Strs.Create_Option (Long_Name => +"inner-opt", Description => +"I");
       Input       : Ser.Dump_Input;
+      Hook_Status : Ser.Feed_Result;
       Doc         : String_Type;
       Outcome     : CO.Outcome;
    begin
@@ -1838,8 +1839,12 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Deep_Id), Deep_Opt);
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Inner_Id), Inner_Opt);
       Ser.Add_Dump_Constraint (Input, TR.Requires (Deep_Opt, Inner_Opt));
-      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Deep_Id));
-      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 4, Cmd.Command_Id_Extended (Sibling_Id));
+      Aclida_Dump_Feed_Support.Add_Hook
+        (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Deep_Id));
+      --  A hook owned by the sibling, outside the dump's tree, is refused (llr_21.28).
+      Ser.Add_Dump_Hook
+        (Input, Aclida.CLI.Hooks.On_Pre_Handler, 4, Cmd.Command_Id_Extended (Sibling_Id), Hook_Status);
+      Assert (not Ser.Feed_Results.Is_Ok (Hook_Status), "a hook owner outside the dump tree is refused");
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
 

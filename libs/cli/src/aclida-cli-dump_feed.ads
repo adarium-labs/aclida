@@ -33,6 +33,7 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Serialization;
+with Aclida.CLI.Hooks;
 
 private package Aclida.CLI.Dump_Feed
   with SPARK_Mode => Off
@@ -66,5 +67,19 @@ is
    with
      Pre =>
        Input.Count < Aclida.CLI.Command.Serialization.Max_Registry_Args and then Is_Dump_Owner (Input, Command_Id);
+
+   --  Append one hook whose owner is already known to be valid (the same
+   --  owner rule as Add_Registered_Dump_Arg; llr_21.28).
+   --
+   --  **Preconditions:**
+   --    - Is_Dump_Owner (Input, Command_Id).
+   --
+   --  @relation(REQ-IRJSON-020)
+   procedure Add_Registered_Dump_Hook
+     (Input      : in out Aclida.CLI.Command.Serialization.Dump_Input;
+      Point      : Aclida.CLI.Hooks.Hook_Point_Name;
+      Priority   : Natural;
+      Command_Id : Aclida.CLI.Command.Command_Id_Extended)
+   with Pre => Is_Dump_Owner (Input, Command_Id);
 
 end Aclida.CLI.Dump_Feed;

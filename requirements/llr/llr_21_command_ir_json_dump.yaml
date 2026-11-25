@@ -1250,3 +1250,29 @@ description:
         its owners from the registry of the root it dumps and uses the private seam Aclida.CLI.Dump_Feed.Add_Registered_Dump_Arg
         (no result, no branch): an unregistered owner cannot reach it because the per-command
         Add_* require a registered command (llr_8_parse.43, human 2026-11-24).
+
+  28:
+    text: |-
+      When the owning command of a registered hook (Add_Dump_Hook) is neither
+      ``No_Command`` nor a command of the tree the dump walks (the dump's
+      ``Root_Id`` and its descendants), the framework shall refuse the hook:
+      the hook builder reports a failure result naming the invalid owner and
+      adds no hook to the dump; a global hook (``No_Command``) and a hook of a
+      valid owner are appended and reported as success.  The emitter then never
+      meets a hook whose owner is outside the walked tree.
+    parent_req:
+      - hlr_8_cli_ir_dump.10
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Add_Dump_Hook
+      - Aclida.CLI.Dump_Feed.Add_Registered_Dump_Hook
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human 2026-11-25 P7e-3: the owner rule of llr_21.27 applies to registered hooks
+        too (Add_Dump_Hook, Status : out Feed_Result, failure naming the owner, nothing added).
+        The production feed uses the private seam Aclida.CLI.Dump_Feed.Add_Registered_Dump_Hook
+        (no result, precondition Is_Dump_Owner), its owners being read from the registry of the
+        root it dumps.

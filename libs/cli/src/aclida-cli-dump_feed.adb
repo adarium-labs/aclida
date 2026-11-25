@@ -43,4 +43,17 @@ is
       Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound, Builtin => Builtin);
    end Add_Registered_Dump_Arg;
 
+   --  @relation(REQ-IRJSON-020)
+   procedure Add_Registered_Dump_Hook
+     (Input      : in out Aclida.CLI.Command.Serialization.Dump_Input;
+      Point      : Aclida.CLI.Hooks.Hook_Point_Name;
+      Priority   : Natural;
+      Command_Id : Cmd.Command_Id_Extended) is
+   begin
+      Aclida.CLI.Command.Serialization.Hook_Feed_Vectors.Append
+        (Input.Hooks,
+         Aclida.CLI.Command.Serialization.Hook_Feed_Entry'
+           (Point => Point, Priority => Priority, Command_Id => Command_Id));
+   end Add_Registered_Dump_Hook;
+
 end Aclida.CLI.Dump_Feed;

@@ -228,6 +228,19 @@ is
           (Registry => Registry, Root_Id => Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String);
    end Make_Dump_Input;
 
+   --  The failure of an owner outside the dump tree, naming it (llr_21.27,
+   --  llr_21.28).  Kind is the entry kind named in the message.
+   function Owner_Refusal (Kind : String; Command_Id : Cmd.Command_Id_Extended) return Feed_Result is
+      Image : constant String := Natural'Image (Natural (Command_Id));
+   begin
+      return
+        Feed_Results.Err
+          (Aclida.Errors.Make_Error
+             (To_String_Type
+                ("dump feed: " & Kind & " owner " & Image (Image'First + 1 .. Image'Last)
+                 & " is not a command of the tree the dump walks")));
+   end Owner_Refusal;
+
    --  @relation(REQ-IRJSON-001)
    procedure Add_Dump_Arg
      (Input      : in out Dump_Input;
@@ -241,17 +254,7 @@ is
       --  walked (Command_Path, which stops at the dump's root), so an owner
       --  that is not in the walked tree is refused here, naming it.
       if not Dump_Feed.Is_Dump_Owner (Input, Command_Id) then
-         declare
-            Image : constant String := Natural'Image (Natural (Command_Id));
-         begin
-            Status :=
-              Feed_Results.Err
-                (Aclida.Errors.Make_Error
-                   (To_String_Type
-                      ("dump feed: argument owner "
-                       & Image (Image'First + 1 .. Image'Last)
-                       & " is not a command of the tree the dump walks")));
-         end;
+         Status := Owner_Refusal ("argument", Command_Id);
          return;
       end if;
       Dump_Feed.Add_Registered_Dump_Arg (Input, Command_Id, Arg, Env_Bound, Builtin);
@@ -277,10 +280,18 @@ is
      (Input      : in out Dump_Input;
       Point      : Aclida.CLI.Hooks.Hook_Point_Name;
       Priority   : Natural;
-      Command_Id : Cmd.Command_Id_Extended) is
+      Command_Id : Cmd.Command_Id_Extended;
+      Status     : out Feed_Result) is
    begin
+      --  Same owner rule as Add_Dump_Arg (llr_21.28): a hook owned by a command
+      --  outside the walked tree would be emitted without its path.
+      if not Dump_Feed.Is_Dump_Owner (Input, Command_Id) then
+         Status := Owner_Refusal ("hook", Command_Id);
+         return;
+      end if;
       Hook_Feed_Vectors.Append
         (Input.Hooks, Hook_Feed_Entry'(Point => Point, Priority => Priority, Command_Id => Command_Id));
+      Status := Feed_Results.Ok (True);
    end Add_Dump_Hook;
 
    --  @relation(REQ-IRJSON-020)

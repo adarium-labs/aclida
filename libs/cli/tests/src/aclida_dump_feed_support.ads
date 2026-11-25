@@ -19,6 +19,7 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Serialization;
+with Aclida.CLI.Hooks;
 
 package Aclida_Dump_Feed_Support is
 
@@ -31,5 +32,14 @@ package Aclida_Dump_Feed_Support is
       Arg        : Aclida.CLI.Arguments.Argument_Access;
       Env_Bound  : Boolean := True;
       Builtin    : Boolean := False);
+
+   --  Add one registered hook for a valid owner.
+   --  @raise Program_Error when the feed refuses Command_Id (a valid owner
+   --          must be accepted, llr_21.28).
+   procedure Add_Hook
+     (Input      : in out Aclida.CLI.Command.Serialization.Dump_Input;
+      Point      : Aclida.CLI.Hooks.Hook_Point_Name;
+      Priority   : Natural;
+      Command_Id : Aclida.CLI.Command.Command_Id_Extended);
 
 end Aclida_Dump_Feed_Support;

@@ -604,13 +604,26 @@ package Aclida.CLI.Command.Serialization is
    --  @relation(REQ-IRJSON-020)
    procedure Add_Dump_Metadata (Input : in out Dump_Input; Name : String_Type; Value : String_Type);
 
-   --  Add one registered hook (info "x-aclida-hooks", ADR-0033 §7);
-   --  Command_Id No_Command = a global hook.  @relation(REQ-IRJSON-020)
+   --  Add one registered hook (info "x-aclida-hooks", ADR-0033 §7), in
+   --  registration order.  Command_Id No_Command = a global hook; otherwise
+   --  the owner must be a command of the tree the dump walks, that is
+   --  Input.Root_Id or one of its descendants (Q7, human 2026-11-24 and
+   --  2026-11-25).  An owner outside that tree is refused: Status names it
+   --  and nothing is added.
+   --
+   --  @param Status Output: success, or failure naming Command_Id.
+   --
+   --  **Preconditions:**
+   --    - Status is not a constrained object (Feed_Result is discriminated).
+   --
+   --  @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-001)
    procedure Add_Dump_Hook
      (Input      : in out Dump_Input;
       Point      : Aclida.CLI.Hooks.Hook_Point_Name;
       Priority   : Natural;
-      Command_Id : Cmd.Command_Id_Extended);
+      Command_Id : Cmd.Command_Id_Extended;
+      Status     : out Feed_Result)
+   with Pre => not Status'Constrained;
 
    --  Add one value provider, precedence order (info
    --  "x-aclida-value-providers").  @relation(REQ-IRJSON-020)

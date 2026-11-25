@@ -1164,8 +1164,8 @@ package body Aclida_Command_Serialization_Tests is
       --  One global hook and one command-scoped hook: the audit's documented
       --  hook gap is "only point, priority and command scope are emitted"
       --  (handler code and descriptions are not data).
-      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Initialize, 7, Cmd.No_Command);
-      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Sub_Id);
+      Aclida_Dump_Feed_Support.Add_Hook (Input, Aclida.CLI.Hooks.On_Initialize, 7, Cmd.No_Command);
+      Aclida_Dump_Feed_Support.Add_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Sub_Id));
       String_Args.Add_Validator (Opt, Sample_Validator'Access);
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.No_Command, Opt);
       Doc := Document (Input);
@@ -1275,6 +1275,9 @@ package body Aclida_Command_Serialization_Tests is
    --  @relation(REQ-IRJSON-001)
    procedure Test_Add_Dump_Arg_Refuses_Unknown_Owner (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-020)
+   procedure Test_Add_Dump_Hook_Refuses_Unknown_Owner (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Exclusion_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1298,6 +1301,10 @@ package body Aclida_Command_Serialization_Tests is
         (T,
          (Test_Add_Dump_Arg_Refuses_Unknown_Owner'Access,
           AUnit.Format ("Add_Dump_Arg refuses an owner outside the dump tree, names it, adds nothing")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Add_Dump_Hook_Refuses_Unknown_Owner'Access,
+          AUnit.Format ("Add_Dump_Hook refuses an owner outside the dump tree, names it, adds nothing")));
    end Register_Tests;
 
    procedure Test_Self_Exclusion_By_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1406,6 +1413,79 @@ package body Aclida_Command_Serialization_Tests is
       Assert (Ser.Feed_Results.Is_Ok (Status), "a descendant of the dump's root owns an entry");
       Assert (Input.Count = 3, "the feed counts the entry of the descendant");
    end Test_Add_Dump_Arg_Refuses_Unknown_Owner;
+
+   procedure Test_Add_Dump_Hook_Refuses_Unknown_Owner (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.28
+      pragma Unreferenced (T);
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"hookapp", +"Hook owner fixture");
+      Inner_C    : Cmd.Command := Cmd.Make_Command (+"inner", +"Dump root");
+      Sibling_C  : Cmd.Command := Cmd.Make_Command (+"sibling", +"Outside the dump tree");
+      Leaf_C     : Cmd.Command := Cmd.Make_Command (+"leaf", +"Below the dump root");
+      Global_Id  : Cmd.Command_Id;
+      Inner_Id   : Cmd.Command_Id;
+      Sibling_Id : Cmd.Command_Id;
+      Leaf_Id    : Cmd.Command_Id;
+      Input      : Ser.Dump_Input;
+      Status     : Ser.Feed_Result;
+      Doc        : String_Type;
+      Outcome    : CO.Outcome;
+
+      function Refusal_Text return String_Type
+      is (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status)));
+
+      function Refusal_For (Id : Cmd.Command_Id_Extended) return String_Type
+      is (+("dump feed: hook owner "
+            & Ada.Strings.Fixed.Trim (Natural'Image (Natural (Id)), Ada.Strings.Left)
+            & " is not a command of the tree the dump walks"));
+   begin
+      Cmd.Initialize_Root (Reg, Global_C, Global_Id);
+      Cmd.Add_Subcommand (Reg, Global_Id, Inner_C, Inner_Id);
+      Cmd.Add_Subcommand (Reg, Global_Id, Sibling_C, Sibling_Id);
+      Cmd.Add_Subcommand (Reg, Inner_Id, Leaf_C, Leaf_Id);
+      --  The dump starts at an inner command: its tree is Inner and Leaf.
+      Input := Ser.Make_Dump_Input (Reg, Inner_Id);
+
+      --  An ID past the registry is refused, and the failure names it.
+      declare
+         Past_End : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Cmd.Command_Count (Reg) + 1);
+      begin
+         Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 1, Past_End, Status);
+         Assert (not Ser.Feed_Results.Is_Ok (Status), "a hook owner past the registry is refused");
+         Assert (Refusal_Text = Refusal_For (Past_End), "the failure names the hook owner past the registry");
+      end;
+
+      --  A registered command outside the subtree of the dump's root, and the
+      --  registry root above it, are refused too.
+      declare
+         Outsiders : constant array (1 .. 2) of Cmd.Command_Id_Extended :=
+           [Cmd.Command_Id_Extended (Sibling_Id), Cmd.Command_Id_Extended (Global_Id)];
+      begin
+         for Outside of Outsiders loop
+            Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 1, Outside, Status);
+            Assert (not Ser.Feed_Results.Is_Ok (Status), "a hook owner outside the dump tree is refused");
+            Assert (Refusal_Text = Refusal_For (Outside), "the failure names the hook owner outside the dump tree");
+         end loop;
+      end;
+
+      --  Refused hooks add nothing: the document carries no hook member.
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+      Assert (CO.Is_Ok (Outcome), "the dump after refusals is Ok");
+      Assert (not Doc_Contains (Doc, """x-aclida-hooks"""), "a refused hook adds nothing to the document");
+
+      --  A global hook and owners inside the tree are accepted.
+      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 1, Cmd.No_Command, Status);
+      Assert (Ser.Feed_Results.Is_Ok (Status), "a global hook is accepted");
+      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 2, Cmd.Command_Id_Extended (Inner_Id), Status);
+      Assert (Ser.Feed_Results.Is_Ok (Status), "the dump's root owns a hook");
+      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Leaf_Id), Status);
+      Assert (Ser.Feed_Results.Is_Ok (Status), "a descendant of the dump's root owns a hook");
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+      Assert (CO.Is_Ok (Outcome), "the dump with accepted hooks is Ok");
+      Assert (Doc_Contains (Doc, """x-aclida-hooks"""), "the accepted hooks are emitted");
+   end Test_Add_Dump_Hook_Refuses_Unknown_Owner;
 
    procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Dump_Input feed counters (Add_Dump_Arg / Add_Excluded_Command); no document is emitted, so neither

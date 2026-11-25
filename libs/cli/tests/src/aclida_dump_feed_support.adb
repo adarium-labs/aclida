@@ -23,4 +23,18 @@ package body Aclida_Dump_Feed_Support is
       end if;
    end Add_Arg;
 
+   procedure Add_Hook
+     (Input      : in out Aclida.CLI.Command.Serialization.Dump_Input;
+      Point      : Aclida.CLI.Hooks.Hook_Point_Name;
+      Priority   : Natural;
+      Command_Id : Aclida.CLI.Command.Command_Id_Extended)
+   is
+      Status : Aclida.CLI.Command.Serialization.Feed_Result;
+   begin
+      Aclida.CLI.Command.Serialization.Add_Dump_Hook (Input, Point, Priority, Command_Id, Status);
+      if not Aclida.CLI.Command.Serialization.Feed_Results.Is_Ok (Status) then
+         raise Program_Error with "dump feed refused a valid hook owner";
+      end if;
+   end Add_Hook;
+
 end Aclida_Dump_Feed_Support;

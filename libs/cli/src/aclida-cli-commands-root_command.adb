@@ -9735,7 +9735,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             H : constant Hks.Hook_Entry := Hks.Hook_Vectors.Element (Current_Root.Engine.Hooks, I);
          begin
-            Ser.Add_Dump_Hook (Input, H.Hook_Point, H.Priority, H.Command_Id);
+            Dump_Feed.Add_Registered_Dump_Hook (Input, H.Hook_Point, H.Priority, H.Command_Id);
          end;
       end loop;
 
