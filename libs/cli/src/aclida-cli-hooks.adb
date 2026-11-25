@@ -389,9 +389,6 @@ package body Aclida.CLI.Hooks is
                            Outcome := Outcome_Error;
                         end if;
                         Error_Msg := Rejection_Text (Context, Writes_Before, Hook_Point);
-                        if Length (Error_Msg) = 0 then
-                           Error_Msg := Default_Hook_Error_Message (Hook_Point);
-                        end if;
                         return;
                      elsif Result = Hook_Short_Circuit then
                         --  A terminating Short_Circuit always carries a
@@ -400,9 +397,6 @@ package body Aclida.CLI.Hooks is
                         --  (Q11-a, llr_3_hooks.4/.14).
                         Outcome := Outcome_Short_Circuit;
                         Error_Msg := Rejection_Text (Context, Writes_Before, Hook_Point);
-                        if Length (Error_Msg) = 0 then
-                           Error_Msg := Default_Hook_Error_Message (Hook_Point);
-                        end if;
                         return;
                      end if;
 
@@ -414,9 +408,6 @@ package body Aclida.CLI.Hooks is
                      if Result = Hook_Error and then Outcome = Outcome_Continue then
                         Outcome := Outcome_Error;
                         Error_Msg := Rejection_Text (Context, Writes_Before, Hook_Point);
-                        if Length (Error_Msg) = 0 then
-                           Error_Msg := Default_Hook_Error_Message (Hook_Point);
-                        end if;
                      end if;
 
                   when Guaranteed        =>
@@ -424,9 +415,6 @@ package body Aclida.CLI.Hooks is
                      if Result = Hook_Error then
                         Outcome := Outcome_Error;
                         Error_Msg := Rejection_Text (Context, Writes_Before, Hook_Point);
-                        if Length (Error_Msg) = 0 then
-                           Error_Msg := Default_Hook_Error_Message (Hook_Point);
-                        end if;
                         return;
                      end if;
                end case;

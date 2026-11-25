@@ -74,7 +74,17 @@ package body Aclida.CLI.I18n.Call_Sites is
       begin
          begin
             Aclida.CLI.Translator_Failure.Redact (Safe, Redacted);
-            return Aclida.CLI.I18n.Translate (Safe);
+            declare
+               Translated : constant String_Type := Aclida.CLI.I18n.Translate (Safe);
+            begin
+               --  gettext rule (llr_16_i18n.3): an empty translation is not a
+               --  translation, so the default text is used.  This is the one
+               --  place where the rule lives; every helper consults through here.
+               if Length (Translated) = 0 then
+                  return Default;
+               end if;
+               return Translated;
+            end;
          exception
             when E : others =>
                if Aclida.CLI.Translator_Failure.Current_Policy = Aclida.CLI.I18n.Propagate then

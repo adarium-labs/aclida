@@ -865,6 +865,93 @@ package body Aclida_I18n_Failure_Tests is
       end if;
    end Test_Length_Preserving_Lower_Case_Matches_Values;
 
+   --  A translator that returns the empty string: an empty translation is not a translation (llr_16_i18n.3).
+   function Empty_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      pragma Unreferenced (Request);
+   begin
+      Spy_Calls := Spy_Calls + 1;
+      return Empty_String;
+   end Empty_Translation;
+
+   --  A run with the empty-returning translator installed, nothing failed.
+   procedure Arm_Empty is
+   begin
+      Reset;
+      Aclida.CLI.I18n.Activate (Empty_Translation'Access, To_String_Type ("fr"));
+   end Arm_Empty;
+
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Empty_Translation_Tr_Uses_Msgid (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.3
+      pragma Unreferenced (T);
+   begin
+      Arm_Empty;
+      Assert
+        (To_Latin_1 (Sites.Tr (To_String_Type ("Hello"), "error")) = "Hello",
+         "Tr shall render the msgid when the translation is empty");
+      Assert (Spy_Calls = 1, "Tr: the translator shall be called once");
+   end Test_Empty_Translation_Tr_Uses_Msgid;
+
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Empty_Translation_Tr_Template_Uses_Default (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.3
+      pragma Unreferenced (T);
+      One_Param : constant Sites.Param_Array := [1 => To_String_Type ("x")];
+   begin
+      Arm_Empty;
+      Assert
+        (To_Latin_1 (Sites.Tr_Template ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad")))
+         = "Unit x is bad",
+         "Tr_Template shall render the expanded Default when the translation is empty");
+      Assert (Spy_Calls = 1, "Tr_Template: the translator shall be called once");
+   end Test_Empty_Translation_Tr_Template_Uses_Default;
+
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Empty_Translation_Tr_Template_ST_Uses_Default (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.3
+      pragma Unreferenced (T);
+      One_Param : constant Sites.Param_Array := [1 => To_String_Type ("x")];
+   begin
+      Arm_Empty;
+      Assert
+        (To_Latin_1
+           (Sites.Tr_Template_ST
+              (To_String_Type ("Unit {0} is bad"), "error", One_Param, To_String_Type ("Unit x is bad")))
+         = "Unit x is bad",
+         "Tr_Template_ST shall render the expanded Default when the translation is empty");
+      Assert (Spy_Calls = 1, "Tr_Template_ST: the translator shall be called once");
+   end Test_Empty_Translation_Tr_Template_ST_Uses_Default;
+
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Empty_Translation_Tr_Text_Carries_Default (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.3
+      pragma Unreferenced (T);
+      One_Param : constant Sites.Param_Array := [1 => To_String_Type ("x")];
+      Text      : Aclida.CLI.I18n.Translated_Text;
+   begin
+      Arm_Empty;
+      Text := Sites.Tr_Text ("Unit {0} is bad", "error", One_Param, To_String_Type ("Unit x is bad"));
+      Assert
+        (To_Latin_1 (Text.Text) = "Unit x is bad",
+         "Tr_Text shall carry the Default when the translation is empty");
+      Assert (To_Latin_1 (Text.Msgid) = "Unit {0} is bad", "Tr_Text shall keep the msgid");
+      Assert (Spy_Calls = 1, "Tr_Text: the translator shall be called once");
+   end Test_Empty_Translation_Tr_Text_Carries_Default;
+
+   --  @relation(FUNC-I18N-003)
+   procedure Test_Empty_Translation_Tr_Plural_Uses_Default (T : in out I18n_Failure_Test) is
+      --@covers llr_16_i18n.3
+      pragma Unreferenced (T);
+      Two : constant Sites.Param_Array := [1 => To_String_Type ("2")];
+   begin
+      Arm_Empty;
+      Assert
+        (To_Latin_1 (Sites.Tr_Plural ("{0} file", "{0} files", "ctx", 2, Two, To_String_Type ("2 files")))
+         = "2 files",
+         "Tr_Plural shall render the plural Default when the translation is empty");
+      Assert (Spy_Calls = 1, "Tr_Plural: the translator shall be called once");
+   end Test_Empty_Translation_Tr_Plural_Uses_Default;
+
    package Caller is new AUnit.Test_Caller (I18n_Failure_Test);
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -942,6 +1029,25 @@ package body Aclida_I18n_Failure_Tests is
         (Caller.Create
            ("Test_Failure_Report_Masks_A_Value_In_The_Message",
             Test_Failure_Report_Masks_A_Value_In_The_Message'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Empty_Translation_Tr_Uses_Msgid", Test_Empty_Translation_Tr_Uses_Msgid'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Empty_Translation_Tr_Template_Uses_Default",
+            Test_Empty_Translation_Tr_Template_Uses_Default'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Empty_Translation_Tr_Template_ST_Uses_Default",
+            Test_Empty_Translation_Tr_Template_ST_Uses_Default'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Empty_Translation_Tr_Text_Carries_Default",
+            Test_Empty_Translation_Tr_Text_Carries_Default'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Empty_Translation_Tr_Plural_Uses_Default",
+            Test_Empty_Translation_Tr_Plural_Uses_Default'Access));
       return S;
    end Suite;
 

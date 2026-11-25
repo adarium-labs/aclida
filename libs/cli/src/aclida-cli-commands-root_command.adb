@@ -765,12 +765,11 @@ package body Aclida.CLI.Commands.Root_Command is
    --  channel now guarantees a non-empty message for every terminating
    --  rejection (Error, or Short_Circuit at a Lifecycle point): the hook's
    --  own message when it set one, else the generic point message
-   --  (llr_3_hooks.4/.14).
+   --  (llr_3_hooks.4/.14).  An empty translation of the generic message falls
+   --  back to its default text (llr_16_i18n.3), so the message is never empty.
    procedure Emit_Hook_Rejection (Error_Msg : String_Type) is
    begin
-      if Length (Error_Msg) > 0 then
-         Emit_Diagnostic (Diag.Error ("hook-error", Error_Msg));
-      end if;
+      Emit_Diagnostic (Diag.Error ("hook-error", Error_Msg));
    end Emit_Hook_Rejection;
 
    --  The current run's argument vector, space-joined (program name first),
