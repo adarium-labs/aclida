@@ -51,11 +51,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Is_Root`) has no setter: the registry decides it.
 - The parent of a command is stored in the registry: `Get_Parent (Cmd : Command)` is removed. Use
   `Get_Parent_Command (Registry, Id)`. `Is_Tree` (ghost) states the tree invariant that the registry operations keep.
-- `Aclida.CLI.Command.Serialization.Add_Dump_Arg` takes a `Status : out Feed_Result` (`Aclida.Results` of `Boolean`
-  and `String_Error`). An owner that is neither `No_Command` nor a command of the tree the dump walks (`Root_Id` and
-  its descendants) is refused, the failure names it, and nothing is added. The framework's own feed (the
-  `__dump-registry` handler) appends through the private package `Aclida.CLI.Dump_Feed`, which is not public API. The walk no longer checks the registry bound on each step (`Command_Path`),
-  and a path stops at the dump's root.
+- `Aclida.CLI.Command.Serialization.Add_Dump_Arg` and `Add_Dump_Hook` take a `Status : out Feed_Result` (`Aclida.Results`
+  of `Boolean` and `String_Error`). An owner that is neither `No_Command` nor a command of the tree the dump walks
+  (`Root_Id` and its descendants) is refused, the failure names it, and nothing is added. The walk no longer checks the
+  registry bound on each step (`Command_Path`), and a path stops at the dump's root.
+- `Aclida.CLI.Command.Serialization.Dump_Input` is private. A dump is built with
+  `Make_Dump_Input (Registry, Root_Id, Options)`, where `Options : Dump_Options` groups the settings (`App_Version`,
+  `Env_Prefix`, `Default_Occurrences`, `Help_Long_Name`, `Version_Short_Name`, `Info_Docs`, `Epilogue`, `Unknown_Mode`,
+  `Collected_Warning`, `Conflict`, `Shortcuts_Enabled`), the captured argument handles and the hooks. The other feed
+  entries are added with the `Add_*` builders, and the feed is read through `Arg_Count` and `Excluded_Count`. The
+  former `Make_Dump_Input` overloads are removed, and so is the private package `Aclida.CLI.Dump_Feed`.
 - The per-command `Add_Argument`, `Add_Flag` and `Add_Option` require `Command_Id` to be a command of the root
   (`Is_Registered_Command`, added to their existing precondition; the `Assertion_Error` names the command). A
   declaration on an unknown ID was recorded and could never be used; it now violates the precondition.

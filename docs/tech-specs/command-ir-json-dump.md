@@ -171,7 +171,7 @@ not in the IR → never emitted.
 in practice the built-in `--help`): `name`, `aliases`?, `description`?, `arguments[]`?
 (`required: true`, `arity {minimum: 1, maximum?}`), `recursive`? (`Def_Rec.Inherited`),
 `x-aclida-occurrences`? (root default), `x-aclida-no-negation` (a flag), `x-aclida-builtin`?
-(the definition named by `Dump_Input.Help_Long_Name`). The built-in help definition is
+(the definition named by `Dump_Options.Help_Long_Name`). The built-in help definition is
 emitted **on the root only** (ADR-0033 §10.12), with `recursive: true` and
 `x-aclida-builtin: true`.
 
@@ -284,23 +284,29 @@ Reproduces the requirements' audit table; re-validate whenever the IR grows a fa
 * `Environment_Entry {Name, Description, Default, Allowed, Default_Hint, Command_Id,
   Inheritable, Handle}` — with a non-null `Handle` every value facet is read through the
   `Arguments` API; the string fields are the fallback of a handle-less entry.
-* `Dump_Input` — registry snapshot (`Registry_Holders.Holder`), `Root_Id`, `App_Version`,
-  `Env_Prefix`, the bounded argument / exclusion / author tables, and the unbounded
-  vectors `Environments`, `Examples`, `Value_Providers`, `Shortcuts`, `Hooks`,
-  `Metadata`, `Builtin_Commands`, `Constraints`, plus `Default_Occurrences`, `Epilogue`,
-  `Unknown_Mode`, `Collected_Warning`, `Conflict`, `Shortcuts_Enabled`,
-  `Help_Long_Name`.
-* Builders: `Make_Dump_Input` (two overloads), `Add_Dump_Arg` (`Pre => Count <
-  Max_Registry_Args`; `Status : out Feed_Result`: an owner that is neither `No_Command`
-  nor a command of the tree the dump walks (`Root_Id` and its descendants)
+* `Dump_Options` — the request record of one dump (P7e-3, human 2026-11-25): the settings
+  `App_Version`, `Env_Prefix`, `Default_Occurrences`, `Help_Long_Name`, `Version_Short_Name`,
+  `Info_Docs`, `Epilogue`, `Unknown_Mode`, `Collected_Warning`, `Conflict`, `Shortcuts_Enabled`,
+  and the feeds `Captured_Args` (captured argument handles) and `Hooks`. Its defaults are the
+  Root_Command defaults.
+* `Dump_Input` — private. It holds the registry snapshot (`Registry_Holders.Holder`), `Root_Id`,
+  the settings above, the bounded argument / exclusion / author tables and the unbounded
+  vectors `Environments`, `Examples`, `Value_Providers`, `Shortcuts`, `Hooks`, `Metadata`,
+  `Builtin_Commands`, `Constraints`. It is read through `Arg_Count` and `Excluded_Count` only.
+* Builders: `Make_Dump_Input (Registry, Root_Id, Options)` (one constructor; `Options` defaults
+  to none; `Pre`: `Root_Id` is in the registry, at most `Max_Registry_Args` captured handles,
+  each non-null; the owners of `Options` are not re-checked, llr_21.29). `Add_Dump_Arg`
+  (`Pre => Arg_Count (Input) < Max_Registry_Args`; `Status : out Feed_Result`: an owner that is
+  neither `No_Command` nor a command of the tree the dump walks (`Root_Id` and its descendants)
   is refused, the failure names it, nothing is added; Q7, human 2026-11-24 and 2026-11-25,
-  llr_21.27; the framework's own feed appends through the private package
-  `Aclida.CLI.Dump_Feed`, `Is_Dump_Owner` and `Add_Registered_Dump_Arg`, not public API),
-  `Add_Dump_Example`, `Add_Dump_Metadata`, `Add_Dump_Hook`,
-  `Add_Dump_Value_Provider`, `Add_Dump_Shortcut_Provider`, `Add_Dump_Constraint`,
-  `Add_Builtin_Command`, `Add_Excluded_Command` (`Pre => Excluded_Count <
-  Max_Excluded_Commands`), `Set_Authors` (`Pre => Authors'Length <= Max_Authors`),
-  `Set_Environment_Entities`, `Add_Environment_Entity`.
+  llr_21.27). `Add_Dump_Hook` (same owner rule and `Status`, llr_21.28). `Add_Dump_Example`,
+  `Add_Dump_Metadata`, `Add_Dump_Value_Provider`, `Add_Dump_Shortcut_Provider`,
+  `Add_Dump_Constraint`, `Add_Builtin_Command`, `Add_Doc_Fact`, `Add_Excluded_Command`
+  (`Pre => Excluded_Count (Input) < Max_Excluded_Commands`), `Set_Authors`
+  (`Pre => Authors'Length <= Max_Authors`), `Set_Environment_Entities`, `Add_Environment_Entity`.
+  The framework's own feed is not a separate package: the `__dump-registry` handler fills a
+  `Dump_Options` from its root and calls `Make_Dump_Input` once (the private child
+  `Aclida.CLI.Dump_Feed` is removed).
 * `Serialize_To_JSON (Input : Dump_Input; Document : out String_Type; Outcome : out Callback_Outcome.Outcome)`
   with `Pre => Natural (Input.Root_Id) <= Command_Count (Registry)`; registry-only overload
   `Serialize_To_JSON (Registry, Root_Id; Document : out String_Type; Outcome : out Callback_Outcome.Outcome)`.
@@ -337,8 +343,8 @@ Public API is `String_Type`-only (ADR-0006).
   root (`Root_Id`; one loop decision, no step cap: a parent's ID is lower than its child's; the
   parent links live in the registry, not in the `Command` record), joining names with one
   space; the path is below that root and complete at any depth. The owner it starts from is
-  in the walked tree: `Add_Dump_Arg` refuses any other (`Is_Dump_Owner`), and the hook
-  emission omits `command` for a hook owner outside it.
+  in the walked tree: `Add_Dump_Arg` and `Add_Dump_Hook` refuse any other (`Is_Dump_Owner`, in the
+  package body), so every per-command hook carries its path (llr_21.28).
 
 ### 4.3 UTF-8 normalization and JSON escaping — decision D7
 

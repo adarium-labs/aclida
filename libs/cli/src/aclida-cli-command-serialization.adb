@@ -2351,8 +2351,9 @@ is
                Open_Node_Line (3);
                Emit_Image (4, "point", Kebab_Image (Aclida.CLI.Hooks.Hook_Point_Name'Image (H.Point)));
                Emit_Num (4, "priority", H.Priority);
-               --  Every owner of a hook is in the walked tree (Add_Dump_Hook,
-               --  llr_21.28), so a per-command hook always carries its path.
+               --  A per-command hook carries its path: its owner is in the walked
+               --  tree (Add_Dump_Hook checks it, llr_21.28; the hooks of the
+               --  registry-built request come from the dumped root, llr_21.29).
                if H.Command_Id = Cmd.No_Command then
                   Emit_Bool (4, "global", True);
                else
