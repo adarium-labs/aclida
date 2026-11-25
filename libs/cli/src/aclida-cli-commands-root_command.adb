@@ -7651,6 +7651,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  handler returns: the inline On_Finalize that follows can fail
                      --  with the translator after it (T3-11, ADR-0042 section 3.3).
                      Handler_Number      : Diag.Sequence_Number := 0;
+                     --  The exit code the handler left, before the inline On_Finalize
+                     --  and its reports can change it (Ctx.Report numbers an error with
+                     --  the usage code): kept when the handler's failure decided first.
+                     Handler_Exit        : Integer := 0;
                      --  Aggregate for collecting parse/validation errors
                      Diags               : Diag.Diagnostic_List;
                      --  First positional token left unbound (0 = none) @relation(FUNC-PARSE-023)
@@ -8540,6 +8544,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Handler_Number := Aclida.CLI.Recording.Take_Sequence;
                         Decide (Handler_Number);
                      end if;
+                     Handler_Exit := Ctx.Get_Exit_Code (Context);
 
                      --  A post-handler hook raised after the handler failed: the
                      --  handler's status is kept, but the exception is reported
@@ -8586,15 +8591,18 @@ package body Aclida.CLI.Commands.Root_Command is
                      begin
                         Emit_Reported_Diagnostics
                           (Root_Cmd, Resolved_Cmd_Id, Reported_Failed, Reported_Code, Reported_Number);
-                        --  The handler failed before the translator failed in the inline
-                        --  finalization: the translator's record is written (above) and
-                        --  the handler's failure decides the code (first failure wins).
+                        --  A failure reported after the handler's own failure (the inline
+                        --  finalization: a translator's record, or an error an On_Finalize
+                        --  hook reported) does not decide the code: the handler's failure
+                        --  does, and the exit code the handler left is restored
+                        --  (first failure wins, llr_1_cmd.22, llr_7_exit_codes.20).
                         if Reported_Failed
-                          and then not (Handler_Number > 0
-                                        and then Handler_Number < Reported_Number
-                                        and then Translator_Records.Contains (Reported_Number))
+                          and then not (Handler_Number > 0 and then Handler_Number < Reported_Number)
                         then
                            return Reported_Code;
+                        end if;
+                        if Reported_Failed then
+                           Ctx.Set_Exit_Code (Context, Handler_Exit);
                         end if;
                      end;
 

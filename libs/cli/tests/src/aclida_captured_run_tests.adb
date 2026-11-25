@@ -98,6 +98,16 @@ package body Aclida_Captured_Run_Tests is
       Result := Hks.Hook_Types.Hook_Continue;
    end Observe_Finalize_Hook;
 
+   --  A named On_Finalize hook that reports an error on the context, then continues.
+   procedure Reporting_Finalize_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Report (Context, Diag.Error ("finalizer-error", To_String_Type ("finalizer check")));
+      Result := Hks.Hook_Types.Hook_Continue;
+   end Reporting_Finalize_Hook;
+
    procedure Count_Finalize_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
@@ -1383,6 +1393,29 @@ package body Aclida_Captured_Run_Tests is
       Assert (not Observed_Has_Error, "first failure wins: no callback error is recorded over exit code 4");
       Assert (Observed_Exit = 4, "the finalizer observes exit code 4, got" & Observed_Exit'Image);
    end Test_Exit_Four_Then_Post_Hook_Raise_Finalizer_Observes_4;
+
+   --  A handler that chose exit code 4, then an On_Finalize hook that reports an
+   --  error: the error is numbered after the handler's failure, so it does not
+   --  change the code. The run keeps 4 and the error is on stderr (llr_7_exit_codes.20).
+   procedure Test_Finalizer_Error_After_Handler_Exit_Keeps_Code_4 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Reporting_Finalize_Hook'Access);
+      Root.Set_Handler (App, Exit_Four_Program_Handler'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Integer (Code) = 4, "the handler's exit code 4 keeps the run's code, got" & Code'Image);
+         Assert (Has (Err_Text, "finalizer check"), "the finalizer's error is on stderr; got: " & Err_Text);
+      end;
+   end Test_Finalizer_Error_After_Handler_Exit_Keeps_Code_4;
 
    --  A handler failure (exit code 4, error state) followed by a raising
    --  post-handler hook: the post hook's phase must not hide the handler's
@@ -5099,6 +5132,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Exit_Four_Then_Post_Hook_Raise_Finalizer_Observes_4'Access,
           AUnit.Format ("1.24: exit 4 then a raising post hook: the finalizer observes exit 4 and no error")));
+      Add_Routine
+        (T,
+         (Test_Finalizer_Error_After_Handler_Exit_Keeps_Code_4'Access,
+          AUnit.Format ("KI-048 D-a: exit 4 then a finalizer error: the run keeps exit 4")));
       Add_Routine
         (T,
          (Test_Handler_Error_Finalizer_Observes_Error'Access,
