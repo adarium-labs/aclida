@@ -116,9 +116,11 @@ with Pre => Flag /= null
 ```
 
 Each has an overload with a `Command_Id : Aclida.CLI.Command.Command_Id`
-parameter after `Root` that registers the handle on a sub-command. The
-preconditions are shown simplified (the `Add_Option` one raises an
-`Assertion_Error` that names the broken value-surface rule).
+parameter after `Root` that registers the handle on a sub-command. Its
+precondition also requires `Is_Registered_Command (Root, Command_Id)`: declare on
+the ID `Add_Subcommand` returned (or the root's). The preconditions are shown
+simplified (the `Add_Option` one raises an `Assertion_Error` that names the
+broken value-surface rule).
 
 - `MAX_DECLARATIONS : constant := 64` bounds the application declarations of
   one root, over the whole tree; `Has_Declaration_Capacity` tests it.
