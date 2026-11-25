@@ -114,6 +114,7 @@ is
      Global => null,
      Post   =>
        Run.Wait = Stopped
+       and then Wait_Consistent (Run)
        and then Run.Result = (Status => Status, Exit_Code => Exit_Code, Callback_Raised => Callback_Raised)
        and then Run.Stage = Run'Old.Stage
        and then Run.Predicate_Done = Run'Old.Predicate_Done
@@ -131,6 +132,7 @@ is
      Pre    => Stage = Stage_Pre_Chain or else Stage = Stage_Handler_Chain,
      Post   =>
        Run.Wait = Chain_Running
+       and then Wait_Consistent (Run)
        and then Well_Formed (Run)
        and then Run.Chain_Handler = (Stage = Stage_Handler_Chain)
        and then Run.Activation = 0
@@ -155,7 +157,12 @@ is
    procedure Emit_Hooks (Run : in out Machine; Point : Hook_Point; Act : out Action)
    with
      Global => null,
-     Post   => Run.Wait = Await_Hooks and then Run.In_Hook and then Act.Kind = Run_Hooks and then Act.Point = Point
+     Post   =>
+       Run.Wait = Await_Hooks
+       and then Wait_Consistent (Run)
+       and then Run.In_Hook
+       and then Act.Kind = Run_Hooks
+       and then Act.Point = Point
    is
    begin
       Run.Wait := Await_Hooks;
@@ -209,6 +216,13 @@ is
          Raised_Text          => False);
    end Start;
 
+   --  The hook point of each hook stage, as a constant table: the merged arm of Next has no decision of its own. Only
+   --  the two hook stages are ever looked up; the entries of the other stages are never read.
+   Hook_Point_Of : constant array (Stage_Kind) of Hook_Point :=
+     (Stage_Pre_Hooks  => Point_Pre_Handler,
+      Stage_Post_Hooks => Point_Post_Handler,
+      others           => Point_Pre_Handler);
+
    procedure Next (Run : in out Machine; Act : out Action) is
    begin
       if Run.Wait = Stopped then
@@ -232,15 +246,12 @@ is
                Emit_Hooks (Run, Point_Pre_Handler, Act);
             end if;
 
-         when Stage_Pre_Hooks     =>
-            Emit_Hooks (Run, Point_Pre_Handler, Act);
+         when Stage_Pre_Hooks | Stage_Post_Hooks =>
+            Emit_Hooks (Run, Hook_Point_Of (Run.Stage), Act);
 
-         when Stage_Handler_Chain =>
+         when Stage_Handler_Chain                =>
             Setup_Chain (Run, Stage_Handler_Chain);
             Act := (Kind => Run_Stage, Stage => Stage_Handler_Chain, others => <>);
-
-         when Stage_Post_Hooks    =>
-            Emit_Hooks (Run, Point_Post_Handler, Act);
       end case;
    end Next;
 

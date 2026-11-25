@@ -242,6 +242,11 @@ is
        and then (if not Run.Consumed (Run.Activation) then Run.Entered = Run.Activation)
        and then (if Run.Raised then Run.Raised_By in 1 .. Run.Entered else Run.Raised_By = 0));
 
+   --  Wait and stage agree: the pre-hooks stage is either awaiting its hooks or stopped, never ready. Every writer of
+   --  Stage or Wait establishes it in its Post; Next and the Report procedures take it as a precondition.
+   function Wait_Consistent (Run : Machine) return Boolean
+   is (Run.Stage /= Stage_Pre_Hooks or else Run.Wait = Await_Hooks or else Run.Wait = Stopped);
+
    --  A token is live when its frame is the running frame and its generation is
    --  current. A continuation of a returned frame is not live.
    function Is_Live (Run : Machine; Continuation : Token) return Boolean
@@ -275,6 +280,7 @@ is
        and then not Run.Current.Frozen
        and then not Run.In_Hook
        and then not Run.Raised
+       and then Wait_Consistent (Run)
        and then (if Has_Handler
                  then Run.Wait = Ready and then Run.Stage = Stage_Pre_Chain
                  else Run.Wait = Stopped and then Run.Result.Status = No_Handler);
@@ -284,11 +290,15 @@ is
    procedure Next (Run : in out Machine; Act : out Action)
    with
      Global => null,
-     Pre    => (Run.Wait = Ready or else Run.Wait = Stopped) and then Run.Predicate_Done <= Run.Predicate_Total,
+     Pre    =>
+       (Run.Wait = Ready or else Run.Wait = Stopped)
+       and then Run.Predicate_Done <= Run.Predicate_Total
+       and then Wait_Consistent (Run),
      --@covers llr_1_cmd.30
      --@covers llr_1_cmd.48
      Post   =>
-       (if Run'Old.Wait = Stopped then Act.Kind = Stop and then Act.Result = Run'Old.Result)
+       Wait_Consistent (Run)
+       and then (if Run'Old.Wait = Stopped then Act.Kind = Stop and then Act.Result = Run'Old.Result)
        and then (if Act.Kind = Evaluate_Predicate
                  then
                    Act.Predicate = Run'Old.Predicate_Done + 1
@@ -325,10 +335,13 @@ is
      Pre    =>
        Run.Wait = Await_Predicate
        and then Run.Stage = Stage_Predicates
-       and then Run.Predicate_Done < Run.Predicate_Total,
+       and then Run.Predicate_Done < Run.Predicate_Total
+       and then Wait_Consistent (Run),
      --@covers llr_1_cmd.30
      --@covers llr_1_cmd.31
      Post   =>
+       Wait_Consistent (Run)
+       and then
        (case Outcome is
           when Predicate_Holds     => Run.Predicate_Done = Run.Predicate_Done'Old + 1 and then Run.Wait = Ready,
           when Predicate_Not_Holds => Run.Wait = Stopped and then Run.Result.Status = Prerequisite_Error,
@@ -345,8 +358,11 @@ is
      Pre    =>
        Run.Wait = Await_Hooks
        and then (Run.Stage = Stage_Pre_Hooks or else Run.Stage = Stage_Post_Hooks)
-       and then (if Run.Stage = Stage_Pre_Hooks then Run.Predicate_Done = Run.Predicate_Total),
-     Post   => (if Run.Stage = Stage_Handler_Chain then Run.Predicate_Done = Run.Predicate_Total);
+       and then (if Run.Stage = Stage_Pre_Hooks then Run.Predicate_Done = Run.Predicate_Total)
+       and then Wait_Consistent (Run),
+     Post   =>
+       Wait_Consistent (Run)
+       and then (if Run.Stage = Stage_Handler_Chain then Run.Predicate_Done = Run.Predicate_Total);
 
    ---------------------------------------------------------------------------
    --  Chains (called from inside the middleware: the continuation of a frame)
@@ -408,7 +424,8 @@ is
      Global => null,
      Pre    => Run.Wait = Chain_Running and then Well_Formed (Run) and then Run.Activation = 0,
      Post   =>
-       (Run.Wait = Ready or else Run.Wait = Stopped)
+       Wait_Consistent (Run)
+       and then (Run.Wait = Ready or else Run.Wait = Stopped)
        and then (if Run'Old.Stage = Stage_Pre_Chain and then Run.Wait = Ready
                  then Run.Stage = Stage_Predicates and then Run.Predicate_Total = Predicate_Total)
        and then (if Run'Old.Stage /= Stage_Pre_Chain or else Run.Wait = Stopped
