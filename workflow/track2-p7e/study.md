@@ -205,6 +205,14 @@ All cited lines were re-read at HEAD in this revision (each snippet matches the 
 - r12 (1621-1646): moved to the new sub-lot P7e-1b (§E).
 - r16 (2252, 2265): closed (fermé : `Indefinite_Vectors` + élément non nul). `Value_Provider_Feed_Entry` and `Shortcut_Feed_Entry` hold non-null provider handles in `Ada.Containers.Indefinite_Vectors` instances (`aclida-cli-command-serialization.ads`); the `/= null` guards and their `use type` clauses are removed. The run-time failure of the first attempt (`a-convec.adb` 1601, 1614) is avoided by the indefinite instance. Commit `557cea16`.
 
+**Cost of the r12/r13 composition (P7e-1b, measured 2026-11-25).** Standard back end, debug build, average of 10 repetitions, temporary probe in `aclida_constraint_introspection_tests.adb` (not committed):
+
+- left-deep chain of 200 `Conjoin` (each step copies its left operand): 14.5 ms per build;
+- balanced tree of 200 leaves: 0.82 ms per build;
+- `Traced` walk: about 0.04 ms for the chain and for the tree.
+
+Verdict: far below the 100 ms threshold, so the closed `Description` design is kept as is. Scaling note: the left-deep chain costs O(n²) copies; extrapolated (not measured) to about 0.36 s at 1000 nodes. A builder that composes a long chain should prefer a balanced shape.
+
 ### B.1bis P7e-2a state (2026-11-24, sub-lot re-run after the daemon restart)
 
 - **r3 (377 at P7e-1, 372 after): closed.** `Note_Raise` has no branch: `Provider_Raised := True` and the two stores, unconditionally. Why it is dead: each of the three callers (`Value_Name_Of`, `Shortcut_Name_Of`, `Shortcut_List_Of`) returns early when `Provider_Raised` is set and calls `Note_Raise` only right after its own provider call, so the flag is False at every `Note_Raise`. No Pre added (decision). Test: `Test_Serialize_Raise_Skips_Later_Value_Name` (llr_21.26), which now also asserts the name of the first exception. Gnatcov: no violation at 370-378.
