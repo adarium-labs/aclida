@@ -640,6 +640,14 @@ Every hit is in a row below. Hits that are not this framework's flag are grouped
 
 Answered [HUMAN, Q6 (a), 2026-11-24]: the comparison condition at `typed_constraints.adb:308` gets the same change as the range condition at `:322`: one rule (an absent option is involved), one LLR amendment (llr_9_val.4), one end-to-end test per condition.
 
+**P7e-9 finding (2026-11-25): the approved rule is not observable under the current composition; the lot stops.**
+- Both `Collect_Involved` bodies (`typed_constraints.adb:304-329` [HEAD]) guard on presence, and removing the guard alone changes nothing: no path reaches them with an absent leaf.
+- A typed leaf on an absent option evaluates `False` (`Try_Get_Value` returns not present, `typed_constraints.adb:47-50, 78-79, 124-125, 194-195, 218-219`). A rule fires only when its condition is `True`.
+- Collection follows the true sides only: `And` collects both sides (both true, so both present); `Or` collects "only the true sides" (`concrete_conditions.adb:399-413`, ADR-0030); a `Not` has no `Collect_Involved` (no collection under it); a `Present` leaf collects only when present (`concrete_conditions.adb:382`). The sole entry is the rule's own condition at `root_command.adb:4605`.
+- Measured: the two end-to-end tests (`--vip --nightclub` under `Or(comparison or range on absent --age, present --vip)`, `Must_Not_Have --nightclub`) rendered `'--nightclub' cannot be used with '--vip'`, with no `--age`. The change to `Collect_Involved` was reverted; no code, LLR or test is committed for D-i.
+- Q5 (msgid) is moot while D-i is unobservable. If the human chooses an option that makes it observable, the text reuses existing msgids (`when {0}, {1} cannot be used`, `the combination of {0} is not allowed`, `Names`), so no new msgid is needed in that case either.
+- **Decision needed (human):** (a) `Or` also collects a false typed leaf on an absent option (changes ADR-0030's "only the true sides" and every `Or` diagnostic, golden files included); (b) narrower: only a false typed comparison/range leaf is collected under `Or`; (c) D-i dropped: the absent option stays unnamed, as at HEAD, and the study records that the observable case does not exist.
+
 ### C.3 Golden inventory (resolved at HEAD; replaces the deferral to P7e-0)
 
 **What was searched.** The exact msgids and rendered texts, by `grep -rn`, over: the AUnit expectations (`libs/cli/tests/src/*.adb`), the three golden files `libs/cli/tests/golden/{diagnostics,root_run,split_parse}.golden`, the bbt scenarios that `tools/run_e2e.sh` runs (`libs/cli/examples/*/tests/*.md`, 26 files, and `libs/docgen/tests/e2e/aclida_doc.md`), the docgen fixtures (`libs/docgen/test-data/{goldens,dumps}`, `libs/docgen/tests/src`), `docs/guide`, `docs/contributing`, and the catalogue `libs/cli/po/aclida_cli.pot`. `existing/spec-cli` is not in this repository and is out of scope.
