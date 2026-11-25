@@ -1220,17 +1220,14 @@ description:
       ``Root_Id`` and its descendants), the framework shall
       refuse the entry: the feed builder reports a failure result naming the
       invalid owner and adds nothing to the feed; a valid owner is appended and
-      reported as success.  A caller whose owners come from the registry it
-      dumps appends them without a result through the private framework seam
-      ``Aclida.CLI.Dump_Feed.Add_Registered_Dump_Arg``, whose precondition is the same
-      owner rule; no application-facing entry point is added.
+      reported as success.  The framework's own feed, built from the registry it
+      dumps, is handed to the grouped request of llr_21.29 instead, whose owners
+      come from that registry; no application-facing entry point is added.
     parent_req:
       - hlr_8_cli_ir_dump.10
     verification: test
     implemented_by:
       - Aclida.CLI.Command.Serialization.Add_Dump_Arg
-      - Aclida.CLI.Dump_Feed.Add_Registered_Dump_Arg
-      - Aclida.CLI.Dump_Feed.Is_Dump_Owner
       - Aclida.CLI.Command.Serialization.Feed_Result
     meta:
       priority: must
@@ -1247,9 +1244,11 @@ description:
         subtree of the dump's Root_Id (a registered command outside it is refused too, the
         failure naming it), so that Command_Path stops at Root_Id with one decision and the
         path is below the dump's root, as llr_21.23 and .24 state. The production feed reads
-        its owners from the registry of the root it dumps and uses the private seam Aclida.CLI.Dump_Feed.Add_Registered_Dump_Arg
-        (no result, no branch): an unregistered owner cannot reach it because the per-command
-        Add_* require a registered command (llr_8_parse.43, human 2026-11-24).
+        its owners from the registry of the root it dumps and is handed to the grouped request
+        (llr_21.29; no result, no branch): an unregistered owner cannot reach it because the
+        per-command Add_* require a registered command (llr_8_parse.43, human 2026-11-24).
+        human 2026-11-25 P7e-3: the private child Aclida.CLI.Dump_Feed is removed with Dump_Input
+        going private; the checked builders keep their owner rule in the package body.
 
   28:
     text: |-
@@ -1265,7 +1264,7 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Command.Serialization.Add_Dump_Hook
-      - Aclida.CLI.Dump_Feed.Add_Registered_Dump_Hook
+      - Aclida.CLI.Command.Serialization.Feed_Result
     meta:
       priority: must
       status: implemented
@@ -1273,6 +1272,34 @@ description:
       decision: >-
         human 2026-11-25 P7e-3: the owner rule of llr_21.27 applies to registered hooks
         too (Add_Dump_Hook, Status : out Feed_Result, failure naming the owner, nothing added).
-        The production feed uses the private seam Aclida.CLI.Dump_Feed.Add_Registered_Dump_Hook
-        (no result, precondition Is_Dump_Owner), its owners being read from the registry of the
-        root it dumps.
+        The production hooks reach the dump through the grouped request (llr_21.29), their
+        owners read from the registry of the root it dumps.
+
+  29:
+    text: |-
+      The framework shall build a dump request only through its constructor
+      Make_Dump_Input, which takes the settings and the captured-handle and hook
+      feeds of one dump as one record (Dump_Options), and through the checked
+      Add_* builders.  The request record is private, so no caller writes its feed
+      behind the owner checks.  The owners of a constructor's captured handles and
+      hooks are the commands of the registry it dumps; the constructor does not
+      re-check them.  Arg_Count and Excluded_Count are the only readers of a request.
+    parent_req:
+      - hlr_8_cli_ir_dump.10
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization.Make_Dump_Input
+      - Aclida.CLI.Command.Serialization.Dump_Options
+      - Aclida.CLI.Command.Serialization.Arg_Count
+      - Aclida.CLI.Command.Serialization.Excluded_Count
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        human 2026-11-25 P7e-3: Dump_Input is private; the grouped record Dump_Options
+        (settings, captured handles, hooks) is the single public entry of the feed constructor,
+        an explicit exception to Q11 limited to this entry (as Q1 and Set_Name).  The
+        constructor's owners are not re-checked; the checked builders keep the owner rule of
+        llr_21.27 and llr_21.28.  Verified by the refusal tests and the constructor tests of the
+        command serialization suites.

@@ -807,7 +807,7 @@ package body Aclida_Help_Layout_Tests is
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       declare
          Input : Ser.Dump_Input :=
-           Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String);
+           Ser.Make_Dump_Input (Reg, Root_Id, (others => <>));
       begin
          if With_Arg then
             Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Arg);

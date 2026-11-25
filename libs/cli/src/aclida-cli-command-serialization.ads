@@ -16,14 +16,14 @@
 --  workbench, man-page and markdown generators.
 --
 --  Responsibilities:
---    * Define Dump_Input, the supplemental-feed record the caller builds
---      (registry + root id + identity strings + captured argument handles +
---      self-exclusion list) so this package stays decoupled from
---      Root_Command — no circular with in either direction (REQ-IRJSON-001).
---    * Provide Make_Dump_Input and the Add_Dump_Arg / Add_Excluded_Command
---      builders used by the "__dump-registry" handler to assemble a feed
---      from Root_Command.Custom_Args in registration order (REQ-IRJSON-001,
---      REQ-IRJSON-008).
+--    * Define Dump_Options, the settings record the caller passes to
+--      Make_Dump_Input (identity strings, root settings, the captured argument
+--      handles and the registered hooks), and the private Dump_Input the
+--      emitter walks, so this package stays decoupled from Root_Command — no
+--      circular with in either direction (REQ-IRJSON-001).
+--    * Provide Make_Dump_Input and the Add_* builders (Add_Dump_Arg,
+--      Add_Dump_Hook, Add_Excluded_Command, ...) that feed a dump; they are the
+--      only way to build one (REQ-IRJSON-001, REQ-IRJSON-008).
 --    * Provide the primary Serialize_To_JSON emitter: a hand-rolled, fixed
 --      member-order JSON walk over the registry tree in registration order,
 --      emitting exactly the opencli/schema/info/command envelope and the
@@ -41,10 +41,11 @@
 --      through the public Aclida.CLI.Arguments API — lossless by construction
 --      and never a dependency on Root_Command.  Captured-handle discipline
 --      only: no name- or index-based lookup (ADR-0015).
---    * D2 (public API shape): Dump_Input is a bounded, default-capable record;
---      String_Type-only public API (ADR-0006).  Excluded-entry names are
---      pre-captured by the consumer, so the serializer performs no command
---      name lookup at all.
+--    * D2 (public API shape): Dump_Input is private, so a dump is built only
+--      through Make_Dump_Input and the Add_* builders; Dump_Options is the one
+--      public record of settings.  Bounded tables are private; String_Type-only
+--      public API (ADR-0006).  Excluded-entry names are pre-captured by the
+--      consumer, so the serializer performs no command name lookup at all.
 --    * D3 (merge discipline): registry Option_Def entries and feed entries are
 --      merged per command by normalized long/short name; unmatched entries of
 --      either side are still emitted — nothing is silently dropped.
@@ -114,7 +115,7 @@
 --    - REQ-IRJSON-010: structural validity, deterministic registration-order
 --      output (golden-pinnable) @relation(REQ-IRJSON-010)
 --    - REQ-IRJSON-014: "x-aclida-occurrences" member on option/flag objects
---      and declaration-based "required" (Dump_Input.Default_Occurrences)
+--      and declaration-based "required" (Dump_Options.Default_Occurrences)
 --      @relation(REQ-IRJSON-014)
 --    - REQ-IRJSON-015: flag facets match the runtime ("x-aclida-no-negation"
 --      on registry-only flags, no "x-aclida-default" on counters)
@@ -160,6 +161,10 @@ with Aclida.Results;
 package Aclida.CLI.Command.Serialization is
 
    package Cmd renames Aclida.CLI.Command;
+
+   --  The null test of a captured handle (Dump_Options.Captured_Args) is an
+   --  operator of an argument-access type that is not directly visible here.
+   use type Aclida.CLI.Arguments.Nullable_Argument_Access;
 
    ---------------------------------------------------------------------------
    --  Bounded-Capacity Constants
@@ -239,24 +244,9 @@ package Aclida.CLI.Command.Serialization is
       Builtin    : Boolean := False;
    end record;
 
-   --  Bounded feed array; sized to the Root_Command.Custom_Args capacity
-   --  the handler can ever push, so Add_Dump_Arg cannot overflow in practice.
-   type Dump_Arg_Array is array (1 .. Max_Registry_Args) of Dump_Arg_Entry;
-
-   --  One excluded command: captured Id plus the pre-captured command name.
-   --  The name is captured by the caller so the serializer needs no command
-   --  name lookup while walking (ADR-0015, captured-handle discipline).
-   type Excluded_Entry is record
-      Id   : Cmd.Command_Id;
-      Name : String_Type := Empty_String;
-   end record;
-
-   --  Bounded exclusion table (D8: self-exclusion by Id).
-   type Excluded_Array is array (1 .. Max_Excluded_Commands) of Excluded_Entry;
-
-   --  Bounded author feed table (REQ-IRJSON-011): one slot per registered
-   --  author, registration order preserved.
-   type Author_Array is array (1 .. Max_Authors) of String_Type;
+   --  The captured-handle entries of a dump request, registration order, as
+   --  the Captured_Args field of Dump_Options.  Each Handle is non-null.
+   package Dump_Arg_Vectors is new Ada.Containers.Vectors (Positive, Dump_Arg_Entry);
 
    --  2026-09-24 amendment (REQ-IRJSON-013): one standalone environment
    --  entity, registration order preserved.  Name and Description are
@@ -282,29 +272,6 @@ package Aclida.CLI.Command.Serialization is
 
    type Environment_Array is array (Natural range <>) of Environment_Entry;
 
-   --  Unbounded feed storage: every declared entity reaches the dump, none
-   --  is dropped for lack of room (REQ-IRJSON-013, AoRTE).
-   package Environment_Feed_Vectors is new Ada.Containers.Vectors (Positive, Environment_Entry);
-
-   --  One usage example of a command (REQ-IRJSON-016), declaration order
-   --  preserved; strings pre-resolved by the caller.
-   type Example_Feed_Entry is record
-      Command_Id  : Cmd.Command_Id;
-      Command     : String_Type := Empty_String;
-      Description : String_Type := Empty_String;
-   end record;
-
-   package Example_Feed_Vectors is new Ada.Containers.Vectors (Positive, Example_Feed_Entry);
-
-   --  ADR-0033 §3: application metadata (Root.Set_Metadata), emitted as the
-   --  base "metadata" array of the root command in the caller's order.
-   type Metadata_Feed_Entry is record
-      Name  : String_Type := Empty_String;
-      Value : String_Type := Empty_String;
-   end record;
-
-   package Metadata_Feed_Vectors is new Ada.Containers.Vectors (Positive, Metadata_Feed_Entry);
-
    --  ADR-0033 §7: one registered hook (named point, priority, owning
    --  command; No_Command = a global hook), registration order.
    type Hook_Feed_Entry is record
@@ -315,52 +282,9 @@ package Aclida.CLI.Command.Serialization is
 
    package Hook_Feed_Vectors is new Ada.Containers.Vectors (Positive, Hook_Feed_Entry);
 
-   --  ADR-0033 §7: the registered value providers in precedence order
-   --  (captured handles; the emitter reads their Name).
-   type Value_Provider_Feed_Entry is record
-      Provider : Aclida.CLI.Value_Providers.Value_Provider_Access;
-   end record;
-
-   package Value_Provider_Feed_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Value_Provider_Feed_Entry);
-
-   --  ADR-0033 §7 / §10.8: the shortcut providers in chain order (captured
-   --  handles; a static provider's entries are enumerated, a dynamic one is
-   --  a name only).
-   type Shortcut_Feed_Entry is record
-      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
-   end record;
-
-   package Shortcut_Feed_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Shortcut_Feed_Entry);
-
-   --  ADR-0033 §9, ADR-0034: one registered constraint, registration
-   --  order.  Command_Id is the declaring command, whose node carries the
-   --  entry; No_Command = the root (like Environment_Entry).  Inheritable
-   --  True emits "recursive": true.
-   type Constraint_Entry is record
-      Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
-      Command_Id  : Cmd.Command_Id_Extended := Cmd.No_Command;
-      Inheritable : Boolean := True;
-   end record;
-
-   package Constraint_Feed_Vectors is new Ada.Containers.Vectors (Positive, Constraint_Entry);
-
-   --  ADR-0033 §3: the Ids of the framework-generated commands.
-   package Command_Id_Feed_Vectors is new Ada.Containers.Vectors (Positive, Cmd.Command_Id);
-
-   --  ADR-0035: the role of a framework-generated command
+   --  ADR-0033 §3 / ADR-0035: the roles of the framework-generated commands
    --  ("x-aclida-builtin-role"); No_Role for the shortcut sub-commands.
    type Builtin_Role is (No_Role, Role_Help, Role_Version, Role_Completion, Role_Complete, Role_Shortcut);
-
-   --  The roles an entry can carry: No_Role is never fed (Add_Builtin_Command
-   --  skips it), so the subtype keeps it out of the feed by construction.
-   subtype Feed_Builtin_Role is Builtin_Role range Role_Help .. Role_Shortcut;
-
-   type Builtin_Role_Entry is record
-      Id   : Cmd.Command_Id;
-      Role : Feed_Builtin_Role;
-   end record;
-
-   package Builtin_Role_Feed_Vectors is new Ada.Containers.Vectors (Positive, Builtin_Role_Entry);
 
    --  ADR-0035: one per-command documentation fact, registration order.
    --  Text is the page name (see-also), path (file), sentence (standard),
@@ -394,20 +318,6 @@ package Aclida.CLI.Command.Serialization is
       Man_Manual         : String_Type := Empty_String;
    end record;
 
-   ---------------------------------------------------------------------------
-   --  Dump_Input — everything the emitter needs, built by the caller
-   ---------------------------------------------------------------------------
-
-   --  Dump request record assembled by the "__dump-registry" handler
-   --  (REQ-IRJSON-001): the registry snapshot to walk, the root the envelope
-   --  "command" member is emitted from, identity strings taken from the at-
-   --  dump-time application metadata, the captured-handle feed, and the
-   --  exclusion table.  Construct via Make_Dump_Input + the Add_* builders.
-   --  The registry snapshot is held on the heap: a Command_Registry is a
-   --  large bounded record (about 6.7 MB under the vss backend), and copies
-   --  of it on the stack overflowed the main task (KI-037).
-   package Registry_Holders is new Ada.Containers.Indefinite_Holders (Cmd.Command_Registry);
-
    --  Outcome of a feed builder that checks its input against the registry
    --  (Q7, human 2026-11-24): success carries True; failure carries the
    --  message naming the rejected command ID.  Same form as the shell
@@ -416,16 +326,19 @@ package Aclida.CLI.Command.Serialization is
 
    subtype Feed_Result is Feed_Results.Result;
 
-   type Dump_Input is record
-      --  Registry walked by the emitter (tree reached from Root_Id).
-      Registry : Registry_Holders.Holder;
+   ---------------------------------------------------------------------------
+   --  Dump_Options — the settings and the captured feed of one dump
+   ---------------------------------------------------------------------------
 
-      --  Id of the root command; the "command" envelope member (position
-      --  encodes Is_Root, REQ-IRJSON-002).  A bad Id (no such command) is a
-      --  caller contract violation — an argument precondition, not a runtime
-      --  Result (REQ-IRJSON-001).
-      Root_Id : Cmd.Command_Id;
-
+   --  The request record of Make_Dump_Input (P7e-3, human 2026-11-25): every
+   --  setting of the dump and the owner-checked feed of its handler.  The
+   --  defaults are the Root_Command defaults, so (others => <>) is a dump
+   --  with no identity strings, no captured handles and no hooks.
+   --
+   --  The Captured_Args and Hooks owners of a registry-built request are
+   --  not re-checked by Make_Dump_Input (see its contract); the Add_Dump_Arg
+   --  and Add_Dump_Hook builders are the checked forms.
+   type Dump_Options is record
       --  Application version string (REQ-IRJSON-002 "info.version" source).
       --  Always emitted (OpenCLI requires it); Empty_String when the
       --  application declared none — never fabricated.
@@ -436,39 +349,6 @@ package Aclida.CLI.Command.Serialization is
       --  Empty_String = no prefix (derived env names are disabled).
       Env_Prefix : String_Type := Empty_String;
 
-      --  Number of valid entries in Args (0 .. Max_Registry_Args), in
-      --  registration order (mirrors Custom_Args_Record.Count).
-      Count : Natural := 0;
-
-      --  Captured-handle feed entries 1..Count (registration order);
-      --  entries beyond Count are invalid and never read.
-      Args : Dump_Arg_Array;
-
-      --  Number of valid entries in Excluded_Commands (0 .. Max_Excluded_Commands).
-      Excluded_Count : Natural := 0;
-
-      --  Command Ids (with pre-captured names) the walker must skip;
-      --  entries 1..Excluded_Count are valid (D8: __dump-registry itself).
-      Excluded_Commands : Excluded_Array;
-
-      --  Number of valid entries in Authors (0 .. Max_Authors), in
-      --  registration order (mirrors the Args/Count pattern;
-      --  REQ-IRJSON-011).  Fed by Set_Authors (the handler's one-liner
-      --  is Ser.Set_Authors (Input, Root.Get_Authors (R))).
-      Authors_Count : Natural := 0;
-
-      --  Author strings 1..Authors_Count (registration order); entries
-      --  beyond Authors_Count are invalid and never read.  Emitted as the
-      --  root-only info member "x-aclida-authors", entirely omitted when
-      --  Authors_Count = 0 (omitted-when-empty, REQ-IRJSON-011).
-      Authors : Author_Array;
-
-      --  2026-09-24 amendment (REQ-IRJSON-013): standalone environment
-      --  entities, registration order; each is emitted in the
-      --  "x-aclida-environments" member of its declaring command's node
-      --  (FUNC-ENV-014), omitted entirely on a node that declares none.
-      Environments : Environment_Feed_Vectors.Vector;
-
       --  Root command default occurrence policy at dump time
       --  (REQ-IRJSON-014): resolves the effective policy of options/flags
       --  declared without an explicit one; "x-aclida-occurrences" is emitted
@@ -476,33 +356,12 @@ package Aclida.CLI.Command.Serialization is
       --  @relation(REQ-IRJSON-014)
       Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
 
-      --  Usage examples of every command, declaration order; each command
-      --  node carries its own as "x-aclida-examples" (REQ-IRJSON-016).
-      Examples : Example_Feed_Vectors.Vector;
-
-      --  ADR-0033 §7 application-wide settings, emitted on info
-      --  (REQ-IRJSON-020).  The defaults are the Root_Command defaults.
-      Epilogue          : String_Type := Empty_String;
-      Unknown_Mode      : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
-      Collected_Warning : Boolean := True;
-      Conflict          : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
-      Value_Providers   : Value_Provider_Feed_Vectors.Vector;
-      --  "x-aclida-shortcuts" is emitted only when expansion is enabled.
-      Shortcuts_Enabled : Boolean := False;
-      Shortcuts         : Shortcut_Feed_Vectors.Vector;
-      Hooks             : Hook_Feed_Vectors.Vector;
-
-      --  ADR-0033 §3: root metadata (base "metadata").
-      Metadata : Metadata_Feed_Vectors.Vector;
-
-      --  ADR-0033 §3/§4/§10.12: built-in markers.  Builtin_Commands lists
-      --  the framework-generated commands ("x-aclida-builtin": true).
-      --  Help_Long_Name is the long name of the built-in help flag ("" when
-      --  none): its registry-only definition is emitted once, on the root,
-      --  with "recursive": true and "x-aclida-builtin": true, and skipped
-      --  on the other commands (the runtime accepts it everywhere).
-      Builtin_Commands : Command_Id_Feed_Vectors.Vector;
-      Help_Long_Name   : String_Type := Empty_String;
+      --  ADR-0033 §3/§4/§10.12: built-in markers.  Help_Long_Name is the long
+      --  name of the built-in help flag ("" when none): its registry-only
+      --  definition is emitted once, on the root, with "recursive": true and
+      --  "x-aclida-builtin": true, and skipped on the other commands (the
+      --  runtime accepts it everywhere).
+      Help_Long_Name : String_Type := Empty_String;
 
       --  Effective root-only short spelling of the built-in version flag
       --  (follow-up D review).  The version flag object keeps its stable
@@ -510,64 +369,75 @@ package Aclida.CLI.Command.Serialization is
       --  Character_Type'Val (0) means long-only.
       Version_Short_Name : Character_Type := 'V';
 
-      --  ADR-0035: the roles of the framework-generated commands.
-      Builtin_Roles : Builtin_Role_Feed_Vectors.Vector;
-
-      --  ADR-0033 §9, ADR-0034: constraints with their declaring command
-      --  (REQ-IRJSON-021).
-      Constraints : Constraint_Feed_Vectors.Vector;
-
-      --  ADR-0035: documentation facts (REQ-IRJSON-022).
+      --  ADR-0035: documentation facts of "info" (REQ-IRJSON-022).
       Info_Docs : Info_Doc_Facts;
-      Doc_Facts : Doc_Fact_Feed_Vectors.Vector;
+
+      --  ADR-0033 §7 application-wide settings, emitted on info
+      --  (REQ-IRJSON-020).  The defaults are the Root_Command defaults.
+      Epilogue          : String_Type := Empty_String;
+      Unknown_Mode      : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
+      Collected_Warning : Boolean := True;
+      Conflict          : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
+
+      --  "x-aclida-shortcuts" is emitted only when expansion is enabled.
+      Shortcuts_Enabled : Boolean := False;
+
+      --  Captured-handle feed entries, registration order (REQ-IRJSON-001, D1).
+      --  At most Max_Registry_Args entries; each Handle is non-null.  The
+      --  owner of an entry must be a command of the walked tree (the
+      --  registry this request is built from; see Make_Dump_Input).
+      Captured_Args : Dump_Arg_Vectors.Vector;
+
+      --  Registered hooks, registration order (ADR-0033 §7, REQ-IRJSON-020).
+      --  The owner of a hook must be a command of the walked tree.
+      Hooks : Hook_Feed_Vectors.Vector;
    end record;
 
-   ---------------------------------------------------------------------------
-   --  Feed Construction
-   ---------------------------------------------------------------------------
+   --  Dump request assembled by the "__dump-registry" handler and consumed
+   --  by Serialize_To_JSON (REQ-IRJSON-001).  Private: a dump is built only
+   --  through Make_Dump_Input and the Add_* builders, so no caller can write
+   --  the feed behind their owner checks.  Read it through Arg_Count and
+   --  Excluded_Count.
+   type Dump_Input is private;
 
-   --  Build an empty feed over the given registry: no captured args, no
-   --  exclusions, defaults for identity strings.
+   --  Build a dump request over the given registry (a registry snapshot,
+   --  copied into the request) with the dump's settings and captured feed.
    --
-   --  The registry is copied by value (bounded record; a one-shot dump can
-   --  afford it) so the caller may keep mutating the live registry.
+   --  The Options owners are not re-checked: the caller builds them from the
+   --  registry it dumps (the __dump-registry handler), and every owner must be
+   --  No_Command or a command of the tree of Root_Id (llr_21.29).  Add_Dump_Arg
+   --  and Add_Dump_Hook are the checked forms for any other owner.
    --
-   --  @param Registry   Registry snapshot to walk (includes Root_Id's tree).
-   --  @param Root_Id    Root command Id for the envelope "command" member.
-   --  @param App_Version Application version (Empty_String to omit).
-   --  @param Env_Prefix Env prefix (Empty_String for none).
-   --  @param Default_Occurrences Root default occurrence policy
-   --         (Root_Command.Get_Default_Occurrence_Policy; default Single).
-   --  @return Ready-to-extend Dump_Input (add via Add_Dump_Arg /
-   --          Add_Excluded_Command).
+   --  @param Registry Registry snapshot to walk (includes Root_Id's tree).
+   --  @param Root_Id  Root command Id for the envelope "command" member.
+   --  @param Options  Settings and captured feed (defaults: none).
+   --  @return Ready-to-extend Dump_Input (add via Add_*).
    --
-   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-014)
+   --  **Preconditions:**
+   --    - Root_Id identifies a command of Registry.
+   --    - Options.Captured_Args holds at most Max_Registry_Args entries, each
+   --      with a non-null Handle.
+   --
+   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-014) @relation(REQ-IRJSON-020)
    function Make_Dump_Input
-     (Registry            : Cmd.Command_Registry;
-      Root_Id             : Cmd.Command_Id;
-      App_Version         : String_Type;
-      Env_Prefix          : String_Type;
-      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single)
-      return Dump_Input;
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Options : Dump_Options := (others => <>))
+      return Dump_Input
+   with
+     Pre =>
+       Natural (Root_Id) <= Cmd.Command_Count (Registry)
+       and then Options.Captured_Args.Length <= Max_Registry_Args
+       and then (for all Arg of Options.Captured_Args => Arg.Handle /= null);
 
-   --  Minimal feed constructor: registry-only dump with no identity strings
-   --  (App_Version and Env_Prefix default to Empty_String).
-   --
-   --  Convenience for tests and callers that want just the structural
-   --  document; the "__dump-registry" handler uses the full constructor.
-   --  Note: without exclusions added, no Id is skipped.
-   --
-   --  @param Registry  Registry snapshot to walk.
-   --  @param Root_Id   Root command Id for the envelope "command" member.
-   --  @return Ready-to-extend Dump_Input.
-   --
-   --  @relation(REQ-IRJSON-001)
-   function Make_Dump_Input (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id) return Dump_Input;
+   --  Number of captured-handle feed entries of Input (0 .. Max_Registry_Args),
+   --  registration order.  @relation(REQ-IRJSON-001)
+   function Arg_Count (Input : Dump_Input) return Natural;
+
+   --  Number of excluded command Ids of Input (0 .. Max_Excluded_Commands).
+   --  @relation(REQ-IRJSON-008)
+   function Excluded_Count (Input : Dump_Input) return Natural;
 
    --  Add one captured-handle feed entry (registration order is the order of
-   --  the Add_Dump_Arg calls).  The handler iterates Root_Command.Custom_Args
-   --  1..Count, skipping null Arg slots, and pushes each entry in order
-   --  (REQ-IRJSON-001, D1).  Non-null is enforced by the parameter subtype —
+   --  the Add_Dump_Arg calls).  Non-null is enforced by the parameter subtype —
    --  the serializer never stores null behind Handle.
    --
    --  @param Input      Dump_Input to extend.
@@ -582,7 +452,7 @@ package Aclida.CLI.Command.Serialization is
    --                    On failure nothing is added.
    --
    --  **Preconditions:**
-   --    - Input.Count < Max_Registry_Args (feed capacity not exhausted).
+   --    - Arg_Count (Input) < Max_Registry_Args (feed capacity not exhausted).
    --    - Status is not a constrained object (Feed_Result is discriminated).
    --
    --  @relation(REQ-IRJSON-001)
@@ -593,7 +463,7 @@ package Aclida.CLI.Command.Serialization is
       Status     : out Feed_Result;
       Env_Bound  : Boolean := True;
       Builtin    : Boolean := False)
-   with Pre => Input.Count < Max_Registry_Args and then not Status'Constrained;
+   with Pre => Arg_Count (Input) < Max_Registry_Args and then not Status'Constrained;
 
    --  Add one usage example of command Command_Id (declaration order is the
    --  order of the calls).  @relation(REQ-IRJSON-016)
@@ -665,11 +535,11 @@ package Aclida.CLI.Command.Serialization is
    --               match, emitted nowhere).
    --
    --  **Preconditions:**
-   --    - Input.Excluded_Count < Max_Excluded_Commands.
+   --    - Excluded_Count (Input) < Max_Excluded_Commands.
    --
    --  @relation(REQ-IRJSON-008)
    procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type)
-   with Pre => Input.Excluded_Count < Max_Excluded_Commands;
+   with Pre => Excluded_Count (Input) < Max_Excluded_Commands;
 
    --  Set the dump feed's author list (REQ-IRJSON-011): replaces any
    --  previously fed authors with the given array (registration order is
@@ -733,10 +603,7 @@ package Aclida.CLI.Command.Serialization is
    --  set: every command within the cap appears exactly once.  The path of
    --  each command (Command_Path) is complete at any depth.
    --
-   --  **Preconditions:**
-   --    - Root_Id identifies a command currently in Registry (caller
-   --      contract; a bad Root_Id is a precondition violation, not a
-   --      runtime Result — REQ-IRJSON-001).
+   --  The Root_Id of Input identifies a command of its registry (Make_Dump_Input).
    --
    --  @param Input Fully Assembled dump request (see Make_Dump_Input,
    --               Add_Dump_Arg, Add_Excluded_Command).
@@ -755,8 +622,7 @@ package Aclida.CLI.Command.Serialization is
    --  The document is then empty, and no exception leaves the procedure
    --  (ADR-0042 layer 7).
    procedure Serialize_To_JSON
-     (Input : Dump_Input; Document : out String_Type; Outcome : out Aclida.CLI.Callback_Outcome.Outcome)
-   with Pre => Natural (Input.Root_Id) <= Cmd.Command_Count (Input.Registry.Constant_Reference);
+     (Input : Dump_Input; Document : out String_Type; Outcome : out Aclida.CLI.Callback_Outcome.Outcome);
 
    --  Registry-only convenience overload.
    --
@@ -813,5 +679,196 @@ package Aclida.CLI.Command.Serialization is
    --
    --  @relation(REQ-IRJSON-009) @relation(REQ-IRJSON-010)
    function To_Json_String (Value : String_Type) return String_Type;
+
+private
+
+   --  The registry snapshot is held on the heap: a Command_Registry is a
+   --  large bounded record (about 6.7 MB under the vss backend), and copies
+   --  of it on the stack overflowed the main task (KI-037).
+   package Registry_Holders is new Ada.Containers.Indefinite_Holders (Cmd.Command_Registry);
+
+   --  Bounded feed array; sized to the Root_Command.Custom_Args capacity
+   --  the handler can ever push, so Add_Dump_Arg cannot overflow in practice.
+   type Dump_Arg_Array is array (1 .. Max_Registry_Args) of Dump_Arg_Entry;
+
+   --  One excluded command: captured Id plus the pre-captured command name.
+   --  The name is captured by the caller so the serializer needs no command
+   --  name lookup while walking (ADR-0015, captured-handle discipline).
+   type Excluded_Entry is record
+      Id   : Cmd.Command_Id;
+      Name : String_Type := Empty_String;
+   end record;
+
+   --  Bounded exclusion table (D8: self-exclusion by Id).
+   type Excluded_Array is array (1 .. Max_Excluded_Commands) of Excluded_Entry;
+
+   --  Bounded author feed table (REQ-IRJSON-011): one slot per registered
+   --  author, registration order preserved.
+   type Author_Array is array (1 .. Max_Authors) of String_Type;
+
+   --  Unbounded feed storage: every declared entity reaches the dump, none
+   --  is dropped for lack of room (REQ-IRJSON-013, AoRTE).
+   package Environment_Feed_Vectors is new Ada.Containers.Vectors (Positive, Environment_Entry);
+
+   --  One usage example of a command (REQ-IRJSON-016), declaration order
+   --  preserved; strings pre-resolved by the caller.
+   type Example_Feed_Entry is record
+      Command_Id  : Cmd.Command_Id;
+      Command     : String_Type := Empty_String;
+      Description : String_Type := Empty_String;
+   end record;
+
+   package Example_Feed_Vectors is new Ada.Containers.Vectors (Positive, Example_Feed_Entry);
+
+   --  ADR-0033 §3: application metadata (Root.Set_Metadata), emitted as the
+   --  base "metadata" array of the root command in the caller's order.
+   type Metadata_Feed_Entry is record
+      Name  : String_Type := Empty_String;
+      Value : String_Type := Empty_String;
+   end record;
+
+   package Metadata_Feed_Vectors is new Ada.Containers.Vectors (Positive, Metadata_Feed_Entry);
+
+   --  The registered value providers in precedence order (captured handles;
+   --  the emitter reads their Name).
+   type Value_Provider_Feed_Entry is record
+      Provider : Aclida.CLI.Value_Providers.Value_Provider_Access;
+   end record;
+
+   package Value_Provider_Feed_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Value_Provider_Feed_Entry);
+
+   --  ADR-0033 §7 / §10.8: the shortcut providers in chain order (captured
+   --  handles; a static provider's entries are enumerated, a dynamic one is
+   --  a name only).
+   type Shortcut_Feed_Entry is record
+      Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access;
+   end record;
+
+   package Shortcut_Feed_Vectors is new Ada.Containers.Indefinite_Vectors (Positive, Shortcut_Feed_Entry);
+
+   --  ADR-0033 §9, ADR-0034: one registered constraint, registration
+   --  order.  Command_Id is the declaring command, whose node carries the
+   --  entry; No_Command = the root (like Environment_Entry).  Inheritable
+   --  True emits "recursive": true.
+   type Constraint_Entry is record
+      Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Command_Id  : Cmd.Command_Id_Extended := Cmd.No_Command;
+      Inheritable : Boolean := True;
+   end record;
+
+   package Constraint_Feed_Vectors is new Ada.Containers.Vectors (Positive, Constraint_Entry);
+
+   --  ADR-0033 §3: the Ids of the framework-generated commands.
+   package Command_Id_Feed_Vectors is new Ada.Containers.Vectors (Positive, Cmd.Command_Id);
+
+   --  The roles an entry can carry: No_Role is never fed (Add_Builtin_Command
+   --  skips it), so the subtype keeps it out of the feed by construction.
+   subtype Feed_Builtin_Role is Builtin_Role range Role_Help .. Role_Shortcut;
+
+   type Builtin_Role_Entry is record
+      Id   : Cmd.Command_Id;
+      Role : Feed_Builtin_Role;
+   end record;
+
+   package Builtin_Role_Feed_Vectors is new Ada.Containers.Vectors (Positive, Builtin_Role_Entry);
+
+   --  The request record (see the declaration above).  Every field is written
+   --  by Make_Dump_Input or an Add_* builder of this package.
+   type Dump_Input is record
+      --  Registry walked by the emitter (tree reached from Root_Id).
+      Registry : Registry_Holders.Holder;
+
+      --  Id of the root command; the "command" envelope member (position
+      --  encodes Is_Root, REQ-IRJSON-002).  A bad Id (no such command) is a
+      --  caller contract violation — an argument precondition, not a runtime
+      --  Result (REQ-IRJSON-001).
+      Root_Id : Cmd.Command_Id;
+
+      --  Application version string (REQ-IRJSON-002 "info.version" source).
+      App_Version : String_Type := Empty_String;
+
+      --  Application-level environment prefix at dump time (D4).
+      Env_Prefix : String_Type := Empty_String;
+
+      --  Number of valid entries in Args (0 .. Max_Registry_Args), in
+      --  registration order (mirrors Custom_Args_Record.Count).
+      Count : Natural := 0;
+
+      --  Captured-handle feed entries 1..Count (registration order);
+      --  entries beyond Count are invalid and never read.
+      Args : Dump_Arg_Array;
+
+      --  Number of valid entries in Excluded_Commands (0 .. Max_Excluded_Commands).
+      Excluded_Count : Natural := 0;
+
+      --  Command Ids (with pre-captured names) the walker must skip;
+      --  entries 1..Excluded_Count are valid (D8: __dump-registry itself).
+      Excluded_Commands : Excluded_Array;
+
+      --  Number of valid entries in Authors (0 .. Max_Authors), in
+      --  registration order (REQ-IRJSON-011).
+      Authors_Count : Natural := 0;
+
+      --  Author strings 1..Authors_Count (registration order); entries
+      --  beyond Authors_Count are invalid and never read.  Emitted as the
+      --  root-only info member "x-aclida-authors", entirely omitted when
+      --  Authors_Count = 0 (omitted-when-empty, REQ-IRJSON-011).
+      Authors : Author_Array;
+
+      --  2026-09-24 amendment (REQ-IRJSON-013): standalone environment
+      --  entities, registration order; each is emitted in the
+      --  "x-aclida-environments" member of its declaring command's node
+      --  (FUNC-ENV-014), omitted entirely on a node that declares none.
+      Environments : Environment_Feed_Vectors.Vector;
+
+      --  Root command default occurrence policy at dump time
+      --  (REQ-IRJSON-014).
+      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
+
+      --  Usage examples of every command, declaration order; each command
+      --  node carries its own as "x-aclida-examples" (REQ-IRJSON-016).
+      Examples : Example_Feed_Vectors.Vector;
+
+      --  ADR-0033 §7 application-wide settings, emitted on info
+      --  (REQ-IRJSON-020).  The defaults are the Root_Command defaults.
+      Epilogue          : String_Type := Empty_String;
+      Unknown_Mode      : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
+      Collected_Warning : Boolean := True;
+      Conflict          : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
+      Value_Providers   : Value_Provider_Feed_Vectors.Vector;
+      --  "x-aclida-shortcuts" is emitted only when expansion is enabled.
+      Shortcuts_Enabled : Boolean := False;
+      Shortcuts         : Shortcut_Feed_Vectors.Vector;
+      Hooks             : Hook_Feed_Vectors.Vector;
+
+      --  ADR-0033 §3: root metadata (base "metadata").
+      Metadata : Metadata_Feed_Vectors.Vector;
+
+      --  ADR-0033 §3/§4/§10.12: built-in markers.  Builtin_Commands lists
+      --  the framework-generated commands ("x-aclida-builtin": true).
+      --  Help_Long_Name is the long name of the built-in help flag ("" when
+      --  none): its registry-only definition is emitted once, on the root,
+      --  with "recursive": true and "x-aclida-builtin": true, and skipped
+      --  on the other commands (the runtime accepts it everywhere).
+      Builtin_Commands : Command_Id_Feed_Vectors.Vector;
+      Help_Long_Name   : String_Type := Empty_String;
+
+      --  Effective root-only short spelling of the built-in version flag
+      --  (follow-up D review).  The version flag object keeps its stable
+      --  default 'V', so the IR emits this resolved spelling instead;
+      --  Character_Type'Val (0) means long-only.
+      Version_Short_Name : Character_Type := 'V';
+
+      --  ADR-0035: the roles of the framework-generated commands.
+      Builtin_Roles : Builtin_Role_Feed_Vectors.Vector;
+
+      --  ADR-0033 §9, ADR-0034: constraints with their declaring command
+      --  (REQ-IRJSON-021).
+      Constraints : Constraint_Feed_Vectors.Vector;
+
+      --  ADR-0035: documentation facts (REQ-IRJSON-022).
+      Info_Docs : Info_Doc_Facts;
+      Doc_Facts : Doc_Fact_Feed_Vectors.Vector;
+   end record;
 
 end Aclida.CLI.Command.Serialization;

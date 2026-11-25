@@ -69,7 +69,6 @@
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Conversion_Boundary;
-with Aclida.CLI.Dump_Feed;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Prerequisites;
@@ -202,31 +201,62 @@ is
    --  Feed Construction (REQ-IRJSON-001, REQ-IRJSON-008)
    ---------------------------------------------------------------------------
 
-   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-014)
+   --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-014) @relation(REQ-IRJSON-020)
    function Make_Dump_Input
-     (Registry            : Cmd.Command_Registry;
-      Root_Id             : Cmd.Command_Id;
-      App_Version         : String_Type;
-      Env_Prefix          : String_Type;
-      Default_Occurrences : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single) return Dump_Input
+     (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id; Options : Dump_Options := (others => <>))
+      return Dump_Input
    is
-   begin
-      return
+      --  The captured feed is copied entry by entry: Args is the bounded
+      --  array the emitter reads, Count its valid prefix.
+      Input : Dump_Input :=
         (Registry            => Registry_Holders.To_Holder (Registry),
          Root_Id             => Root_Id,
-         App_Version         => App_Version,
-         Env_Prefix          => Env_Prefix,
-         Default_Occurrences => Default_Occurrences,
+         App_Version         => Options.App_Version,
+         Env_Prefix          => Options.Env_Prefix,
+         Default_Occurrences => Options.Default_Occurrences,
+         Help_Long_Name      => Options.Help_Long_Name,
+         Version_Short_Name  => Options.Version_Short_Name,
+         Info_Docs           => Options.Info_Docs,
+         Epilogue            => Options.Epilogue,
+         Unknown_Mode        => Options.Unknown_Mode,
+         Collected_Warning   => Options.Collected_Warning,
+         Conflict            => Options.Conflict,
+         Shortcuts_Enabled   => Options.Shortcuts_Enabled,
+         Hooks               => Options.Hooks,
          others              => <>);
+   begin
+      for Captured of Options.Captured_Args loop
+         Input.Count := Input.Count + 1;
+         Input.Args (Input.Count) := Captured;
+      end loop;
+      return Input;
    end Make_Dump_Input;
 
-   --  @relation(REQ-IRJSON-001)
-   function Make_Dump_Input (Registry : Cmd.Command_Registry; Root_Id : Cmd.Command_Id) return Dump_Input is
+   function Arg_Count (Input : Dump_Input) return Natural is (Input.Count);
+
+   function Excluded_Count (Input : Dump_Input) return Natural is (Input.Excluded_Count);
+
+   --  True when Command_Id may own an entry of the dump Input describes:
+   --  No_Command (root-scoped metadata), or Input.Root_Id or one of its
+   --  descendants (llr_21.27, human 2026-11-24 and 2026-11-25).  An ID past
+   --  the registry and a registered command outside that subtree are false.
+   function Is_Dump_Owner (Input : Dump_Input; Command_Id : Cmd.Command_Id_Extended) return Boolean is
    begin
-      return
-        Make_Dump_Input
-          (Registry => Registry, Root_Id => Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String);
-   end Make_Dump_Input;
+      if Command_Id = Cmd.No_Command then
+         return True;
+      end if;
+      if Natural (Command_Id) > Cmd.Command_Count (Input.Registry.Constant_Reference) then
+         return False;
+      end if;
+      declare
+         Current : Cmd.Command_Id_Extended := Command_Id;
+      begin
+         while Current /= Cmd.No_Command and then Current /= Cmd.Command_Id_Extended (Input.Root_Id) loop
+            Current := Cmd.Get_Parent_Command (Input.Registry.Constant_Reference, Cmd.Command_Id (Current));
+         end loop;
+         return Current /= Cmd.No_Command;
+      end;
+   end Is_Dump_Owner;
 
    --  The failure of an owner outside the dump tree, naming it (llr_21.27,
    --  llr_21.28).  Kind is the entry kind named in the message.
@@ -253,11 +283,13 @@ is
       --  The owner is looked up in the feed's registry when the document is
       --  walked (Command_Path, which stops at the dump's root), so an owner
       --  that is not in the walked tree is refused here, naming it.
-      if not Dump_Feed.Is_Dump_Owner (Input, Command_Id) then
+      if not Is_Dump_Owner (Input, Command_Id) then
          Status := Owner_Refusal ("argument", Command_Id);
          return;
       end if;
-      Dump_Feed.Add_Registered_Dump_Arg (Input, Command_Id, Arg, Env_Bound, Builtin);
+      Input.Count := Input.Count + 1;
+      Input.Args (Input.Count) :=
+        (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound, Builtin => Builtin);
       Status := Feed_Results.Ok (True);
    end Add_Dump_Arg;
 
@@ -285,7 +317,7 @@ is
    begin
       --  Same owner rule as Add_Dump_Arg (llr_21.28): a hook owned by a command
       --  outside the walked tree would be emitted without its path.
-      if not Dump_Feed.Is_Dump_Owner (Input, Command_Id) then
+      if not Is_Dump_Owner (Input, Command_Id) then
          Status := Owner_Refusal ("hook", Command_Id);
          return;
       end if;
@@ -2319,9 +2351,11 @@ is
                Open_Node_Line (3);
                Emit_Image (4, "point", Kebab_Image (Aclida.CLI.Hooks.Hook_Point_Name'Image (H.Point)));
                Emit_Num (4, "priority", H.Priority);
+               --  Every owner of a hook is in the walked tree (Add_Dump_Hook,
+               --  llr_21.28), so a per-command hook always carries its path.
                if H.Command_Id = Cmd.No_Command then
                   Emit_Bool (4, "global", True);
-               elsif Dump_Feed.Is_Dump_Owner (Walk_Input, H.Command_Id) then
+               else
                   declare
                      Path : constant String_Type := Command_Path (Cmd.Command_Id (H.Command_Id));
                   begin
@@ -2395,8 +2429,7 @@ is
    is
    begin
       Serialize_To_JSON
-        (Make_Dump_Input
-           (Registry => Registry, Root_Id => Root_Id, App_Version => Empty_String, Env_Prefix => Empty_String),
+        (Make_Dump_Input (Registry => Registry, Root_Id => Root_Id),
          Document,
          Outcome);
    end Serialize_To_JSON;

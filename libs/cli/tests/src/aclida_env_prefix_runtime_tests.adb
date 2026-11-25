@@ -1378,7 +1378,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
          Input : Ser.Dump_Input;
          Doc   : String_Type;
       begin
-         Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => +App_Prefix);
+         Input := Ser.Make_Dump_Input (Reg, Root_Id, (Env_Prefix => +App_Prefix, others => <>));
          Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Explicit_Opt);
          Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Derived_Opt);
          Doc := Dump_Document (Input);

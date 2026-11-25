@@ -485,7 +485,7 @@ package body Aclida_Command_Serialization_Tests is
       Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
       Root_Id     : constant Cmd.Command_Id := Cmd.Command_Id (1);
       Version_Doc : constant String_Type :=
-        Document (Ser.Make_Dump_Input (Reg, Root_Id, App_Version => +"2.1.0", Env_Prefix => Empty_String));
+        Document (Ser.Make_Dump_Input (Reg, Root_Id, (App_Version => +"2.1.0", others => <>)));
       Plain_Doc   : constant String_Type := Document (Ser.Make_Dump_Input (Reg, Root_Id));
    begin
       --  Identity data supplied at dump time lands in the info block.
@@ -919,7 +919,7 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Config_C, Config_Id);
 
-      Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => Empty_String, Env_Prefix => +"SVC");
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, (Env_Prefix => +"SVC", others => <>));
       Aclida_Dump_Feed_Support.Add_Arg (Input, Config_Id, Port_Opt);
       Aclida_Dump_Feed_Support.Add_Arg (Input, Config_Id, Db_Opt);
       Doc := Document (Input);
@@ -1159,7 +1159,7 @@ package body Aclida_Command_Serialization_Tests is
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => +"1.0", Env_Prefix => Empty_String);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, (App_Version => +"1.0", others => <>));
 
       --  One global hook and one command-scoped hook: the audit's documented
       --  hook gap is "only point, priority and command scope are emitted"
@@ -1278,6 +1278,9 @@ package body Aclida_Command_Serialization_Tests is
    --  @relation(REQ-IRJSON-020)
    procedure Test_Add_Dump_Hook_Refuses_Unknown_Owner (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-001)
+   procedure Test_Dump_Options_Reach_Document (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Exclusion_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1305,6 +1308,10 @@ package body Aclida_Command_Serialization_Tests is
         (T,
          (Test_Add_Dump_Hook_Refuses_Unknown_Owner'Access,
           AUnit.Format ("Add_Dump_Hook refuses an owner outside the dump tree, names it, adds nothing")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Dump_Options_Reach_Document'Access,
+          AUnit.Format ("Make_Dump_Input takes the settings and the captured feed of Dump_Options as one record")));
    end Register_Tests;
 
    procedure Test_Self_Exclusion_By_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1385,7 +1392,7 @@ package body Aclida_Command_Serialization_Tests is
          Ser.Add_Dump_Arg (Input, Past_End, Sample_Opt, Status);
          Assert (not Ser.Feed_Results.Is_Ok (Status), "an owner past the registry is refused");
          Assert (Refusal_Text = Refusal_For (Past_End), "the failure names the owner past the registry");
-         Assert (Input.Count = 0, "a refused owner adds nothing to the feed");
+         Assert (Ser.Arg_Count (Input) = 0, "a refused owner adds nothing to the feed");
       end;
 
       --  A registered command outside the subtree of the dump's root is refused too.
@@ -1397,21 +1404,21 @@ package body Aclida_Command_Serialization_Tests is
             Ser.Add_Dump_Arg (Input, Outside, Sample_Opt, Status);
             Assert (not Ser.Feed_Results.Is_Ok (Status), "an owner outside the dump tree is refused");
             Assert (Refusal_Text = Refusal_For (Outside), "the failure names the owner outside the dump tree");
-            Assert (Input.Count = 0, "an owner outside the dump tree adds nothing to the feed");
+            Assert (Ser.Arg_Count (Input) = 0, "an owner outside the dump tree adds nothing to the feed");
          end loop;
       end;
 
       Ser.Add_Dump_Arg (Input, Cmd.No_Command, Sample_Opt, Status);
       Assert (Ser.Feed_Results.Is_Ok (Status), "a root-scoped entry is accepted");
-      Assert (Input.Count = 1, "the accepted entry is appended");
+      Assert (Ser.Arg_Count (Input) = 1, "the accepted entry is appended");
 
       Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Inner_Id), Sample_Opt, Status);
       Assert (Ser.Feed_Results.Is_Ok (Status), "the dump's root owns an entry");
-      Assert (Input.Count = 2, "the feed counts the entry of the dump's root");
+      Assert (Ser.Arg_Count (Input) = 2, "the feed counts the entry of the dump's root");
 
       Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Leaf_Id), Sample_Opt, Status);
       Assert (Ser.Feed_Results.Is_Ok (Status), "a descendant of the dump's root owns an entry");
-      Assert (Input.Count = 3, "the feed counts the entry of the descendant");
+      Assert (Ser.Arg_Count (Input) = 3, "the feed counts the entry of the descendant");
    end Test_Add_Dump_Arg_Refuses_Unknown_Owner;
 
    procedure Test_Add_Dump_Hook_Refuses_Unknown_Owner (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1487,6 +1494,33 @@ package body Aclida_Command_Serialization_Tests is
       Assert (Doc_Contains (Doc, """x-aclida-hooks"""), "the accepted hooks are emitted");
    end Test_Add_Dump_Hook_Refuses_Unknown_Owner;
 
+   procedure Test_Dump_Options_Reach_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.29
+      pragma Unreferenced (T);
+      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
+      Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Sample_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
+      Options    : Ser.Dump_Options;
+      Input      : Ser.Dump_Input;
+      Doc        : String_Type;
+   begin
+      Options.App_Version := +"9.9";
+      Options.Epilogue := +"Bye now";
+      Options.Captured_Args.Append
+        (Ser.Dump_Arg_Entry'
+           (Command_Id => Cmd.No_Command, Handle => Sample_Opt, Env_Bound => True, Builtin => False));
+
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, Options);
+      Assert (Ser.Arg_Count (Input) = 1, "the captured handle of the options is in the request");
+
+      Doc := Document (Input);
+      Assert (Doc_Contains (Doc, """version"": ""9.9"""), "App_Version of the options reaches info.version");
+      Assert (Doc_Contains (Doc, """x-aclida-epilogue"": ""Bye now"""), "Epilogue of the options reaches info");
+      Assert (Doc_Contains (Doc, """name"": ""--sample"""), "the captured handle of the options is emitted");
+   end Test_Dump_Options_Reach_Document;
+
    procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Dump_Input feed counters (Add_Dump_Arg / Add_Excluded_Command); no document is emitted, so neither
       --  the __dump-registry behaviour of llr_21_command_ir_json_dump.11 nor the review-verified feed API
@@ -1499,16 +1533,16 @@ package body Aclida_Command_Serialization_Tests is
         String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
       Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Root_Id);
    begin
-      Assert (Input.Count = 0, "A fresh feed has no argument entries");
-      Assert (Input.Excluded_Count = 0, "A fresh feed has no exclusions");
+      Assert (Ser.Arg_Count (Input) = 0, "A fresh feed has no argument entries");
+      Assert (Ser.Excluded_Count (Input) = 0, "A fresh feed has no exclusions");
 
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.No_Command, Sample_Opt);
-      Assert (Input.Count = 1, "Add_Dump_Arg must increment the feed count");
+      Assert (Ser.Arg_Count (Input) = 1, "Add_Dump_Arg must increment the feed count");
 
       Ser.Add_Excluded_Command (Input, Root_Id, +"app");
       Ser.Add_Excluded_Command (Input, Root_Id, +"app");
-      Assert (Input.Excluded_Count = 2, "Add_Excluded_Command must increment the exclusion count per call");
-      Assert (Input.Count = 1, "Exclusions must not disturb the feed count");
+      Assert (Ser.Excluded_Count (Input) = 2, "Add_Excluded_Command must increment the exclusion count per call");
+      Assert (Ser.Arg_Count (Input) = 1, "Exclusions must not disturb the feed count");
    end Test_Feed_Count_Contracts;
 
    ---------------------------------------------------------------------------

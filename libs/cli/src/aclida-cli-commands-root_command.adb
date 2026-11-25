@@ -51,7 +51,6 @@ with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Diagnostics.Rendering;
-with Aclida.CLI.Dump_Feed;
 with Aclida.CLI.Recording;
 with Aclida.CLI.Translator_Failure;
 with Aclida.CLI.Parsing;
@@ -9617,6 +9616,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  ADR-0015's fallback convention) are skipped.
    --  @relation(REQ-IRJSON-001) @relation(REQ-IRJSON-008)
    procedure Handle_Dump_Registry (Context : in out Ctx.Execution_Context) is
+      Options      : Ser.Dump_Options;
       Input        : Ser.Dump_Input;
       Doc          : String_Type;
       Dump_Outcome : CO.Outcome;
@@ -9626,27 +9626,22 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
 
-      Input :=
-        Ser.Make_Dump_Input
-          (Registry            => Current_Root.Registry,
-           Root_Id             => Current_Root.Root_Id,
-           App_Version         => Current_Root.Version,
-           Env_Prefix          => Current_Root.Env_Prefix,
-           Default_Occurrences => Current_Root.Default_Occurrences);
-
-      --  Self-exclusion (REQ-IRJSON-008): the emitted document never
-      --  contains __dump-registry itself.
-      if Current_Root.Builtins.Dump_Id /= Cmd.No_Command then
-         Ser.Add_Excluded_Command (Input, Current_Root.Builtins.Dump_Id, To_String_Type (Ser.Dump_Command_Name));
-      end if;
+      --  The dump request of this root (P7e-3, llr_21.29): its settings and
+      --  its captured feed.  Every owner below comes from this root's
+      --  registry, so it is in the walked tree by construction.
+      Options.App_Version := Current_Root.Version;
+      Options.Env_Prefix := Current_Root.Env_Prefix;
+      Options.Default_Occurrences := Current_Root.Default_Occurrences;
 
       --  Captured-handle supplemental feed in registration order (D1).
       for I in 1 .. Current_Root.Custom_Args.Count loop
          if Current_Root.Custom_Args.Args (I).Arg /= null then
-            Dump_Feed.Add_Registered_Dump_Arg
-              (Input,
-               Command_Id => Current_Root.Custom_Args.Args (I).Command_Id,
-               Arg        => Current_Root.Custom_Args.Args (I).Arg);
+            Options.Captured_Args.Append
+              (Ser.Dump_Arg_Entry'
+                 (Command_Id => Current_Root.Custom_Args.Args (I).Command_Id,
+                  Handle     => Current_Root.Custom_Args.Args (I).Arg,
+                  Env_Bound  => True,
+                  Builtin    => False));
          end if;
       end loop;
 
@@ -9656,13 +9651,15 @@ package body Aclida.CLI.Commands.Root_Command is
       --  its no-negation and non-inheritable facts (REQ-IRJSON-015/-017).
       --  It is outside Custom_Args, so the runtime never reads it from the
       --  environment: no env name (REQ-IRJSON-006).
-      if Current_Root.Version_Flag /= null and then Input.Count < Ser.Max_Registry_Args then
-         Dump_Feed.Add_Registered_Dump_Arg
-           (Input,
-            Command_Id => Cmd.Command_Id_Extended (Current_Root.Root_Id),
-            Arg        => Args.Argument_Access (Current_Root.Version_Flag),
-            Env_Bound  => False,
-            Builtin    => True);
+      if Current_Root.Version_Flag /= null
+        and then Natural (Options.Captured_Args.Length) < Ser.Max_Registry_Args
+      then
+         Options.Captured_Args.Append
+           (Ser.Dump_Arg_Entry'
+              (Command_Id => Cmd.Command_Id_Extended (Current_Root.Root_Id),
+               Handle     => Args.Argument_Access (Current_Root.Version_Flag),
+               Env_Bound  => False,
+               Builtin    => True));
       end if;
 
       --  Built-in markers (ADR-0033 §3, §10.12): the built-in help flag's
@@ -9670,11 +9667,39 @@ package body Aclida.CLI.Commands.Root_Command is
       --  root) and the framework-generated commands, the shortcut
       --  sub-commands included.
       if Current_Root.Help_Flag /= null then
-         Input.Help_Long_Name := Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag));
+         Options.Help_Long_Name := Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag));
       end if;
       --  The version flag object keeps its stable default spelling; the IR
       --  carries the root-level resolved spelling (follow-up D review).
-      Input.Version_Short_Name := Builtin_Version_Short_Name (Current_Root);
+      Options.Version_Short_Name := Builtin_Version_Short_Name (Current_Root);
+
+      --  Documentation facts of "info" (ADR-0035) and application-wide
+      --  settings (ADR-0033 §7).
+      Options.Info_Docs := Current_Root.Info_Docs;
+      Options.Epilogue := Current_Root.Epilogue;
+      Options.Unknown_Mode := Current_Root.Unknown_Mode;
+      Options.Collected_Warning := Current_Root.Collected_Warning;
+      Options.Conflict := Current_Root.Conflict;
+      Options.Shortcuts_Enabled := Current_Root.Shortcuts_Enabled;
+
+      --  Registered hooks of this root's engine, registration order (ADR-0033 §7).
+      for I in 1 .. Natural (Hks.Hook_Vectors.Length (Current_Root.Engine.Hooks)) loop
+         declare
+            H : constant Hks.Hook_Entry := Hks.Hook_Vectors.Element (Current_Root.Engine.Hooks, I);
+         begin
+            Options.Hooks.Append
+              (Ser.Hook_Feed_Entry'(Point => H.Hook_Point, Priority => H.Priority, Command_Id => H.Command_Id));
+         end;
+      end loop;
+
+      Input :=
+        Ser.Make_Dump_Input (Registry => Current_Root.Registry, Root_Id => Current_Root.Root_Id, Options => Options);
+
+      --  Self-exclusion (REQ-IRJSON-008): the emitted document never
+      --  contains __dump-registry itself.
+      if Current_Root.Builtins.Dump_Id /= Cmd.No_Command then
+         Ser.Add_Excluded_Command (Input, Current_Root.Builtins.Dump_Id, To_String_Type (Ser.Dump_Command_Name));
+      end if;
       declare
          procedure Mark (Id : Cmd.Command_Id_Extended; Role : Ser.Builtin_Role := Ser.No_Role) is
          begin
@@ -9702,14 +9727,10 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
 
       --  Documentation facts (ADR-0035), registration order
-      Input.Info_Docs := Current_Root.Info_Docs;
-      Input.Doc_Facts := Current_Root.Doc_Facts;
+      for F of Current_Root.Doc_Facts loop
+         Ser.Add_Doc_Fact (Input, F);
+      end loop;
 
-      --  Application-wide settings (ADR-0033 §7)
-      Input.Epilogue := Current_Root.Epilogue;
-      Input.Unknown_Mode := Current_Root.Unknown_Mode;
-      Input.Collected_Warning := Current_Root.Collected_Warning;
-      Input.Conflict := Current_Root.Conflict;
       for I in 1 .. Natural (Value_Provider_Vectors.Length (Current_Root.Value_Providers)) loop
          declare
             P : constant Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access :=
@@ -9720,7 +9741,6 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
          end;
       end loop;
-      Input.Shortcuts_Enabled := Current_Root.Shortcuts_Enabled;
       for I in 1 .. Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers)) loop
          declare
             P : constant Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access :=
@@ -9729,13 +9749,6 @@ package body Aclida.CLI.Commands.Root_Command is
             if P /= null then
                Ser.Add_Dump_Shortcut_Provider (Input, P);
             end if;
-         end;
-      end loop;
-      for I in 1 .. Natural (Hks.Hook_Vectors.Length (Current_Root.Engine.Hooks)) loop
-         declare
-            H : constant Hks.Hook_Entry := Hks.Hook_Vectors.Element (Current_Root.Engine.Hooks, I);
-         begin
-            Dump_Feed.Add_Registered_Dump_Hook (Input, H.Hook_Point, H.Priority, H.Command_Id);
          end;
       end loop;
 

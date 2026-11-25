@@ -182,9 +182,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
            Ser.Make_Dump_Input
              (Reg,
               Root_Id,
-              App_Version         => Empty_String,
-              Env_Prefix          => Empty_String,
-              Default_Occurrences => Default_Policy);
+              (Default_Occurrences => Default_Policy, others => <>));
       begin
          Aclida_Dump_Feed_Support.Add_Arg (Input, Root_Id, Arg);
          return To_Latin_1 (Dump_Document (Input));
@@ -573,7 +571,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
          return
            To_Latin_1
              (Dump_Document
-                (Ser.Make_Dump_Input (Reg, Root_Id, Empty_String, Empty_String, Default_Occurrences => Policy)));
+                (Ser.Make_Dump_Input (Reg, Root_Id, (Default_Occurrences => Policy, others => <>))));
       end Dump_Registry;
    begin
       Assert (not Has (Dump_Registry (Occ.Single), OCC_KEY), "registry-only def under Single -> omitted");

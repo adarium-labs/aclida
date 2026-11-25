@@ -1507,11 +1507,15 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Cmd.Add_Option (Child_C, Par.Def_Flag (Short => 'h', Long => +"help"));
       Cmd.Add_Option (Child_C, Par.Def_Flag (Short => 'k', Long => +"keep", Description => +"Keep it"));
       Cmd.Add_Subcommand (Reg, Root_Id, Child_C, Child_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Input.Help_Long_Name := +"help";
       --  The root default policy: registry-only definitions carry it as their
       --  effective policy (llr_21.17).
-      Input.Default_Occurrences := Aclida.CLI.Occurrences.Repeatable;
+      Input :=
+        Ser.Make_Dump_Input
+          (Reg,
+           Root_Id,
+           (Help_Long_Name      => +"help",
+            Default_Occurrences => Aclida.CLI.Occurrences.Repeatable,
+            others              => <>));
       Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Merged);
       --  A captured "help" on the sub-command: its registry help definition
       --  merges with it (emitted there, unlike the unmatched one).
@@ -1581,13 +1585,14 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Input :=
+        Ser.Make_Dump_Input
+          (Reg, Root_Id, (Info_Docs => (Man_Title => +"Aclida", others => <>), others => <>));
       --  A constraint with no declaring command is the root's.
       Ser.Add_Dump_Constraint (Input, TR.Requires (Left, Right));
       Ser.Add_Doc_Fact
         (Input,
          (Command_Id => Root_Id, Kind => Ser.Fact_File, Text => +"app.conf", Detail => Empty_String, Section => 0));
-      Input.Info_Docs.Man_Title := +"Aclida";
       Ser.Add_Dump_Example (Input, Root_Id, +"docapp run", Empty_String);
       Ser.Add_Environment_Entity
         (Input,
@@ -1636,11 +1641,13 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Root_C     : constant Cmd.Command := Cmd.Make_Root_Command (+"infoapp", +"Info fixture");
       Root_Id    : Cmd.Command_Id;
       Input      : Ser.Dump_Input;
+      Options    : Ser.Dump_Options;
       Doc        : String_Type;
       Outcome    : CO.Outcome;
 
       procedure Check (Label : String; Contact_Shown : Boolean; Man_Shown : Boolean) is
       begin
+         Input := Ser.Make_Dump_Input (Reg, Root_Id, Options);
          Ser.Serialize_To_JSON (Input, Doc, Outcome);
          Assert (CO.Is_Ok (Outcome), Label & ": the dump is Ok");
          Assert
@@ -1652,34 +1659,33 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end Check;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id);
       Check ("all empty", Contact_Shown => False, Man_Shown => False);
 
-      Input.Info_Docs.Contact_Name := +"Name";
+      Options.Info_Docs.Contact_Name := +"Name";
       Check ("contact name alone", Contact_Shown => True, Man_Shown => False);
-      Input.Info_Docs.Contact_Name := Empty_String;
+      Options.Info_Docs.Contact_Name := Empty_String;
 
-      Input.Info_Docs.Contact_Url := +"https://example.invalid";
+      Options.Info_Docs.Contact_Url := +"https://example.invalid";
       Check ("contact url alone", Contact_Shown => True, Man_Shown => False);
-      Input.Info_Docs.Contact_Url := Empty_String;
+      Options.Info_Docs.Contact_Url := Empty_String;
 
-      Input.Info_Docs.Contact_Email := +"contact@example.invalid";
+      Options.Info_Docs.Contact_Email := +"contact@example.invalid";
       Check ("contact email alone", Contact_Shown => True, Man_Shown => False);
-      Input.Info_Docs.Contact_Email := Empty_String;
+      Options.Info_Docs.Contact_Email := Empty_String;
 
-      Input.Info_Docs.Man_Title := +"Title";
+      Options.Info_Docs.Man_Title := +"Title";
       Check ("man title alone", Contact_Shown => False, Man_Shown => True);
-      Input.Info_Docs.Man_Title := Empty_String;
+      Options.Info_Docs.Man_Title := Empty_String;
 
-      Input.Info_Docs.Man_Source := +"source";
+      Options.Info_Docs.Man_Source := +"source";
       Check ("man source alone", Contact_Shown => False, Man_Shown => True);
-      Input.Info_Docs.Man_Source := Empty_String;
+      Options.Info_Docs.Man_Source := Empty_String;
 
-      Input.Info_Docs.Man_Manual := +"manual";
+      Options.Info_Docs.Man_Manual := +"manual";
       Check ("man manual alone", Contact_Shown => False, Man_Shown => True);
-      Input.Info_Docs.Man_Manual := Empty_String;
+      Options.Info_Docs.Man_Manual := Empty_String;
 
-      Input.Info_Docs.Man_Section := 1;
+      Options.Info_Docs.Man_Section := 1;
       Check ("man section alone", Contact_Shown => False, Man_Shown => True);
    end Test_Info_Doc_Members_Alone;
 

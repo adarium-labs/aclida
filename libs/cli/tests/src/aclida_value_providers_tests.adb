@@ -1529,8 +1529,7 @@ package body Aclida_Value_Providers_Tests is
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Input.Shortcuts_Enabled := True;
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, (Shortcuts_Enabled => True, others => <>));
       Ser.Add_Dump_Shortcut_Provider (Input, P'Unchecked_Access);
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
@@ -1647,8 +1646,7 @@ package body Aclida_Value_Providers_Tests is
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Input.Shortcuts_Enabled := True;
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, (Shortcuts_Enabled => True, others => <>));
       Ser.Add_Dump_Shortcut_Provider (Input, P'Unchecked_Access);
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
@@ -1707,8 +1705,7 @@ package body Aclida_Value_Providers_Tests is
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Input.Shortcuts_Enabled := True;
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, (Shortcuts_Enabled => True, others => <>));
       Ser.Add_Dump_Shortcut_Provider (Input, Name_Raiser'Unchecked_Access);
       Ser.Add_Dump_Shortcut_Provider (Input, Counted'Unchecked_Access);
 
@@ -1741,8 +1738,7 @@ package body Aclida_Value_Providers_Tests is
       Outcome    : CO.Outcome;
    begin
       Cmd.Initialize_Root (Reg, Root_C, Root_Id);
-      Input := Ser.Make_Dump_Input (Reg, Root_Id);
-      Input.Shortcuts_Enabled := True;
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, (Shortcuts_Enabled => True, others => <>));
       Ser.Add_Dump_Shortcut_Provider (Input, P'Unchecked_Access);
 
       Ser.Serialize_To_JSON (Input, Doc, Outcome);
