@@ -40,6 +40,8 @@ with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Descriptions;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Value_Providers;
@@ -64,6 +66,8 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    package Bools renames Aclida.CLI.Types.Constrained.Booleans;
    package Par renames Aclida.CLI.Parsing.Parser;
    package CO renames Aclida.CLI.Callback_Outcome;
+   package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+   package Dsc renames Aclida.CLI.Validation.Descriptions;
 
    use type Root.Exit_Code;
 
@@ -1922,6 +1926,138 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
    end Test_Rule_Node_Shapes_Characterized;
 
+   --  An application-defined condition that describes itself with the
+   --  constructors of Descriptions: a presence, a disjunction of an absence
+   --  and a negated child that does not describe itself (Unknown).
+   type Applied_Condition is new Cond_If.Condition_Interface with record
+      Left  : Args.Argument_Access;
+      Right : Args.Argument_Access;
+      Inner : Cond_If.Condition_Interface_Ref;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Applied_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function To_String (Self : Applied_Condition) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name (Self : Applied_Condition) return String_Type;
+
+   overriding
+   procedure Describe (Self : Applied_Condition; Into : in out Cond_If.Description);
+
+   --  A condition that does not describe itself: its node is unknown.
+   type Opaque_Inner is new Cond_If.Condition_Interface with null record;
+
+   overriding
+   function Evaluate
+     (Self       : Opaque_Inner;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function To_String (Self : Opaque_Inner) return String_Type;
+
+   overriding
+   function Get_Primary_Option_Name (Self : Opaque_Inner) return String_Type;
+
+   overriding
+   function Evaluate
+     (Self       : Applied_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      return Is_Present (Self.Left);
+   end Evaluate;
+
+   overriding
+   function To_String (Self : Applied_Condition) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"applied";
+   end To_String;
+
+   overriding
+   function Get_Primary_Option_Name (Self : Applied_Condition) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return Empty_String;
+   end Get_Primary_Option_Name;
+
+   overriding
+   procedure Describe (Self : Applied_Condition; Into : in out Cond_If.Description) is
+   begin
+      Into :=
+        Dsc.Conjoin
+          (Dsc.Present (Self.Left),
+           Dsc.Disjoin (Dsc.Absent (Self.Right), Dsc.Negate (Cond_If.Describe_Ref (Self.Inner))));
+   end Describe;
+
+   overriding
+   function Evaluate
+     (Self       : Opaque_Inner;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is
+      pragma Unreferenced (Self, Is_Present, Get_Value);
+   begin
+      return True;
+   end Evaluate;
+
+   overriding
+   function To_String (Self : Opaque_Inner) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"opaque";
+   end To_String;
+
+   overriding
+   function Get_Primary_Option_Name (Self : Opaque_Inner) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return Empty_String;
+   end Get_Primary_Option_Name;
+
+   --  The application description is written as the composition it states:
+   --  the presence of --left, then or (absent --right, not (unknown)); the
+   --  generic fail effect carries no message.
+   --  @relation(FUNC-VAL-014)
+   procedure Test_Applicative_Describe (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.24 llr_9_val.36
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"appapp", +"Applicative fixture");
+      Left    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"left", Description => +"Left");
+      Right   : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"right", Description => +"Right");
+      Applied : constant Cond_If.Condition_Interface_Ref :=
+        new Applied_Condition'(Left => Left, Right => Right, Inner => new Opaque_Inner);
+   begin
+      Root.Add_Option (App, Left);
+      Root.Add_Option (App, Right);
+      Root.Add_Constraint (App, Rules.Rule (Applied, Eff.Fail));
+      declare
+         Dump_Text : constant String := Dump (App);
+         Block     : constant String := From_Anchor (Dump_Text, """x-aclida-constraints""");
+         Tree      : constant String := Slice (Block, """when"": {", """then"": {");
+         Effect    : constant String := From_Anchor (Block, """then"": {");
+      begin
+         Assert (First_Op (Tree) = "and", "the composition is the root: " & Tree);
+         Assert
+           (Has (Tree, """op"": ""or""") and then Has (Tree, """op"": ""not""")
+            and then Has (Tree, """op"": ""unknown"""),
+            "the or, the not and the unknown child are written: " & Tree);
+         Assert
+           (Pos (Tree, """name"": ""--left""") < Pos (Tree, """name"": ""--right"""),
+            "the left operand comes first: " & Tree);
+         Assert (First_Op (Effect) = "fail" and then not Has (Effect, """message"""), "a bare fail: " & Effect);
+      end;
+   end Test_Applicative_Describe;
+
    overriding
    procedure Register_Tests (T : in out Aclida2_Test) is
       use AUnit.Test_Cases;
@@ -1940,6 +2076,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Add (Test_Defaults_Arity_Positionals'Access, "defaults string/array/empty, unbounded arity, positional facets");
       Add (Test_Environment_Entry_Shape'Access, "x-aclida-environments entry shape");
       Add (Test_Constraints'Access, "x-aclida-constraints: relationships, value-driven, rule, references");
+      Add
+        (Test_Applicative_Describe'Access,
+         "x-aclida-constraints: applicative Describe, composed and with an undescribed child");
       Add
         (Test_Rule_Node_Shapes_Characterized'Access,
          "x-aclida-constraints: empty value, bare and messaged fail, negated conjunction");

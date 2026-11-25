@@ -287,6 +287,17 @@ package body Aclida_Scoped_Constraints_Tests is
       Assert
         (not Root.Has_Unreachable_Member (F.App, Cmd.Command_Id'Last, TR.Requires (Stray, F.Prod)),
          "an unregistered command reports nothing (the other precondition does)");
+      --  Key is hidden from a sibling only inside the condition tree: the
+      --  visibility of the whole tree is checked, not only the members.
+      declare
+         Deep : constant Rules.Typed_Rule :=
+           Rules.Rule (Conds.Make_And_Condition (Conds.Always, Conds.Present (Key)), Effects.Fail);
+      begin
+         Assert (not Root.Has_Unreachable_Member (F.App, F.Config_Id, Deep), "own positional is visible in the tree");
+         Assert
+           (Root.Has_Unreachable_Member (F.App, F.Other_Id, Deep),
+            "a handle hidden only inside the condition tree is reported");
+      end;
    end Test_Visibility;
 
    --  Fixture shared with the registration procedures of the precondition
