@@ -52,13 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Get_Parent_Command (Registry, Id)`. `Is_Tree` (ghost) states the tree invariant that the registry operations keep.
 - `Aclida.CLI.Command.Serialization.Add_Dump_Arg` takes a `Status : out Feed_Result` (`Aclida.Results` of `Boolean`
   and `String_Error`). An owner that is neither `No_Command` nor a command of the tree the dump walks (`Root_Id` and
-  its descendants) is refused, the failure names it, and nothing is added. `Is_Dump_Owner` states that rule;
-  `Add_Registered_Dump_Arg` is the same entry without a result, for a caller whose owners come from the registry it
-  dumps (precondition: `Is_Dump_Owner`). The walk no longer checks the registry bound on each step (`Command_Path`),
+  its descendants) is refused, the failure names it, and nothing is added. The framework's own feed (the
+  `__dump-registry` handler) appends through the private package `Aclida.CLI.Dump_Feed`, which is not public API. The walk no longer checks the registry bound on each step (`Command_Path`),
   and a path stops at the dump's root.
 - The per-command `Add_Argument`, `Add_Flag` and `Add_Option` require `Command_Id` to be a command of the root
-  (`Is_Registered_Command`, added to their existing precondition). A declaration on an unknown ID was recorded and could
-  never be used; it now violates the precondition.
+  (`Is_Registered_Command`, added to their existing precondition; the `Assertion_Error` names the command). A
+  declaration on an unknown ID was recorded and could never be used; it now violates the precondition.
 - `Aclida.CLI.Command.Serialization.Builtin_Role_Entry.Role` is the subtype `Feed_Builtin_Role` (no `No_Role`): a
   built-in command entry in the dump input always carries a role. `Add_Builtin_Command` already skipped `No_Role`.
 - `Aclida.Containers.String_Vectors.Empty_Vector` has no default capacity: `Capacity` is required and every call

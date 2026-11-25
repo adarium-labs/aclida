@@ -69,6 +69,7 @@
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Conversion_Boundary;
+with Aclida.CLI.Dump_Feed;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Prerequisites;
@@ -225,37 +226,6 @@ is
    end Make_Dump_Input;
 
    --  @relation(REQ-IRJSON-001)
-   function Is_Dump_Owner (Input : Dump_Input; Command_Id : Cmd.Command_Id_Extended) return Boolean is
-   begin
-      if Command_Id = Cmd.No_Command then
-         return True;
-      end if;
-      if Natural (Command_Id) > Cmd.Command_Count (Input.Registry.Constant_Reference) then
-         return False;
-      end if;
-      declare
-         Current : Cmd.Command_Id_Extended := Command_Id;
-      begin
-         while Current /= Cmd.No_Command and then Current /= Cmd.Command_Id_Extended (Input.Root_Id) loop
-            Current := Cmd.Get_Parent_Command (Input.Registry.Constant_Reference, Cmd.Command_Id (Current));
-         end loop;
-         return Current /= Cmd.No_Command;
-      end;
-   end Is_Dump_Owner;
-
-   --  @relation(REQ-IRJSON-001)
-   procedure Add_Registered_Dump_Arg
-     (Input      : in out Dump_Input;
-      Command_Id : Cmd.Command_Id_Extended;
-      Arg        : Args.Argument_Access;
-      Env_Bound  : Boolean := True;
-      Builtin    : Boolean := False) is
-   begin
-      Input.Count := Input.Count + 1;
-      Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound, Builtin => Builtin);
-   end Add_Registered_Dump_Arg;
-
-   --  @relation(REQ-IRJSON-001)
    procedure Add_Dump_Arg
      (Input      : in out Dump_Input;
       Command_Id : Cmd.Command_Id_Extended;
@@ -267,7 +237,7 @@ is
       --  The owner is looked up in the feed's registry when the document is
       --  walked (Command_Path, which stops at the dump's root), so an owner
       --  that is not in the walked tree is refused here, naming it.
-      if not Is_Dump_Owner (Input, Command_Id) then
+      if not Dump_Feed.Is_Dump_Owner (Input, Command_Id) then
          declare
             Image : constant String := Natural'Image (Natural (Command_Id));
          begin
@@ -281,7 +251,7 @@ is
          end;
          return;
       end if;
-      Add_Registered_Dump_Arg (Input, Command_Id, Arg, Env_Bound, Builtin);
+      Dump_Feed.Add_Registered_Dump_Arg (Input, Command_Id, Arg, Env_Bound, Builtin);
       Status := Feed_Results.Ok (True);
    end Add_Dump_Arg;
 
@@ -2334,7 +2304,7 @@ is
                Emit_Num (4, "priority", H.Priority);
                if H.Command_Id = Cmd.No_Command then
                   Emit_Bool (4, "global", True);
-               elsif Is_Dump_Owner (Walk_Input, H.Command_Id) then
+               elsif Dump_Feed.Is_Dump_Owner (Walk_Input, H.Command_Id) then
                   declare
                      Path : constant String_Type := Command_Path (Cmd.Command_Id (H.Command_Id));
                   begin

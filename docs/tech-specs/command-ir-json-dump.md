@@ -292,10 +292,11 @@ Reproduces the requirements' audit table; re-validate whenever the IR grows a fa
   `Help_Long_Name`.
 * Builders: `Make_Dump_Input` (two overloads), `Add_Dump_Arg` (`Pre => Count <
   Max_Registry_Args`; `Status : out Feed_Result`: an owner that is neither `No_Command`
-  nor a command of the tree the dump walks (`Root_Id` and its descendants, `Is_Dump_Owner`)
+  nor a command of the tree the dump walks (`Root_Id` and its descendants)
   is refused, the failure names it, nothing is added; Q7, human 2026-11-24 and 2026-11-25,
-  llr_21.27), `Add_Registered_Dump_Arg` (same entry for owners read from the registry
-  being dumped, no result; `Pre => Is_Dump_Owner`), `Add_Dump_Example`, `Add_Dump_Metadata`, `Add_Dump_Hook`,
+  llr_21.27; the framework's own feed appends through the private package
+  `Aclida.CLI.Dump_Feed`, `Is_Dump_Owner` and `Add_Registered_Dump_Arg`, not public API),
+  `Add_Dump_Example`, `Add_Dump_Metadata`, `Add_Dump_Hook`,
   `Add_Dump_Value_Provider`, `Add_Dump_Shortcut_Provider`, `Add_Dump_Constraint`,
   `Add_Builtin_Command`, `Add_Excluded_Command` (`Pre => Excluded_Count <
   Max_Excluded_Commands`), `Set_Authors` (`Pre => Authors'Length <= Max_Authors`),

@@ -576,8 +576,10 @@ package Aclida.CLI.Command.Serialization is
    --  @param Env_Bound  False when the runtime never reads Arg from the
    --                    environment (no x-aclida-env, REQ-IRJSON-006).
    --  @param Status     Output: success, or failure naming Command_Id when it
-   --                    is not Is_Dump_Owner (Q7, human 2026-11-24 and
-   --                    2026-11-25).  On failure nothing is added.
+   --                    is neither No_Command nor a command of the tree the
+   --                    dump walks, that is Input.Root_Id or one of its
+   --                    descendants (Q7, human 2026-11-24 and 2026-11-25).
+   --                    On failure nothing is added.
    --
    --  **Preconditions:**
    --    - Input.Count < Max_Registry_Args (feed capacity not exhausted).
@@ -592,30 +594,6 @@ package Aclida.CLI.Command.Serialization is
       Env_Bound  : Boolean := True;
       Builtin    : Boolean := False)
    with Pre => Input.Count < Max_Registry_Args and then not Status'Constrained;
-
-   --  True when Command_Id may own a feed entry of the document Input
-   --  describes: No_Command (root-scoped metadata), or a command of the tree
-   --  the dump walks, that is Input.Root_Id itself or one of its descendants
-   --  (llr_21.27, human 2026-11-25).  False for an ID past the registry and
-   --  for a registered command outside the subtree of Input.Root_Id.
-   --
-   --  @relation(REQ-IRJSON-001)
-   function Is_Dump_Owner (Input : Dump_Input; Command_Id : Cmd.Command_Id_Extended) return Boolean;
-
-   --  Same feed entry as Add_Dump_Arg, for a caller whose owner is valid by
-   --  construction (the production feed reads each owner from the registry of
-   --  the root it dumps, which is the dump's Root_Id): no Status, the
-   --  contract states the owner rule instead.  Add_Dump_Arg is this
-   --  procedure behind the check.
-   --
-   --  @relation(REQ-IRJSON-001)
-   procedure Add_Registered_Dump_Arg
-     (Input      : in out Dump_Input;
-      Command_Id : Cmd.Command_Id_Extended;
-      Arg        : Aclida.CLI.Arguments.Argument_Access;
-      Env_Bound  : Boolean := True;
-      Builtin    : Boolean := False)
-   with Pre => Input.Count < Max_Registry_Args and then Is_Dump_Owner (Input, Command_Id);
 
    --  Add one usage example of command Command_Id (declaration order is the
    --  order of the calls).  @relation(REQ-IRJSON-016)

@@ -762,7 +762,12 @@ package Aclida.CLI.Commands.Root_Command is
       Arg        : Aclida.CLI.Arguments.Argument_Access)
    with
      Pre =>
-       Is_Registered_Command (Root, Command_Id)
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with
+                    "Add_Argument: command"
+                    & Aclida.CLI.Command.Command_Id'Image (Command_Id)
+                    & " is not a command of the root (use the ID Add_Subcommand returned)")
        and then Has_Declaration_Capacity (Root)
        and then not Has_Duplicate_Argument (Root, Command_Id, Arg);
    --  @relation(FUNC-PARSE-028)
@@ -778,7 +783,12 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre =>
        Flag /= null
-       and then Is_Registered_Command (Root, Command_Id)
+       and then (Is_Registered_Command (Root, Command_Id)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Add_Flag: command"
+                             & Aclida.CLI.Command.Command_Id'Image (Command_Id)
+                             & " is not a command of the root (use the ID Add_Subcommand returned)")
        and then Has_Declaration_Capacity (Root)
        and then not Has_Conflicting_Declaration (Root, Command_Id, Aclida.CLI.Arguments.To_Argument_Access (Flag));
    --  @relation(FUNC-PARSE-028)
@@ -800,7 +810,12 @@ package Aclida.CLI.Commands.Root_Command is
       Opt        : Aclida.CLI.Arguments.Argument_Access)
    with
      Pre =>
-       Is_Registered_Command (Root, Command_Id)
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with
+                    "Add_Option: command"
+                    & Aclida.CLI.Command.Command_Id'Image (Command_Id)
+                    & " is not a command of the root (use the ID Add_Subcommand returned)")
        and then Has_Declaration_Capacity (Root)
        and then not Has_Conflicting_Declaration (Root, Command_Id, Opt)
        and then (Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt)

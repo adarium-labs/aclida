@@ -50,6 +50,7 @@ with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Diagnostics.Rendering;
+with Aclida.CLI.Dump_Feed;
 with Aclida.CLI.Recording;
 with Aclida.CLI.Translator_Failure;
 with Aclida.CLI.Parsing;
@@ -9639,7 +9640,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Captured-handle supplemental feed in registration order (D1).
       for I in 1 .. Current_Root.Custom_Args.Count loop
          if Current_Root.Custom_Args.Args (I).Arg /= null then
-            Ser.Add_Registered_Dump_Arg
+            Dump_Feed.Add_Registered_Dump_Arg
               (Input,
                Command_Id => Current_Root.Custom_Args.Args (I).Command_Id,
                Arg        => Current_Root.Custom_Args.Args (I).Arg);
@@ -9653,7 +9654,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  It is outside Custom_Args, so the runtime never reads it from the
       --  environment: no env name (REQ-IRJSON-006).
       if Current_Root.Version_Flag /= null and then Input.Count < Ser.Max_Registry_Args then
-         Ser.Add_Registered_Dump_Arg
+         Dump_Feed.Add_Registered_Dump_Arg
            (Input,
             Command_Id => Cmd.Command_Id_Extended (Current_Root.Root_Id),
             Arg        => Args.Argument_Access (Current_Root.Version_Flag),

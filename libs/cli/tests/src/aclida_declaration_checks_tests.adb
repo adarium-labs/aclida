@@ -214,9 +214,14 @@ package body Aclida_Declaration_Checks_Tests is
       Root.Add_Argument (App, Unregistered_Id, New_Pos ("on-nothing"));
    end Unregistered_Argument;
 
-   function Unregistered_Option_Fails is new Fails_Precondition (Unregistered_Option);
-   function Unregistered_Flag_Fails is new Fails_Precondition (Unregistered_Flag);
-   function Unregistered_Argument_Fails is new Fails_Precondition (Unregistered_Argument);
+   function Unregistered_Option_Message is new Failure_Message (Unregistered_Option);
+   function Unregistered_Flag_Message is new Failure_Message (Unregistered_Flag);
+   function Unregistered_Argument_Message is new Failure_Message (Unregistered_Argument);
+
+   --  The refusal names the command and the call that made it.
+   function Unregistered_Text (Call : String) return String
+   is (Call & ": command" & Cmd.Command_Id'Image (Unregistered_Id)
+       & " is not a command of the root (use the ID Add_Subcommand returned)");
 
    --  Register MAX_DECLARATIONS options with distinct names on the root.
    procedure Fill_To_Capacity is
@@ -350,10 +355,18 @@ package body Aclida_Declaration_Checks_Tests is
       pragma Unreferenced (T);
    begin
       New_Fixture;
-      Assert (Unregistered_Option_Fails, "Add_Option on a command the root does not hold must fail the precondition");
-      Assert (Unregistered_Flag_Fails, "Add_Flag on a command the root does not hold must fail the precondition");
       Assert
-        (Unregistered_Argument_Fails, "Add_Argument on a command the root does not hold must fail the precondition");
+        (Unregistered_Option_Message = Unregistered_Text ("Add_Option"),
+         "Add_Option on a command the root does not hold must fail its precondition naming the command: "
+         & Unregistered_Option_Message);
+      Assert
+        (Unregistered_Flag_Message = Unregistered_Text ("Add_Flag"),
+         "Add_Flag on a command the root does not hold must fail its precondition naming the command: "
+         & Unregistered_Flag_Message);
+      Assert
+        (Unregistered_Argument_Message = Unregistered_Text ("Add_Argument"),
+         "Add_Argument on a command the root does not hold must fail its precondition naming the command: "
+         & Unregistered_Argument_Message);
       Assert (Root.Has_Declaration_Capacity (App), "a refused declaration takes no capacity");
    end Test_Unregistered_Command_Refused;
 
