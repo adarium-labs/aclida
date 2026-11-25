@@ -108,7 +108,6 @@ with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Value_Providers.Handle;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
-with Aclida.Errors;
 with Aclida.Terminal;
 with String_Types.Command_Line;
 private with Aclida.CLI.Command.Serialization;
@@ -749,6 +748,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  Add a positional argument to a specific command in the hierarchy.
    --  The argument will appear in that command's usage/help output and be
    --  bound from positional tokens in declaration order.
+   --  The three per-command Add_* require Command_Id to be a command of Root
+   --  (Is_Registered_Command): the declaration is made on the command object
+   --  Add_Subcommand returned, as in clap and cobra (human 2026-11-24).
    --  @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
    --
    --  @param Root The root command
@@ -758,7 +760,11 @@ package Aclida.CLI.Commands.Root_Command is
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Arg        : Aclida.CLI.Arguments.Argument_Access)
-   with Pre => Has_Declaration_Capacity (Root) and then not Has_Duplicate_Argument (Root, Command_Id, Arg);
+   with
+     Pre =>
+       Is_Registered_Command (Root, Command_Id)
+       and then Has_Declaration_Capacity (Root)
+       and then not Has_Duplicate_Argument (Root, Command_Id, Arg);
    --  @relation(FUNC-PARSE-028)
 
    --  Add a flag to a specific command in the hierarchy.
@@ -772,6 +778,7 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre =>
        Flag /= null
+       and then Is_Registered_Command (Root, Command_Id)
        and then Has_Declaration_Capacity (Root)
        and then not Has_Conflicting_Declaration (Root, Command_Id, Aclida.CLI.Arguments.To_Argument_Access (Flag));
    --  @relation(FUNC-PARSE-028)
@@ -793,7 +800,8 @@ package Aclida.CLI.Commands.Root_Command is
       Opt        : Aclida.CLI.Arguments.Argument_Access)
    with
      Pre =>
-       Has_Declaration_Capacity (Root)
+       Is_Registered_Command (Root, Command_Id)
+       and then Has_Declaration_Capacity (Root)
        and then not Has_Conflicting_Declaration (Root, Command_Id, Opt)
        and then (Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt)
                  or else raise Ada.Assertions.Assertion_Error

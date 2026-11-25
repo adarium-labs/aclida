@@ -196,6 +196,28 @@ package body Aclida_Declaration_Checks_Tests is
    function One_More_Flag_Fails is new Fails_Precondition (One_More_Flag);
    function One_More_Argument_Fails is new Fails_Precondition (One_More_Argument);
 
+   --  A command ID past the registry: the root and Sub_Id are the only commands.
+   function Unregistered_Id return Cmd.Command_Id is (Cmd.Command_Id (Root.Command_Count (App) + 1));
+
+   procedure Unregistered_Option is
+   begin
+      Root.Add_Option (App, Unregistered_Id, New_Option ("on-nothing"));
+   end Unregistered_Option;
+
+   procedure Unregistered_Flag is
+   begin
+      Root.Add_Flag (App, Unregistered_Id, New_Switch ("on-nothing"));
+   end Unregistered_Flag;
+
+   procedure Unregistered_Argument is
+   begin
+      Root.Add_Argument (App, Unregistered_Id, New_Pos ("on-nothing"));
+   end Unregistered_Argument;
+
+   function Unregistered_Option_Fails is new Fails_Precondition (Unregistered_Option);
+   function Unregistered_Flag_Fails is new Fails_Precondition (Unregistered_Flag);
+   function Unregistered_Argument_Fails is new Fails_Precondition (Unregistered_Argument);
+
    --  Register MAX_DECLARATIONS options with distinct names on the root.
    procedure Fill_To_Capacity is
    begin
@@ -320,6 +342,21 @@ package body Aclida_Declaration_Checks_Tests is
       Assert (One_More_Argument_Fails, "028-AC3: one more Add_Argument must fail the precondition");
    end Test_AC3_Capacity;
 
+   --  A declaration on a command the root does not hold fails the precondition
+   --  of each per-command Add_* and records nothing (human 2026-11-24).
+   --  @relation(FUNC-PARSE-005)
+   procedure Test_Unregistered_Command_Refused (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.43
+      pragma Unreferenced (T);
+   begin
+      New_Fixture;
+      Assert (Unregistered_Option_Fails, "Add_Option on a command the root does not hold must fail the precondition");
+      Assert (Unregistered_Flag_Fails, "Add_Flag on a command the root does not hold must fail the precondition");
+      Assert
+        (Unregistered_Argument_Fails, "Add_Argument on a command the root does not hold must fail the precondition");
+      Assert (Root.Has_Declaration_Capacity (App), "a refused declaration takes no capacity");
+   end Test_Unregistered_Command_Refused;
+
    --  AC5: two positionals of the same name on one command fail the
    --  Add_Argument precondition; the same name on two commands is accepted.
    --  @relation(FUNC-PARSE-028)
@@ -414,6 +451,10 @@ package body Aclida_Declaration_Checks_Tests is
         (T, (Test_AC2_Same_Shape_Accepted'Access, AUnit.Format ("028-AC2: same-shape declarations accepted")));
       Add_Routine
         (T, (Test_AC3_Capacity'Access, AUnit.Format ("028-AC3: MAX_DECLARATIONS registrations, one more fails")));
+      Add_Routine
+        (T,
+         (Test_Unregistered_Command_Refused'Access,
+          AUnit.Format ("llr_8_parse.43: a per-command Add_* on an unregistered command fails the precondition")));
       Add_Routine
         (T, (Test_AC4_Builtins_Fit_A_Full_Root'Access, AUnit.Format ("028-AC4: built-ins still fit a full root")));
       Add_Routine

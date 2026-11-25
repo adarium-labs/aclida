@@ -859,7 +859,11 @@ description:
       The framework shall reject, through the ``Has_Declaration_Capacity
       (Root)`` precondition, any option, flag or positional declaration beyond
       ``MAX_DECLARATIONS`` (64) over the whole tree, reserving room for the
-      framework's own built-in declarations.
+      framework's own built-in declarations. The per-command forms of
+      ``Add_Argument``, ``Add_Flag`` and ``Add_Option`` state, in the same
+      precondition, that the command is a command of the root
+      (``Is_Registered_Command``): a declaration is made on a command the root
+      holds, and an identifier that names none is refused and records nothing.
     parent_req:
       - hlr_2_cli_parsing.10
     verification: test
@@ -870,7 +874,7 @@ description:
       legacy_parent: [FUNC-PARSE-027, FUNC-PARSE-024]
       priority: must
       status: implemented
-      decision: "split: conflicting spellings, declaration capacity and duplicate positionals are three independent registration preconditions"
+      decision: "split: conflicting spellings, declaration capacity and duplicate positionals are three independent registration preconditions. human 2026-11-24 P7e-2b: per-command Add_* require a registered command (clap/cobra declare on the sub-command object itself): the existing public precondition of the six Add_* is completed, no new precondition (as Q1); an unregistered owner can then never reach the Command IR dump feed"
   44:
     text: |-
       The framework shall reject, through the ``Has_Duplicate_Argument

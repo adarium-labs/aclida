@@ -1799,6 +1799,70 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
    end Test_Deep_Chain_Path_Is_Complete;
 
+   --  A dump that starts at an inner command names paths below THAT root: the
+   --  path of a reference and of a hook never carries the commands above it.
+   --  @relation(REQ-IRJSON-003)
+   procedure Test_Path_Is_Relative_To_Dump_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.23 llr_21_command_ir_json_dump.24
+      pragma Unreferenced (T);
+      Reg_Holder  : Aclida_Registry_Test_Support.Scoped_Registry;
+      Reg         : Cmd.Command_Registry renames Reg_Holder.Ref.all;
+      Global_C    : constant Cmd.Command := Cmd.Make_Root_Command (+"outerapp", +"Outer fixture");
+      Inner_C     : Cmd.Command := Cmd.Make_Command (+"inner", +"Dump root");
+      Middle_C    : Cmd.Command := Cmd.Make_Command (+"middle", +"Between");
+      Deep_C      : Cmd.Command := Cmd.Make_Command (+"deep", +"Owner");
+      Sibling_C   : Cmd.Command := Cmd.Make_Command (+"sibling", +"Outside the dump tree");
+      Global_Id   : Cmd.Command_Id;
+      Inner_Id    : Cmd.Command_Id;
+      Middle_Id   : Cmd.Command_Id;
+      Deep_Id     : Cmd.Command_Id;
+      Sibling_Id  : Cmd.Command_Id;
+      Deep_Opt    : constant Args.Argument_Access := Strs.Create_Option (Long_Name => +"deep-opt", Description => +"D");
+      Inner_Opt   : constant Args.Argument_Access :=
+        Strs.Create_Option (Long_Name => +"inner-opt", Description => +"I");
+      Input       : Ser.Dump_Input;
+      Doc         : String_Type;
+      Outcome     : CO.Outcome;
+   begin
+      Cmd.Initialize_Root (Reg, Global_C, Global_Id);
+      Cmd.Add_Subcommand (Reg, Global_Id, Inner_C, Inner_Id);
+      Cmd.Add_Subcommand (Reg, Global_Id, Sibling_C, Sibling_Id);
+      Cmd.Add_Subcommand (Reg, Inner_Id, Middle_C, Middle_Id);
+      Cmd.Add_Subcommand (Reg, Middle_Id, Deep_C, Deep_Id);
+
+      Input := Ser.Make_Dump_Input (Reg, Inner_Id);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Deep_Id), Deep_Opt);
+      Aclida_Dump_Feed_Support.Add_Arg (Input, Cmd.Command_Id_Extended (Inner_Id), Inner_Opt);
+      Ser.Add_Dump_Constraint (Input, TR.Requires (Deep_Opt, Inner_Opt));
+      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Cmd.Command_Id_Extended (Deep_Id));
+      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 4, Cmd.Command_Id_Extended (Sibling_Id));
+
+      Ser.Serialize_To_JSON (Input, Doc, Outcome);
+
+      Assert (CO.Is_Ok (Outcome), "the inner-root dump is Ok");
+      declare
+         Text            : constant String := To_Latin_1 (Doc);
+         Hooks_At        : constant Natural := Ada.Strings.Fixed.Index (Text, """x-aclida-hooks""");
+         Root_Command_At : constant Natural := Ada.Strings.Fixed.Index (Text, """command"": {");
+         Constraints_At  : constant Natural := Ada.Strings.Fixed.Index (Text, """x-aclida-constraints""");
+      begin
+         Assert
+           (Hooks_At > 0 and then Hooks_At < Root_Command_At and then Root_Command_At < Constraints_At,
+            "the hooks come with the info, the constraints with the root command: " & Text);
+         Assert
+           (Has (Text (Constraints_At .. Text'Last), """command"": ""middle deep"""),
+            "the reference path of a command below the dump's root starts under that root: " & Text);
+         Assert
+           (not Has (Text, """command"": ""inner") and then not Has (Text, """command"": ""outerapp"),
+            "no path carries the dump's root or the commands above it: " & Text);
+         Assert
+           (Has (Text (Hooks_At .. Root_Command_At - 1), """command"": ""middle deep"""),
+            "the hook path of a command below the dump's root is relative to it: " & Text);
+         Assert
+           (not Has (Text, """command"": ""sibling"""), "a hook owner outside the dump tree carries no path: " & Text);
+      end;
+   end Test_Path_Is_Relative_To_Dump_Root;
+
    overriding
    procedure Register_Tests (T : in out Aclida2_Test) is
       use AUnit.Test_Cases;
@@ -1842,6 +1906,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
          "doc facts, man block without section, bare example, standalone environment allowed set");
       Add (Test_Info_Doc_Members_Alone'Access, "each contact and man member alone shows its block");
       Add (Test_Deep_Chain_Path_Is_Complete'Access, "a chain deeper than the depth cap: walk capped, paths complete");
+      Add (Test_Path_Is_Relative_To_Dump_Root'Access, "paths below an inner dump root are relative to it");
       Add
         (Test_Registry_Key_Matching'Access,
          "registry definitions match handles by long name or by short character");

@@ -1201,15 +1201,20 @@ description:
   27:
     text: |-
       When the owning command of a captured-handle feed entry is neither
-      ``No_Command`` nor a command of the feed's registry, the framework shall
+      ``No_Command`` nor a command of the tree the dump walks (the dump's
+      ``Root_Id`` and its descendants), the framework shall
       refuse the entry: the feed builder reports a failure result naming the
       invalid owner and adds nothing to the feed; a valid owner is appended and
-      reported as success.
+      reported as success.  A caller whose owners come from the registry it
+      dumps appends them without a result (``Add_Registered_Dump_Arg``, whose
+      precondition is the same owner rule).
     parent_req:
       - hlr_8_cli_ir_dump.10
     verification: test
     implemented_by:
       - Aclida.CLI.Command.Serialization.Add_Dump_Arg
+      - Aclida.CLI.Command.Serialization.Add_Registered_Dump_Arg
+      - Aclida.CLI.Command.Serialization.Is_Dump_Owner
       - Aclida.CLI.Command.Serialization.Feed_Result
     meta:
       priority: must
@@ -1222,3 +1227,10 @@ description:
         step guard on the registry bound becomes dead. The failure is a value
         (Aclida.Results, procedure form Status : out, as the shell backend registry), not a
         precondition, because the feed is a public entry point of an Off unit.
+        human 2026-11-25 P7e-2b: the owner must be a command of the tree the dump walks, the
+        subtree of the dump's Root_Id (a registered command outside it is refused too, the
+        failure naming it), so that Command_Path stops at Root_Id with one decision and the
+        path is below the dump's root, as llr_21.23 and .24 state. The production feed reads
+        its owners from the registry of the root it dumps and uses Add_Registered_Dump_Arg
+        (no result, no branch): an unregistered owner cannot reach it because the per-command
+        Add_* require a registered command (llr_8_parse.43, human 2026-11-24).

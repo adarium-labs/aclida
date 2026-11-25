@@ -292,8 +292,10 @@ Reproduces the requirements' audit table; re-validate whenever the IR grows a fa
   `Help_Long_Name`.
 * Builders: `Make_Dump_Input` (two overloads), `Add_Dump_Arg` (`Pre => Count <
   Max_Registry_Args`; `Status : out Feed_Result`: an owner that is neither `No_Command`
-  nor a command of the feed's registry is refused, nothing is added; Q7, human 2026-11-24,
-  llr_21.27), `Add_Dump_Example`, `Add_Dump_Metadata`, `Add_Dump_Hook`,
+  nor a command of the tree the dump walks (`Root_Id` and its descendants, `Is_Dump_Owner`)
+  is refused, the failure names it, nothing is added; Q7, human 2026-11-24 and 2026-11-25,
+  llr_21.27), `Add_Registered_Dump_Arg` (same entry for owners read from the registry
+  being dumped, no result; `Pre => Is_Dump_Owner`), `Add_Dump_Example`, `Add_Dump_Metadata`, `Add_Dump_Hook`,
   `Add_Dump_Value_Provider`, `Add_Dump_Shortcut_Provider`, `Add_Dump_Constraint`,
   `Add_Builtin_Command`, `Add_Excluded_Command` (`Pre => Excluded_Count <
   Max_Excluded_Commands`), `Set_Authors` (`Pre => Authors'Length <= Max_Authors`),
@@ -329,10 +331,12 @@ Public API is `String_Type`-only (ADR-0006).
   `Emit_Def_Option` (the built-in help definition only on the root), unmatched feed
   options are appended in feed order (the version flag, fed last, therefore follows
   `--help`).
-* **Paths (§10.5):** `Command_Path` walks `Get_Parent_Command (Registry, Id)` up to the root (no step
-  cap: a parent's ID is lower than its child's; the parent links live in the registry, not in the
-  `Command` record), joining names with one space; the path is complete at any depth. The owner
-  it starts from is checked by `Add_Dump_Arg`.
+* **Paths (§10.5):** `Command_Path` walks `Get_Parent_Command (Registry, Id)` up to the dump's
+  root (`Root_Id`; one loop decision, no step cap: a parent's ID is lower than its child's; the
+  parent links live in the registry, not in the `Command` record), joining names with one
+  space; the path is below that root and complete at any depth. The owner it starts from is
+  in the walked tree: `Add_Dump_Arg` refuses any other (`Is_Dump_Owner`), and the hook
+  emission omits `command` for a hook owner outside it.
 
 ### 4.3 UTF-8 normalization and JSON escaping — decision D7
 

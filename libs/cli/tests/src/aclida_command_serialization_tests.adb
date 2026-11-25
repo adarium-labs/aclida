@@ -38,6 +38,7 @@ with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Containers.String_Vectors;
+with Aclida.Errors;
 with Aclida_Integration_Support;
 
 package body Aclida_Command_Serialization_Tests is
@@ -1296,7 +1297,7 @@ package body Aclida_Command_Serialization_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Add_Dump_Arg_Refuses_Unknown_Owner'Access,
-          AUnit.Format ("Add_Dump_Arg refuses an owner outside the registry and adds nothing")));
+          AUnit.Format ("Add_Dump_Arg refuses an owner outside the dump tree, names it, adds nothing")));
    end Register_Tests;
 
    procedure Test_Self_Exclusion_By_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1340,26 +1341,70 @@ package body Aclida_Command_Serialization_Tests is
    procedure Test_Add_Dump_Arg_Refuses_Unknown_Owner (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.27
       pragma Unreferenced (T);
-      Reg_Holder : constant Aclida_Registry_Test_Support.Scoped_Registry := Make_Minimal_Reg;
+      Reg_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
       Reg        : Cmd.Command_Registry renames Reg_Holder.Ref.all;
-      Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Global_C   : constant Cmd.Command := Cmd.Make_Root_Command (+"ownerapp", +"Owner fixture");
+      Inner_C    : Cmd.Command := Cmd.Make_Command (+"inner", +"Dump root");
+      Sibling_C  : Cmd.Command := Cmd.Make_Command (+"sibling", +"Outside the dump tree");
+      Leaf_C     : Cmd.Command := Cmd.Make_Command (+"leaf", +"Below the dump root");
+      Global_Id  : Cmd.Command_Id;
+      Inner_Id   : Cmd.Command_Id;
+      Sibling_Id : Cmd.Command_Id;
+      Leaf_Id    : Cmd.Command_Id;
       Sample_Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"sample", Description => +"Sample feed entry");
-      Input      : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Input      : Ser.Dump_Input;
       Status     : Ser.Feed_Result;
+
+      function Refusal_Text return String_Type
+      is (Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Status)));
+
+      function Refusal_For (Id : Cmd.Command_Id_Extended) return String_Type
+      is (+("dump feed: argument owner "
+            & Ada.Strings.Fixed.Trim (Natural'Image (Natural (Id)), Ada.Strings.Left)
+            & " is not a command of the tree the dump walks"));
    begin
-      --  The registry holds the root only, so ID 2 is past its end.
-      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Cmd.Command_Count (Reg) + 1), Sample_Opt, Status);
-      Assert (not Ser.Feed_Results.Is_Ok (Status), "an owner past the registry is refused");
-      Assert (Input.Count = 0, "a refused owner adds nothing to the feed");
+      Cmd.Initialize_Root (Reg, Global_C, Global_Id);
+      Cmd.Add_Subcommand (Reg, Global_Id, Inner_C, Inner_Id);
+      Cmd.Add_Subcommand (Reg, Global_Id, Sibling_C, Sibling_Id);
+      Cmd.Add_Subcommand (Reg, Inner_Id, Leaf_C, Leaf_Id);
+      --  The dump starts at an inner command: its tree is Inner and Leaf.
+      Input := Ser.Make_Dump_Input (Reg, Inner_Id);
+
+      --  An ID past the registry is refused, and the failure names it.
+      declare
+         Past_End : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Cmd.Command_Count (Reg) + 1);
+      begin
+         Ser.Add_Dump_Arg (Input, Past_End, Sample_Opt, Status);
+         Assert (not Ser.Feed_Results.Is_Ok (Status), "an owner past the registry is refused");
+         Assert (Refusal_Text = Refusal_For (Past_End), "the failure names the owner past the registry");
+         Assert (Input.Count = 0, "a refused owner adds nothing to the feed");
+      end;
+
+      --  A registered command outside the subtree of the dump's root is refused too.
+      declare
+         Outsiders : constant array (1 .. 2) of Cmd.Command_Id_Extended :=
+           [Cmd.Command_Id_Extended (Sibling_Id), Cmd.Command_Id_Extended (Global_Id)];
+      begin
+         for Outside of Outsiders loop
+            Ser.Add_Dump_Arg (Input, Outside, Sample_Opt, Status);
+            Assert (not Ser.Feed_Results.Is_Ok (Status), "an owner outside the dump tree is refused");
+            Assert (Refusal_Text = Refusal_For (Outside), "the failure names the owner outside the dump tree");
+            Assert (Input.Count = 0, "an owner outside the dump tree adds nothing to the feed");
+         end loop;
+      end;
 
       Ser.Add_Dump_Arg (Input, Cmd.No_Command, Sample_Opt, Status);
       Assert (Ser.Feed_Results.Is_Ok (Status), "a root-scoped entry is accepted");
       Assert (Input.Count = 1, "the accepted entry is appended");
 
-      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Root_Id), Sample_Opt, Status);
-      Assert (Ser.Feed_Results.Is_Ok (Status), "an owner inside the registry is accepted");
-      Assert (Input.Count = 2, "the feed counts both accepted entries");
+      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Inner_Id), Sample_Opt, Status);
+      Assert (Ser.Feed_Results.Is_Ok (Status), "the dump's root owns an entry");
+      Assert (Input.Count = 2, "the feed counts the entry of the dump's root");
+
+      Ser.Add_Dump_Arg (Input, Cmd.Command_Id_Extended (Leaf_Id), Sample_Opt, Status);
+      Assert (Ser.Feed_Results.Is_Ok (Status), "a descendant of the dump's root owns an entry");
+      Assert (Input.Count = 3, "the feed counts the entry of the descendant");
    end Test_Add_Dump_Arg_Refuses_Unknown_Owner;
 
    procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class) is

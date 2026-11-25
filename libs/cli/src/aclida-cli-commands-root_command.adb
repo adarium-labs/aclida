@@ -9616,7 +9616,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Input        : Ser.Dump_Input;
       Doc          : String_Type;
       Dump_Outcome : CO.Outcome;
-      Feed_Status  : Ser.Feed_Result;
    begin
       if Current_Root = null then
          Builtin_Failure (Context, No_Root_Error);
@@ -9640,17 +9639,10 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Captured-handle supplemental feed in registration order (D1).
       for I in 1 .. Current_Root.Custom_Args.Count loop
          if Current_Root.Custom_Args.Args (I).Arg /= null then
-            Ser.Add_Dump_Arg
+            Ser.Add_Registered_Dump_Arg
               (Input,
                Command_Id => Current_Root.Custom_Args.Args (I).Command_Id,
-               Arg        => Current_Root.Custom_Args.Args (I).Arg,
-               Status     => Feed_Status);
-            if Ser.Feed_Results.Is_Err (Feed_Status) then
-               Builtin_Failure
-                 (Context,
-                  Diag.Error ("dump-feed", Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Feed_Status))));
-               return;
-            end if;
+               Arg        => Current_Root.Custom_Args.Args (I).Arg);
          end if;
       end loop;
 
@@ -9661,19 +9653,12 @@ package body Aclida.CLI.Commands.Root_Command is
       --  It is outside Custom_Args, so the runtime never reads it from the
       --  environment: no env name (REQ-IRJSON-006).
       if Current_Root.Version_Flag /= null and then Input.Count < Ser.Max_Registry_Args then
-         Ser.Add_Dump_Arg
+         Ser.Add_Registered_Dump_Arg
            (Input,
             Command_Id => Cmd.Command_Id_Extended (Current_Root.Root_Id),
             Arg        => Args.Argument_Access (Current_Root.Version_Flag),
-            Status     => Feed_Status,
             Env_Bound  => False,
             Builtin    => True);
-         if Ser.Feed_Results.Is_Err (Feed_Status) then
-            Builtin_Failure
-              (Context,
-               Diag.Error ("dump-feed", Aclida.Errors.Get_Message (Ser.Feed_Results.Get_Error (Feed_Status))));
-            return;
-         end if;
       end if;
 
       --  Built-in markers (ADR-0033 §3, §10.12): the built-in help flag's
