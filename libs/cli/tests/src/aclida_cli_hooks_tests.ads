@@ -242,8 +242,8 @@ package Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-005)
    procedure Test_Legacy_Global_Entry_Is_Not_Named_Global (T : in out Hooks_Test);
 
-   --  A named global entry and a legacy pre entry in one registry: each entry
-   --  is read through the handle of its kind (llr_3_hooks.17)
+   --  A named global entry, a legacy pre entry and a legacy post entry in one
+   --  registry: each callback runs only for its own kind (llr_3_hooks.17)
    --  @relation(FUNC-HOOK-005)
    procedure Test_Entry_Handle_Selected_By_Kind (T : in out Hooks_Test);
 
