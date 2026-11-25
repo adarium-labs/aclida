@@ -235,17 +235,19 @@ is
    --  Invariant of the chain of the running stage. Every frame below Entered has
    --  consumed its Next, because each was entered by its predecessor. The running
    --  frame has consumed its Next, or it is the last one entered.
+   --  Ghost: contract-only (Pre/Post). The proof uses it; the executable code does not (KI-048 P7e-7, Q2).
    function Well_Formed (Run : Machine) return Boolean
    is (Run.Entered <= Run.Chain_Count + (if Run.Chain_Handler then 1 else 0)
        and then Run.Activation <= Run.Entered
        and then (for all F in Frame_Index => (if F < Run.Entered then Run.Consumed (F)))
        and then (if not Run.Consumed (Run.Activation) then Run.Entered = Run.Activation)
-       and then (if Run.Raised then Run.Raised_By in 1 .. Run.Entered else Run.Raised_By = 0));
+       and then (if Run.Raised then Run.Raised_By in 1 .. Run.Entered else Run.Raised_By = 0)) with Ghost;
 
    --  Wait and stage agree: the pre-hooks stage is either awaiting its hooks or stopped, never ready. Every writer of
    --  Stage or Wait establishes it in its Post; Next and the Report procedures take it as a precondition.
+   --  Ghost: contract-only (Pre/Post), as Well_Formed (KI-048 P7e-7, Q2).
    function Wait_Consistent (Run : Machine) return Boolean
-   is (Run.Stage /= Stage_Pre_Hooks or else Run.Wait = Await_Hooks or else Run.Wait = Stopped);
+   is (Run.Stage /= Stage_Pre_Hooks or else Run.Wait = Await_Hooks or else Run.Wait = Stopped) with Ghost;
 
    --  A token is live when its frame is the running frame and its generation is
    --  current. A continuation of a returned frame is not live.
