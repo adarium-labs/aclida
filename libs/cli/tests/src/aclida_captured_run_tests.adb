@@ -12,6 +12,7 @@
 with Aclida_Execution_Mirror;
 with Ada.Calendar;
 with Ada.Characters.Handling;
+with Ada.Characters.Latin_1;
 with Ada.Environment_Variables;
 with Ada.Directories;
 with Ada.Strings.Fixed;
@@ -1417,6 +1418,72 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Finalizer_Error_After_Handler_Exit_Keeps_Code_4;
 
+   type Slot_Number is range 1 .. 16;
+   package Slot_Args is new Aclida.CLI.Types.Constrained.Integers (T => Slot_Number);
+
+   --  A value that is not an integer is recorded (no explicit code), then an On_Post_Parse
+   --  hook raises: the recorded text is written first, joined with the raise on one
+   --  diagnostic, and the recorded failure's usage code decides (D-b, llr_7_exit_codes.19).
+   procedure Test_Post_Parse_Raise_After_Recorded_Binding_Error_Writes_Recorded
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the recorded failure's usage code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: value 'abc' is not an integer in the range 1 .. 16; "
+              & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
+              & Ada.Characters.Latin_1.LF,
+            "stderr is the recorded text, then the raise, on one diagnostic; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Raise_After_Recorded_Binding_Error_Writes_Recorded;
+
+   --  The same binding error, then an On_Post_Parse hook that rejects: the rejection is
+   --  written after the recorded text, on one diagnostic, and the usage code decides
+   --  (D-b, llr_3_hooks.14).
+   procedure Test_Post_Parse_Rejection_Joins_Recorded_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the recorded failure's usage code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: value 'abc' is not an integer in the range 1 .. 16; hook rejection check"
+              & Ada.Characters.Latin_1.LF,
+            "stderr is the recorded text, then the rejection, on one diagnostic; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Rejection_Joins_Recorded_Text;
+
    --  A handler failure (exit code 4, error state) followed by a raising
    --  post-handler hook: the post hook's phase must not hide the handler's
    --  failure from the finalizer (first failure wins, llr_3_hooks.8).
@@ -1577,6 +1644,56 @@ package body Aclida_Captured_Run_Tests is
         (Has (To_UTF_8 (Term.Captured (Err_Sink)), "output check"),
          "stderr carries the validator exception message; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
    end Test_Raising_Option_Validator_Is_Callback_Error;
+
+   --  An On_Post_Parse hook that raises with no failure recorded before it: the raise is the
+   --  run's failure and exits 3 (llr_3_hooks.18).
+   procedure Test_Post_Parse_Raise_Without_Recorded_Error_Exits_3 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.18
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Internal, "a raise with no earlier error exits 3, got" & Code'Image);
+         Assert
+           (Err_Text
+            = "error: the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
+              & Ada.Characters.Latin_1.LF,
+            "stderr is the raise alone; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Raise_Without_Recorded_Error_Exits_3;
+
+   --  An On_Post_Parse hook that rejects with no failure recorded before it: the rejection's
+   --  own code is the run's (llr_3_hooks.14).
+   procedure Test_Post_Parse_Rejection_Without_Recorded_Error_Exits_Hook_Rejected
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Hook_Rejected, "a rejection with no earlier error keeps its code, got" & Code'Image);
+         Assert
+           (Err_Text = "error: hook rejection check" & Ada.Characters.Latin_1.LF,
+            "stderr is the rejection alone; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Rejection_Without_Recorded_Error_Exits_Hook_Rejected;
 
    --  A validator that raises on a sensitive environment variable, with the value
    --  in its message: the value is in no output (llr_17_env.23, llr_9_val.33).
@@ -2059,8 +2176,6 @@ package body Aclida_Captured_Run_Tests is
    end Test_Provider_Raise_Then_Help_Keeps_Output;
 
    --  The stdout of "--help" for the application with the --slot option.
-   type Slot_Number is range 1 .. 16;
-   package Slot_Args is new Aclida.CLI.Types.Constrained.Integers (T => Slot_Number);
    function Clean_Mixed_Help_Output return String is
       App      : constant Root.Root_Command_Access := New_App;
       Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
@@ -5137,6 +5252,22 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Finalizer_Error_After_Handler_Exit_Keeps_Code_4'Access,
           AUnit.Format ("KI-048 D-a: exit 4 then a finalizer error: the run keeps exit 4")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Raise_After_Recorded_Binding_Error_Writes_Recorded'Access,
+          AUnit.Format ("KI-048 D-b: raise after a recorded binding error (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Rejection_Joins_Recorded_Text'Access,
+          AUnit.Format ("KI-048 D-b: rejection after a recorded binding error (llr_3_hooks.14)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Raise_Without_Recorded_Error_Exits_3'Access,
+          AUnit.Format ("KI-048 D-b: a post-parse raise with no earlier error exits 3 (llr_3_hooks.18)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Rejection_Without_Recorded_Error_Exits_Hook_Rejected'Access,
+          AUnit.Format ("KI-048 D-b: post-parse rejection with no earlier error (llr_3_hooks.14)")));
       Add_Routine
         (T,
          (Test_Handler_Error_Finalizer_Observes_Error'Access,

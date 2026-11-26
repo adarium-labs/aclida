@@ -745,6 +745,29 @@ package body Aclida.CLI.Commands.Root_Command is
       return Usage_Code (Root, Id);
    end Late_Failure_Exit_Code;
 
+   --  The index in List of its first error, in list order (the entry Failure_Exit_Code
+   --  decides by); 0 when it holds none.
+   function First_Error_Index (List : Diag.Diagnostic_List) return Natural is
+   begin
+      for K in 1 .. Diag.Length (List) loop
+         if Diag."=" (Diag.Severity (Diag.Element (List, K)), Diag.Error) then
+            return K;
+         end if;
+      end loop;
+      return 0;
+   end First_Error_Index;
+
+   --  The recorded failure's text, then the later text after "; " (llr_1_cmd.22):
+   --  the joining rule of the run's failure message, reused through a scratch
+   --  execution context, so that no joining text or msgid is added here.
+   function Joined_Failure (Recorded : String_Type; Later : String_Type) return String_Type is
+      Scratch : Ctx.Execution_Context := Ctx.Create_Context;
+   begin
+      Ctx.Set_Error (Scratch, Recorded);
+      Ctx.Set_Error (Scratch, Later);
+      return Ctx.Get_Error_Message (Scratch);
+   end Joined_Failure;
+
    --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
    --  when the command's installed style is Style_Sysexits, otherwise
    --  Exit_Hook_Rejected, so that the declared table is true
@@ -7972,7 +7995,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  failure keeps an earlier error's diagnostic and its exit code
                      --  (first failure wins), else the run exits with the internal error.
                      --  A hook failure is reported first; the earlier errors follow it
-                     --  only when the first of them is a callback error.
+                     --  only when the first of them is a callback error. A raise or a rejection after
+                     --  a recorded binding error is written joined with that error's text (D-b).
                      case Pending_Failure.Kind is
                         when No_Failure               =>
                            null;
@@ -7987,18 +8011,37 @@ package body Aclida.CLI.Commands.Root_Command is
                            return Exit_Internal;
 
                         when Post_Parse_Hook_Raised   =>
+                           --  A recorded binding error comes first: the raise is written joined after
+                           --  its text, and the first failure's usage code decides (D-b, llr_7_exit_codes.19).
+                           --  Binding errors carry no explicit code here: validators run after this point.
+                           declare
+                              Idx : constant Natural := First_Error_Index (Diags);
+                           begin
+                              if Idx > 0 then
+                                 Report_Raised_Hook
+                                   (Joined_Failure (Diag.Message (Diag.Element (Diags, Idx)).Text,
+                                                    Pending_Failure.Message),
+                                    Hook_Raised);
+                                 return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
+                              end if;
+                           end;
                            Report_Raised_Hook (Pending_Failure.Message, Hook_Raised);
-                           return
-                             (if Diag.Has_Errors (Diags)
-                              then Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags)
-                              else Exit_Internal);
+                           return Exit_Internal;
 
                         when Post_Parse_Hook_Rejected =>
+                           --  Same rule for a rejection: the recorded text, joined with the rejection.
+                           declare
+                              Idx : constant Natural := First_Error_Index (Diags);
+                           begin
+                              if Idx > 0 then
+                                 Emit_Hook_Rejection
+                                   (Joined_Failure (Diag.Message (Diag.Element (Diags, Idx)).Text,
+                                                    Pending_Failure.Message));
+                                 return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
+                              end if;
+                           end;
                            Emit_Hook_Rejection (Pending_Failure.Message);
-                           return
-                             (if Diag.Has_Errors (Diags)
-                              then Late_Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags)
-                              else Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id));
+                           return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                      end case;
 
                      --  A command line that mirrors more occurrences than the
