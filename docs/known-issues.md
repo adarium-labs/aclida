@@ -920,6 +920,8 @@ error (`llr_8_parse.50`, `llr_8_parse.53`, `llr_8_parse.54`).
 The context overflow is reported after the built-in help/version dispatch, so
 `--help` wins over it (`llr_8_parse.52`). To be lifted with T3-3: replace these formal containers by unbounded ones. Decision Q8 (2026-11-20, Track 2 remnants study § H): no fixed capacity is kept as the end state; each capacity is to be derived from the input size, so that overflow is impossible by construction. A feasibility study, capacity by capacity, comes first; it also settles the ownership conflict between ADR-0040:132 and the T3-3 section of the Track 3 plan. The ADRs are not rewritten here.
 
+**Follow-up of KI-048 (P7e-15a, 2026-11-26).** The framework's own capacity, `Max_Custom_Args` (70 = `MAX_DECLARATIONS` 64 + `BUILTIN_DECLARATIONS` 6), and the dump feed bound `Ser.Max_Registry_Args` (71) are lifted or derived from the input size with this item. Until then the public `Pre => Has_Declaration_Capacity (Root)` of the six `Add_*` stays the contract. The dump's version-flag capacity test is removed: the feed holds at most 70 entries by construction. The six silent-drop guards of the `Add_*` bodies stay: `Register_Builtin_Shortcut_Command` has neither a precondition nor a once-only guard, and each call adds two built-in slots, so two calls take the built-in count to 8 above `BUILTIN_DECLARATIONS`; a 64th declaration can then be dropped silently while its precondition holds. The built-in bound becomes true with this item (once-only registration, or a count derived from the registrations).
+
 ## KI-046 — Quadratic splitting of long delimited values on `uxstring`
 
 **Status:** closed 2026-11-20. Fixed by the lots L1–L6 of the KI-046 study
