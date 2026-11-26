@@ -4376,19 +4376,19 @@ package body Aclida.CLI.Commands.Root_Command is
    with Pre => Current_Root /= null
    is
    begin
-      if not Is_Long_Spelling (Spelling) and then Length (Spelling) = 2 then
-         for J in 1 .. Current_Root.Custom_Args.Count loop
-            declare
-               Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
-            begin
-               if not Args.Is_Argument (Arg)
-                 and then To_String_Type ("-") & From_Character (Args.Get_Short_Name (Arg)) = Spelling
-               then
-                  return Typed_Name (Spelling, Arg);
-               end if;
-            end;
-         end loop;
-      end if;
+      --  Only a two-character short spelling can equal "-" & Short, so a
+      --  long or other spelling matches no option and no test is needed.
+      for J in 1 .. Current_Root.Custom_Args.Count loop
+         declare
+            Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+         begin
+            if not Args.Is_Argument (Arg)
+              and then To_String_Type ("-") & From_Character (Args.Get_Short_Name (Arg)) = Spelling
+            then
+               return Typed_Name (Spelling, Arg);
+            end if;
+         end;
+      end loop;
       return Quoted (Spelling);
    end Typed_Name;
 
