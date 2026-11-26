@@ -1139,8 +1139,8 @@ description:
       When the resolved command declares at least one sub-command, the first
       positional token before ``--`` is the empty word, and the unknown-command
       conditions of llr_8_parse.27 hold for it, the framework shall report the
-      unknown-command diagnostic with suggestions or with the hint to list the
-      commands, and shall not run the command. The empty word is not an option:
+      unknown-command diagnostic, with suggestions or with the hint to list the
+      commands, instead of running the command. The empty word is not an option:
       only a word that begins with a dash is taken as one.
     parent_req:
       - hlr_2_cli_parsing.9
