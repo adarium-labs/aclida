@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- A sub-command no longer answers `--version` / `-V` with the application version. Below the root, the two spellings bind
+  to a user declaration visible at that level (inheritance included); with none, they are unknown options (KI-048 D-h,
+  `llr_1_cmd.58`, `llr_8_parse.15`, `llr_8_parse.40`). `app --version sub` still prints the version.
 - A condition on a value with neither a forbidden nor a missing argument reads `error: when '--age' < '18', the command
   line is not allowed` (it read `the combination of '--age' is not allowed`, with a note `condition of the rule`). The
   condition is shown in the message; the value is the primary span (KI-048 P7e-11, `llr_15_diagnostics.7`).

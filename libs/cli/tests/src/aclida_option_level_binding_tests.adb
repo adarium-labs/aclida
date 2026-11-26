@@ -441,7 +441,9 @@ package body Aclida_Option_Level_Binding_Tests is
    begin
       Check ("sub -h");
       Check ("sub sub2 --help");
-      Check ("sub --version");
+      --  The built-in --version is root-only: at a sub-command level it is an
+      --  unknown option (KI-048 D-h, llr_1_cmd.58), pinned by
+      --  Aclida_Level_Classification_Tests.
    end Test_AC14_Builtins_In_Scope_Everywhere;
 
    ---------------------------------------------------------------------------
@@ -489,7 +491,7 @@ package body Aclida_Option_Level_Binding_Tests is
       Add_Routine
         (T,
          (Test_AC14_Builtins_In_Scope_Everywhere'Access,
-          AUnit.Format ("027-AC14: built-in -h/--help/--version in scope at every level")));
+          AUnit.Format ("027-AC14: built-in -h/--help in scope at every level (--version root-only, D-h)")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

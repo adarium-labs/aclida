@@ -39,6 +39,10 @@ installs the rest of the built-in surface: the `--help` / `-h` and
 `Disable_Completion` was called), and the hidden `__dump-registry`
 sub-command. Almost every other operation takes a `Root_Command_Access`.
 
+The built-in `--version` / `-V` is answered only before the first sub-command
+word. Below the root, the two spellings bind to a user declaration visible at
+that level (inheritance included); otherwise they are unknown options.
+
 ### Running
 
 ```ada

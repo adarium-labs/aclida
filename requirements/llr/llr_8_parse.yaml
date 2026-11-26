@@ -300,9 +300,11 @@ description:
       * The built-in ``--version`` flag is ROOT-ONLY: it is declared on the
         root command alone, is not inheritable (it is not listed in a
         sub-command's help, llr_21_command_ir_json_dump.18 and .20) and always
-        reports the root application's version; a sub-command may declare its
-        own ``--version`` (llr_8_parse.39), and where it does not, the built-in
-        spelling stays recognized at its level (llr_8_parse.41).
+        reports the root application's version and is recognized only at the
+        root level, before the first sub-command word; at a sub-command level
+        its ``--version`` and ``-V`` spellings bind to a user declaration
+        visible at that level, inheritance included (llr_8_parse.39), and are
+        an unknown option otherwise (llr_8_parse.40, llr_1_cmd.58).
     parent_req:
       - hlr_2_cli_parsing.3
     verification: test
@@ -312,7 +314,7 @@ description:
       legacy: [FUNC-PARSE-013]
       priority: should
       status: implemented
-      decision: "A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands; W5-Q1 follow-up A (human decision 2026-10-14, release-prep follow-up): the built-in --help definition is installed per command on every Run, exactly once, so a sub-command declared after an earlier Run is covered"
+      decision: "A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands; W5-Q1 follow-up A (human decision 2026-10-14, release-prep follow-up): the built-in --help definition is installed per command on every Run, exactly once, so a sub-command declared after an earlier Run is covered; KI-048 P7e D-h (human decision 2026-11-22, llr_1_cmd.58; restated 2026-11-23): the built-in version spelling is no longer recognized at a sub-command level; there it binds to a user declaration visible at that level, inheritance included, and is an unknown option otherwise"
 
   # --- FUNC-PARSE-014 ---
   16:
@@ -818,10 +820,13 @@ description:
       of a genuinely unknown option (after command resolution and before the
       in-run help and version dispatch, topic dispatch, unknown-command
       detection, the surplus-positional check and the repeated-occurrence
-      check), keep the built-in ``--help``/``-h`` and ``--version``/``-V``
-      flags in scope at every level, and classify each command-line element
-      with the declarations visible at its level so that the nearest visible
-      declaration decides the token shape.
+      check), keep the built-in ``--help``/``-h`` flags in scope at every
+      level and the built-in ``--version``/``-V`` flags in scope at the root
+      level only, so that at a sub-command level these spellings bind to a
+      user declaration visible at that level, inheritance included, and are
+      unknown options otherwise (llr_8_parse.15, llr_1_cmd.58), and classify
+      each command-line element with the declarations visible at its level so
+      that the nearest visible declaration decides the token shape.
     parent_req:
       - hlr_2_cli_parsing.5
     verification: test
@@ -834,7 +839,7 @@ description:
       legacy_parent: [FUNC-PARSE-005, FUNC-PARSE-022, FUNC-PARSE-013]
       priority: must
       status: implemented
-      decision: "split: lexical binding, out-of-scope handling and precedence/level classification are independent behaviors"
+      decision: "split: lexical binding, out-of-scope handling and precedence/level classification are independent behaviors; amended KI-048 P7e D-h (human decision 2026-11-22, llr_1_cmd.58; restated 2026-11-23): the built-in version flags are in scope at the root level only"
 
   # --- FUNC-PARSE-028 (split) ---
   42:

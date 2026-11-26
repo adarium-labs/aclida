@@ -917,7 +917,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Long option names visible at level Level of Path (declared on that
    --  level, or inheritable on an ancestor), with their dashes, each once,
-   --  plus the built-in --help and --version: the candidates of an unknown
+   --  plus the built-in --help (and --version at the root): the candidates of an unknown
    --  option (FUNC-DIAG-008, KI-029).
    function Visible_Option_Names
      (Root : Root_Command_Access; Path : Cmd.Command_Path; Level : Natural) return Sug.String_Array
@@ -949,7 +949,11 @@ package body Aclida.CLI.Commands.Root_Command is
          end;
       end loop;
       Add (To_String_Type ("--help"));
-      Add (To_String_Type ("--version"));
+      --  KI-048 D-h: the built-in --version is a candidate at the root only,
+      --  where it is answered; below the root it is an unknown option.
+      if Level = 0 then
+         Add (To_String_Type ("--version"));
+      end if;
       return Result (1 .. Count);
    end Visible_Option_Names;
 
@@ -3855,39 +3859,11 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Early Exit Processor (Extracted from Run)
    ---------------------------------------------------------------------------
 
-   --  True when a user declaration visible at Level (on a command of Path
-   --  below the root) has the long name Long or the short name Short: it
-   --  shadows the built-in flag of that spelling at that level
-   --  (FUNC-PARSE-027 amended, KI-024).
-   function Builtin_Shadowed
-     (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path; Level : Natural; Long : String; Short : Character_Type)
-      return Boolean is
-   begin
-      for I in 1 .. Root_Cmd.Custom_Args.Count loop
-         declare
-            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
-            Depth   : constant Natural := Path_Depth (Path, Root_Cmd.Custom_Args.Args (I).Command_Id);
-         begin
-            if not Args.Is_Argument (Reg_Arg)
-              and then Depth /= NOT_ON_PATH
-              and then Depth >= 1
-              and then (Depth = Level or else (Depth < Level and then Args.Is_Inheritable (Reg_Arg)))
-              and then ((Long'Length > 0 and then String_Types."=" (Args.Get_Name (Reg_Arg), To_String_Type (Long)))
-                        or else (Short /= Character_Type'Val (0) and then Args.Get_Short_Name (Reg_Arg) = Short))
-            then
-               return True;
-            end if;
-         end;
-      end loop;
-      return False;
-   end Builtin_Shadowed;
-
    procedure Process_Early_Exit
      (Root_Cmd      : Root_Command_Access;
       Raw_Argv      : Str_Vec.Vector;
       Argv          : Str_Vec.Vector;
       Levels        : Lex.Level_Array;
-      Path          : Cmd.Command_Path;
       Help_Short    : Character_Type;
       Version_Short : Character_Type;
       Should_Return : out Boolean;
@@ -3904,21 +3880,21 @@ package body Aclida.CLI.Commands.Root_Command is
             Cmd_Args     : Args.String_Type_Array (1 .. Arg_Count);
             Dump_Context : Ctx.Execution_Context := Ctx.Create_Context;
          begin
-            --  A built-in spelling that a sub-command declaration shadows
-            --  at its level is not the built-in: blank it for the scan.
+            --  A version spelling below the root is not answered here
+            --  (KI-048 D-h): blank it for the scan, the parser binds it to a
+            --  user declaration visible at its level or reports it as an
+            --  unknown option (llr_8_parse.40, llr_1_cmd.58). The root's own
+            --  tokens (level 0) keep the early answer.
             for I in 1 .. Arg_Count loop
                declare
-                  Arg   : constant String_Type := Str_Vec.Element (Argv, I);
-                  Level : constant Natural := Levels (I);
+                  Arg : constant String_Type := Str_Vec.Element (Argv, I);
                begin
-                  if Level > 0
-                    and then ((String_Types."=" (Arg, To_String_Type ("--version"))
-                               and then Builtin_Shadowed (Root_Cmd, Path, Level, "version", Character_Type'Val (0)))
+                  if Levels (I) > 0
+                    and then (String_Types."=" (Arg, To_String_Type ("--version"))
                               or else (Version_Short /= Character_Type'Val (0)
                                        and then String_Types.Length (Arg) = 2
                                        and then String_Types.Element (Arg, 1) = '-'
-                                       and then String_Types.Element (Arg, 2) = Version_Short
-                                       and then Builtin_Shadowed (Root_Cmd, Path, Level, "", Version_Short)))
+                                       and then String_Types.Element (Arg, 2) = Version_Short))
                   then
                      Cmd_Args (I) := Empty_String;
                   else
@@ -4989,18 +4965,22 @@ package body Aclida.CLI.Commands.Root_Command is
       Positionals_Seen : Natural := 0;
       Start_Target     : Natural := NO_TARGET;
 
-      function Is_Builtin (Flag : AST.Parsed_Flag) return Boolean is
+      --  KI-048 D-h: the version spellings are the built-in at the root level
+      --  only (Level = 1). At a sub-command level they are not the built-in:
+      --  they bind to a user declaration visible there, or are unknown options
+      --  (llr_8_parse.40, llr_1_cmd.58).
+      function Is_Builtin (Flag : AST.Parsed_Flag; Level : Positive) return Boolean is
          Name : constant String_Type := AST.Get_Name (Flag);
       begin
          if Flag.Is_Long then
             return
               String_Types."=" (Name, To_String_Type ("help"))
-              or else String_Types."=" (Name, To_String_Type ("version"));
+              or else (Level = 1 and then String_Types."=" (Name, To_String_Type ("version")));
          else
             return
               Length (Name) = 1
               and then ((Help_Short /= NUL and then Element (Name, 1) = Help_Short)
-                        or else (Version_Short /= NUL and then Element (Name, 1) = Version_Short));
+                        or else (Level = 1 and then Version_Short /= NUL and then Element (Name, 1) = Version_Short));
          end if;
       end Is_Builtin;
 
@@ -5092,8 +5072,9 @@ package body Aclida.CLI.Commands.Root_Command is
                        Negated   => not Node.Flag_Data.Present);
                   --  A built-in spelling is the built-in unless a
                   --  sub-command declares it at a visible level
-                  --  (FUNC-PARSE-027 amended, KI-024).
-                  if Is_Builtin (Node.Flag_Data)
+                  --  (FUNC-PARSE-027 amended, KI-024). A version spelling is
+                  --  the built-in at the root level only (KI-048 D-h).
+                  if Is_Builtin (Node.Flag_Data, Level)
                     and then (Start_Target = NO_TARGET
                               or else Path_Depth (Path, Root_Cmd.Custom_Args.Args (Start_Target).Command_Id) = 0)
                   then
@@ -7408,9 +7389,9 @@ package body Aclida.CLI.Commands.Root_Command is
               (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
          end loop;
 
-         --  Step 1-2: --version and --help early exit.  A sub-command
-         --  declaration of the same spelling shadows the built-in at its
-         --  level (FUNC-PARSE-027 amended, KI-024).
+         --  Step 1-2: --version and --help early exit.  --version is answered
+         --  only on the root's own tokens; --help at every level
+         --  (llr_8_parse.15, KI-048 D-h).
          declare
             Should_Return : Boolean;
             Exit_Code_Out : Exit_Code;
@@ -7420,7 +7401,6 @@ package body Aclida.CLI.Commands.Root_Command is
                Raw_Argv,
                Args_Vector,
                Levels,
-               Classified_Path,
                Help_Short,
                Version_Short,
                Should_Return,

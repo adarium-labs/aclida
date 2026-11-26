@@ -1244,19 +1244,18 @@ description:
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the text of the version output without a version, the counterpart of llr_1_cmd.56."
   58:
     text: |-
-      When a version request appears on a sub-command, the framework shall treat the built-in version flag and its ``-V`` short spelling as unknown options of the resolved sub-command, so that the version is not written.
+      When a version request appears on a sub-command and no user declaration of its spelling is visible at that level, inheritance included (llr_8_parse.39), the framework shall treat the built-in version flag and its ``-V`` short spelling as unknown options of the resolved sub-command (llr_8_parse.40), so that the version is not written.
     parent_req:
       - hlr_1_cli_commands.2
     verification:
-      - method: review
-        justification: "KI-048 D-h: the production code answers --version and -V anywhere before the first -- (Should_Early_Exit, root_command.adb 1282-1286), so this clause is not met by the code yet; its test comes with the production lot."
+      - method: test
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
-      decision: "KI-048 P7d-L2 (human decision 2026-11-22): version requests are root-only; on a sub-command they are unknown options. The code does not do this yet (defect D-h); the statement is written as decided, no test pins the current behaviour."
+      decision: "KI-048 P7d-L2 (human decision 2026-11-22): version requests are root-only; on a sub-command they are unknown options. Implemented in KI-048 P7e-12 (early-exit mask, parser classification, Step 7.5 clause, did-you-mean candidates; study section C.1)."
   59:
     text: |-
       When the command line of a root command bundles the built-in ``-V`` short spelling with other short flags, such as ``-qV`` for an application flag ``-q``, and does not request the built-in help, the framework shall answer the version request as llr_1_cmd.56 or llr_1_cmd.57 and exit with code 0 without running a handler.

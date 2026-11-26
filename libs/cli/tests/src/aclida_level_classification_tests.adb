@@ -21,6 +21,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Parsing;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Lexer.Test_Seam;
+with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
 
 with Aclida_Integration_Support;
@@ -132,18 +133,266 @@ package body Aclida_Level_Classification_Tests is
       end;
    end Test_Sub_Command_Version_Option;
 
-   --  FUNC-PARSE-027 AC14 (unchanged): the built-in at a sub-command level
-   procedure Test_Builtin_Version_At_Sub_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.41
+   --  KI-048 D-h: the unknown-option diagnostic of a command line whose
+   --  offending token is Name, at code offset Offset (Width characters).
+   --  The snippet shows the program name first ("app ") and the token starts
+   --  at Offset in Line.
+   function Unknown_Option_Text (Name, Line : String; Offset, Width : Positive) return String is
+      Pad   : constant String (1 .. Offset + 5) := [others => ' '];
+      Marks : constant String (1 .. Width) := [others => '^'];
+   begin
+      return
+        "error: unknown option '" & Name & "'" & Integ.LF & "  |" & Integ.LF & "  | app " & Line & Integ.LF & "  |"
+        & Pad & Marks & Integ.LF;
+   end Unknown_Option_Text;
+
+   --  KI-048 D-h: a version spelling on a sub-command with no user declaration
+   --  visible there is an unknown option: the usage code, no handler, no
+   --  version text, the unknown-option diagnostic (llr_1_cmd.58).
+   procedure Check_Unknown_Option (App : Root.Root_Command_Access; Line, Name : String; Offset, Width : Positive) is
+   begin
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line);
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, Line & ": the usage code, got" & Run.Code'Image);
+         Assert (No_Handler_Ran, Line & ": no handler runs");
+         Assert (Run.Stdout = "", Line & ": no version text, got [" & Run.Stdout & "]");
+         Assert
+           (Run.Stderr = Unknown_Option_Text (Name, Line, Offset, Width),
+            Line & ": the unknown-option diagnostic, got [" & Run.Stderr & "]");
+      end;
+   end Check_Unknown_Option;
+
+   --  KI-048 D-h (was FUNC-PARSE-027 AC14): the built-in --version is root-only;
+   --  at a sub-command level it is an unknown option.
+   procedure Test_Version_Spelling_At_Sub_Level_Is_Unknown_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.41 llr_1_cmd.58
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
       pragma Unreferenced (Sub_Id);
-      Run    : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --version");
    begin
-      Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "sub --version prints the version");
-      Assert (Run.Stdout = "app 1.0" & Integ.LF, "version text, got [" & Run.Stdout & "]");
-   end Test_Builtin_Version_At_Sub_Level;
+      Check_Unknown_Option (App, "sub --version", "--version", 4, 9);
+   end Test_Version_Spelling_At_Sub_Level_Is_Unknown_Option;
+
+   --  KI-048 D-h: the short -V is root-only too.
+   procedure Test_Short_Version_At_Sub_Level_Is_Unknown_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.58
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
+   begin
+      Check_Unknown_Option (App, "sub -V", "-V", 4, 2);
+   end Test_Short_Version_At_Sub_Level_Is_Unknown_Option;
+
+   --  KI-048 D-h: at any depth, not only one level below the root.
+   procedure Test_Version_Spelling_Nested_Is_Unknown_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.58
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Grp_Id  : constant Cmd.Command_Id := Add_Sub (App, "grp", Sub_Handler'Access);
+      Leaf_Id : constant Cmd.Command_Id := Add_Nested (App, Grp_Id, "leaf", Sub2_Handler'Access);
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Sub2_Id : constant Cmd.Command_Id := Add_Nested (App, Sub_Id, "sub2", Sub2_Handler'Access);
+      pragma Unreferenced (Leaf_Id, Sub2_Id);
+   begin
+      Check_Unknown_Option (App, "grp leaf -V", "-V", 9, 2);
+      Check_Unknown_Option (App, "grp leaf --version", "--version", 9, 9);
+      Check_Unknown_Option (App, "sub sub2 --version", "--version", 9, 9);
+   end Test_Version_Spelling_Nested_Is_Unknown_Option;
+
+   --  KI-048 D-h: a user -V inherited from the root binds at the sub-command;
+   --  the long --version there is still the unknown option (llr_8_parse.39).
+   procedure Test_Root_Short_V_Inherited_Binds_At_Sub (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.39 llr_1_cmd.58
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Verbose : constant Args.Flag_Access := Switch ("verbose", 'V');
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Add_Flag (App, Verbose);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub -V");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "sub -V runs the sub-command: " & Run.Stderr);
+         Assert (Args.Is_Set (Args.To_Argument_Access (Verbose)), "sub -V sets the inherited root flag");
+         Assert (Run.Stdout = "", "sub -V prints no version, got [" & Run.Stdout & "]");
+      end;
+      Check_Unknown_Option (App, "sub --version", "--version", 4, 9);
+   end Test_Root_Short_V_Inherited_Binds_At_Sub;
+
+   --  KI-048 D-h: a root -V that is not inherited is not visible at the sub-command.
+   procedure Test_Root_Short_V_Not_Inherited_Is_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.58
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Verbose : constant Args.Flag_Access :=
+        Args.New_Flag
+          (Long_Name   => +"verbose",
+           Short_Name  => Character_Type'Val (Character'Pos ('V')),
+           Description => +"flag",
+           Inheritable => False);
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Add_Flag (App, Verbose);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub -V");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error and then No_Handler_Ran, "sub -V: the usage code, no handler");
+         Assert
+           (Run.Stderr
+            = Unknown_Option_Text ("-V", "sub -V", 4, 2)
+              & "  = note: option '-V' ('--verbose') belongs to the command 'app'"
+              & Integ.LF,
+            "sub -V: the unknown option names the root flag it does not reach, got [" & Run.Stderr & "]");
+      end;
+   end Test_Root_Short_V_Not_Inherited_Is_Unknown;
+
+   --  KI-048 D-h: a user --version declared on the root and inherited binds at
+   --  the sub-command: no version text, the flag is set (llr_8_parse.39).
+   procedure Test_Root_Long_Version_Inherited_Binds_At_Sub (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.39 llr_1_cmd.58
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Version : constant Args.Flag_Access := Switch ("version");
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Add_Flag (App, Version);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "sub --version runs the sub-command: " & Run.Stderr);
+         Assert (Args.Is_Set (Args.To_Argument_Access (Version)), "sub --version sets the inherited root flag");
+         Assert (Run.Stdout = "", "no version text, got [" & Run.Stdout & "]");
+      end;
+   end Test_Root_Long_Version_Inherited_Binds_At_Sub;
+
+   --  KI-048 D-h: a user --version declared on the sub-command binds there
+   --  (llr_8_parse.39); no version text is written.
+   procedure Test_Sub_User_Version_Flag_Binds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.39
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Version : constant Args.Flag_Access := Switch ("version");
+   begin
+      Root.Add_Flag (App, Sub_Id, Version);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "sub --version runs the sub-command: " & Run.Stderr);
+         Assert (Args.Is_Set (Args.To_Argument_Access (Version)), "sub --version sets the sub-command flag");
+         Assert (Run.Stdout = "", "no version text, got [" & Run.Stdout & "]");
+      end;
+   end Test_Sub_User_Version_Flag_Binds;
+
+   --  KI-048 D-h: a bundle with -V below the root: -V is an unknown option of
+   --  the sub-command, the root bundle keeps its answer (llr_1_cmd.58).
+   procedure Test_Bundled_Version_At_Sub_Is_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.58
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Quiet   : constant Args.Flag_Access := Switch ("quiet", 'q');
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Add_Flag (App, Quiet);
+      Check_Unknown_Option (App, "sub -qV", "-V", 6, 1);
+   end Test_Bundled_Version_At_Sub_Is_Unknown;
+
+   --  KI-048 D-h: the root-level token before the sub-command word is the
+   --  root's: the version is written and no handler runs (llr_8_parse.15).
+   procedure Test_Root_Version_Before_Sub_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
+   begin
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--version sub");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app --version sub: the built-in, no handler");
+         Assert
+           (Run.Stdout = "app 1.0" & Integ.LF, "app --version sub prints the root version, got [" & Run.Stdout & "]");
+      end;
+   end Test_Root_Version_Before_Sub_Word;
+
+   --  KI-048 D-h: in Permissive mode an unknown option is ignored: the
+   --  sub-command runs and no version text is written (llr_8_parse.40).
+   procedure Test_Permissive_Version_At_Sub_Is_Ignored (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.40 llr_1_cmd.58
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Set_Unknown_Parameter_Mode (App, Aclida.CLI.Parsing.Parser.Mode_Permissive);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "sub --version: the sub-command runs: " & Run.Stderr);
+         Assert (Run.Stdout = "", "no version text, got [" & Run.Stdout & "]");
+         Assert (Run.Stderr = "", "the out-of-scope occurrence is ignored, got [" & Run.Stderr & "]");
+      end;
+   end Test_Permissive_Version_At_Sub_Is_Ignored;
+
+   --  KI-048 D-h: with a root user -V the built-in short -V is gone, and -h at
+   --  a sub-command is still the built-in help (llr_8_parse.15).
+   procedure Test_Sub_Help_Short_With_Root_User_V (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.15
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Verbose : constant Args.Flag_Access := Switch ("verbose", 'V');
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Add_Flag (App, Verbose);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub -h");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "sub -h shows the help: " & Run.Stderr);
+         Assert (Ada.Strings.Fixed.Index (Run.Stdout, "Usage") > 0, "sub -h prints the help, got [" & Run.Stdout & "]");
+      end;
+   end Test_Sub_Help_Short_With_Root_User_V;
+
+   --  KI-048 D-h: the did-you-mean candidates of an unknown option hold
+   --  --version at the root only (llr_15_diagnostics.8).
+   procedure Test_Did_You_Mean_Version_Is_Root_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.8 llr_1_cmd.58
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
+   begin
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --verison");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "sub --verison: the usage code, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "'--version'") = 0,
+            "sub --verison does not suggest --version, got [" & Run.Stderr & "]");
+      end;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--verison");
+      begin
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "'--version'") > 0,
+            "app --verison still suggests the root --version, got [" & Run.Stderr & "]");
+      end;
+   end Test_Did_You_Mean_Version_Is_Root_Only;
 
    --  FUNC-PARSE-027 AC16: a root flag -x and a sub-command option -x
    procedure Test_Short_Spelling_Two_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -385,7 +634,7 @@ package body Aclida_Level_Classification_Tests is
    --  or after nested sub-command words); the built-in --version is declared
    --  on the root only and reports the root application's version.
    procedure Test_Global_Flags_Around_Nested_Sub_Commands (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.15
+      --@covers llr_8_parse.15 llr_1_cmd.58
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_Plain_App;
       Grp_Id  : constant Cmd.Command_Id := Add_Sub (App, "grp", Sub_Handler'Access);
@@ -441,16 +690,9 @@ package body Aclida_Level_Classification_Tests is
          Assert (Run.Stdout = "app 1.0" & Integ.LF, "app --version prints the root version, got [" & Run.Stdout & "]");
       end;
 
-      --  Not redeclared by grp / leaf: the spelling reaches the root built-in.
-      Reset_Spies;
-      declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "grp leaf --version");
-      begin
-         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "grp leaf --version is the root built-in");
-         Assert
-           (Run.Stdout = "app 1.0" & Integ.LF,
-            "grp leaf --version prints the root application's version, got [" & Run.Stdout & "]");
-      end;
+      --  Not redeclared by grp / leaf: the root built-in is root-only, so the
+      --  spelling is an unknown option there (KI-048 D-h).
+      Check_Unknown_Option (App, "grp leaf --version", "--version", 9, 9);
 
       --  Root-only declaration: the nested command's help does not list it.
       Reset_Spies;
@@ -475,7 +717,42 @@ package body Aclida_Level_Classification_Tests is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Test_Sub_Command_Version_Option'Access, "Sub-command --version option (027 AC15)");
-      Register_Routine (T, Test_Builtin_Version_At_Sub_Level'Access, "Built-in --version at a sub level (027 AC14)");
+      Register_Routine
+        (T,
+         Test_Version_Spelling_At_Sub_Level_Is_Unknown_Option'Access,
+         "--version at a sub level is an unknown option (KI-048 D-h)");
+      Register_Routine
+        (T, Test_Short_Version_At_Sub_Level_Is_Unknown_Option'Access, "-V at a sub level is an unknown option (D-h)");
+      Register_Routine
+        (T,
+         Test_Version_Spelling_Nested_Is_Unknown_Option'Access,
+         "version spellings at nested levels are unknown (D-h)");
+      Register_Routine
+        (T,
+         Test_Root_Short_V_Inherited_Binds_At_Sub'Access,
+         "inherited root user -V binds at a sub level; --version stays unknown (D-h)");
+      Register_Routine
+        (T,
+         Test_Root_Short_V_Not_Inherited_Is_Unknown'Access,
+         "non-inherited root user -V is unknown at a sub level (D-h)");
+      Register_Routine
+        (T,
+         Test_Root_Long_Version_Inherited_Binds_At_Sub'Access,
+         "inherited root user --version binds at a sub level (D-h)");
+      Register_Routine
+        (T, Test_Sub_User_Version_Flag_Binds'Access, "sub-command user --version binds there (D-h)");
+      Register_Routine
+        (T, Test_Bundled_Version_At_Sub_Is_Unknown'Access, "bundled -qV: -V is unknown below the root (D-h)");
+      Register_Routine
+        (T,
+         Test_Root_Version_Before_Sub_Word'Access,
+         "app --version before the sub-command word is the built-in (D-h)");
+      Register_Routine
+        (T, Test_Permissive_Version_At_Sub_Is_Ignored'Access, "Permissive: --version at a sub level is ignored (D-h)");
+      Register_Routine
+        (T, Test_Did_You_Mean_Version_Is_Root_Only'Access, "did-you-mean offers --version at the root only (D-h)");
+      Register_Routine
+        (T, Test_Sub_Help_Short_With_Root_User_V'Access, "sub -h stays the built-in help with a root user -V (D-h)");
       Register_Routine (T, Test_Short_Spelling_Two_Shapes'Access, "One short spelling, two shapes (027 AC16)");
       Register_Routine (T, Test_Direct_Mode_Sub_Command_Word'Access, "Direct mode sub-command word (CMD-006 AC1)");
       Register_Routine (T, Test_Direct_Mode_Builtin_Version_Word'Access, "Direct mode: built-in version word (W5-Q1)");

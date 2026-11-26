@@ -118,7 +118,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Version_Flag (T : in out Options_Test) is
       --@covers none: the Command.Options Make_Version_Flag factory marks its result global, but Root_Command does not
-      --  build its built-in --version from it, so the framework's global-by-default built-in of llr_8_parse.15 is not
+      --  build its built-in --version from it, so the root-only built-in of llr_8_parse.15 is not
       --  exercised
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option := Opt.Make_Version_Flag;
