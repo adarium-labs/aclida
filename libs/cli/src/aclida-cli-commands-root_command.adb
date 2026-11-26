@@ -9698,9 +9698,13 @@ package body Aclida.CLI.Commands.Root_Command is
       --  its no-negation and non-inheritable facts (REQ-IRJSON-015/-017).
       --  It is outside Custom_Args, so the runtime never reads it from the
       --  environment: no env name (REQ-IRJSON-006).
-      if Current_Root.Version_Flag /= null
-        and then Natural (Options.Captured_Args.Length) < Ser.Max_Registry_Args
-      then
+      --  Length bound: the loop above appended Custom_Args.Count entries to
+      --  this fresh Options, and Count <= Max_Custom_Args (70) holds because
+      --  every write to Custom_Args.Count is guarded by Count < Max_Custom_Args
+      --  (the six Add_* bodies and the built-in sites).  So the feed holds at
+      --  most 70 entries and this append reaches at most 71 =
+      --  Ser.Max_Registry_Args: the capacity test is always true (P7e-15a).
+      if Current_Root.Version_Flag /= null then
          Options.Captured_Args.Append
            (Ser.Dump_Arg_Entry'
               (Command_Id => Cmd.Command_Id_Extended (Current_Root.Root_Id),
