@@ -1219,9 +1219,17 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Both shortcut add/remove are attached after the provider is set; the
    --  provider and the handles are per root (Builtin_Surface, llr_20_shell.22).
    procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context)
-   with Pre => Current_Root /= null and then Running_Builtins.Shortcut_Provider /= null;
+   with
+     Pre =>
+       Current_Root /= null
+       and then Running_Builtins.Shortcut_Provider /= null
+       and then Running_Builtins.Shortcut_Add_Args_Arg /= null;
    procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context)
-   with Pre => Current_Root /= null and then Running_Builtins.Shortcut_Provider /= null;
+   with
+     Pre =>
+       Current_Root /= null
+       and then Running_Builtins.Shortcut_Provider /= null
+       and then Running_Builtins.Shortcut_Remove_Token_Arg /= null;
    procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context)
    with Pre => Current_Root /= null;
 
@@ -2897,10 +2905,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
-      Values : constant Args.String_Type_Vectors.Vector :=
-        (if Running_Builtins.Shortcut_Add_Args_Arg /= null
-         then Args.Get_Values (Running_Builtins.Shortcut_Add_Args_Arg)
-         else Args.String_Type_Vectors.Empty_Vector);
+      --  The captured handle is set with the tree (Pre of this handler).
+      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Values (Running_Builtins.Shortcut_Add_Args_Arg);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
       --  I18N-LOCALIZATION (§4.6.I sweep, ctxt "error"/"info", D4
@@ -2955,10 +2961,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
+      --  The captured handle is set with the tree (Pre of this handler).
       Values : constant Args.String_Type_Vectors.Vector :=
-        (if Running_Builtins.Shortcut_Remove_Token_Arg /= null
-         then Args.Get_Values (Running_Builtins.Shortcut_Remove_Token_Arg)
-         else Args.String_Type_Vectors.Empty_Vector);
+        Args.Get_Values (Running_Builtins.Shortcut_Remove_Token_Arg);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
       if Count = 0 then
