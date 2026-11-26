@@ -14,6 +14,7 @@ with Ada.Calendar;
 with Ada.Characters.Handling;
 with Ada.Characters.Latin_1;
 with Ada.Environment_Variables;
+with Ada.Exceptions;
 with Ada.Directories;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -31,6 +32,7 @@ with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Context;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
+with Aclida.CLI.Help;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
@@ -55,6 +57,7 @@ package body Aclida_Captured_Run_Tests is
    package Ctx renames Aclida.CLI.Context;
    package Diag renames Aclida.CLI.Diagnostics;
    package Exec renames Aclida.CLI.Execution;
+   package Help renames Aclida.CLI.Help;
    package Hks renames Aclida.CLI.Hooks;
    package Occ renames Aclida_Occurrence_Test_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
@@ -63,6 +66,51 @@ package body Aclida_Captured_Run_Tests is
    package Tok renames Aclida.CLI.Parsing.Tokens;
 
    use type Args.Nullable_Argument_Access;
+
+   --  Section renderers that raise on the --help path (study § B.5, P7e-15b):
+   --  the exception leaves Generate_Help, then Run_Core, then Run_With_Argv
+   --  (llr_12_help.26). One renderer per message shape of the text helpers
+   --  Message_Of / Exception_Identity_Text: empty, valid UTF-8, invalid UTF-8.
+   --  Library level: access-to-subprogram values.
+   Section_Shape_Error : exception;
+
+   function Raise_Plain_Section
+     (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index) return Term.Terminal_Buffer
+   is
+      pragma Unreferenced (Document, Section);
+   begin
+      raise Section_Shape_Error with "boom";
+      return Term.Empty_Buffer;  --  unreachable: silences the missing-return check
+   end Raise_Plain_Section;
+
+   function Raise_Empty_Section
+     (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index) return Term.Terminal_Buffer
+   is
+      pragma Unreferenced (Document, Section);
+   begin
+      raise Section_Shape_Error with "";
+      return Term.Empty_Buffer;  --  unreachable: silences the missing-return check
+   end Raise_Empty_Section;
+
+   function Raise_Utf8_Section
+     (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index) return Term.Terminal_Buffer
+   is
+      pragma Unreferenced (Document, Section);
+   begin
+      --  "café" as UTF-8 bytes.
+      raise Section_Shape_Error with "caf" & Character'Val (16#C3#) & Character'Val (16#A9#);
+      return Term.Empty_Buffer;  --  unreachable: silences the missing-return check
+   end Raise_Utf8_Section;
+
+   function Raise_Invalid_Utf8_Section
+     (Document : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index) return Term.Terminal_Buffer
+   is
+      pragma Unreferenced (Document, Section);
+   begin
+      --  "bad" then a lone 0xFF byte: not valid UTF-8.
+      raise Section_Shape_Error with "bad" & Character'Val (16#FF#);
+      return Term.Empty_Buffer;  --  unreachable: silences the missing-return check
+   end Raise_Invalid_Utf8_Section;
 
    --  Handlers and a hook used by the Run_Core exception-path tests
    --  (llr_7_exit_codes.17). Library level: access-to-subprogram values.
@@ -2002,6 +2050,117 @@ package body Aclida_Captured_Run_Tests is
          Assert (Err_Text'Length = 0, "no diagnostic is printed for the fast path; got: " & Err_Text);
       end;
    end Test_Env_Validator_Root_Help_Fast_Path_Unchanged;
+
+   --  Runs --help with the renderer on the Section_Usage section, through Run
+   --  with two Capture terminals. The renderer's exception must leave Run
+   --  unchanged, with nothing on stdout and the internal-error diagnostic on
+   --  stderr (exact text). A later run is then not rejected as nested
+   --  (Run_In_Progress is reset on the exception path).
+   procedure Assert_Help_Section_Raise
+     (Renderer     : Aclida.CLI.Help.Renderer_Func;
+      Expected_Err : String;
+      Label        : String;
+      Prefix_Only  : Boolean := False)
+   is
+      App      : constant Root.Root_Command_Access := New_App;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Raised   : Boolean := False;
+   begin
+      Root.Set_Section_Renderer (App, Help.Section_Usage, Renderer);
+      begin
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("--help"), Out_Sink, Err_Sink);
+            pragma Unreferenced (Code);
+         begin
+            null;
+         end;
+      exception
+         when Section_Shape_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, Label & ": the section renderer's exception must leave Run unchanged");
+      declare
+         Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Out_Text'Length = 0, Label & ": nothing on stdout; got: " & Out_Text);
+         if Prefix_Only then
+            Assert
+              (Starts_With (Err_Text, Expected_Err)
+               and then Err_Text'Length > Expected_Err'Length
+               and then Err_Text (Err_Text'Last) = Ada.Characters.Latin_1.LF,
+               Label & ": stderr starts with the identity and ends with LF: " & Err_Text);
+         else
+            Assert_Text (Err_Text, Expected_Err, Label & ": stderr");
+         end if;
+      end;
+      Root.Clear_Section_Renderer (App, Help.Section_Usage);
+      declare
+         Out_Next : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Err_Next : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+         Code_Next : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("--help"), Out_Next, Err_Next);
+      begin
+         Assert
+           (Code_Next = Root.Exit_Success,
+            Label & ": a later run is not rejected as nested, got" & Code_Next'Image & " stderr: "
+            & To_UTF_8 (Term.Captured (Err_Next)));
+      end;
+   end Assert_Help_Section_Raise;
+
+   --  llr_7_exit_codes.17, llr_12_help.26: the internal-error diagnostic and the
+   --  propagation of a section renderer's exception through --help.
+   procedure Test_Help_Section_Raise_Propagates_Through_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17 llr_12_help.26
+      pragma Unreferenced (T);
+      Name : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
+   begin
+      Assert_Help_Section_Raise
+        (Raise_Plain_Section'Access,
+         "error: " & Name & ": boom" & Ada.Characters.Latin_1.LF,
+         "plain message");
+   end Test_Help_Section_Raise_Propagates_Through_Run;
+
+   --  Message_Of / Exception_Identity_Text, empty message: the identity alone.
+   procedure Test_Help_Section_Raise_Empty_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17 llr_12_help.26
+      pragma Unreferenced (T);
+      Name : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
+   begin
+      Assert_Help_Section_Raise
+        (Raise_Empty_Section'Access,
+         "error: " & Name & Ada.Characters.Latin_1.LF,
+         "empty message");
+   end Test_Help_Section_Raise_Empty_Message;
+
+   --  Message_Of, valid UTF-8 message: decoded, then written as text.
+   procedure Test_Help_Section_Raise_Utf8_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17 llr_12_help.26
+      pragma Unreferenced (T);
+      Name : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
+   begin
+      Assert_Help_Section_Raise
+        (Raise_Utf8_Section'Access,
+         "error: " & Name & ": caf" & Character'Val (16#C3#) & Character'Val (16#A9#)
+         & Ada.Characters.Latin_1.LF,
+         "valid UTF-8 message");
+   end Test_Help_Section_Raise_Utf8_Message;
+
+   --  Message_Of, invalid UTF-8 message: the message is not decoded.  The
+   --  stderr text is pinned by its prefix only: the invalid byte is not written
+   --  raw; it comes out as a double-encoded U+FFFD, a rendering defect that is
+   --  not fixed by this test.
+   procedure Test_Help_Section_Raise_Invalid_Utf8_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17 llr_12_help.26
+      pragma Unreferenced (T);
+      Name : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
+   begin
+      Assert_Help_Section_Raise
+        (Raise_Invalid_Utf8_Section'Access,
+         "error: " & Name & ": bad",
+         "invalid UTF-8 message",
+         Prefix_Only => True);
+   end Test_Help_Section_Raise_Invalid_Utf8_Message;
 
    --  Built-in help subcommand (help SUB, help TOPIC) with a callback error recorded
    --  before it: the same output as without the error, the diagnostic after it, and
@@ -5825,6 +5984,22 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Env_Validator_Root_Help_Fast_Path_Unchanged'Access,
           AUnit.Format ("llr_7_exit_codes.19: root --help is answered before binding, exit 0 as before")));
+      Add_Routine
+        (T,
+         (Test_Help_Section_Raise_Propagates_Through_Run'Access,
+          AUnit.Format ("llr_12_help.26: a raising section renderer on --help leaves Run unchanged")));
+      Add_Routine
+        (T,
+         (Test_Help_Section_Raise_Empty_Message'Access,
+          AUnit.Format ("llr_7_exit_codes.17: internal-error text of an empty exception message is the identity")));
+      Add_Routine
+        (T,
+         (Test_Help_Section_Raise_Utf8_Message'Access,
+          AUnit.Format ("llr_7_exit_codes.17: internal-error text of a valid UTF-8 message is decoded")));
+      Add_Routine
+        (T,
+         (Test_Help_Section_Raise_Invalid_Utf8_Message'Access,
+          AUnit.Format ("llr_7_exit_codes.17: internal-error of an invalid UTF-8 message keeps its identity prefix")));
       Add_Routine
         (T,
          (Test_Env_Validator_Then_Help_Subcommand_Keeps_Output'Access,
