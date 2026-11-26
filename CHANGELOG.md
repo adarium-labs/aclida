@@ -377,7 +377,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A recorded binding error is no longer lost when an `On_Post_Parse` hook raises or rejects after it: its text is written
   joined with the raise or the rejection (`recorded text; rejection`). The reported diagnostics are written in the order
   they were recorded: those recorded before the binding error first, the joined line, then those recorded after it. The
-  first failure in that order decides the exit code (`llr_7_exit_codes.19`, `llr_3_hooks.14`).
+  first failure in that order decides the exit code (`llr_7_exit_codes.19`, `llr_3_hooks.14`). When several values are
+  invalid, only the first binding error carries the join; the other binding errors are written after it unchanged, in the
+  order of a run without a hook, and none is lost.
 - `help <unknown>` after a hook warning writes the warning first: the diagnostics of the help request are written in the
   order they were recorded, not sorted by position (`llr_7_exit_codes.19`).
 - A flag's `x-aclida-default` in the command IR dump is `"true"` or `"false"` from the flag's Boolean default. It was

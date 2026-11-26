@@ -6785,6 +6785,17 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Concat;
 
+   --  The diagnostics of List after its first one, in their order: the binding errors that
+   --  follow the one a post-parse failure is joined to (llr_7_exit_codes.19).
+   function After_First (List : Diag.Diagnostic_List) return Diag.Diagnostic_List is
+      Result : Diag.Diagnostic_List := Diag.Empty_List;
+   begin
+      for K in 2 .. Diag.Length (List) loop
+         Diag.Append (Result, Diag.Element (List, K));
+      end loop;
+      return Result;
+   end After_First;
+
    --  The reported diagnostics, rendered. Failed is True when one of them is an
    --  error, and Failure_Code is the exit code of the first such error, by
    --  Error_Exit_Code for the command Id.
@@ -8067,6 +8078,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                    (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
                                                     Pending_Failure.Message),
                                     Hook_Raised);
+                                 Emit_Diagnostics (After_First (Diags));
                                  Emit_Each (After);
                                  return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Concat (Before, Diags));
                               end;
@@ -8091,6 +8103,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Emit_Hook_Rejection
                                    (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
                                                     Pending_Failure.Message));
+                                 Emit_Diagnostics (After_First (Diags));
                                  Emit_Each (After);
                                  return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Concat (Before, Diags));
                               end;

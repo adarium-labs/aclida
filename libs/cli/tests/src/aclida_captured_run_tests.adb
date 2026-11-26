@@ -4966,6 +4966,155 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Post_Parse_Raise_Writes_Later_Warning_After_Joined_Line;
 
+   --  Two values that are not integers and no hook: both binding errors are written, in
+   --  argument order, the usage code decides. The order every post-parse failure below keeps
+   --  for the errors that follow the joined one (llr_7_exit_codes.19).
+   procedure Test_Two_Binding_Errors_Without_Hook_Are_Written_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"second");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Add_Option (App, Second);
+      Code := Root.Run (App, Occ.Argv ("--slot abc --second xyz"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Usage_Error, "the usage code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: value 'abc' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
+              & "  |" & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
+              & "  |     ------ ^^^" & Ada.Characters.Latin_1.LF
+              & Ada.Characters.Latin_1.LF
+              & "error: value 'xyz' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
+              & "  |" & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
+              & "  |                -------- ^^^" & Ada.Characters.Latin_1.LF,
+            "stderr is both binding errors in argument order; got: " & Err_Text);
+      end;
+   end Test_Two_Binding_Errors_Without_Hook_Are_Written_In_Order;
+
+   --  Two values that are not integers, then an On_Post_Parse hook that raises: the first
+   --  binding error is joined with the raise, the second follows unchanged; the usage code
+   --  decides (llr_7_exit_codes.19).
+   procedure Test_Post_Parse_Raise_Keeps_Every_Binding_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"second");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Add_Option (App, Second);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc --second xyz"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Usage_Error, "the usage code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: value 'abc' is not an integer in the range 1 .. 16; "
+              & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
+              & Ada.Characters.Latin_1.LF
+              & "error: value 'xyz' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
+              & "  |" & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
+              & "  |                -------- ^^^" & Ada.Characters.Latin_1.LF,
+            "stderr is the joined line, then the second binding error; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Raise_Keeps_Every_Binding_Error;
+
+   --  The same two values, then an On_Post_Parse hook that rejects: the first binding error is
+   --  joined with the rejection, the second follows unchanged (llr_7_exit_codes.19,
+   --  llr_3_hooks.14).
+   procedure Test_Post_Parse_Rejection_Keeps_Every_Binding_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.19 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"second");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Add_Option (App, Second);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc --second xyz"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert (Code = Root.Exit_Usage_Error, "the usage code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: value 'abc' is not an integer in the range 1 .. 16; hook rejection check"
+              & Ada.Characters.Latin_1.LF
+              & "error: value 'xyz' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
+              & "  |" & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
+              & "  |                -------- ^^^" & Ada.Characters.Latin_1.LF,
+            "stderr is the joined line, then the second binding error; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Rejection_Keeps_Every_Binding_Error;
+
+   --  An error reported by On_Pre_Parse (before), two values that are not integers, then a
+   --  warning reported by On_Post_Parse (after) and a second On_Post_Parse hook that raises:
+   --  the earlier report, the joined line, the second binding error, the later warning. The
+   --  earlier report's code decides (llr_7_exit_codes.19).
+   procedure Test_Post_Parse_Raise_Orders_Reports_Around_Every_Binding_Error
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Second   : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"second");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Add_Option (App, Second);
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Reporting_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Warning_Probe_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc --second xyz"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the earlier report's code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: hook report check" & Ada.Characters.Latin_1.LF
+              & "error: value 'abc' is not an integer in the range 1 .. 16; "
+              & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
+              & Ada.Characters.Latin_1.LF
+              & "error: value 'xyz' is not an integer in the range 1 .. 16" & Ada.Characters.Latin_1.LF
+              & "  |" & Ada.Characters.Latin_1.LF
+              & "  | app --slot abc --second xyz" & Ada.Characters.Latin_1.LF
+              & "  |                -------- ^^^" & Ada.Characters.Latin_1.LF
+              & "warning: careful probe" & Ada.Characters.Latin_1.LF,
+            "stderr is the report, the joined line, the second error, the warning; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Raise_Orders_Reports_Around_Every_Binding_Error;
+
    --  A hook warning and a hook error reported before "help sub": the help
    --  output is written unchanged, both diagnostics are on stderr, and the
    --  hook's error decides the exit code (llr_7_exit_codes.19).
@@ -5520,6 +5669,22 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Post_Parse_Raise_Writes_Later_Warning_After_Joined_Line'Access,
           AUnit.Format ("KI-048 D-b: a later warning follows the joined line (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Two_Binding_Errors_Without_Hook_Are_Written_In_Order'Access,
+          AUnit.Format ("KI-048 D-b: two binding errors without hook, in order (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Raise_Keeps_Every_Binding_Error'Access,
+          AUnit.Format ("KI-048 D-b: raise keeps every binding error (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Rejection_Keeps_Every_Binding_Error'Access,
+          AUnit.Format ("KI-048 D-b: rejection keeps every binding error (llr_3_hooks.14)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Raise_Orders_Reports_Around_Every_Binding_Error'Access,
+          AUnit.Format ("KI-048 D-b: reports around every binding error (llr_7_exit_codes.19)")));
       Add_Routine
         (T,
          (Test_Post_Parse_Raise_Reported_Error_Before_Binding_Decides_Code'Access,
