@@ -378,6 +378,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- A second `Register_Builtin_Shortcut_Command` call on the same root no longer duplicates the `shortcut` subcommand tree
+  (duplicate help, completion and dump entries, two more argument slots): the tree is installed once per root, and the
+  call replaces only the provider that `shortcut add` and `shortcut remove` target (KI-048 P7e-15a, `llr_20_shell.22`).
 - An empty first word after a command with sub-commands is an unknown command: `error: unknown command ''` with the usage
   exit code, instead of running the command with the empty word (KI-048 P7e-13, `llr_8_parse.56`). A word that begins with
   a dash is still an option.

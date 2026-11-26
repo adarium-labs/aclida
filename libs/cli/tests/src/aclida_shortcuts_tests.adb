@@ -11,6 +11,7 @@
 --    @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-E)
 --    @relation(FUNC-SHELL-011-F) @relation(FUNC-SHELL-011-G)
 
+with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -22,6 +23,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
+with Aclida.Terminal;
 
 package body Aclida_Shortcuts_Tests is
 
@@ -34,6 +36,9 @@ package body Aclida_Shortcuts_Tests is
    package Val renames Aclida.CLI.Validation;
    package Vec renames Aclida.Containers.String_Vectors;
    package CO renames Aclida.CLI.Callback_Outcome;
+   package Term renames Aclida.Terminal;
+
+   use type Root.Exit_Code;
 
    --  Registration and expansion helpers: the outcome is asserted Ok, so a
    --  provider exception reported as a value fails the test (human decision
@@ -897,6 +902,223 @@ package body Aclida_Shortcuts_Tests is
       end;
    end Test_Register_Builtin_Adds_Subcommands;
 
+   --  Built-in shortcut tree once per root, provider last-wins (llr_20_shell.22).
+   --  The checks go through the public Run with captured sinks.
+
+   function Line (A, B, C, D : String := "") return Vec.Vector is
+      V : Vec.Vector := Vec.Empty_Vector (4);
+   begin
+      if A'Length > 0 then
+         Vec.Append (V, +A);
+      end if;
+      if B'Length > 0 then
+         Vec.Append (V, +B);
+      end if;
+      if C'Length > 0 then
+         Vec.Append (V, +C);
+      end if;
+      if D'Length > 0 then
+         Vec.Append (V, +D);
+      end if;
+      return V;
+   end Line;
+
+   function Run_Out (App : Root.Root_Command_Access; Argv : Vec.Vector; Code : out Root.Exit_Code) return String is
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+   begin
+      Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      return To_UTF_8 (Term.Captured (Out_Sink));
+   end Run_Out;
+
+   function Count_Occurrences (Text : String; Pattern : String) return Natural is
+      Count : Natural := 0;
+      From  : Natural := Text'First;
+      Hit   : Natural;
+   begin
+      while From <= Text'Last loop
+         Hit := Ada.Strings.Fixed.Index (Text (From .. Text'Last), Pattern);
+         exit when Hit = 0;
+         Count := Count + 1;
+         From := Hit + Pattern'Length;
+      end loop;
+      return Count;
+   end Count_Occurrences;
+
+   function Has_Token (P : in out SC.Static_Shortcut_Provider; Token : String) return Boolean is
+      Look : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup (+Token);
+   begin
+      return SC.Is_Found (Look);
+   end Has_Token;
+
+   Shortcut_Description : constant String := "Manage argv token expansion shortcuts";
+
+   procedure Test_Builtin_Second_Registration_Keeps_One_Tree (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
+      Id1  : Cmd.Command_Id_Extended;
+      Id2  : Cmd.Command_Id_Extended;
+      Code : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P1'Unchecked_Access);
+      Id1 := Root.Find_Subcommand (R, +"shortcut");
+      Root.Register_Builtin_Shortcut_Command (R, P2'Unchecked_Access);
+      Id2 := Root.Find_Subcommand (R, +"shortcut");
+      Assert (Id1 /= Cmd.No_Command and then Id1 = Id2, "second call keeps the shortcut tree and its Command_Id");
+      declare
+         Help : constant String := Run_Out (R, Line ("--help"), Code);
+         Help_Code : constant Root.Exit_Code := Code;
+         Dump : constant String := Run_Out (R, Line ("__dump-registry"), Code);
+      begin
+         Assert (Help_Code = Root.Exit_Success, "root help runs");
+         Assert (Count_Occurrences (Help, Shortcut_Description) = 1, "root help lists one shortcut tree");
+         Assert (Code = Root.Exit_Success, "dump runs");
+         Assert (Count_Occurrences (Dump, Shortcut_Description) = 1, "dump carries one shortcut tree");
+      end;
+   end Test_Builtin_Second_Registration_Keeps_One_Tree;
+
+   procedure Test_Builtin_Add_Remove_Target_Last_Provider (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
+      Code : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P1'Unchecked_Access);
+      Root.Register_Builtin_Shortcut_Command (R, P2'Unchecked_Access);
+      declare
+         Added : constant String := Run_Out (R, Line ("shortcut", "add", "t9", "nine"), Code);
+         pragma Unreferenced (Added);
+      begin
+         Assert (Code = Root.Exit_Success, "shortcut add exits 0");
+         Assert (Has_Token (P2, "t9"), "add targets the last registered provider");
+         Assert (not Has_Token (P1, "t9"), "add leaves the first provider alone");
+      end;
+      declare
+         Removed : constant String := Run_Out (R, Line ("shortcut", "remove", "t9"), Code);
+         pragma Unreferenced (Removed);
+      begin
+         Assert (Code = Root.Exit_Success, "shortcut remove exits 0");
+         Assert (not Has_Token (P2, "t9"), "remove targets the last registered provider");
+      end;
+   end Test_Builtin_Add_Remove_Target_Last_Provider;
+
+   procedure Test_Builtin_Provider_Retargeted_After_Run (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
+      Code : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R);
+      Root.Register_Builtin_Shortcut_Command (R, P1'Unchecked_Access);
+      declare
+         Ran : constant String := Run_Out (R, Line ("shortcut", "list"), Code);
+         pragma Unreferenced (Ran);
+      begin
+         Assert (Code = Root.Exit_Success, "shortcut list runs before the second registration");
+      end;
+      Root.Register_Builtin_Shortcut_Command (R, P2'Unchecked_Access);
+      declare
+         Added : constant String := Run_Out (R, Line ("shortcut", "add", "t8", "eight"), Code);
+         pragma Unreferenced (Added);
+      begin
+         Assert (Code = Root.Exit_Success, "shortcut add runs after the second registration");
+      end;
+      Assert (Has_Token (P2, "t8"), "a provider registered after a Run receives add");
+      Assert (not Has_Token (P1, "t8"), "the earlier provider is no longer the add target");
+   end Test_Builtin_Provider_Retargeted_After_Run;
+
+   procedure Test_Builtin_List_Enumerates_All_Providers (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.second");
+      Exp  : SC.Token_Vector := SC.Empty_Tokens;
+      Res  : SC.Result_Type := SC.Make_Success;
+      Code : Root.Exit_Code;
+   begin
+      SC.Append (Exp, +"one");
+      SC.Add (P1, +"t1", Exp, Res);
+      Exp := SC.Empty_Tokens;
+      SC.Append (Exp, +"two");
+      SC.Add (P2, +"t2", Exp, Res);
+      Root.Enable_Shortcuts (R);
+      declare
+         Reg_First  : SC.Result_Type;
+         Reg_Second : SC.Result_Type;
+      begin
+         Register_Shortcut (R, P1'Unchecked_Access, Reg_First);
+         Register_Shortcut (R, P2'Unchecked_Access, Reg_Second);
+         Assert (SC.Is_Success (Reg_First) and then SC.Is_Success (Reg_Second), "both providers registered");
+      end;
+      Root.Register_Builtin_Shortcut_Command (R, P1'Unchecked_Access);
+      Root.Register_Builtin_Shortcut_Command (R, P2'Unchecked_Access);
+      declare
+         Listed : constant String := Run_Out (R, Line ("shortcut", "list"), Code);
+      begin
+         Assert (Code = Root.Exit_Success, "shortcut list exits 0");
+         Assert (Count_Occurrences (Listed, "t1") >= 1, "list shows the first provider's token");
+         Assert (Count_Occurrences (Listed, "t2") >= 1, "list shows the last provider's token");
+      end;
+   end Test_Builtin_List_Enumerates_All_Providers;
+
+   procedure Test_Builtin_Two_Roots_Alternate (T : in out Shortcuts_Test) is
+      --@covers llr_20_shell.22
+      pragma Unreferenced (T);
+      R1   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R2   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"tool", Description => Empty_String);
+      P1   : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.first");
+      P2   : aliased SC.Static_Shortcut_Provider := SC.Make (+"tool.second");
+      Code : Root.Exit_Code;
+   begin
+      Root.Enable_Shortcuts (R1);
+      Root.Enable_Shortcuts (R2);
+      Root.Register_Builtin_Shortcut_Command (R1, P1'Unchecked_Access);
+      Root.Register_Builtin_Shortcut_Command (R2, P2'Unchecked_Access);
+
+      declare
+         Ran : constant String := Run_Out (R1, Line ("shortcut", "add", "a", "alpha"), Code);
+         pragma Unreferenced (Ran);
+      begin
+         Assert (Code = Root.Exit_Success, "first root adds");
+      end;
+      Assert (Has_Token (P1, "a"), "root one's add reaches root one's provider");
+      Assert (not Has_Token (P2, "a"), "root one's add does not reach root two's provider");
+
+      declare
+         Ran : constant String := Run_Out (R2, Line ("shortcut", "add", "b", "beta"), Code);
+         pragma Unreferenced (Ran);
+      begin
+         Assert (Code = Root.Exit_Success, "second root adds");
+      end;
+      Assert (Has_Token (P2, "b"), "root two's add reaches root two's provider");
+      Assert (not Has_Token (P1, "b"), "root two's add does not reach root one's provider");
+
+      declare
+         Ran : constant String := Run_Out (R1, Line ("shortcut", "add", "c", "gamma"), Code);
+         pragma Unreferenced (Ran);
+      begin
+         Assert (Code = Root.Exit_Success, "first root adds again");
+      end;
+      Assert (Has_Token (P1, "c"), "root one still targets its own provider after root two ran");
+      Assert (not Has_Token (P2, "c"), "root two's provider is not retargeted by root one");
+   end Test_Builtin_Two_Roots_Alternate;
+
    --  Static.Add duplicate replacement (polish)
 
    procedure Test_Static_Add_Replaces_Duplicate (T : in out Shortcuts_Test) is
@@ -992,6 +1214,19 @@ package body Aclida_Shortcuts_Tests is
       --  Register_Builtin_Shortcut_Command (FUNC-SHELL-011-F)
       S.Add_Test
         (Caller.Create ("Test_Register_Builtin_Adds_Subcommands", Test_Register_Builtin_Adds_Subcommands'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Second_Registration_Keeps_One_Tree", Test_Builtin_Second_Registration_Keeps_One_Tree'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Add_Remove_Target_Last_Provider", Test_Builtin_Add_Remove_Target_Last_Provider'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_Provider_Retargeted_After_Run", Test_Builtin_Provider_Retargeted_After_Run'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Builtin_List_Enumerates_All_Providers", Test_Builtin_List_Enumerates_All_Providers'Access));
+      S.Add_Test (Caller.Create ("Test_Builtin_Two_Roots_Alternate", Test_Builtin_Two_Roots_Alternate'Access));
 
       --  Static.Add duplicate replacement (polish)
       S.Add_Test (Caller.Create ("Test_Static_Add_Replaces_Duplicate", Test_Static_Add_Replaces_Duplicate'Access));

@@ -1201,20 +1201,14 @@ package body Aclida.CLI.Commands.Root_Command is
    is (Current_Root.Builtins)
    with Pre => Current_Root /= null;
 
-   --  Built-in shortcut management subcommand state.  Set by
-   --  Register_Builtin_Shortcut_Command; consulted by Handle_Shortcut_*.
-   --  @relation(FUNC-SHELL-011-F)
-   Current_Shortcut_Provider : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access := null;
-   Shortcut_Add_Args_Arg     : Args.Nullable_Argument_Access := null;
-   Shortcut_Remove_Token_Arg : Args.Nullable_Argument_Access := null;
-
    --  The built-in handlers run only inside Run, after Run_Core has set
    --  Current_Root and the built-in handles they read are registered.
-   --  Both shortcut add/remove are attached after the provider is set.
+   --  Both shortcut add/remove are attached after the provider is set; the
+   --  provider and the handles are per root (Builtin_Surface, llr_20_shell.22).
    procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context)
-   with Pre => Current_Shortcut_Provider /= null;
+   with Pre => Current_Root /= null and then Running_Builtins.Shortcut_Provider /= null;
    procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context)
-   with Pre => Current_Shortcut_Provider /= null;
+   with Pre => Current_Root /= null and then Running_Builtins.Shortcut_Provider /= null;
    procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context)
    with Pre => Current_Root /= null;
 
@@ -2895,8 +2889,8 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
       Values : constant Args.String_Type_Vectors.Vector :=
-        (if Shortcut_Add_Args_Arg /= null
-         then Args.Get_Values (Shortcut_Add_Args_Arg)
+        (if Running_Builtins.Shortcut_Add_Args_Arg /= null
+         then Args.Get_Values (Running_Builtins.Shortcut_Add_Args_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
@@ -2924,7 +2918,7 @@ package body Aclida.CLI.Commands.Root_Command is
          for I in 2 .. Count loop
             Shr.Append (Exp, Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (I)));
          end loop;
-         Current_Shortcut_Provider.all.Add (Tok, Exp, R);
+         Running_Builtins.Shortcut_Provider.all.Add (Tok, Exp, R);
          if Shr.Is_Failure (R) then
             --  The provider's (already seam-translated) message travels
             --  AS-IS as the parameter (single consultation per layer).
@@ -2953,8 +2947,8 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
       Values : constant Args.String_Type_Vectors.Vector :=
-        (if Shortcut_Remove_Token_Arg /= null
-         then Args.Get_Values (Shortcut_Remove_Token_Arg)
+        (if Running_Builtins.Shortcut_Remove_Token_Arg /= null
+         then Args.Get_Values (Running_Builtins.Shortcut_Remove_Token_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
@@ -2975,7 +2969,7 @@ package body Aclida.CLI.Commands.Root_Command is
            Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (1));
          R   : Shr.Result_Type;
       begin
-         Current_Shortcut_Provider.all.Remove (Tok, R);
+         Running_Builtins.Shortcut_Provider.all.Remove (Tok, R);
          if Shr.Is_Failure (R) then
             Builtin_Failure
               (Context,
@@ -10115,11 +10109,18 @@ package body Aclida.CLI.Commands.Root_Command is
         Cmd.Make_Direct_Command (To_String_Type ("list"), To_String_Type ("List all registered shortcut mappings"));
       List_Id  : Cmd.Command_Id;
    begin
-      --  Body-level provider handle used by the three handlers.
-      --  Last-wins if this is invoked more than once, matching the
-      --  single-Root_Command convention used by Handle_Help/Version.
+      --  The provider that "shortcut add" and "shortcut remove" target is
+      --  replaced on every call (last-wins, llr_20_shell.22).
       --  @relation(FUNC-SHELL-011-F)
-      Current_Shortcut_Provider := Provider;
+      Self.Builtins.Shortcut_Provider := Provider;
+
+      --  The subcommand tree is installed once per root (llr_20_shell.22,
+      --  as the completion installer of cobra): a later call keeps the
+      --  'shortcut' subcommand, its Command_Ids and its captured arguments,
+      --  and adds no Custom_Args slot.
+      if Self.Builtins.Shortcut_Id /= Cmd.No_Command then
+         return;
+      end if;
 
       --  Parent 'shortcut' subcommand.
       Cmd.Add_Subcommand
@@ -10129,7 +10130,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  shortcut add <token> <expansion...>
       Cmd.Add_Subcommand (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => Add_Cmd, Child_Id => Add_Id);
       Exec.Attach_Handler (Self.Engine, Add_Id, Handle_Shortcut_Add'Access);
-      Shortcut_Add_Args_Arg :=
+      Self.Builtins.Shortcut_Add_Args_Arg :=
         String_Args.Create_Argument
           (Name        => To_String_Type ("arguments"),
            Description => To_String_Type ("Token followed by expansion tokens"),
@@ -10137,14 +10138,14 @@ package body Aclida.CLI.Commands.Root_Command is
       if Self.Custom_Args.Count < Max_Custom_Args then
          Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
          Self.Custom_Args.Args (Self.Custom_Args.Count) :=
-           (Arg => Shortcut_Add_Args_Arg, Command_Id => Cmd.Command_Id_Extended (Add_Id));
+           (Arg => Self.Builtins.Shortcut_Add_Args_Arg, Command_Id => Cmd.Command_Id_Extended (Add_Id));
       end if;
 
       --  shortcut remove <token>
       Cmd.Add_Subcommand
         (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => Remove_Cmd, Child_Id => Remove_Id);
       Exec.Attach_Handler (Self.Engine, Remove_Id, Handle_Shortcut_Remove'Access);
-      Shortcut_Remove_Token_Arg :=
+      Self.Builtins.Shortcut_Remove_Token_Arg :=
         String_Args.Create_Argument
           (Name        => To_String_Type ("token"),
            Description => To_String_Type ("Token to unregister"),
@@ -10152,7 +10153,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Self.Custom_Args.Count < Max_Custom_Args then
          Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
          Self.Custom_Args.Args (Self.Custom_Args.Count) :=
-           (Arg => Shortcut_Remove_Token_Arg, Command_Id => Cmd.Command_Id_Extended (Remove_Id));
+           (Arg => Self.Builtins.Shortcut_Remove_Token_Arg, Command_Id => Cmd.Command_Id_Extended (Remove_Id));
       end if;
 
       --  shortcut list

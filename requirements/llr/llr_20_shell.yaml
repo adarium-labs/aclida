@@ -603,6 +603,11 @@ description:
       parameter that selects which concrete provider `add` and `remove`
       target. The subcommand is not auto-registered; it is opt-in, analogous
       to the built-in `completion` subcommand.
+      A second call on the same root shall keep the subcommand tree installed
+      by the first call (one `shortcut` subcommand, the same Command_Ids and
+      the same captured arguments), add no subcommand, and only replace the
+      provider that `add` and `remove` target. The provider is per root: two
+      roots keep their own providers whatever the order of their calls.
     parent_req:
       - hlr_7_cli_shell.2
     verification: test
@@ -617,7 +622,11 @@ description:
       decision: >-
         amended (human decision 2026-10-14, W5-Q1): the analogy drops the
         built-in help subcommand, which exists only on a root that declares at
-        least one sub-command of its own (llr_1_cmd.6).
+        least one sub-command of its own (llr_1_cmd.6). Amended (human decision
+        2026-11-26, study § 0.1, d085617e): the tree is installed once per
+        root, as cobra's completion installer; a later call replaces only the
+        add/remove provider (last-wins); the provider and the two captured
+        handles are per-root state (P7e-15a, KI-048).
 
   23:
     text: |-

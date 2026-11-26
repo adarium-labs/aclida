@@ -2394,6 +2394,14 @@ private
 
       --  Captured variadic words for the built-in hidden __complete subcommand.
       Complete_Words_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+
+      --  Built-in shortcut subcommand state (llr_20_shell.22), per root: the
+      --  provider that "shortcut add" and "shortcut remove" target (last-wins
+      --  on each Register_Builtin_Shortcut_Command call) and the two captured
+      --  handles of the subcommand's arguments (set once, with its tree).
+      Shortcut_Provider         : Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access := null;
+      Shortcut_Add_Args_Arg     : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Shortcut_Remove_Token_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
    end record;
 
    ---------------------------------------------------------------------------
