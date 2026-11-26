@@ -1132,3 +1132,24 @@ description:
       status: implemented
       origin: synthesized
       decision: "T3-6a 2026-11-13: quoted token bounded at 4096 characters like FIXED-9, human decision"
+
+  # --- Empty first word after a command with sub-commands (KI-048 D-k) ---
+  56:
+    text: |-
+      When the resolved command declares at least one sub-command, the first
+      positional token before ``--`` is the empty word, and the unknown-command
+      conditions of llr_8_parse.27 hold for it, the framework shall report the
+      unknown-command diagnostic with suggestions or with the hint to list the
+      commands, and shall not run the command. The empty word is not an option:
+      only a word that begins with a dash is taken as one.
+    parent_req:
+      - hlr_2_cli_parsing.9
+      - hlr_2_cli_parsing.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "KI-048 D-k (human decision 2026-11-23, study section 0.1, as cobra): an empty first word after a command with sub-commands is an unknown command, not a silent run; the existing unknown-command msgid is reused, no new message"

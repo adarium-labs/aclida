@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 826 (hlr 117, llr 709)
-status: approved=45, draft=4, implemented=776, retired=1
+statements: 827 (hlr 117, llr 710)
+status: approved=45, draft=4, implemented=777, retired=1
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -983,6 +983,7 @@ violations: 0
 | `llr_8_parse.53` | implemented | Human decision 2026-11-03 (AoRTE defect, options_demo past 64 option occurrences): keep the capacities bounded and configurable, check before every bounded append so that overflow is a clean usage error and the Add_Option precondition holds by construction (Max_Options is the vector capacity; machine proof of the call site pending KI-039/T3-3); the report follows the help dispatch, so --help wins (llr_8_parse.52); unbounded containers come with T3-3 (KI-045) |
 | `llr_8_parse.54` | implemented | Human decision 2026-11-03: a capacity is never bounded silently; Split_By_Delimiter is the public splitting API and its fixed-capacity Value_List now carries an explicit Truncated indicator (KI-045) |
 | `llr_8_parse.55` | implemented | T3-6a 2026-11-13: quoted token bounded at 4096 characters like FIXED-9, human decision |
+| `llr_8_parse.56` | implemented | KI-048 D-k (human decision 2026-11-23, study section 0.1, as cobra): an empty first word after a command with sub-commands is an unknown command, not a silent run; the existing unknown-command msgid is reused, no new message |
 | `llr_9_val.27` | implemented | human decision 2026-10-31: Long_Long_Float proof is platform-dependent (x87 80-bit on x86_64, GNATprove float model does not cover it); the conversion API exposes Float and Long_Float only |
 | `llr_9_val.28` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data |
 | `llr_9_val.29` | implemented | human decision 2026-11-01: route all conversions through Radix_Literals.Parse_Exact; conversions never raise on caller data. Scoped to floating point on 2026-11-01 (review of e892e56): the fixed-point rounding rule is llr_9_val.30 |

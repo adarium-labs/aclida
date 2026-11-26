@@ -7649,8 +7649,9 @@ package body Aclida.CLI.Commands.Root_Command is
                               First_Arg : constant String_Type :=
                                 AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args);
                            begin
-                              --  A word that does not look like an option
-                              if not Is_Empty (First_Arg) and then String_Types.Element (First_Arg, 1) /= '-' then
+                              --  A word that does not look like an option, or the empty word
+                              --  (llr_8_parse.56: an empty word is never an option)
+                              if Is_Empty (First_Arg) or else String_Types.Element (First_Arg, 1) /= '-' then
                                  Decide (Aclida.CLI.Recording.Take_Sequence);
                                  declare
                                     Suggestions : constant Sug.Suggestion_Array :=

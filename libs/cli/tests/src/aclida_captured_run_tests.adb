@@ -4726,6 +4726,66 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Help_Unknown_Target_After_Hook_Warning_Keeps_Order;
 
+   --  An empty first word after a command with sub-commands is an unknown
+   --  command: the usage error, and no handler runs (llr_8_parse.56, KI-048 D-k).
+   procedure Test_Empty_First_Word_After_Sub_Commands_Is_Unknown_Command
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_8_parse.56
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Sub  : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (1));
+      pragma Unreferenced (Sub);
+   begin
+      Occ.Reset_Spies;
+      Str_Vec.Append (Argv, +"");
+      declare
+         R : constant Captured_Run := Run_Captured (App, Argv);
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "the empty word is a usage error; stderr: " & R.Stderr);
+         Assert_Text
+           (R.Stderr,
+            "error: unknown command ''"
+            & LF
+            & "  |"
+            & LF
+            & "  | app ''"
+            & LF
+            & "  |     ^^"
+            & LF
+            & "  = help: to list the commands, run 'app --help'"
+            & LF,
+            "stderr");
+         Assert (not Occ.Root_Ran and then not Occ.Sub_Ran, "no handler may run on an unknown command");
+      end;
+   end Test_Empty_First_Word_After_Sub_Commands_Is_Unknown_Command;
+
+   --  A dash-leading first word after sub-commands that is not an option (a
+   --  negative number, an argument token of the lexer) is not an unknown command:
+   --  the Permissive mode ignores the surplus word and the root runs (llr_8_parse.56,
+   --  KI-048 D-k: the dash branch of the same decision).
+   procedure Test_Dash_First_Word_After_Sub_Commands_Is_Not_Unknown_Command
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_8_parse.56
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      pragma Unreferenced (Sub);
+   begin
+      Occ.Reset_Spies;
+      Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Permissive);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "-1.5");
+      begin
+         Assert
+           (R.Code = Root.Exit_Success, "a negative number is not an unknown command: exit 0; stderr: " & R.Stderr);
+         Assert (not Has (R.Stderr, "unknown command"), "no unknown command for '-1.5'; got: " & R.Stderr);
+         Assert (Occ.Root_Ran, "the root handler runs for a dash-leading word");
+      end;
+   end Test_Dash_First_Word_After_Sub_Commands_Is_Not_Unknown_Command;
+
    --  An error reported with its own exit code (42) by On_Pre_Parse, then a value that is not
    --  an integer, then an On_Post_Parse hook that raises: the reported error is the first
    --  failure, so it is written first, then the joined line, and its code decides
@@ -6071,6 +6131,15 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Help_Unknown_Target_After_Hook_Warning_Keeps_Order'Access,
           AUnit.Format ("KI-048 P7d-2j: a hook warning precedes the unknown help target (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Empty_First_Word_After_Sub_Commands_Is_Unknown_Command'Access,
+          AUnit.Format ("KI-048 D-k: an empty first word after sub-commands is an unknown command (llr_8_parse.56)")));
+      Add_Routine
+        (T,
+         (Test_Dash_First_Word_After_Sub_Commands_Is_Not_Unknown_Command'Access,
+          AUnit.Format
+            ("KI-048 D-k: a dash-leading non-option word after sub-commands is not unknown (llr_8_parse.56)")));
       Add_Routine
         (T,
          (Test_Hook_Warning_And_Error_Before_Help_Subcommand'Access,

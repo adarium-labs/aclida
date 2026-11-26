@@ -378,6 +378,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- An empty first word after a command with sub-commands is an unknown command: `error: unknown command ''` with the usage
+  exit code, instead of running the command with the empty word (KI-048 P7e-13, `llr_8_parse.56`). A word that begins with
+  a dash is still an option.
 - A deprecated positional is named as an argument: `warning: argument 'file' is deprecated` (it read
   `option 'data.txt' is deprecated`, with the typed value as its name). Options and flags keep their text (KI-048 P7e-12,
   `llr_15_diagnostics.12`).
