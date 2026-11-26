@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- A condition on a value with neither a forbidden nor a missing argument reads `error: when '--age' < '18', the command
+  line is not allowed` (it read `the combination of '--age' is not allowed`, with a note `condition of the rule`). The
+  condition is shown in the message; the value is the primary span (KI-048 P7e-11, `llr_15_diagnostics.7`).
 - The hook registry is closed (KI-048 P7e-4a): `Hook_Vector` has a fixed capacity of `Max_Total_Hooks`, and its entries
   are built only by the `Register_*_In_Vector` subprograms from a non-null hook. The registry dump reads
   `Hook_Summary_At` (scalars only). The hook-point and registration behaviour is unchanged.
@@ -372,6 +375,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- With several forbidden arguments, or several arguments that require one, the primary span is on the first one in
+  command-line order, not in rule order; the others carry secondary spans (KI-048 P7e-11, `llr_15_diagnostics.7`).
+- A condition on a value with a `With_Message` text and a missing argument puts the primary span on the insertion point,
+  the value carries a secondary span (KI-048 P7e-11, `llr_15_diagnostics.7`).
 - An error reported by an `On_Finalize` hook after a handler chose exit code 4 no longer changes the code: the run keeps 4,
   the first failure decides (`llr_7_exit_codes.20`).
 - A recorded binding error is no longer lost when an `On_Post_Parse` hook raises or rejects after it: its text is written

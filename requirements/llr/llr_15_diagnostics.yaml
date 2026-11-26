@@ -186,8 +186,12 @@ description:
         condition first without a presence test that the value test implies
         (`when '--age' < '18', '-n' ('--nightclub') cannot be used`; `when
         '--login-method' = 'basic', '--username', '--password' are required`;
-        `when ..., one of ... is required`), the span of the condition value is
-        secondary and, for a missing argument, the insertion span is primary.
+        `when ..., one of ... is required`); when the rule has neither a
+        forbidden nor a missing argument, the message is `when '--age' < '18',
+        the command line is not allowed`, and the span of the condition value
+        is primary, the value being the fault. Otherwise the span of the
+        condition value is secondary and, for a missing argument, the insertion
+        span is primary.
 
       A positional argument is named as an argument (`'<file>'`), never as an
       option. The message of a rule declared with `With_Message` (or `Rule (...,
@@ -210,7 +214,7 @@ description:
       priority: must
       status: implemented
       legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
-      decision: "A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged ; KI-048 P7d-2g (human, 2026-11-23): requires, implies and co-occurring give one insertion span for the rule and one help line naming every missing argument in declaration order, replacing a help line for each missing argument (LLR amended to the code) ; KI-048 P7d-2g (human, 2026-11-23): with several forbidden arguments present, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c) ; KI-048 P7d-2g (human, 2026-11-23): with several requiring options, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c)"
+      decision: "A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged ; KI-048 P7d-2g (human, 2026-11-23): requires, implies and co-occurring give one insertion span for the rule and one help line naming every missing argument in declaration order, replacing a help line for each missing argument (LLR amended to the code) ; KI-048 P7d-2g (human, 2026-11-23): with several forbidden arguments present, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c) ; KI-048 P7d-2g (human, 2026-11-23): with several requiring options, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c) ; KI-048 P7e-11 (human, 2026-11-23, study § 0.1 Span decisions; implemented 2026-11-26): the code now follows the statement for several forbidden and several requiring arguments (D-c), the insertion span is primary for a value condition with a missing argument even with a With_Message text (D-d), and a value condition with neither a forbidden nor a missing argument states the condition first with the value as primary span (D-e, bullet 3 wording)"
 
   8:
     text: |-

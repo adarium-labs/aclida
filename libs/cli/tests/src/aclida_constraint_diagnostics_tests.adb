@@ -749,6 +749,160 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--age 15");
    end Test_Requires_Value_Condition;
 
+   --  Several forbidden arguments: the primary span is on the first of them
+   --  in command-line order, not in rule order (D-c)
+   procedure Test_Several_Forbidden_Primary_Is_First_In_Command_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Trigger : constant Args.Flag_Access := Switch ("trigger");
+      Alpha   : constant Args.Flag_Access := Switch ("alpha");
+      Beta    : constant Args.Flag_Access := Switch ("beta");
+   begin
+      Root.Add_Flag (App, Trigger);
+      Root.Add_Flag (App, Alpha);
+      Root.Add_Flag (App, Beta);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Present (Args.To_Argument_Access (Trigger)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Alpha), Args.To_Argument_Access (Beta)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--beta --alpha --trigger"),
+         "error: '--alpha', '--beta' cannot be used with '--trigger'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --beta --alpha --trigger"
+         & LF
+         & "  |     ^^^^^^ ------- ---------"
+         & LF
+         & "  = help: remove '--alpha', '--beta'"
+         & LF,
+         "--beta --alpha --trigger");
+   end Test_Several_Forbidden_Primary_Is_First_In_Command_Line;
+
+   --  Several forbidden arguments already in rule order: the first of them
+   --  in command-line order is also the first in rule order (D-c)
+   procedure Test_Several_Forbidden_Primary_In_Rule_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Trigger : constant Args.Flag_Access := Switch ("trigger");
+      Alpha   : constant Args.Flag_Access := Switch ("alpha");
+      Beta    : constant Args.Flag_Access := Switch ("beta");
+   begin
+      Root.Add_Flag (App, Trigger);
+      Root.Add_Flag (App, Alpha);
+      Root.Add_Flag (App, Beta);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Present (Args.To_Argument_Access (Trigger)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Alpha), Args.To_Argument_Access (Beta)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--alpha --beta --trigger"),
+         "error: '--alpha', '--beta' cannot be used with '--trigger'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --alpha --beta --trigger"
+         & LF
+         & "  |     ^^^^^^^ ------ ---------"
+         & LF
+         & "  = help: remove '--alpha', '--beta'"
+         & LF,
+         "--alpha --beta --trigger");
+   end Test_Several_Forbidden_Primary_In_Rule_Order;
+
+   --  Several requiring options: the primary span is on the first of them in
+   --  command-line order, not in rule order (D-c)
+   procedure Test_Several_Requirers_Primary_Is_First_In_Command_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Alpha : constant Args.Flag_Access := Switch ("alpha");
+      Beta  : constant Args.Flag_Access := Switch ("beta");
+      Gamma : constant Args.Flag_Access := Switch ("gamma");
+   begin
+      Root.Add_Flag (App, Alpha);
+      Root.Add_Flag (App, Beta);
+      Root.Add_Flag (App, Gamma);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds."and"
+              (Conds.Present (Args.To_Argument_Access (Alpha)), Conds.Present (Args.To_Argument_Access (Beta))),
+            Effects.Must_Have ([Args.To_Argument_Access (Gamma)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--beta --alpha"),
+         "error: '--alpha', '--beta' requires '--gamma'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --beta --alpha"
+         & LF
+         & "  |     ^^^^^^ ------- - add it here"
+         & LF
+         & "  = help: add '--gamma'"
+         & LF,
+         "--beta --alpha");
+   end Test_Several_Requirers_Primary_Is_First_In_Command_Line;
+
+   --  A condition on a value with a With_Message text and a missing argument:
+   --  the insertion point is the primary span, the value a secondary one (D-d)
+   procedure Test_Value_Rule_With_Message_Missing_Insertion_Is_Primary (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_Plain_App;
+      Age      : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Guardian : constant Args.Argument_Access := Value_Option ("guardian");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Option (App, Guardian);
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Must_Have ([Guardian])),
+            +"a minor needs a guardian"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age 15"),
+         "error: a minor needs a guardian"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age 15"
+         & LF
+         & "  |           -- ^ add it here"
+         & LF
+         & "  = help: add '--guardian'"
+         & LF,
+         "--age 15 with a message");
+   end Test_Value_Rule_With_Message_Missing_Insertion_Is_Primary;
+
+   --  A condition on a value with neither a forbidden nor a missing argument:
+   --  the message states the condition first (D-e)
+   procedure Test_Value_Condition_Without_Target_States_Condition_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age 5"),
+         "error: when '--age' < '18', the command line is not allowed"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age 5"
+         & LF
+         & "  |     ----- ^"
+         & LF,
+         "--age 5");
+   end Test_Value_Condition_Without_Target_States_Condition_First;
+
    --  A string condition reads a value too: "when '--format' = 'json',
    --  '--email' is required"
    procedure Test_String_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1972,6 +2126,26 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Requires_One_Of'Access, "One of, no condition token (DIAG-007)");
       Register_Routine (T, Test_Forbids_Value_Condition'Access, "Forbids under a value condition (DIAG-007)");
       Register_Routine (T, Test_Requires_Value_Condition'Access, "Requires under a value condition (DIAG-007)");
+      Register_Routine
+        (T,
+         Test_Several_Forbidden_Primary_Is_First_In_Command_Line'Access,
+         "Several forbidden: primary is first in command-line order (DIAG-007)");
+      Register_Routine
+        (T,
+         Test_Several_Forbidden_Primary_In_Rule_Order'Access,
+         "Several forbidden in rule order: primary stays first (DIAG-007)");
+      Register_Routine
+        (T,
+         Test_Several_Requirers_Primary_Is_First_In_Command_Line'Access,
+         "Several requirers: primary is first in command-line order (DIAG-007)");
+      Register_Routine
+        (T,
+         Test_Value_Rule_With_Message_Missing_Insertion_Is_Primary'Access,
+         "Value rule with a message and a missing argument: insertion is primary (DIAG-007)");
+      Register_Routine
+        (T,
+         Test_Value_Condition_Without_Target_States_Condition_First'Access,
+         "Value condition without target states the condition first (DIAG-007)");
       Register_Routine (T, Test_String_Value_Condition'Access, "String condition on a value (DIAG-007)");
       Register_Routine (T, Test_Exactly_One'Access, "Exactly_One: none, one, two (VAL-003)");
       Register_Routine

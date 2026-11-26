@@ -4575,7 +4575,7 @@ package body Aclida.CLI.Commands.Root_Command is
       N_Conds, N_Missing, N_Forbidden : Natural := 0;
       Has_Value_Role                  : Boolean := False;
       Any_Of                          : Boolean := False;  --  one of the missing arguments is enough
-      Condition_Shown                 : Boolean := False;  --  the message shows the condition
+      Primary_Requirer                : Natural := 0;      --  the requiring option with the primary span (0: none)
 
       --  The condition argument J takes part through its value.
       function Is_Value (J : Positive) return Boolean
@@ -4593,6 +4593,21 @@ package body Aclida.CLI.Commands.Root_Command is
          end loop;
          return Joined;
       end Names;
+
+      --  The index in Items (1 .. Count) of the argument that comes first on
+      --  the command line (least last token; rule order breaks a tie), or 0
+      --  when Count is 0.  It takes the primary span among several forbidden
+      --  or several requiring arguments (llr_15_diagnostics.7).
+      function First_In_Line (Items : Index_Array; Count : Natural) return Natural is
+         Best : Natural := 0;
+      begin
+         for K in 1 .. Count loop
+            if Best = 0 or else Last_Token_Of (Items (K)) < Last_Token_Of (Items (Best)) then
+               Best := K;
+            end if;
+         end loop;
+         return Best;
+      end First_In_Line;
 
       D : Diag.Diagnostic;
    begin
@@ -4643,7 +4658,6 @@ package body Aclida.CLI.Commands.Root_Command is
             When_Text : constant String_Type :=
               Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all);
          begin
-            Condition_Shown := True;
             Any_Of := Any_Of and then N_Missing > 1;
             if N_Forbidden > 0 then
                D :=
@@ -4762,40 +4776,35 @@ package body Aclida.CLI.Commands.Root_Command is
                  Params  => [1 => Names (Conds, N_Conds)],
                  Default =>
                    To_String_Type ("options ") & Names (Conds, N_Conds) & To_String_Type (" cannot be used together")));
-      elsif N_Conds >= 1 and then Has_Value_Role then
-         D :=
-           Diag.Error
-             ("constraint",
-              I18n_Calls.Tr_Text
-                (Msgid   => "the combination of {0} is not allowed",
-                 Ctxt    => "error",
-                 Params  => [1 => Names (Conds, N_Conds)],
-                 Default =>
-                   To_String_Type ("the combination of ")
-                   & Names (Conds, N_Conds)
-                   & To_String_Type (" is not allowed")));
+      elsif Has_Value_Role then
+         --  A condition on a value with no forbidden and no missing
+         --  argument: the message states the condition (llr_15_diagnostics.7)
+         declare
+            When_Text : constant String_Type :=
+              Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all);
+         begin
+            D :=
+              Diag.Error
+                ("constraint",
+                 I18n_Calls.Tr_Text
+                   (Msgid   => "when {0}, the command line is not allowed",
+                    Ctxt    => "error",
+                    Params  => [1 => When_Text],
+                    Default =>
+                      To_String_Type ("when ") & When_Text & To_String_Type (", the command line is not allowed")));
+         end;
       else
          D := Diag.Error ("constraint", Aclida.Errors.Get_Message (Val.Single_Results.Get_Error (Result)));
-      end if;
-
-      --  A condition on a value: the built message does not show it
-      if Has_Value_Role and then not Condition_Shown and then Length (Rule.Message) = 0 and then Rule.Condition /= null
-      then
-         Diag.Add_Note
-           (D,
-            I18n_Calls.Tr_Text
-              (Msgid   => "condition of the rule: {0}",
-               Ctxt    => "note",
-               Params  => [1 => Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all)],
-               Default =>
-                 To_String_Type ("condition of the rule: ")
-                 & Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all)));
       end if;
 
       --  The spans
       if N_Forbidden > 0 then
          for K in 1 .. N_Forbidden loop
-            Point_At_Word (Root_Cmd, D, Forbidden (K), (if K = 1 then Diag.Primary else Diag.Secondary));
+            Point_At_Word
+              (Root_Cmd,
+               D,
+               Forbidden (K),
+               (if K = First_In_Line (Forbidden, N_Forbidden) then Diag.Primary else Diag.Secondary));
          end loop;
          for K in 1 .. N_Conds loop
             if Is_Value (Conds (K)) then
@@ -4812,25 +4821,26 @@ package body Aclida.CLI.Commands.Root_Command is
                Params  => [1 => Names (Forbidden, N_Forbidden)],
                Default => To_String_Type ("remove ") & Names (Forbidden, N_Forbidden)));
       elsif N_Missing > 0 then
+         --  Several requiring options: the primary span is on the first of
+         --  them in command-line order.  A condition on a value: its span is
+         --  secondary, the insertion is primary.
+         Primary_Requirer := (if Has_Value_Role then 0 else First_In_Line (Conds, N_Conds));
          for K in 1 .. N_Conds loop
             if Is_Value (Conds (K)) then
-               Point_At_Argument (Root_Cmd, D, Conds (K), Primary => K = 1 and then not Condition_Shown);
+               Point_At_Argument (Root_Cmd, D, Conds (K), Primary => False);
             else
                Point_At_Word
-                 (Root_Cmd,
-                  D,
-                  Conds (K),
-                  (if K = 1 and then not Condition_Shown then Diag.Primary else Diag.Secondary));
+                 (Root_Cmd, D, Conds (K), (if K = Primary_Requirer then Diag.Primary else Diag.Secondary));
             end if;
          end loop;
          --  The insertion point at the end of the command line: the primary
-         --  span when no condition token exists or when the message shows
-         --  the condition (the missing options are the fault).
+         --  span when no condition token exists or when a condition reads a
+         --  value (the missing options are the fault).
          Diag.Add_Span
            (D,
             Diag.Insertion_Span
               (Natural (Current_Run.Argv.Length) - 1,
-               (if N_Conds = 0 or else Condition_Shown then Diag.Primary else Diag.Secondary),
+               (if N_Conds = 0 or else Has_Value_Role then Diag.Primary else Diag.Secondary),
                (if Any_Of
                 then
                   I18n_Calls.Tr_Text
