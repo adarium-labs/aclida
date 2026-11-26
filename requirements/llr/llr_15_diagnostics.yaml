@@ -333,11 +333,12 @@ description:
   12:
     text: |-
       When the command line uses a deprecated command on the resolved path or a
-      deprecated option occurrence, the framework shall print a warning
-      diagnostic on standard error before the handler runs while the command
-      still runs: the message is `command '{0}' is deprecated` or `option '{0}'
-      is deprecated` using the spelling as typed, with a secondary span on the
-      token, and the deprecation message of the declaration, when set, becomes a
+      deprecated option or positional occurrence, the framework shall print a
+      warning diagnostic on standard error before the handler runs while the
+      command still runs: the message is `command '{0}' is deprecated`,
+      `option '{0}' is deprecated` using the spelling as typed, or, for a
+      positional, `argument '{0}' is deprecated` with the argument's name, with a
+      secondary span on the token, and the deprecation message of the declaration, when set, becomes a
       `note` line. One warning is printed per deprecated declaration in
       command-line order, and the exit code is the handler's. The help of a
       deprecated command says so before its description, as the command lists do:
@@ -353,6 +354,7 @@ description:
       priority: must
       status: implemented
       legacy_parent: [FUNC-DIAG-001]
+      decision: "KI-048 P7e D-g (human decision 2026-11-23: a deprecated positional warns argument like click): the positional case is `argument '{0}' is deprecated`; option and command texts unchanged."
   13:
     text: |-
       While an application runs in Collector mode and the run collects surplus

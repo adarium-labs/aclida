@@ -375,6 +375,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- A deprecated positional is named as an argument: `warning: argument 'file' is deprecated` (it read
+  `option 'data.txt' is deprecated`, with the typed value as its name). Options and flags keep their text (KI-048 P7e-12,
+  `llr_15_diagnostics.12`).
 - With several forbidden arguments, or several arguments that require one, the primary span is on the first one in
   command-line order, not in rule order; the others carry secondary spans (KI-048 P7e-11, `llr_15_diagnostics.7`).
 - A condition on a value with a `With_Message` text and a missing argument puts the primary span on the insertion point,

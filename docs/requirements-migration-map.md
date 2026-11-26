@@ -198,7 +198,7 @@ violations: 0
 | FUNC-DIAG-009 | Draft | Must | 1:1 | `llr_15_diagnostics.9` | implemented |  |
 | FUNC-DIAG-010 | Draft | Must | 1:1 | `llr_15_diagnostics.10` | implemented |  |
 | FUNC-DIAG-011 | Draft | Must | 1:1 | `llr_15_diagnostics.11` | implemented |  |
-| FUNC-DIAG-012 | Draft | Must | 1:1 | `llr_15_diagnostics.12` | implemented |  |
+| FUNC-DIAG-012 | Draft | Must | 1:1 | `llr_15_diagnostics.12` | implemented | KI-048 P7e D-g (human decision 2026-11-23: a deprecated positional warns argument like click): the positional case is `argument '{0}' is deprecated`; option and command texts unchanged. |
 | FUNC-DIAG-013 | Draft | Should | 1:1 | `llr_15_diagnostics.13` | implemented |  |
 
 ## `02-functional/cli/doc-facts.sdoc`

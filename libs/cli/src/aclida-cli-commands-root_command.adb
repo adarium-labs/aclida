@@ -8304,17 +8304,32 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Loc   : constant Source_Loc :=
                                       (if First.Word.Arg > 0 then First.Word else First.Value);
                                     Text  : constant String_Type := Token_Text (Loc);
+                                    --  A positional names the argument (click:
+                                    --  "The argument 'file' is deprecated"); the
+                                    --  word token of an option is typed as written.
                                     D     : Diag.Diagnostic :=
-                                      Diag.Warning
-                                        ("deprecated-option",
-                                         I18n_Calls.Tr_Text
-                                           (Msgid   => "option {0} is deprecated",
-                                            Ctxt    => "warning",
-                                            Params  => [1 => Typed_Name (Text, Reg_Arg)],
-                                            Default =>
-                                              To_String_Type ("option ")
-                                              & Typed_Name (Text, Reg_Arg)
-                                              & To_String_Type (" is deprecated")));
+                                      (if Args.Is_Argument (Reg_Arg) then
+                                         Diag.Warning
+                                           ("deprecated-argument",
+                                            I18n_Calls.Tr_Text
+                                              (Msgid   => "argument {0} is deprecated",
+                                               Ctxt    => "warning",
+                                               Params  => [1 => Quoted (Args.Get_Name (Reg_Arg))],
+                                               Default =>
+                                                 To_String_Type ("argument ")
+                                                 & Quoted (Args.Get_Name (Reg_Arg))
+                                                 & To_String_Type (" is deprecated")))
+                                       else
+                                         Diag.Warning
+                                           ("deprecated-option",
+                                            I18n_Calls.Tr_Text
+                                              (Msgid   => "option {0} is deprecated",
+                                               Ctxt    => "warning",
+                                               Params  => [1 => Typed_Name (Text, Reg_Arg)],
+                                               Default =>
+                                                 To_String_Type ("option ")
+                                                 & Typed_Name (Text, Reg_Arg)
+                                                 & To_String_Type (" is deprecated"))));
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
                                     if Length (Args.Get_Deprecation_Message (Reg_Arg)) > 0 then

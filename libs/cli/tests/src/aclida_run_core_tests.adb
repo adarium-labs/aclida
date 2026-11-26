@@ -211,6 +211,40 @@ package body Aclida_Run_Core_Tests is
       end;
    end Test_Deprecated_Option_Without_Message;
 
+   --  llr_15_diagnostics.12 (extended to positionals): a deprecated positional
+   --  is named as an argument, not an option, and its secondary span sits under
+   --  the value typed for it.
+   procedure Test_Deprecated_Positional_Warns_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.12
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := Plain_App;
+      File : constant Args.Argument_Access := New_Pos ("file");
+   begin
+      Args.Set_Deprecated (File.all, True);
+      Args.Set_Deprecation_Message (File.all, +"use --input");
+      Root.Add_Argument (App, File);
+      Root.Set_Handler (App, Count_Root'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "data.txt");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "a deprecated positional still runs, got" & Run.Code'Image);
+         Assert (Root_Calls = 1, "the handler runs once, got" & Root_Calls'Image);
+         Assert
+           (Run.Stderr
+            = "warning: argument 'file' is deprecated"
+              & LF
+              & "  |"
+              & LF
+              & "  | app data.txt"
+              & LF
+              & "  |     --------"
+              & LF
+              & "  = note: use --input"
+              & LF,
+            "deprecated positional warning names the argument, got: [" & Run.Stderr & "]");
+      end;
+   end Test_Deprecated_Positional_Warns_Argument;
+
    ---------------------------------------------------------------------------
    --  llr_3_hooks.18: a hook that raises around validation
    ---------------------------------------------------------------------------
@@ -474,6 +508,8 @@ package body Aclida_Run_Core_Tests is
         (T, Test_Deprecated_Command_Without_Message'Access, "Deprecated command warning without a note (DIAG-012)");
       Register_Routine
         (T, Test_Deprecated_Option_Without_Message'Access, "Deprecated option warning without a note (DIAG-012)");
+      Register_Routine
+        (T, Test_Deprecated_Positional_Warns_Argument'Access, "Deprecated positional warning names the argument");
       Register_Routine
         (T,
          Test_Validation_Failure_Hook_Raise_Keeps_Usage_Code'Access,
