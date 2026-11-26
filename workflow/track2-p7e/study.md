@@ -66,6 +66,7 @@ Source notes (deleted from the tree; content kept here): `workflow/track2-p7e/p7
 | D-k | Empty first word after a command with sub-commands gets no diagnostic. | `unknown command ''` usage error. Dash-leading stays an option. |
 | D-l | `Get_Engine` returns the engine by value (handler attached to a copy). | Removed from the public API. |
 | D-m | Involvement list capped at `MAX_INVOLVED = 16`, `Add` drops silently: 16 condition witnesses can drop the effect target. | Fixed with D-i in the dedicated lot (no arbitrary cap, deduplicated). |
+| D-n | (found 2026-11-26, P7e-15b step 1, confirmed by Astra `ce4e568b`) An exception message that is invalid UTF-8 is rendered in the internal-error diagnostic as a double-encoded U+FFFD (`ï¿½`), not as one `�` nor the raw byte. Suspected path: `Message_Of` fallback `To_String_Type (Raw)` (root_command.adb ~125), then `Highlighted` (diagnostics-rendering.adb ~503/607). Test `Test_Help_Section_Raise_Propagates_Through_Run_Invalid_Utf8_Message` pins only the prefix. | Not in KI-048: own fix after KI-048 (with lot 1b or a string-handling lot), test on all backends. |
 
 ---
 
