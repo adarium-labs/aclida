@@ -708,19 +708,19 @@ package body Aclida.CLI.Commands.Root_Command is
    --  error diagnostic decides, by Error_Exit_Code. Warnings do not count. A later
    --  error never overrides the first one's code.
    function Failure_Exit_Code
-     (Root : Root_Command_Access; Id : Cmd.Command_Id; Diags : Diag.Diagnostic_List) return Exit_Code is
+     (Root : Root_Command_Access; Id : Cmd.Command_Id; Diags : Diag.Diagnostic_List) return Exit_Code
+   with Pre => Diag.Has_Errors (Diags)
+   is
+      First : Natural := 0;
    begin
       Decide (Lowest_Error_Number (Diags));
       for K in 1 .. Diag.Length (Diags) loop
-         declare
-            D : constant Diag.Diagnostic := Diag.Element (Diags, K);
-         begin
-            if Diag."=" (Diag.Severity (D), Diag.Error) then
-               return Error_Exit_Code (Root, Id, D);
-            end if;
-         end;
+         if Diag."=" (Diag.Severity (Diag.Element (Diags, K)), Diag.Error) then
+            First := K;
+            exit;
+         end if;
       end loop;
-      return Usage_Code (Root, Id);
+      return Error_Exit_Code (Root, Id, Diag.Element (Diags, First));
    end Failure_Exit_Code;
 
    --  A parse error found after the run's earlier diagnostics (the binding ones
@@ -1795,11 +1795,13 @@ package body Aclida.CLI.Commands.Root_Command is
    --  registry.  The walk is bounded by Max_Commands (the registry rejects
    --  cycles; the bound keeps the loop total anyway) and every Id it reads
    --  is checked against the registry first (AoRTE).
-   function Is_Strict_Ancestor (Root : Root_Command_Access; Ancestor, Descendant : Cmd.Command_Id) return Boolean is
+   function Is_Strict_Ancestor (Root : Root_Command_Access; Ancestor, Descendant : Cmd.Command_Id) return Boolean
+   with Pre => Is_Registered_Command (Root, Descendant)
+   is
       Current : Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Descendant);
    begin
       for Step in 1 .. Cmd.Max_Commands loop
-         exit when Current = Cmd.No_Command or else not Is_Registered_Command (Root, Current);
+         exit when Current = Cmd.No_Command;
          Current := Cmd.Get_Parent_Command (Root.Registry, Current);
          if Current /= Cmd.No_Command and then Current = Cmd.Command_Id_Extended (Ancestor) then
             return True;
@@ -2018,7 +2020,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Owner : constant Cmd.Command_Id_Extended := Root.Custom_Args.Args (I).Command_Id;
          begin
-            if Root.Custom_Args.Args (I).Arg = Handle and then Owner /= Cmd.No_Command then
+            if Root.Custom_Args.Args (I).Arg = Handle then
                if Owner = Cmd.Command_Id_Extended (Command_Id) then
                   return True;
                elsif not Args.Is_Argument (Handle)
@@ -2723,10 +2725,39 @@ package body Aclida.CLI.Commands.Root_Command is
       Term.Emit (Active_Stdout.all, Term.Plain (Cmd.Get_Long_Description (Topic_Cmd)));
    end Emit_Topic_Description;
 
+   --  One command-line token of a bound argument: the option word (No_Loc
+   --  for a positional) and one value (No_Loc for a flag).
+   type Arg_Location is record
+      Word  : Source_Loc := Aclida.CLI.Parsing.No_Loc;
+      Value : Source_Loc := Aclida.CLI.Parsing.No_Loc;
+   end record;
+
+   package Arg_Location_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Arg_Location);
+
+   --  Per Custom_Args index, the tokens of the current run in command-line
+   --  order, and whether a value failed conversion (KI-023: no arity error
+   --  follows it).  Reset by Run_With_Argv.  @relation(FUNC-DIAG-009)
+   Run_Locations         : array (1 .. Max_Custom_Args) of Arg_Location_Vectors.Vector;
+   Run_Conversion_Failed : array (1 .. Max_Custom_Args) of Boolean := [others => False];
+
+   function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
+   begin
+      for J in 1 .. Root_Cmd.Custom_Args.Count loop
+         if Root_Cmd.Custom_Args.Args (J).Arg = Handle then
+            return J;
+         end if;
+      end loop;
+      return 0;
+   end Index_Of;
+
    --  Argv location of the word Index of the built-in help command (the
    --  Index-th value of its captured path argument).
    function Help_Word_Loc (Index : Positive) return Source_Loc
-   with Pre => Current_Root /= null and then Running_Builtins.Help_Command_Path_Arg /= null;
+   with
+     Pre =>
+       Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg) > 0
+       and then
+         Index <= Natural (Run_Locations (Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg)).Length);
 
    --  A built-in handler failure: one span-less error diagnostic on stderr,
    --  exit code 1 (unchanged).  @relation(FUNC-DIAG-010)
@@ -3369,19 +3400,19 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       Target     : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
       Count      : Natural := 0;
-      Last_Match : Positive := 1;
+      Found       : Natural := 0;
    begin
       for I in 1 .. Root.Custom_Args.Count loop
          if Root.Custom_Args.Args (I).Command_Id = Target then
             Count := Count + 1;
-            Last_Match := I;
             if Count = Index then
-               return I;
+               Found := I;
+               exit;
             end if;
          end if;
          pragma Loop_Invariant (Count < Index);
       end loop;
-      return Last_Match;
+      return Positive (Found);
    end Custom_Arg_Slot;
 
    function Get_Custom_Arg
@@ -3835,7 +3866,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Should_Return := False;
       Exit_Code_Out := Exit_Success;
 
-      if Arg_Count > 0 and then not Str_Vec.Is_Empty (Raw_Argv) then
+      if Arg_Count > 0 then
          declare
             Cmd_Args     : Args.String_Type_Array (1 .. Arg_Count);
             Dump_Context : Ctx.Execution_Context := Ctx.Create_Context;
@@ -3948,21 +3979,6 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
    --  Token Locations of the Bound Arguments (ADR-0030)
    ---------------------------------------------------------------------------
-
-   --  One command-line token of a bound argument: the option word (No_Loc
-   --  for a positional) and one value (No_Loc for a flag).
-   type Arg_Location is record
-      Word  : Source_Loc := Aclida.CLI.Parsing.No_Loc;
-      Value : Source_Loc := Aclida.CLI.Parsing.No_Loc;
-   end record;
-
-   package Arg_Location_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Arg_Location);
-
-   --  Per Custom_Args index, the tokens of the current run in command-line
-   --  order, and whether a value failed conversion (KI-023: no arity error
-   --  follows it).  Reset by Run_With_Argv.  @relation(FUNC-DIAG-009)
-   Run_Locations         : array (1 .. Max_Custom_Args) of Arg_Location_Vectors.Vector;
-   Run_Conversion_Failed : array (1 .. Max_Custom_Args) of Boolean := [others => False];
 
    --  Per Custom_Args index, the Name of the value provider that supplied the
    --  current run's value (empty when it did not come from a provider).  Used
@@ -4099,9 +4115,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Register_Sensitive_Tokens is
       procedure Register (Token : Natural) is
       begin
-         if Token < Natural (Current_Run.Argv.Length) then
-            Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Current_Run.Argv.Element (Token + 1));
-         end if;
+         Aclida.CLI.Translator_Failure.Add_Sensitive_Value (Current_Run.Argv.Element (Token + 1));
       end Register;
    begin
       Visit_Redacted_Tokens (Register'Access);
@@ -4117,23 +4131,10 @@ package body Aclida.CLI.Commands.Root_Command is
    end Note_Sensitive_Value;
 
    --  Custom_Args index of Handle, 0 when it is not registered.
-   function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
-   begin
-      for J in 1 .. Root_Cmd.Custom_Args.Count loop
-         if Root_Cmd.Custom_Args.Args (J).Arg = Handle then
-            return J;
-         end if;
-      end loop;
-      return 0;
-   end Index_Of;
-
    function Help_Word_Loc (Index : Positive) return Source_Loc is
       J : constant Natural := Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg);
    begin
-      if J > 0 and then Index <= Natural (Run_Locations (J).Length) then
-         return Run_Locations (J).Element (Index).Value;
-      end if;
-      return Aclida.CLI.Parsing.No_Loc;
+      return Run_Locations (J).Element (Index).Value;
    end Help_Word_Loc;
 
    --  How a diagnostic names an argument: "--long" / "-c" for an option,
@@ -4241,7 +4242,7 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       Kind : constant Diag.Span_Kind := (if Primary then Diag.Primary else Diag.Secondary);
    begin
-      if J <= Root_Cmd.Custom_Args.Count and then not Run_Locations (J).Is_Empty then
+      if not Run_Locations (J).Is_Empty then
          declare
             Last : constant Arg_Location := Run_Locations (J).Last_Element;
          begin
@@ -4254,7 +4255,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Diag.Add_Span (D, Span_Of (Last.Word, Kind, Label));
             end if;
          end;
-      elsif J <= Root_Cmd.Custom_Args.Count then
+      else
          Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Env_Name, Run_Provider_Name (J));
       end if;
    end Point_At_Argument;
@@ -4347,9 +4348,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The text of the argv token at Loc (the character range when set).
    function Loc_Text (Loc : Source_Loc) return String_Type is
       Whole : constant String_Type :=
-        (if Loc.Arg + 1 in 1 .. Natural (Current_Run.Argv.Length)
-         then Current_Run.Argv.Element (Loc.Arg + 1)
-         else Empty_String);
+        Current_Run.Argv.Element (Loc.Arg + 1);
    begin
       --  The code-point slice (KI-046 L6): a byte slice would cut multibyte text.
       return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
@@ -4412,10 +4411,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  "wrong number of values for {0}" with the arity fragment as a note.
    function Arity_Error (Arg : Args.Argument_Access; Fragment : String_Type) return Diag.Diagnostic is
-      Name : constant String_Type :=
-        (if Index_Of (Current_Root, Arg) > 0
-         then Typed_Name_Of (Current_Root, Index_Of (Current_Root, Arg))
-         else Quoted (Display_Name (Arg)));
+      Name : constant String_Type := Typed_Name_Of (Current_Root, Index_Of (Current_Root, Arg));
       D    : Diag.Diagnostic :=
         Diag.Error
           ("wrong-value-count",
@@ -4979,7 +4975,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Node_Target := [others => NO_TARGET];
       First_Out_Of_Scope := 0;
 
-      if AST.Is_Empty (Tree.Nodes) or else Path_Len = 0 then
+      if AST.Is_Empty (Tree.Nodes) then
          return;
       end if;
 
@@ -5084,7 +5080,7 @@ package body Aclida.CLI.Commands.Root_Command is
                declare
                   Reg_Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                   Remaining_Tokens : constant Natural :=
-                    (if Next_Positional_Index > 0 and then Next_Positional_Index <= Parse_Tree.Argument_Count
+                    (if Next_Positional_Index <= Parse_Tree.Argument_Count
                      then Parse_Tree.Argument_Count - Next_Positional_Index + 1
                      else 0);
                   Min_For_Arg      : constant Natural := Ari.Minimum_Required (Args.Get_Arity (Reg_Arg));
@@ -5394,7 +5390,7 @@ package body Aclida.CLI.Commands.Root_Command is
               Ari.Split_Delimited (Value, Delimiters, Limit => Ctx.Max_Options + 1);
             Count      : constant Natural := Natural (Ari.Delimited_Field_Vectors.Length (Pieces.Fields));
          begin
-            if Count = 1 and then not Pieces.Truncated then
+            if Count = 1 then
                Bind_One_Value (J, Value, Word_Loc, Value_Loc);
                return;
             end if;
@@ -5794,7 +5790,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       --  Walk from the declaring command up to (but excluding) the root,
       --  collecting names innermost-first.
-      while Current /= Cmd.No_Command and then Current /= Cmd.Command_Id_Extended (Root_Cmd.Root_Id) loop
+      while Current /= Cmd.Command_Id_Extended (Root_Cmd.Root_Id) loop
          declare
             Cmd_Name : constant String_Type :=
               Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Current)));
@@ -7008,7 +7004,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Build the context from what failed: the resolved command when
          --  the path is known, else the root (the command name always names
          --  the command the error belongs to).
-         if Command_Id /= Cmd.No_Command and then Cmd.Path_Length (Path) > 0 then
+         if Command_Id /= Cmd.No_Command then
             Hook_Context := Ctx.Create_Context (Cmd.Command_Id (Command_Id), Path);
             Ctx.Set_Command_Name
               (Hook_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Command_Id))));
@@ -7082,7 +7078,7 @@ package body Aclida.CLI.Commands.Root_Command is
                if not Args.Is_Argument (Reg_Arg)
                  and then (if Is_Long
                            then String_Types."=" (Args.Get_Name (Reg_Arg), Name)
-                           else Length (Name) = 1 and then Args.Get_Short_Name (Reg_Arg) = Element (Name, 1))
+                           else Args.Get_Short_Name (Reg_Arg) = Element (Name, 1))
                then
                   Owner := Root_Cmd.Custom_Args.Args (I).Command_Id;
                   exit;
@@ -7291,9 +7287,9 @@ package body Aclida.CLI.Commands.Root_Command is
          Levels          : Lex.Level_Array (1 .. Natural (Str_Vec.Length (Args_Vector)));
          Classified      : Par.Parse_Result;
 
-         --  Command level of the argv element Arg (0 when unknown)
+         --  Command level of the argv element Arg
          function Level_Of (Arg : Natural) return Natural
-         is (if Arg in Levels'Range then Levels (Arg) else 0);
+         is (Levels (Arg));
       begin
          --  A shortcut provider raised while the argv was expanded: the run ends
          --  before the argv is classified. An earlier shortcut failure (already
@@ -8172,9 +8168,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  The text of the token at Loc, as typed
                         function Token_Text (Loc : Source_Loc) return String_Type is
                            Whole : constant String_Type :=
-                             (if Loc.Arg in 1 .. Natural (Str_Vec.Length (Args_Vector))
-                              then Str_Vec.Element (Args_Vector, Loc.Arg)
-                              else Empty_String);
+                             Str_Vec.Element (Args_Vector, Loc.Arg);
                         begin
                            --  The code-point slice (KI-046 L6; see Loc_Text).
                            return Aclida.CLI.Code_Point_Slice.Slice (Whole, Loc.First, Loc.Last);
@@ -8727,9 +8721,6 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  error naming the exception, with Exit_Internal. The
                               --  handler never ran (ADR-0042).
                               --  A post-handler hook was reported above already.
-                              if not Exec_Result.Callback_Raised then
-                                 Emit_Diagnostic (Callback_Error_Diagnostic (Exec.Error_Message_Of (Exec_Result)));
-                              end if;
                               return Exit_Code (Exec.Exit_Code_Of (Exec_Result));
 
                            when others                   =>
@@ -9689,14 +9680,12 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Captured-handle supplemental feed in registration order (D1).
       for I in 1 .. Current_Root.Custom_Args.Count loop
-         if Current_Root.Custom_Args.Args (I).Arg /= null then
-            Options.Captured_Args.Append
-              (Ser.Dump_Arg_Entry'
-                 (Command_Id => Current_Root.Custom_Args.Args (I).Command_Id,
-                  Handle     => Current_Root.Custom_Args.Args (I).Arg,
-                  Env_Bound  => True,
-                  Builtin    => False));
-         end if;
+         Options.Captured_Args.Append
+           (Ser.Dump_Arg_Entry'
+              (Command_Id => Current_Root.Custom_Args.Args (I).Command_Id,
+               Handle     => Current_Root.Custom_Args.Args (I).Arg,
+               Env_Bound  => True,
+               Builtin    => False));
       end loop;
 
       --  The built-in version flag (conflict-resolved spelling) is listed by
@@ -9790,9 +9779,7 @@ package body Aclida.CLI.Commands.Root_Command is
             P : constant Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access :=
               VPH.Target (Value_Provider_Vectors.Element (Current_Root.Value_Providers, I).Ptr);
          begin
-            if P /= null then
-               Ser.Add_Dump_Value_Provider (Input, P);
-            end if;
+            Ser.Add_Dump_Value_Provider (Input, P);
          end;
       end loop;
       for I in 1 .. Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers)) loop
@@ -9800,9 +9787,7 @@ package body Aclida.CLI.Commands.Root_Command is
             P : constant Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access :=
               SPH.Target (Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, I).Ptr);
          begin
-            if P /= null then
-               Ser.Add_Dump_Shortcut_Provider (Input, P);
-            end if;
+            Ser.Add_Dump_Shortcut_Provider (Input, P);
          end;
       end loop;
 
@@ -9859,9 +9844,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             E : constant Command_Example := Command_Example_Vectors.Element (Current_Root.Examples, I);
          begin
-            if E.Command_Id /= Cmd.No_Command then
-               Ser.Add_Dump_Example (Input, E.Command_Id, E.Example.Command, E.Example.Description);
-            end if;
+            Ser.Add_Dump_Example (Input, E.Command_Id, E.Example.Command, E.Example.Description);
          end;
       end loop;
 
