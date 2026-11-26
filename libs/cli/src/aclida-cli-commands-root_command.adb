@@ -756,23 +756,6 @@ package body Aclida.CLI.Commands.Root_Command is
       return Ctx.Get_Error_Message (Scratch);
    end Joined_Failure;
 
-   --  The reported diagnostics numbered before Number, in recording order, are written
-   --  before the failure numbered Number (llr_7_exit_codes.19): the caller writes that
-   --  failure next, so that the order of the numbers is kept.
-   procedure Emit_Reported_Before (Number : Diag.Sequence_Number) is
-      Reported : constant Diag.Diagnostic_List := Diag.Reported;
-   begin
-      for K in 1 .. Diag.Length (Reported) loop
-         declare
-            Seq : constant Diag.Sequence_Number := Diag.Sequence (Diag.Element (Reported, K));
-         begin
-            if Seq < Number then
-               Emit_Diagnostic (Diag.Element (Reported, K));
-            end if;
-         end;
-      end loop;
-   end Emit_Reported_Before;
-
    --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
    --  when the command's installed style is Style_Sysexits, otherwise
    --  Exit_Hook_Rejected, so that the declared table is true
@@ -6758,6 +6741,50 @@ package body Aclida.CLI.Commands.Root_Command is
       return Result;
    end Take_Reported_Diagnostics;
 
+   --  Writes the diagnostics of List, in order, each as Emit_Diagnostic renders it.
+   procedure Emit_Each (List : Diag.Diagnostic_List) is
+   begin
+      for K in 1 .. Diag.Length (List) loop
+         Emit_Diagnostic (Diag.Element (List, K));
+      end loop;
+   end Emit_Each;
+
+   --  The diagnostics of Taken (in recording order) split at the number Number of the
+   --  first binding error of a post-parse failure (llr_7_exit_codes.19): Before holds
+   --  those numbered before it, After the others, both in recording order.
+   procedure Split_Reported
+     (Taken  : Diag.Diagnostic_List;
+      Number : Diag.Sequence_Number;
+      Before : out Diag.Diagnostic_List;
+      After  : out Diag.Diagnostic_List)
+   is
+   begin
+      Before := Diag.Empty_List;
+      After  := Diag.Empty_List;
+      for K in 1 .. Diag.Length (Taken) loop
+         declare
+            D   : constant Diag.Diagnostic := Diag.Element (Taken, K);
+            Seq : constant Diag.Sequence_Number := Diag.Sequence (D);
+         begin
+            if Seq < Number then
+               Diag.Append (Before, D);
+            else
+               Diag.Append (After, D);
+            end if;
+         end;
+      end loop;
+   end Split_Reported;
+
+   --  First, then Second, in their order.
+   function Concat (First : Diag.Diagnostic_List; Second : Diag.Diagnostic_List) return Diag.Diagnostic_List is
+      Result : Diag.Diagnostic_List := First;
+   begin
+      for K in 1 .. Diag.Length (Second) loop
+         Diag.Append (Result, Diag.Element (Second, K));
+      end loop;
+      return Result;
+   end Concat;
+
    --  The reported diagnostics, rendered. Failed is True when one of them is an
    --  error, and Failure_Code is the exit code of the first such error, by
    --  Error_Exit_Code for the command Id.
@@ -8016,31 +8043,57 @@ package body Aclida.CLI.Commands.Root_Command is
                            return Exit_Internal;
 
                         when Post_Parse_Hook_Raised   =>
-                           --  A recorded binding error comes first: the raise is written joined after
-                           --  its text, and the first failure's usage code decides (D-b, llr_7_exit_codes.19).
+                           --  A recorded binding error comes with the raise, joined after its text
+                           --  (D-b, llr_7_exit_codes.19). The reported diagnostics are written in the
+                           --  order of their numbers: those recorded before the binding error, then the
+                           --  joined line, then the others. The first failure in that order decides the
+                           --  exit code.
                            --  Invariant: at this point Diags holds only errors. Every append before it
                            --  (Append_Reserved, with the Env_Value_Error and Env_Validation_Error builders)
                            --  adds a Diag.Error; the warnings (Diag.Warning, Constraint_Diagnostic) are
                            --  produced after this arm. So the first entry is the first error.
                            if Diag.Has_Errors (Diags) then
-                              Emit_Reported_Before (Diag.Sequence (Diag.Element (Diags, 1)));
-                              Report_Raised_Hook
-                                (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
-                                                 Pending_Failure.Message),
-                                 Hook_Raised);
-                              return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
+                              declare
+                                 Before : Diag.Diagnostic_List;
+                                 After  : Diag.Diagnostic_List;
+                              begin
+                                 Split_Reported
+                                   (Take_Reported_Diagnostics (Root_Cmd),
+                                    Diag.Sequence (Diag.Element (Diags, 1)),
+                                    Before,
+                                    After);
+                                 Emit_Each (Before);
+                                 Report_Raised_Hook
+                                   (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
+                                                    Pending_Failure.Message),
+                                    Hook_Raised);
+                                 Emit_Each (After);
+                                 return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Concat (Before, Diags));
+                              end;
                            end if;
                            Report_Raised_Hook (Pending_Failure.Message, Hook_Raised);
                            return Exit_Internal;
 
                         when Post_Parse_Hook_Rejected =>
-                           --  Same rule for a rejection: the recorded text, joined with the rejection.
+                           --  The same rule for a rejection: the recorded text joined with the rejection,
+                           --  and the reported diagnostics around it in the order of their numbers.
                            if Diag.Has_Errors (Diags) then
-                              Emit_Reported_Before (Diag.Sequence (Diag.Element (Diags, 1)));
-                              Emit_Hook_Rejection
-                                (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
-                                                 Pending_Failure.Message));
-                              return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
+                              declare
+                                 Before : Diag.Diagnostic_List;
+                                 After  : Diag.Diagnostic_List;
+                              begin
+                                 Split_Reported
+                                   (Take_Reported_Diagnostics (Root_Cmd),
+                                    Diag.Sequence (Diag.Element (Diags, 1)),
+                                    Before,
+                                    After);
+                                 Emit_Each (Before);
+                                 Emit_Hook_Rejection
+                                   (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
+                                                    Pending_Failure.Message));
+                                 Emit_Each (After);
+                                 return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Concat (Before, Diags));
+                              end;
                            end if;
                            Emit_Hook_Rejection (Pending_Failure.Message);
                            return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);

@@ -109,16 +109,6 @@ package body Aclida_Captured_Run_Tests is
       Result := Hks.Hook_Types.Hook_Continue;
    end Reporting_Finalize_Hook;
 
-   --  A named On_Post_Parse hook that reports a warning on the context, then raises.
-   procedure Warning_Then_Raising_Named_Hook
-     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
-   is
-      pragma Unreferenced (Hook_Ctx, Result);
-   begin
-      Ctx.Report (Context, Diag.Warning ("probe-warning", To_String_Type ("late probe")));
-      raise Program_Error with "hook boom";
-   end Warning_Then_Raising_Named_Hook;
-
    procedure Count_Finalize_Hook
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
@@ -4736,6 +4726,145 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Help_Unknown_Target_After_Hook_Warning_Keeps_Order;
 
+   --  An error reported with its own exit code (42) by On_Pre_Parse, then a value that is not
+   --  an integer, then an On_Post_Parse hook that raises: the reported error is the first
+   --  failure, so it is written first, then the joined line, and its code decides
+   --  (llr_7_exit_codes.19).
+   procedure Test_Post_Parse_Raise_Reported_Error_Before_Binding_Decides_Code
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Reporting_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the reported error's code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: hook report check" & Ada.Characters.Latin_1.LF
+              & "error: value 'abc' is not an integer in the range 1 .. 16; "
+              & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
+              & Ada.Characters.Latin_1.LF,
+            "stderr is the reported error, then the joined line; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Raise_Reported_Error_Before_Binding_Decides_Code;
+
+   --  The same reported error, then the binding error joined with an On_Post_Parse rejection:
+   --  the reported error comes first and decides the code (llr_7_exit_codes.19, llr_3_hooks.14).
+   procedure Test_Post_Parse_Rejection_Reported_Error_Before_Binding_Decides_Code
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Reporting_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Integer (Code) = Reported_Error_Code,
+            "the reported error's code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: hook report check" & Ada.Characters.Latin_1.LF
+              & "error: value 'abc' is not an integer in the range 1 .. 16; hook rejection check"
+              & Ada.Characters.Latin_1.LF,
+            "stderr is the reported error, then the joined line; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Rejection_Reported_Error_Before_Binding_Decides_Code;
+
+   --  A binding error joined with an On_Post_Parse rejection, then an error reported by that
+   --  hook (42): the joined line comes first and the usage code decides, the later report
+   --  does not change the code (llr_7_exit_codes.19, llr_3_hooks.14).
+   procedure Test_Post_Parse_Rejection_Later_Report_Keeps_Usage_Code
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Then_Rejecting_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the binding error's usage code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: value 'abc' is not an integer in the range 1 .. 16; hook rejection check"
+              & Ada.Characters.Latin_1.LF
+              & "error: hook report check"
+              & Ada.Characters.Latin_1.LF,
+            "stderr is the joined line, then the later report; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Rejection_Later_Report_Keeps_Usage_Code;
+
+   --  A binding error, then an On_Post_Parse hook that reports an error (42) and a second one
+   --  that raises: the report of the first is kept and written after the joined line, and the
+   --  usage code decides (llr_7_exit_codes.19).
+   procedure Test_Post_Parse_Raise_Later_Report_Keeps_Usage_Code
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_7_exit_codes.19
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Slot     : constant Args.Argument_Access := Slot_Args.Create_Option (Long_Name => +"slot");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Code     : Root.Exit_Code;
+   begin
+      Root.Add_Option (App, Slot);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Reporting_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
+      Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
+
+      declare
+         Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Assert
+           (Code = Root.Exit_Usage_Error,
+            "the binding error's usage code decides, got" & Code'Image & " stderr: " & Err_Text);
+         Assert
+           (Err_Text
+            = "error: value 'abc' is not an integer in the range 1 .. 16; "
+              & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
+              & Ada.Characters.Latin_1.LF
+              & "error: hook report check"
+              & Ada.Characters.Latin_1.LF,
+            "stderr is the joined line, then the later report; got: " & Err_Text);
+      end;
+   end Test_Post_Parse_Raise_Later_Report_Keeps_Usage_Code;
+
    --  A warning recorded by On_Pre_Parse, then a value that is not an integer (a binding
    --  error), then an On_Post_Parse hook that raises: the warning is written first, then the
    --  binding error joined with the raise on one diagnostic; the usage code decides
@@ -4801,10 +4930,12 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Post_Parse_Rejection_Writes_Earlier_Warning_First;
 
-   --  A binding error, then an On_Post_Parse hook that reports a warning and then raises:
-   --  only the diagnostics recorded before the binding error are written before the joined
-   --  line, so the later warning is not written (llr_7_exit_codes.19).
-   procedure Test_Post_Parse_Raise_Does_Not_Write_Later_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   --  A binding error, then an On_Post_Parse hook that reports a warning, then a second one that
+   --  raises: the joined line comes first, then the warning recorded after the binding error
+   --  (llr_7_exit_codes.19).
+   procedure Test_Post_Parse_Raise_Writes_Later_Warning_After_Joined_Line
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
       --@covers llr_7_exit_codes.19
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
@@ -4814,7 +4945,8 @@ package body Aclida_Captured_Run_Tests is
       Code     : Root.Exit_Code;
    begin
       Root.Add_Option (App, Slot);
-      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Warning_Then_Raising_Named_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Warning_Probe_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Raising_Named_Hook'Access);
       Code := Root.Run (App, Occ.Argv ("--slot abc"), Out_Sink, Err_Sink);
 
       declare
@@ -4827,10 +4959,12 @@ package body Aclida_Captured_Run_Tests is
            (Err_Text
             = "error: value 'abc' is not an integer in the range 1 .. 16; "
               & "the hook at On_Post_Parse raised the exception 'PROGRAM_ERROR': hook boom"
+              & Ada.Characters.Latin_1.LF
+              & "warning: careful probe"
               & Ada.Characters.Latin_1.LF,
-            "stderr is the binding error joined with the raise only; got: " & Err_Text);
+            "stderr is the joined line, then the later warning; got: " & Err_Text);
       end;
-   end Test_Post_Parse_Raise_Does_Not_Write_Later_Warning;
+   end Test_Post_Parse_Raise_Writes_Later_Warning_After_Joined_Line;
 
    --  A hook warning and a hook error reported before "help sub": the help
    --  output is written unchanged, both diagnostics are on stderr, and the
@@ -5384,8 +5518,24 @@ package body Aclida_Captured_Run_Tests is
           AUnit.Format ("KI-048 D-b: earlier warning, joined rejection (llr_7_exit_codes.19)")));
       Add_Routine
         (T,
-         (Test_Post_Parse_Raise_Does_Not_Write_Later_Warning'Access,
-          AUnit.Format ("KI-048 D-b: a later warning is not written (llr_7_exit_codes.19)")));
+         (Test_Post_Parse_Raise_Writes_Later_Warning_After_Joined_Line'Access,
+          AUnit.Format ("KI-048 D-b: a later warning follows the joined line (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Raise_Reported_Error_Before_Binding_Decides_Code'Access,
+          AUnit.Format ("KI-048 D-b: reported error before binding decides, raise (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Rejection_Reported_Error_Before_Binding_Decides_Code'Access,
+          AUnit.Format ("KI-048 D-b: reported error before binding decides, rejection (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Rejection_Later_Report_Keeps_Usage_Code'Access,
+          AUnit.Format ("KI-048 D-b: later report after rejection keeps usage (llr_7_exit_codes.19)")));
+      Add_Routine
+        (T,
+         (Test_Post_Parse_Raise_Later_Report_Keeps_Usage_Code'Access,
+          AUnit.Format ("KI-048 D-b: later report after raise keeps usage (llr_7_exit_codes.19)")));
       Add_Routine
         (T,
          (Test_Handler_Error_Finalizer_Observes_Error'Access,
