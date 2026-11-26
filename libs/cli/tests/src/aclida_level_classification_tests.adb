@@ -348,6 +348,85 @@ package body Aclida_Level_Classification_Tests is
       end;
    end Test_Permissive_Version_At_Sub_Is_Ignored;
 
+   --  KI-048 D-h: with completion disabled, __complete is a plain word, not a
+   --  sub-command: the words of the line are classified at level 1, so the
+   --  root --version and the other flags after it reach the level-1 built-in
+   --  test (Is_Builtin). The root rejects the unknown command word first:
+   --  exit usage, no handler, no version text (llr_8_parse.15).
+   procedure Test_Plain_Word_Before_Version_Is_Unknown_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Disable_Completion (App);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "__complete --version");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "__complete --version: the usage code, got" & Run.Code'Image);
+         Assert (No_Handler_Ran, "__complete --version: no handler runs");
+         Assert (Run.Stdout = "", "__complete --version: no version text, got [" & Run.Stdout & "]");
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "error: unknown command '__complete'") > 0,
+            "__complete --version: the unknown command, got [" & Run.Stderr & "]");
+      end;
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "__complete --verbose");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "__complete --verbose: the usage code, got" & Run.Code'Image);
+         Assert (No_Handler_Ran, "__complete --verbose: no handler runs");
+      end;
+   end Test_Plain_Word_Before_Version_Is_Unknown_Command;
+
+   --  KI-048 D-h: a user --help inherited from the root is shadowed by the
+   --  built-in at the sub-command (its declaration is at depth 0): the help is
+   --  shown, no handler runs.
+   procedure Test_Root_User_Help_Inherited_Is_Builtin (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Help   : constant Args.Flag_Access := Switch ("help");
+      pragma Unreferenced (Sub_Id);
+   begin
+      Root.Add_Flag (App, Help);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "sub --help shows the help: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stdout, "Usage") > 0,
+            "sub --help prints the help, got [" & Run.Stdout & "]");
+      end;
+   end Test_Root_User_Help_Inherited_Is_Builtin;
+
+   --  KI-048 D-h: a user --help declared on the sub-command: the help is still
+   --  answered at every level (llr_8_parse.15, Step 7.5 Help_Wanted), no
+   --  handler runs. The classifier's decision for this flag is the one of the
+   --  root-declared case above with the declaration at depth 1 (Path_Depth).
+   procedure Test_Sub_User_Help_Still_Answers_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Help   : constant Args.Flag_Access := Switch ("help");
+   begin
+      Root.Add_Flag (App, Sub_Id, Help);
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "sub --help shows the help: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stdout, "Usage") > 0,
+            "sub --help prints the help, got [" & Run.Stdout & "]");
+      end;
+   end Test_Sub_User_Help_Still_Answers_Help;
+
    --  KI-048 D-h: with a root user -V the built-in short -V is gone, and -h at
    --  a sub-command is still the built-in help (llr_8_parse.15).
    procedure Test_Sub_Help_Short_With_Root_User_V (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -753,6 +832,16 @@ package body Aclida_Level_Classification_Tests is
         (T, Test_Did_You_Mean_Version_Is_Root_Only'Access, "did-you-mean offers --version at the root only (D-h)");
       Register_Routine
         (T, Test_Sub_Help_Short_With_Root_User_V'Access, "sub -h stays the built-in help with a root user -V (D-h)");
+      Register_Routine
+        (T,
+         Test_Plain_Word_Before_Version_Is_Unknown_Command'Access,
+         "a plain word at the root before --version is an unknown command (D-h)");
+      Register_Routine
+        (T,
+         Test_Root_User_Help_Inherited_Is_Builtin'Access,
+         "inherited root user --help is shadowed at a sub level (D-h)");
+      Register_Routine
+        (T, Test_Sub_User_Help_Still_Answers_Help'Access, "sub-command user --help: the help is still answered (D-h)");
       Register_Routine (T, Test_Short_Spelling_Two_Shapes'Access, "One short spelling, two shapes (027 AC16)");
       Register_Routine (T, Test_Direct_Mode_Sub_Command_Word'Access, "Direct mode sub-command word (CMD-006 AC1)");
       Register_Routine (T, Test_Direct_Mode_Builtin_Version_Word'Access, "Direct mode: built-in version word (W5-Q1)");

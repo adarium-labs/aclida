@@ -4977,10 +4977,13 @@ package body Aclida.CLI.Commands.Root_Command is
               String_Types."=" (Name, To_String_Type ("help"))
               or else (Level = 1 and then String_Types."=" (Name, To_String_Type ("version")));
          else
+            --  Help_Short is 'h' or '?' (Builtin_Help_Short_Name), never NUL. A NUL
+            --  Version_Short (a user -V at the root) matches no flag name: argv
+            --  holds no NUL byte, so the comparison is false, as the built-in is
+            --  off. A short flag name is compared whole (no length test needed).
             return
-              Length (Name) = 1
-              and then ((Help_Short /= NUL and then Element (Name, 1) = Help_Short)
-                        or else (Level = 1 and then Version_Short /= NUL and then Element (Name, 1) = Version_Short));
+              String_Types."=" (Name, From_Character (Help_Short))
+              or else (Level = 1 and then String_Types."=" (Name, From_Character (Version_Short)));
          end if;
       end Is_Builtin;
 
