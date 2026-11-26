@@ -408,7 +408,7 @@ violations: 0
 | FUNC-SHELL-011-C | Approved | Should | 1:1 | `llr_20_shell.19` | implemented |  |
 | FUNC-SHELL-011-D | Approved | Should | 1:1 | `llr_20_shell.20` | implemented |  |
 | FUNC-SHELL-011-E | Approved | Should | 1:1 | `llr_20_shell.21` | implemented |  |
-| FUNC-SHELL-011-F | Approved | Should | 1:1 | `llr_20_shell.22` | implemented | amended (human decision 2026-10-14, W5-Q1): the analogy drops the built-in help subcommand, which exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). |
+| FUNC-SHELL-011-F | Approved | Should | 1:1 | `llr_20_shell.22` | implemented | amended (human decision 2026-10-14, W5-Q1): the analogy drops the built-in help subcommand, which exists only on a root that declares at least one sub-command of its own (llr_1_cmd.6). Amended (human decision 2026-11-26, study § 0.1, d085617e): the tree is installed once per root, as cobra's completion installer; a later call replaces only the add/remove provider (last-wins); the provider and the two captured handles are per-root state (P7e-15a, KI-048). |
 | FUNC-SHELL-011-G | Approved | Should | 1:1 | `llr_20_shell.23` | implemented | KI-048 P7d-2j, 2026-11-23, human: LLR aligned with the translatable note |
 | FUNC-SHELL-012 | Approved | Should | merge | `llr_20_shell.33` | implemented | merged: FUNC-SHELL-013 (Fish candidate format and its golden test) is one acceptance case of the per-backend golden-output rule; priority raised to must to keep FUNC-SHELL-013's |
 | FUNC-SHELL-013 | Approved | Must | merge | `llr_20_shell.33` | implemented | merged: FUNC-SHELL-013 (Fish candidate format and its golden test) is one acceptance case of the per-backend golden-output rule; priority raised to must to keep FUNC-SHELL-013's |
