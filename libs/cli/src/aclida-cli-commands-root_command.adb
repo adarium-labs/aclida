@@ -2477,8 +2477,11 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Position : Positive)
       return Aclida.CLI.Help.Example_Entry
    is
-      Seen : Natural := 0;
+      Seen  : Natural := 0;
+      Found : Natural := 0;
    begin
+      --  Found is the storage index of the Position-th entry of Id; the
+      --  precondition Position <= Example_Count (Root, Id) guarantees it is set.
       for I in 1 .. Natural (Command_Example_Vectors.Length (Root.Examples)) loop
          declare
             E : constant Command_Example := Command_Example_Vectors.Element (Root.Examples, I);
@@ -2486,13 +2489,13 @@ package body Aclida.CLI.Commands.Root_Command is
             if E.Command_Id = Cmd.Command_Id_Extended (Id) then
                Seen := Seen + 1;
                if Seen = Position then
-                  return E.Example;
+                  Found := I;
+                  exit;
                end if;
             end if;
          end;
       end loop;
-      --  Unreachable under the precondition Position <= Example_Count (Root, Id).
-      raise Program_Error;
+      return Command_Example_Vectors.Element (Root.Examples, Found).Example;
    end Example_At;
 
    procedure Add_Example
@@ -3556,24 +3559,6 @@ package body Aclida.CLI.Commands.Root_Command is
    function Same_Long_Name (A, B : Args.Argument_Access) return Boolean
    is (Length (Args.Get_Name (A)) > 0 and then String_Types."=" (Args.Get_Name (A), Args.Get_Name (B)));
 
-   --  True when A and B, two options or flags, share a spelling (long name
-   --  or short char) with different token shapes: flag vs value-taking
-   --  option, or another per-occurrence value maximum.  A positional
-   --  argument never conflicts.
-   --  @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-028)
-   function Spellings_Conflict (A, B : Args.Argument_Access) return Boolean is
-      NUL : constant Character_Type := Character_Type'Val (0);
-   begin
-      if Args.Is_Argument (A) or else Args.Is_Argument (B) then
-         return False;
-      end if;
-      return
-        (Same_Long_Name (A, B)
-         or else (Args.Get_Short_Name (A) /= NUL and then Args.Get_Short_Name (A) = Args.Get_Short_Name (B)))
-        and then (Args.Is_Flag (A) /= Args.Is_Flag (B)
-                  or else (not Args.Is_Flag (A) and then Option_Max_Values (A) /= Option_Max_Values (B)));
-   end Spellings_Conflict;
-
    --  @relation(FUNC-PARSE-028)
    function Has_Declaration_Capacity (Root : Root_Command_Access) return Boolean
    is (Root.Custom_Args.User_Count < MAX_DECLARATIONS);
@@ -3656,9 +3641,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  resolved for each path level and the built-in version flag is at the
    --  root level.  Declarations of commands off the path
    --  are never visible (level NOT_ON_PATH) and only give the token shape
-   --  of an out-of-scope occurrence.  Two declarations of one spelling with
-   --  different shapes on the same command are a configuration error,
-   --  reported through Conflict ("--long" or "-c"; Empty_String otherwise).
+   --  of an out-of-scope occurrence.  Two declarations of one spelling on
+   --  the same command cannot reach this point: Add_Argument, Add_Flag and
+   --  Add_Option refuse them (Has_Conflicting_Declaration in their Pre).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027)
    procedure Build_Option_Definitions
      (Root_Cmd        : Root_Command_Access;
@@ -3667,8 +3652,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Version_Short   : Character_Type;
       Lexer_Defs      : in out Lex.Leveled_Option_Def_Array;
       Lexer_Def_Count : in out Natural;
-      Parser_Defs     : in out Par.Option_Vector;
-      Conflict        : out String_Type)
+      Parser_Defs     : in out Par.Option_Vector)
    is
 
       procedure Add_Lexer_Def (Short : Character_Type; Requires : Boolean; Level : Natural; Inherited : Boolean) is
@@ -3680,31 +3664,6 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end Add_Lexer_Def;
    begin
-      Conflict := Empty_String;
-
-      --  Spelling-shape check on one command (FUNC-PARSE-027/028, amended).
-      --  Registration already rejects it; this guard covers builds without
-      --  assertion checks.
-      for J in 1 .. Root_Cmd.Custom_Args.Count loop
-         exit when Length (Conflict) > 0;
-         for K in 1 .. J - 1 loop
-            declare
-               A : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-               B : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (K).Arg;
-            begin
-               if Root_Cmd.Custom_Args.Args (J).Command_Id = Root_Cmd.Custom_Args.Args (K).Command_Id
-                 and then Spellings_Conflict (A, B)
-               then
-                  Conflict :=
-                    (if Same_Long_Name (A, B)
-                     then String_Types."&" (String'("--"), Args.Get_Name (A))
-                     else String_Types."&" (String'("-"), From_Character (Args.Get_Short_Name (A))));
-                  exit;
-               end if;
-            end;
-         end loop;
-      end loop;
-
       --  Built-in help: one definition per command on the path, with the
       --  spelling resolved for that level (follow-up D review).  The nearest
       --  visible definition wins, so a sub-command's -h shadows only its own
@@ -3784,8 +3743,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Path          : in out Cmd.Command_Path;
       Words         : out Natural;
       Levels        : out Lex.Level_Array;
-      Result        : out Par.Parse_Result;
-      Conflict      : out String_Type)
+      Result        : out Par.Parse_Result)
    with Pre => Levels'First = 1 and then Levels'Length = Natural (Str_Vec.Length (Argv))
    is
       Word_Args : array (1 .. Cmd.Max_Path_Depth) of Natural := [others => 0];
@@ -3809,7 +3767,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Parser_Defs : Par.Option_Vector (Par.Max_Options);
          begin
             Build_Option_Definitions
-              (Root_Cmd, Path, Help_Short, Version_Short, Lexer_Defs, Def_Count, Parser_Defs, Conflict);
+              (Root_Cmd, Path, Help_Short, Version_Short, Lexer_Defs, Def_Count, Parser_Defs);
             declare
                Lex_Result : constant Lex.Tokenize_Result :=
                  Lex.Tokenize_Args_Leveled (Argv, Lexer_Defs (1 .. Def_Count), Levels);
@@ -3825,7 +3783,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end;
          end;
 
-         exit when Length (Conflict) > 0 or else Cmd.Path_Length (Path) >= Cmd.Max_Path_Depth;
+         exit when Cmd.Path_Length (Path) >= Cmd.Max_Path_Depth;
          exit when Words + 1 > AST.Command_Word_Limit (Result.Tree);
          declare
             Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Path);
@@ -7329,9 +7287,6 @@ package body Aclida.CLI.Commands.Root_Command is
          Command_Words   : Natural;
          Levels          : Lex.Level_Array (1 .. Natural (Str_Vec.Length (Args_Vector)));
          Classified      : Par.Parse_Result;
-         --  First spelling declared twice on one command with two token
-         --  shapes (FUNC-PARSE-027/028); Empty_String when consistent
-         Shape_Conflict  : String_Type;
 
          --  Command level of the argv element Arg (0 when unknown)
          function Level_Of (Arg : Natural) return Natural
@@ -7361,8 +7316,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Classified_Path,
             Command_Words,
             Levels,
-            Classified,
-            Shape_Conflict);
+            Classified);
 
          --  A91: the parser's own attribution record for this run.
          Current_Parse_Tree := Classified.Tree;
@@ -7411,16 +7365,6 @@ package body Aclida.CLI.Commands.Root_Command is
             Emit_Diagnostic
               (Diag.Error ("shortcut-error", Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
          end loop;
-
-         --  Spelling-shape conflict (FUNC-PARSE-027/028): a developer-facing
-         --  configuration error, reported before parsing (not a msgid).
-         if Length (Shape_Conflict) > 0 then
-            Decide (Aclida.CLI.Recording.Take_Sequence);
-            Emit_Diagnostic
-              (Diag.Error
-                 ("internal-error", To_String_Type ("conflicting declarations of option ") & Quoted (Shape_Conflict)));
-            return Exit_Internal;
-         end if;
 
          declare
             Parse_Result : constant Par.Parse_Result := Classified;
