@@ -60,10 +60,10 @@ current system is closed.
 * `Aclida.CLI.Completion.Shells.Arguments` instantiates
   `Aclida.CLI.Types.Constrained.Enumerations (T => Shell_Kind)`; the accepted-value set is the
   fixed enum type.
-* The `completion` subcommand is wired in `Add_Builtin_Completion_Subcommand`
-  (`aclida-cli-commands-root_command.adb:7237`) with the enum-typed positional captured as
-  `Root.Builtins.Completion_Shell_Arg`; `Handle_Completion` reads it via
-  `Shell_Enums.Get_Value` (`:7544`).
+* The `completion` subcommand is wired in the body-local `Add_Builtin_Completion_Subcommand`
+  (`aclida-cli-commands-root_command.adb`, called once per root from `Run`) with the enum-typed
+  positional captured as `Root.Builtins.Completion_Shell_Arg`; `Handle_Completion` reads it via
+  `Shell_Enums.Get_Value`.
 
 `meta.status: implemented` on llr_20_shell.32 is therefore wrong. The human decision A39
 (2026-10-11) is to **add the API** as a full feature episode. This spec defines the design; it
