@@ -1201,6 +1201,19 @@ package body Aclida.CLI.Commands.Root_Command is
    is (Current_Root.Builtins)
    with Pre => Current_Root /= null;
 
+   --  Slots of Root's Custom_Args taken by the framework's own declarations
+   --  (llr_8_parse.43, KI-048 P7e-15a): Count = User_Count + Built_In_Slots.
+   function Built_In_Slots (Root : Root_Command_Access) return Natural
+   is (Root.Custom_Args.Count - Root.Custom_Args.User_Count)
+   with Pre => Root.Custom_Args.Count >= Root.Custom_Args.User_Count;
+
+   --  Claims the three completion slots, once per root (llr_8_parse.43).
+   --  Declared here, before Run, which calls it; the body is below.
+   procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access)
+   with
+     Pre  => not Root.Builtins.Completion_Installed and then Built_In_Slots (Root) + 3 <= BUILTIN_DECLARATIONS,
+     Post => Root.Builtins.Completion_Installed;
+
    --  The built-in handlers run only inside Run, after Run_Core has set
    --  Current_Root and the built-in handles they read are registered.
    --  Both shortcut add/remove are attached after the provider is set; the
@@ -1710,36 +1723,38 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Update_Command (Registry, Command_Id, The_Command);
    end Sync_Option_To_Command;
 
+   --  Capacity by construction (llr_8_parse.43, KI-048 P7e-15a).  Invariant:
+   --  Custom_Args.Count = User_Count + Built_In_Slots, where the built-in
+   --  installers (Add_Builtin_Help_Subcommand, Add_Builtin_Completion_Subcommand,
+   --  Install_Shortcut_Subcommands) keep Built_In_Slots <= BUILTIN_DECLARATIONS
+   --  through their preconditions and each claims its slots once.  A public
+   --  Add_* precondition gives User_Count < MAX_DECLARATIONS, so the Count
+   --  before the write is at most 63 + 6 = 69 < Max_Custom_Args and the
+   --  Args index below is in range.  The six Add_* bodies carry no guard.
    procedure Add_Argument (Root : Root_Command_Access; Arg : Args.Argument_Access) is
    begin
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Arg, Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
-      end if;
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Arg, Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
    end Add_Argument;
 
    procedure Add_Flag (Root : Root_Command_Access; Flag : Args.Flag_Access) is
    begin
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
-         Sync_Option_To_Command (Root.Registry, Root.Root_Id, Args.Argument_Access (Flag));
-      end if;
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
+      Sync_Option_To_Command (Root.Registry, Root.Root_Id, Args.Argument_Access (Flag));
    end Add_Flag;
 
    procedure Add_Option (Root : Root_Command_Access; Opt : Args.Argument_Access) is
    begin
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Opt, Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
-         Sync_Option_To_Command (Root.Registry, Root.Root_Id, Opt);
-      end if;
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Opt, Command_Id => Cmd.Command_Id_Extended (Root.Root_Id));
+      Sync_Option_To_Command (Root.Registry, Root.Root_Id, Opt);
    end Add_Option;
 
    --  Standalone env entity registration @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
@@ -1904,36 +1919,30 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Per-command argument registration @relation(FUNC-PARSE-002) @relation(FUNC-PARSE-005)
    procedure Add_Argument (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) is
    begin
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Arg, Command_Id => Cmd.Command_Id_Extended (Command_Id));
-      end if;
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Arg, Command_Id => Cmd.Command_Id_Extended (Command_Id));
    end Add_Argument;
 
    --  Per-command flag registration @relation(FUNC-PARSE-005)
    procedure Add_Flag (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Flag : Args.Flag_Access) is
    begin
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Command_Id));
-         Sync_Option_To_Command (Root.Registry, Command_Id, Args.Argument_Access (Flag));
-      end if;
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Args.Argument_Access (Flag), Command_Id => Cmd.Command_Id_Extended (Command_Id));
+      Sync_Option_To_Command (Root.Registry, Command_Id, Args.Argument_Access (Flag));
    end Add_Flag;
 
    --  Per-command option registration @relation(FUNC-PARSE-005)
    procedure Add_Option (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Opt : Args.Argument_Access) is
    begin
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Opt, Command_Id => Cmd.Command_Id_Extended (Command_Id));
-         Sync_Option_To_Command (Root.Registry, Command_Id, Opt);
-      end if;
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.User_Count := Root.Custom_Args.User_Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Opt, Command_Id => Cmd.Command_Id_Extended (Command_Id));
+      Sync_Option_To_Command (Root.Registry, Command_Id, Opt);
    end Add_Option;
 
    --  @relation(FUNC-PARSE-005)
@@ -3091,7 +3100,13 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Built-in Subcommand Creation
    ---------------------------------------------------------------------------
 
-   procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access) is
+   --  Claims one built-in slot, once per root: its Pre keeps the built-in
+   --  count within BUILTIN_DECLARATIONS (llr_8_parse.43, KI-048 P7e-15a).
+   procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access)
+   with
+     Pre  => not Root.Builtins.Help_Installed and then Built_In_Slots (Root) + 1 <= BUILTIN_DECLARATIONS,
+     Post => Root.Builtins.Help_Installed
+   is
       Help_Cmd : Cmd.Command :=
         Cmd.Make_Direct_Command (To_String_Type ("help"), To_String_Type ("Display help for a command"));
       Child_Id : Cmd.Command_Id;
@@ -3130,11 +3145,12 @@ package body Aclida.CLI.Commands.Root_Command is
            Description => To_String_Type ("Command path to show help for"),
            Arity_In    => Ari.Any_Count);
 
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Root.Builtins.Help_Command_Path_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
-      end if;
+      --  One built-in slot, claimed once: the Pre keeps the built-in count
+      --  within BUILTIN_DECLARATIONS (llr_8_parse.43, KI-048 P7e-15a).
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Root.Builtins.Help_Command_Path_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
+      Root.Builtins.Help_Installed := True;
    end Add_Builtin_Help_Subcommand;
 
    procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access) is
@@ -7188,7 +7204,6 @@ package body Aclida.CLI.Commands.Root_Command is
       if Has_Application_Subcommand (Root_Cmd) then
          if not Root_Cmd.Builtins.Help_Installed then
             Add_Builtin_Help_Subcommand (Root_Cmd);
-            Root_Cmd.Builtins.Help_Installed := True;
          end if;
          if not Root_Cmd.Builtins.Version_Installed then
             Add_Builtin_Version_Subcommand (Root_Cmd);
@@ -7199,7 +7214,6 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Step 0.1.1: Add built-in completion subcommands if enabled
       if Root_Cmd.Completion_Enabled and then not Root_Cmd.Builtins.Completion_Installed then
          Add_Builtin_Completion_Subcommand (Root_Cmd);
-         Root_Cmd.Builtins.Completion_Installed := True;
       end if;
 
       --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
@@ -9165,6 +9179,8 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Completion_Enabled;
    end Has_Completion;
 
+   --  Claims three built-in slots (shell, --install, __complete), once per
+   --  root (contract: forward declaration above Run, llr_8_parse.43).
    procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access) is
       Completion_Cmd : Cmd.Command :=
         Cmd.Make_Direct_Command (To_String_Type ("completion"), To_String_Type ("Generate shell completion scripts"));
@@ -9222,11 +9238,9 @@ package body Aclida.CLI.Commands.Root_Command is
            Description => To_String_Type ("Shell to generate completions for (auto-detected when omitted)"),
            Arity_In    => Ari.Optional);
 
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Root.Builtins.Completion_Shell_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
-      end if;
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Root.Builtins.Completion_Shell_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
 
       --  FUNC-SHELL-016: the --install mode auto-installs the generated script
       --  into the per-shell XDG path instead of printing it to stdout.
@@ -9242,12 +9256,10 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          Root.Builtins.Completion_Install_Flag := Args.To_Argument_Access (Install_Flag);
 
-         if Root.Custom_Args.Count < Max_Custom_Args then
-            Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-            Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-              (Arg => Args.Argument_Access (Install_Flag), Command_Id => Cmd.Command_Id_Extended (Child_Id));
-            Sync_Option_To_Command (Root.Registry, Child_Id, Args.Argument_Access (Install_Flag));
-         end if;
+         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+           (Arg => Args.Argument_Access (Install_Flag), Command_Id => Cmd.Command_Id_Extended (Child_Id));
+         Sync_Option_To_Command (Root.Registry, Child_Id, Args.Argument_Access (Install_Flag));
       end;
 
       --  Add the hidden __complete subcommand (called by shell scripts)
@@ -9264,11 +9276,10 @@ package body Aclida.CLI.Commands.Root_Command is
            Arity_In    => Ari.Any_Count,
            Hidden      => True);
 
-      if Root.Custom_Args.Count < Max_Custom_Args then
-         Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
-         Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Root.Builtins.Complete_Words_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
-      end if;
+      Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
+      Root.Custom_Args.Args (Root.Custom_Args.Count) :=
+        (Arg => Root.Builtins.Complete_Words_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
+      Root.Builtins.Completion_Installed := True;
    end Add_Builtin_Completion_Subcommand;
 
    ---------------------------------------------------------------------------
@@ -9693,16 +9704,12 @@ package body Aclida.CLI.Commands.Root_Command is
       --  It is outside Custom_Args, so the runtime never reads it from the
       --  environment: no env name (REQ-IRJSON-006).
       --  Length bound: the loop above appended Custom_Args.Count entries to
-      --  this fresh Options.  Count <= Max_Custom_Args (70) holds because each
-      --  of the twelve writes to Custom_Args.Count is guarded by
-      --  Count < Max_Custom_Args: the six Add_* bodies (Pre-backed, but the
-      --  guards stay: the built-in slots are not bounded by
-      --  BUILTIN_DECLARATIONS, see KI-045 and Register_Builtin_Shortcut_Command,
-      --  which may run twice) and the six built-in sites (Add_Builtin_Help_
-      --  Subcommand, the three of Add_Builtin_Completion_Subcommand, the two of
-      --  Register_Builtin_Shortcut_Command).  So the feed holds at most 70
+      --  this fresh Options, and Count = User_Count + Built_In_Slots with
+      --  User_Count < MAX_DECLARATIONS (the public Pre of Add_*) and
+      --  Built_In_Slots <= BUILTIN_DECLARATIONS (the installers' Pre,
+      --  llr_8_parse.43).  So the feed holds at most Max_Custom_Args (70)
       --  entries and this append reaches at most 71 = Ser.Max_Registry_Args:
-      --  the capacity test is always true (P7e-15a).
+      --  the version flag always fits (P7e-15a).
       if Current_Root.Version_Flag /= null then
          Options.Captured_Args.Append
            (Ser.Dump_Arg_Entry'
@@ -10090,8 +10097,17 @@ package body Aclida.CLI.Commands.Root_Command is
       Register_Shortcut_Provider (Root.all, Provider, Result, Outcome);
    end Register_Shortcut_Provider;
 
-   procedure Register_Builtin_Shortcut_Command
-     (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access)
+   --  Installs the built-in 'shortcut' tree, once per root (llr_20_shell.22).
+   --  Two built-in slots, claimed once (llr_8_parse.43, KI-048 P7e-15a).
+   procedure Install_Shortcut_Subcommands (Self : in out Root_Command)
+   with
+     Pre  =>
+       Self.Builtins.Shortcut_Id = Cmd.No_Command
+       and then Self.Custom_Args.Count - Self.Custom_Args.User_Count + 2 <= BUILTIN_DECLARATIONS,
+     Post =>
+       Self.Builtins.Shortcut_Id /= Cmd.No_Command
+       and then Self.Custom_Args.Count = Self.Custom_Args.Count'Old + 2
+       and then Self.Custom_Args.User_Count = Self.Custom_Args.User_Count'Old
    is
       Shortcut_Cmd : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("shortcut"), To_String_Type ("Manage argv token expansion shortcuts"));
@@ -10109,19 +10125,6 @@ package body Aclida.CLI.Commands.Root_Command is
         Cmd.Make_Direct_Command (To_String_Type ("list"), To_String_Type ("List all registered shortcut mappings"));
       List_Id  : Cmd.Command_Id;
    begin
-      --  The provider that "shortcut add" and "shortcut remove" target is
-      --  replaced on every call (last-wins, llr_20_shell.22).
-      --  @relation(FUNC-SHELL-011-F)
-      Self.Builtins.Shortcut_Provider := Provider;
-
-      --  The subcommand tree is installed once per root (llr_20_shell.22,
-      --  as the completion installer of cobra): a later call keeps the
-      --  'shortcut' subcommand, its Command_Ids and its captured arguments,
-      --  and adds no Custom_Args slot.
-      if Self.Builtins.Shortcut_Id /= Cmd.No_Command then
-         return;
-      end if;
-
       --  Parent 'shortcut' subcommand.
       Cmd.Add_Subcommand
         (Registry => Self.Registry, Parent_Id => Self.Root_Id, Cmd => Shortcut_Cmd, Child_Id => Shortcut_Id);
@@ -10135,11 +10138,9 @@ package body Aclida.CLI.Commands.Root_Command is
           (Name        => To_String_Type ("arguments"),
            Description => To_String_Type ("Token followed by expansion tokens"),
            Arity_In    => Ari.Any_Count);
-      if Self.Custom_Args.Count < Max_Custom_Args then
-         Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
-         Self.Custom_Args.Args (Self.Custom_Args.Count) :=
-           (Arg => Self.Builtins.Shortcut_Add_Args_Arg, Command_Id => Cmd.Command_Id_Extended (Add_Id));
-      end if;
+      Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
+      Self.Custom_Args.Args (Self.Custom_Args.Count) :=
+        (Arg => Self.Builtins.Shortcut_Add_Args_Arg, Command_Id => Cmd.Command_Id_Extended (Add_Id));
 
       --  shortcut remove <token>
       Cmd.Add_Subcommand
@@ -10150,15 +10151,29 @@ package body Aclida.CLI.Commands.Root_Command is
           (Name        => To_String_Type ("token"),
            Description => To_String_Type ("Token to unregister"),
            Arity_In    => Ari.Any_Count);
-      if Self.Custom_Args.Count < Max_Custom_Args then
-         Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
-         Self.Custom_Args.Args (Self.Custom_Args.Count) :=
-           (Arg => Self.Builtins.Shortcut_Remove_Token_Arg, Command_Id => Cmd.Command_Id_Extended (Remove_Id));
-      end if;
+      Self.Custom_Args.Count := Self.Custom_Args.Count + 1;
+      Self.Custom_Args.Args (Self.Custom_Args.Count) :=
+        (Arg => Self.Builtins.Shortcut_Remove_Token_Arg, Command_Id => Cmd.Command_Id_Extended (Remove_Id));
 
       --  shortcut list
       Cmd.Add_Subcommand (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => List_Cmd, Child_Id => List_Id);
       Exec.Attach_Handler (Self.Engine, List_Id, Handle_Shortcut_List'Access);
+   end Install_Shortcut_Subcommands;
+
+   procedure Register_Builtin_Shortcut_Command
+     (Self : in out Root_Command; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access) is
+   begin
+      --  The provider that "shortcut add" and "shortcut remove" target is
+      --  replaced on every call (last-wins, llr_20_shell.22).
+      --  @relation(FUNC-SHELL-011-F)
+      Self.Builtins.Shortcut_Provider := Provider;
+
+      --  The tree is installed once per root (as the completion installer of
+      --  cobra): a later call keeps the 'shortcut' subcommand, its Command_Ids
+      --  and its captured arguments.
+      if Self.Builtins.Shortcut_Id = Cmd.No_Command then
+         Install_Shortcut_Subcommands (Self);
+      end if;
    end Register_Builtin_Shortcut_Command;
 
    procedure Register_Builtin_Shortcut_Command

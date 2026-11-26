@@ -17,12 +17,17 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n;
+with Aclida.CLI.Shortcuts;
+with Aclida.Containers.String_Vectors;
+with Aclida.Terminal;
 
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
 
 package body Aclida_Declaration_Checks_Tests is
 
    package Ari renames Aclida.CLI.Arity;
+   package SC renames Aclida.CLI.Shortcuts;
+   package Term renames Aclida.Terminal;
 
    use type Root.Exit_Code;
 
@@ -347,6 +352,47 @@ package body Aclida_Declaration_Checks_Tests is
       Assert (One_More_Argument_Fails, "028-AC3: one more Add_Argument must fail the precondition");
    end Test_AC3_Capacity;
 
+   --  AC3 with the built-ins: the MAX_DECLARATIONS declarations are all
+   --  recognised while the built-in subcommands and the built-in shortcut
+   --  tree are installed, first half before the run that installs them and
+   --  second half after it, with a second shortcut registration in between.
+   --  A dropped declaration would make its flag an unknown one (llr_8_parse.43,
+   --  KI-048 P7e-15a).
+   procedure Test_AC3_Capacity_With_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.43
+      pragma Unreferenced (T);
+      Half     : constant Natural := Root.MAX_DECLARATIONS / 2;
+      Provider : aliased SC.Static_Shortcut_Provider := SC.Make (+"app.static");
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Argv       : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (4);
+      Every_Flag : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector (65);
+      Code       : Root.Exit_Code;
+   begin
+      New_Fixture;
+      Root.Enable_Shortcuts (App);
+      Root.Register_Builtin_Shortcut_Command (App, Provider'Unchecked_Access);
+      for I in 1 .. Half loop
+         Root.Add_Flag (App, New_Switch (Nth_Name (I)));
+      end loop;
+
+      Aclida.Containers.String_Vectors.Append (Argv, +"--help");
+      Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      Assert (Code = Root.Exit_Success, "AC3 built-ins: the run installs help, completion and dump");
+
+      Root.Register_Builtin_Shortcut_Command (App, Provider'Unchecked_Access);
+      for I in Half + 1 .. Root.MAX_DECLARATIONS loop
+         Root.Add_Flag (App, New_Switch (Nth_Name (I)));
+      end loop;
+
+      Every_Flag := Aclida.Containers.String_Vectors.Empty_Vector (65);
+      for I in 1 .. Root.MAX_DECLARATIONS loop
+         Aclida.Containers.String_Vectors.Append (Every_Flag, +("--" & Nth_Name (I)));
+      end loop;
+      Code := Root.Run (App, Every_Flag, Out_Sink, Err_Sink);
+      Assert (Code = Root.Exit_Success, "AC3 built-ins: all MAX_DECLARATIONS declarations are recognised");
+   end Test_AC3_Capacity_With_Builtins;
+
    --  A declaration on a command the root does not hold fails the precondition
    --  of each per-command Add_* and records nothing (human 2026-11-24).
    --  @relation(FUNC-PARSE-005)
@@ -464,6 +510,10 @@ package body Aclida_Declaration_Checks_Tests is
         (T, (Test_AC2_Same_Shape_Accepted'Access, AUnit.Format ("028-AC2: same-shape declarations accepted")));
       Add_Routine
         (T, (Test_AC3_Capacity'Access, AUnit.Format ("028-AC3: MAX_DECLARATIONS registrations, one more fails")));
+      Add_Routine
+        (T,
+         (Test_AC3_Capacity_With_Builtins'Access,
+          AUnit.Format ("028-AC3: MAX_DECLARATIONS declarations recognised with the built-ins installed")));
       Add_Routine
         (T,
          (Test_Unregistered_Command_Refused'Access,

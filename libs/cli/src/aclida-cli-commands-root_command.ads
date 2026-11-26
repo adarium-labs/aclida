@@ -2569,15 +2569,8 @@ private
    --  Built-in Handlers
    ---------------------------------------------------------------------------
 
-   --  Add built-in help subcommand to root
-   procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access);
-
    --  Add built-in version subcommand to root
    procedure Add_Builtin_Version_Subcommand (Root : Root_Command_Access);
-
-   --  Add built-in completion subcommands to root.
-   --  Adds both 'completion' (visible) and '__complete' (hidden).
-   procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access);
 
    --  Add built-in '__dump-registry' hidden subcommand to root.
    --  Registers a hidden dev surface that emits the complete Command IR as
