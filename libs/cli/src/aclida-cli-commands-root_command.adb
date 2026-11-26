@@ -745,18 +745,6 @@ package body Aclida.CLI.Commands.Root_Command is
       return Usage_Code (Root, Id);
    end Late_Failure_Exit_Code;
 
-   --  The index in List of its first error, in list order (the entry Failure_Exit_Code
-   --  decides by); 0 when it holds none.
-   function First_Error_Index (List : Diag.Diagnostic_List) return Natural is
-   begin
-      for K in 1 .. Diag.Length (List) loop
-         if Diag."=" (Diag.Severity (Diag.Element (List, K)), Diag.Error) then
-            return K;
-         end if;
-      end loop;
-      return 0;
-   end First_Error_Index;
-
    --  The recorded failure's text, then the later text after "; " (llr_1_cmd.22):
    --  the joining rule of the run's failure message, reused through a scratch
    --  execution context, so that no joining text or msgid is added here.
@@ -8013,33 +8001,28 @@ package body Aclida.CLI.Commands.Root_Command is
                         when Post_Parse_Hook_Raised   =>
                            --  A recorded binding error comes first: the raise is written joined after
                            --  its text, and the first failure's usage code decides (D-b, llr_7_exit_codes.19).
-                           --  Binding errors carry no explicit code here: validators run after this point.
-                           declare
-                              Idx : constant Natural := First_Error_Index (Diags);
-                           begin
-                              if Idx > 0 then
-                                 Report_Raised_Hook
-                                   (Joined_Failure (Diag.Message (Diag.Element (Diags, Idx)).Text,
-                                                    Pending_Failure.Message),
-                                    Hook_Raised);
-                                 return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
-                              end if;
-                           end;
+                           --  Invariant: at this point Diags holds only errors. Every append before it
+                           --  (Append_Reserved, with the Env_Value_Error and Env_Validation_Error builders)
+                           --  adds a Diag.Error; the warnings (Diag.Warning, Constraint_Diagnostic) are
+                           --  produced after this arm. So the first entry is the first error.
+                           if Diag.Has_Errors (Diags) then
+                              Report_Raised_Hook
+                                (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
+                                                 Pending_Failure.Message),
+                                 Hook_Raised);
+                              return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
+                           end if;
                            Report_Raised_Hook (Pending_Failure.Message, Hook_Raised);
                            return Exit_Internal;
 
                         when Post_Parse_Hook_Rejected =>
                            --  Same rule for a rejection: the recorded text, joined with the rejection.
-                           declare
-                              Idx : constant Natural := First_Error_Index (Diags);
-                           begin
-                              if Idx > 0 then
-                                 Emit_Hook_Rejection
-                                   (Joined_Failure (Diag.Message (Diag.Element (Diags, Idx)).Text,
-                                                    Pending_Failure.Message));
-                                 return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
-                              end if;
-                           end;
+                           if Diag.Has_Errors (Diags) then
+                              Emit_Hook_Rejection
+                                (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
+                                                 Pending_Failure.Message));
+                              return Failure_Exit_Code (Root_Cmd, Resolved_Cmd_Id, Diags);
+                           end if;
                            Emit_Hook_Rejection (Pending_Failure.Message);
                            return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                      end case;
