@@ -1207,8 +1207,11 @@ package body Aclida.CLI.Commands.Root_Command is
    Shortcut_Add_Args_Arg     : Args.Nullable_Argument_Access := null;
    Shortcut_Remove_Token_Arg : Args.Nullable_Argument_Access := null;
 
-   procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context);
-   procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context);
+   --  Both are attached by Register_Builtin_Shortcut_Command, after the provider is set.
+   procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context)
+   with Pre => Current_Shortcut_Provider /= null;
+   procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context)
+   with Pre => Current_Shortcut_Provider /= null;
    procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context);
 
    --  Lookup function for completion engine — resolves an option long name
@@ -2701,15 +2704,6 @@ package body Aclida.CLI.Commands.Root_Command is
              Params  => [],
              Default => To_String_Type ("no root command is set"))));
 
-   function No_Provider_Error return Diag.Diagnostic
-   is (Diag.Error
-         ("shortcut-error",
-          I18n_Calls.Tr_Text
-            (Msgid   => "no shortcut provider is registered",
-             Ctxt    => "error",
-             Params  => [],
-             Default => To_String_Type ("no shortcut provider is registered"))));
-
    --  A missing argument of a built-in shortcut command, with its usage form.
    function Shortcut_Usage_Error (Message : Translated_Text; Form : String) return Diag.Diagnostic is
       D : Diag.Diagnostic := Diag.Error ("missing-argument", Message);
@@ -2857,10 +2851,6 @@ package body Aclida.CLI.Commands.Root_Command is
       --  I18N-LOCALIZATION (§4.6.I sweep, ctxt "error"/"info", D4
       --  identity): the built-in shortcut handler diagnostics route
       --  through the seam; identity keeps today's bytes.
-      if Current_Shortcut_Provider = null then
-         Builtin_Failure (Context, No_Provider_Error);
-         return;
-      end if;
       if Count < 2 then
          Builtin_Failure
            (Context,
@@ -2916,10 +2906,6 @@ package body Aclida.CLI.Commands.Root_Command is
          else Args.String_Type_Vectors.Empty_Vector);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
-      if Current_Shortcut_Provider = null then
-         Builtin_Failure (Context, No_Provider_Error);
-         return;
-      end if;
       if Count = 0 then
          Builtin_Failure
            (Context,
