@@ -1196,9 +1196,10 @@ package body Aclida.CLI.Commands.Root_Command is
    Current_Command_Words     : Natural := 0;
 
    --  Built-in surface of the running root, read by the built-in handlers
-   --  (an empty surface when no root is running).
+   --  (only called while a root runs: Current_Root is set by Run_Core).
    function Running_Builtins return Builtin_Surface
-   is (if Current_Root = null then (others => <>) else Current_Root.Builtins);
+   is (Current_Root.Builtins)
+   with Pre => Current_Root /= null;
 
    --  Built-in shortcut management subcommand state.  Set by
    --  Register_Builtin_Shortcut_Command; consulted by Handle_Shortcut_*.
@@ -1207,22 +1208,59 @@ package body Aclida.CLI.Commands.Root_Command is
    Shortcut_Add_Args_Arg     : Args.Nullable_Argument_Access := null;
    Shortcut_Remove_Token_Arg : Args.Nullable_Argument_Access := null;
 
-   --  Both are attached by Register_Builtin_Shortcut_Command, after the provider is set.
+   --  The built-in handlers run only inside Run, after Run_Core has set
+   --  Current_Root and the built-in handles they read are registered.
+   --  Both shortcut add/remove are attached after the provider is set.
    procedure Handle_Shortcut_Add (Context : in out Ctx.Execution_Context)
    with Pre => Current_Shortcut_Provider /= null;
    procedure Handle_Shortcut_Remove (Context : in out Ctx.Execution_Context)
    with Pre => Current_Shortcut_Provider /= null;
-   procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context);
+   procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context)
+   with Pre => Current_Root /= null;
+
+   --  Built-in handlers.  Declared here rather than in the spec: their
+   --  preconditions read the running root and the built-in handles, which
+   --  are body-private.  Each one runs only inside Run, after Run_Core has
+   --  set Current_Root and registered the handles it reads.
+
+   --  Handler for the built-in 'help' subcommand: takes optional positional
+   --  arguments (a command path, e.g. "remote add"); no argument shows the
+   --  root help, an argument resolves the path and shows its help.
+   procedure Handle_Help (Context : in out Ctx.Execution_Context)
+   with Pre => Current_Root /= null and then Running_Builtins.Help_Command_Path_Arg /= null;
+
+   --  Handler for the built-in 'version' subcommand: prints the version.
+   procedure Handle_Version (Context : in out Ctx.Execution_Context)
+   with Pre => Current_Root /= null;
+
+   --  Handler for the built-in 'completion' subcommand: takes an optional
+   --  shell name (bash, zsh, fish, powershell); with a shell it outputs the
+   --  completion script, without one it shows the installation usage.
+   procedure Handle_Completion (Context : in out Ctx.Execution_Context)
+   with
+     Pre =>
+       Current_Root /= null
+       and then Running_Builtins.Completion_Shell_Arg /= null
+       and then Running_Builtins.Completion_Install_Flag /= null;
+
+   --  Handler for the built-in '__complete' hidden subcommand: accepts the
+   --  partial command line words after -- and returns the candidates.
+   procedure Handle_Complete (Context : in out Ctx.Execution_Context)
+   with Pre => Current_Root /= null and then Running_Builtins.Complete_Words_Arg /= null;
+
+   --  Handler for the built-in '__dump-registry' hidden subcommand: prints
+   --  the Command IR JSON document of the current root; exits 0.
+   --  @relation(REQ-IRJSON-008)
+   procedure Handle_Dump_Registry (Context : in out Ctx.Execution_Context)
+   with Pre => Current_Root /= null;
 
    --  Lookup function for completion engine — resolves an option long name
    --  to its Argument_Access from the current root's Custom_Args.
    --  Package-level to satisfy Ada accessibility rules for access types.
-   function Lookup_Argument_By_Long_Name (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+   function Lookup_Argument_By_Long_Name (Long_Name : String_Type) return Args.Nullable_Argument_Access
+   with Pre => Current_Root /= null
+   is
    begin
-      if Current_Root = null then
-         return null;
-      end if;
-
       for I in 1 .. Current_Root.Custom_Args.Count loop
          declare
             Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (I).Arg;
@@ -1239,13 +1277,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Completion callback (FUNC-SHELL-019): the positional of Command_Id
    --  that receives its Index-th positional word, from the current root's
    --  Custom_Args (the last one when it is variadic).
-   function Lookup_Positional (Command_Id : Cmd.Command_Id; Index : Positive) return Args.Nullable_Argument_Access is
+   function Lookup_Positional (Command_Id : Cmd.Command_Id; Index : Positive) return Args.Nullable_Argument_Access
+   with Pre => Current_Root /= null
+   is
       Seen : Natural := 0;
       Last : Args.Nullable_Argument_Access := null;
    begin
-      if Current_Root = null then
-         return null;
-      end if;
 
       for I in 1 .. Current_Root.Custom_Args.Count loop
          declare
@@ -2688,7 +2725,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Argv location of the word Index of the built-in help command (the
    --  Index-th value of its captured path argument).
-   function Help_Word_Loc (Index : Positive) return Source_Loc;
+   function Help_Word_Loc (Index : Positive) return Source_Loc
+   with Pre => Current_Root /= null and then Running_Builtins.Help_Command_Path_Arg /= null;
 
    --  A built-in handler failure: one span-less error diagnostic on stderr,
    --  exit code 1 (unchanged).  @relation(FUNC-DIAG-010)
@@ -2697,15 +2735,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Emit_Diagnostic (D);
       Ctx.Set_Exit_Code (Context, 1);
    end Builtin_Failure;
-
-   function No_Root_Error return Diag.Diagnostic
-   is (Diag.Error
-         ("no-root",
-          I18n_Calls.Tr_Text
-            (Msgid   => "no root command is set",
-             Ctxt    => "error",
-             Params  => [],
-             Default => To_String_Type ("no root command is set"))));
 
    --  A missing argument of a built-in shortcut command, with its usage form.
    function Shortcut_Usage_Error (Message : Translated_Text; Form : String) return Diag.Diagnostic is
@@ -2732,16 +2761,9 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Handle_Help (Context : in out Ctx.Execution_Context) is
 
       Path_Values : constant Args.String_Type_Vectors.Vector :=
-        (if Running_Builtins.Help_Command_Path_Arg /= null
-         then Args.Get_Values (Running_Builtins.Help_Command_Path_Arg)
-         else Args.String_Type_Vectors.Empty_Vector);
+        Args.Get_Values (Running_Builtins.Help_Command_Path_Arg);
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Path_Values));
    begin
-      if Current_Root = null then
-         Builtin_Failure (Context, No_Root_Error);
-         return;
-      end if;
-
       if Arg_Count = 0 then
          --  No arguments: show root help
          Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Current_Root)));
@@ -2817,12 +2839,8 @@ package body Aclida.CLI.Commands.Root_Command is
    end Handle_Help;
 
    procedure Handle_Version (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
    begin
-      if Current_Root = null then
-         Builtin_Failure (Context, No_Root_Error);
-         return;
-      end if;
-
       declare
          Ver      : constant String_Type := Get_Version (Current_Root);
          App_Name : constant String_Type := Get_Name (Current_Root);
@@ -2953,11 +2971,6 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
    begin
-      if Current_Root = null then
-         Builtin_Failure (Context, No_Root_Error);
-         return;
-      end if;
-
       declare
          Prov_Count : constant Natural := Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers));
 
@@ -3812,7 +3825,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Version_Short : Character_Type;
       Should_Return : out Boolean;
       Exit_Code_Out : out Exit_Code)
-   with Pre => Levels'First = 1 and then Levels'Length = Natural (Str_Vec.Length (Argv))
+   with Pre =>
+     Current_Root /= null
+     and then Levels'First = 1
+     and then Levels'Length = Natural (Str_Vec.Length (Argv))
    is
       Arg_Count : constant Natural := Natural (Str_Vec.Length (Argv));
    begin
@@ -3855,8 +3871,7 @@ package body Aclida.CLI.Commands.Root_Command is
             --  hidden-child dispatch path; this branch covers only the
             --  shapes that cannot reach it.  Emission contract unchanged:
             --  stdout, exit 0, self-excluded.
-            if Current_Root /= null
-              and then String_Types."=" (Str_Vec.Element (Raw_Argv, 1), To_String_Type (Ser.Dump_Command_Name))
+            if String_Types."=" (Str_Vec.Element (Raw_Argv, 1), To_String_Type (Ser.Dump_Command_Name))
             then
                Handle_Dump_Registry (Dump_Context);
                Should_Return := True;
@@ -3962,7 +3977,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  the AST (Parsed_Option.Tag); positionals are attributed to the resolved
    --  command scope after the command words.  A simplified fallback redacts
    --  every token after a parse abort when any argument is sensitive.
-   procedure Visit_Redacted_Tokens (Visit : not null access procedure (Token : Natural)) is
+   procedure Visit_Redacted_Tokens (Visit : not null access procedure (Token : Natural))
+   with Pre => Current_Root /= null
+   is
       Tree : constant AST.Parse_Tree := Current_Parse_Tree;
 
       --  True when any argument in the command tree is declared sensitive.
@@ -3999,21 +4016,6 @@ package body Aclida.CLI.Commands.Root_Command is
          return False;
       end Scope_Declares_Sensitive_Positional;
    begin
-      --  Structural-coverage exemption.  Visit_Redacted_Tokens is only reached
-      --  from Completed, which runs during Run after Current_Root is assigned,
-      --  so the null guard is defensive and no test can exercise it.
-      pragma
-        Annotate
-          (Xcov,
-           Exempt_On,
-           "Visit_Redacted_Tokens is only reached from Completed while a root run is "
-             & "active (Current_Root set before any diagnostic is built), so the "
-             & "null guard is defensive");
-      if Current_Root = null then
-         return;
-      end if;
-      pragma Annotate (Xcov, Exempt_Off);
-
       --  Post-bind value locations (provider sensitivity included).
       for J in 1 .. Current_Root.Custom_Args.Count loop
          declare
@@ -4126,8 +4128,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Index_Of;
 
    function Help_Word_Loc (Index : Positive) return Source_Loc is
-      J : constant Natural :=
-        (if Current_Root = null then 0 else Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg));
+      J : constant Natural := Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg);
    begin
       if J > 0 and then Index <= Natural (Run_Locations (J).Length) then
          return Run_Locations (J).Element (Index).Value;
@@ -4372,9 +4373,11 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The same when only the spelling is known: the registered option with
    --  that short name gives the long name.
-   function Typed_Name (Spelling : String_Type) return String_Type is
+   function Typed_Name (Spelling : String_Type) return String_Type
+   with Pre => Current_Root /= null
+   is
    begin
-      if not Is_Long_Spelling (Spelling) and then Length (Spelling) = 2 and then Current_Root /= null then
+      if not Is_Long_Spelling (Spelling) and then Length (Spelling) = 2 then
          for J in 1 .. Current_Root.Custom_Args.Count loop
             declare
                Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
@@ -9308,13 +9311,9 @@ package body Aclida.CLI.Commands.Root_Command is
       use Shell_Detect;
       use type Aclida.CLI.Completion.Install.Install_Status;
 
-      Shell_Set         : constant Boolean :=
-        Running_Builtins.Completion_Shell_Arg /= null and then Args.Is_Set (Running_Builtins.Completion_Shell_Arg);
-      App_Name          : constant String_Type :=
-        (if Current_Root /= null then Get_Name (Current_Root) else To_String_Type ("app"));
-      Install_Requested : constant Boolean :=
-        Running_Builtins.Completion_Install_Flag /= null
-        and then Args.Is_Set (Running_Builtins.Completion_Install_Flag);
+      Shell_Set         : constant Boolean := Args.Is_Set (Running_Builtins.Completion_Shell_Arg);
+      App_Name          : constant String_Type := Get_Name (Current_Root);
+      Install_Requested : constant Boolean := Args.Is_Set (Running_Builtins.Completion_Install_Flag);
       --  FUNC-SHELL-016: the shell backend is selected by the single positional
       --  argument; there is no redundant output-format selector.
 
@@ -9373,10 +9372,6 @@ package body Aclida.CLI.Commands.Root_Command is
          Term.Emit_Line (Active_Stdout.all, Term.Plain (Backend.Reload_Hint));
       end Write_And_Report;
    begin
-      if Current_Root = null then
-         Builtin_Failure (Context, No_Root_Error);
-         return;
-      end if;
 
       if Install_Requested and then not Shell_Set then
          --  --install requires a shell selector (FUNC-SHELL-016).
@@ -9568,19 +9563,13 @@ package body Aclida.CLI.Commands.Root_Command is
    end Handle_Completion;
 
    procedure Handle_Complete (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
       use Aclida.CLI.Completion.Engine;
 
       Word_Values : constant Args.String_Type_Vectors.Vector :=
-        (if Running_Builtins.Complete_Words_Arg /= null
-         then Args.Get_Values (Running_Builtins.Complete_Words_Arg)
-         else Args.String_Type_Vectors.Empty_Vector);
+        Args.Get_Values (Running_Builtins.Complete_Words_Arg);
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Word_Values));
    begin
-      if Current_Root = null then
-         Builtin_Failure (Context, No_Root_Error);
-         return;
-      end if;
-
       if Arg_Count = 0 then
          --  No words to complete — nothing to do
          return;
@@ -9691,11 +9680,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Doc          : String_Type;
       Dump_Outcome : CO.Outcome;
    begin
-      if Current_Root = null then
-         Builtin_Failure (Context, No_Root_Error);
-         return;
-      end if;
-
       --  The dump request of this root (P7e-3, llr_21.29): its settings and
       --  its captured feed.  Every owner below comes from this root's
       --  registry, so it is in the walked tree by construction.

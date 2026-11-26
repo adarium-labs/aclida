@@ -2561,16 +2561,6 @@ private
    --  Built-in Handlers
    ---------------------------------------------------------------------------
 
-   --  Handler for the built-in 'help' subcommand
-   --  Takes optional positional arguments: command path (e.g., "remote add")
-   --  If no argument: shows root help
-   --  If argument: resolves command path and shows its help
-   procedure Handle_Help (Context : in out Aclida.CLI.Context.Execution_Context);
-
-   --  Handler for the built-in 'version' subcommand
-   --  Prints version information and exits
-   procedure Handle_Version (Context : in out Aclida.CLI.Context.Execution_Context);
-
    --  Add built-in help subcommand to root
    procedure Add_Builtin_Help_Subcommand (Root : Root_Command_Access);
 
@@ -2580,24 +2570,6 @@ private
    --  Add built-in completion subcommands to root.
    --  Adds both 'completion' (visible) and '__complete' (hidden).
    procedure Add_Builtin_Completion_Subcommand (Root : Root_Command_Access);
-
-   --  Handler for the built-in 'completion' subcommand.
-   --  Takes an optional positional argument: shell name (bash, zsh, fish,
-   --  powershell).  If a shell is given, outputs its completion script to
-   --  stdout; if none, shows usage with XDG-path installation instructions.
-   procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context);
-
-   --  Handler for the built-in '__complete' hidden subcommand.
-   --  Called by shell scripts during TAB completion.
-   --  Accepts partial command line words after -- and returns candidates.
-   procedure Handle_Complete (Context : in out Aclida.CLI.Context.Execution_Context);
-
-   --  Handler for the built-in '__dump-registry' hidden subcommand.
-   --  Assembles the Dump_Input feed from the current root (registry
-   --  snapshot, identity strings, captured Custom_Args handles in
-   --  registration order, self-exclusion) and prints the serialized
-   --  JSON document to stdout; exits 0.  @relation(REQ-IRJSON-008)
-   procedure Handle_Dump_Registry (Context : in out Aclida.CLI.Context.Execution_Context);
 
    --  Add built-in '__dump-registry' hidden subcommand to root.
    --  Registers a hidden dev surface that emits the complete Command IR as
