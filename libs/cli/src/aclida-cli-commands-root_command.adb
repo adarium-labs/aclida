@@ -756,6 +756,23 @@ package body Aclida.CLI.Commands.Root_Command is
       return Ctx.Get_Error_Message (Scratch);
    end Joined_Failure;
 
+   --  The reported diagnostics numbered before Number, in recording order, are written
+   --  before the failure numbered Number (llr_7_exit_codes.19): the caller writes that
+   --  failure next, so that the order of the numbers is kept.
+   procedure Emit_Reported_Before (Number : Diag.Sequence_Number) is
+      Reported : constant Diag.Diagnostic_List := Diag.Reported;
+   begin
+      for K in 1 .. Diag.Length (Reported) loop
+         declare
+            Seq : constant Diag.Sequence_Number := Diag.Sequence (Diag.Element (Reported, K));
+         begin
+            if Seq < Number then
+               Emit_Diagnostic (Diag.Element (Reported, K));
+            end if;
+         end;
+      end loop;
+   end Emit_Reported_Before;
+
    --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
    --  when the command's installed style is Style_Sysexits, otherwise
    --  Exit_Hook_Rejected, so that the declared table is true
@@ -8006,6 +8023,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            --  adds a Diag.Error; the warnings (Diag.Warning, Constraint_Diagnostic) are
                            --  produced after this arm. So the first entry is the first error.
                            if Diag.Has_Errors (Diags) then
+                              Emit_Reported_Before (Diag.Sequence (Diag.Element (Diags, 1)));
                               Report_Raised_Hook
                                 (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
                                                  Pending_Failure.Message),
@@ -8018,6 +8036,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         when Post_Parse_Hook_Rejected =>
                            --  Same rule for a rejection: the recorded text, joined with the rejection.
                            if Diag.Has_Errors (Diags) then
+                              Emit_Reported_Before (Diag.Sequence (Diag.Element (Diags, 1)));
                               Emit_Hook_Rejection
                                 (Joined_Failure (Diag.Message (Diag.Element (Diags, 1)).Text,
                                                  Pending_Failure.Message));
