@@ -5282,12 +5282,13 @@ package body Aclida.CLI.Commands.Root_Command is
          --  Bind one value (a field after splitting) onto the handle of
          --  Custom_Args (J): counted toward the open occurrence (Step 7.6),
          --  located, converted, mirrored.
-         procedure Bind_One_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
+         procedure Bind_One_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc)
+           with Pre => Open_Entry > 0
+         is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
-            if Open_Entry > 0 then
-               Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
-            end if;
+            --  Open_Entry is the entry of the open occurrence (precondition).
+            Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
             Run_Locations (J).Append (Arg_Location'(Word => Word_Loc, Value => Value_Loc));
             --  A registry-aware selector reports rejection through
             --  Rejection_Message instead of raising (A68); the parser emits
@@ -5478,6 +5479,11 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          for I in AST.First_Index (Parse_Tree.Nodes) .. AST.Last_Index (Parse_Tree.Nodes) loop
             exit when not Is_Empty (Context_Overflow);
+            --  One log entry per option opening, at most one per node visited, so the
+            --  log holds at most I - First nodes before node I; the AST vector is bounded
+            --  by Max_Nodes (ast.ads:353, Add_* preconditions 424-466).  Makes the append
+            --  below unconditional.
+            pragma Loop_Invariant (Occurrence_Log.Last <= I - AST.First_Index (Parse_Tree.Nodes));
             declare
                Node   : constant AST.AST_Node := AST.Element (Parse_Tree.Nodes, I);
                Target : constant Natural := Node_Target (I);
@@ -5586,15 +5592,13 @@ package body Aclida.CLI.Commands.Root_Command is
                         else
                            --  Open the occurrence log entry (per-occurrence
                            --  arity, Step 7.6)
-                           if Occurrence_Log.Last < Occurrence_Log.Entries'Last then
-                              Occurrence_Log.Last := Occurrence_Log.Last + 1;
-                              Occurrence_Log.Entries (Occurrence_Log.Last) :=
-                                (Arg_Index   => Target,
-                                 Value_Count => 0,
-                                 Word_Loc    => Node.Option_Data.Name_Loc,
-                                 Bare        => not Node.Option_Data.Has_Value);
-                              Open_Entry := Occurrence_Log.Last;
-                           end if;
+                           Occurrence_Log.Last := Occurrence_Log.Last + 1;
+                           Occurrence_Log.Entries (Occurrence_Log.Last) :=
+                             (Arg_Index   => Target,
+                              Value_Count => 0,
+                              Word_Loc    => Node.Option_Data.Name_Loc,
+                              Bare        => not Node.Option_Data.Has_Value);
+                           Open_Entry := Occurrence_Log.Last;
                            Open_State := Occurrence_State (Node);
                            if Node.Option_Data.Has_Value then
                               Bind_Option_Value
