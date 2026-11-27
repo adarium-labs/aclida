@@ -196,7 +196,7 @@ Hors chemin critique, à lancer en parallèle dès maintenant :
 | Hôte interne | Le remote `fj` pointe vers une forge personnelle (dans `.git/config`, non suivi). Le domaine personnel apparaît **0 fois** dans les fichiers suivis [V] | ✅ |
 | E-mails, arbre | `contact@adarium.dev` (21), deux adresses `@adacore.com` (fichiers vendorisés Foundry), le reste en `example.*` [V] | ✅ |
 | E-mails, historique | **107 commits** avec une adresse personnelle (domaine perso) ; 5 commits avec le nom civil complet ; le reste en noreply GitHub [V] | ⚠ décision propriétaire (§ 4) |
-| Chemins perso | `<home>` dans 55 fichiers (48 sous `workflow/track2-review-campaign`) ; `<home>` dans 5 [V] | ℹ révèle un nom d'utilisateur déjà public (le pseudo) ; laisser |
+| Chemins perso | `<home>` dans 55 fichiers (48 sous `workflow/track2-review-campaign`) ; `<home>` dans 5 [V] | ℹ révèle un nom d'utilisateur déjà public (le pseudo). **Mis à jour 2026-11-27 :** décision humaine de tout nettoyer dans HEAD (62 fichiers, branche `chore/open-source-prep`, `791506b6`) ; l'historique reste inchangé |
 | Taille | Pack 19,7 Mo ; aucun blob > 1 Mo dans tout l'historique ; plus gros fichier suivi : `workflow/.../inventory.json`, 214 Ko [V] | ✅ |
 | `existing/` | Ignoré (`.gitignore:40`), **0** fichier suivi ou ayant été suivi [V] | ✅ |
 | Références vers des fichiers locaux | 67 fichiers suivis citent `existing/…` ; `tools/roadmap.ts` lit `existing/frameworks-analysis/roadmap.json`, absent du dépôt [V] | ⚠ un visiteur verra des liens morts ; STATUS.md fait office de roadmap |

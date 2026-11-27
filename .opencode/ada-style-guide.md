@@ -5,7 +5,7 @@ globs: *.ads,*.adb
 
 # Ada Code Conformance Review and Refactoring Assistant
 
-This short document defines coding conventions for Ada developers. For a more detailed guide, please refer to @01-coding-standards.md
+This short document defines coding conventions for Ada developers.
 
 ## String Type — MANDATORY
 
@@ -59,7 +59,7 @@ Every package must have a comprehensive header:
 --------------------------------------------------------------------------------
 
 --  Package: <Package_Name>
---  
+--
 --  Purpose: <Clear description of package responsibility>
 --
 --  Responsibilities:
