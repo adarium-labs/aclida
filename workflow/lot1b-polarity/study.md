@@ -2,6 +2,8 @@
 
 Date : 2026-11-27. Base : `main` a35e62d7 (branche `track2/lot1b-polarity`, worktree `lot1b-polarity`).
 Auteur : agent study (Haiku 5.5), sur demande de l'orchestrateur. Aucun code, aucune exigence modifiés.
+Révision 4 (2026-11-27, Sonnet 5.5, après Terra r3) : décision humaine D-m API (`Involvement_List` privé, accesseurs
+`Length` / `Element`) ; F5 résolu par test (plus de question humaine) ; tests directs du contrat `Explain` en E1.
 Révision 3 (2026-11-27) : décision humaine F1 = option (b) ; évaluateur à témoins rendu interne (enfant privé).
 Révision 2 : réponses à la revue Terra r1 et avis Astra (agent `e57908b3`, lecture seule).
 Plan : `docs/plans/2026-11-22-road-to-1.0.0.md`, ligne 1b.
@@ -10,9 +12,8 @@ Sources : `workflow/track2-p7e/d-i-polarity-design.md` (note Astra, acceptée), 
 Légende : **[HEAD]** vérifié dans le worktree. **[DES]** tiré de la note Astra. **[HUM]** décision humaine datée.
 **[PROP]** proposition de ce study. **[À VÉRIFIER]** à confirmer par un test ou une lecture dans le sous-lot.
 
-Limites : `CLAUDE.md` n'existe pas dans le worktree (seul `~/.claude/CLAUDE.md` existe). `.opencode/ada-style-guide.md`
-est absent (le `AGENTS.md` le cite). `existing/` est absent du worktree (gitignored) ; les frameworks ont été lus dans
-`/home/heziode/workspaces/aclida-next/existing/frameworks/`.
+Limites : `CLAUDE.md`, `AGENTS.md` et `.opencode/ada-style-guide.md` sont présents dans le worktree (révision 4). `existing/`
+est absent du worktree (gitignored) ; les frameworks ont été lus dans `/home/heziode/workspaces/aclida-next/existing/frameworks/`.
 
 ---
 
@@ -24,7 +25,8 @@ est absent (le `AGENTS.md` le cite). `existing/` est absent du worktree (gitigno
 | 2026-11-24 | Q7 / Q11 [HUM] : validation et `Result` seulement aux trois entrées publiques ; pas d'autre `Pre` publique. | Interdit tout `Pre` nouveau sur `Add`. |
 | 2026-11-26 | D-i redessiné [HUM] : involvement selon l'issue ternaire réelle ; primitive publique additive **avec paramètre de polarité** ; défaut qui délègue à `Collect_Involved` pour `True` et ne donne aucun témoin pour `False` ; lot dédié après KI-048 ; D-m corrigé dans ce lot. | Périmètre de ce study. **Amendé le 2026-11-27 (ligne suivante) : le paramètre de polarité est remplacé.** |
 | 2026-11-27 | **F1 = option (b) [HUM]** : `Explain` en une passe (issue + témoins de l'issue), **sans paramètre de polarité** ; le corps par défaut pour les extensions appelle `Evaluate_Outcome` par dispatch puis l'ancien `Collect_Involved` seulement sur `True`. Amendement de la décision du 2026-11-26 (même intention : polarité adoptée, mécanisme différent). | §B.1 à §B.4. Aucune question humaine ouverte sur la forme de la primitive. |
-| 2026-11-27 | **Surface publique [HUM]** : seule la primitive `Explain` sur `Condition_Interface` est accordée. `Evaluate_With_Witnesses` n'est pas une entrée publique. | Évaluateur à témoins interne : enfant privé (§B.4). Aucune autre API publique nouvelle. |
+| 2026-11-27 | **Surface publique [HUM]** : seule la primitive `Explain` sur `Condition_Interface` est accordée. `Evaluate_With_Witnesses` n'est pas une entrée publique. | Évaluateur à témoins interne : enfant privé (§B.4). Aucune autre entrée de calcul publique ; les accesseurs de lecture de la liste sont accordés à la ligne suivante. |
+| 2026-11-27 | **D-m, API d'`Involvement_List` [HUM]** : le type devient **privé** (vecteur non borné caché dans la partie privée) ; `Add (Into, Arg, Role)` **inchangé** (les extensions compilent sans changement) ; **deux accesseurs publics en lecture** `Length (List) return Natural` et `Element (List; Index : Positive) return Involvement` (`Pre` : `Index in 1 .. Length (List)`) ; retrait de `Items`, `Count`, `MAX_INVOLVED` ; ajout de `Role_Absent`. Remplace la forme « type public, `Items` vecteur » des révisions 2-3. | §B.6 et §B.9 (profils exacts, liste des changements), §E2 (lecteurs migrés), §E3 (CHANGELOG). La `Pre` d'`Element` est la seule `Pre` publique nouvelle ; elle est accordée par cette décision (lecture, pas une validation de données de l'appelant : Q7/Q11 inchangées). |
 | 2026-11-26 | D-e [HUM] : texte et span de D-e dans `llr_15_diagnostics.7` puce 3 ; `llr_9_val.17` non amendé pour D-e (commit `eb5ef360`). | Tout texte `when …` et toute règle de span vont dans `llr_15_diagnostics.7`. |
 | 2026-11-26 | Plan 1b [HUM] : « touche le renderer avant les lots de preuve ». | Le rendu est dans ce lot (E3). |
 | 2026-11-27 | Q5 [HUM] : seul msgid nouveau = `'{0}' is absent` en contexte `note`. | Décidé. §C.3. |
@@ -65,7 +67,7 @@ est absent (le `AGENTS.md` le cite). `existing/` est absent du worktree (gitigno
 | # | Écart | Preuve [HEAD] | Conséquence |
 |---|---|---|---|
 | 1 | **Numéros décalés.** Plage : le `if` est à 326 ; la note cite 322 (ligne du paramètre `Into`). Comparaison : `if` à 312 ; la note cite 308. Appel `Evaluate_With_Blocking` : 8512 (note 8443). Appel `Collect_Involved` : 4549 (note 4605). | `typed_constraints.adb:312, 326` ; `root_command.adb:4549, 8512` | Ne pas se fier aux numéros de la note ; les sous-lots se repèrent par contenu. |
-| 2 | **`Add` déduplique déjà** par (handle, rôle) ; la note le présente comme à créer. Seul le plafond est à retirer. | `condition_interface.adb:56-67` | La déduplication passe à la fusion des contributions (§B.3). |
+| 2 | **`Add` déduplique déjà** par (handle, rôle) ; la note le présente comme à créer. Seul le plafond est à retirer. | `condition_interface.adb:56-67` | `Add` garde sa déduplication (profil et comportement inchangés, décision D-m) ; la fusion des contributions passe par `Add` (§B.3). |
 | 3 | **Le plafond existe à trois endroits** : `MAX_INVOLVED` (public, `condition_interface.ads:213`), le garde silencieux de `Add` (`.adb:65`), et les tableaux `Index_Array (1 .. MAX_INVOLVED)` du rendu (`root_command.adb:4507`) pour `Conds`, `Missing`, `Forbidden`. `Missing (N_Missing) := J` (`:4572`) n'a aucun contrôle. | voir colonne | Les trois disparaissent (§B.6). Non mentionné dans la note. |
 | 4 | **Le rendu ne reçoit pas l'issue ternaire.** `Constraint_Diagnostic (Root_Cmd, Rule, Result)` recollecte la condition (`:4493-4496`, `:4548-4551`) sans `Rel_Conversion_Failed` (défini `:4480`, passé seulement à `Evaluate_With_Blocking`, `:8517`). | voir colonne | Transport de l'issue et des témoins depuis l'évaluation (§B.4). |
 | 5 | **Double évaluation déjà présente.** `Or.Collect_Involved` appelle `Evaluate` sur ses deux fils, en plus de l'évaluation de l'issue ; la recollecte (#4) refait ce parcours pour une règle en échec. Les feuilles et `And` ne réévaluent pas. | `concrete_conditions.adb:407, 410` | Test `Test_Or_Operand_Evaluated_Once_In_Failed_Rule` rouge à HEAD (§E1). |
@@ -74,7 +76,7 @@ est absent (le `AGENTS.md` le cite). `existing/` est absent du worktree (gitigno
 | 8 | **`llr_9_val.17` couvre déjà `Unknown` et le court-circuit** (`:380-407`). | voir colonne | Amendement limité (§D.2). |
 | 9 | **`llr_15_diagnostics.7` dit « null default »** (`llr_15_diagnostics.yaml:163-~200`). Dernier identifiant : **17** (libre : 18). `llr_9_val` : dernier identifiant **36** (libre : 37). | voir colonne | Réécriture (§D.3) ; nouvelles LLR 37 et 18 (§D.4). |
 | 10 | **Docs qui citent `Collect_Involved` / « null primitive »** : ADR-0030 (`:171-172`, `:273-274`), `docs/tech-specs/diagnostics.md:98`, `docs/improvement-backlog.md:225`. `MAX_INVOLVED` n'est cité dans aucun doc. | grep | Mise à jour ADR + tech-spec (§D.5). |
-| 11 | **Aucun test ne nomme `Collect_Involved` ni `MAX_INVOLVED`** : tout passe par `Root.Run`. Les tests D-i prévus par la note n'existent pas. | grep `libs/cli/tests` | Noms libres ; tests de comportement via `Root.Run` (§E1). |
+| 11 | **Aucun test ne nomme `Collect_Involved` ni `MAX_INVOLVED`** : tout passe par `Root.Run`. Les tests D-i prévus par la note n'existent pas. | grep `libs/cli/tests` | Noms libres ; tests de comportement via `Root.Run`, plus tests directs du contrat `Explain` et de `Involvement_List` (§E1). |
 | 12 | **Extensions de test** : `Recording_Condition` (`aclida_constraint_diagnostics_tests.adb:56`), `Application_Condition` (`aclida_validation_tests.adb:684`), `Applied_Condition` et `Opaque_Inner` (`aclida_command_serialization_aclida2_tests.adb:1943, 1965`). `Opaque_Condition` (note) : présent dans un seul fichier de test, type exact **À VÉRIFIER**. | grep | Les extensions ne redéfinissent que `Evaluate` : le défaut doit rester sûr (§B.8). |
 | 13 | **Gate de backends** : pas de cible `gmake` pour les backends. Le script existe : `libs/cli/tests/scripts/run-all-backends.sh` (§E, gates). | `Makefile:101, 207` ; script | Gates réécrits (§E). |
 | 14 | **Statuts SPARK** : `N/A` dans `condition_interface.ads:33`, `concrete_conditions.ads:31`, `typed_constraints.ads:45`, `typed_rules.ads:46`, `concrete_effects.ads:28`. `root_command.ads` sans `SPARK_Mode`. `types-constrained-strings.ads:90` : `SPARK_Mode => On` (spec). Corps : `SPARK_Mode => Off` (`.adb:30`, `:531`, `:536`). | voir colonne | Une seule unité porte une preuve : la spec des chaînes (§B.7). |
@@ -161,8 +163,9 @@ Contrainte : chaque prédicat utilisateur est évalué **une fois** par règle (
   - `And` : `True` → fusionner les deux ; `False` → fusionner les contributions d'issue `False` ; `Unknown` → rien.
   - `Or` : `True` → fusionner les contributions d'issue `True` ; `False` → fusionner les deux ; `Unknown` → rien.
   - `Not` : fusionner la contribution du fils telle quelle.
-- **Déduplication** : faite pendant la fusion, sur `(handle, rôle)`, en préservant l'ordre de première apparition.
-  Elle remplace la déduplication de `Add` (écart #2) et ne peut plus faire disparaître un témoin retenu.
+- **Déduplication** : celle de `Add` (écart #2), sur `(handle, rôle)`, en préservant l'ordre de première apparition. La
+  fusion d'une contribution append ses éléments par `Add` ; la déduplication ne retire que des doublons exacts, jamais un
+  témoin distinct retenu. Le plafond, seul défaut de `Add`, disparaît.
 - Un prédicat utilisateur n'est jamais appelé deux fois pour une règle. Une condition utilisateur composée de
   conditions de bibliothèque appelle `Explain` sur ses fils (et non `Evaluate`) pour conserver leurs témoins.
 
@@ -207,28 +210,72 @@ Corrections de `Rule_Text` (`concrete_conditions.adb:419-459`) :
 
 ### B.6 D-m : stockage sans plafond
 
-- `Involvement_List` **reste un type public** (nom et rôle inchangés) ; seule sa forme change : le champ `Items`
-  (tableau borné à `MAX_INVOLVED`) devient un `SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive,
-  Element_Type => Involvement)`, précédent projet (`root_command.ads:2188`). `Count` disparaît au profit de `Length`.
-  `Involvement` = (handle, rôle), handle non copié (propriété de l'appelant).
-  **Pourquoi pas privé** : un type privé exigerait des accesseurs publics (`Length`, `Element`) : nouvelle API
-  publique, exclue par la décision du 2026-11-27. Ce changement de forme est imposé par D-m, pas une API ajoutée.
-- `MAX_INVOLVED` est supprimé (aucun doc ne le cite, écart #10). `Add` garde sa signature publique, perd son garde
-  silencieux et sa déduplication (B.3). Pas de `Pre`.
+Décision humaine du 2026-11-27 (§0) : `Involvement_List` devient un type **privé**. Profils exacts dans
+`aclida-cli-validation-condition_interface.ads` (partie publique, puis partie privée) :
+
+```ada
+type Involvement_List is private;
+
+--  Number of involvements in List, in order of first appearance.
+function Length (List : Involvement_List) return Natural;
+
+--  The Index-th involvement of List (1 = first appended).
+function Element (List : Involvement_List; Index : Positive) return Involvement
+with Pre => Index in 1 .. Length (List);
+
+--  unchanged, still public: append Arg with Role unless already in List with that role
+procedure Add (List : in out Involvement_List; Arg : Argument_Access; Role : Involvement_Role);
+
+private
+   package Involvement_Vectors is new SPARK.Containers.Formal.Unbounded_Vectors
+     (Index_Type => Positive, Element_Type => Involvement);   --  precedent: root_command.ads:2188
+   type Involvement_List is record
+      Items : Involvement_Vectors.Vector;                      --  empty by default, no capacity
+   end record;
+```
+
+- `Involvement` (handle, rôle) reste public et inchangé, avec ses valeurs par défaut (`Arg => null`, `Role =>
+  Role_Present`) : handle non copié (propriété de l'appelant).
+- **Liste exacte des changements publics de `Involvement_List`** : (1) le type devient privé ; (2) `Items` et `Count`
+  disparaissent ; (3) `Length` et `Element` sont ajoutés (lecture seule) ; (4) `MAX_INVOLVED` et `Involvement_Array`
+  disparaissent (aucun doc ne cite `MAX_INVOLVED`, écart #10) ; (5) `Add` garde son profil et sa déduplication, perd
+  son garde de capacité ; (6) `Role_Absent` s'ajoute à `Involvement_Role`. Les profils de `Collect_Involved` (conditions et effets)
+  sont inchangés.
+- **Un objet `Involvement_List` s'obtient par déclaration** (valeur par défaut vide) : aucune fonction de création
+  nouvelle. Une extension ne peut plus lire ou écrire `Items`/`Count` : aucun usage hors `libs/cli/src` à HEAD (grep
+  ci-dessous).
+- **Pas de `Pre` sur `Add`.** La seule `Pre` nouvelle est celle d'`Element` (décision 2026-11-27). Pas de clamp, pas de
+  garde, jamais `Assume`.
+- **SPARK** : `condition_interface.ads` reste `SPARK_Mode => N/A` (`:33`), aucune unité `On` nouvelle ; le vecteur
+  formel n'y est pas prouvé. Pas de statut à choisir pour la liste. `prove-diff` attendu NEW 0 (§B.7).
 - **Pas de borne dérivée comme invariant** de la liste (avis Astra) : le nombre de couples dépend du filtrage par
   racine et des doublons provisoires.
-- Lectures à migrer (`Count` → `Length`, `Items (K)` → `Element (K)`) : `root_command.adb:4516-4517`, `4557-4562`
-  (grep). Aucune lecture dans `libs/cli/tests` ni `libs/cli/examples`.
-- Rendu : `Conds`, `Missing`, `Forbidden` ne sont plus des `Index_Array (1 .. MAX_INVOLVED)`. Ils sont construits
-  depuis la liste fusionnée dans une collection locale au rendu, **dédupliquée par (indice J, rôle)** (`Index_Of`,
-  `root_command.adb:2754`).
+- **Lecteurs de `Items` et `Count` [HEAD] à migrer vers `Length` / `Element`** (grep sur `libs/`, `docs/`, `tools/`,
+  `requirements/` ; aucune lecture dans `libs/cli/tests`, `libs/cli/examples`, `docs/guide`, ni dans les autres crates) :
+
+  | Lecteur | `file:line` [HEAD] | Migration |
+  |---|---|---|
+  | `Is_Value` : `Involved.Count`, `Involved.Items (I).Arg`, `.Role` | `root_command.adb:4516-4517` | `Length (Involved)`, `Element (Involved, I).Arg / .Role` |
+  | boucle de répartition par rôle : `Involved.Count`, `Involved.Items (K).Arg` | `root_command.adb:4557, 4559` | idem |
+  | `case Involved.Items (K).Role`, `Has_Value_Role`, `Any_Of` | `root_command.adb:4562, 4568, 4573` | `Element (Involved, K).Role` ; bras `Role_Absent` ajouté (E3) |
+  | recherche de la faute : `Involved.Count`, `Involved.Items (I)` | `root_command.adb:4817-4819` | idem |
+  | écrivains, inchangés (passent par `Add`) | `concrete_conditions.adb:383` ; `typed_constraints.adb:313, 327` ; `types-constrained-strings.adb:2633` ; `concrete_effects.adb:502, 516, 530, 551, 556` ; `condition_interface.adb:56-67` | aucun changement d'appel |
+
+  Le seul code qui touche les champs est `condition_interface.adb:56-69` (corps de `Add`) et `root_command.adb`.
+- **Rendu, plafond des tableaux** : `type Index_Array is array (1 .. Cond_If.MAX_INVOLVED) of Natural` et `Conds`,
+  `Missing`, `Forbidden` (`root_command.adb:4507-4509`) **disparaissent**. Ils deviennent des vecteurs non bornés locaux
+  au corps de `Constraint_Diagnostic` (instance de `SPARK.Containers.Formal.Unbounded_Vectors (Positive, Natural)`,
+  même précédent) ; `Names` et `First_In_Line` (`:4519, :4535`) prennent ce vecteur. Les compteurs `N_Conds`,
+  `N_Missing`, `N_Forbidden` sont remplacés par leurs `Length`. Les `Missing (N_Missing) := J` / `Forbidden (...) := J`
+  (`:4572, :4577`), sans contrôle à HEAD, deviennent des `Append` sans plafond. `Conds` reste dédupliqué par indice J
+  (`:4564`) ; `Index_Of` : `root_command.adb:2754`.
 - Un témoin dont `Index_Of` vaut `0` (argument hors racine) est ignoré (comportement actuel, `:4559-4561`) : à documenter.
 
 ### B.7 Statut SPARK (unités touchées)
 
 | Unité | Statut | Preuve | Note |
 |---|---|---|---|
-| `aclida-cli-validation-condition_interface.ads/.adb` | N/A (`.ads:33`) | aucune | couverture stmt + MC/DC |
+| `aclida-cli-validation-condition_interface.ads/.adb` | N/A (`.ads:33`) | aucune | couverture stmt + MC/DC ; type privé + vecteur formel non prouvés ; ni clamp ni `Assume` |
 | `aclida-cli-validation-concrete_conditions.ads/.adb` | N/A (`.ads:31`) | aucune | idem |
 | `aclida-cli-validation-typed_constraints.ads/.adb` | N/A (`.ads:45`) | aucune | idem |
 | `aclida-cli-validation-typed_rules.ads/.adb` | N/A (`.ads:46`) | aucune | profil inchangé ; corps délégué |
@@ -250,11 +297,12 @@ Attendu : `libs/cli`, `prove-diff` avec **NEW 0**. Aucune unité `On` nouvelle ;
 
 ### B.9 Pré, défensif, API publique
 
-- **Aucune `Pre` nouvelle.** Aucun garde de capacité. Aucun clamp. Aucun `Assume`.
-- Changements d'API publique (pré-release, sans `!`) : + `Explain` (seule entrée nouvelle accordée) ; + `Role_Absent` ;
-  `Involvement_List.Items` devient un vecteur non borné et `Count` devient `Length` (imposé par D-m, sans accesseur
-  ajouté) ; `MAX_INVOLVED` supprimé.
-- **Inchangés** : `Evaluate_With_Blocking` (profil), `Add` (signature), `Collect_Involved` (déclaré).
+- **Une seule `Pre` publique nouvelle** : celle d'`Element` (`Index in 1 .. Length (List)`), accordée le 2026-11-27.
+  Aucune sur `Add`, `Explain`, `Length`. Aucun garde de capacité. Aucun clamp. Aucun `Assume`.
+- Changements d'API publique (pré-release, sans `!`), liste exacte : + `Explain` ; + `Role_Absent` ; `Involvement_List`
+  devient **privé** ; + `Length`, + `Element` (profils §B.6) ; − `Items`, − `Count`, − `MAX_INVOLVED`, − `Involvement_Array`.
+- **Inchangés** : `Evaluate_With_Blocking` (profil), `Add` (profil et déduplication), `Collect_Involved` (déclaré),
+  `Involvement` (type et valeurs par défaut).
 - **Interne** : `Aclida.CLI.Rule_Witnesses` (enfant privé, non publique).
 - Chacun figure dans le `CHANGELOG` (E3) et l'ADR-0030 (D.5).
 
@@ -345,6 +393,10 @@ Textes en anglais (langue des YAML et de l'ADR). Chaque amendement porte `meta.d
 > A condition whose outcome is unknown names no argument; a composite condition whose outcome is unknown names none
 > of its operands; an operand that is not evaluated because of short-circuit names nothing.
 
+Note : cet amendement **n'est pas** pour F5. `llr_9_val.17` exige déjà (`llr_9_val.yaml:380-407`) qu'une feuille dépendant
+d'une valeur, évaluée, qui lit un argument présent dont la conversion a échoué donne `Unknown` (bloquant). Aucun amendement
+n'est nécessaire pour aligner les feuilles chaîne (§F5).
+
 ### D.3 `llr_15_diagnostics.7` (réécriture de la phrase « null default » + une puce)
 
 Remplacer « conditions and effects report the arguments they involve through a primitive with a null default »
@@ -380,8 +432,9 @@ Remplacer « a new null primitive (`Collect_Involved`) » par : « a new primiti
 body reports what `Collect_Involved` reports for a true outcome and nothing for a false one, and which the library
 conditions override to report the witnesses of both outcomes; `Collect_Involved` remains on effects with a null
 default ». Mettre à jour les lignes 273-274 (« Two new primitives ») : `Explain` sur les conditions, `Collect_Involved`
-sur les effets. Ajouter : suppression de `MAX_INVOLVED`, déduplication à la fusion, vecteur non borné dans
-`Involvement_List`, évaluateur à témoins interne (enfant privé `Aclida.CLI.Rule_Witnesses`, non public).
+sur les effets. Ajouter : suppression de `MAX_INVOLVED` et des champs `Items`/`Count`, `Involvement_List` privé (vecteur non borné
+caché) avec accesseurs de lecture `Length` et `Element`, `Add` inchangé (déduplication conservée), évaluateur à
+témoins interne (enfant privé `Aclida.CLI.Rule_Witnesses`, non public).
 
 Documentation à suivre : `docs/tech-specs/diagnostics.md:98` et `docs/improvement-backlog.md:225`.
 
@@ -391,13 +444,20 @@ Documentation à suivre : `docs/tech-specs/diagnostics.md:98` et `docs/improveme
 
 Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates avant le suivant. Découpage pour l'option (b).
 
-### E1. Contrat, LLR, tests rouges (0,5-1 j)
+### E1. Contrat, LLR, tests rouges et tests directs d'`Explain` (0,5-1,25 j)
 
 - **Fichiers** : `requirements/llr/llr_9_val.yaml` (.4, .17, .37), `requirements/llr/llr_15_diagnostics.yaml` (.7, .18),
   `docs/adr/0030-diagnostic-value-and-rendering.md`, `docs/tech-specs/diagnostics.md`, `docs/improvement-backlog.md` ;
-  tests dans `libs/cli/tests/src/aclida_constraint_diagnostics_tests.adb` (et `.ads`).
-- **Pas de code de production.** Les tests n'appellent que `Root.Run`, `Rule_Text` (public) et des extensions de test.
-  Ils compilent sur HEAD ; ceux marqués **rouge** échouent à HEAD.
+  tests dans `libs/cli/tests/src/aclida_constraint_diagnostics_tests.adb` (et `.ads`) ; **nouveau** paquet de tests
+  `libs/cli/tests/src/aclida_condition_explain_tests.ads/.adb` (contrat direct d'`Explain` et de `Involvement_List`).
+- **Pas de code de production.** Deux familles de tests :
+  - **Via `Root.Run`**, `Rule_Text` (public) et extensions de test : ils compilent sur HEAD ; ceux marqués **rouge**
+    échouent à HEAD ;
+  - **Directs** (`Explain`, `Length`, `Element`, `Add`) : ils n'existent pas à HEAD et **ne peuvent pas y compiler**.
+    Le paquet `aclida_condition_explain_tests` est donc **écrit et commité en E1** (revue, `--@covers`) mais **non
+    référencé par la suite** (pas de `with` ni d'enregistrement dans la suite de `libs/cli/tests`), donc non compilé
+    (gprbuild ne compile que les unités atteignables depuis le main **À VÉRIFIER** en E1) ; il est branché sur la suite au
+    début d'E2, dès que `Explain` compile.
 - **Tests** (préfixe `Test_`, `--@covers` pour chacun) :
 
   | Nom | Scénario | Attendu |
@@ -426,31 +486,58 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   | `Test_String_Length_Absent_Is_Named` | idem, `Length` | idem |
   | `Test_String_Pattern_Absent_Is_Named` | idem, `Pattern` | idem |
   | `Test_String_Char_Set_Absent_Is_Named` | idem, `Char_Set` | idem |
-  | `Test_String_Conversion_Failure_Reachability` | option chaîne dont la conversion échoue (`Root.Run`) | **test de reachabilité** : décide F5 |
+  | `Test_String_Conversion_Failure_Reachability` | option chaîne dont la conversion échoue, règle sur chacune des cinq feuilles chaîne, effet en échec (`Root.Run`) | **sonde de reachabilité** : le résultat est consigné (§F5, message de commit E1). Atteignable : la sonde devient `Test_String_Leaf_Conversion_Failed_Is_Unknown` (cinq cas, **rouge à HEAD**, exigé par `llr_9_val.17`). Non atteignable : la sonde reste, verte, et documente l'absence de cas (aucun changement de code) |
   | `Test_Rule_Text_Keeps_Presence_Under_Negated_Value` | `Rule_Text (Present X and Not(X < 18))` | contient `'X' is present` (**rouge à HEAD**, bug A.1) |
   | `Test_Exactly_One_Conflict_Excludes_Condition_Witness` | `Present(c)` + `Exactly_One(a, b)`, `a`, `b` présents | liste `a, b` seulement ; **à confirmer à HEAD** (écart #6) |
   | `Test_Application_Condition_Output_Unchanged` | extension ne redéfinissant que `Evaluate` | sortie identique à HEAD (vert) |
 
-- **Gates** : `gmake validate-reqs`, `gmake trace-check` (nouvelles LLR `@covers` acceptées) ; build standard.
-- **Estimation** : 0,5-1 j.
+  **Tests directs du contrat public `Explain`** (paquet `aclida_condition_explain_tests`, `--@covers llr_9_val.37` ;
+  extensions de test `Counting_Eval` qui ne redéfinit que `Evaluate`, `Counting_Outcome` qui ne redéfinit que
+  `Evaluate_Outcome` ; chacune avec **deux compteurs** (nombre d'évaluations dispatchées ; nombre d'appels à
+  `Collect_Involved`, surchargé pour ajouter un témoin `Role_Value` et incrémenter le compteur) ; `Is_Present` local) :
+
+  | Nom | Scénario | Attendu |
+  |---|---|---|
+  | `Test_Explain_Default_Evaluate_Only_True` | `Counting_Eval`, `Evaluate` rend `True` | `Explain` rend `Condition_True` ; **évaluations = 1** ; `Collect_Involved` appelé **1** fois ; `Length (Into) = 1` (le témoin de l'extension) |
+  | `Test_Explain_Default_Evaluate_Only_False` | `Counting_Eval`, `Evaluate` rend `False` | `Condition_False` ; évaluations = 1 ; **`Collect_Involved` jamais appelé** ; `Length (Into) = 0` |
+  | `Test_Explain_Default_Evaluate_Outcome_True` | `Counting_Outcome`, `Evaluate_Outcome` rend `Condition_True` | `Condition_True` ; **une seule évaluation dispatchée** (`Evaluate_Outcome`, aucun appel à `Evaluate`) ; `Collect_Involved` appelé 1 fois ; `Length = 1` |
+  | `Test_Explain_Default_Evaluate_Outcome_False` | `Counting_Outcome`, `Condition_False` | `Condition_False` ; évaluations = 1 ; `Collect_Involved` jamais appelé ; `Length = 0` |
+  | `Test_Explain_Default_Evaluate_Outcome_Unknown` | `Counting_Outcome`, `Condition_Unknown` | `Condition_Unknown` ; évaluations = 1 ; `Collect_Involved` jamais appelé ; `Length = 0` |
+  | `Test_Explain_Default_Appends_To_Existing_List` | liste déjà remplie (2 éléments), `Counting_Eval` `True` | les 2 éléments sont conservés dans l'ordre, le témoin de l'extension est le 3e |
+  | `Test_Explain_Library_Present_False_Names_Absence` | `Present(X)`, `X` absent | `Condition_False` ; `Length = 1` ; `Element (1)` = (`X`, `Role_Absent`) |
+  | `Test_Explain_Library_Or_Short_Circuit_Once` | `Or(Counting_Eval True, Counting_Eval True)` | `Condition_True` ; **premier fils 1 évaluation, second fils 0** |
+  | `Test_Involvement_List_Add_Beyond_Sixteen_Keeps_All` | 40 `Add` d'arguments distincts | `Length = 40` ; `Element (1)` et `Element (40)` corrects ; aucun témoin perdu (D-m) |
+  | `Test_Involvement_List_Add_Deduplicates_Handle_And_Role` | `Add (A, Role_Value)` deux fois, puis `Add (A, Role_Present)` | `Length = 2` (doublon exact retiré, rôle distinct conservé) |
+
+- **Gates** : `gmake validate-reqs`, `gmake trace-check` (nouvelles LLR `@covers` acceptées) ; build standard (le paquet
+  de tests directs n'est pas encore branché).
+- **Estimation** : 0,5-1,25 j (les tests directs ajoutent ~0,25 j).
 
 ### E2. Évaluation, collecte, capacité (1,5-3 j)
 
 - **Fichiers** :
-  - `condition_interface.ads/.adb` : `Explain`, `Role_Absent`, `Involvement_List.Items` en vecteur non borné (`Count` → `Length`),
-    suppression de `MAX_INVOLVED` et du garde de `Add`, pas de déduplication.
+  - `condition_interface.ads/.adb` : `Explain`, `Role_Absent` ; `Involvement_List` privé (vecteur non borné en partie
+    privée), `Length`, `Element` (+ `Pre`), suppression de `Items`, `Count`, `MAX_INVOLVED`, `Involvement_Array` et du garde
+    de capacité de `Add` ; la déduplication de `Add` est conservée (profil inchangé).
   - `concrete_conditions.ads/.adb` : `Explain` pour `Present`, `Absent`, `And`, `Or`, `Not`, `Always`, `Never` ; fusion par
     contributions ; `Rule_Text` (a), (b).
   - `typed_constraints.ads/.adb` : `Explain` comparaison et plage.
-  - `types-constrained-strings.adb` : `Explain` des cinq feuilles.
+  - `types-constrained-strings.adb` : `Explain` des cinq feuilles. **Si la sonde F5 de E1 est positive** (conversion
+    échouée atteignable) : les cinq feuilles lisent `Conversion_Failed` et rendent `Unknown` sans témoin, **alignées sur
+    `llr_9_val.17`** (conformité à l'exigence existante, pas un changement de sémantique : `### Fixed`) ; `String_Equals`
+    négatif garde son test de présence (`:1577-1578`). Sinon : aucun changement.
   - `aclida-cli-rule_witnesses.ads/.adb` (**nouveau**, enfant privé, `SPARK_Mode => Off`) : `Evaluate_With_Witnesses`, logique et
     `Generate_Auto_Message` déplacées depuis `typed_rules.adb`.
   - `typed_rules.adb` : `Evaluate_With_Blocking` délègue (profil public `typed_rules.ads:272` inchangé).
   - `concrete_effects.adb` : liste.
-  - `root_command.adb` : `with Aclida.CLI.Rule_Witnesses;` ; appel à `:8512` migré ; `Count`/`Items` remplacés par `Length`/`Element`
-    **sans changer le rendu** (le rendu change en E3).
-- **Tests** : `Test_Sixteen_*`, `Test_Seventeen_*`, `Test_Or_*`, `Test_Short_Circuited_*`, `Test_Rule_Text_*`,
-  `Test_Application_*` passent ; les tests de texte restent rouges jusqu'à E3.
+  - `root_command.adb` : `with Aclida.CLI.Rule_Witnesses;` ; appel à `:8512` migré ; **tous les lecteurs de `Items`/`Count`**
+    (`:4516-4517`, `:4557-4573`, `:4817-4819`, tableau §B.6) passés à `Length`/`Element` ; les tableaux `Index_Array`
+    (`:4507-4509`) remplacés par des vecteurs non bornés locaux (le plafond du rendu disparaît dès E2 ; §B.6) ; le
+    texte rendu ne change pas en E2 (il change en E3).
+  - `libs/cli/tests` : branchement du paquet `aclida_condition_explain_tests` sur la suite.
+- **Tests** : `Test_Explain_*`, `Test_Involvement_List_*`, `Test_Sixteen_*`, `Test_Seventeen_*`, `Test_Or_*`,
+  `Test_Short_Circuited_*`, `Test_Rule_Text_*`, `Test_Application_*` passent ; les tests de texte restent rouges jusqu'à
+  E3. Si la sonde F5 est positive, `Test_String_Leaf_Conversion_Failed_Is_Unknown` passe en E2.
 - **Gates** : `gmake build` (dev et release : `ACLIDA_BUILD_MODE=release gmake build`), sans avertissement ;
   `gmake test` ; `gmake all-coverage` puis `gmake check-coverage` (non restreint), lignes touchées en `+`.
 - **Branche** : E2 et E3 sur la même branche (le rendu ne compile pas sans les témoins).
@@ -463,9 +550,14 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   `docs/adr/0030` (D.5) ; `docs/tech-specs/diagnostics.md`.
 - **Tests** : tous les `Test_*` de E1 passent ; suites `aclida_constraint_diagnostics_tests`,
   `aclida_constraint_shapes_tests`, `aclida_constraint_introspection_tests`, `aclida_typed_relationships_tests`.
-- **CHANGELOG** (`[Unreleased]`, sans `!` ni `BREAKING CHANGE`) : `### Fixed` (absent option named in a negated rule ;
-  involvement no longer dropped above 16 arguments ; `Or` operands evaluated once in a failed rule) ; `### Changed`
-  (`Explain`, `Role_Absent`, `MAX_INVOLVED` removed, `Involvement_List` items as an unbounded vector).
+- **CHANGELOG** (`[Unreleased]`, sans `!` ni `BREAKING CHANGE`) :
+  - `### Fixed` : absent option named in a negated rule ; involvement no longer dropped above 16 arguments ; `Or`
+    operands evaluated once in a failed rule ; **(seulement si la sonde F5 est positive)** string constraints now report
+    an unknown outcome when the argument's value failed conversion, as `llr_9_val.17` requires.
+  - `### Changed` (entrée exacte) : `Condition_Interface.Explain` added (one pass: outcome and witnesses); `Role_Absent`
+    added to `Involvement_Role`; `Involvement_List` is now a private type read through the new `Length` and `Element`
+    (`Add` is unchanged); `Items`, `Count`, `MAX_INVOLVED` and `Involvement_Array` removed, a failed rule no longer
+    drops involved arguments above a fixed capacity.
 
 ### Gates (E2 et E3)
 
@@ -508,10 +600,11 @@ Aucune question humaine ouverte. Les points ci-dessous sont décidés dans ce st
   (`clap/clap_builder/src/parser/validator.rs:302-303`) ; cobra décrit le groupe et les membres manquants
   (`cobra/flag_groups.go:161`).
 
-### F2. Stockage de D-m : **décidé** (§B.6)
+### F2. Stockage et API de D-m : **décidé par l'humain le 2026-11-27** (§0, §B.6)
 
-Vecteur formel non borné dans `Involvement_List` (forme publique conservée, champ changé). Pas de borne dérivée comme
-invariant (filtrage par racine et doublons provisoires). Privé écarté : il exigerait des accesseurs publics.
+`Involvement_List` **privé** (vecteur formel non borné en partie privée), `Add` inchangé, accesseurs `Length` / `Element`,
+retrait de `Items`, `Count`, `MAX_INVOLVED`. Pas de borne dérivée comme invariant (filtrage par racine et doublons
+provisoires). Les révisions 2-3 (type public, `Items` vecteur) sont remplacées.
 
 ### F3. Plusieurs absences : **décidé** (repli sur `Rule_Text`, §B.5)
 
@@ -527,16 +620,22 @@ reconstruit une phrase logique.
 `workflow/track2-p7e/d-i-polarity-design.md` fixe déjà `when '--config' is absent, …` pour `Not(Present(config))`. Aucun
 framework étudié ne rend une condition niée : pas de précédent, la décision vient de la note acceptée.
 
-### F5. Feuilles chaîne et conversion échouée : **résolu par test en E1**
+### F5. Feuilles chaîne et conversion échouée : **conformité à `llr_9_val.17`, pas une question humaine**
 
-- `Test_String_Conversion_Failure_Reachability` (§E1) décide si une option chaîne peut échouer à la conversion
-  (`Conversion_Failed`) de façon atteignable par `Root.Run`.
-- **Si non atteignable** : aucun changement de sémantique ; la feuille chaîne reste sans `Unknown` ; documenté. Pas de question.
-- **Si atteignable** : aligner les cinq feuilles sur les feuilles typées (`Unknown` si conversion échouée, LLR 9.17)
-  change le blocage observable d'une règle chaîne. Seul ce cas ferait naître une question humaine, posée à ce moment-là
-  sur la base du résultat de test.
-- Avis Astra : le critère de LLR 9.17 (« leaf dépendante d'une valeur effectivement lue, conversion échouée ») s'applique
-  aux chaînes ; l'égalité négative conserve son comportement de présence (`:1577-1578`).
+`llr_9_val.17` (`llr_9_val.yaml:380-407`) exige déjà qu'une feuille dépendant d'une valeur, effectivement évaluée, qui
+lit un argument présent dont la conversion a échoué donne `Unknown` (bloquant) ; une feuille de présence seule ne lit
+jamais de valeur. Les cinq feuilles chaîne sont des feuilles de valeur (0 lecture de `Conversion_Failed` dans
+`types-constrained-strings.adb`, §A.1). Il n'y a donc rien à décider : il reste à savoir si le cas est atteignable.
+
+- **E1 : test de reachabilité** `Test_String_Conversion_Failure_Reachability` (§E1), par `Root.Run`, avec une règle sur
+  chacune des cinq feuilles. Résultat consigné dans le message de commit E1.
+- **Atteignable** : en E2 les cinq feuilles sont **alignées sur `llr_9_val.17`** (`Unknown`, sans témoin) ; c'est la mise
+  en conformité d'un comportement qui contredit l'exigence existante, pas un amendement de LLR ; CHANGELOG `### Fixed`
+  (§E3). Le test rouge `Test_String_Leaf_Conversion_Failed_Is_Unknown` passe au vert.
+- **Non atteignable** : aucun changement de code ni de document ; la sonde reste comme test vert.
+- `String_Equals` négatif conserve son test de présence (`:1577-1578`) ; le critère `Unknown` s'applique avant, quand la
+  valeur est lue.
+- Avis Astra : le critère de LLR 9.17 s'applique aux chaînes (confirmé).
 
 ### F6 et F7 : retirés
 
@@ -549,12 +648,13 @@ framework étudié ne rend une condition niée : pas de précédent, la décisio
 
 | Sous-lot | Estimation |
 |---|---|
-| E1 contrat et tests rouges | 0,5-1 j |
-| E2 évaluation, collecte, capacité, évaluateur interne | 1,5-3 j |
+| E1 contrat, tests rouges et tests directs d'`Explain` | 0,5-1,25 j |
+| E2 évaluation, collecte, capacité, `Involvement_List` privé, évaluateur interne (+ alignement F5 si atteignable) | 1,5-3 j |
 | E3 rendu et intégration | 1,5-2,5 j |
-| **Total** | **3,5-6 j** (Terra : 3,5 j optimiste ; 6 j plausible) |
+| **Total** | **3,5-6,75 j** (Terra : 3,5 j optimiste ; 6 j plausible) |
 
-Compatible avec le plan 1b (3,5-6 j).
+Le plan 1b donne 3,5-6 j : la borne haute dépasse de 0,75 j (tests directs d'`Explain` ~0,25 j ; type privé et migration
+des lecteurs de `Items`/`Count` ~0,25 j ; alignement F5 ~0,25 j si la sonde est positive). La borne basse est inchangée.
 
 ### Risques
 
@@ -565,9 +665,12 @@ Compatible avec le plan 1b (3,5-6 j).
   corriger les attendus seulement si le nouveau texte suit la table de C.1.
 - **R4** : coût de `Explain` à chaque évaluation de règle (témoins calculés aussi pour les règles qui passent).
   Négligeable, à mesurer si la suite de performance le montre.
-- **R5** : une surcharge utilisateur de `Collect_Involved` peut être appelée sur une règle réussie (§B.8). Recenser les
-  surcharges hors `libs/cli` (grep `examples/`, `docs/`) en E2. Si elles ont des effets de bord, la décision (b) doit être
-  réexaminée avec l'humain.
+- **R5** : une surcharge utilisateur de `Collect_Involved` peut être appelée sur une règle réussie (§B.8). Recensé à HEAD
+  (grep `libs/cli/tests`, `libs/cli/examples`, `docs/`) : **aucune surcharge utilisateur** ; seuls les textes de
+  documentation citent la primitive (ADR-0030, tech-spec, backlog). Risque accepté (§B.8), à retraiter seulement si une
+  surcharge apparaît avant E2.
+- **R6** : le paquet de tests directs (E1) est non compilé jusqu'à E2 (§E1). À vérifier que `gmake trace-check`
+  l'accepte tel quel ; sinon l'enregistrer dès E1 dans une liste exclue du build.
 
 ---
 
@@ -575,11 +678,17 @@ Compatible avec le plan 1b (3,5-6 j).
 
 - **Décision humaine intégrée** : F1 = (b) `Explain` en une passe, sans paramètre de polarité (2026-11-27). Option (c) écartée
   par l'humain ; option (a) écartée pour sa correction.
-- **Surface publique** : seule `Explain` est ajoutée. `Evaluate_With_Witnesses` n'est pas publique : elle est dans l'enfant
-  privé `Aclida.CLI.Rule_Witnesses` (`aclida-cli-rule_witnesses.ads/.adb`), visible de `root_command` (précédent :
-  `aclida-cli-recording.ads:43`, `root_command.adb:53`). `Evaluate_With_Blocking` garde son profil.
-- **Forme publique changée, imposée par D-m** : le champ `Items` de `Involvement_List` (vecteur non borné) et `Count` → `Length`.
-  Aucun accesseur ajouté. Signalé pour validation, pas comme question.
-- **Questions humaines ouvertes** : aucune. F5 n'en produit une que si son test de reachabilité est positif.
-- **Estimation** : 3,5-6 j.
+- **D-m API (décision humaine 2026-11-27)** : `Involvement_List` privé ; `Add` inchangé (déduplication conservée) ; accesseurs
+  publics `Length` et `Element` (`Pre Index in 1 .. Length (List)`) ; retrait de `Items`, `Count`, `MAX_INVOLVED`,
+  `Involvement_Array` ; ajout de `Role_Absent`. Lecteurs migrés : `root_command.adb:4516-4517, 4557-4573, 4817-4819` ; plafond
+  des tableaux de rendu (`:4507-4509`) supprimé. Unités `N/A`, aucune unité `On` nouvelle, ni clamp ni `Assume`.
+- **Surface publique** : `Explain`, `Role_Absent`, `Length`, `Element` (+ type privé). `Evaluate_With_Witnesses` n'est pas
+  publique : elle est dans l'enfant privé `Aclida.CLI.Rule_Witnesses` (`aclida-cli-rule_witnesses.ads/.adb`), visible de
+  `root_command` (précédent : `aclida-cli-recording.ads:43`, `root_command.adb:53`). `Evaluate_With_Blocking` garde son profil.
+- **F5** : pas une question. `llr_9_val.17` exige déjà `Unknown` ; sonde de reachabilité en E1, alignement des cinq feuilles
+  chaîne en E2 si atteignable (`### Fixed`), sinon rien.
+- **Tests directs du contrat `Explain`** en E1 (extension `Evaluate` seul / `Evaluate_Outcome` seul, `True` / `False` / `Unknown`,
+  compteur d'évaluations = 1, témoins de `Collect_Involved` seulement sur `True`).
+- **Questions humaines ouvertes** : aucune.
+- **Estimation** : 3,5-6,75 j (plan : 3,5-6 j ; dépassement de la borne haute expliqué §Estimation).
 - Aucune exigence ni aucun code modifié. Seul ce fichier est écrit.
