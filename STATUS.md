@@ -1,9 +1,35 @@
 # Project Status
 
-> Last updated: 2026-11-22 (main `e61395f1`, local; KI-048 lots P7a–P7b-2 merged, P7c in progress)
+> Last updated: 2026-11-27 (main `5ff1bd37`, local, not pushed; KI-048 closed: P7c, P7d, P7e merged)
 >
 > Release target: **1.0.0**. There is no 0.1.0. 1.0.0 ships when `libs/cli` is
 > formally proved (human decision, `workflow/track2-remnants/study.md` § H, 2026-11-20).
+
+## KI-048 closed — the coverage ratchet is green again (2026-11-27)
+
+P7e (design-out of unreachable code and defect lot, `workflow/track2-p7e/study.md`,
+sub-lots P7e-0 to P7e-15b, each reviewed to SHIPS) is merged fast-forward on
+`6d2ea86b`; KI-048 is closed (`docs/known-issues.md`).
+
+- **Gate of 2026-11-27** (`dd9e3827`, then post-rebase `6d2ea86b`): 2,892 AUnit
+  tests on each of the five string backends, e2e `--all-backends` 166 ok (4 skip,
+  0 FAIL), `.pot` / validate-reqs (0 error) / trace-check clean;
+  `check-coverage` unrestricted over all crates RC 0 at **87.34 %** stmt+mcdc
+  (231 sources); baseline ratcheted in its own commit (non-exempted violations
+  3619 → 2925, `root_command.adb` 430 → 207).
+- **Proof**: `prove-diff` NEW 0; `libs/cli` 130 → **127** unproved (baseline
+  ratcheted), `common` and `style` 26 / 26.
+- **Behaviour fixed** (CHANGELOG `[Unreleased]`): finalizer error keeps the
+  handler's exit code (D-a); recorded diagnostics written in recording order
+  around a post-parse hook failure (D-b, D-f); constraint spans in command-line
+  order and condition-first wording (D-c, D-d, D-e); deprecated positional named
+  as an argument (D-g); `--version` / `-V` answered at the root only (D-h); empty
+  first word is an unknown command (D-k); built-in shortcut tree installed once
+  per root; `internal-error` keeps the original exception and the emergency
+  finalization keeps the primary exception first.
+- **Carried over**: D-i + D-m (polarity-driven involvement, plan lot 1b), D-n
+  (double-encoded U+FFFD in internal-error messages), KI-045 capacities, the
+  reachable test debt of `root_command.adb`.
 
 ## Release-prep batch merged — W5 and follow-up rounds closed
 
@@ -31,11 +57,11 @@ FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
   (4 skip, 0 FAIL), coverage 82.37 % stmt+mcdc, validate-reqs / trace-check /
   check-workflow / .pot / format clean.
 
-Next: the ordered lots of `docs/plans/2026-11-22-road-to-1.0.0.md` (KI-048 to
-finish, then T3-13, the case follow-up, KI-045, the Track 3 proof lots and the
+Next: the ordered lots of `docs/plans/2026-11-22-road-to-1.0.0.md` (KI-048 done;
+lot 1b D-i + D-m, then T3-13, the case follow-up, KI-045, the Track 3 proof lots and the
 release steps). Track 3 item definitions stay in
 `docs/plans/2026-10-31-track3-spark-prep.md`. KI-039 today: `libs/cli` has 0 legality
-errors and 130 unproved checks (`tools/proof_baseline/cli.txt`). The 3,150-error
+errors and 127 unproved checks (`tools/proof_baseline/cli.txt`). The 3,150-error
 figure of 2026-10-31 is history. Publishing is blocked by the local sibling path
 pins (Q11, human decision pending). The proof-caching strategy is in place:
 `tools/prove.sh` keeps VCs across runs, and `tools/prove_diff.sh` turns a re-run
