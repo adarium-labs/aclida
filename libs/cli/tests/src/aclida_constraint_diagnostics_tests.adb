@@ -1343,6 +1343,71 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "With_Message, --age absent");
    end Test_With_Message_Absent_Cause_Is_Noted;
 
+   --  A With_Message text that names the absent argument: the absence is not
+   --  noted again (C.1 cas 11)
+   procedure Test_With_Message_Naming_Absent_Adds_No_Note (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule
+              (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
+               Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])),
+            +"custom with --age"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--nightclub"),
+         "error: custom with --age"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --nightclub"
+         & LF
+         & "  |     ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF,
+         "With_Message naming --age: no note");
+   end Test_With_Message_Naming_Absent_Adds_No_Note;
+
+   --  An exclusion (two present options) under a condition on a value: the
+   --  rule has neither a forbidden nor a missing argument, so the message
+   --  states the condition (llr_15_diagnostics.7)
+   procedure Test_Exclusion_Under_Value_Condition_States_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      A   : constant Args.Flag_Access := Switch ("a");
+      B   : constant Args.Flag_Access := Switch ("b");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, A);
+      Root.Add_Flag (App, B);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Age_Rules.Make_Less_Than_Condition (Age, 18),
+            Effects.Must_Have_Exactly_One ([Args.To_Argument_Access (A), Args.To_Argument_Access (B)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age 15 --a --b"),
+         "error: when '--age' < '18', the command line is not allowed"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age 15 --a --b"
+         & LF
+         & "  |     ----- ^^ --- ---"
+         & LF,
+         "--age 15 with --a and --b");
+   end Test_Exclusion_Under_Value_Condition_States_Condition;
+
    --  C.1 cas 4 for string leaves: Not (Equals / Length / Starts_With) on an
    --  absent --x names the absence, as the comparison does (llr_9_val.4)
    procedure Test_String_Equals_Absent_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -3190,6 +3255,14 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "Environment value: no span on the value (C.1 cas 10)");
       Register_Routine
         (T, Test_With_Message_Absent_Cause_Is_Noted'Access, "With_Message: the absence is noted (C.1 cas 11)");
+      Register_Routine
+        (T,
+         Test_With_Message_Naming_Absent_Adds_No_Note'Access,
+         "With_Message naming the absent argument: no note (C.1 cas 11)");
+      Register_Routine
+        (T,
+         Test_Exclusion_Under_Value_Condition_States_Condition'Access,
+         "Exclusion under a value condition states the condition (llr_15_diagnostics.7)");
       Register_Routine
         (T, Test_String_Equals_Absent_Is_Named'Access, "Not Equals on an absent string names the absence (C.1 string)");
       Register_Routine

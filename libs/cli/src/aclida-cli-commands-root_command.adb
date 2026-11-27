@@ -4523,20 +4523,6 @@ package body Aclida.CLI.Commands.Root_Command is
 
       Effect_Involved : constant Cond_If.Involvement_List := Effect_Involved_Of (Rule);
 
-      --  The number of involvements of one role in a list.  Each involvement
-      --  fills at most one entry of one array, so the arrays below are sized
-      --  from these counts: no capacity, no clamp.
-      function Count_Role (List : Cond_If.Involvement_List; Role : Cond_If.Involvement_Role) return Natural is
-         Result : Natural := 0;
-      begin
-         for K in 1 .. Cond_If.Length (List) loop
-            if Cond_If.Element (List, K).Role = Role then
-               Result := Result + 1;
-            end if;
-         end loop;
-         return Result;
-      end Count_Role;
-
       type Index_Array is array (Positive range <>) of Natural;
       N_Conds, N_Missing, N_Forbidden : Natural := 0;
       Has_Value_Role                  : Boolean := False;  --  a condition reads an argument's value
@@ -4551,18 +4537,13 @@ package body Aclida.CLI.Commands.Root_Command is
         (for some I in 1 .. Cond_If.Length (Effect_Involved) =>
            Cond_If.Element (Effect_Involved, I).Role = Cond_If.Role_Present);
 
-      --  One entry per candidate involvement (an argument outside the root, or
-      --  a repeated one, leaves its entry unused).
-      Conds_Bound     : constant Natural :=
-        Count_Role (Witnesses, Cond_If.Role_Value)
-        + (if Exclusion then 0 else Count_Role (Witnesses, Cond_If.Role_Present))
-        + Count_Role (Effect_Involved, Cond_If.Role_Present);
-      Missing_Bound   : constant Natural :=
-        Count_Role (Effect_Involved, Cond_If.Role_Missing) + Count_Role (Effect_Involved, Cond_If.Role_Missing_Any);
-      Forbidden_Bound : constant Natural := Count_Role (Effect_Involved, Cond_If.Role_Forbidden);
-      Conds           : Index_Array (1 .. Conds_Bound) := [others => 0];
-      Missing         : Index_Array (1 .. Missing_Bound) := [others => 0];
-      Forbidden       : Index_Array (1 .. Forbidden_Bound) := [others => 0];
+      --  One entry per involvement of either list (an argument outside the
+      --  root, or a repeated one, leaves its entry unused): no capacity, no
+      --  clamp, and no count by role.
+      Involved_Bound : constant Natural := Cond_If.Length (Witnesses) + Cond_If.Length (Effect_Involved);
+      Conds          : Index_Array (1 .. Involved_Bound) := [others => 0];
+      Missing        : Index_Array (1 .. Involved_Bound) := [others => 0];
+      Forbidden      : Index_Array (1 .. Involved_Bound) := [others => 0];
 
       --  The condition argument J takes part through its value.
       function Is_Value (J : Positive) return Boolean
@@ -4625,62 +4606,55 @@ package body Aclida.CLI.Commands.Root_Command is
          return Best;
       end First_In_Line;
 
-      D : Diag.Diagnostic;
-   begin
-      --  The condition's arguments: presences (unless an exclusion names them
-      --  instead), values, and absences (named by When_Phrase, no span).
-      for K in 1 .. Cond_If.Length (Witnesses) loop
-         declare
-            Item : constant Cond_If.Involvement := Cond_If.Element (Witnesses, K);
-            J    : constant Natural := Index_Of (Root_Cmd, Item.Arg);
-         begin
-            case Item.Role is
-               when Cond_If.Role_Present =>
-                  if J > 0 and then not Exclusion then
-                     Add_Cond (J);
-                  end if;
+      --  One involvement of either list, by its role.  The condition's presence
+      --  is named unless an exclusion names the present options instead; an
+      --  effect's presence is always named (llr_15_diagnostics.7).
+      procedure Take (Item : Cond_If.Involvement; From_Effect : Boolean) is
+         J : constant Natural := Index_Of (Root_Cmd, Item.Arg);
+      begin
+         case Item.Role is
+            when Cond_If.Role_Present =>
+               if J > 0 and then (From_Effect or else not Exclusion) then
+                  Add_Cond (J);
+               end if;
 
-               when Cond_If.Role_Value =>
-                  if J > 0 then
-                     Has_Value_Role := True;
-                     Add_Cond (J);
-                  end if;
+            when Cond_If.Role_Value =>
+               if J > 0 then
+                  Has_Value_Role := True;
+                  Add_Cond (J);
+               end if;
 
-               when Cond_If.Role_Absent =>
-                  Has_Absence := True;
+            when Cond_If.Role_Absent =>
+               Has_Absence := True;
 
-               when Cond_If.Role_Missing | Cond_If.Role_Missing_Any | Cond_If.Role_Forbidden =>
-                  null;  --  an effect's role, never carried by a condition
-            end case;
-         end;
-      end loop;
-
-      --  The effect's arguments: the missing or forbidden options, and the
-      --  present ones of an exclusion.
-      for K in 1 .. Cond_If.Length (Effect_Involved) loop
-         declare
-            Item : constant Cond_If.Involvement := Cond_If.Element (Effect_Involved, K);
-            J    : constant Natural := Index_Of (Root_Cmd, Item.Arg);
-         begin
-            if J > 0 then
-               case Item.Role is
-                  when Cond_If.Role_Present =>
-                     Add_Cond (J);
-
-                  when Cond_If.Role_Missing | Cond_If.Role_Missing_Any =>
+            when Cond_If.Role_Missing | Cond_If.Role_Missing_Any | Cond_If.Role_Forbidden =>
+               --  one guard for the effect's named arguments: an argument of
+               --  the root has an index (the others are not named)
+               if J > 0 then
+                  if Item.Role = Cond_If.Role_Forbidden then
+                     N_Forbidden := N_Forbidden + 1;
+                     Forbidden (N_Forbidden) := J;
+                  else
                      N_Missing := N_Missing + 1;
                      Missing (N_Missing) := J;
                      Any_Of := Any_Of or else Item.Role = Cond_If.Role_Missing_Any;
+                  end if;
+               end if;
+         end case;
+      end Take;
 
-                  when Cond_If.Role_Forbidden =>
-                     N_Forbidden := N_Forbidden + 1;
-                     Forbidden (N_Forbidden) := J;
+      D : Diag.Diagnostic;
+   begin
+      --  The condition's witnesses, then the effect's involvements, go through
+      --  Take: one case on the role, in which each arm is reached by the list
+      --  that carries its role (a condition holds no effect role and an effect
+      --  no condition role), so no arm is dead.
+      for K in 1 .. Cond_If.Length (Witnesses) loop
+         Take (Cond_If.Element (Witnesses, K), From_Effect => False);
+      end loop;
 
-                  when Cond_If.Role_Value | Cond_If.Role_Absent =>
-                     null;  --  a condition's role, never carried by an effect
-               end case;
-            end if;
-         end;
+      for K in 1 .. Cond_If.Length (Effect_Involved) loop
+         Take (Cond_If.Element (Effect_Involved, K), From_Effect => True);
       end loop;
 
       Has_When := Has_Value_Role or else Has_Absence;
@@ -4688,7 +4662,10 @@ package body Aclida.CLI.Commands.Root_Command is
       --  The message: the rule's own text, else one built from the roles
       if Length (Rule.Message) > 0 then
          D := Diag.Error ("constraint", Rule.Message);
-      elsif Has_When and then Rule.Condition /= null and then (N_Forbidden > 0 or else N_Missing > 0) then
+      --  Invariant: Has_When holds only with a condition, since its witnesses
+      --  come from Explain, which Evaluate_With_Witnesses calls only for a
+      --  non-null condition (a rule with none succeeds, so is not diagnosed).
+      elsif Has_When and then (N_Forbidden > 0 or else N_Missing > 0) then
          --  A condition on a value: the message says when the effect
          --  applies, condition first ("when '--age' < '18', '-n'
          --  ('--nightclub') cannot be used"); the options are not
