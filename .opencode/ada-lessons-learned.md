@@ -262,3 +262,13 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
 - **Wrong:** Running `gnatformat` without `--charset utf-8` (or with a charset other than the one in `package Format` of the `.gpr`, and `FORMAT_OPTS` of `tools/format_code.sh`) on a source that holds a non-ASCII character, such as the `…` (U+2026) of a comment.
   **Right:** Always pass `--no-project -w 120 --charset utf-8`, as `tools/format_code.sh` does, or run that script. After a format run, check the diff of the touched files for non-ASCII changes: `git diff -U0 | grep -P '[^\x00-\x7F]'`, and look for the byte pairs `Ã`, `â` followed by a control character (`16#â¦#` instead of `16#…#`).
   **Why:** Without the charset, gnatformat reads the file as Latin-1: each byte of the three-byte UTF-8 sequence becomes a character of its own and is re-encoded as UTF-8, so the text silently turns into mojibake (`E2 80 A6` becomes `C3 A2 C2 80 C2 A6`). The compiler accepts it inside a comment and no test notices; it was found by review, two commits later.
+
+### Private String_Type makes `use type` a no-effect warning (2026-11-27)
+
+- **Wrong:** keeping `use type String_Types.String_Type;` in a test package after anystrings made `String_Type` a private
+  wrapper under `wide_wide_string` / `uxstring` (pin 914f551); with `-gnatwe`, `-gnatwu` turns "use clause for private
+  type ... has no effect" into a compile error. The reflow tests (pinned to `wide_wide_string`) broke and only the full
+  `gmake all-coverage` (all crates) showed it — lot gates scoped to `libs/cli` did not.
+- **Right:** drop the clause (the operators come with `use String_Types` / the private type's primitives); after any
+  sibling-library pin bump, build EVERY crate's tests on its pinned backend (`gmake all-coverage` unscoped), not only cli.
+- **Why:** a `use type` on a private type whose operators are already directly visible has no effect.
