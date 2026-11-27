@@ -15,3 +15,9 @@ vendored unmodified except for the local changes listed in
 `engine/ACLIDA-CHANGES.md`. This repository inherits Apache-2.0 OR CC-BY-4.0
 for the vendored portions; everything else remains under the repository's own
 license (see `LICENSE`).
+
+## `tools/ste_lint/`
+
+The ASD-STE100 writing-rule checker (`ste_lint.py`, with `lint_pot.py` and
+`slop.tsv`) is third-party work distributed under the MIT License, copyright
+(c) 2026 AminBlg. The full licence text is in `tools/ste_lint/LICENSE`.
