@@ -135,7 +135,7 @@ Chaque nœud émet selon **sa propre issue** ; le parent fusionne selon B.3.
 | `Present(X)` (`concrete_conditions.ads:146`) | `Role_Present X` | `Role_Absent X` | aucun |
 | `Absent(X)` (`:175`) | `Role_Absent X` | `Role_Present X` | aucun |
 | `And(L,R)` (`:195`) | contributions des deux fils | contributions des fils d'issue `False` | aucun |
-| `Or(L,R)` (`:230`) | contributions des fils d'issue `True` | contributions des deux fils | aucun |
+| `Or(L,R)` (`:230`) | contributions des fils d'issue `True`, **sans** témoin `Role_Present` (rendu HEAD conservé : cas 5, §R7) | contributions des deux fils | aucun |
 | `Not(X)` (`:265`) | contribution de `X` telle quelle | contribution de `X` telle quelle | aucun |
 | `Always` (`:292`) / `Never` (`:310`) | aucun | aucun | — |
 | `Typed_Comparison` (`typed_constraints.ads:139`) | `Role_Value X` | X absente : `Role_Absent X` ; X présente : `Role_Value X` | si `Conversion_Failed X` : aucun |
@@ -554,6 +554,59 @@ marquer rouge dans le study (à décider par l'orchestrateur ; le study n'est pa
 - `Test_Exactly_One_Conflict_Excludes_Condition_Witness` : écarté. Le HEAD liste aussi `--c` (`options '--c', '--a', '--b' cannot
   be used together`, confirmant l'écart #6), mais le § E1 ne fixe que « liste a, b seulement », pas le reste du rendu.
 
+#### E1 : classement final (2e passe, 2026-11-27) : liste rouge et tests verts
+
+Méthode : pour chaque échec, sortie réelle comparée à l'attendu ligne à ligne. Un test est **rouge légitime (a)** si
+l'écart porte uniquement sur ce que le lot change (nom d'un argument absent, `Role_Absent`, note d'absence, plafond,
+`Rule_Text` corrigé, explication en une passe). Sinon l'attendu est faux (b) et il est corrigé sur HEAD.
+
+| Test | Écart constaté (E = cible, G = sortie réelle) | Classe |
+|---|---|---|
+| `Test_Not_Comparison_Absent_Option_Is_Named` (cas 1) | seule la ligne 1 : `when '--age' is absent` / `'--nightclub' cannot be used here` | (a) |
+| `Test_Declared_Default_Absent_Is_Named_Absent` (cas 9) | ligne 1 seule | (a) |
+| `Test_Direct_Absent_Condition_Is_Named` (cas 7) | ligne 1 seule | (a) |
+| `Test_Double_Negation_Text_Is_Folded` (cas 8) | ligne 1 ; plus le span secondaire `---` sur `--a` (témoin de présence, absent au HEAD) | (a) |
+| `Test_Not_And_Names_Only_Failing_Operand` (cas 4) | ligne 1 seule (primaire sur `--publish` identique) | (a) |
+| `Test_Two_Forbidden_Primary_Is_First_On_Command_Line` (cas 12) | ligne 1 seule : les spans D-c (`^^^ ---`) sont **identiques au HEAD** ; l'écart est le nom de l'absence | (a) |
+| `Test_Rule_Text_Keeps_Presence_Under_Negated_Value` (A.1) | `not ('--age' < '18')` au lieu de `'--age' is present and not (...)` | (a) |
+| `Test_Range_Absent_Option_Is_Named` (cas 1, plage) | ligne 1 seule | (a) |
+| `Test_Not_Present_Requires_Names_Absence` (cas 3) | ligne 1 : `when '--config' is absent,` manque | (a) |
+| `Test_Not_Comparison_Present_Value_Keeps_Rule_Text` (cas 2) | ligne 1 seule : `when not (...)` manque, **spans identiques au HEAD** (`-- ^^^`). Le préfixe `when` d'un témoin de valeur est celui de B.5 (`When_Text`) | (a), jugement signalé |
+| `Test_Environment_Value_Has_No_Token_Span` (cas 10) | ligne 1 seule (même écart que cas 2) ; nom `'--age'` identique | (a), jugement signalé |
+| `Test_With_Message_Absent_Cause_Is_Noted` (cas 11) | la note `= note: '--age' is absent` manque | (a) |
+| `Test_String_Equals/Length/Pattern/One_Of/Char_Set_Absent_Is_Named` (×5) | ligne 1 seule | (a) |
+| `Test_Short_Circuited_Operand_Names_Nothing` | ligne 1 (`when '--x' is absent`, témoin de `And` faux) ; le compteur reste 0 | (a) |
+| `Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule` | sortie HEAD **identique** ; compteur 1 au lieu de 0 | (a) |
+| `Test_Or_Operand_Evaluated_Once_In_Failed_Rule` | sortie HEAD identique ; compteur 2 au lieu de 1 | (a) |
+| `Test_Not_And_Unknown_False_Names_Only_False_Operand` | bloc de conversion **identique au HEAD** ; ligne 6 seule : `when '--b' is absent` | (a) |
+| `Test_Exactly_One_Conflict_Excludes_Condition_Witness` | ligne 1 et ligne de span : `--c` retiré (écart #6) ; spans de `a`/`b` **identiques au HEAD** | (a) |
+
+**Liste rouge finale : 22 tests** (`Test_Not_Comparison_Absent_Option_Is_Named`, `Test_Declared_Default_Absent_Is_Named_Absent`,
+`Test_Direct_Absent_Condition_Is_Named`, `Test_Double_Negation_Text_Is_Folded`, `Test_Not_And_Names_Only_Failing_Operand`,
+`Test_Two_Forbidden_Primary_Is_First_On_Command_Line`, `Test_Rule_Text_Keeps_Presence_Under_Negated_Value`,
+`Test_Range_Absent_Option_Is_Named`, `Test_Not_Present_Requires_Names_Absence`, `Test_Not_Comparison_Present_Value_Keeps_Rule_Text`,
+`Test_Environment_Value_Has_No_Token_Span`, `Test_With_Message_Absent_Cause_Is_Noted`, `Test_String_Equals_Absent_Is_Named`,
+`Test_String_Length_Absent_Is_Named`, `Test_String_Pattern_Absent_Is_Named`, `Test_String_One_Of_Absent_Is_Named`,
+`Test_String_Char_Set_Absent_Is_Named`, `Test_Short_Circuited_Operand_Names_Nothing`,
+`Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule`, `Test_Or_Operand_Evaluated_Once_In_Failed_Rule`,
+`Test_Not_And_Unknown_False_Names_Only_False_Operand`, `Test_Exactly_One_Conflict_Excludes_Condition_Witness`).
+
+**Verts (non-régression, sortie HEAD)** : `Test_Or_Omits_Absent_Operand_When_Other_Is_True` (cas 5 ; spans HEAD, voir R7),
+`Test_Unknown_Root_Failed_Effect_Names_No_Condition` (cas 6), `Test_Application_Condition_Output_Unchanged` (llr_9_val.37).
+
+**Bloqué (non écrit)** : `Test_Sixteen_Witnesses_Keep_Effect_Target` et `Test_Seventeen_Witnesses_Keep_Effect_Target`.
+HEAD, à seize témoins, n'affiche pas la cible : il sort `options '--o1', …, '--o16' cannot be used together`, primaire sur
+`--o16` (pas sur `--t`), avec une ligne de code tronquée par `…` et trois notes de débordement. La cible (`'--t' cannot be used
+with …`, primaire sur `--t`) change donc la disposition des spans, des libellés et des notes ; ce n'est pas dérivable du study
+sans décision de rendu. Le dix-sept témoins est dans le même cas. **Conséquence** : `llr_15_diagnostics.18` n'a aucun test
+de couverture ; `gmake trace-check` échoue (`E-TRACE-UNCOVERED`). Décision à prendre (pas de waiver demandé).
+
+**Sonde F5 (`Test_String_Conversion_Failure_Reachability`, vert)** : exécutée. Cinq feuilles chaîne (`Equals`, `Length`,
+`Pattern`, `One_Of`, `Char_Set`), chacune avec une règle `Fail` et un argument `--x` d'octet invalide `16#FF#` : aucune n'est
+bloquée, la commande réussit, aucune sortie. **Non atteignable** : l'échec de conversion n'existe pas pour une chaîne
+(`String_Option.Add_Value_From_String` renvoie toujours `Validation_Success`, `types-constrained-strings.adb:1449-1456`,
+`arguments.adb:327` ; `Run_Conversion_Failed` n'est posé qu'au rejet d'un argument de l'argv, `root_command.adb:5177`).
+
 ### E2. Évaluation, collecte, capacité (1,5-3,25 j)
 
 - **Premier changement d'E2 (atomique, la suite compile avant de poursuivre)** : les **déclarations publiques**
@@ -722,6 +775,10 @@ jamais de valeur. Les cinq feuilles chaîne sont des feuilles de valeur (0 lectu
   valeur est lue.
 - Avis Astra : le critère de LLR 9.17 s'applique aux chaînes (confirmé).
 
+**Résultat E1 (exécuté)** : `Test_String_Conversion_Failure_Reachability` est vert ; les cinq feuilles chaîne sont **non
+atteignables** pour un échec de conversion (preuve de code et d'exécution, voir « classement final » de §E1). Aucun
+changement de code en E2 pour F5 ; le cas `Test_String_Leaf_Conversion_Failed_Is_Unknown` n'est donc pas écrit.
+
 ### F6 et F7 : retirés
 
 - F6 (msgid `note`) : **décidé** par Q5 (seul msgid nouveau : `'{0}' is absent` en contexte `note`).
@@ -761,6 +818,13 @@ basse est inchangée.
   `root_command.adb` + tests) ; il est la première gate d'E2 et doit satisfaire la **gate de phase rouge** (liste attendue : `Test_Explain_Library_*` et les rouges d'E1 encore non traités) avant tout autre changement d'E2.
 
 ---
+
+- **R7 (écart, décidé par l'orchestrateur, 2026-11-27)** : `workflow/track2-p7e/d-i-polarity-design.md` contient deux
+  affirmations qui se contredisent pour `Or(age < 18, vip)` avec `--vip --nightclub` : sa table de témoins (ligne 28,
+  `Or` : sous-fils vrais) donnerait un témoin `Role_Present vip` ; sa table de rendu (ligne 76) dit « unchanged », et
+  HEAD n'affiche aucun span sur `--vip` (cas 5). **Retenu** : rendu HEAD (vert), donc les témoins `Role_Present` des fils
+  vrais d'un `Or` ne sont pas rendus en span (§B.2). Le cas `Not (Not (Present a))` (cas 8) n'est pas un `Or` et garde son
+  span secondaire.
 
 ## Résumé pour l'orchestrateur
 
