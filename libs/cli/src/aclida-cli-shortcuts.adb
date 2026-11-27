@@ -1,3 +1,8 @@
+-------------------------------------------------------------------------------
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
 --  Aclida.CLI.Shortcuts - Body
 --
 --  Static_Shortcut_Provider and File_Shortcut_Provider bodies live in this

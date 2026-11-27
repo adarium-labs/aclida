@@ -1,4 +1,9 @@
 -------------------------------------------------------------------------------
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
 --  Aclida.Terminal Standard-Stream Sink Tests — Implementation
 --
 --  Every case wires a real pipe (or a closed descriptor) onto fd 1 or fd 2 and

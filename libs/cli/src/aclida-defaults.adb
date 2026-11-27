@@ -1,3 +1,8 @@
+-------------------------------------------------------------------------------
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
 with Termicap.Capabilities;
 
 package body Aclida.Defaults is

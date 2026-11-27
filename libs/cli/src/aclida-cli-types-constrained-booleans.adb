@@ -1,3 +1,8 @@
+-------------------------------------------------------------------------------
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
 with Aclida.CLI.I18n.Call_Sites;
 
 package body Aclida.CLI.Types.Constrained.Booleans

@@ -1,3 +1,8 @@
+-------------------------------------------------------------------------------
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 

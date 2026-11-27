@@ -1,3 +1,8 @@
+-------------------------------------------------------------------------------
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
 --  Shortcut_App - Library-level home for the example's Shortcut_Provider,
 --  argument handles and command handlers.
 --
