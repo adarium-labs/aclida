@@ -418,13 +418,16 @@ Ajouter une puce après la puce des conditions sur une valeur :
 ### D.4 Nouvelles exigences
 
 - `llr_9_val.37` (contrat de `Explain`) :
-  > `Explain` evaluates a condition once; it appends to the involvement list the witnesses of the outcome it obtains
-  > (true: the arguments that make it true; false: the arguments that make it false, an absent argument included;
-  > unknown: none). A composite keeps the witnesses of the operands whose outcome it uses and no others. The default
-  > body of `Explain` reports nothing for a false outcome; an extension that overrides only `Evaluate` keeps its outcome.
+  > The framework shall make `Explain` evaluate a condition once and append to the involvement list the witnesses of
+  > the outcome it obtains (true: the arguments that make it true; false: the arguments that make it false, an absent
+  > argument included; unknown: none). A composite keeps the witnesses of the operands whose outcome it uses and no
+  > others. The default body of `Explain` reports nothing for a false outcome, and an extension that overrides only
+  > `Evaluate` keeps its outcome.
+  > *Reformulé en EARS (validateur E-EARS-NOSHALL), sens inchangé.*
 - `llr_15_diagnostics.18` (capacité) :
-  > The arguments that a failed rule involves are all reported, without a fixed capacity: no argument of a failed rule
-  > is dropped from the diagnostic, whatever the number of arguments that the rule names.
+  > The framework shall report all the arguments that a failed rule involves, without a fixed capacity: no argument of
+  > a failed rule is dropped from the diagnostic, whatever the number of arguments that the rule names.
+  > *Reformulé en EARS (validateur E-EARS-NOSHALL), sens inchangé.*
 
 ### D.5 ADR-0030 (amendement)
 
@@ -498,6 +501,58 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   liste attendue nommée de la phase (consignée dans le message de commit), et que tous les autres passent ; `gmake
   trace-check` RC 0. `gmake test` n'est qualifié de **vert** (RC 0) qu'en fin d'**E3**, quand plus aucun test n'est rouge.
 - **Estimation** : 0,5-1 j.
+
+#### E1 : Rendu dérivé des conventions existantes (consigné à l'exécution d'E1)
+
+Le § C ne fixe pas tous les détails de rendu. Chaque dérivation suit la convention épinglée à HEAD par un test voisin
+(`libs/cli/tests/src/`), qui est cité ci-dessous :
+
+| Détail | Dérivation | Test voisin épinglé |
+|---|---|---|
+| Span secondaire d'une valeur de condition (cas 2) : `--` sous la valeur, sans libellé | identique à la forme `when '--age' < '18', …` | `aclida_constraint_diagnostics_tests.adb:711-718` (`Test_Forbids_Value_Condition`) |
+| Primaire d'un interdit sous `… cannot be used` : `^` sans libellé | identique | `…:381-389` (`Test_Default_Not_Present`), `…:711-718` |
+| Secondaire d'une présence (cas 8) : `---` sans libellé sous le nom de l'option | identique à `-----` sous `--tmp` | `…:381-389` (`Test_Default_Not_Present`) |
+| Insertion d'un argument absent (cas 3) : `^ add it here` après `app` | identique à `^ add one of them here` sur `app` seul | `…:685-691` (`Test_Requires_One_Of`) |
+| Ordre `= help:` puis `= note:` (cas 11) | identique | `aclida_parse_diagnostics_tests.adb:469-471` (`Test_Repeated_Negated_Flag`) |
+| Nom d'une valeur d'environnement (cas 10) | `Typed_Name_Of` rend `Quoted (Display_Name (Arg))` sans jeton de ligne de commande : `'--age'` | `root_command.adb:4412-4424` |
+| Valeur d'environnement sans span (cas 10) | pas de jeton, donc pas de span (C.2) ; pas de note (aucune note n'est prescrite) | C.2 |
+| Span sur le nom de l'option (secondaire `-----`) et sur la valeur (primaire `^`) d'une valeur de condition sans cible | HEAD l'affiche pour `--age 5` : `----- ^` | `Test_Value_Condition_Without_Target_States_Condition_First` (même fichier) |
+
+Sorties HEAD constatées (non-régression, attendus verts) :
+- cas 5 (`Or (age < 18, vip)`, `--vip --nightclub`) : `error: '--nightclub' cannot be used with '--vip'`, span
+  `----- ^^^^^^^^^^^` (`--vip` secondaire, `--nightclub` primaire, sans libellé). **Écart** : B.2/B.3 (Or, côté vrai :
+  `Role_Present vip`) ajouterait un span secondaire sur `--vip` ; le study dit « inchangé ». Retenu : HEAD (vert).
+- cas 6 (racine `Unknown`) : erreur de conversion puis `error: root unknown failed` ; span `-----` sur `--age`,
+  `^^^^^^^^^^^^` sur la valeur. Aucun `when`. Retenu : HEAD (vert).
+
+**Liste rouge effective (E1, gate de phase rouge)** : 18 tests échouent, tous contre leur cible (aucun n'a passé au
+HEAD) : `Test_Not_Comparison_Absent_Option_Is_Named`, `Test_Declared_Default_Absent_Is_Named_Absent`,
+`Test_Direct_Absent_Condition_Is_Named`, `Test_Double_Negation_Text_Is_Folded`, `Test_Not_And_Names_Only_Failing_Operand`,
+`Test_Two_Forbidden_Primary_Is_First_On_Command_Line`, `Test_Rule_Text_Keeps_Presence_Under_Negated_Value`,
+`Test_Range_Absent_Option_Is_Named`, `Test_Not_Present_Requires_Names_Absence`,
+`Test_Not_Comparison_Present_Value_Keeps_Rule_Text`, `Test_Environment_Value_Has_No_Token_Span`,
+`Test_With_Message_Absent_Cause_Is_Noted`, `Test_String_Equals_Absent_Is_Named`, `Test_String_Length_Absent_Is_Named`,
+`Test_String_Pattern_Absent_Is_Named`, `Test_String_One_Of_Absent_Is_Named`, `Test_String_Char_Set_Absent_Is_Named`,
+`Test_Short_Circuited_Operand_Names_Nothing`.
+
+**Incohérence du study** : seuls `Test_Not_Comparison_Absent_Option_Is_Named` et `Test_Rule_Text_Keeps_Presence_Under_Negated_Value`
+sont marqués « rouge » dans § E1 ; les 16 autres ont une cible différente de HEAD et sont donc rouges. Proposition : les
+marquer rouge dans le study (à décider par l'orchestrateur ; le study n'est pas modifié ici sur ce point).
+
+**Tests non écrits en E1** (cible non fixée par le study, ou gate non atteinte) :
+- `Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule` et `Test_Or_Operand_Evaluated_Once_In_Failed_Rule` :
+  la règle n'a aucun jeton (R1, § C.2) ; le rendu d'un diagnostic sans span primaire n'est pas fixé.
+- `Test_Not_And_Unknown_False_Names_Only_False_Operand` : scénario de conversion non construit (validation HEAD non faite).
+- `Test_Sixteen_Witnesses_Keep_Effect_Target` et `Test_Seventeen_Witnesses_Keep_Effect_Target` : le study n'assertit que
+  « la cible est nommée et porte le span primaire » ; la sortie complète à 16-17 soulignements n'est pas fixée. **Conséquence** :
+  `llr_15_diagnostics.18` n'a aucun test de couverture, donc `gmake trace-check` échoue (`E-TRACE-UNCOVERED`).
+- `Test_String_Conversion_Failure_Reachability` (sonde F5) : **non exécutée**. Preuve de code, négative :
+  `Add_Value_From_String` de `String_Option` ajoute la valeur et renvoie `Validation_Success`
+  (`types-constrained-strings.adb:1449-1456` ; parent `arguments.adb:327`) ; `Run_Conversion_Failed` n'est posé qu'au rejet
+  de la valeur à l'argv (`root_command.adb:5177`). Une feuille chaîne ne peut donc pas lire un échec de conversion : cas non
+  atteignable. Une sonde d'exécution reste à écrire si l'orchestrateur la veut.
+- `Test_Exactly_One_Conflict_Excludes_Condition_Witness` : écarté. Le HEAD liste aussi `--c` (`options '--c', '--a', '--b' cannot
+  be used together`, confirmant l'écart #6), mais le § E1 ne fixe que « liste a, b seulement », pas le reste du rendu.
 
 ### E2. Évaluation, collecte, capacité (1,5-3,25 j)
 
