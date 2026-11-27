@@ -4493,13 +4493,13 @@ package body Aclida.CLI.Commands.Root_Command is
      return Aclida.CLI.Validation.Condition_Interface.Involvement_List
    is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
-      use type Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
       Result : Cond_If.Involvement_List := Witnesses;
    begin
-      if Rule.Effect /= null then
-         Aclida.CLI.Validation.Effect_Interface.Collect_Involved
-           (Rule.Effect.all, Rel_Is_Argument_Present'Access, Result);
-      end if;
+      --  Invariant: Involved_Of is called only for a failed rule (see the
+      --  call in the typed-rule loop), and a rule with no effect never fails
+      --  (Evaluate_With_Witnesses returns success), so the effect is non-null.
+      Aclida.CLI.Validation.Effect_Interface.Collect_Involved
+        (Rule.Effect.all, Rel_Is_Argument_Present'Access, Result);
       return Result;
    end Involved_Of;
 
