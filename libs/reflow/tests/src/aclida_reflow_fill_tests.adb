@@ -16,8 +16,6 @@ with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
 
 package body Aclida_Reflow_Fill_Tests is
 
-   use type String_Types.String_Type;
-
    --  Disambiguate "&" from Ada.Strings.Unbounded."&" which is also visible.
    function "&" (L, R : String_Types.String_Type) return String_Types.String_Type renames String_Types."&";
 

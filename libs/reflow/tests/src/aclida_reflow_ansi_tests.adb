@@ -18,8 +18,6 @@ with Aclida_Reflow_Test_Support; use Aclida_Reflow_Test_Support;
 
 package body Aclida_Reflow_Ansi_Tests is
 
-   use type String_Types.String_Type;
-
    package Reflow renames Aclida.Reflow;
 
    ---------------------------------------------------------------------------

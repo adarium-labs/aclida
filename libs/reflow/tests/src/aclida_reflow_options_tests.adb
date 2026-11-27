@@ -16,7 +16,6 @@ with Aclida.Reflow;
 
 package body Aclida_Reflow_Options_Tests is
 
-   use type String_Types.String_Type;
    use type Aclida.Reflow.Long_Word_Mode;
 
    --  Disambiguate "=" for String_Type from Ada.Strings.Unbounded."=".
