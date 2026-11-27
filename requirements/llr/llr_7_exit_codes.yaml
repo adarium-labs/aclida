@@ -394,6 +394,9 @@ description:
       (``Exception_Name`` and ``Exception_Message``) on standard error, runs the
       ``On_Finalize`` hooks as on every other path, and then re-raises, so the
       process fails loudly instead of returning a silent generic exit.
+      The occurrence is saved before the diagnostic is written: a failure of
+      that write, or of the finalization that follows, does not replace it, and
+      the saved occurrence is the one that leaves the run.
       An exception raised by a hook, a command handler, a middleware, a provider,
       a predicate or a user validator is not such a defect: it is caught at its
       dispatch boundary and reported as ``callback-error`` with exit code 3
@@ -416,6 +419,10 @@ description:
         ``Run_Core``; every exception is a defect and is printed with its
         identity and propagates (the previous Track 2 A1 narrowing, which kept
         a ``Constraint_Error`` branch for the X3 channel, is withdrawn).
+        human decision 2026-11-24 (study § B.5): the occurrence is saved before the
+        internal-error diagnostic and re-raised even when writing it raises; the
+        public trigger is a probe argument whose Is_Sensitive raises (consulted by
+        every diagnostic completion), 2026-11-26; test Test_Primary_Write_Failure_Keeps_Original.
         human decision 2026-11-05, ADR-0042 §3 applied to hooks: a hook exception
         is caught at the dispatch boundary (llr_3_hooks.18), so this rule covers
         the framework's own defects only.

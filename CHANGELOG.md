@@ -378,6 +378,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 ### Fixed
+- A defect that leaves a run no longer loses its own exception when the internal-error diagnostic cannot be written: the
+  original occurrence is saved before the diagnostic and re-raised, so the caller gets its name and message (KI-048
+  P7e-15b, `llr_7_exit_codes.17`).
 - A second `Register_Builtin_Shortcut_Command` call on the same root no longer duplicates the `shortcut` subcommand tree
   (duplicate help, completion and dump entries, two more argument slots): the tree is installed once per root, and the
   call replaces only the provider that `shortcut add` and `shortcut remove` target (KI-048 P7e-15a, `llr_20_shell.22`).

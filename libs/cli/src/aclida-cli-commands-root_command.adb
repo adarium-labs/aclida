@@ -8765,9 +8765,22 @@ package body Aclida.CLI.Commands.Root_Command is
       when E : others =>
          --  A defect: name the exception and its message, then fail loudly.
          --  Run_With_Argv runs the On_Finalize hooks in its handler for this
-         --  path before the exception leaves the run.
-         Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (E)));
-         raise;
+         --  path before the exception leaves the run. The occurrence is saved
+         --  before the diagnostic is written, and it is the one re-raised even
+         --  when writing the diagnostic raises (llr_7_exit_codes.17, human
+         --  decision 2026-11-24).
+         declare
+            Original : Ada.Exceptions.Exception_Occurrence;
+         begin
+            Ada.Exceptions.Save_Occurrence (Original, E);
+            begin
+               Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (Original)));
+            exception
+               when others =>
+                  null;
+            end;
+            Ada.Exceptions.Reraise_Occurrence (Original);
+         end;
    end Run_Core;
 
    --  Run_Core, then the On_Finalize hooks when On_Initialize ran and the
