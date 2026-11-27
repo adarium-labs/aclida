@@ -27,6 +27,7 @@ with Aclida.Terminal;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.Validation.Typed_Relationships;
 with Aclida.CLI.Validation.Typed_Rules;
@@ -41,6 +42,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    package Diag renames Aclida.CLI.Diagnostics;
    package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
+   package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
    package Rel renames Aclida.CLI.Validation.Typed_Relationships;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
@@ -148,6 +150,28 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Assert_Text (Run.Stderr, Expected, Label);
       Assert (No_Handler_Ran, Label & ": no handler runs");
    end Assert_Usage_Error;
+
+   --  An effect whose failure carries no message of its own: the text it
+   --  gives is the one Generate_Auto_Message puts before the condition
+   type Silent_Effect is new Eff_If.Effect_Interface with record
+      Text : String_Type := Empty_String;
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Silent_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null) return Aclida.CLI.Validation.Validation_Result
+   is (Aclida.CLI.Validation.Validation_Failure (Empty_String));
+
+   overriding
+   function To_String (Self : Silent_Effect) return String_Type
+   is (Self.Text);
+
+   function New_Silent_Effect (Text : String_Type) return Eff_If.Effect_Interface_Ref is
+   begin
+      return new Silent_Effect'(Text => Text);
+   end New_Silent_Effect;
 
    ---------------------------------------------------------------------------
    --  Application-style custom argument types (public polymorphic API)
@@ -902,6 +926,57 @@ package body Aclida_Constraint_Diagnostics_Tests is
          & LF,
          "--age 5");
    end Test_Value_Condition_Without_Target_States_Condition_First;
+
+   --  llr_15_diagnostics.7: a failed effect with no message of its own reads
+   --  as its text, then the condition
+   procedure Test_Silent_Effect_Failure_Names_Effect_Then_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Vip : constant Args.Flag_Access := Switch ("vip");
+   begin
+      Root.Add_Flag (App, Vip);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect (+"the vip is refused")));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--vip"),
+         "error: the vip is refused when '--vip' is present"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --vip"
+         & LF
+         & "  |     ^^^^^"
+         & LF,
+         "--vip with a silent effect");
+   end Test_Silent_Effect_Failure_Names_Effect_Then_Condition;
+
+   --  llr_15_diagnostics.7: the internal unconditional-failure text, with no
+   --  message of its own, reads as "this combination is not allowed"
+   procedure Test_Silent_Unconditional_Failure_Reads_As_Not_Allowed
+     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Vip : constant Args.Flag_Access := Switch ("vip");
+   begin
+      Root.Add_Flag (App, Vip);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip)), New_Silent_Effect (+"unconditional failure")));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--vip"),
+         "error: this combination is not allowed: '--vip' is present"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --vip"
+         & LF
+         & "  |     ^^^^^"
+         & LF,
+         "--vip with the unconditional failure text");
+   end Test_Silent_Unconditional_Failure_Reads_As_Not_Allowed;
 
    --  C.1 cas 1: Not (age < 18) forbids --nightclub, --age absent. The absence
    --  is named by its own text and gets no span; the forbidden argument is primary
@@ -3067,6 +3142,14 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Test_Value_Condition_Without_Target_States_Condition_First'Access,
          "Value condition without target states the condition first (DIAG-007)");
       Register_Routine (T, Test_String_Value_Condition'Access, "String condition on a value (DIAG-007)");
+      Register_Routine
+        (T,
+         Test_Silent_Effect_Failure_Names_Effect_Then_Condition'Access,
+         "Silent effect failure names the effect, then the condition (llr_15_diagnostics.7)");
+      Register_Routine
+        (T,
+         Test_Silent_Unconditional_Failure_Reads_As_Not_Allowed'Access,
+         "Silent unconditional failure reads as not allowed (llr_15_diagnostics.7)");
       Register_Routine
         (T,
          Test_Not_Comparison_Absent_Option_Is_Named'Access,
