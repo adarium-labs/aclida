@@ -2,8 +2,8 @@
 
 Date : 2026-11-27. Base : `main` a35e62d7 (branche `track2/lot1b-polarity`, worktree `lot1b-polarity`).
 Auteur : agent study (Haiku 5.5), sur demande de l'orchestrateur. Aucun code, aucune exigence modifiés.
-Révision 2 (2026-11-27) : réponses à la revue Terra r1 (« DO NOT SHIP ») et intégration de l'avis Astra (agent
-`e57908b3`, lecture seule, rapport du 2026-11-27 10:01).
+Révision 3 (2026-11-27) : décision humaine F1 = option (b) ; évaluateur à témoins rendu interne (enfant privé).
+Révision 2 : réponses à la revue Terra r1 et avis Astra (agent `e57908b3`, lecture seule).
 Plan : `docs/plans/2026-11-22-road-to-1.0.0.md`, ligne 1b.
 Sources : `workflow/track2-p7e/d-i-polarity-design.md` (note Astra, acceptée), `workflow/track2-p7e/study.md` (§0.1, §0.2, §C.2).
 
@@ -22,7 +22,9 @@ est absent (le `AGENTS.md` le cite). `existing/` est absent du worktree (gitigno
 |---|---|---|
 | 2026-11-24 | Q6 (a) [HUM] : D-i s'applique à la comparaison (`typed_constraints.adb`) ET à la plage ; une règle, une exigence. | Un seul mécanisme couvre `Typed_Comparison_Condition` et `Typed_Range_Condition`. |
 | 2026-11-24 | Q7 / Q11 [HUM] : validation et `Result` seulement aux trois entrées publiques ; pas d'autre `Pre` publique. | Interdit tout `Pre` nouveau sur `Add`. |
-| 2026-11-26 | D-i redessiné [HUM] : involvement selon l'issue ternaire réelle ; **primitive publique additive AVEC paramètre de polarité** ; défaut qui délègue à `Collect_Involved` pour `True` et ne donne aucun témoin pour `False` ; **lot dédié après KI-048** ; D-m corrigé dans ce lot. | Périmètre de ce study. Le paramètre de polarité est une décision humaine : F1 le soumet à l'humain. |
+| 2026-11-26 | D-i redessiné [HUM] : involvement selon l'issue ternaire réelle ; primitive publique additive **avec paramètre de polarité** ; défaut qui délègue à `Collect_Involved` pour `True` et ne donne aucun témoin pour `False` ; lot dédié après KI-048 ; D-m corrigé dans ce lot. | Périmètre de ce study. **Amendé le 2026-11-27 (ligne suivante) : le paramètre de polarité est remplacé.** |
+| 2026-11-27 | **F1 = option (b) [HUM]** : `Explain` en une passe (issue + témoins de l'issue), **sans paramètre de polarité** ; le corps par défaut pour les extensions appelle `Evaluate_Outcome` par dispatch puis l'ancien `Collect_Involved` seulement sur `True`. Amendement de la décision du 2026-11-26 (même intention : polarité adoptée, mécanisme différent). | §B.1 à §B.4. Aucune question humaine ouverte sur la forme de la primitive. |
+| 2026-11-27 | **Surface publique [HUM]** : seule la primitive `Explain` sur `Condition_Interface` est accordée. `Evaluate_With_Witnesses` n'est pas une entrée publique. | Évaluateur à témoins interne : enfant privé (§B.4). Aucune autre API publique nouvelle. |
 | 2026-11-26 | D-e [HUM] : texte et span de D-e dans `llr_15_diagnostics.7` puce 3 ; `llr_9_val.17` non amendé pour D-e (commit `eb5ef360`). | Tout texte `when …` et toute règle de span vont dans `llr_15_diagnostics.7`. |
 | 2026-11-26 | Plan 1b [HUM] : « touche le renderer avant les lots de preuve ». | Le rendu est dans ce lot (E3). |
 | 2026-11-27 | Q5 [HUM] : seul msgid nouveau = `'{0}' is absent` en contexte `note`. | Décidé. §C.3. |
@@ -55,6 +57,8 @@ est absent (le `AGENTS.md` le cite). `existing/` est absent du worktree (gitigno
 - Les 14 implémentations : 7 (`concrete_conditions.ads` 146, 175, 195, 230, 265, 292, 310) + 2 (`typed_constraints.ads` 139, 179) + 5 (`types-constrained-strings.adb` 1541, 1614, 1713, 1844, 1978).
 - `Rule_Text` élide `Present(X)` devant `Not(X < 18)` : `concrete_conditions.adb:430-436` (`Implied` accepte tout `V` non-groupe, dont `Not`) et `:443-447`. **Bug confirmé**.
 - Les textes D-e (`when {0}, the command line is not allowed`) sont en place : `root_command.adb:4720-4728`.
+- `Evaluate_With_Blocking` n'a qu'un appelant : `root_command.adb:8512` (grep `libs/`).
+- `Generate_Auto_Message` est locale au corps de `typed_rules.adb:26-67`, appelée seulement en `:273`.
 
 ### A.2 Écarts et points absents de la note
 
@@ -71,22 +75,20 @@ est absent (le `AGENTS.md` le cite). `existing/` est absent du worktree (gitigno
 | 9 | **`llr_15_diagnostics.7` dit « null default »** (`llr_15_diagnostics.yaml:163-~200`). Dernier identifiant : **17** (libre : 18). `llr_9_val` : dernier identifiant **36** (libre : 37). | voir colonne | Réécriture (§D.3) ; nouvelles LLR 37 et 18 (§D.4). |
 | 10 | **Docs qui citent `Collect_Involved` / « null primitive »** : ADR-0030 (`:171-172`, `:273-274`), `docs/tech-specs/diagnostics.md:98`, `docs/improvement-backlog.md:225`. `MAX_INVOLVED` n'est cité dans aucun doc. | grep | Mise à jour ADR + tech-spec (§D.5). |
 | 11 | **Aucun test ne nomme `Collect_Involved` ni `MAX_INVOLVED`** : tout passe par `Root.Run`. Les tests D-i prévus par la note n'existent pas. | grep `libs/cli/tests` | Noms libres ; tests de comportement via `Root.Run` (§E1). |
-| 12 | **Extensions de test** : `Recording_Condition` (`aclida_constraint_diagnostics_tests.adb:56`), `Application_Condition` (`aclida_validation_tests.adb:684`), `Applied_Condition` et `Opaque_Inner` (`aclida_command_serialization_aclida2_tests.adb:1943, 1965`). `Opaque_Condition` (note) : présent dans un seul fichier de test, type exact **À VÉRIFIER**. | grep | Les extensions ne surchargent que `Evaluate` : le défaut doit rester sûr (§B.8). |
+| 12 | **Extensions de test** : `Recording_Condition` (`aclida_constraint_diagnostics_tests.adb:56`), `Application_Condition` (`aclida_validation_tests.adb:684`), `Applied_Condition` et `Opaque_Inner` (`aclida_command_serialization_aclida2_tests.adb:1943, 1965`). `Opaque_Condition` (note) : présent dans un seul fichier de test, type exact **À VÉRIFIER**. | grep | Les extensions ne redéfinissent que `Evaluate` : le défaut doit rester sûr (§B.8). |
 | 13 | **Gate de backends** : pas de cible `gmake` pour les backends. Le script existe : `libs/cli/tests/scripts/run-all-backends.sh` (§E, gates). | `Makefile:101, 207` ; script | Gates réécrits (§E). |
 | 14 | **Statuts SPARK** : `N/A` dans `condition_interface.ads:33`, `concrete_conditions.ads:31`, `typed_constraints.ads:45`, `typed_rules.ads:46`, `concrete_effects.ads:28`. `root_command.ads` sans `SPARK_Mode`. `types-constrained-strings.ads:90` : `SPARK_Mode => On` (spec). Corps : `SPARK_Mode => Off` (`.adb:30`, `:531`, `:536`). | voir colonne | Une seule unité porte une preuve : la spec des chaînes (§B.7). |
 | 15 | **Proof baseline** : aucune entrée des unités touchées dans `tools/proof_baseline/cli.txt`. | grep | `prove-diff` attendu NEW 0. |
 | 16 | **Empreinte réelle des textes** : aucun test ni scénario bbt ne fige un texte de règle négative ou d'absence (`is absent` n'apparaît que dans des messages de test ou des commentaires ; `package_manager_app.md:51` est de la prose). | grep | Risque faible ; à confirmer par la suite complète en E3. |
-| 17 | **Réévaluation observable à HEAD (court-circuit violé).** Pour une règle `Or(Always, Recording)` dont l'effet échoue, l'issue (`Or.Evaluate_Outcome`, `concrete_conditions.adb:177-193`) s'arrête à `True` sans toucher `Recording`, mais `Constraint_Diagnostic` appelle `Or.Collect_Involved`, qui appelle `Evaluate` sur les deux fils (`:407, 410`) : le compteur passe de 0 à 1. Pour `Or(Recording, Always)` : 1 pour l'issue, 1 pour la collecte, soit 2. Constat par **lecture du code** ; à confirmer par exécution des tests `Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule` et `Test_Or_Operand_Evaluated_Once_In_Failed_Rule` en E1. | `concrete_conditions.adb:177-193, 407, 410`, `root_command.adb:4548-4551` | Défaut de correction (court-circuit et compte) ; motive F1 : toute option retenue doit évaluer chaque occurrence une seule fois. Le test `aclida_constraint_diagnostics_tests.adb:1205` ne le voit pas (feuille nue). |
+| 17 | **Réévaluation observable à HEAD (court-circuit violé).** Pour une règle `Or(Always, Recording)` dont l'effet échoue, l'issue (`Or.Evaluate_Outcome`, `concrete_conditions.adb:177-193`) s'arrête à `True` sans toucher `Recording`, mais `Constraint_Diagnostic` appelle `Or.Collect_Involved`, qui appelle `Evaluate` sur les deux fils (`:407, 410`) : le compteur passe de 0 à 1. Pour `Or(Recording, Always)` : 1 pour l'issue, 1 pour la collecte, soit 2. Constat par **lecture du code** ; à confirmer par exécution en E1. | `concrete_conditions.adb:177-193, 407, 410`, `root_command.adb:4548-4551` | Défaut de correction (court-circuit et compte). Le test `aclida_constraint_diagnostics_tests.adb:1205` ne le voit pas (feuille nue). |
 
 ---
 
-## B. Conception détaillée
+## B. Conception détaillée (option b, décidée le 2026-11-27)
 
-### B.1 Primitive (dépend de F1 : option b retenue ici, voir §F)
+### B.1 Primitive `Explain`
 
-Ce § décrit l'option **(b)** `Explain` en une passe. Les options (a) et (c) sont en §F.
-
-Ajout dans `Aclida.CLI.Validation.Condition_Interface` :
+Ajout dans `Aclida.CLI.Validation.Condition_Interface` (seule entrée publique nouvelle accordée) :
 
 ```ada
 --  Explains Self: evaluates it once (Kleene, as Evaluate_Outcome) and appends
@@ -109,7 +111,7 @@ function Explain
   `Not`) : elles émettent les témoins des **deux** issues selon le tableau B.2. Elles ne passent pas par le corps par défaut.
 - **Pas de `Pre`.** Pas de plafond. Pas de garde.
 - `Collect_Involved` reste public et déclaré (approbation 2026-11-26). Ses surcharges de bibliothèque sont remplacées
-  par `Explain` ; seule l'extension utilisateur continue d'appeler `Collect_Involved` par le corps par défaut.
+  par `Explain` ; seule l'extension utilisateur continue de l'appeler, par le corps par défaut.
 
 Nouveau rôle, côté condition uniquement :
 
@@ -122,10 +124,9 @@ type Involvement_Role is
 `Role_Missing` reste le rôle côté effet. `Role_Absent` n'apparaît jamais dans une liste d'effet. Le `case` du rendu
 (`root_command.adb:4562-4578`) reçoit un bras : la compilation l'impose (aucun `others`).
 
-### B.2 Témoins par type (option b)
+### B.2 Témoins par type
 
-Chaque nœud émet selon **sa propre issue** ; le parent fusionne selon B.3. Cela réalise la table de la note sans
-paramètre de polarité.
+Chaque nœud émet selon **sa propre issue** ; le parent fusionne selon B.3.
 
 | Type (fichier:ligne) | Issue `True` | Issue `False` | Issue `Unknown` |
 |---|---|---|---|
@@ -147,35 +148,47 @@ Remarques :
 - Un leaf `Unknown` n'émet rien ; un composé `Unknown` ne fusionne aucune contribution. `Not(And(Unknown, False))` : `And` vaut `False` et seule la contribution du côté `False` est retenue ; `Not` vaut `True` avec ce témoin.
 - Le court-circuit (`and then` après `False`, `or else` après `True`) n'évalue pas le côté suivant : il n'émet donc rien.
 
-### B.3 Mécanisme (option b) : une passe, contributions par fils, fusion après décision
+### B.3 Mécanisme : une passe, contributions par fils, fusion après décision
 
 Contrainte : chaque prédicat utilisateur est évalué **une fois** par règle (`Recording_Condition`, §E1).
 
 - Chaque nœud composé évalue ses fils une fois, dans l'ordre et avec le court-circuit actuels
   (`concrete_conditions.adb:111-134` pour `And`, `:171-193` pour `Or`).
 - Chaque fils écrit ses témoins dans une **liste locale** (sa contribution), et non dans la liste du parent.
-  La troncature en fin de liste **ne suffit pas** (correction Astra) : dans `And(Present(A), Present(B))` avec `A`
-  présent et `B` absent, le fils `A` produit `A présent` et doit être écarté, le fils `B` produit `B absent` et doit
-  rester ; une troncature à la marque retire aussi `B` si `B` a été ajouté après `A`.
+  La troncature en fin de liste **ne suffit pas** : dans `And(Present(A), Present(B))` avec `A` présent et `B`
+  absent, le fils `A` produit `A présent` et doit être écarté, le fils `B` produit `B absent` et doit rester.
 - Le parent décide de son issue, puis **fusionne** les seules contributions retenues :
   - `And` : `True` → fusionner les deux ; `False` → fusionner les contributions d'issue `False` ; `Unknown` → rien.
   - `Or` : `True` → fusionner les contributions d'issue `True` ; `False` → fusionner les deux ; `Unknown` → rien.
   - `Not` : fusionner la contribution du fils telle quelle.
 - **Déduplication** : faite pendant la fusion, sur `(handle, rôle)`, en préservant l'ordre de première apparition.
-  Cela remplace la déduplication de `Add` (écart #2) et ne peut plus faire disparaître un témoin retenu.
+  Elle remplace la déduplication de `Add` (écart #2) et ne peut plus faire disparaître un témoin retenu.
 - Un prédicat utilisateur n'est jamais appelé deux fois pour une règle. Une condition utilisateur composée de
   conditions de bibliothèque appelle `Explain` sur ses fils (et non `Evaluate`) pour conserver leurs témoins.
 
-### B.4 Transport de l'issue et séparation condition / effet
+### B.4 Évaluateur à témoins : enfant privé, pas d'entrée publique
 
-- `Evaluate_With_Blocking` (`typed_rules.adb:201-278`) **conserve son profil public** (appelé à `root_command.adb:8512`
-  ; avis Astra). Une surcharge `Evaluate_With_Witnesses` ajoute `Witnesses : in out Involvement_List` ; elle alimente
-  ce chemin via `Explain`. Une seule évaluation sert à la fois à la décision et au rendu.
-- Les témoins de condition sont calculés à chaque évaluation de règle (y compris celles qui passent) : coût linéaire
-  dans la taille de la règle, négligeable (R4).
-- `Constraint_Diagnostic` reçoit **deux listes séparées** : `Cond_Witnesses` (de `Explain`) et `Effect_Involved`
-  (de `Effect_Interface.Collect_Involved`, `root_command.adb:4552-4554`). Cela supprime la conflation #6.
-- Le passage de `Rel_Conversion_Failed` au chemin d'évaluation et au rendu est explicite (écart #4).
+Contrainte humaine (2026-11-27) : `Evaluate_With_Witnesses` ne doit pas être publique. `root_command` doit pouvoir
+l'appeler ; la solution retenue est un **enfant privé de `Aclida.CLI`**.
+
+- **Nouveau fichier** `libs/cli/src/aclida-cli-rule_witnesses.ads` / `.adb` :
+  `private package Aclida.CLI.Rule_Witnesses with SPARK_Mode => Off`, avec une seule fonction
+  `Evaluate_With_Witnesses (R : Typed_Rule; Is_Present; Blocking : out Boolean; Get_Value; Conversion_Failed; Witnesses : in out Involvement_List) return Validation_Result`.
+  La logique est celle de `Evaluate_With_Blocking` (`typed_rules.adb:201-278`), déplacée, et `Generate_Auto_Message`
+  (`typed_rules.adb:26-67`) suit avec elle (elle n'a pas d'autre appelant, cf. A.1).
+- **Visibilité (vérifiée)** : un enfant privé de `Aclida.CLI` est visible des descendants de `Aclida.CLI`, donc du
+  corps de `Aclida.CLI.Commands.Root_Command` et de `Aclida.CLI.Validation.Typed_Rules`, et de rien hors de la
+  hiérarchie. **Précédent exact** : `libs/cli/src/aclida-cli-recording.ads:43` (`private package Aclida.CLI.Recording`),
+  importé par `root_command.adb:53` (`with Aclida.CLI.Recording;`) et utilisé à `root_command.adb:8510`.
+- **Typed_Rule est public** : `typed_rules.ads:112-117` (champs `Condition`, `Effect`, `Message`, `Severity`). Le
+  nouvel enfant peut donc lire la règle sans entrée nouvelle.
+- **Appelant** : `root_command.adb:8512` appelle `Aclida.CLI.Rule_Witnesses.Evaluate_With_Witnesses` ; `root_command.adb`
+  reçoit `with Aclida.CLI.Rule_Witnesses;` à côté de la ligne 53.
+- **`Aclida.CLI.Validation.Typed_Rules.Evaluate_With_Blocking` garde son profil public** (`typed_rules.ads:272`) et
+  devient une délégation vers `Rule_Witnesses` avec une liste locale jetée. Il n'y a plus qu'une seule implémentation.
+  Dépendance : le corps de `typed_rules.adb` fait `with Aclida.CLI.Rule_Witnesses;` ; la spec de `Rule_Witnesses`
+  `with` seulement `Typed_Rules` (spec) : pas de cycle de spécifications.
+- **`SPARK_Mode => Off`** sur le nouvel enfant : il contient la logique de rendu de témoins et n'est pas une unité `On`.
 
 ### B.5 Texte du « quand » : `When_Text` et `Rule_Text`
 
@@ -192,23 +205,24 @@ Corrections de `Rule_Text` (`concrete_conditions.adb:419-459`) :
   chaîne) portant sur la même option. Aujourd'hui il élide aussi devant `Not(...)` (bug A.1).
 - **(b) décidé (F4)** : `Not(Present X)` → `'X' is absent` ; `Not(Not X)` → texte de `X`. Structure et groupement conservés.
 
-### B.6 D-m : stockage sans plafond (décision d'implémentation, pas d'arbitrage humain)
+### B.6 D-m : stockage sans plafond
 
-Décision (avis Astra : pas d'arbitrage humain sur le conteneur) :
-- `Involvement_List` devient un **type privé** du paquet `Condition_Interface`. Représentation :
-  `SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Involvement)`, précédent projet
-  (`root_command.ads:2188`). `Involvement` = (handle, rôle), handle non copié (propriété de l'appelant).
-- `MAX_INVOLVED` est supprimé (aucun doc ne le cite, écart #10). `Add` perd son garde silencieux et sa déduplication
-  (B.3). Pas de `Pre`.
-- **Pas de borne dérivée comme invariant** de la liste publique (avis Astra) : le nombre de couples dépend du filtrage
-  par racine et des doublons provisoires. La liste n'a donc pas de borne à prouver.
+- `Involvement_List` **reste un type public** (nom et rôle inchangés) ; seule sa forme change : le champ `Items`
+  (tableau borné à `MAX_INVOLVED`) devient un `SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive,
+  Element_Type => Involvement)`, précédent projet (`root_command.ads:2188`). `Count` disparaît au profit de `Length`.
+  `Involvement` = (handle, rôle), handle non copié (propriété de l'appelant).
+  **Pourquoi pas privé** : un type privé exigerait des accesseurs publics (`Length`, `Element`) : nouvelle API
+  publique, exclue par la décision du 2026-11-27. Ce changement de forme est imposé par D-m, pas une API ajoutée.
+- `MAX_INVOLVED` est supprimé (aucun doc ne le cite, écart #10). `Add` garde sa signature publique, perd son garde
+  silencieux et sa déduplication (B.3). Pas de `Pre`.
+- **Pas de borne dérivée comme invariant** de la liste (avis Astra) : le nombre de couples dépend du filtrage par
+  racine et des doublons provisoires.
+- Lectures à migrer (`Count` → `Length`, `Items (K)` → `Element (K)`) : `root_command.adb:4516-4517`, `4557-4562`
+  (grep). Aucune lecture dans `libs/cli/tests` ni `libs/cli/examples`.
 - Rendu : `Conds`, `Missing`, `Forbidden` ne sont plus des `Index_Array (1 .. MAX_INVOLVED)`. Ils sont construits
-  depuis la liste fusionnée dans une collection locale du rendu, **dédupliquée par (indice J, rôle)** (`Index_Of`,
+  depuis la liste fusionnée dans une collection locale au rendu, **dédupliquée par (indice J, rôle)** (`Index_Of`,
   `root_command.adb:2754`).
 - Un témoin dont `Index_Of` vaut `0` (argument hors racine) est ignoré (comportement actuel, `:4559-4561`) : à documenter.
-- Rendre `Involvement_List` privé : aucune lecture de `Items` ou `Count` dans `libs/cli/tests` ni `libs/cli/examples`
-  (grep). Les lectures sont dans `libs/cli/src` : `root_command.adb:4516-4517, 4557-4562` (rendu, remplacées par B.6),
-  et `Add` (`condition_interface.adb`). **À recenser en E2** pour les seuls fichiers de `src/`.
 
 ### B.7 Statut SPARK (unités touchées)
 
@@ -217,7 +231,8 @@ Décision (avis Astra : pas d'arbitrage humain sur le conteneur) :
 | `aclida-cli-validation-condition_interface.ads/.adb` | N/A (`.ads:33`) | aucune | couverture stmt + MC/DC |
 | `aclida-cli-validation-concrete_conditions.ads/.adb` | N/A (`.ads:31`) | aucune | idem |
 | `aclida-cli-validation-typed_constraints.ads/.adb` | N/A (`.ads:45`) | aucune | idem |
-| `aclida-cli-validation-typed_rules.ads/.adb` | N/A (`.ads:46`) | aucune | surcharge publique ajoutée |
+| `aclida-cli-validation-typed_rules.ads/.adb` | N/A (`.ads:46`) | aucune | profil inchangé ; corps délégué |
+| `aclida-cli-rule_witnesses.ads/.adb` (nouveau, enfant privé) | `SPARK_Mode => Off` | aucune | évaluateur à témoins |
 | `aclida-cli-validation-concrete_effects.adb` | N/A (`.ads:28`) | aucune | liste de témoins seulement |
 | `aclida-cli-types-constrained-strings.ads` | `SPARK_Mode => On` (`:90`) | `prove-diff` | **spec inchangée** (les surcharges sont dans le corps) |
 | `aclida-cli-types-constrained-strings.adb` | corps `SPARK_Mode => Off` (`:30`) | aucune | surcharges `Explain` ici |
@@ -225,20 +240,23 @@ Décision (avis Astra : pas d'arbitrage humain sur le conteneur) :
 
 Attendu : `libs/cli`, `prove-diff` avec **NEW 0**. Aucune unité `On` nouvelle ; aucune spec `On` modifiée.
 
-### B.8 Contrat des extensions utilisateur (option b)
+### B.8 Contrat des extensions utilisateur
 
 - Une condition utilisateur qui ne redéfinit que `Evaluate` : évaluée une fois, sortie inchangée, aucun témoin `False`,
   témoins `True` = ceux de son `Collect_Involved` (aucun par défaut). Sortie identique à HEAD (T26).
 - Une condition utilisateur **composée** de conditions de bibliothèque doit appeler `Explain` sur ses fils ; sinon elle n'a aucun témoin (documenté dans l'ADR).
 - Une extension opaque court-circuitée n'émet aucun témoin (écrit dans le contrat de `Explain`).
-- Une surcharge utilisateur de `Collect_Involved` peut être appelée sur une règle réussie ou sur un fils écarté ensuite (avis Astra). Si elle a des effets de bord, le changement est observable : c'est l'argument principal contre (b), voir F1.
+- Une surcharge utilisateur de `Collect_Involved` peut être appelée sur une règle réussie ou sur un fils écarté ensuite. Si elle a des effets de bord, le changement est observable : risque accepté, voir R5.
 
 ### B.9 Pré, défensif, API publique
 
 - **Aucune `Pre` nouvelle.** Aucun garde de capacité. Aucun clamp. Aucun `Assume`.
-- Changements d'API publique (pré-release, sans `!`) : + `Explain` ; + `Role_Absent` ; `Involvement_List` devient privé ;
-  `MAX_INVOLVED` supprimé ; + `Evaluate_With_Witnesses` (surcharge de `Evaluate_With_Blocking`, profil conservé).
-  Chacun figure dans le `CHANGELOG` (E3) et l'ADR-0030 (D.5).
+- Changements d'API publique (pré-release, sans `!`) : + `Explain` (seule entrée nouvelle accordée) ; + `Role_Absent` ;
+  `Involvement_List.Items` devient un vecteur non borné et `Count` devient `Length` (imposé par D-m, sans accesseur
+  ajouté) ; `MAX_INVOLVED` supprimé.
+- **Inchangés** : `Evaluate_With_Blocking` (profil), `Add` (signature), `Collect_Involved` (déclaré).
+- **Interne** : `Aclida.CLI.Rule_Witnesses` (enfant privé, non publique).
+- Chacun figure dans le `CHANGELOG` (E3) et l'ADR-0030 (D.5).
 
 ---
 
@@ -312,11 +330,8 @@ une ligne de `root_command.adb` régénère les références `#:`.
 
 ## D. Exigences : textes proposés
 
-Textes en anglais (langue des YAML et de l'ADR). Chaque amendement porte `meta.decision` (règle de la mémoire
-« requirements editable »). `meta.decision` commun : `D-i/D-m, human 2026-11-26 (workflow/lot1b-polarity/study.md)`.
-
-Ces textes supposent l'option **(b)**. Sous (c), `Explain` est remplacé par la primitive à polarité ; les textes sont à
-réécrire dans le même sens (voir F1).
+Textes en anglais (langue des YAML et de l'ADR). Chaque amendement porte `meta.decision`. `meta.decision` commun :
+`D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md)`.
 
 ### D.1 `llr_9_val.4` (ajout d'un paragraphe)
 
@@ -365,7 +380,8 @@ Remplacer « a new null primitive (`Collect_Involved`) » par : « a new primiti
 body reports what `Collect_Involved` reports for a true outcome and nothing for a false one, and which the library
 conditions override to report the witnesses of both outcomes; `Collect_Involved` remains on effects with a null
 default ». Mettre à jour les lignes 273-274 (« Two new primitives ») : `Explain` sur les conditions, `Collect_Involved`
-sur les effets. Ajouter : suppression de `MAX_INVOLVED`, déduplication à la fusion, liste privée.
+sur les effets. Ajouter : suppression de `MAX_INVOLVED`, déduplication à la fusion, vecteur non borné dans
+`Involvement_List`, évaluateur à témoins interne (enfant privé `Aclida.CLI.Rule_Witnesses`, non public).
 
 Documentation à suivre : `docs/tech-specs/diagnostics.md:98` et `docs/improvement-backlog.md:225`.
 
@@ -373,8 +389,7 @@ Documentation à suivre : `docs/tech-specs/diagnostics.md:98` et `docs/improveme
 
 ## E. Sous-lots
 
-Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates avant le suivant. Découpage valable pour
-l'option (b) ; (c) l'élargit (§F, F1).
+Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates avant le suivant. Découpage pour l'option (b).
 
 ### E1. Contrat, LLR, tests rouges (0,5-1 j)
 
@@ -411,7 +426,7 @@ l'option (b) ; (c) l'élargit (§F, F1).
   | `Test_String_Length_Absent_Is_Named` | idem, `Length` | idem |
   | `Test_String_Pattern_Absent_Is_Named` | idem, `Pattern` | idem |
   | `Test_String_Char_Set_Absent_Is_Named` | idem, `Char_Set` | idem |
-  | `Test_String_Conversion_Failure_Reachability` | option chaîne dont la conversion échoue (`Root.Run`) | **test de reachabilité** : décide F5 (voir F5) |
+  | `Test_String_Conversion_Failure_Reachability` | option chaîne dont la conversion échoue (`Root.Run`) | **test de reachabilité** : décide F5 |
   | `Test_Rule_Text_Keeps_Presence_Under_Negated_Value` | `Rule_Text (Present X and Not(X < 18))` | contient `'X' is present` (**rouge à HEAD**, bug A.1) |
   | `Test_Exactly_One_Conflict_Excludes_Condition_Witness` | `Present(c)` + `Exactly_One(a, b)`, `a`, `b` présents | liste `a, b` seulement ; **à confirmer à HEAD** (écart #6) |
   | `Test_Application_Condition_Output_Unchanged` | extension ne redéfinissant que `Evaluate` | sortie identique à HEAD (vert) |
@@ -419,21 +434,28 @@ l'option (b) ; (c) l'élargit (§F, F1).
 - **Gates** : `gmake validate-reqs`, `gmake trace-check` (nouvelles LLR `@covers` acceptées) ; build standard.
 - **Estimation** : 0,5-1 j.
 
-### E2. Évaluation, collecte, capacité (1,5-3 j, option b)
+### E2. Évaluation, collecte, capacité (1,5-3 j)
 
-- **Fichiers** : `condition_interface.ads/.adb` (`Explain`, `Role_Absent`, `Involvement_List` privé, suppression de
-  `MAX_INVOLVED` et du garde de `Add`, pas de déduplication) ; `concrete_conditions.ads/.adb` (`Explain` pour `Present`,
-  `Absent`, `And`, `Or`, `Not`, `Always`, `Never` ; fusion par contributions ; `Rule_Text` (a), (b)) ;
-  `typed_constraints.ads/.adb` (`Explain` comparaison et plage) ; `types-constrained-strings.adb` (`Explain` des cinq
-  feuilles) ; `typed_rules.ads/.adb` (`Evaluate_With_Witnesses`, profil de `Evaluate_With_Blocking` conservé) ;
-  `concrete_effects.adb` (liste) ; `root_command.adb` (appels seulement, **pas** encore le rendu).
+- **Fichiers** :
+  - `condition_interface.ads/.adb` : `Explain`, `Role_Absent`, `Involvement_List.Items` en vecteur non borné (`Count` → `Length`),
+    suppression de `MAX_INVOLVED` et du garde de `Add`, pas de déduplication.
+  - `concrete_conditions.ads/.adb` : `Explain` pour `Present`, `Absent`, `And`, `Or`, `Not`, `Always`, `Never` ; fusion par
+    contributions ; `Rule_Text` (a), (b).
+  - `typed_constraints.ads/.adb` : `Explain` comparaison et plage.
+  - `types-constrained-strings.adb` : `Explain` des cinq feuilles.
+  - `aclida-cli-rule_witnesses.ads/.adb` (**nouveau**, enfant privé, `SPARK_Mode => Off`) : `Evaluate_With_Witnesses`, logique et
+    `Generate_Auto_Message` déplacées depuis `typed_rules.adb`.
+  - `typed_rules.adb` : `Evaluate_With_Blocking` délègue (profil public `typed_rules.ads:272` inchangé).
+  - `concrete_effects.adb` : liste.
+  - `root_command.adb` : `with Aclida.CLI.Rule_Witnesses;` ; appel à `:8512` migré ; `Count`/`Items` remplacés par `Length`/`Element`
+    **sans changer le rendu** (le rendu change en E3).
 - **Tests** : `Test_Sixteen_*`, `Test_Seventeen_*`, `Test_Or_*`, `Test_Short_Circuited_*`, `Test_Rule_Text_*`,
   `Test_Application_*` passent ; les tests de texte restent rouges jusqu'à E3.
 - **Gates** : `gmake build` (dev et release : `ACLIDA_BUILD_MODE=release gmake build`), sans avertissement ;
   `gmake test` ; `gmake all-coverage` puis `gmake check-coverage` (non restreint), lignes touchées en `+`.
 - **Branche** : E2 et E3 sur la même branche (le rendu ne compile pas sans les témoins).
 
-### E3. Rendu et intégration (1,5-2,5 j, option b)
+### E3. Rendu et intégration (1,5-2,5 j)
 
 - **Fichiers** : `root_command.adb` (`Constraint_Diagnostic` : `When_Text`, bras `Role_Absent`, filtre des spans, note
   du `With_Message`, `Conds`/`Missing`/`Forbidden` depuis la liste fusionnée, séparation condition / effet) ;
@@ -443,7 +465,7 @@ l'option (b) ; (c) l'élargit (§F, F1).
   `aclida_constraint_shapes_tests`, `aclida_constraint_introspection_tests`, `aclida_typed_relationships_tests`.
 - **CHANGELOG** (`[Unreleased]`, sans `!` ni `BREAKING CHANGE`) : `### Fixed` (absent option named in a negated rule ;
   involvement no longer dropped above 16 arguments ; `Or` operands evaluated once in a failed rule) ; `### Changed`
-  (`Explain`, `Role_Absent`, `MAX_INVOLVED` removed, `Involvement_List` private, `Evaluate_With_Witnesses`).
+  (`Explain`, `Role_Absent`, `MAX_INVOLVED` removed, `Involvement_List` items as an unbounded vector).
 
 ### Gates (E2 et E3)
 
@@ -466,107 +488,98 @@ La cible `run-all-backends` citée par l'orchestrateur n'existe pas dans le `Mak
 
 ---
 
-## F. Question humaine (F1) et points décidés
+## F. Décisions et points de forme
 
-### F1. Forme de la primitive : question humaine, à trois options
+Aucune question humaine ouverte. Les points ci-dessous sont décidés dans ce study ou résolus par test en E1.
 
-**Contexte.** Décision du 2026-11-26 [HUM] : une primitive publique additive **avec paramètre de polarité**, dont le
-défaut délègue à `Collect_Involved` pour `True` et ne donne aucun témoin pour `False`. Constat à HEAD (§A, écarts #5 et
-#17) : évaluer une condition à l'issue et la re-parcourir pour ses témoins réévalue les prédicats utilisateurs, ce
-qui est observable. Toute option retenue doit donc **évaluer chaque occurrence visitée une seule fois**.
+### F1. Forme de la primitive : **décidée par l'humain le 2026-11-27, option (b)**
 
-**Avis Astra** (agent `e57908b3`, lecture seule, 2026-11-27) : recommande **(b)** ; reconnaît que (c) est correct et
-fidèle à la décision ; écarte (a). Il note que (b) abandonne le paramètre de polarité, écart à la décision.
-
-| | (a) Polarité + réévaluation des fils | (b) `Explain` en une passe (recommandée) | (c) Polarité + trace d'évaluation par occurrence |
-|---|---|---|---|
-| **Correction** | **Non.** Réévalue les prédicats utilisateurs : `Or(Always, Recording)` donne un compteur de 1 au lieu de 0 (court-circuit violé). `And(False, …)` et `And(Unknown, False)` donnent tous deux `False` sans qu'un parcours par polarité puisse les distinguer sans réévaluer. | **Oui.** Chaque occurrence est visitée une fois ; rend issue et témoins ; ordre et court-circuit conservés ; `Unknown` sans témoin. | **Oui.** Pendant l'évaluation, chaque occurrence visitée enregistre son issue (et les faits du témoin) dans une trace **indexée par occurrence** (pas par adresse de condition : une même instance à état peut apparaître deux fois). Après échec, parcours de la trace avec la polarité demandée, sans réévaluation. |
-| **Compatibilité des extensions** | Les prédicats utilisateurs sont réévalués : rupture de sémantique pour toute extension à effet de bord. | Corps par défaut : `Evaluate_Outcome` par dispatch, puis ancien `Collect_Involved` seulement si `True`. Une extension qui ne redéfinit que `Evaluate` est inchangée. Une surcharge utilisateur de `Collect_Involved` peut être appelée sur une règle réussie ou un fils écarté ensuite : observable si effets de bord. | Le corps par défaut de l'évaluation traçante enregistre l'issue de l'extension. Une extension qui redéfinit `Evaluate_Outcome` sans passer la trace doit être documentée. La collecte utilisateur reste différée au diagnostic, comme aujourd'hui. |
-| **Surface d'API** | `Collect_Involved (Self; Polarity; …)` additif. Pas de nouveau type. | + `Explain` additif ; + `Role_Absent` ; `Involvement_List` privé ; + `Evaluate_With_Witnesses` ; **paramètre de polarité absent** (écart à la décision). | `Collect_Involved (Self; Polarity; Trace; Into)` additif ; **type de trace public** ; surcharge d'évaluation traçante ; paramètre de polarité **conservé**. Plus de surface que (b). |
-| **SPARK** | N/A (paquets `condition_interface` et `concrete_conditions`). Aucune unité `On` touchée. | N/A, idem. Aucune spec `On` modifiée. | N/A, idem. Le type de trace n'entre pas dans une spec `On`. |
-| **Coût** | 2-3 j, **mais la correction échoue**. Écartée. | **3,5-6 j** (fourchette : 3,5 j optimiste, 6 j plausible, avis Terra). | **5-8 j** (estimation de ce study, non chiffrée par les avis) : structure de trace (arbre indexé par occurrence), tests d'identité d'occurrence (même instance deux fois), mémoire à chaque évaluation de règle, parcours après échec. |
-| **Recommandation** | Écartée. | **Recommandée** si l'humain accepte d'abandonner le paramètre de polarité. | **Recommandée** si le paramètre de polarité doit rester, à la lettre de la décision du 2026-11-26. |
-
-**Question à poser à l'humain** : « Approuvez-vous (b), `Explain` en une passe, qui abandonne le paramètre de polarité
-décidé le 26 novembre, ou préférez-vous (c), qui le conserve avec une trace par occurrence (plus lourde) ? (a) est
-écartée : elle réévalue les prédicats utilisateurs. »
-
-**Frameworks** (`/home/heziode/workspaces/aclida-next/existing/frameworks/`) : aucun ne calcule une issue ternaire ni
-ne rend les témoins d'une négation. Précédents proches, lus : clap `required_unless_present` nomme l'argument requis,
-pas la cause (`clap/clap_builder/src/parser/validator.rs:302-303`) ; cobra décrit le groupe et les membres manquants
-(`cobra/flag_groups.go:161`). Aucun précédent ne tranche la forme de la primitive.
+- **Retenue (b)** : `Explain` en une passe, sans paramètre de polarité (§B.1 à B.3). Amende la décision du 2026-11-26
+  (même intention : polarité adoptée ; mécanisme différent, voir §0).
+- **Écartée (a)** : polarité avec réévaluation des fils. Raison : elle réévalue les prédicats utilisateurs
+  (`Or(Always, Recording)` : compteur 1 au lieu de 0) ; les opérandes `And(False, …)` et `And(Unknown, False)` ne se
+  distinguent pas sans réévaluation.
+- **Écartée (c)** : polarité conservée avec trace d'évaluation par occurrence. Raison : correcte, mais plus lourde
+  (5-8 j estimés, trace indexée, tests d'identité d'occurrence, mémoire à chaque évaluation). L'humain a choisi (b).
+- **Avis Astra** (agent `e57908b3`, 2026-11-27) : recommandait (b) ; reconnaissait (c) correct et fidèle à la décision ;
+  écartait (a).
+- **Frameworks** (`existing/frameworks/`) : aucun ne calcule une issue ternaire ni ne rend les témoins d'une négation.
+  Précédents proches : clap `required_unless_present` nomme l'argument requis, pas la cause
+  (`clap/clap_builder/src/parser/validator.rs:302-303`) ; cobra décrit le groupe et les membres manquants
+  (`cobra/flag_groups.go:161`).
 
 ### F2. Stockage de D-m : **décidé** (§B.6)
 
-Vecteur formel non borné, privé. Décision d'implémentation (avis Astra : pas d'arbitrage humain). Pas de borne dérivée
-comme invariant (filtrage et doublons provisoires).
+Vecteur formel non borné dans `Involvement_List` (forme publique conservée, champ changé). Pas de borne dérivée comme
+invariant (filtrage par racine et doublons provisoires). Privé écarté : il exigerait des accesseurs publics.
 
 ### F3. Plusieurs absences : **décidé** (repli sur `Rule_Text`, §B.5)
 
-Décision : repli sur `Rule_Text` quand plus d'une absence est en cause ; pas de conjonction synthétisée, pas de msgid nouveau.
+Repli sur `Rule_Text` quand plus d'une absence est en cause ; pas de conjonction synthétisée, pas de msgid nouveau.
 Pratique des frameworks : cobra liste les membres manquants dans un seul message (`cobra/flag_groups.go:161` :
 « if any flags in the group [%v] are set they must all be set; missing %v ») sans synthétiser de conjonction ;
-clap liste les arguments en conflit (`clap/clap_builder/src/error/format.rs:162`). Les deux énumèrent, aucun ne
-reconstruit une phrase logique. Le repli sur `Rule_Text` reste dans la même logique.
+clap liste les arguments en conflit (`clap/clap_builder/src/error/format.rs:162`). Les deux énumèrent ; aucun ne
+reconstruit une phrase logique.
 
 ### F4. Forme de `Not(Present X)` et `Not(Not X)` : **décidé** (§B.5 b)
 
-Décision : `Not(Present X)` → `'X' is absent` ; `Not(Not X)` → texte de `X`, structure et groupement conservés.
-Base : la note (table D-i, `workflow/track2-p7e/d-i-polarity-design.md`, cas `Not(Present(config))`) fixe déjà la forme
-`when '--config' is absent, …` ; ce study ne fait qu'étendre la règle au rendu. Aucun framework étudié ne rend une
-condition niée : pas de précédent à citer, la décision vient de la note acceptée.
+`Not(Present X)` → `'X' is absent` ; `Not(Not X)` → texte de `X`, structure et groupement conservés. Base : la table D-i de
+`workflow/track2-p7e/d-i-polarity-design.md` fixe déjà `when '--config' is absent, …` pour `Not(Present(config))`. Aucun
+framework étudié ne rend une condition niée : pas de précédent, la décision vient de la note acceptée.
 
 ### F5. Feuilles chaîne et conversion échouée : **résolu par test en E1**
 
 - `Test_String_Conversion_Failure_Reachability` (§E1) décide si une option chaîne peut échouer à la conversion
   (`Conversion_Failed`) de façon atteignable par `Root.Run`.
-- **Si non atteignable** : aucun changement de sémantique ; la feuille chaîne reste sans `Unknown` ; documenté ; pas de question.
+- **Si non atteignable** : aucun changement de sémantique ; la feuille chaîne reste sans `Unknown` ; documenté. Pas de question.
 - **Si atteignable** : aligner les cinq feuilles sur les feuilles typées (`Unknown` si conversion échouée, LLR 9.17)
-  change le blocage observable d'une règle chaîne. **Alors seulement** la question devient humaine (conforme au
-  critère de Terra : une question n'existe que si la sémantique observable change).
+  change le blocage observable d'une règle chaîne. Seul ce cas ferait naître une question humaine, posée à ce moment-là
+  sur la base du résultat de test.
 - Avis Astra : le critère de LLR 9.17 (« leaf dépendante d'une valeur effectivement lue, conversion échouée ») s'applique
   aux chaînes ; l'égalité négative conserve son comportement de présence (`:1577-1578`).
 
 ### F6 et F7 : retirés
 
 - F6 (msgid `note`) : **décidé** par Q5 (seul msgid nouveau : `'{0}' is absent` en contexte `note`).
-- F7 (second avis) : **fait** : Astra consulté, avis résumé en §F1 et §B.6. Terra a reçu le study en revue (r1).
+- F7 (second avis) : **fait** : Astra consulté (§F1, §B.6). Terra a reçu le study en revue (r1 et r2).
 
 ---
 
-## Estimation (rebasée après reformulation de F1)
+## Estimation (option b retenue)
 
-| Option F1 | E1 | E2 | E3 | Total |
-|---|---|---|---|---|
-| (b) `Explain` en une passe | 0,5-1 j | 1,5-3 j | 1,5-2,5 j | **3,5-6 j** (Terra : 3,5 j optimiste, 6 j plausible) |
-| (c) polarité + trace | 0,5-1 j | 3-5 j (trace, identité d'occurrence) | 1,5-2,5 j | **5-8 j** (estimation de ce study) |
-| (a) polarité + réévaluation | — | — | — | écartée (correction) |
+| Sous-lot | Estimation |
+|---|---|
+| E1 contrat et tests rouges | 0,5-1 j |
+| E2 évaluation, collecte, capacité, évaluateur interne | 1,5-3 j |
+| E3 rendu et intégration | 1,5-2,5 j |
+| **Total** | **3,5-6 j** (Terra : 3,5 j optimiste ; 6 j plausible) |
 
-Le plan 1b annonce 3,5-6 j : compatible avec (b), dépasse avec (c).
+Compatible avec le plan 1b (3,5-6 j).
 
 ### Risques
 
 - **R1** : diagnostic sans span primaire (C.2). À vérifier en E3.
-- **R2** : `Evaluate_With_Blocking` gardé à l'identique (surcharge ajoutée) ; recenser les appelants en E2 (grep).
+- **R2** : `Evaluate_With_Blocking` garde son profil ; son seul appelant (`root_command.adb:8512`) passe à
+  `Rule_Witnesses`. Recenser les appelants restants en E2 (grep).
 - **R3** : texte de règle négative existant non identifié par la grep (écart #16). La suite complète en E3 le révèle ;
   corriger les attendus seulement si le nouveau texte suit la table de C.1.
-- **R4** : coût de `Explain` à chaque évaluation de règle (témoins calculés aussi pour les règles qui passent). Négligeable,
-  à mesurer si la suite de performance le montre.
-- **R5** : pour (b), une surcharge utilisateur de `Collect_Involved` peut être appelée sur une règle réussie (§B.8). Si
-  des extensions de l'écosystème en dépendent, (c) devient préférable. Recenser les surcharges `Collect_Involved` hors
-  bibliothèque (grep `libs/` et `examples/`) en E2.
+- **R4** : coût de `Explain` à chaque évaluation de règle (témoins calculés aussi pour les règles qui passent).
+  Négligeable, à mesurer si la suite de performance le montre.
+- **R5** : une surcharge utilisateur de `Collect_Involved` peut être appelée sur une règle réussie (§B.8). Recenser les
+  surcharges hors `libs/cli` (grep `examples/`, `docs/`) en E2. Si elles ont des effets de bord, la décision (b) doit être
+  réexaminée avec l'humain.
 
 ---
 
 ## Résumé pour l'orchestrateur
 
-- **Question humaine restante : F1** (trois options : (a) écartée ; (b) `Explain` en une passe, 3,5-6 j, abandonne le
-  paramètre de polarité ; (c) polarité + trace par occurrence, 5-8 j, conserve le paramètre).
-- **Décidés dans ce study** : F2 (vecteur privé non borné), F3 (repli sur `Rule_Text`, frameworks cités), F4 (normalisation
-  structurelle, base : table de la note), F6 (Q5). **F5 résolu par test de reachabilité en E1**, question humaine seulement si
-  la sémantique observable change. **F7 fait** (Astra consulté).
-- **Défaut découvert à HEAD** : réévaluation observable dans `Or` (écarts #5 et #17), court-circuit violé pour
-  `Or(Always, Recording)` ; tests `Test_Or_*` rouges à HEAD.
-- Gates de backends : `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string vss` (restauration des manifestes
-  par le trap du script) ; gate finale : `tools/run_e2e.sh --all-backends`.
+- **Décision humaine intégrée** : F1 = (b) `Explain` en une passe, sans paramètre de polarité (2026-11-27). Option (c) écartée
+  par l'humain ; option (a) écartée pour sa correction.
+- **Surface publique** : seule `Explain` est ajoutée. `Evaluate_With_Witnesses` n'est pas publique : elle est dans l'enfant
+  privé `Aclida.CLI.Rule_Witnesses` (`aclida-cli-rule_witnesses.ads/.adb`), visible de `root_command` (précédent :
+  `aclida-cli-recording.ads:43`, `root_command.adb:53`). `Evaluate_With_Blocking` garde son profil.
+- **Forme publique changée, imposée par D-m** : le champ `Items` de `Involvement_List` (vecteur non borné) et `Count` → `Length`.
+  Aucun accesseur ajouté. Signalé pour validation, pas comme question.
+- **Questions humaines ouvertes** : aucune. F5 n'en produit une que si son test de reachabilité est positif.
+- **Estimation** : 3,5-6 j.
 - Aucune exigence ni aucun code modifié. Seul ce fichier est écrit.
