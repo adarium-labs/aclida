@@ -47,6 +47,7 @@ docs/LLM_WORKFLOW.md
 .opencode/*
 !.opencode/agents/
 !.opencode/commands/
+!.opencode/ada-style-guide.md
 .sisyphus-review
 .kiro
 # Python bytecode (tools/ste_lint)
