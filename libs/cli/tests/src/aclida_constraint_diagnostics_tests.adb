@@ -903,6 +903,642 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--age 5");
    end Test_Value_Condition_Without_Target_States_Condition_First;
 
+   --  C.1 cas 1: Not (age < 18) forbids --nightclub, --age absent. The absence
+   --  is named by its own text and gets no span; the forbidden argument is primary
+   procedure Test_Not_Comparison_Absent_Option_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--nightclub"),
+         "error: when '--age' is absent, '--nightclub' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --nightclub"
+         & LF
+         & "  |     ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF,
+         "--nightclub with --age absent");
+   end Test_Not_Comparison_Absent_Option_Is_Named;
+
+   --  C.1 cas 9: a declared default does not make --age present, so the
+   --  absence named in the message is the one of a rule on a defaulted option
+   procedure Test_Declared_Default_Absent_Is_Named_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access :=
+        Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 30);
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--nightclub"),
+         "error: when '--age' is absent, '--nightclub' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --nightclub"
+         & LF
+         & "  |     ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF,
+         "declared default 30, --nightclub");
+   end Test_Declared_Default_Absent_Is_Named_Absent;
+
+   --  C.1 cas 7: Absent (x) forbids --y; the absence is named, --y is primary
+   procedure Test_Direct_Absent_Condition_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      X   : constant Args.Flag_Access := Switch ("x");
+      Y   : constant Args.Flag_Access := Switch ("y");
+   begin
+      Root.Add_Flag (App, X);
+      Root.Add_Flag (App, Y);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Absent (Args.To_Argument_Access (X)), Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--y"),
+         "error: when '--x' is absent, '--y' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --y"
+         & LF
+         & "  |     ^^^"
+         & LF
+         & "  = help: remove '--y'"
+         & LF,
+         "--y with --x absent");
+   end Test_Direct_Absent_Condition_Is_Named;
+
+   --  C.1 cas 8 (F4): Not (Not (Present a)) reads as "a is present"; the
+   --  present condition word is a secondary span without label
+   procedure Test_Double_Negation_Text_Is_Folded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      A   : constant Args.Flag_Access := Switch ("a");
+      B   : constant Args.Flag_Access := Switch ("b");
+   begin
+      Root.Add_Flag (App, A);
+      Root.Add_Flag (App, B);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (Conds.Make_Not_Condition (Conds.Present (Args.To_Argument_Access (A)))),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (B)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--a --b"),
+         "error: when '--a' is present, '--b' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --a --b"
+         & LF
+         & "  |     --- ^^^"
+         & LF
+         & "  = help: remove '--b'"
+         & LF,
+         "--a --b under not not");
+   end Test_Double_Negation_Text_Is_Folded;
+
+   --  C.1 cas 4: Not (And (Present a, Present b)) forbids --publish, --b absent.
+   --  Only the failing operand is named; the present --a gets no span
+   procedure Test_Not_And_Names_Only_Failing_Operand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      A       : constant Args.Flag_Access := Switch ("a");
+      B       : constant Args.Flag_Access := Switch ("b");
+      Publish : constant Args.Flag_Access := Switch ("publish");
+   begin
+      Root.Add_Flag (App, A);
+      Root.Add_Flag (App, B);
+      Root.Add_Flag (App, Publish);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition
+              (Conds."and" (Conds.Present (Args.To_Argument_Access (A)), Conds.Present (Args.To_Argument_Access (B)))),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Publish)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--a --publish"),
+         "error: when '--b' is absent, '--publish' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --a --publish"
+         & LF
+         & "  |         ^^^^^^^^^"
+         & LF
+         & "  = help: remove '--publish'"
+         & LF,
+         "--a --publish, --b absent");
+   end Test_Not_And_Names_Only_Failing_Operand;
+
+   --  C.1 cas 12: Not (age < 18) forbids --a and --b, --age absent. The primary
+   --  span is on the first forbidden argument in command-line order, --b here
+   procedure Test_Two_Forbidden_Primary_Is_First_On_Command_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      A   : constant Args.Flag_Access := Switch ("a");
+      B   : constant Args.Flag_Access := Switch ("b");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, A);
+      Root.Add_Flag (App, B);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (A), Args.To_Argument_Access (B)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--b --a"),
+         "error: when '--age' is absent, '--a', '--b' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --b --a"
+         & LF
+         & "  |     ^^^ ---"
+         & LF
+         & "  = help: remove '--a', '--b'"
+         & LF,
+         "--b --a, --age absent");
+   end Test_Two_Forbidden_Primary_Is_First_On_Command_Line;
+
+   --  llr_9_val.4 and llr_15_diagnostics.7 (Rule_Text): a presence test that
+   --  the value test does not imply is kept in front of a negated value test
+   procedure Test_Rule_Text_Keeps_Presence_Under_Negated_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Cond : constant Cond_If.Condition_Interface_Ref :=
+        Conds."and"
+          (Conds.Present (Age), Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)));
+   begin
+      Assert_Text
+        (To_Latin_1 (Conds.Rule_Text (Cond.all)),
+         "'--age' is present and not ('--age' < '18')",
+         "Rule_Text of a presence and a negated value");
+   end Test_Rule_Text_Keeps_Presence_Under_Negated_Value;
+
+   --  C.1 cas 1 with a range: Not (age in 18 .. 65) forbids --nightclub, --age absent
+   procedure Test_Range_Absent_Option_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (Age_Rules.Make_In_Range_Condition (Age, 18, 65)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--nightclub"),
+         "error: when '--age' is absent, '--nightclub' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --nightclub"
+         & LF
+         & "  |     ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF,
+         "range, --nightclub with --age absent");
+   end Test_Range_Absent_Option_Is_Named;
+
+   --  C.1 cas 3: Not (Present config) requires --profile; no argument on the
+   --  command line, the absence is named and the insertion point is primary
+   procedure Test_Not_Present_Requires_Names_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Config  : constant Args.Argument_Access := Value_Option ("config");
+      Profile : constant Args.Argument_Access := Value_Option ("profile");
+   begin
+      Root.Add_Option (App, Config);
+      Root.Add_Option (App, Profile);
+      Root.Add_Constraint
+        (App, Rules.Rule (Conds.Make_Not_Condition (Conds.Present (Config)), Effects.Must_Have ([Profile])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, ""),
+         "error: when '--config' is absent, '--profile' is required"
+         & LF
+         & "  |"
+         & LF
+         & "  | app"
+         & LF
+         & "  |    ^ add it here"
+         & LF
+         & "  = help: add '--profile'"
+         & LF,
+         "no argument, --config absent");
+   end Test_Not_Present_Requires_Names_Absence;
+
+   --  C.1 cas 2: Not (age < 18) with --age 30 present keeps the rule text; the
+   --  value is the secondary span, the forbidden argument the primary one
+   procedure Test_Not_Comparison_Present_Value_Keeps_Rule_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age 30 --nightclub"),
+         "error: when not ('--age' < '18'), '--nightclub' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age 30 --nightclub"
+         & LF
+         & "  |           -- ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF,
+         "--age 30 --nightclub");
+   end Test_Not_Comparison_Present_Value_Keeps_Rule_Text;
+
+   --  C.1 cas 10: --age comes from its environment variable, so its value has
+   --  no command-line token: the value gets no span, the forbidden argument does
+   procedure Test_Environment_Value_Has_No_Token_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.4 llr_15_diagnostics.16
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Args.Set_Env_Name (Age.all, +"APP_AGE");
+      Integ.Set_Env ("APP_AGE", "30");
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--nightclub"),
+         "error: when not ('--age' < '18'), '--nightclub' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --nightclub"
+         & LF
+         & "  |     ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF,
+         "--age from APP_AGE, --nightclub");
+   end Test_Environment_Value_Has_No_Token_Span;
+
+   --  C.1 cas 11: a With_Message text replaces the message line; the absence
+   --  it does not name is stated in a note, the forbidden argument keeps the span
+   procedure Test_With_Message_Absent_Cause_Is_Noted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule
+              (Conds.Make_Not_Condition (Age_Rules.Make_Less_Than_Condition (Age, 18)),
+               Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])),
+            +"custom"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--nightclub"),
+         "error: custom"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --nightclub"
+         & LF
+         & "  |     ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF
+         & "  = note: '--age' is absent"
+         & LF,
+         "With_Message, --age absent");
+   end Test_With_Message_Absent_Cause_Is_Noted;
+
+   --  C.1 cas 4 for string leaves: Not (Equals / Length / Starts_With) on an
+   --  absent --x names the absence, as the comparison does (llr_9_val.4)
+   procedure Test_String_Equals_Absent_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.4
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      X   : constant Args.Argument_Access := Value_Option ("x");
+      Y   : constant Args.Flag_Access := Switch ("y");
+   begin
+      Root.Add_Option (App, X);
+      Root.Add_Flag (App, Y);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (String_Args.Constraints (X).Equals (+"v")),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--y"),
+         "error: when '--x' is absent, '--y' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --y"
+         & LF
+         & "  |     ^^^"
+         & LF
+         & "  = help: remove '--y'"
+         & LF,
+         "Equals, --x absent");
+   end Test_String_Equals_Absent_Is_Named;
+
+   procedure Test_String_Length_Absent_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.4
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      X   : constant Args.Argument_Access := Value_Option ("x");
+      Y   : constant Args.Flag_Access := Switch ("y");
+   begin
+      Root.Add_Option (App, X);
+      Root.Add_Flag (App, Y);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (String_Args.Constraints (X).Length_Less_Than (3)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--y"),
+         "error: when '--x' is absent, '--y' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --y"
+         & LF
+         & "  |     ^^^"
+         & LF
+         & "  = help: remove '--y'"
+         & LF,
+         "Length, --x absent");
+   end Test_String_Length_Absent_Is_Named;
+
+   --  C.1 string leaf String_Pattern (Starts_With builds one)
+   procedure Test_String_Pattern_Absent_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.4
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      X   : constant Args.Argument_Access := Value_Option ("x");
+      Y   : constant Args.Flag_Access := Switch ("y");
+   begin
+      Root.Add_Option (App, X);
+      Root.Add_Flag (App, Y);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (String_Args.Constraints (X).Starts_With (+"v")),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--y"),
+         "error: when '--x' is absent, '--y' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --y"
+         & LF
+         & "  |     ^^^"
+         & LF
+         & "  = help: remove '--y'"
+         & LF,
+         "Starts_With, --x absent");
+   end Test_String_Pattern_Absent_Is_Named;
+
+   procedure Test_String_One_Of_Absent_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.4
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      X       : constant Args.Argument_Access := Value_Option ("x");
+      Y       : constant Args.Flag_Access := Switch ("y");
+      Allowed : String_Args.Value_Vector := String_Args.No_Implicit_Values;
+   begin
+      String_Args.Value_Vectors.Append (Allowed, +"v");
+      Root.Add_Option (App, X);
+      Root.Add_Flag (App, Y);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (String_Args.Constraints (X).One_Of (Allowed)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--y"),
+         "error: when '--x' is absent, '--y' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --y"
+         & LF
+         & "  |     ^^^"
+         & LF
+         & "  = help: remove '--y'"
+         & LF,
+         "One_Of, --x absent");
+   end Test_String_One_Of_Absent_Is_Named;
+
+   procedure Test_String_Char_Set_Absent_Is_Named (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.4
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      X   : constant Args.Argument_Access := Value_Option ("x");
+      Y   : constant Args.Flag_Access := Switch ("y");
+   begin
+      Root.Add_Option (App, X);
+      Root.Add_Flag (App, Y);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition (String_Args.Constraints (X).Only_Characters (+"ab")),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--y"),
+         "error: when '--x' is absent, '--y' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --y"
+         & LF
+         & "  |     ^^^"
+         & LF
+         & "  = help: remove '--y'"
+         & LF,
+         "Char_Set, --x absent");
+   end Test_String_Char_Set_Absent_Is_Named;
+
+   --  C.1 cas 4 shape on a leaf that is evaluated only when reached: And (False,
+   --  extension) does not evaluate the extension, which names nothing
+   procedure Test_Short_Circuited_Operand_Names_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      X   : constant Args.Flag_Access := Switch ("x");
+      Y   : constant Args.Flag_Access := Switch ("y");
+   begin
+      Root.Add_Flag (App, X);
+      Root.Add_Flag (App, Y);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition
+              (Conds."and" (Conds.Present (Args.To_Argument_Access (X)), New_Recording_Condition)),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
+      Evaluation_Count := 0;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--y"),
+         "error: when '--x' is absent, '--y' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --y"
+         & LF
+         & "  |     ^^^"
+         & LF
+         & "  = help: remove '--y'"
+         & LF,
+         "--y, --x absent, extension short-circuited");
+      Assert (Evaluation_Count = 0, "the extension after a False operand is not evaluated");
+   end Test_Short_Circuited_Operand_Names_Nothing;
+
+   --  C.1 cas 5 (non-regression): Or (age < 18, present --vip) forbids
+   --  --nightclub; --age is absent and does not appear in the message
+   procedure Test_Or_Omits_Absent_Operand_When_Other_Is_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.4
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Vip   : constant Args.Flag_Access := Switch ("vip");
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, Vip);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds."or" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Present (Args.To_Argument_Access (Vip))),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--vip --nightclub"),
+         "error: '--nightclub' cannot be used with '--vip'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --vip --nightclub"
+         & LF
+         & "  |     ----- ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF,
+         "or, --vip");
+   end Test_Or_Omits_Absent_Operand_When_Other_Is_True;
+
+   --  C.1 cas 6: the root of the condition is Unknown (a value that failed
+   --  conversion): no witness, no when-text, the text of the effect only
+   procedure Test_Unknown_Root_Failed_Effect_Names_No_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule (Conds."and" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Always), Effects.Fail),
+            +"root unknown failed"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age not-a-number"),
+         "error: value 'not-a-number' is not an integer in the range 0 .. 150"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age not-a-number"
+         & LF
+         & "  |     ----- ^^^^^^^^^^^^"
+         & LF
+         & LF
+         & "error: root unknown failed"
+         & LF,
+         "unknown root");
+   end Test_Unknown_Root_Failed_Effect_Names_No_Condition;
+
+   --  llr_9_val.37 (default body, Evaluate-only extension): the output of a
+   --  condition that only overrides Evaluate is unchanged
+   procedure Test_Application_Condition_Output_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Y   : constant Args.Flag_Access := Switch ("y");
+   begin
+      Root.Add_Flag (App, Y);
+      Root.Add_Constraint
+        (App, Rules.Rule (New_Recording_Condition, Effects.Must_Not_Have ([Args.To_Argument_Access (Y)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--y"),
+         "error: '--y' cannot be used here"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --y"
+         & LF
+         & "  |     ^^^"
+         & LF
+         & "  = help: remove '--y'"
+         & LF,
+         "Evaluate-only extension");
+   end Test_Application_Condition_Output_Unchanged;
+
    --  A string condition reads a value too: "when '--format' = 'json',
    --  '--email' is required"
    procedure Test_String_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2147,6 +2783,76 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Test_Value_Condition_Without_Target_States_Condition_First'Access,
          "Value condition without target states the condition first (DIAG-007)");
       Register_Routine (T, Test_String_Value_Condition'Access, "String condition on a value (DIAG-007)");
+      Register_Routine
+        (T,
+         Test_Not_Comparison_Absent_Option_Is_Named'Access,
+         "Not on an absent option names the absence (llr_9_val.4, C.1 cas 1)");
+      Register_Routine
+        (T,
+         Test_Declared_Default_Absent_Is_Named_Absent'Access,
+         "A declared default still names the absence (llr_9_val.4, C.1 cas 9)");
+      Register_Routine
+        (T, Test_Direct_Absent_Condition_Is_Named'Access, "Absent condition names the absence (C.1 cas 7)");
+      Register_Routine
+        (T, Test_Double_Negation_Text_Is_Folded'Access, "Double negation reads as its operand (C.1 cas 8)");
+      Register_Routine
+        (T, Test_Not_And_Names_Only_Failing_Operand'Access, "Not And names only the failing operand (C.1 cas 4)");
+      Register_Routine
+        (T,
+         Test_Two_Forbidden_Primary_Is_First_On_Command_Line'Access,
+         "Two forbidden under a negated value: primary first (C.1 cas 12)");
+      Register_Routine
+        (T,
+         Test_Rule_Text_Keeps_Presence_Under_Negated_Value'Access,
+         "Rule_Text keeps the presence under a negated value (A.1)");
+      Register_Routine
+        (T, Test_Range_Absent_Option_Is_Named'Access, "Not on an absent range names the absence (C.1 cas 1, range)");
+      Register_Routine
+        (T,
+         Test_Not_Present_Requires_Names_Absence'Access,
+         "Not Present requires names the absence, insertion primary (C.1 cas 3)");
+      Register_Routine
+        (T,
+         Test_Not_Comparison_Present_Value_Keeps_Rule_Text'Access,
+         "Not on a present value keeps the rule text (C.1 cas 2)");
+      Register_Routine
+        (T,
+         Test_Environment_Value_Has_No_Token_Span'Access,
+         "Environment value: no span on the value (C.1 cas 10)");
+      Register_Routine
+        (T, Test_With_Message_Absent_Cause_Is_Noted'Access, "With_Message: the absence is noted (C.1 cas 11)");
+      Register_Routine
+        (T, Test_String_Equals_Absent_Is_Named'Access, "Not Equals on an absent string names the absence (C.1 string)");
+      Register_Routine
+        (T, Test_String_Length_Absent_Is_Named'Access, "Not Length on an absent string names the absence (C.1 string)");
+      Register_Routine
+        (T,
+         Test_String_Pattern_Absent_Is_Named'Access,
+         "Not Pattern on an absent string names the absence (C.1 string)");
+      Register_Routine
+        (T,
+         Test_String_One_Of_Absent_Is_Named'Access,
+         "Not One_Of on an absent string names the absence (C.1 string)");
+      Register_Routine
+        (T,
+         Test_String_Char_Set_Absent_Is_Named'Access,
+         "Not Char_Set on an absent string names the absence (C.1 string)");
+      Register_Routine
+        (T,
+         Test_Short_Circuited_Operand_Names_Nothing'Access,
+         "A short-circuited extension is not evaluated and names nothing (C.1 cas 14/llr_9_val.37)");
+      Register_Routine
+        (T,
+         Test_Or_Omits_Absent_Operand_When_Other_Is_True'Access,
+         "Or omits the absent operand when the other is true (C.1 cas 5, non-regression)");
+      Register_Routine
+        (T,
+         Test_Unknown_Root_Failed_Effect_Names_No_Condition'Access,
+         "Unknown root names no condition, the effect text only (C.1 cas 6)");
+      Register_Routine
+        (T,
+         Test_Application_Condition_Output_Unchanged'Access,
+         "An Evaluate-only extension keeps its output (llr_9_val.37)");
       Register_Routine (T, Test_Exactly_One'Access, "Exactly_One: none, one, two (VAL-003)");
       Register_Routine
         (T, Test_Sensitive_Mutual_Exclusion_Redacted'Access, "A86: sensitive value redacted in a relationship excerpt");
