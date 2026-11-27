@@ -166,8 +166,8 @@ package body Aclida_Condition_Explain_Tests is
    --  Default body of Explain: evaluates once, names witnesses when true
    ---------------------------------------------------------------------------
 
-   --@covers llr_9_val.37
    procedure Test_Explain_Default_Evaluate_Only_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       Witness : constant Args.Flag_Access := Make_Flag ("--w");
       Cond    : constant Cond_If.Condition_Interface_Ref := Make_Eval (True, Witness);
@@ -182,8 +182,8 @@ package body Aclida_Condition_Explain_Tests is
       Assert (Cond_If.Length (Into) = 1, "the extension witness is kept");
    end Test_Explain_Default_Evaluate_Only_True;
 
-   --@covers llr_9_val.37
    procedure Test_Explain_Default_Evaluate_Only_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       Witness : constant Args.Flag_Access := Make_Flag ("--w");
       Cond    : constant Cond_If.Condition_Interface_Ref := Make_Eval (False, Witness);
@@ -198,8 +198,8 @@ package body Aclida_Condition_Explain_Tests is
       Assert (Cond_If.Length (Into) = 0, "no witness for a false outcome");
    end Test_Explain_Default_Evaluate_Only_False;
 
-   --@covers llr_9_val.37
    procedure Test_Explain_Default_Evaluate_Outcome_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       Witness : constant Args.Flag_Access := Make_Flag ("--w");
       Cond    : constant Cond_If.Condition_Interface_Ref := Make_Outcome (Cond_If.Condition_True, Witness);
@@ -215,8 +215,8 @@ package body Aclida_Condition_Explain_Tests is
       Assert (Cond_If.Length (Into) = 1, "the extension witness is kept");
    end Test_Explain_Default_Evaluate_Outcome_True;
 
-   --@covers llr_9_val.37
    procedure Test_Explain_Default_Evaluate_Outcome_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       Witness : constant Args.Flag_Access := Make_Flag ("--w");
       Cond    : constant Cond_If.Condition_Interface_Ref := Make_Outcome (Cond_If.Condition_False, Witness);
@@ -232,8 +232,8 @@ package body Aclida_Condition_Explain_Tests is
       Assert (Cond_If.Length (Into) = 0, "no witness for a false outcome");
    end Test_Explain_Default_Evaluate_Outcome_False;
 
-   --@covers llr_9_val.37
    procedure Test_Explain_Default_Evaluate_Outcome_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       Witness : constant Args.Flag_Access := Make_Flag ("--w");
       Cond    : constant Cond_If.Condition_Interface_Ref := Make_Outcome (Cond_If.Condition_Unknown, Witness);
@@ -248,8 +248,8 @@ package body Aclida_Condition_Explain_Tests is
       Assert (Cond_If.Length (Into) = 0, "no witness for an unknown outcome");
    end Test_Explain_Default_Evaluate_Outcome_Unknown;
 
-   --@covers llr_9_val.37
    procedure Test_Explain_Default_Appends_To_Existing_List (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       A       : constant Args.Flag_Access := Make_Flag ("--a");
       B       : constant Args.Flag_Access := Make_Flag ("--b");
@@ -273,8 +273,8 @@ package body Aclida_Condition_Explain_Tests is
    --  Library conditions (their own Explain, lot 1b E2)
    ---------------------------------------------------------------------------
 
-   --@covers llr_9_val.37
    procedure Test_Explain_Library_Present_False_Names_Absence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       X       : constant Args.Flag_Access := Make_Flag ("--x");
       Cond    : constant Cond_If.Condition_Interface_Ref := Conds.Present (Args.Argument_Access (X));
@@ -289,8 +289,8 @@ package body Aclida_Condition_Explain_Tests is
          "the witness names the absent option with Role_Absent");
    end Test_Explain_Library_Present_False_Names_Absence;
 
-   --@covers llr_9_val.37
    procedure Test_Explain_Library_Or_Short_Circuit_Once (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       Witness : constant Args.Flag_Access := Make_Flag ("--w");
       Left    : constant Cond_If.Condition_Interface_Ref := Make_Eval (True, Witness);
@@ -311,8 +311,8 @@ package body Aclida_Condition_Explain_Tests is
    --  Involvement list without capacity (D-m)
    ---------------------------------------------------------------------------
 
-   --@covers llr_9_val.37
    procedure Test_Involvement_List_Add_Beyond_Sixteen_Keeps_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       Flags : array (1 .. 40) of Args.Flag_Access;
       Into  : Cond_If.Involvement_List;
@@ -328,8 +328,8 @@ package body Aclida_Condition_Explain_Tests is
          "the first and the last involvement are the ones appended");
    end Test_Involvement_List_Add_Beyond_Sixteen_Keeps_All;
 
-   --@covers llr_9_val.37
    procedure Test_Involvement_List_Add_Deduplicates_Handle_And_Role (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
       pragma Unreferenced (T);
       A    : constant Args.Flag_Access := Make_Flag ("--a");
       Into : Cond_If.Involvement_List;
