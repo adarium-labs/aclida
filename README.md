@@ -9,8 +9,9 @@ Aclida is a CLI framework for Ada 2022, inspired by Clap (Rust), Cobra (Go),
 Click (Python), picocli (Java) and optparse-applicative (Haskell), and
 designed for SPARK verification.
 
-> **Status:** pre-release, in active development. No version is published
-> yet; see [STATUS.md](STATUS.md).
+> **Status: work in progress, no release yet.** The API is not stable and no
+> version is published. See [STATUS.md](STATUS.md) and the
+> [road to 1.0.0](docs/plans/2026-11-22-road-to-1.0.0.md).
 
 ## Features
 
@@ -33,7 +34,8 @@ designed for SPARK verification.
 ## Quick Start
 
 The crate `aclida_cli` is not in the Alire index yet: pin it to a clone of
-this repository.
+this repository, after the sibling crates are in place (see
+[Building from a clone](#building-from-a-clone)).
 
 ```bash
 alr init --bin hello_cli && cd hello_cli
@@ -134,9 +136,25 @@ Every crate is at version `0.1.0-dev`. The external dependencies include
 
 ## Requirements
 
-- GNAT with Ada 2022 support (the project uses GNAT 16)
+- GNAT 15 or later, with Ada 2022 support (the validated compiler is listed in
+  `tools/toolchain.expected`)
 - Alire
 - GNU make 4+ (`gmake`) for the verification targets of the root `Makefile`
+
+## Building from a clone
+
+```bash
+git clone https://github.com/adarium-labs/aclida.git
+cd aclida
+tools/ci/checkout-siblings.sh          # the six sibling crates, next to the clone
+gmake doctor                           # checks the toolchain
+cd libs/cli && alr build
+cd tests && alr build && ./bin/standard/aclida_cli_tests
+```
+
+`checkout-siblings.sh` clones six public crates at the commits pinned in
+`tools/ci/siblings.txt`, into the parent directory of the clone. The
+[contributing guide](CONTRIBUTING.md) lists the other gates.
 
 ## Contributing
 
