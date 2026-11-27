@@ -496,7 +496,7 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   la **gate de phase rouge** (définie ci-dessous) avec pour liste attendue les tests marqués **rouge** ci-dessus.
 - **Gate de phase rouge** (E1, premier changement d'E2, fin d'E2 ; conforme à l'oracle `engine/workflow/README.md:28-30,41`
   : les tests compilent, leur exécution est attendue rouge) : `cd libs/cli/tests && alr build` **RC 0** (la suite compile) ;
-  puis `./bin/standard/aclida_cli_tests` **lancé depuis `libs/cli/tests`** (les tests golden de KI-046, `aclida_conversion_golden_tests.adb`, lisent leurs fichiers par un chemin relatif à ce répertoire : lancé ailleurs, trois d'entre eux échouent hors de toute modification), dont le code retour est **non nul par construction** et n'est donc **pas** la
+  puis `./bin/standard/aclida_cli_tests` **lancé depuis `libs/cli/tests`** (les tests golden de KI-046, `aclida_conversion_golden_tests.adb`, lisent leurs fichiers par un chemin relatif à ce répertoire : lancé ailleurs, trois d'entre eux échouent hors de toute modification), dont le code retour est **0 même quand des assertions échouent** (AUnit ne sort pas non nul) et ne juge donc **pas** la
   gate : la gate est que l'ensemble des tests en échec (lignes `FAIL`/`ERROR` du rapport AUnit) est **exactement** la
   liste attendue nommée de la phase (consignée dans le message de commit), et que tous les autres passent ; `gmake
   trace-check` RC 0. `gmake test` n'est qualifié de **vert** (RC 0) qu'en fin d'**E3**, quand plus aucun test n'est rouge.
@@ -700,9 +700,19 @@ bloquée, la commande réussit, aucune sortie. **Non atteignable** : l'échec de
 - **Gates** (après le premier changement, qui a sa propre gate ci-dessus, puis en fin d'E2) : `gmake build` (dev et
   release : `ACLIDA_BUILD_MODE=release gmake build`), sans avertissement ;
   **gate de phase rouge** (E1) avec pour liste attendue exactement les tests de texte qui restent rouges jusqu'à E3
-  (tous les autres, y compris `aclida_condition_explain_tests`, passent) ; `gmake all-coverage` puis `gmake
+  (tous les autres, y compris `aclida_condition_explain_tests`, passent ; liste de fin d'E2 consignée dans « #### E2 : clôture » ci-dessous) ; `gmake all-coverage` puis `gmake
   check-coverage` (non restreint), lignes touchées en `+`. `gmake test` **vert (RC 0)** est une gate de fin d'**E3**.
 - **Branche** : E2 et E3 sur la même branche (le rendu ne compile pas sans les témoins).
+
+#### E2 : clôture (2026-11-27) : liste rouge de fin d'E2 et couverture
+
+- **Liste rouge observée de fin d'E2** (gate de phase rouge, `standard`, `uxstring`, `wide_wide_string`, `vss` : identique sur les quatre) : **17 tests**, tous `FUNC-DIAG-007`, tous des absences non nommées ou des cas `Unknown` / court-circuit dont le texte d'absence est attendu en E3 :
+  `Not on an absent option names the absence` (llr_9_val.4, C.1 cas 1), `Declared default still names the absence` (cas 9), `Absent condition names the absence` (cas 7), `Double negation reads as its operand` (cas 8), `Not And names only the failing operand` (cas 4), `Two forbidden under a negated value: primary first` (cas 12), `Not on an absent range names the absence` (cas 1, plage), `Not Present requires names the absence, insertion primary` (cas 3), `With_Message: the absence is noted` (cas 11), `Not Equals / Length / Pattern / One_Of / Char_Set on an absent string names the absence` (×5), `A short-circuited extension is not evaluated and names nothing` (cas 14), `Not And with an Unknown operand names only the False operand` (llr_9_val.17), `Exactly_One under a condition does not list the condition` (écart #6).
+- **Passages anticipés légitimes** (sortis de la liste rouge de l'E1) : `Rule_Text keeps the presence under a negated value` (A.1), `Not on a present value states the negated condition` (cas 2), `Environment value: no span on the value` (cas 10), `Or` (court-circuit et évaluation unique), `Sixteen` et `Seventeen witnesses`. Pour les cas 2 et 10 l'assertion porte sur la sortie stderr complète (message, spans, note d'aide) et sur le code de sortie 2 : ce sont des passages légitimes, la correction de `Rule_Text` et du préfixe `when` étant arrivée en E2.
+- **Couverture des branches E2 (décisions de clôture)** :
+  - `Generate_Auto_Message` (`rule_witnesses.adb`) n'était atteint par aucun test. Atteignable par `Root.Run` seulement via une extension utilisateur d'`Effect_Interface` dont l'échec n'a pas de message : testé sous une condition de présence (`Test_Silent_Effect_Failure_Names_Effect_Then_Condition`). Sous une condition de valeur, le rendu de E2 écrit « when X, the command line is not allowed » sans le message d'effet : c'est le rendu de E3. La branche sentinelle (« unconditional failure ») n'est atteignable que par une extension qui porte ce texte ; le `Fail` intégré a toujours un message (`Test_Silent_Unconditional_Failure_Reads_As_Not_Allowed`).
+  - Gardes défensives supprimées : `Is_Failure` (structurellement vraie : `Single_Results` n'a que deux états, le succès étant retourné plus haut) et les gardes `null` de `Generate_Auto_Message` (invariant de `Evaluate_With_Witnesses`, commenté dans le code).
+  - Branches `Explain` et `Rule_Text` non couvertes par les tests de texte : tests directs dans `aclida_condition_explain_tests` (absence présente, `Or` et `Not` sur `Unknown`, négation, double négation, `Or`, groupe, chaque atome de `Implied` y compris un option sans nom long).
 
 ### E3. Rendu et intégration (1,5-2,5 j)
 
