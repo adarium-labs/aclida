@@ -571,7 +571,7 @@ l'écart porte uniquement sur ce que le lot change (nom d'un argument absent, `R
 | `Test_Rule_Text_Keeps_Presence_Under_Negated_Value` (A.1) | `not ('--age' < '18')` au lieu de `'--age' is present and not (...)` | (a) |
 | `Test_Range_Absent_Option_Is_Named` (cas 1, plage) | ligne 1 seule | (a) |
 | `Test_Not_Present_Requires_Names_Absence` (cas 3) | ligne 1 : `when '--config' is absent,` manque | (a) |
-| `Test_Not_Comparison_Present_Value_Keeps_Rule_Text` (cas 2) | ligne 1 seule : `when not (...)` manque, **spans identiques au HEAD** (`-- ^^^`). Le préfixe `when` d'un témoin de valeur est celui de B.5 (`When_Text`) | (a), jugement signalé |
+| `Test_Not_Comparison_Present_Value_States_Negated_Condition` (cas 2) | ligne 1 seule : `when not (...)` manque, **spans identiques au HEAD** (`-- ^^^`). Le préfixe `when` d'un témoin de valeur est celui de B.5 (`When_Text`) | (a), jugement signalé |
 | `Test_Environment_Value_Has_No_Token_Span` (cas 10) | ligne 1 seule (même écart que cas 2) ; nom `'--age'` identique | (a), jugement signalé |
 | `Test_With_Message_Absent_Cause_Is_Noted` (cas 11) | la note `= note: '--age' is absent` manque | (a) |
 | `Test_String_Equals/Length/Pattern/One_Of/Char_Set_Absent_Is_Named` (×5) | ligne 1 seule | (a) |
@@ -581,25 +581,52 @@ l'écart porte uniquement sur ce que le lot change (nom d'un argument absent, `R
 | `Test_Not_And_Unknown_False_Names_Only_False_Operand` | bloc de conversion **identique au HEAD** ; ligne 6 seule : `when '--b' is absent` | (a) |
 | `Test_Exactly_One_Conflict_Excludes_Condition_Witness` | ligne 1 et ligne de span : `--c` retiré (écart #6) ; spans de `a`/`b` **identiques au HEAD** | (a) |
 
-**Liste rouge finale : 22 tests** (`Test_Not_Comparison_Absent_Option_Is_Named`, `Test_Declared_Default_Absent_Is_Named_Absent`,
+**Liste rouge finale : 24 tests** (`Test_Not_Comparison_Absent_Option_Is_Named`, `Test_Declared_Default_Absent_Is_Named_Absent`,
 `Test_Direct_Absent_Condition_Is_Named`, `Test_Double_Negation_Text_Is_Folded`, `Test_Not_And_Names_Only_Failing_Operand`,
 `Test_Two_Forbidden_Primary_Is_First_On_Command_Line`, `Test_Rule_Text_Keeps_Presence_Under_Negated_Value`,
-`Test_Range_Absent_Option_Is_Named`, `Test_Not_Present_Requires_Names_Absence`, `Test_Not_Comparison_Present_Value_Keeps_Rule_Text`,
+`Test_Range_Absent_Option_Is_Named`, `Test_Not_Present_Requires_Names_Absence`, `Test_Not_Comparison_Present_Value_States_Negated_Condition`,
 `Test_Environment_Value_Has_No_Token_Span`, `Test_With_Message_Absent_Cause_Is_Noted`, `Test_String_Equals_Absent_Is_Named`,
 `Test_String_Length_Absent_Is_Named`, `Test_String_Pattern_Absent_Is_Named`, `Test_String_One_Of_Absent_Is_Named`,
 `Test_String_Char_Set_Absent_Is_Named`, `Test_Short_Circuited_Operand_Names_Nothing`,
 `Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule`, `Test_Or_Operand_Evaluated_Once_In_Failed_Rule`,
-`Test_Not_And_Unknown_False_Names_Only_False_Operand`, `Test_Exactly_One_Conflict_Excludes_Condition_Witness`).
+`Test_Not_And_Unknown_False_Names_Only_False_Operand`, `Test_Exactly_One_Conflict_Excludes_Condition_Witness`,
+`Test_Sixteen_Witnesses_Keep_Effect_Target`, `Test_Seventeen_Witnesses_Keep_Effect_Target`).
 
-**Verts (non-régression, sortie HEAD)** : `Test_Or_Omits_Absent_Operand_When_Other_Is_True` (cas 5 ; spans HEAD, voir R7),
-`Test_Unknown_Root_Failed_Effect_Names_No_Condition` (cas 6), `Test_Application_Condition_Output_Unchanged` (llr_9_val.37).
+**Verts (non-régression, sortie HEAD)** : `Test_Fifteen_Witnesses_Keep_Forbidden_Target` (quinze témoins, cible nommée : le
+gabarit de la cible existe déjà au HEAD jusqu'à quinze entrées), `Test_Or_Omits_Absent_Operand_When_Other_Is_True` (cas 5 ;
+spans HEAD, voir R7), `Test_Unknown_Root_Failed_Effect_Names_No_Condition` (cas 6),
+`Test_Application_Condition_Output_Unchanged` (llr_9_val.37), `Test_String_Conversion_Failure_Reachability` (F5).
 
-**Bloqué (non écrit)** : `Test_Sixteen_Witnesses_Keep_Effect_Target` et `Test_Seventeen_Witnesses_Keep_Effect_Target`.
-HEAD, à seize témoins, n'affiche pas la cible : il sort `options '--o1', …, '--o16' cannot be used together`, primaire sur
-`--o16` (pas sur `--t`), avec une ligne de code tronquée par `…` et trois notes de débordement. La cible (`'--t' cannot be used
-with …`, primaire sur `--t`) change donc la disposition des spans, des libellés et des notes ; ce n'est pas dérivable du study
-sans décision de rendu. Le dix-sept témoins est dans le même cas. **Conséquence** : `llr_15_diagnostics.18` n'a aucun test
-de couverture ; `gmake trace-check` échoue (`E-TRACE-UNCOVERED`). Décision à prendre (pas de waiver demandé).
+**Rendu à seize et dix-sept témoins (dérivé, llr_15_diagnostics.18)**
+
+- Le HEAD à seize témoins n'est pas la cible : la cible (`Test_Sixteen`, `Test_Seventeen`) est **perdue** au HEAD. Les
+  entrées de la liste (témoins + cible) dépassent le plafond de seize (D-m) ; `Constraint_Diagnostic` retombe alors sur
+  le gabarit `options {0} cannot be used together` (`root_command.adb:4703-4712`) sans la cible, et le primaire tombe sur le
+  dernier témoin. Le gabarit cible, `{0} cannot be used with {1}`, est choisi dès que la cible est présente
+  (`root_command.adb:4642-4651`).
+- **Témoin vert à quinze** : `Test_Fifteen_Witnesses_Keep_Forbidden_Target` (quinze témoins plus la cible, seize entrées, sous le
+  plafond). Sa sortie HEAD est le gabarit cible et sert de base : message `'--t' cannot be used with '--o1', …, '--o15'`,
+  ligne de code `  | …` puis `--o3 … --o15 --t`, soulignements `----` (o3 à o9) et `-----` (o10 à o15), `^^^` sur `--t`,
+  notes `related token: --o1` et `--o2`, `= help: remove '--t'`.
+- **Mécanisme (code)** : `Snippet` (`aclida-cli-diagnostics-rendering.adb:709-833`). Étape 0 : ligne complète si elle tient
+  dans `Avail = Width − GUTTER_WIDTH` (`GUTTER_WIDTH = 4`, `aclida-cli-diagnostics-rendering.ads:57`). Étape 1 : tokens de
+  span et voisins seulement. Étape 2 : fenêtre centrée sur le primaire ; si la fin dépasse, `Stop = Total`,
+  `Start = Stop − Avail + 1` ; le premier caractère visible est remplacé par `…` ; les spans hors fenêtre deviennent des notes
+  `related token: <jeton>` (libellé vide, `:815-817`), dans l'ordre des spans. Largeur : `DEFAULT_COLUMNS` = 80 en puits
+  `Capture` (`root_command.adb:330-333`), donc `Avail = 76`.
+- **Validation du modèle** : il reproduit le quinze à l'octet (début de fenêtre colonne 13, le `2` de `--o2` remplacé par `…`,
+  notes `--o1` et `--o2`). Une seconde position de fenêtre n'est pas testable : le puits `Capture` force la largeur à 80.
+- **Seize témoins** (`Test_Sixteen_Witnesses_Keep_Effect_Target`, rouge) : ligne de 94 colonnes, cible en colonnes 92-94.
+  Début de fenêtre colonne 19 (espace après `--o3`) : `…--o4 --o5 … --o16 --t`. Notes `related token: --o1`, `--o2`, `--o3`.
+  Soulignements `----` pour o4 à o9, `-----` pour o10 à o16, `^^^` sur `--t`.
+- **Dix-sept témoins** (`Test_Seventeen_Witnesses_Keep_Effect_Target`, rouge) : ligne de 100 colonnes, cible en colonnes 98-100.
+  Début de fenêtre colonne 25 (premier caractère de `--o5` remplacé par `…`, d'où `…-o5 --o6 … --o17 --t`). Notes `--o1` à `--o5`.
+  Soulignements `----` pour o6 à o9, `-----` pour o10 à o17, `^^^` sur `--t`.
+- **Incertitude** : la fenêtre à seize et dix-sept n'est pas observable au HEAD (cible perdue). Le modèle est validé à une
+  position seulement. Le `…-o5` du dix-sept est la conséquence littérale du code (un caractère remplacé), non un choix.
+- **Gabarit HEAD à seize** : sa disposition de spans reste celle du gabarit « together » (libellés `cannot be used with this`,
+  primaire sur le dernier témoin). Elle est remplacée par le gabarit cible, qui n'a pas de libellé (cf. quinze).
+- **Gate** : `llr_15_diagnostics.18` est couverte par le quinze (vert), le seize et le dix-sept (rouges).
 
 **Sonde F5 (`Test_String_Conversion_Failure_Reachability`, vert)** : exécutée. Cinq feuilles chaîne (`Equals`, `Length`,
 `Pattern`, `One_Of`, `Char_Set`), chacune avec une règle `Fail` et un argument `--x` d'octet invalide `16#FF#` : aucune n'est
