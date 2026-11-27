@@ -51,6 +51,7 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Recording;
+with Aclida.CLI.Rule_Witnesses;
 with Aclida.CLI.Translator_Failure;
 with Aclida.CLI.Parsing;
 with Termicap.Dimensions;
@@ -4486,18 +4487,15 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The arguments a failed rule involves: the condition's witnesses, then
    --  the effect's (ADR-0030).  Built before the diagnostic's arrays so that
    --  they can be bounded by its length.
-   function Involved_Of (Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule)
+   function Involved_Of
+     (Rule      : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Witnesses : Aclida.CLI.Validation.Condition_Interface.Involvement_List)
      return Aclida.CLI.Validation.Condition_Interface.Involvement_List
    is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
-      use type Cond_If.Condition_Interface_Ref;
       use type Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
-      Result : Cond_If.Involvement_List;
+      Result : Cond_If.Involvement_List := Witnesses;
    begin
-      if Rule.Condition /= null then
-         Cond_If.Collect_Involved
-           (Rule.Condition.all, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access, Result);
-      end if;
       if Rule.Effect /= null then
          Aclida.CLI.Validation.Effect_Interface.Collect_Involved
            (Rule.Effect.all, Rel_Is_Argument_Present'Access, Result);
@@ -4513,16 +4511,17 @@ package body Aclida.CLI.Commands.Root_Command is
    --  message line; positionals are named as arguments (KI-029).
    --  @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
    function Constraint_Diagnostic
-     (Root_Cmd : Root_Command_Access;
-      Rule     : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
-      Result   : Val.Validation_Result) return Diag.Diagnostic
+     (Root_Cmd  : Root_Command_Access;
+      Rule      : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Result    : Val.Validation_Result;
+      Witnesses : Aclida.CLI.Validation.Condition_Interface.Involvement_List) return Diag.Diagnostic
    is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
       use type Cond_If.Condition_Interface_Ref;
       use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
       use type Cond_If.Involvement_Role;
 
-      Involved : constant Cond_If.Involvement_List := Involved_Of (Rule);
+      Involved : constant Cond_If.Involvement_List := Involved_Of (Rule, Witnesses);
 
       --  Custom_Args indexes by role.  Each involvement fills at most one
       --  entry of one list, so the length of Involved bounds all three.
@@ -8526,18 +8525,21 @@ package body Aclida.CLI.Commands.Root_Command is
                            declare
                               use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
                               Blocking     : Boolean;
+                              Witnesses    : Aclida.CLI.Validation.Condition_Interface.Involvement_List;
                               Reserve : constant Diag.Sequence_Number := Aclida.CLI.Recording.Take_Sequence;
                               Typed_Result : constant Val.Validation_Result :=
-                                Aclida.CLI.Validation.Typed_Rules.Evaluate_With_Blocking
+                                Aclida.CLI.Rule_Witnesses.Evaluate_With_Witnesses
                                   (Reg.Rule,
                                    Rel_Is_Argument_Present'Access,
                                    Blocking,
                                    Rel_Get_Argument_Value'Access,
-                                   Rel_Conversion_Failed'Access);
+                                   Rel_Conversion_Failed'Access,
+                                   Witnesses);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
                                  Append_Reserved
-                                   (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result), Reserve);
+                                   (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result, Witnesses),
+                                     Reserve);
                                  --  A declared Fatal rule, or a rule whose
                                  --  evaluated condition was Unknown (a
                                  --  value-dependent leaf actually read a

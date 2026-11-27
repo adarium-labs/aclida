@@ -1529,11 +1529,12 @@ is
    function Quoted_Name (Arg : Argument_Access) return String_Type
    is (To_String_Type ("'") & Aclida.CLI.Arguments.Get_Display_Name (Arg) & To_String_Type ("'"));
 
-   --  A condition on the value of Arg involves it by value (FUNC-DIAG-007)
-   procedure Add_Value_Involvement
+   --  The witness of a string leaf and its outcome (see Explain_Value below)
+   function Explain_Value
      (Arg        : Argument_Access;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Into       : in out Cond_If.Involvement_List);
+      Holds      : Boolean;
+      Into       : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    --  -----------------------------------------------------------------------
    --  Equals condition
@@ -1560,11 +1561,12 @@ is
    procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Description);
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_Equals_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List);
+   function Explain
+     (Self              : String_Equals_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    overriding
    function Evaluate
@@ -1633,11 +1635,12 @@ is
    procedure Describe (Self : String_One_Of_Condition; Into : in out Cond_If.Description);
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_One_Of_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List);
+   function Explain
+     (Self              : String_One_Of_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    overriding
    function Evaluate
@@ -1733,11 +1736,12 @@ is
    procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Description);
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_Length_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List);
+   function Explain
+     (Self              : String_Length_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    overriding
    function Evaluate
@@ -1863,11 +1867,12 @@ is
    procedure Describe (Self : String_Pattern_Condition; Into : in out Cond_If.Description);
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_Pattern_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List);
+   function Explain
+     (Self              : String_Pattern_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    overriding
    function Evaluate
@@ -1997,11 +2002,12 @@ is
    procedure Describe (Self : String_Char_Set_Condition; Into : in out Cond_If.Description);
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_Char_Set_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List);
+   function Explain
+     (Self              : String_Char_Set_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    overriding
    function Evaluate
@@ -2624,15 +2630,23 @@ is
    --  reads the value of its option.
    ---------------------------------------------------------------------------
 
-   procedure Add_Value_Involvement
+   --  The witness of a string leaf (D-i, lot 1b; B.2): a present option is named by
+   --  its value, an absent one by its absence.  A string leaf is never Unknown (F5),
+   --  so its outcome is the boolean Evaluate.
+   function Explain_Value
      (Arg        : Argument_Access;
       Is_Present : not null Cond_If.Argument_Present_Function;
-      Into       : in out Cond_If.Involvement_List) is
+      Holds      : Boolean;
+      Into       : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
+   is
    begin
       if Is_Present (Arg) then
          Cond_If.Add (Into, Arg, Cond_If.Role_Value);
+      else
+         Cond_If.Add (Into, Arg, Cond_If.Role_Absent);
       end if;
-   end Add_Value_Involvement;
+      return (if Holds then Cond_If.Condition_True else Cond_If.Condition_False);
+   end Explain_Value;
 
    ---------------------------------------------------------------------------
    --  Structural description of the string conditions (ADR-0033 §9)
@@ -2716,64 +2730,69 @@ is
    end Describe;
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_Equals_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List)
+   function Explain
+     (Self              : String_Equals_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      pragma Unreferenced (Get_Value);
+      pragma Unreferenced (Conversion_Failed);
    begin
-      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
-   end Collect_Involved;
+      return Explain_Value (Self.Option_Ref, Is_Present, Self.Evaluate (Is_Present, Get_Value), Into);
+   end Explain;
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_One_Of_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List)
+   function Explain
+     (Self              : String_One_Of_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      pragma Unreferenced (Get_Value);
+      pragma Unreferenced (Conversion_Failed);
    begin
-      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
-   end Collect_Involved;
+      return Explain_Value (Self.Option_Ref, Is_Present, Self.Evaluate (Is_Present, Get_Value), Into);
+   end Explain;
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_Length_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List)
+   function Explain
+     (Self              : String_Length_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      pragma Unreferenced (Get_Value);
+      pragma Unreferenced (Conversion_Failed);
    begin
-      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
-   end Collect_Involved;
+      return Explain_Value (Self.Option_Ref, Is_Present, Self.Evaluate (Is_Present, Get_Value), Into);
+   end Explain;
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_Pattern_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List)
+   function Explain
+     (Self              : String_Pattern_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      pragma Unreferenced (Get_Value);
+      pragma Unreferenced (Conversion_Failed);
    begin
-      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
-   end Collect_Involved;
+      return Explain_Value (Self.Option_Ref, Is_Present, Self.Evaluate (Is_Present, Get_Value), Into);
+   end Explain;
 
    overriding
-   procedure Collect_Involved
-     (Self       : String_Char_Set_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List)
+   function Explain
+     (Self              : String_Char_Set_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      pragma Unreferenced (Get_Value);
+      pragma Unreferenced (Conversion_Failed);
    begin
-      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
-   end Collect_Involved;
+      return Explain_Value (Self.Option_Ref, Is_Present, Self.Evaluate (Is_Present, Get_Value), Into);
+   end Explain;
 
    ---------------------------------------------------------------------------
    --  Constructor: Optional-Value Option (FUNC-PARSE-029)

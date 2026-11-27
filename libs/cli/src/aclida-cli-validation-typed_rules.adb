@@ -9,62 +9,14 @@
 --    @relation(FUNC-VAL-014)
 --    @relation(FUNC-VAL-015)
 
-with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Rule_Witnesses;
 with Aclida.CLI.Validation.Concrete_Conditions;
 
 package body Aclida.CLI.Validation.Typed_Rules is
 
-   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
    package Dsc renames Aclida.CLI.Validation.Descriptions;
    use type Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
-
-   ---------------------------------------------------------------------------
-   --  Helper: Generate Automatic Error Message
-   ---------------------------------------------------------------------------
-
-   function Generate_Auto_Message (Cond : Condition_Interface_Ref; Eff : Effect_Interface_Ref) return String_Type is
-      use type Condition_Interface_Ref;
-      use type Effect_Interface_Ref;
-      --  The "always" / "no effect" fallbacks below are internal literals
-      --  for null Condition/Effect refs — unreachable from Typed_Rules.
-      --  Evaluate (which early-returns on both) — left untranslated.
-      Cond_Desc : constant String_Type := (if Cond /= null then Cond.To_String else To_String_Type ("always"));
-      Eff_Desc  : constant String_Type := (if Eff /= null then Eff.To_String else To_String_Type ("no effect"));
-   begin
-      --  Generate a message based on the condition and effect.
-      --  Format: "Effect_Description when Condition_Description"
-
-      --  Special case: if condition is Always, just use effect description.
-      if Cond = null then
-         return Eff_Desc;
-      end if;
-
-      --  Special case: if effect is Fail, describe the invalid condition.
-      --  EXCLUSION (I18N-LOCALIZATION): "unconditional failure" is an
-      --  INTERNAL sentinel compared here by exact bytes — it is compared,
-      --  never rendered, and must NOT be translated (otherwise this
-      --  sentinel match silently breaks).
-      if Eff_Desc = To_String_Type ("unconditional failure") then
-         --  I18N-LOCALIZATION (§4.6.Q, ctxt "error", D4 identity).
-         return
-           I18n_Calls.Tr_Template
-             (Msgid   => "this combination is not allowed: {0}",
-              Ctxt    => "error",
-              Params  => [1 => Cond_Desc],
-              Default => To_String_Type ("this combination is not allowed: ") & Cond_Desc);
-      end if;
-
-      --  General case: describe what's required and when.
-      --  I18N-LOCALIZATION (§4.6.Q, D4): the "when" join is routed as one
-      --  template carrying the two already-translated descriptions.
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "{0} when {1}",
-           Ctxt    => "error",
-           Params  => [Eff_Desc, Cond_Desc],
-           Default => Eff_Desc & To_String_Type (" when ") & Cond_Desc);
-   end Generate_Auto_Message;
 
    ---------------------------------------------------------------------------
    --  Primitive Equality
@@ -206,75 +158,13 @@ package body Aclida.CLI.Validation.Typed_Rules is
       Conversion_Failed : Aclida.CLI.Validation.Condition_Interface.Argument_Conversion_Failed_Function := null)
       return Aclida.CLI.Validation.Validation_Result
    is
-      use type Condition_Interface_Ref;
-      use type Effect_Interface_Ref;
-      use type Cond_If.Condition_Outcome;
-      Cond_Outcome : Cond_If.Condition_Outcome;
+      --  The witnesses are not needed here: the diagnostics evaluate through
+      --  Aclida.CLI.Rule_Witnesses, which fills them.
+      Witnesses : Cond_If.Involvement_List;
    begin
-      Blocking := False;
-
-      --  A null condition never applies (never true).
-      if R.Condition = null then
-         return Validation_Success;
-      end if;
-
-      Cond_Outcome := R.Condition.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
-      if Cond_Outcome = Cond_If.Condition_False then
-         --  Condition is false, rule doesn't apply
-         return Validation_Success;
-      end if;
-
-      --  True or Unknown: the rule is checked.  Unknown only becomes a
-      --  blocking failure if the effect fails (the failing path).
-      Blocking := Cond_Outcome = Cond_If.Condition_Unknown;
-
-      if R.Effect = null then
-         --  No effect means success
-         Blocking := False;
-         return Validation_Success;
-      end if;
-
-      --  Evaluate the effect.  Effect_Interface.Argument_Value_Function is the
-      --  same type as the condition's (N3), so the callbacks forward directly.
-      declare
-         Effect_Result : constant Validation_Result := R.Effect.Evaluate (Is_Present, Get_Value);
-      begin
-         if Single_Results.Is_Success (Effect_Result) then
-            Blocking := False;
-            return Validation_Success;
-         end if;
-
-         --  Effect failed - generate appropriate error message
-         if Length (R.Message) > 0 then
-            --  Use custom message if provided
-            return Validation_Failure (R.Message);
-         else
-            --  Use effect's own error message, or generate one
-            declare
-               use Single_Results;
-               Effect_Error : constant String_Type :=
-                 (if Is_Failure (Effect_Result) then Get_Error (Effect_Result).Message else Empty_String);
-            begin
-               if Length (Effect_Error) > 0 then
-                  --  Effect generated its own message - use it,
-                  --  enhanced with condition context.
-                  --  I18N-LOCALIZATION (§4.6.Q, D4): the " when …" suffix
-                  --  is a routed template carrying the condition
-                  --  description.
-                  return
-                    Validation_Failure
-                      (I18n_Calls.Tr_Template
-                         (Msgid   => "{0} when {1}",
-                          Ctxt    => "error",
-                          Params  => [Aclida.CLI.I18n.Call_Sites.Opaque (Effect_Error), R.Condition.To_String],
-                          Default => Effect_Error & To_String_Type (" when ") & R.Condition.To_String));
-               else
-                  --  Generate message from condition and effect
-                  return Validation_Failure (Generate_Auto_Message (R.Condition, R.Effect));
-               end if;
-            end;
-         end if;
-      end;
+      return
+        Aclida.CLI.Rule_Witnesses.Evaluate_With_Witnesses
+          (R, Is_Present, Blocking, Get_Value, Conversion_Failed, Witnesses);
    end Evaluate_With_Blocking;
 
 end Aclida.CLI.Validation.Typed_Rules;

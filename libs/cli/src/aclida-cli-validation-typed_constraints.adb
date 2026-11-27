@@ -299,34 +299,62 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    --  Involved Arguments (ADR-0030)  @relation(FUNC-DIAG-007)
    ---------------------------------------------------------------------------
 
+   --  The witness of a value leaf (D-i, lot 1b): a true outcome, or a false
+   --  one on a present option, names the option by its value; a false one on
+   --  an absent option names its absence; an Unknown outcome names nothing.
+   procedure Name_Value_Witness
+     (Option     : Argument_Access;
+      Outcome    : Cond_If.Condition_Outcome;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+   begin
+      case Outcome is
+         when Cond_If.Condition_True    =>
+            Cond_If.Add (Into, Option, Cond_If.Role_Value);
+
+         when Cond_If.Condition_False   =>
+            if Is_Present (Option) then
+               Cond_If.Add (Into, Option, Cond_If.Role_Value);
+            else
+               Cond_If.Add (Into, Option, Cond_If.Role_Absent);
+            end if;
+
+         when Cond_If.Condition_Unknown =>
+            null;
+      end case;
+   end Name_Value_Witness;
+
    --  The compared argument, by its value.
    overriding
-   procedure Collect_Involved
-     (Self       : Typed_Comparison_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List)
+   function Explain
+     (Self              : Typed_Comparison_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      pragma Unreferenced (Get_Value);
+      Outcome : constant Cond_If.Condition_Outcome :=
+        Self.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
    begin
-      if Is_Present (Self.Option_Ref) then
-         Cond_If.Add (Into, Self.Option_Ref, Cond_If.Role_Value);
-      end if;
-   end Collect_Involved;
+      Name_Value_Witness (Self.Option_Ref, Outcome, Is_Present, Into);
+      return Outcome;
+   end Explain;
 
    overriding
-   procedure Collect_Involved
-     (Self       : Typed_Range_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List)
+   function Explain
+     (Self              : Typed_Range_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      pragma Unreferenced (Get_Value);
+      Outcome : constant Cond_If.Condition_Outcome :=
+        Self.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
    begin
-      if Is_Present (Self.Option_Ref) then
-         Cond_If.Add (Into, Self.Option_Ref, Cond_If.Role_Value);
-      end if;
-   end Collect_Involved;
+      Name_Value_Witness (Self.Option_Ref, Outcome, Is_Present, Into);
+      return Outcome;
+   end Explain;
 
    ---------------------------------------------------------------------------
    --  Structural Description (ADR-0033 §9)  @relation(FUNC-VAL-014)

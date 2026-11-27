@@ -370,47 +370,154 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    --  Involved Arguments (ADR-0030)  @relation(FUNC-DIAG-007)
    ---------------------------------------------------------------------------
 
+   --  Appends every involvement of From to Into, in order (Add keeps a
+   --  duplicate out).
+   procedure Append_All (Into : in out Cond_If.Involvement_List; From : Cond_If.Involvement_List) is
+   begin
+      for I in 1 .. Cond_If.Length (From) loop
+         Cond_If.Add (Into, Argument_Access (Cond_If.Element (From, I).Arg), Cond_If.Element (From, I).Role);
+      end loop;
+   end Append_All;
+
+   --  Each node names the witnesses of its own outcome (D-i, lot 1b); a
+   --  parent merges only the contributions that its outcome relies on.
+
    overriding
-   procedure Collect_Involved
-     (Self       : Present_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List)
+   function Explain
+     (Self              : Present_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
    is
-      pragma Unreferenced (Get_Value);
+      pragma Unreferenced (Get_Value, Conversion_Failed);
    begin
       if Is_Present (Self.Target) then
          Cond_If.Add (Into, Self.Target, Cond_If.Role_Present);
+         return Cond_If.Condition_True;
       end if;
-   end Collect_Involved;
+      Cond_If.Add (Into, Self.Target, Cond_If.Role_Absent);
+      return Cond_If.Condition_False;
+   end Explain;
 
-   --  Both sides make an And condition true.
    overriding
-   procedure Collect_Involved
-     (Self       : And_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List) is
+   function Explain
+     (Self              : Absent_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
+   is
+      pragma Unreferenced (Get_Value, Conversion_Failed);
    begin
-      Cond_If.Collect_Involved (Self.Left.all, Is_Present, Get_Value, Into);
-      Cond_If.Collect_Involved (Self.Right.all, Is_Present, Get_Value, Into);
-   end Collect_Involved;
+      if Is_Present (Self.Target) then
+         Cond_If.Add (Into, Self.Target, Cond_If.Role_Present);
+         return Cond_If.Condition_False;
+      end if;
+      Cond_If.Add (Into, Self.Target, Cond_If.Role_Absent);
+      return Cond_If.Condition_True;
+   end Explain;
 
-   --  Only the true sides make an Or condition true.
+   --  Kleene short-circuit as Evaluate_Outcome.  True merges both sides; False
+   --  merges the False right side (a False left side ends the explanation
+   --  first, so the right side is then never evaluated).
    overriding
-   procedure Collect_Involved
-     (Self       : Or_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List) is
+   function Explain
+     (Self              : And_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
+   is
+      Left_Into    : Cond_If.Involvement_List;
+      Right_Into   : Cond_If.Involvement_List;
+      Left_Outcome : constant Cond_If.Condition_Outcome :=
+        Self.Left.Explain (Is_Present, Get_Value, Conversion_Failed, Left_Into);
    begin
-      if Cond_If.Evaluate (Self.Left.all, Is_Present, Get_Value) then
-         Cond_If.Collect_Involved (Self.Left.all, Is_Present, Get_Value, Into);
+      if Left_Outcome = Cond_If.Condition_False then
+         Append_All (Into, Left_Into);
+         return Cond_If.Condition_False;
       end if;
-      if Cond_If.Evaluate (Self.Right.all, Is_Present, Get_Value) then
-         Cond_If.Collect_Involved (Self.Right.all, Is_Present, Get_Value, Into);
+      declare
+         Right_Outcome : constant Cond_If.Condition_Outcome :=
+           Self.Right.Explain (Is_Present, Get_Value, Conversion_Failed, Right_Into);
+         Outcome       : constant Cond_If.Condition_Outcome :=
+           (if Left_Outcome = Cond_If.Condition_True then Right_Outcome
+            elsif Right_Outcome = Cond_If.Condition_False then Cond_If.Condition_False
+            else Cond_If.Condition_Unknown);
+      begin
+         if Outcome = Cond_If.Condition_True then
+            Append_All (Into, Left_Into);
+            Append_All (Into, Right_Into);
+         elsif Outcome = Cond_If.Condition_False then
+            Append_All (Into, Right_Into);
+         end if;
+         return Outcome;
+      end;
+   end Explain;
+
+   --  Kleene short-circuit as Evaluate_Outcome.  True merges the true right
+   --  side (a True left side ends the explanation first); False merges both
+   --  sides.  The right side of a True left side is never evaluated.
+   overriding
+   function Explain
+     (Self              : Or_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
+   is
+      Left_Into    : Cond_If.Involvement_List;
+      Right_Into   : Cond_If.Involvement_List;
+      Left_Outcome : constant Cond_If.Condition_Outcome :=
+        Self.Left.Explain (Is_Present, Get_Value, Conversion_Failed, Left_Into);
+   begin
+      if Left_Outcome = Cond_If.Condition_True then
+         Append_All (Into, Left_Into);
+         return Cond_If.Condition_True;
       end if;
-   end Collect_Involved;
+      declare
+         Right_Outcome : constant Cond_If.Condition_Outcome :=
+           Self.Right.Explain (Is_Present, Get_Value, Conversion_Failed, Right_Into);
+         Outcome       : constant Cond_If.Condition_Outcome :=
+           (if Left_Outcome = Cond_If.Condition_False then Right_Outcome
+            elsif Right_Outcome = Cond_If.Condition_True then Cond_If.Condition_True
+            else Cond_If.Condition_Unknown);
+      begin
+         if Outcome = Cond_If.Condition_True then
+            Append_All (Into, Right_Into);
+         elsif Outcome = Cond_If.Condition_False then
+            Append_All (Into, Left_Into);
+            Append_All (Into, Right_Into);
+         end if;
+         return Outcome;
+      end;
+   end Explain;
+
+   --  The negation keeps the witnesses of its operand's outcome, which are
+   --  exactly those the negated outcome relies on.
+   overriding
+   function Explain
+     (Self              : Not_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome
+   is
+      Inner_Outcome : constant Cond_If.Condition_Outcome :=
+        Self.Inner.Explain (Is_Present, Get_Value, Conversion_Failed, Into);
+   begin
+      case Inner_Outcome is
+         when Cond_If.Condition_True    =>
+            return Cond_If.Condition_False;
+
+         when Cond_If.Condition_False   =>
+            return Cond_If.Condition_True;
+
+         when Cond_If.Condition_Unknown =>
+            return Cond_If.Condition_Unknown;
+      end case;
+   end Explain;
 
    ---------------------------------------------------------------------------
    --  Rule text for the diagnostics (ADR-0030)  @relation(FUNC-DIAG-007)
@@ -431,10 +538,28 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       is (P in Present_Condition'Class
           and then not (V in Present_Condition'Class)
           and then not (V in Absent_Condition'Class)
+          and then not (V in Not_Condition'Class)
           and then not Is_Group (V)
           and then Length (P.Get_Primary_Option_Name) > 0
           and then P.Get_Primary_Option_Name = V.Get_Primary_Option_Name);
    begin
+      --  A negated presence is the absence; a double negation reads as its
+      --  operand (Track 2 D-i, C.1 cas 3 and 8).
+      if Condition in Not_Condition'Class then
+         declare
+            Inner : Cond_If.Condition_Interface'Class renames Not_Condition (Condition).Inner.all;
+         begin
+            if Inner in Present_Condition'Class then
+               declare
+                  Absence : constant Absent_Condition := (Target => Present_Condition (Inner).Target);
+               begin
+                  return Absence.To_String;
+               end;
+            elsif Inner in Not_Condition'Class then
+               return Rule_Text (Not_Condition (Inner).Inner.all);
+            end if;
+         end;
+      end if;
       if Condition in And_Condition'Class then
          declare
             L : Cond_If.Condition_Interface'Class renames And_Condition (Condition).Left.all;

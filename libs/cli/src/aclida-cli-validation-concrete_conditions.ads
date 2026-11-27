@@ -163,11 +163,12 @@ private
    procedure Describe (Self : Present_Condition; Into : in out Cond_If.Description);
 
    overriding
-   procedure Collect_Involved
-     (Self       : Present_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List);
+   function Explain
+     (Self              : Present_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    --  Absent condition (checks if option was NOT provided)
    --  Stores the captured Argument_Access handle (not the argument name).
@@ -190,6 +191,14 @@ private
 
    overriding
    procedure Describe (Self : Absent_Condition; Into : in out Cond_If.Description);
+
+   overriding
+   function Explain
+     (Self              : Absent_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    --  AND condition (both must be true)
    type And_Condition is new Cond_If.Condition_Interface with record
@@ -220,11 +229,12 @@ private
    procedure Describe (Self : And_Condition; Into : in out Cond_If.Description);
 
    overriding
-   procedure Collect_Involved
-     (Self       : And_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List);
+   function Explain
+     (Self              : And_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    --  OR condition (at least one must be true)
    type Or_Condition is new Cond_If.Condition_Interface with record
@@ -255,11 +265,12 @@ private
    procedure Describe (Self : Or_Condition; Into : in out Cond_If.Description);
 
    overriding
-   procedure Collect_Involved
-     (Self       : Or_Condition;
-      Is_Present : not null Cond_If.Argument_Present_Function;
-      Get_Value  : Cond_If.Argument_Value_Function;
-      Into       : in out Cond_If.Involvement_List);
+   function Explain
+     (Self              : Or_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    --  NOT condition (negation)
    type Not_Condition is new Cond_If.Condition_Interface with record
@@ -278,6 +289,14 @@ private
       Is_Present        : not null Cond_If.Argument_Present_Function;
       Get_Value         : Cond_If.Argument_Value_Function := null;
       Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
+
+   overriding
+   function Explain
+     (Self              : Not_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null;
+      Into              : in out Cond_If.Involvement_List) return Cond_If.Condition_Outcome;
 
    overriding
    function To_String (Self : Not_Condition) return String_Type;
