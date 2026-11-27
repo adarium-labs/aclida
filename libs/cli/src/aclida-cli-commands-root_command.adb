@@ -8847,6 +8847,36 @@ package body Aclida.CLI.Commands.Root_Command is
             end;
          end if;
       end Finalize_Run;
+
+      --  The emergency finalization of a defect on its way out (study section
+      --  B.5, P7e-15b), Off: the On_Finalize hooks once, from Finalize_Run; a
+      --  failure of that finalization is reported as a secondary diagnostic,
+      --  and a failing secondary report is abandoned; then the translator
+      --  records not yet written. The caller re-raises the saved occurrence
+      --  whatever happens here.
+      procedure Emergency_Finalization is
+      begin
+         begin
+            Finalize_Run (Exit_Internal);
+         exception
+            when F : others =>
+               --  A failing finalizer is reported, never silent, and
+               --  never masks the original exception.  If building or
+               --  emitting the report itself raises, the report is
+               --  dropped and the ORIGINAL still wins (RRD2-F2).
+               begin
+                  Emit_Diagnostic
+                    (Diag.Error
+                       ("internal-error", To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
+               exception
+                  when others =>
+                     null;
+               end;
+         end;
+         --  The translator records of the run are written before the
+         --  original exception leaves (best effort, step 1b).
+         Write_Pending_Translator_Records;
+      end Emergency_Finalization;
    begin
       --  A nested Run (any overload, any root) is not supported (A15):
       --  detect it before touching any state, fail loudly and return the
@@ -8886,34 +8916,14 @@ package body Aclida.CLI.Commands.Root_Command is
          exception
             when E : others =>
                --  A defect on its way out (W2-RD): save the original
-               --  occurrence, run the finalizer without letting a failing
-               --  finalizer replace the original exception (RRD-F1), then
-               --  re-raise the ORIGINAL.
+               --  occurrence, run the emergency finalization without letting
+               --  it replace the original exception (RRD-F1), then re-raise
+               --  the ORIGINAL.
                declare
                   Original : Ada.Exceptions.Exception_Occurrence;
                begin
                   Ada.Exceptions.Save_Occurrence (Original, E);
-                  begin
-                     Finalize_Run (Exit_Internal);
-                  exception
-                     when F : others =>
-                        --  A failing finalizer is reported, never silent, and
-                        --  never masks the original exception.  If building or
-                        --  emitting the report itself raises, the report is
-                        --  dropped and the ORIGINAL still wins (RRD2-F2).
-                        begin
-                           Emit_Diagnostic
-                             (Diag.Error
-                                ("internal-error",
-                                 To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
-                        exception
-                           when others =>
-                              null;
-                        end;
-                  end;
-                  --  The translator records of the run are written before the
-                  --  original exception leaves (best effort, step 1b).
-                  Write_Pending_Translator_Records;
+                  Emergency_Finalization;
                   Ada.Exceptions.Reraise_Occurrence (Original);
                end;
          end;
