@@ -169,8 +169,9 @@ error: option '--section' cannot be used more than once
   `--age >= 18`): primary on the value (`17`), secondary on `--vip`. A
   `With_Message` text replaces the message line; the spans and their generic
   labels stay. Conditions and effects report the arguments they involve
-  through a new null primitive (`Collect_Involved`), so application-defined
-  conditions keep compiling. Amended 2026-10-01: when the condition reads a
+  through a new primitive `Explain` on conditions, whose default body reports what `Collect_Involved` reports for a true
+  outcome and nothing for a false one, and which the library conditions override to report the witnesses of both
+  outcomes; `Collect_Involved` remains on effects with a null default, so application-defined conditions keep compiling. Amended 2026-10-01: when the condition reads a
   value, the options are not incompatible as such; the built message states
   the condition first (`when '--age' < '18', '-n' ('--nightclub') cannot be
   used`), from `Concrete_Conditions.Rule_Text` (a presence test that the
@@ -270,8 +271,12 @@ API.
   scenario and test that reads an error changes with it.
 * The command line is lexed and parsed once per command level (a few
   levels, a few dozen elements: negligible).
-* Two new primitives on public interfaces (`Collect_Involved` on conditions
-  and effects, null by default) and a new public package.
+* Two new primitives on public interfaces (`Explain` on conditions, and
+  `Collect_Involved` on effects, null by default), `Involvement_List` made
+  private with the read accessors `Length` and `Element` (no fixed capacity:
+  `MAX_INVOLVED` and the `Items` and `Count` fields are removed; `Add` keeps its
+  de-duplication), the witness evaluator is a private child package
+  (`Aclida.CLI.Rule_Witnesses`), and a new public package.
 * The width of a stderr diagnostic follows the stdout detection of
   `Resolved_Terminal_Width` (ADR-0016): a piped stdout with a TTY stderr uses
   the fallback width.

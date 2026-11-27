@@ -95,7 +95,7 @@ procedure Set_Exit_Code (D; Code : Integer);  --  explicit
 * **Hooks**: On_Pre_Parse, On_Parse_Error, On_Command_Not_Found,
   On_Post_Parse, On_Finalize wrapper.
 * **Deprecation** warnings; **presence** excludes defaults;
-  **constraints** through `Collect_Involved`.
+  **constraints** through `Explain` (conditions) and `Collect_Involved` (effects).
 
 ### 1.7 Context
 

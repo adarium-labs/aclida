@@ -222,8 +222,8 @@ FUNC-DIAG-001 to 012 (Draft).**
   typed-rule errors, environment and provider values, built-in commands
   and internal errors all build diagnostics. Did-you-mean suggestions are
   `help:` lines (options, commands, values).
-* *Constraints.* One span per argument involved (`Collect_Involved` on the
-  conditions and effects): primary on the faulty option, labelled
+* *Constraints.* One span per argument involved (`Explain` on the
+  conditions, `Collect_Involved` on the effects): primary on the faulty option, labelled
   secondaries, the value for a condition on a value, a labelled insertion
   point for a missing option, `With_Message` kept, a note with the
   condition when the message is the framework's.
