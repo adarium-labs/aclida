@@ -196,8 +196,8 @@ Functionally no (identical tree), but for pin hygiene/consistency with CI, yes.
 The human's checkout was **not** changed here; the exact commands:
 
 ```
-git -C /Users/heziode/workspaces/Ada/umwi fetch https://github.com/mosteo/umwi
-git -C /Users/heziode/workspaces/Ada/umwi checkout --detach 9b9bd64ddf6692fe91eed3961d289f635e171705
+git -C ../umwi fetch https://github.com/mosteo/umwi
+git -C ../umwi checkout --detach 9b9bd64ddf6692fe91eed3961d289f635e171705
 ```
 
 ### Re-validation for A65

@@ -6,8 +6,8 @@ base `f150f5c` (W1-RA + RA2 + RB, all re-reviews SHIPS). ONE attempt: a gate
 still red after 3 local fix tries = STOP and report.
 
 Ada conventions (gitignored, NOT in this worktree — read them from the main
-checkout, read-only): `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`
-and `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+checkout, read-only): `.opencode/ada-style-guide.md`
+and `.opencode/ada-lessons-learned.md`.
 
 ## GOAL
 
@@ -37,7 +37,7 @@ state types are no longer public API.
   `Parser_Context`, `Initial_Context` in `parser.ads` ~96-116).
 - Direction it must fit (X3, accepted for Track 3: check-then-add with
   preconditions, never exceptions — read
-  `/Users/heziode/workspaces/Ada/aclida-next/workflow/ci-green-code-findings/x3-exception-error-channel.md`
+  `workflow/ci-green-code-findings/x3-exception-error-channel.md`
   if present, else `git log --all -- '*x3-exception-error-channel.md'`).
 
 ## SPEC — orchestrator design ruling (human may override)

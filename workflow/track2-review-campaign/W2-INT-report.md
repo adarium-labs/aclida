@@ -32,7 +32,7 @@ then regenerated the whole catalogue after the last merge with
 buildable in this environment (`tools/i18n_extract` fails linking the cached
 `langkit_support` object under `~/.local/share/alire`, outside the
 repository), so the already-built binary from the sibling worktree
-`/Users/heziode/.paseo/worktrees/17iq30tk/track2-w2-ra/tools/i18n_extract/bin/i18n_extract-main`
+`~/.paseo/worktrees/17iq30tk/track2-w2-ra/tools/i18n_extract/bin/i18n_extract-main`
 was copied into the gitignored `tools/i18n_extract/bin/` (the same workaround
 the W2-RA report documents). Regeneration emitted
 `212 framework entries, 44 application-catalogue sites`; `--check` confirms

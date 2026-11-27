@@ -213,7 +213,7 @@ continue to pass, which is the proof the framework already handles the case).
 ## Coordination note
 
 During the first `TERM=xterm-256color` e2e attempt a concurrent worker
-(W4-RE1) was building the shared sibling `/Users/heziode/workspaces/Ada/
+(W4-RE1) was building the shared sibling `../
 functional`, which raced on `functional/obj/release` (`ar: p__functional_0.o:
 No such file or directory`); the visible gprbuild `-P` path belonged to that
 worker's worktree. Re-running the same gate once the sibling build was idle

@@ -6,8 +6,8 @@ on top of `8f65f7a` (W1-RE2). ONE attempt: a gate still red after 3 local
 fix tries = STOP and report.
 
 Ada conventions (gitignored, NOT in this worktree — read them from the main
-checkout, read-only): `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`
-and `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+checkout, read-only): `.opencode/ada-style-guide.md`
+and `.opencode/ada-lessons-learned.md`.
 
 ## GOAL
 

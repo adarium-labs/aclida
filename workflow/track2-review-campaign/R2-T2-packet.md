@@ -43,11 +43,11 @@ retag) and `llr_20_shell.32` (A39 feature). End state: `gmake trace-check` lists
 4. No `Assert (True…)`, no assertion that cannot fail, no swallowed exception, no
    substring check that a neighbouring field could satisfy (pin exact values / exact lines).
 5. Environment variables set by a test are cleared in Tear_Down (follow the existing pattern).
-6. SERENA FIRST: `activate_project` with `/Users/heziode/.paseo/worktrees/17iq30tk/track2-r2-t2`,
+6. SERENA FIRST: `activate_project` with `~/.paseo/worktrees/17iq30tk/track2-r2-t2`,
    then `initial_instructions`; `get_symbols_overview`, `find_symbol`,
    `find_referencing_symbols`, symbol / content edits, `get_diagnostics_for_file`; plain tools only
    for builds, git, scripts (no inline `python3 -c`).
-7. Ada conventions (read-only): `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`
+7. Ada conventions (read-only): `.opencode/ada-style-guide.md`
    and `ada-lessons-learned.md` next to it. `String_Type` only. Format only what you change.
 
 ## GATE (results into `workflow/track2-review-campaign/R2-T2-report.md`)

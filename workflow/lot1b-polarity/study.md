@@ -13,7 +13,7 @@ Légende : **[HEAD]** vérifié dans le worktree. **[DES]** tiré de la note Ast
 **[PROP]** proposition de ce study. **[À VÉRIFIER]** à confirmer par un test ou une lecture dans le sous-lot.
 
 Limites : `CLAUDE.md`, `AGENTS.md` et `.opencode/ada-style-guide.md` sont présents dans le worktree (révision 4). `existing/`
-est absent du worktree (gitignored) ; les frameworks ont été lus dans `/home/heziode/workspaces/aclida-next/existing/frameworks/`.
+est absent du worktree (gitignored) ; les frameworks ont été lus dans `existing/frameworks/`.
 
 ---
 

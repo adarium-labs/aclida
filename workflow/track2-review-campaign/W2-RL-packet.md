@@ -5,8 +5,8 @@ branch `track2/w2-rl-legacy-help`, created from `track2/w2-integration` at `482a
 ONE attempt: a gate still red after 3 local fix tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 Requirements / ADR may be edited (A8), each change with a `meta.decision` citing Track 2 A20.
 Breaking public API changes are free pre-release; record them in `docs/features.md`
 (migration note: use `Root_Command.Generate_Help` / the Builder + Renderer pipeline).

@@ -5,8 +5,8 @@ branch `track2/w2-rc-help`, on top of `74bda9f` (W2-RC3, accepted by A16). ONE a
 gate still red after 3 local fix tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 Requirements / ADR may be edited (A8), each change with a `meta.decision` citing the Track 2
 decision (A7 for T1/T2/N4/T7/N2, A16 for the overflow tests).
 

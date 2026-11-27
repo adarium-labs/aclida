@@ -24,4 +24,4 @@ s1_machine.ads:213:41: info: index check proved
 s1_machine.ads:226:78: info: initialization of "Kind" proved
 s1_machine.ads:228:06: info: data dependencies proved
 s1_machine.ads:231:08: info: postcondition proved
-Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/s1-middleware-next-spike/spikes/s1-middleware-next/obj/gnatprove/gnatprove.out
+Summary logged in ~/.paseo/worktrees/2sulhz1d/s1-middleware-next-spike/spikes/s1-middleware-next/obj/gnatprove/gnatprove.out

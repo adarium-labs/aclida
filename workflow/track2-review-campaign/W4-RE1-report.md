@@ -206,7 +206,7 @@ contract.
    example crates: success. The only message in any log is the pre-existing
    sibling-project warning
    `shared.gpr:3:09: warning: there are no sources of language "Ada" in this project`
-   (from `/Users/heziode/workspaces/Ada/termicap/gpr/shared.gpr`, outside the
+   (from `../termicap/gpr/shared.gpr`, outside the
    repo); zero compiler messages from the touched crates.
 2. **`gmake test`**: 2163 + 311 + 182 + 87 + 90 + 28 = **2861 tests, 0 failures,
    0 unexpected errors**. `libs/cli/tests/scripts/run-all-backends.sh`: `ok`

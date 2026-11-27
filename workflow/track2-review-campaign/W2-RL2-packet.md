@@ -5,8 +5,8 @@ branch `track2/w2-rl-legacy-help`, on top of `fab9c42` (W2-RL). ONE attempt: a g
 after 3 local fix tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 Requirements / ADR / docs may be edited (A8), each requirement change with a `meta.decision`
 citing Track 2 A22. Breaking public API changes are free pre-release (update the
 `docs/features.md` migration note).

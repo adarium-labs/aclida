@@ -1,7 +1,7 @@
 # Étude — Abstraction string d'Aclida : anystrings, Wide_Wide_String, VSS, Unbounded vs String
 
 **Nature :** étude de recherche, input pour un futur ADR (pas d'implémentation).
-**Projet :** `/Users/heziode/workspaces/Ada/aclida-next` — question du mainteneur du 2026-10 (citation) :
+**Projet :** `aclida-next` — question du mainteneur du 2026-10 (citation) :
 « J'ai abstrait les strings avec un String_Type de anystrings. Mais n'aurait-il pas été préférable
 d'utiliser Wide_Wide_String directement ? […] L'usage d'anystrings pour un projet consommateur
 est-il très contraignant ? anystrings utilise des types non contraints (Unbounded_* en standard,

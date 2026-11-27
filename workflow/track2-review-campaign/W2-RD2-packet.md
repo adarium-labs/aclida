@@ -6,8 +6,8 @@ on top of `c2fef81` (W2-RD). ONE attempt: a gate still red after 3 local fix
 tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 
 ## GOAL
 

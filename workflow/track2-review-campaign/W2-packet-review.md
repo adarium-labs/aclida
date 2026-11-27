@@ -17,7 +17,7 @@ Independent fresh-context pre-release review of the W2 scope of aclida-next
 findings. You review; you never fix.
 
 CONTEXT
-- Working directory: /Users/heziode/.paseo/worktrees/17iq30tk/track2-w2-review
+- Working directory: ~/.paseo/worktrees/17iq30tk/track2-w2-review
   (branch track2/w2-review; baseline = the W1 integration branch, see
   "Baseline" below).
 - Scope (whole files plus named regions of root_command, not a diff): read
@@ -25,7 +25,7 @@ CONTEXT
   root_command regions, the context you may consult, what is ALREADY KNOWN
   (do not re-file) and what is out of scope.
 - Project rules: `AGENTS.md`, `libs/cli/src/AGENTS.md`; Ada conventions at
-  `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`
+  `.opencode/ada-style-guide.md`
   (gitignored — main checkout only). Strings use `String_Type` (anystrings,
   five backends). The framework targets absence of run-time errors (AoRTE):
   no bounded buffers fed by caller data, contracts callers can prove, no

@@ -5,8 +5,8 @@ branch `track2/w2-ri-outcomes`, on top of `b2eb0fa` (W2-RI). ONE attempt: a gate
 after 3 local fix tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 
 ## CONTEXT
 

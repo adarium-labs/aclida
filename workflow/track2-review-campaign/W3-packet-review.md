@@ -16,7 +16,7 @@ framework, SPARK, AUnit), one slice per reviewer. Decide whether your slice SHIP
 trustworthy evidence for the requirements they cite); report findings. You review; you never fix.
 
 CONTEXT
-- Working directory: `/Users/heziode/.paseo/worktrees/17iq30tk/track2-w3-review` (branch
+- Working directory: `~/.paseo/worktrees/17iq30tk/track2-w3-review` (branch
   `track2/w3-review`; baseline = the Track 2 integration branch at `f0f3743`).
 - Your slice's file list, line totals and HOTSPOTS: `workflow/track2-review-campaign/W3-census.md`
   § "Three-slice proposal" (your slice) and the census items (§ "Census items") — the census is
@@ -25,10 +25,10 @@ CONTEXT
 - Code under test: `libs/cli/src/` (read the spec / body a test targets when you need it).
 - Requirements: `requirements/llr/*.yaml` (each test's `--@covers` ids; `verification`).
 - Project rules: `AGENTS.md`, `libs/cli/src/AGENTS.md`; Ada conventions at
-  `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md` (gitignored, main
+  `.opencode/ada-style-guide.md` (gitignored, main
   checkout only). Strings use `String_Type` (anystrings, five backends). The framework targets
   absence of run-time errors (AoRTE).
-- SERENA: `activate_project` with path `/Users/heziode/.paseo/worktrees/17iq30tk/track2-w3-review`,
+- SERENA: `activate_project` with path `~/.paseo/worktrees/17iq30tk/track2-w3-review`,
   then `initial_instructions`; use `get_symbols_overview` (outline a test file),
   `find_symbol` (a routine's body only when needed), `find_referencing_symbols` (who uses a
   helper, which code a test reaches) instead of reading whole 2,000-line files.

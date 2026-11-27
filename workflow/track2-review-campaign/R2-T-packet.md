@@ -68,12 +68,12 @@ exist yet — leave it uncovered and say so; do not waive it).
    `Assert (False, …)`-after-call expected-exception pattern without the exception being raised.
 5. Requirements: edit only the statements named in items 3 and 10; never write
    `requirements/signoffs.yaml` or run `gmake signoff`.
-6. SERENA FIRST: `activate_project` with `/Users/heziode/.paseo/worktrees/17iq30tk/track2-r2-t`,
+6. SERENA FIRST: `activate_project` with `~/.paseo/worktrees/17iq30tk/track2-r2-t`,
    then `initial_instructions`; use `get_symbols_overview`, `find_symbol`,
    `find_referencing_symbols`, symbol / content edits and `get_diagnostics_for_file` for all code
    work; plain tools only for builds, git, scripts.
 7. Ada conventions (gitignored, read-only):
-   `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md` and
+   `.opencode/ada-style-guide.md` and
    `ada-lessons-learned.md` next to it. `String_Type` only. Declare expression functions before
    the contracts that call them. Format only the lines you change.
 

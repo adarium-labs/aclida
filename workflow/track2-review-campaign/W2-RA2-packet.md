@@ -6,8 +6,8 @@ top of `509490b` (W2-RA). ONE attempt: a gate still red after 3 local fix
 tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 Requirement editing allowed (A8) through `engine/workflow/tasks/llr.md`, each
 change with a `meta.decision` citing Track 2 A8.
 

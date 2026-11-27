@@ -156,10 +156,10 @@ So UXS5's eager decoder is **not** a validator: it accepts overlong, surrogate a
 
 ### 3.6 Provenance of the measurements
 
-- **Lockfiles.** A fresh `alr` in the worktree solved `libs/cli` and `examples/options_demo` to an empty solution. The two gitignored `alire.lock` files were copied from the main checkout (`/home/heziode/workspaces/aclida-next`, HEAD `8011306e`), read only. SHA-256 (identical in both trees):
+- **Lockfiles.** A fresh `alr` in the worktree solved `libs/cli` and `examples/options_demo` to an empty solution. The two gitignored `alire.lock` files were copied from the main checkout (`aclida-next`, HEAD `8011306e`), read only. SHA-256 (identical in both trees):
   - `libs/cli/alire/alire.lock` `ae23ade4…cac4`
   - `libs/cli/examples/options_demo/alire/alire.lock` `2d08bd68…d104`
-- **Dependencies** resolved through the path pins (checkouts under `/home/heziode/workspaces`, reached through worktree symlinks): anystring `95a76cf`, functional `9795914`, termicap `2883ec6`, umwi `9b9bd64`, vss_text `7dd4c48`, radix_literals `7fcdeb1`.
+- **Dependencies** resolved through the path pins (checkouts under `~/workspaces`, reached through worktree symlinks): anystring `95a76cf`, functional `9795914`, termicap `2883ec6`, umwi `9b9bd64`, vss_text `7dd4c48`, radix_literals `7fcdeb1`.
 - **Index crates:** uxstrings 0.9.4 (`7f4c341c`), simple_components 4.81.1 (`65d78a12`). Variant UXS1 (pinned by anystring) for §§ 3.1-3.4, UXS5 (decided) for § 3.5. GNAT 15.2.1, gprbuild 25.0.1.
 - **Spike** (`/tmp/ki046-spike`): `-O2`, uxstrings only. No Aclida or anystring build was run for § 3.5.
 
@@ -541,7 +541,7 @@ On standard, O2's value has 5 bytes and O1's 9; the offsets above are code point
 ## 9. Process notes and side effects
 
 - **Lockfiles.** The two `alire.lock` files in the worktree (gitignored) are copies of the main checkout's files (§ 3.6), with the same SHA-256. A fresh `alr` in this worktree solved to an empty solution without them.
-- **Shared sibling build outputs.** `alr` builds the path-pinned anystrings in place, so `/home/heziode/workspaces/anystring` (which `../anystring` links to) received new `obj/` and `lib/` outputs for the uxstring and standard builds of the earlier rounds. No sibling source was edited in this study. **Other worktrees that link to this checkout may need to rebuild**, because their anystrings build outputs now reflect earlier configurations. The UXS5 switch in L1 will require a rebuild everywhere the anystrings pin is used. The sibling's `.serena/project.yml` was already modified before this study.
+- **Shared sibling build outputs.** `alr` builds the path-pinned anystrings in place, so `../anystring` (which `../anystring` links to) received new `obj/` and `lib/` outputs for the uxstring and standard builds of the earlier rounds. No sibling source was edited in this study. **Other worktrees that link to this checkout may need to rebuild**, because their anystrings build outputs now reflect earlier configurations. The UXS5 switch in L1 will require a rebuild everywhere the anystrings pin is used. The sibling's `.serena/project.yml` was already modified before this study.
 - **Example bins.** The example's `bin/` was deleted and rebuilt once per backend (CLAUDE.md). `obj/uxstring` and `obj/standard` are separate.
 - **Rounds 3 and 4.** Two spikes, `/tmp/ki046-r3/bomspike.adb` (BOM) and `/tmp/ki046-r3/cnspike.adb` (raw argv[0], round 4), compiled with the GNAT 15.2.1 toolchain directly (no Aclida or anystring build, § 3.9). The anystring and vss_text sources were only read.
 - **Spikes** under `/tmp/ki046-spike`, not committed. They depend on uxstrings only. The UXS5 spike rebuilt uxstrings only.

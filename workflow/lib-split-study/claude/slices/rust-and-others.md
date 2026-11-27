@@ -1,6 +1,6 @@
 # Slice: rust-and-others (Claude track, reader)
 
-Paths are repo-relative to `/home/heziode/workspaces/aclida-next`. `R=existing/tui-frameworks/rust`,
+Paths are repo-relative to `.`. `R=existing/tui-frameworks/rust`,
 `L=existing/layout-frameworks`. Items tagged `[memory]` are not backed by a file read in this study.
 Evidence is gathered with targeted greps (manifests, entry points, key types); sizes are in lines.
 

@@ -73,7 +73,7 @@ on `track2/w3-review` (Conventional Commits, no Co-Authored-By).
 ## RULES
 
 - SERENA FIRST: `activate_project` with path
-  `/Users/heziode/.paseo/worktrees/17iq30tk/track2-w3-review`, then `initial_instructions`; use
+  `~/.paseo/worktrees/17iq30tk/track2-w3-review`, then `initial_instructions`; use
   Serena (`get_symbols_overview`, `find_symbol`, `find_referencing_symbols`) for symbol-level
   questions (registered routines, helpers, references); scripts / grep for bulk pattern counts.
 - DO NOT edit any test, source, requirement or doc; never write `requirements/signoffs.yaml` or

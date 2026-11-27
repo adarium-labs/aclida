@@ -35,7 +35,7 @@ the current output copied back), and FAILS if the behavior is removed.
    `get_symbols_overview`, `find_symbol`, `find_referencing_symbols`, symbol / content edits and
    `get_diagnostics_for_file`; plain tools only for builds, git, scripts.
 6. Ada conventions (gitignored, read-only):
-   `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md` and
+   `.opencode/ada-style-guide.md` and
    `ada-lessons-learned.md` in the same directory. `String_Type` only. Format only the lines you
    change.
 

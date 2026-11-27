@@ -43,8 +43,8 @@ the race rule (1 re-run each) they exit 0 as tabled.
 shared.gpr: warning: there are no sources of language "Ada" in this project
 i18n_extract:  229 framework entries,  30 application-catalogue sites
 regen_pot.sh: DRIFT — libs/cli/po/aclida_cli.pot differs from a fresh emission:
---- /Users/heziode/.paseo/worktrees/17iq30tk/track2-shell-backends/libs/cli/po/aclida_cli.pot	2026-10-13 00:10:37
-+++ /Users/heziode/.paseo/worktrees/17iq30tk/track2-shell-backends/libs/cli/po/aclida_cli.pot.1FvPIK	2026-10-13 12:14:23
+--- ~/.paseo/worktrees/17iq30tk/track2-shell-backends/libs/cli/po/aclida_cli.pot	2026-10-13 00:10:37
++++ ~/.paseo/worktrees/17iq30tk/track2-shell-backends/libs/cli/po/aclida_cli.pot.1FvPIK	2026-10-13 12:14:23
 @@ -708,7 +708,7 @@
  msgid "value '{0}' is not of the type '{1}'"
  msgstr ""
@@ -74,7 +74,7 @@ aclida_help_examples_tests.adb:102:11: warning: array aggregate using () is an o
    compilation of aclida_help_examples_tests.adb failed
 
 gprbuild: *** compilation phase failed
-ERROR: Command ["gprbuild", "-s", "-j0", "-p", "-P", "/Users/heziode/.paseo/worktrees/17iq30tk/track2-shell-backends/libs/cli/tests/aclida_cli_tests.gpr", "-g", "-O0", "-m2", "--src-subdirs=gnatcov-instr", "--implicit-with=/Users/heziode/.paseo/worktrees/17iq30tk/track2-shell-backends/obj/gnatcov-rts/share/gpr/gnatcov_rts.gpr"] exited with code 4
+ERROR: Command ["gprbuild", "-s", "-j0", "-p", "-P", "~/.paseo/worktrees/17iq30tk/track2-shell-backends/libs/cli/tests/aclida_cli_tests.gpr", "-g", "-O0", "-m2", "--src-subdirs=gnatcov-instr", "--implicit-with=~/.paseo/worktrees/17iq30tk/track2-shell-backends/obj/gnatcov-rts/share/gpr/gnatcov_rts.gpr"] exited with code 4
 ERROR: Compilation failed.
 gmake: *** [Makefile:322: coverage-test] Error 1
 ```

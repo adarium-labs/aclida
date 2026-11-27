@@ -61,7 +61,7 @@ statement, report it — do not weaken it silently.
 3. SERENA FIRST: `activate_project` with your worktree path, then `initial_instructions`;
    `get_symbols_overview`, `find_symbol`, `find_referencing_symbols`, symbol edits,
    `get_diagnostics_for_file`. Plain tools only for builds, git, scripts.
-4. Ada conventions (read-only): `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`
+4. Ada conventions (read-only): `.opencode/ada-style-guide.md`
    and `ada-lessons-learned.md`. `String_Type` only.
 
 ## GATE (results into `workflow/track2-review-campaign/ENV-FIX-report.md`)

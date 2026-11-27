@@ -9,7 +9,7 @@ flow-set guard.
 `libs/cli` proof is known red (KI-039), so the binding guard is the
 `tools/prove.sh cli -- -k --mode=flow` unique (file, message) **error** set. It
 must not grow against the integration baseline computed on `0a66e1f` in a
-scratch worktree (`/Users/heziode/.paseo/worktrees/17iq30tk/prove-baseline-scratch`,
+scratch worktree (`~/.paseo/worktrees/17iq30tk/prove-baseline-scratch`,
 removed after use).
 
 | Run | unique (file, message) errors |

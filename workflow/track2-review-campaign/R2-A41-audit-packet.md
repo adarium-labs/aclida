@@ -32,7 +32,7 @@ statement states), OVER-BROAD (cites a statement / clause it does not exercise),
 or `verification` not `test`), BAD-NONE (`none:` while a test-verified statement clearly applies,
 or a false reason). Also flag routines that rely on a banner tag only (rule 4 of the R2 packet).
 
-SERENA FIRST: `activate_project` with `/Users/heziode/.paseo/worktrees/17iq30tk/track2-r2`, then
+SERENA FIRST: `activate_project` with `~/.paseo/worktrees/17iq30tk/track2-r2`, then
 `initial_instructions`; use `get_symbols_overview` / `find_symbol` /
 `find_referencing_symbols` to see what a routine exercises.
 

@@ -15,7 +15,7 @@ merge anything. Do not push.
 Code access: use the Serena MCP tools for Ada sources (`activate_project` on your worktree first,
 then `initial_instructions`, `get_symbols_overview`, `find_symbol`, `find_referencing_symbols`).
 Use plain file tools for markdown, builds and git.
-Style: `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md` (comments
+Style: `.opencode/ada-style-guide.md` (comments
 included). Strings in examples: `String_Type` from anystrings, per the project rules
 (`CLAUDE.md`).
 

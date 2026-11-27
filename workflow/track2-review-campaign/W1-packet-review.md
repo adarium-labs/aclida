@@ -16,7 +16,7 @@ Independent fresh-context pre-release review of the W1 scope of aclida-next
 findings. You review; you never fix.
 
 CONTEXT
-- Working directory: /Users/heziode/.paseo/worktrees/17iq30tk/track2-w1-review
+- Working directory: ~/.paseo/worktrees/17iq30tk/track2-w1-review
   (branch track2/w1-review, baseline commit 193bce1).
 - Scope (whole files, not a diff): read
   `workflow/track2-review-campaign/W1-scope.md` — it lists the 19 files, the

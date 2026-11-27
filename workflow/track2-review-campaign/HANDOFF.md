@@ -75,7 +75,7 @@ State 2026-10-09 (later):
 - Sibling symlinks in `~/.paseo/worktrees/17iq30tk/` (anystring functional radix_literals
   termicap umwi vss_text) must exist before a build agent runs.
 - `.opencode/*` is gitignored: packets cite
-  `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md` and
+  `.opencode/ada-style-guide.md` and
   `ada-lessons-learned.md` by absolute path.
 - Toolchain flag `-mmacosx-version-min=14.0` added by an agent to the gnat_native 15.1.2 gcc
   wrappers: KEPT (human). Every packet forbids touching anything outside the repository.

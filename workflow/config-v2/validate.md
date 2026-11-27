@@ -82,7 +82,7 @@ exist — the script lives at `tools/i18n_extract/scripts/regen_pot.sh` (which s
 First `gmake report` exited 2 in `coverage-test` for `libs/style/tests`: undefined
 `termicap__*` symbols and `ranlib: archive member 'termicap-clipboard-io.o' not a
 mach-o file`. The shared sibling archive
-`/Users/heziode/workspaces/Ada/termicap/lib/libTermicap.a` was being rewritten at the
+`../termicap/lib/libTermicap.a` was being rewritten at the
 same minute (23:59) by another worktree, so the link raced a partial archive. Re-ran
 (the task allows up to 3 tries): retry 1 exited 0. Coverage counts (from
 `reports/report/evidence.json`): total lines of relevance 25892, fully covered 21005,

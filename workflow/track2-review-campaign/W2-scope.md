@@ -44,7 +44,7 @@ these regions — locate them with grep, not by line number):
 - `requirements/llr/*.yaml` statements cited by `--@covers` / `implemented_by`
   (notably `llr_3_hooks`, `llr_7_exit_codes`, validation and help files).
 - `AGENTS.md`, `libs/cli/src/AGENTS.md`; Ada conventions (gitignored, main
-  checkout only): `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`.
+  checkout only): `.opencode/ada-style-guide.md`.
 - Tests under `libs/cli/tests/src/` that exercise the scope (test-quality
   findings are W3's; file a test finding only when a scope behavior has no
   test at all).

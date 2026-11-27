@@ -168,7 +168,7 @@ violations: 0
 map written: …/docs/requirements-migration-map.md
 52 file(s): 0 error(s), 0 warning(s)
 
-/Users/heziode/.paseo/worktrees/17iq30tk/track2-w2-rd/obj/analysis/test_inventory.json: 122 packages, 2534 checks from 4 inventories
+~/.paseo/worktrees/17iq30tk/track2-w2-rd/obj/analysis/test_inventory.json: 122 packages, 2534 checks from 4 inventories
 52 file(s): 0 error(s), 0 warning(s)
 ```
 
@@ -309,7 +309,7 @@ violations: 0
 map written: …/docs/requirements-migration-map.md
 52 file(s): 0 error(s), 0 warning(s)
 
-/Users/heziode/.paseo/worktrees/17iq30tk/track2-w2-rd/obj/analysis/test_inventory.json: 122 packages, 2540 checks from 4 inventories
+~/.paseo/worktrees/17iq30tk/track2-w2-rd/obj/analysis/test_inventory.json: 122 packages, 2540 checks from 4 inventories
 52 file(s): 0 error(s), 0 warning(s)
 ```
 

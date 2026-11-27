@@ -56,7 +56,7 @@ file). Tests are written BEFORE the bodies they target; one commit per phase.
   bodies only in Phase 3. Report per phase with raw oracle output.
 - USE SERENA MCP for everything code-related (overview, find_symbol, references, symbol edits,
   diagnostics); plain tools for builds, git, scripts.
-- Ada conventions: `/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
+- Ada conventions: `.opencode/ada-style-guide.md`,
   `ada-lessons-learned.md` (same directory). `String_Type` only. Format only changed lines.
 - DO NOT: change any other `.ads`, requirements, ADRs, docs other than a one-line
   `docs/features.md` migration note for `Get_Examples` → `Example_Count` / `Example_At`; raise

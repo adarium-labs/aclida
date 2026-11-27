@@ -15,7 +15,7 @@ check whether it holds test routines; if it is only the suite harness, say so).
 ## RULES
 
 The RULES 1-6 and GATE of the R2c-E/F/G packet apply unchanged
-(`git -C /Users/heziode/.paseo/worktrees/17iq30tk/track2-w2-review show 5c492b7:workflow/track2-review-campaign/R2c-EFG-packet.md`):
+(`git -C ~/.paseo/worktrees/17iq30tk/track2-w2-review show 5c492b7:workflow/track2-review-campaign/R2c-EFG-packet.md`):
 every tagged routine audited against the statement TEXT (`verification: test` only), narrowest
 statement, `none: <true reason>` otherwise, HONESTY OVER COVERAGE (list "newly uncovered"
 statements instead of keeping a wrong tag), tag / comment lines only, no file outside the nine.

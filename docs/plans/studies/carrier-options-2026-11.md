@@ -84,12 +84,12 @@ Only `Chain_State` has to disappear for the carrier mechanism to be state-free. 
 
 ## 3. Method and evidence
 
-All GNATprove runs go through `cd /home/heziode/workspaces/aclida-next/libs/cli && alr exec -- gnatprove ...` (main checkout read-only, at the same commit 9317ea9). Two kinds of experiment:
+All GNATprove runs go through `cd libs/cli && alr exec -- gnatprove ...` (main checkout read-only, at the same commit 9317ea9). Two kinds of experiment:
 
 **Real-code experiments** (numbers below). An extending project replaces only the units under test; nothing in any checkout is modified:
 
 ```
-project Ext extends "/home/heziode/workspaces/aclida-next/libs/cli/aclida_cli.gpr" is
+project Ext extends "libs/cli/aclida_cli.gpr" is
    for Source_Dirs use ("ovr");              --  overriding units only
    for Object_Dir use "obj"; for Library_Dir use "lib"; for Library_Name use "aclida_cli_ext";
 end Ext;
@@ -408,7 +408,7 @@ procedure Proceed (Next : in out Chain; C : in out Ctx)
 
 ```
 # prototype run (each /tmp/carrier-proto/<name>/proto.gpr)
-cd /home/heziode/workspaces/aclida-next/libs/cli
+cd libs/cli
 alr exec -- gnatprove -P /tmp/carrier-proto/<name>/proto.gpr -j0 --output=oneline --report=fail --level=2     # or --mode=flow
 # real-code experiment, one extending project per run (ext0 baseline ... ext6)
 alr exec -- gnatprove -P /tmp/carrier-proto/real/extN.gpr --no-subprojects -k --mode=flow -j0 --output=oneline --report=fail

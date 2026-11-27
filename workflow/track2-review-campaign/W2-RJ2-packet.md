@@ -5,8 +5,8 @@ branch `track2/w2-rj-validation-fatal`, on top of `141e20d` (W2-RJ). ONE attempt
 still red after 3 local fix tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 Requirements / ADR may be edited (A8) through `engine/workflow/tasks/llr.md` / `hlr.md`, each
 change with a `meta.decision` citing Track 2 A14.
 

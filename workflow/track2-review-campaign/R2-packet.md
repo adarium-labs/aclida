@@ -48,7 +48,7 @@ touch ONLY tag comment lines there.
 4. Suite banners: keep the descriptive `@relation(...)` comments, but no routine may depend on a
    banner `--@covers` any more (move the evidence to routine level or `none:`).
 5. SERENA FIRST: `activate_project` with
-   `/Users/heziode/.paseo/worktrees/17iq30tk/track2-r2`, then `initial_instructions`; use
+   `~/.paseo/worktrees/17iq30tk/track2-r2`, then `initial_instructions`; use
    `get_symbols_overview` / `find_symbol` / `find_referencing_symbols` to see what a routine
    exercises; plain tools / scripts for bulk tag edits (no inline `python3 -c`; write script files).
 

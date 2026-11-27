@@ -5,8 +5,8 @@ branch `track2/w2-rc-help`, on top of `a7fd355` (W2-RH). ONE attempt: a gate sti
 after 3 local fix tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 Requirements may be edited (A8), each change with a `meta.decision` citing the Track 2
 decision (A7 / A16 / A19).
 

@@ -5,8 +5,8 @@ branch `track2/w2-rd-run-core`, on top of `304aa01` (W2-RD3). ONE attempt: a gat
 after 3 local fix tries = STOP and report.
 
 Ada conventions (gitignored, main checkout only, read-only):
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-style-guide.md`,
-`/Users/heziode/workspaces/Ada/aclida-next/.opencode/ada-lessons-learned.md`.
+`.opencode/ada-style-guide.md`,
+`.opencode/ada-lessons-learned.md`.
 Requirements / ADR may be edited (A8), each change with a `meta.decision` citing Track 2 A15.
 
 ## GOAL

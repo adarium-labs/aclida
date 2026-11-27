@@ -1,7 +1,7 @@
 # W3-RE report — T3-C5 (`llr_19_config.3/.5/.6/.7/.8/.9/.11`)
 
 Batch W3-RE, branch `track2/w3-re`, worktree
-`/Users/heziode/.paseo/worktrees/17iq30tk/track2-w3-re`.
+`~/.paseo/worktrees/17iq30tk/track2-w3-re`.
 
 Scope: `libs/cli/tests/src/aclida_unified_defaults_tests.adb` (tests only).
 

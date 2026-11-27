@@ -5,7 +5,7 @@ Status: study only, no code changed. Basis: commit `70060293` (branch `track2/re
 Decision owner: the human. Each item lists its evidence. Items the study did not verify are listed in section 7.
 Completeness rule: every known issue and every open item of the source documents is decided release-relevant or not. The relevant ones are in sections 1 and 4; the others are listed one line each, with the reason, in section 1.1.
 
-Citation key: `libs/cli/...` paths are in this worktree. `existing/...` paths are in the main checkout `/home/heziode/workspaces/aclida-next/existing/` (the directory is gitignored and absent from the worktree; read-only use).
+Citation key: `libs/cli/...` paths are in this worktree. `existing/...` paths are in the main checkout `existing/` (the directory is gitignored and absent from the worktree; read-only use).
 
 ## 0. Summary
 
@@ -276,7 +276,7 @@ O4. Hybrid: frame for command-tree values and hook state; the seam and recording
 
 ### 3.5 Framework survey (mandatory per the orchestrator brief)
 
-Paths are under `/home/heziode/workspaces/aclida-next/existing/frameworks/`. Labels: **observed** = read in the source at the cited line; **tentative** = inferred from observed lines, not verified by a test or by the full source.
+Paths are under `existing/frameworks/`. Labels: **observed** = read in the source at the cited line; **tentative** = inferred from observed lines, not verified by a test or by the full source.
 
 | Framework | Observed (per-call result) | Observed (state on the object / global state) | Notes |
 |---|---|---|---|
@@ -476,7 +476,7 @@ Q12. Validator message rendering contract (T3-13, row 29).
 
 ## 7. Not checked / limits
 
-- `existing/` is gitignored and absent from the worktree. Framework evidence was read from the main checkout `/home/heziode/workspaces/aclida-next/existing/` (read-only).
+- `existing/` is gitignored and absent from the worktree. Framework evidence was read from the main checkout `existing/` (read-only).
 - Framework coverage: clap, click, cobra, cliffy, commander.js, picocli read at the lines cited; optparse-applicative read at the signature and body of `execParserPure` (`Extra.hs:151-159`) and the `execParser` wrapper; oclif not observable (its core package is not in the checkout). Labels in section 3.5 mark what is observed and what is tentative.
 - Not built or run. "DONE" for FG-3, FG-5, FG-6 and item 15 rests on requirement text, migration-map text and code contracts, not on test runs. Test bodies for these were not re-read.
 - Caller counts (sections 2.3-2.5) come from grep over the source directories listed in section 2, qualified and unqualified names, with comment lines excluded. Ada `renames` and `use` clauses are covered if the identifier is the same. Consumers outside this repository are not visible to the grep; the project has no external consumers before its first release (`AGENTS.md`, "PROJECT STATUS").
