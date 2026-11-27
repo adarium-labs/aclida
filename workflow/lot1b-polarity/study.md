@@ -270,6 +270,10 @@ private
   (`:4572, :4577`), sans contrôle à HEAD, deviennent des `Append` sans plafond. `Conds` reste dédupliqué par indice J
   (`:4564`) ; `Index_Of` : `root_command.adb:2754`.
 - Un témoin dont `Index_Of` vaut `0` (argument hors racine) est ignoré (comportement actuel, `:4559-4561`) : à documenter.
+- **Écart au § B.6 (E3, orchestrateur)** : `Conds`, `Missing` et `Forbidden` ne sont pas des vecteurs non bornés. Ils sont
+  dimensionnés par comptage des témoins candidats de chaque rôle (`Count_Role`, sur la liste de la condition et celle de
+  l'effet) : un élément au plus par témoin, sans constante, sans plafond ni clamp. Un témoin hors racine ou répété laisse
+  son élément inutilisé.
 
 ### B.7 Statut SPARK (unités touchées)
 
@@ -323,7 +327,7 @@ Les messages sont sur la ligne `error:`. Les spans suivent C.2.
 | 5 | `Or(age < 18, vip)` interdit `nightclub` ; `app --vip --nightclub` | `error: '--nightclub' cannot be used with '--vip'` (inchangé) | inchangés | inchangés |
 | 6 | racine d'issue `Unknown` (ex. `And(Unknown, True)`), effet en échec | aucun témoin ; pas de texte `when` sur la condition ; texte de l'effet | effet | inchangé |
 | 7 | `Absent(x)` interdit `y` ; `app --y` | `error: when '--x' is absent, '--y' cannot be used` | primaire `--y` | `remove '--y'` |
-| 8 | `Not(Not(Present a))` interdit `b` ; `app --a --b` | `error: when '--a' is present, '--b' cannot be used` (F4 décidé : repli structurel) | primaire `--b` ; secondaire `--a` | `remove '--b'` |
+| 8 | `Not(Not(Present a))` interdit `b` ; `app --a --b` | `error: '--b' cannot be used with '--a'` (corrigé en E3 par l'orchestrateur : double négation pliée = rendu de `Present`, cf. F4) | primaire `--b` ; secondaire `--a` | `remove '--b'` |
 | 9 | option `--age` à défaut `30`, absente de la ligne ; `Not(age < 18)` interdit `nightclub` | `error: when '--age' is absent, '--nightclub' cannot be used` (un défaut ne rend pas présent, `llr_9_val.4`) | primaire `--nightclub` | `remove` |
 | 10 | `--age` fournie par l'environnement (`APP_AGE=30`) ; `app --nightclub` | `error: when not ('--age' < '18'), '--nightclub' cannot be used` ; nom et provenance selon `Typed_Name_Of` (`root_command.adb:4412`) **À VÉRIFIER** | primaire `--nightclub` ; **aucun span sur la valeur** (pas de jeton) | `remove` |
 | 11 | cas 1 avec `With_Message "custom"` | `error: custom` ; `note: '--age' is absent` | primaire `--nightclub` | `remove` |
@@ -474,7 +478,7 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   | `Test_Not_And_Unknown_False_Names_Only_False_Operand` | `Not(And(Unknown, False))` | seul le côté `False` ; **scénario de conversion à valider à HEAD** (le parseur peut bloquer avant la règle) |
   | `Test_Unknown_Root_Failed_Effect_Names_No_Condition` | racine `Unknown`, effet en échec | aucun texte `when` sur la condition |
   | `Test_Direct_Absent_Condition_Is_Named` | cas 7 | `when '--x' is absent` |
-  | `Test_Double_Negation_Text_Is_Folded` | cas 8 | `when '--a' is present` |
+  | `Test_Double_Negation_Text_Is_Folded` | cas 8 | `'--b' cannot be used with '--a'` (corrigé en E3 : double négation pliée = rendu de `Present`, cf. F4) |
   | `Test_Declared_Default_Absent_Is_Named_Absent` | cas 9 | `is absent` malgré le défaut |
   | `Test_Environment_Value_Has_No_Token_Span` | cas 10 | aucun span sur la valeur d'environnement |
   | `Test_With_Message_Absent_Cause_Is_Noted` | cas 11 | note `'--age' is absent` |
@@ -791,6 +795,11 @@ clap liste les arguments en conflit (`clap/clap_builder/src/error/format.rs:162`
 reconstruit une phrase logique.
 
 ### F4. Forme de `Not(Present X)` et `Not(Not X)` : **décidé** (§B.5 b)
+
+**Correction E3 (orchestrateur, 2026-11-27)** : `Not(Not(Present a))` est logiquement `Present a`. Il se rend donc
+exactement comme `Present a` interdit `b` : `'--b' cannot be used with '--a'`, spans HEAD. L'attendu « when '--a' is
+present » venait de la dérivation d'E1, non d'une décision humaine ni du § C : il est retiré. Aucune forme `when` n'est
+ajoutée pour une présence niée ; le `Not_Condition` reste privé (aucune entrée publique nouvelle).
 
 `Not(Present X)` → `'X' is absent` ; `Not(Not X)` → texte de `X`, structure et groupement conservés. Base : la table D-i de
 `workflow/track2-p7e/d-i-polarity-design.md` fixe déjà `when '--config' is absent, …` pour `Not(Present(config))`. Aucun

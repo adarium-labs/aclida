@@ -168,7 +168,9 @@ error: option '--section' cannot be used more than once
   and a `help:` for the missing one. Condition on a value (`--vip` requires
   `--age >= 18`): primary on the value (`17`), secondary on `--vip`. A
   `With_Message` text replaces the message line; the spans and their generic
-  labels stay. Conditions and effects report the arguments they involve
+  labels stay. A condition that holds because an option is absent is stated by that absence (`when '--age' is absent,
+  '--nightclub' cannot be used`), with no span on the absent option; with a `With_Message` text that does not name the
+  absence, a `note:` states it. Conditions and effects report the arguments they involve
   through a new primitive `Explain` on conditions, whose default body reports what `Collect_Involved` reports for a true
   outcome and nothing for a false one, and which the library conditions override to report the witnesses of both
   outcomes; `Collect_Involved` remains on effects with a null default, so application-defined conditions keep compiling. Amended 2026-10-01: when the condition reads a
