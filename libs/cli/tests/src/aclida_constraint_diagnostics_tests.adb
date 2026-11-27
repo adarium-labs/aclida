@@ -1169,7 +1169,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  C.1 cas 2: Not (age < 18) with --age 30 present keeps the rule text; the
    --  value is the secondary span, the forbidden argument the primary one
-   procedure Test_Not_Comparison_Present_Value_Keeps_Rule_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Not_Comparison_Present_Value_States_Negated_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.4 llr_15_diagnostics.7
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
@@ -1196,7 +1196,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          & "  = help: remove '--nightclub'"
          & LF,
          "--age 30 --nightclub");
-   end Test_Not_Comparison_Present_Value_Keeps_Rule_Text;
+   end Test_Not_Comparison_Present_Value_States_Negated_Condition;
 
    --  C.1 cas 10: --age comes from its environment variable, so its value has
    --  no command-line token: the value gets no span, the forbidden argument does
@@ -1576,6 +1576,129 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Check_Leaf (4, "One_Of");
       Check_Leaf (5, "Char_Set");
    end Test_String_Conversion_Failure_Reachability;
+
+   function Img (I : Positive) return String is (Ada.Strings.Fixed.Trim (I'Image, Ada.Strings.Left));
+
+   --  U+2026 HORIZONTAL ELLIPSIS, as the diagnostic renders it (UTF-8)
+   Ellipsis : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
+
+   --  And of Count present arguments, the forbidden target --t last on the
+   --  command line: the failed effect names the target with every witness
+   procedure Check_Witnesses_Keep_Target (Count : Positive; Expected : String; Label : String) is
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Target : constant Args.Flag_Access := Switch ("t");
+      Flags  : array (1 .. Count) of Args.Flag_Access;
+      Cond   : Cond_If.Condition_Interface_Ref;
+      Argv   : Integ.Str_Vec.Vector := Integ.Str_Vec.Empty_Vector (Integ.Str_Vec.Capacity_Range (Count + 2));
+   begin
+      for I in 1 .. Count loop
+         Flags (I) := Switch ("o" & Img (I));
+         Root.Add_Flag (App, Flags (I));
+         Integ.Str_Vec.Append (Argv, To_String_Type ("--o" & Img (I)));
+      end loop;
+      Root.Add_Flag (App, Target);
+      Integ.Str_Vec.Append (Argv, To_String_Type ("--t"));
+      Cond := Conds.Present (Args.To_Argument_Access (Flags (1)));
+      for I in 2 .. Count loop
+         Cond := Conds."and" (Cond, Conds.Present (Args.To_Argument_Access (Flags (I))));
+      end loop;
+      Root.Add_Constraint (App, Rules.Rule (Cond, Effects.Must_Not_Have ([Args.To_Argument_Access (Target)])));
+      Assert_Usage_Error (Integ.Run_Captured (App, Argv), Expected, Label);
+   end Check_Witnesses_Keep_Target;
+
+   --  llr_15_diagnostics.18 (non-regression, the largest case HEAD keeps): fifteen
+   --  witnesses and the forbidden target are all named (16 entries of the list)
+   procedure Test_Fifteen_Witnesses_Keep_Forbidden_Target (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.18
+      pragma Unreferenced (T);
+   begin
+      Check_Witnesses_Keep_Target
+        (15,
+         "error: '--t' cannot be used with '--o1', '--o2', '--o3', '--o4', '--o5', '--o6', '--o7', '--o8', '--o9',"
+         & " '--o10', '--o11', '--o12', '--o13', '--o14', '--o15'"
+         & LF
+         & "  |"
+         & LF
+         & "  | "
+         & Ellipsis
+         & " --o3 --o4 --o5 --o6 --o7 --o8 --o9 --o10 --o11 --o12 --o13 --o14 --o15 --t"
+         & LF
+         & "  |   ---- ---- ---- ---- ---- ---- ---- ----- ----- ----- ----- ----- ----- ^^^"
+         & LF
+         & "  = help: remove '--t'"
+         & LF
+         & "  = note: related token: --o1"
+         & LF
+         & "  = note: related token: --o2"
+         & LF,
+         "fifteen witnesses");
+   end Test_Fifteen_Witnesses_Keep_Forbidden_Target;
+
+   --  llr_15_diagnostics.18 (D-m): sixteen witnesses and the forbidden target,
+   --  extrapolated from the fifteen-witness rendering: the window starts at
+   --  column 19 (the space after --o3), the notes name the three witnesses it leaves out
+   procedure Test_Sixteen_Witnesses_Keep_Effect_Target (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.18
+      pragma Unreferenced (T);
+   begin
+      Check_Witnesses_Keep_Target
+        (16,
+         "error: '--t' cannot be used with '--o1', '--o2', '--o3', '--o4', '--o5', '--o6', '--o7', '--o8', '--o9',"
+         & " '--o10', '--o11', '--o12', '--o13', '--o14', '--o15', '--o16'"
+         & LF
+         & "  |"
+         & LF
+         & "  | "
+         & Ellipsis
+         & "--o4 --o5 --o6 --o7 --o8 --o9 --o10 --o11 --o12 --o13 --o14 --o15 --o16 --t"
+         & LF
+         & "  |  ---- ---- ---- ---- ---- ---- ----- ----- ----- ----- ----- ----- ----- ^^^"
+         & LF
+         & "  = help: remove '--t'"
+         & LF
+         & "  = note: related token: --o1"
+         & LF
+         & "  = note: related token: --o2"
+         & LF
+         & "  = note: related token: --o3"
+         & LF,
+         "sixteen witnesses");
+   end Test_Sixteen_Witnesses_Keep_Effect_Target;
+
+   --  llr_15_diagnostics.18 (D-m): seventeen witnesses; the window starts at
+   --  column 25 (the first letter of --o5, replaced by the ellipsis), the five
+   --  witnesses it leaves out are noted, and the forbidden target keeps the primary span
+   procedure Test_Seventeen_Witnesses_Keep_Effect_Target (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.18
+      pragma Unreferenced (T);
+   begin
+      Check_Witnesses_Keep_Target
+        (17,
+         "error: '--t' cannot be used with '--o1', '--o2', '--o3', '--o4', '--o5', '--o6', '--o7', '--o8', '--o9',"
+         & " '--o10', '--o11', '--o12', '--o13', '--o14', '--o15', '--o16', '--o17'"
+         & LF
+         & "  |"
+         & LF
+         & "  | "
+         & Ellipsis
+         & "-o5 --o6 --o7 --o8 --o9 --o10 --o11 --o12 --o13 --o14 --o15 --o16 --o17 --t"
+         & LF
+         & "  |      ---- ---- ---- ---- ----- ----- ----- ----- ----- ----- ----- ----- ^^^"
+         & LF
+         & "  = help: remove '--t'"
+         & LF
+         & "  = note: related token: --o1"
+         & LF
+         & "  = note: related token: --o2"
+         & LF
+         & "  = note: related token: --o3"
+         & LF
+         & "  = note: related token: --o4"
+         & LF
+         & "  = note: related token: --o5"
+         & LF,
+         "seventeen witnesses");
+   end Test_Seventeen_Witnesses_Keep_Effect_Target;
 
    --  C.1 cas 4 shape on a leaf that is evaluated only when reached: And (False,
    --  extension) does not evaluate the extension, which names nothing
@@ -2974,8 +3097,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "Not Present requires names the absence, insertion primary (C.1 cas 3)");
       Register_Routine
         (T,
-         Test_Not_Comparison_Present_Value_Keeps_Rule_Text'Access,
-         "Not on a present value keeps the rule text (C.1 cas 2)");
+         Test_Not_Comparison_Present_Value_States_Negated_Condition'Access,
+         "Not on a present value states the negated condition (C.1 cas 2)");
       Register_Routine
         (T,
          Test_Environment_Value_Has_No_Token_Span'Access,
@@ -3014,6 +3137,18 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T,
          Test_Not_And_Unknown_False_Names_Only_False_Operand'Access,
          "Not And with an Unknown operand names only the False operand (llr_9_val.17)");
+      Register_Routine
+        (T,
+         Test_Fifteen_Witnesses_Keep_Forbidden_Target'Access,
+         "Fifteen witnesses: the forbidden target is named with every witness (llr_15_diagnostics.18)");
+      Register_Routine
+        (T,
+         Test_Sixteen_Witnesses_Keep_Effect_Target'Access,
+         "Sixteen witnesses: the forbidden target is kept, windowed (llr_15_diagnostics.18)");
+      Register_Routine
+        (T,
+         Test_Seventeen_Witnesses_Keep_Effect_Target'Access,
+         "Seventeen witnesses: the forbidden target is kept, windowed (llr_15_diagnostics.18)");
       Register_Routine
         (T,
          Test_Exactly_One_Conflict_Excludes_Condition_Witness'Access,
