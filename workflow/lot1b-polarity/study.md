@@ -490,8 +490,13 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   | `Test_Application_Condition_Output_Unchanged` | extension ne redéfinissant que `Evaluate` | sortie identique à HEAD (vert) |
 
 - **Gates** : `gmake validate-reqs`, `gmake trace-check` (nouvelles LLR `@covers` acceptées) ; build standard **et**
-  `gmake test` : la suite compile, les tests marqués **rouge** échouent comme attendu (liste attendue consignée dans le
-  message de commit), tous les autres passent.
+  la **gate de phase rouge** (définie ci-dessous) avec pour liste attendue les tests marqués **rouge** ci-dessus.
+- **Gate de phase rouge** (E1, premier changement d'E2, fin d'E2 ; conforme à l'oracle `engine/workflow/README.md:28-30,41`
+  : les tests compilent, leur exécution est attendue rouge) : `cd libs/cli/tests && alr build` **RC 0** (la suite compile) ;
+  puis `./bin/standard/aclida_cli_tests`, dont le code retour est **non nul par construction** et n'est donc **pas** la
+  gate : la gate est que l'ensemble des tests en échec (lignes `FAIL`/`ERROR` du rapport AUnit) est **exactement** la
+  liste attendue nommée de la phase (consignée dans le message de commit), et que tous les autres passent ; `gmake
+  trace-check` RC 0. `gmake test` n'est qualifié de **vert** (RC 0) qu'en fin d'**E3**, quand plus aucun test n'est rouge.
 - **Estimation** : 0,5-1 j.
 
 ### E2. Évaluation, collecte, capacité (1,5-3,25 j)
@@ -501,10 +506,11 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   `Items`, `Count`, `MAX_INVOLVED`, `Involvement_Array`, `Add` sans garde de capacité) **et** le nouveau paquet de tests
   directs `libs/cli/tests/src/aclida_condition_explain_tests.ads/.adb`, branché sur la suite de `libs/cli/tests` dans ce
   même changement ; les lecteurs de `Items`/`Count` de `root_command.adb` sont migrés dans ce changement (sinon la
-  bibliothèque ne compile pas). Gate de ce changement : `gmake build` (dev et release) puis `gmake test` : la suite
-  compile ; les tests directs du corps par défaut et de `Add` passent ; les tests directs des feuilles de bibliothèque
-  (`Test_Explain_Library_*`) sont compilés et **rouges** jusqu'à leur implémentation, plus loin dans E2. Ce n'est qu'une
-  fois cette gate verte que le reste d'E2 commence.
+  bibliothèque ne compile pas). Gate de ce changement : `gmake build` (dev et release) RC 0 puis la **gate de phase
+  rouge** (E1) : la suite compile ; les tests directs du corps par défaut et de `Add` passent ; la liste attendue des
+  tests en échec est exactement `Test_Explain_Library_*` (compilés, rouges jusqu'à leur implémentation plus loin dans
+  E2) plus les tests rouges d'E1 encore non traités. Ce n'est qu'une fois cette gate satisfaite que le reste d'E2
+  commence.
 - **Hiérarchie des extensions de test** (le paquet de tests directs ; `Condition_Interface` a deux primitives abstraites,
   `Evaluate` (`condition_interface.ads:116-120`) et `To_String` (`:178`)) :
   - `Base_Counting` : type concret `new Condition_Interface with` (champs : verdict `Boolean`, accès à un enregistrement de
@@ -558,7 +564,9 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   E3. Si la sonde F5 est positive, `Test_String_Leaf_Conversion_Failed_Is_Unknown` passe en E2.
 - **Gates** (après le premier changement, qui a sa propre gate ci-dessus, puis en fin d'E2) : `gmake build` (dev et
   release : `ACLIDA_BUILD_MODE=release gmake build`), sans avertissement ;
-  `gmake test` (y compris `aclida_condition_explain_tests`, tous verts en fin d'E2) ; `gmake all-coverage` puis `gmake check-coverage` (non restreint), lignes touchées en `+`.
+  **gate de phase rouge** (E1) avec pour liste attendue exactement les tests de texte qui restent rouges jusqu'à E3
+  (tous les autres, y compris `aclida_condition_explain_tests`, passent) ; `gmake all-coverage` puis `gmake
+  check-coverage` (non restreint), lignes touchées en `+`. `gmake test` **vert (RC 0)** est une gate de fin d'**E3**.
 - **Branche** : E2 et E3 sur la même branche (le rendu ne compile pas sans les témoins).
 
 ### E3. Rendu et intégration (1,5-2,5 j)
