@@ -53,20 +53,50 @@ package body Aclida.CLI.Validation.Condition_Interface is
          else Condition_False);
    end Evaluate_Outcome;
 
+   function Length (List : Involvement_List) return Natural is
+   begin
+      return Natural (Involvement_Vectors.Length (List.Items));
+   end Length;
+
+   function Element (List : Involvement_List; Index : Positive) return Involvement is
+   begin
+      return Involvement_Vectors.Element (List.Items, Index);
+   end Element;
+
    procedure Add (List : in out Involvement_List; Arg : Argument_Access; Role : Involvement_Role) is
       Handle : constant Aclida.CLI.Arguments.Nullable_Argument_Access :=
         Aclida.CLI.Arguments.Nullable_Argument_Access (Arg);
    begin
-      for K in 1 .. List.Count loop
-         if List.Items (K).Arg = Handle and then List.Items (K).Role = Role then
+      for K in 1 .. Length (List) loop
+         if Element (List, K).Arg = Handle and then Element (List, K).Role = Role then
             return;
          end if;
       end loop;
-      if List.Count < MAX_INVOLVED then
-         List.Count := List.Count + 1;
-         List.Items (List.Count) := (Arg => Handle, Role => Role);
-      end if;
+      Involvement_Vectors.Append (List.Items, (Arg => Handle, Role => Role));
    end Add;
+
+   ---------------------------------------------------------------------------
+   --  One-pass explanation (D-m, lot 1b)
+   ---------------------------------------------------------------------------
+
+   --  The default dispatches Evaluate_Outcome once; only a true outcome
+   --  names witnesses, through the extension's Collect_Involved.  An
+   --  extension that overrides only Evaluate keeps its output.
+   function Explain
+     (Self              : Condition_Interface;
+      Is_Present        : not null Argument_Present_Function;
+      Get_Value         : Argument_Value_Function := null;
+      Conversion_Failed : Argument_Conversion_Failed_Function := null;
+      Into              : in out Involvement_List) return Condition_Outcome
+   is
+      Outcome : constant Condition_Outcome :=
+        Evaluate_Outcome (Condition_Interface'Class (Self), Is_Present, Get_Value, Conversion_Failed);
+   begin
+      if Outcome = Condition_True then
+         Collect_Involved (Condition_Interface'Class (Self), Is_Present, Get_Value, Into);
+      end if;
+      return Outcome;
+   end Explain;
 
    ---------------------------------------------------------------------------
    --  Structural Description (ADR-0033 §9)

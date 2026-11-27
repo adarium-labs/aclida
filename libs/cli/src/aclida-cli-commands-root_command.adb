@@ -4483,6 +4483,28 @@ package body Aclida.CLI.Commands.Root_Command is
       return J > 0 and then Run_Conversion_Failed (J);
    end Rel_Conversion_Failed;
 
+   --  The arguments a failed rule involves: the condition's witnesses, then
+   --  the effect's (ADR-0030).  Built before the diagnostic's arrays so that
+   --  they can be bounded by its length.
+   function Involved_Of (Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule)
+     return Aclida.CLI.Validation.Condition_Interface.Involvement_List
+   is
+      package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+      use type Cond_If.Condition_Interface_Ref;
+      use type Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
+      Result : Cond_If.Involvement_List;
+   begin
+      if Rule.Condition /= null then
+         Cond_If.Collect_Involved
+           (Rule.Condition.all, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access, Result);
+      end if;
+      if Rule.Effect /= null then
+         Aclida.CLI.Validation.Effect_Interface.Collect_Involved
+           (Rule.Effect.all, Rel_Is_Argument_Present'Access, Result);
+      end if;
+      return Result;
+   end Involved_Of;
+
    --  An error of a relationship or typed rule (FUNC-DIAG-007): one span
    --  per argument involved.  Exclusion: the primary span on the last
    --  occurrence; requires: on the option that requires, with a help line
@@ -4497,15 +4519,15 @@ package body Aclida.CLI.Commands.Root_Command is
    is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
       use type Cond_If.Condition_Interface_Ref;
-      use type Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
       use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
       use type Cond_If.Involvement_Role;
 
-      Involved : Cond_If.Involvement_List;
+      Involved : constant Cond_If.Involvement_List := Involved_Of (Rule);
 
-      --  Custom_Args indexes by role
-      type Index_Array is array (1 .. Cond_If.MAX_INVOLVED) of Natural;
-      Conds, Missing, Forbidden       : Index_Array := [others => 0];
+      --  Custom_Args indexes by role.  Each involvement fills at most one
+      --  entry of one list, so the length of Involved bounds all three.
+      type Index_Array is array (Positive range <>) of Natural;
+      Conds, Missing, Forbidden       : Index_Array (1 .. Cond_If.Length (Involved)) := [others => 0];
       N_Conds, N_Missing, N_Forbidden : Natural := 0;
       Has_Value_Role                  : Boolean := False;
       Any_Of                          : Boolean := False;  --  one of the missing arguments is enough
@@ -4513,8 +4535,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  The condition argument J takes part through its value.
       function Is_Value (J : Positive) return Boolean
-      is (for some I in 1 .. Involved.Count =>
-            Index_Of (Root_Cmd, Involved.Items (I).Arg) = J and then Involved.Items (I).Role = Cond_If.Role_Value);
+      is (for some I in 1 .. Cond_If.Length (Involved) =>
+            Index_Of (Root_Cmd, Cond_If.Element (Involved, I).Arg) = J
+            and then Cond_If.Element (Involved, I).Role = Cond_If.Role_Value);
 
       function Names (Items : Index_Array; Count : Natural) return String_Type is
          Joined : String_Type := Empty_String;
@@ -4545,36 +4568,32 @@ package body Aclida.CLI.Commands.Root_Command is
 
       D : Diag.Diagnostic;
    begin
-      if Rule.Condition /= null then
-         Cond_If.Collect_Involved
-           (Rule.Condition.all, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access, Involved);
-      end if;
-      if Rule.Effect /= null then
-         Aclida.CLI.Validation.Effect_Interface.Collect_Involved
-           (Rule.Effect.all, Rel_Is_Argument_Present'Access, Involved);
-      end if;
-
-      for K in 1 .. Involved.Count loop
+      for K in 1 .. Cond_If.Length (Involved) loop
          declare
-            J : constant Natural := Index_Of (Root_Cmd, Involved.Items (K).Arg);
+            Item : constant Cond_If.Involvement := Cond_If.Element (Involved, K);
+            J    : constant Natural := Index_Of (Root_Cmd, Item.Arg);
          begin
             if J > 0 then
-               case Involved.Items (K).Role is
-                  when Cond_If.Role_Present | Cond_If.Role_Value       =>
+               case Item.Role is
+                  when Cond_If.Role_Present | Cond_If.Role_Value =>
                      if not (for some I in 1 .. N_Conds => Conds (I) = J) then
                         N_Conds := N_Conds + 1;
                         Conds (N_Conds) := J;
                      end if;
-                     Has_Value_Role := Has_Value_Role or else Involved.Items (K).Role = Cond_If.Role_Value;
+                     Has_Value_Role := Has_Value_Role or else Item.Role = Cond_If.Role_Value;
 
                   when Cond_If.Role_Missing | Cond_If.Role_Missing_Any =>
                      N_Missing := N_Missing + 1;
                      Missing (N_Missing) := J;
-                     Any_Of := Any_Of or else Involved.Items (K).Role = Cond_If.Role_Missing_Any;
+                     Any_Of := Any_Of or else Item.Role = Cond_If.Role_Missing_Any;
 
-                  when Cond_If.Role_Forbidden                          =>
+                  when Cond_If.Role_Forbidden =>
                      N_Forbidden := N_Forbidden + 1;
                      Forbidden (N_Forbidden) := J;
+
+                  --  An absence is not named before the E3 rendering.
+                  when Cond_If.Role_Absent =>
+                     null;
                end case;
             end if;
          end;
@@ -4814,9 +4833,9 @@ package body Aclida.CLI.Commands.Root_Command is
             for K in 1 .. N_Conds loop
                declare
                   Is_Value : constant Boolean :=
-                    (for some I in 1 .. Involved.Count =>
-                       Index_Of (Root_Cmd, Involved.Items (I).Arg) = Conds (K)
-                       and then Involved.Items (I).Role = Cond_If.Role_Value);
+                    (for some I in 1 .. Cond_If.Length (Involved) =>
+                       Index_Of (Root_Cmd, Cond_If.Element (Involved, I).Arg) = Conds (K)
+                       and then Cond_If.Element (Involved, I).Role = Cond_If.Role_Value);
                begin
                   if (Has_Value_Role and then Is_Value)
                     or else (not Has_Value_Role

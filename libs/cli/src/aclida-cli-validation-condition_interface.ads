@@ -32,6 +32,8 @@
 --  Thread Safety: Thread-safe (interface only, implementations vary)
 --  SPARK Status: N/A
 
+with SPARK.Containers.Formal.Unbounded_Vectors;
+
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Descriptions;
 
@@ -203,25 +205,28 @@ package Aclida.CLI.Validation.Condition_Interface is
       Role_Value,      --  its value makes the condition true
       Role_Missing,    --  the effect requires it and it is absent
       Role_Missing_Any, --  the effect requires one of a set, and none is present
-      Role_Forbidden); --  the effect forbids it and it is present
+      Role_Forbidden,  --  the effect forbids it and it is present
+      Role_Absent);    --  the condition is true (or false) because it is absent
 
    type Involvement is record
       Arg  : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
       Role : Involvement_Role := Role_Present;
    end record;
 
-   MAX_INVOLVED : constant := 16;
+   --  The arguments that a failed rule involves, in order of first
+   --  appearance.  The storage is private and has no capacity: every
+   --  involvement is kept (D-m).
+   type Involvement_List is private;
 
-   type Involvement_Array is array (1 .. MAX_INVOLVED) of Involvement;
+   --  Number of involvements in List.
+   function Length (List : Involvement_List) return Natural;
 
-   --  The arguments that a failed rule involves, in declaration order.
-   type Involvement_List is record
-      Items : Involvement_Array;
-      Count : Natural := 0;
-   end record;
+   --  The Index-th involvement of List (1 is the first appended).
+   function Element (List : Involvement_List; Index : Positive) return Involvement
+   with Pre => Index in 1 .. Length (List);
 
-   --  Append Arg with Role (ignored beyond MAX_INVOLVED or when already in
-   --  the list with that role).
+   --  Append Arg with Role, unless List already holds that argument with
+   --  that role.
    procedure Add (List : in out Involvement_List; Arg : Argument_Access; Role : Involvement_Role);
 
    --  Add to Into the arguments that make this condition true (a present
@@ -235,6 +240,20 @@ package Aclida.CLI.Validation.Condition_Interface is
       Get_Value  : Argument_Value_Function;
       Into       : in out Involvement_List)
    is null;
+
+   --  Explains Self in one pass: evaluates it once (as Evaluate_Outcome) and
+   --  appends to Into the witnesses of the outcome it obtains.  The default
+   --  dispatches Evaluate_Outcome, then calls Collect_Involved only when the
+   --  outcome is Condition_True; it names nothing for a false or unknown
+   --  outcome.  Library conditions override it to name the witnesses of
+   --  their false outcome as well.  Returns that outcome.
+   --  @relation(FUNC-DIAG-007)
+   function Explain
+     (Self              : Condition_Interface;
+      Is_Present        : not null Argument_Present_Function;
+      Get_Value         : Argument_Value_Function := null;
+      Conversion_Failed : Argument_Conversion_Failed_Function := null;
+      Into              : in out Involvement_List) return Condition_Outcome;
 
    ---------------------------------------------------------------------------
    --  Structural Description (ADR-0033 §9)
@@ -258,5 +277,14 @@ package Aclida.CLI.Validation.Condition_Interface is
 
    --  Describe_Of for a reference; a null reference is Unknown.
    function Describe_Ref (Condition : Condition_Interface_Ref) return Aclida.CLI.Validation.Descriptions.Description;
+
+private
+
+   package Involvement_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Involvement);
+
+   type Involvement_List is record
+      Items : Involvement_Vectors.Vector;  --  empty by default, no capacity
+   end record;
 
 end Aclida.CLI.Validation.Condition_Interface;
