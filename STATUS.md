@@ -1,9 +1,18 @@
 # Project Status
 
-> Last updated: 2026-11-27 (main `5ff1bd37`, local, not pushed; KI-048 closed: P7c, P7d, P7e merged)
+> Last updated: 2026-11-27 (main `f499b9e4`, local; KI-048 closed and pushed; lot 1b D-i + D-m merged, not pushed)
 >
 > Release target: **1.0.0**. There is no 0.1.0. 1.0.0 ships when `libs/cli` is
 > formally proved (human decision, `workflow/track2-remnants/study.md` § H, 2026-11-20).
+
+## Lot 1b merged — polarity-driven involvement (2026-11-27)
+
+D-i + D-m (`workflow/lot1b-polarity/study.md`, sub-lots E1-E3, each reviewed to SHIPS): a constraint diagnostic names
+the argument whose absence or value fires a rule (`when '--age' is absent, '--nightclub' cannot be used`); conditions
+are explained in one pass through the public `Explain` (no user predicate is evaluated twice); the involvement list is
+private and unbounded (`Length` / `Element`, `Role_Absent`); `Rule_Text` keeps a presence test before a negated value.
+Gate: 2,944 AUnit tests on each tested backend, e2e, `.pot` (+1 note msgid), validate-reqs / trace-check, coverage
+88.69 % with no file above the baseline. Carried over: D-n.
 
 ## KI-048 closed — the coverage ratchet is green again (2026-11-27)
 
@@ -57,8 +66,8 @@ FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
   (4 skip, 0 FAIL), coverage 82.37 % stmt+mcdc, validate-reqs / trace-check /
   check-workflow / .pot / format clean.
 
-Next: the ordered lots of `docs/plans/2026-11-22-road-to-1.0.0.md` (KI-048 done;
-lot 1b D-i + D-m, then T3-13, the case follow-up, KI-045, the Track 3 proof lots and the
+Next: the ordered lots of `docs/plans/2026-11-22-road-to-1.0.0.md` (KI-048 and lot 1b done;
+then T3-13, the case follow-up, KI-045, the Track 3 proof lots and the
 release steps). Track 3 item definitions stay in
 `docs/plans/2026-10-31-track3-spark-prep.md`. KI-039 today: `libs/cli` has 0 legality
 errors and 127 unproved checks (`tools/proof_baseline/cli.txt`). The 3,150-error
