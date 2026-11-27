@@ -1,194 +1,172 @@
 # Contributing to Aclida
 
-Thank you for your interest in contributing to Aclida! This document provides guidelines for contributing.
+Thank you for your interest in Aclida. The project is a work in progress: the
+API is not stable and nothing is released yet (see [STATUS.md](STATUS.md) and
+the [road to 1.0.0](docs/plans/2026-11-22-road-to-1.0.0.md)).
 
-## Ways to Contribute
+## How to take part for now
 
-### Documentation
+- **Issues are open to everyone.** Report bugs, ask questions and propose
+  features there. For any change beyond a typo, open an issue first and describe
+  the change.
+- **Pull requests are limited to collaborators for now.** A maintainer decides
+  whether and how an issue becomes a change.
+- **Contribution terms are not settled yet.** The policy for contributions from
+  outside the project (a Developer Certificate of Origin sign-off or a
+  Contributor License Agreement) has not been decided. Until it has, the
+  project licence (Apache-2.0 WITH LLVM-exception, see [LICENSE](LICENSE))
+  applies to every contribution.
+- **Security problems are never reported in a public issue.** See
+  [SECURITY.md](SECURITY.md).
 
-- Review and improve existing documentation
-- Add examples and tutorials
-- Translate documentation
-- Report unclear or missing content
+## Repository layout
 
-### Code
+| Path | Content |
+|------|---------|
+| `libs/` | The Alire crates: `cli` (the framework), `common`, `style`, `reflow`, `aclida_terminal`, `docgen` (`aclida-doc`), `layout` (skeleton), `aclida` (meta-package) |
+| `docs/` | Guide (Diátaxis), architecture (arc42), ADRs, technical specifications, plans |
+| `requirements/` | EARS requirements (CONOPS, HLR, LLR) and their traceability |
+| `tools/` | Build, verification, coverage and proof scripts; `tools/ci/` for CI helpers |
+| `workflow/` | Notes from the multi-agent development workflow; not needed to build or test |
 
-- Implement new features
-- Fix bugs
-- Improve performance
-- Write tests
+## Setting up
 
-### Community
+### Prerequisites
 
-- Answer questions in discussions
-- Report bugs
-- Suggest features
-- Share your Aclida projects
+- GNAT: GNAT 15 or later. The validated compiler is listed in
+  `tools/toolchain.expected`.
+- [Alire](https://alire.ada.dev/) (`alr`).
+- GNU make 4 or later (`gmake`) for the verification targets of the root
+  `Makefile`.
 
-## Getting Started
+`gmake doctor` probes the toolchain and reports what is missing.
 
-### 1. Fork and Clone
+### Sibling crates
+
+The path pins of `libs/*/alire.toml` expect six public sibling crates next to
+the repository checkout (`anystring`, `umwi`, `radix_literals`, `termicap`,
+`functional`, `vss_text`, at the commits listed in `tools/ci/siblings.txt`).
+Fetch them once:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/aclida.git
+git clone <repository-url> aclida
 cd aclida
+tools/ci/checkout-siblings.sh      # clones the siblings into the parent directory
 ```
 
-### 2. Set Up Development Environment
+Do not add a `url` pin for a shared dependency: Alire would clone it into every
+crate.
+
+### Build and test
 
 ```bash
-# Install Alire (if not already)
-# See: https://alire.ada.dev/
-
-# Build the project
-alr build
-
-# Run tests
-alr run aclida_tests
+cd libs/cli && alr build                             # development profile
+cd libs/cli && alr build --release                   # release profile
+cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests
 ```
 
-### 3. Create a Branch
+Each library and test project has its own `alire.toml`: always `cd` into the
+right directory before running `alr`.
 
-```bash
-git checkout -b feature/your-feature-name
-# or
-git checkout -b fix/issue-number
-```
+Build directories are per string backend (`obj/<STRING_TYPE>`,
+`bin/<STRING_TYPE>`). Switch backends without deleting them.
 
-## Development Guidelines
+From the repository root:
 
-### Code Style
+| Command | What it does |
+|---------|--------------|
+| `gmake build` | Builds the CLI library |
+| `gmake test` | Builds and runs every library's AUnit suite |
+| `libs/cli/tests/scripts/run-all-backends.sh [backend ...]` | Runs the CLI suite on each backend (default: all five) |
+| `tools/run_e2e.sh` | Runs the end-to-end scenarios on the current backend (`--all-backends` for all of them; `--no-build` to reuse binaries) |
+| `gmake validate-reqs` | Validates the requirement files and their migration lineage |
+| `gmake trace-check` | Runs the traceability gate (the exit status is the verdict) |
+| `gmake prove-diff` | Compares the SPARK findings with `tools/proof_baseline/` and fails on a new one |
+| `gmake coverage-test && gmake check-coverage` | Coverage with gnatcov, against the ratchet in `tools/coverage_baseline.json` (requires gnatcov) |
+| `gmake ci-local-fast` | Runs the push subset of the CI workflow locally under `act` |
+| `gmake format` | Reformats the Ada sources (requires `gnatformat`) |
 
-Follow the GNAT coding standard:
+Single-unit proofs: `tools/prove.sh --unit FILE`, or `gmake prove-unit
+UNIT=<file.adb>`. `gmake help` lists every public target.
 
-- 3-space indentation
-- 80-character line limit
-- Proper Ada casing (Types_Like_This, Variables_Like_This)
-- Meaningful names over comments
+## Coding standard
 
-### SPARK
+The authoritative Ada standard is [`.opencode/ada-style-guide.md`](.opencode/ada-style-guide.md).
+Its key rules:
 
-Core parsing code should be SPARK-compatible:
+- 3-space indentation, lines of at most 120 columns, no tabs, no double blank
+  lines.
+- Zero compiler messages: the libraries compile with `-gnatwe` (warnings are
+  errors) in both Alire profiles.
+- Use `String_Type` from the `anystrings` library for stored data. Never use
+  `Ada.Strings.Unbounded` or the predefined `String` for stored data; the
+  predefined `String` is acceptable only for local conversions.
+- Constants in `ALL_CAPS_WITH_UNDERSCORES`, access types with a `_Ptr` suffix,
+  exceptions with an `E_` prefix, interfaces with an `I_` prefix, abstract types
+  with an `Abstract_` prefix.
+- File names are lowercase with dashes and match the package hierarchy.
+- Argument handling is by captured `Argument_Access` or `Flag_Access` handles
+  only; never resolve an argument by name or index at run time (ADR-0015).
+- SPARK units carry no defensive code: express a rule as a precondition, a
+  subtype or a proved invariant, not as a runtime guard. Never add
+  `pragma Assume`.
+- Every source file starts with a licence header, in this form:
 
-```ada
-package Aclida.CLI.Parser
-  with SPARK_Mode => On
-is
-   ...
-end Aclida.CLI.Parser;
-```
+  ```ada
+  -------------------------------------------------------------------------------
+  --  Copyright (c) 2026 Aclida Contributors
+  --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+  -------------------------------------------------------------------------------
+  ```
 
-### Testing
+### Tests
 
-- Write tests for new features
-- Maintain >95% code coverage
-- Test edge cases and error conditions
-
-```ada
--- Example test
-procedure Test_Parse_Flag is
-   Result : Parse_Result;
-begin
-   Result := Parse (App, (1 => To_US ("--verbose")));
-   Assert (Result.Success, "Should parse --verbose");
-   Assert (Result.Get_Flag ("verbose"), "Flag should be true");
-end Test_Parse_Flag;
-```
+- Add a test for each change. A bug fix comes with a regression test where one
+  fits.
+- Code that handles strings is validated on `standard` and `uxstring`, and on at
+  least one wide backend (`wide_wide_string`). Run
+  `libs/cli/tests/scripts/run-all-backends.sh` for the full set.
+- Coverage must not fall below the ratchet, and the target is above 95 %.
 
 ### Documentation
 
-- Update docs for any API changes
-- Add examples for new features
-- Keep ADRs updated for architectural decisions
-- When writing framework diagnostics or msgids, follow the
-  [diagnostic message style guide](docs/contributing/diagnostic-messages.md)
+- Update the guide and the reference for every API change.
+- Record a significant architecture decision as an ADR: copy
+  [`docs/adr/template.md`](docs/adr/template.md) and number it after the last
+  ADR in `docs/adr/`.
+- Framework diagnostics and message identifiers follow the
+  [diagnostic message style guide](docs/contributing/diagnostic-messages.md).
 
-## Pull Request Process
+## Commit messages
 
-### 1. Before Submitting
-
-- [ ] Tests pass locally
-- [ ] Code follows style guidelines
-- [ ] Documentation updated
-- [ ] CHANGELOG entry added (for user-facing changes)
-- [ ] Commit messages are clear
-
-### 2. PR Description
-
-Include:
-- Summary of changes
-- Related issue number (if any)
-- Testing done
-- Screenshots (if UI-related)
-
-### 3. Review Process
-
-- Maintainers will review within 1 week
-- Address feedback promptly
-- Be patient and respectful
-
-## Commit Messages
-
-Follow conventional commits:
+Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
 type(scope): short description
 
 Longer explanation if needed.
-
-Closes #123
 ```
 
-Types:
-- `feat`: New feature
-- `fix`: Bug fix
-- `docs`: Documentation
-- `test`: Tests
-- `refactor`: Code refactoring
-- `perf`: Performance improvement
-- `chore`: Maintenance
+Types: `feat`, `fix`, `refactor`, `build`, `ci`, `chore`, `docs`, `style`,
+`perf`, `test`.
 
-## Issue Guidelines
+## Pull requests (collaborators)
 
-### Bug Reports
+Open the pull request against `main` with:
 
-Include:
-- Aclida version
-- Ada compiler version
-- Operating system
-- Minimal reproduction code
-- Expected vs actual behavior
+- a summary of the change and the related issue;
+- the commands you ran (`alr build`, the test suite, the backends you touched);
+- the result of `gmake validate-reqs`, `gmake trace-check` and
+  `gmake prove-diff` when the change touches requirements, traceability or
+  proved code;
+- a `CHANGELOG.md` entry under `Unreleased` for a user-visible change.
 
-### Feature Requests
+## Code of conduct
 
-Include:
-- Use case description
-- Proposed API (if applicable)
-- Alternatives considered
+Be respectful and inclusive. The project follows the
+[Contributor Covenant](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
-## Architecture Decisions
+## Questions
 
-For significant changes, create an ADR:
-
-1. Copy `docs/adr/template.md`
-2. Number sequentially (e.g., `0006-your-decision.md`)
-3. Fill in the template
-4. Submit as part of your PR
-
-## Code of Conduct
-
-Be respectful and inclusive. We follow the [Contributor Covenant](https://www.contributor-covenant.org/).
-
-## Questions?
-
-- GitHub Discussions: For general questions
-- GitHub Issues: For bugs and features
-- Email: [maintainer email]
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the same license as the project (Apache-2.0 WITH LLVM-exception).
-
----
-
-Thank you for helping make Aclida better!
+Ask in an issue. General questions belong in issues until a discussion space
+is opened.
