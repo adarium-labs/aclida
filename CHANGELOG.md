@@ -349,6 +349,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Set_Options_Format_Config` is a function returning `Aclida.CLI.Types.Validation_Result`. An invalid configuration is
   refused with an error and the previous configuration is kept. Its precondition and the explicit `Assertion_Error` are
   removed (KI-048 P7e-8). `Is_Valid_Options_Format_Config` stays public.
+- Lot 1b (D-i, D-m): `Condition_Interface.Explain` is added: one evaluation gives the outcome and the witnesses of that
+  outcome (`llr_9_val.37`). `Role_Absent` is added to `Involvement_Role`. `Involvement_List` is now a private type read
+  through the new `Length` and `Element`; `Add` is unchanged. `Items`, `Count`, `MAX_INVOLVED` and `Involvement_Array` are
+  removed, and a failed rule no longer drops its involved arguments above a fixed capacity (`llr_15_diagnostics.18`).
+
+### Fixed
+- Lot 1b (D-i): a rule whose condition is false because an option is absent names that absence, in place of the
+  unnamed forbidden or required option: `when '--age' is absent, '--nightclub' cannot be used`. The absence has no span.
+  With a `With_Message` text that does not name it, the absence is given in a `note:` (`llr_15_diagnostics.7`).
+- Lot 1b (D-i): `Rule_Text` no longer omits the presence of an option in front of a negated value test
+  (`when not ('--age' < '18')`, not `'--age' < '18'`).
+- Lot 1b (D-i): in a failed rule, each operand of `Or` is evaluated once, and an operand that short-circuits names nothing.
+- Lot 1b (D-i): the arguments of a condition are no longer mixed with the arguments of an exclusion: `options '--a', '--b'
+  cannot be used together` lists the present options only.
 
 ### Deprecated
 - Nothing yet

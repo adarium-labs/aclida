@@ -4484,24 +4484,24 @@ package body Aclida.CLI.Commands.Root_Command is
       return J > 0 and then Run_Conversion_Failed (J);
    end Rel_Conversion_Failed;
 
-   --  The arguments a failed rule involves: the condition's witnesses, then
-   --  the effect's (ADR-0030).  Built before the diagnostic's arrays so that
-   --  they can be bounded by its length.
-   function Involved_Of
-     (Rule      : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
-      Witnesses : Aclida.CLI.Validation.Condition_Interface.Involvement_List)
+   --  The arguments the effect of a failed rule involves (ADR-0030): the
+   --  missing or forbidden options, or the present ones of an exclusion.  The
+   --  condition's witnesses come from the evaluation, apart from these.
+   function Effect_Involved_Of
+     (Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule)
      return Aclida.CLI.Validation.Condition_Interface.Involvement_List
    is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
-      Result : Cond_If.Involvement_List := Witnesses;
+      Result : Cond_If.Involvement_List;
    begin
-      --  Invariant: Involved_Of is called only for a failed rule (see the
-      --  call in the typed-rule loop), and a rule with no effect never fails
-      --  (Evaluate_With_Witnesses returns success), so the effect is non-null.
+      --  Invariant: Effect_Involved_Of is called only for a failed rule (see
+      --  the call in the typed-rule loop), and a rule with no effect never
+      --  fails (Evaluate_With_Witnesses returns success), so the effect is
+      --  non-null.
       Aclida.CLI.Validation.Effect_Interface.Collect_Involved
         (Rule.Effect.all, Rel_Is_Argument_Present'Access, Result);
       return Result;
-   end Involved_Of;
+   end Effect_Involved_Of;
 
    --  An error of a relationship or typed rule (FUNC-DIAG-007): one span
    --  per argument involved.  Exclusion: the primary span on the last
@@ -4521,22 +4521,82 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
       use type Cond_If.Involvement_Role;
 
-      Involved : constant Cond_If.Involvement_List := Involved_Of (Rule, Witnesses);
+      Effect_Involved : constant Cond_If.Involvement_List := Effect_Involved_Of (Rule);
 
-      --  Custom_Args indexes by role.  Each involvement fills at most one
-      --  entry of one list, so the length of Involved bounds all three.
+      --  The number of involvements of one role in a list.  Each involvement
+      --  fills at most one entry of one array, so the arrays below are sized
+      --  from these counts: no capacity, no clamp.
+      function Count_Role (List : Cond_If.Involvement_List; Role : Cond_If.Involvement_Role) return Natural is
+         Result : Natural := 0;
+      begin
+         for K in 1 .. Cond_If.Length (List) loop
+            if Cond_If.Element (List, K).Role = Role then
+               Result := Result + 1;
+            end if;
+         end loop;
+         return Result;
+      end Count_Role;
+
       type Index_Array is array (Positive range <>) of Natural;
-      Conds, Missing, Forbidden       : Index_Array (1 .. Cond_If.Length (Involved)) := [others => 0];
       N_Conds, N_Missing, N_Forbidden : Natural := 0;
-      Has_Value_Role                  : Boolean := False;
+      Has_Value_Role                  : Boolean := False;  --  a condition reads an argument's value
+      Has_Absence                     : Boolean := False;  --  a condition holds because an argument is absent
+      Has_When                        : Boolean := False;  --  the message states the condition: "when ..."
       Any_Of                          : Boolean := False;  --  one of the missing arguments is enough
       Primary_Requirer                : Natural := 0;      --  the requiring option with the primary span (0: none)
 
+      --  An exclusion names the options it finds present, not the condition's
+      --  own presence witnesses (llr_15_diagnostics.7).
+      Exclusion : constant Boolean :=
+        (for some I in 1 .. Cond_If.Length (Effect_Involved) =>
+           Cond_If.Element (Effect_Involved, I).Role = Cond_If.Role_Present);
+
+      --  One entry per candidate involvement (an argument outside the root, or
+      --  a repeated one, leaves its entry unused).
+      Conds_Bound     : constant Natural :=
+        Count_Role (Witnesses, Cond_If.Role_Value)
+        + (if Exclusion then 0 else Count_Role (Witnesses, Cond_If.Role_Present))
+        + Count_Role (Effect_Involved, Cond_If.Role_Present);
+      Missing_Bound   : constant Natural :=
+        Count_Role (Effect_Involved, Cond_If.Role_Missing) + Count_Role (Effect_Involved, Cond_If.Role_Missing_Any);
+      Forbidden_Bound : constant Natural := Count_Role (Effect_Involved, Cond_If.Role_Forbidden);
+      Conds           : Index_Array (1 .. Conds_Bound) := [others => 0];
+      Missing         : Index_Array (1 .. Missing_Bound) := [others => 0];
+      Forbidden       : Index_Array (1 .. Forbidden_Bound) := [others => 0];
+
       --  The condition argument J takes part through its value.
       function Is_Value (J : Positive) return Boolean
-      is (for some I in 1 .. Cond_If.Length (Involved) =>
-            Index_Of (Root_Cmd, Cond_If.Element (Involved, I).Arg) = J
-            and then Cond_If.Element (Involved, I).Role = Cond_If.Role_Value);
+      is (for some I in 1 .. Cond_If.Length (Witnesses) =>
+            Index_Of (Root_Cmd, Cond_If.Element (Witnesses, I).Arg) = J
+            and then Cond_If.Element (Witnesses, I).Role = Cond_If.Role_Value);
+
+      --  The condition as the message states it: the absence of its only
+      --  argument, else the condition's rule text.  An absent argument has no
+      --  token, so it is named here and carries no span (llr_15_diagnostics.7).
+      function When_Phrase return String_Type is
+      begin
+         if Cond_If.Length (Witnesses) = 1 and then Cond_If.Element (Witnesses, 1).Role = Cond_If.Role_Absent then
+            declare
+               Name : constant String_Type := Args.Get_Display_Name (Cond_If.Element (Witnesses, 1).Arg);
+            begin
+               return
+                 I18n_Calls.Tr_Template
+                   (Msgid   => "'{0}' is absent",
+                    Ctxt    => "error",
+                    Params  => [1 => Name],
+                    Default => To_String_Type ("'") & Name & To_String_Type ("' is absent"));
+            end;
+         end if;
+         return Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all);
+      end When_Phrase;
+
+      procedure Add_Cond (J : Positive) is
+      begin
+         if not (for some I in 1 .. N_Conds => Conds (I) = J) then
+            N_Conds := N_Conds + 1;
+            Conds (N_Conds) := J;
+         end if;
+      end Add_Cond;
 
       function Names (Items : Index_Array; Count : Natural) return String_Type is
          Joined : String_Type := Empty_String;
@@ -4567,19 +4627,45 @@ package body Aclida.CLI.Commands.Root_Command is
 
       D : Diag.Diagnostic;
    begin
-      for K in 1 .. Cond_If.Length (Involved) loop
+      --  The condition's arguments: presences (unless an exclusion names them
+      --  instead), values, and absences (named by When_Phrase, no span).
+      for K in 1 .. Cond_If.Length (Witnesses) loop
          declare
-            Item : constant Cond_If.Involvement := Cond_If.Element (Involved, K);
+            Item : constant Cond_If.Involvement := Cond_If.Element (Witnesses, K);
+            J    : constant Natural := Index_Of (Root_Cmd, Item.Arg);
+         begin
+            case Item.Role is
+               when Cond_If.Role_Present =>
+                  if J > 0 and then not Exclusion then
+                     Add_Cond (J);
+                  end if;
+
+               when Cond_If.Role_Value =>
+                  if J > 0 then
+                     Has_Value_Role := True;
+                     Add_Cond (J);
+                  end if;
+
+               when Cond_If.Role_Absent =>
+                  Has_Absence := True;
+
+               when Cond_If.Role_Missing | Cond_If.Role_Missing_Any | Cond_If.Role_Forbidden =>
+                  null;  --  an effect's role, never carried by a condition
+            end case;
+         end;
+      end loop;
+
+      --  The effect's arguments: the missing or forbidden options, and the
+      --  present ones of an exclusion.
+      for K in 1 .. Cond_If.Length (Effect_Involved) loop
+         declare
+            Item : constant Cond_If.Involvement := Cond_If.Element (Effect_Involved, K);
             J    : constant Natural := Index_Of (Root_Cmd, Item.Arg);
          begin
             if J > 0 then
                case Item.Role is
-                  when Cond_If.Role_Present | Cond_If.Role_Value =>
-                     if not (for some I in 1 .. N_Conds => Conds (I) = J) then
-                        N_Conds := N_Conds + 1;
-                        Conds (N_Conds) := J;
-                     end if;
-                     Has_Value_Role := Has_Value_Role or else Item.Role = Cond_If.Role_Value;
+                  when Cond_If.Role_Present =>
+                     Add_Cond (J);
 
                   when Cond_If.Role_Missing | Cond_If.Role_Missing_Any =>
                      N_Missing := N_Missing + 1;
@@ -4590,25 +4676,26 @@ package body Aclida.CLI.Commands.Root_Command is
                      N_Forbidden := N_Forbidden + 1;
                      Forbidden (N_Forbidden) := J;
 
-                  --  An absence is not named before the E3 rendering.
-                  when Cond_If.Role_Absent =>
-                     null;
+                  when Cond_If.Role_Value | Cond_If.Role_Absent =>
+                     null;  --  a condition's role, never carried by an effect
                end case;
             end if;
          end;
       end loop;
 
+      Has_When := Has_Value_Role or else Has_Absence;
+
       --  The message: the rule's own text, else one built from the roles
       if Length (Rule.Message) > 0 then
          D := Diag.Error ("constraint", Rule.Message);
-      elsif Has_Value_Role and then Rule.Condition /= null and then (N_Forbidden > 0 or else N_Missing > 0) then
+      elsif Has_When and then Rule.Condition /= null and then (N_Forbidden > 0 or else N_Missing > 0) then
          --  A condition on a value: the message says when the effect
          --  applies, condition first ("when '--age' < '18', '-n'
          --  ('--nightclub') cannot be used"); the options are not
          --  incompatible as such.  @relation(FUNC-DIAG-007)
          declare
             When_Text : constant String_Type :=
-              Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all);
+              When_Phrase;
          begin
             Any_Of := Any_Of and then N_Missing > 1;
             if N_Forbidden > 0 then
@@ -4718,7 +4805,7 @@ package body Aclida.CLI.Commands.Root_Command is
                     Default      =>
                       Names (Missing, N_Missing)
                       & To_String_Type (if N_Missing = 1 then " is required" else " are required"))));
-      elsif N_Conds >= 2 and then not Has_Value_Role then
+      elsif N_Conds >= 2 and then not Has_When then
          D :=
            Diag.Error
              ("constraint-exclusive",
@@ -4728,12 +4815,12 @@ package body Aclida.CLI.Commands.Root_Command is
                  Params  => [1 => Names (Conds, N_Conds)],
                  Default =>
                    To_String_Type ("options ") & Names (Conds, N_Conds) & To_String_Type (" cannot be used together")));
-      elsif Has_Value_Role then
+      elsif Has_When then
          --  A condition on a value with no forbidden and no missing
          --  argument: the message states the condition (llr_15_diagnostics.7)
          declare
             When_Text : constant String_Type :=
-              Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all);
+              When_Phrase;
          begin
             D :=
               Diag.Error
@@ -4832,9 +4919,9 @@ package body Aclida.CLI.Commands.Root_Command is
             for K in 1 .. N_Conds loop
                declare
                   Is_Value : constant Boolean :=
-                    (for some I in 1 .. Cond_If.Length (Involved) =>
-                       Index_Of (Root_Cmd, Cond_If.Element (Involved, I).Arg) = Conds (K)
-                       and then Cond_If.Element (Involved, I).Role = Cond_If.Role_Value);
+                    (for some I in 1 .. Cond_If.Length (Witnesses) =>
+                       Index_Of (Root_Cmd, Cond_If.Element (Witnesses, I).Arg) = Conds (K)
+                       and then Cond_If.Element (Witnesses, I).Role = Cond_If.Role_Value);
                begin
                   if (Has_Value_Role and then Is_Value)
                     or else (not Has_Value_Role
@@ -4866,6 +4953,32 @@ package body Aclida.CLI.Commands.Root_Command is
                end if;
             end loop;
          end;
+      end if;
+
+      --  With a message of its own, each absence that the message does not
+      --  name is noted, so that the cause stays visible (C.1 cas 11).
+      if Length (Rule.Message) > 0 then
+         for K in 1 .. Cond_If.Length (Witnesses) loop
+            declare
+               Item : constant Cond_If.Involvement := Cond_If.Element (Witnesses, K);
+            begin
+               if Item.Role = Cond_If.Role_Absent then
+                  declare
+                     Name : constant String_Type := Args.Get_Display_Name (Item.Arg);
+                  begin
+                     if Index (Rule.Message, Name) = 0 then
+                        Diag.Add_Note
+                          (D,
+                           I18n_Calls.Tr_Template
+                             (Msgid   => "'{0}' is absent",
+                              Ctxt    => "note",
+                              Params  => [1 => Name],
+                              Default => To_String_Type ("'") & Name & To_String_Type ("' is absent")));
+                     end if;
+                  end;
+               end if;
+            end;
+         end loop;
       end if;
 
       --  A warning rule keeps the same message and spans but is not an
