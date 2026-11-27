@@ -3,7 +3,7 @@
 Date : 2026-11-27. Base : `main` a35e62d7 (branche `track2/lot1b-polarity`, worktree `lot1b-polarity`).
 Auteur : agent study (Haiku 5.5), sur demande de l'orchestrateur. Aucun code, aucune exigence modifiés.
 Révision 4 (2026-11-27, Sonnet 5.5, après Terra r3) : décision humaine D-m API (`Involvement_List` privé, accesseurs
-`Length` / `Element`) ; F5 résolu par test (plus de question humaine) ; tests directs du contrat `Explain` en E1.
+`Length` / `Element`) ; F5 résolu par test (plus de question humaine) ; tests directs du contrat `Explain` au début d'E2 (révision 5 : E1 ne commite que des tests compilables).
 Révision 3 (2026-11-27) : décision humaine F1 = option (b) ; évaluateur à témoins rendu interne (enfant privé).
 Révision 2 : réponses à la revue Terra r1 et avis Astra (agent `e57908b3`, lecture seule).
 Plan : `docs/plans/2026-11-22-road-to-1.0.0.md`, ligne 1b.
@@ -444,20 +444,18 @@ Documentation à suivre : `docs/tech-specs/diagnostics.md:98` et `docs/improveme
 
 Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates avant le suivant. Découpage pour l'option (b).
 
-### E1. Contrat, LLR, tests rouges et tests directs d'`Explain` (0,5-1,25 j)
+### E1. Contrat, LLR, tests rouges (0,5-1 j)
 
 - **Fichiers** : `requirements/llr/llr_9_val.yaml` (.4, .17, .37), `requirements/llr/llr_15_diagnostics.yaml` (.7, .18),
   `docs/adr/0030-diagnostic-value-and-rendering.md`, `docs/tech-specs/diagnostics.md`, `docs/improvement-backlog.md` ;
-  tests dans `libs/cli/tests/src/aclida_constraint_diagnostics_tests.adb` (et `.ads`) ; **nouveau** paquet de tests
-  `libs/cli/tests/src/aclida_condition_explain_tests.ads/.adb` (contrat direct d'`Explain` et de `Involvement_List`).
-- **Pas de code de production.** Deux familles de tests :
-  - **Via `Root.Run`**, `Rule_Text` (public) et extensions de test : ils compilent sur HEAD ; ceux marqués **rouge**
-    échouent à HEAD ;
-  - **Directs** (`Explain`, `Length`, `Element`, `Add`) : ils n'existent pas à HEAD et **ne peuvent pas y compiler**.
-    Le paquet `aclida_condition_explain_tests` est donc **écrit et commité en E1** (revue, `--@covers`) mais **non
-    référencé par la suite** (pas de `with` ni d'enregistrement dans la suite de `libs/cli/tests`), donc non compilé
-    (gprbuild ne compile que les unités atteignables depuis le main **À VÉRIFIER** en E1) ; il est branché sur la suite au
-    début d'E2, dès que `Explain` compile.
+  tests dans `libs/cli/tests/src/aclida_constraint_diagnostics_tests.adb` (et `.ads`).
+- **Pas de code de production.** E1 ne commite que des tests **qui compilent sur HEAD** (règle du workflow : les tests
+  compilent, même rouges ; `engine/workflow/README.md:28-30, 41`). Ce sont les tests intégrés ci-dessous : `Root.Run`,
+  `Rule_Text` (public) et extensions de test ; ceux marqués **rouge** sont compilés et exécutés par la gate et échouent
+  à HEAD (rouge attendu).
+- **Les tests directs d'`Explain`, `Length`, `Element` et `Add` ne sont pas dans E1** : ils ne peuvent pas compiler sur
+  HEAD (ces entrées n'existent pas). Leur création **et** leur branchement sur la suite sont le premier changement
+  d'E2 (§E2), dans le même changement que les déclarations publiques. Aucun fichier non compilé n'est commité.
 - **Tests** (préfixe `Test_`, `--@covers` pour chacun) :
 
   | Nom | Scénario | Attendu |
@@ -491,30 +489,33 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
   | `Test_Exactly_One_Conflict_Excludes_Condition_Witness` | `Present(c)` + `Exactly_One(a, b)`, `a`, `b` présents | liste `a, b` seulement ; **à confirmer à HEAD** (écart #6) |
   | `Test_Application_Condition_Output_Unchanged` | extension ne redéfinissant que `Evaluate` | sortie identique à HEAD (vert) |
 
-  **Tests directs du contrat public `Explain`** (paquet `aclida_condition_explain_tests`, `--@covers llr_9_val.37` ;
-  extensions de test `Counting_Eval` qui ne redéfinit que `Evaluate`, `Counting_Outcome` qui ne redéfinit que
-  `Evaluate_Outcome` ; chacune avec **deux compteurs** (nombre d'évaluations dispatchées ; nombre d'appels à
-  `Collect_Involved`, surchargé pour ajouter un témoin `Role_Value` et incrémenter le compteur) ; `Is_Present` local) :
+- **Gates** : `gmake validate-reqs`, `gmake trace-check` (nouvelles LLR `@covers` acceptées) ; build standard **et**
+  `gmake test` : la suite compile, les tests marqués **rouge** échouent comme attendu (liste attendue consignée dans le
+  message de commit), tous les autres passent.
+- **Estimation** : 0,5-1 j.
 
-  | Nom | Scénario | Attendu |
-  |---|---|---|
-  | `Test_Explain_Default_Evaluate_Only_True` | `Counting_Eval`, `Evaluate` rend `True` | `Explain` rend `Condition_True` ; **évaluations = 1** ; `Collect_Involved` appelé **1** fois ; `Length (Into) = 1` (le témoin de l'extension) |
-  | `Test_Explain_Default_Evaluate_Only_False` | `Counting_Eval`, `Evaluate` rend `False` | `Condition_False` ; évaluations = 1 ; **`Collect_Involved` jamais appelé** ; `Length (Into) = 0` |
-  | `Test_Explain_Default_Evaluate_Outcome_True` | `Counting_Outcome`, `Evaluate_Outcome` rend `Condition_True` | `Condition_True` ; **une seule évaluation dispatchée** (`Evaluate_Outcome`, aucun appel à `Evaluate`) ; `Collect_Involved` appelé 1 fois ; `Length = 1` |
-  | `Test_Explain_Default_Evaluate_Outcome_False` | `Counting_Outcome`, `Condition_False` | `Condition_False` ; évaluations = 1 ; `Collect_Involved` jamais appelé ; `Length = 0` |
-  | `Test_Explain_Default_Evaluate_Outcome_Unknown` | `Counting_Outcome`, `Condition_Unknown` | `Condition_Unknown` ; évaluations = 1 ; `Collect_Involved` jamais appelé ; `Length = 0` |
-  | `Test_Explain_Default_Appends_To_Existing_List` | liste déjà remplie (2 éléments), `Counting_Eval` `True` | les 2 éléments sont conservés dans l'ordre, le témoin de l'extension est le 3e |
-  | `Test_Explain_Library_Present_False_Names_Absence` | `Present(X)`, `X` absent | `Condition_False` ; `Length = 1` ; `Element (1)` = (`X`, `Role_Absent`) |
-  | `Test_Explain_Library_Or_Short_Circuit_Once` | `Or(Counting_Eval True, Counting_Eval True)` | `Condition_True` ; **premier fils 1 évaluation, second fils 0** |
-  | `Test_Involvement_List_Add_Beyond_Sixteen_Keeps_All` | 40 `Add` d'arguments distincts | `Length = 40` ; `Element (1)` et `Element (40)` corrects ; aucun témoin perdu (D-m) |
-  | `Test_Involvement_List_Add_Deduplicates_Handle_And_Role` | `Add (A, Role_Value)` deux fois, puis `Add (A, Role_Present)` | `Length = 2` (doublon exact retiré, rôle distinct conservé) |
+### E2. Évaluation, collecte, capacité (1,5-3,25 j)
 
-- **Gates** : `gmake validate-reqs`, `gmake trace-check` (nouvelles LLR `@covers` acceptées) ; build standard (le paquet
-  de tests directs n'est pas encore branché).
-- **Estimation** : 0,5-1,25 j (les tests directs ajoutent ~0,25 j).
-
-### E2. Évaluation, collecte, capacité (1,5-3 j)
-
+- **Premier changement d'E2 (atomique, la suite compile avant de poursuivre)** : les **déclarations publiques**
+  (`Explain` avec son corps par défaut, `Role_Absent`, `Involvement_List` privé, `Length`, `Element`, suppression de
+  `Items`, `Count`, `MAX_INVOLVED`, `Involvement_Array`, `Add` sans garde de capacité) **et** le nouveau paquet de tests
+  directs `libs/cli/tests/src/aclida_condition_explain_tests.ads/.adb`, branché sur la suite de `libs/cli/tests` dans ce
+  même changement ; les lecteurs de `Items`/`Count` de `root_command.adb` sont migrés dans ce changement (sinon la
+  bibliothèque ne compile pas). Gate de ce changement : `gmake build` (dev et release) puis `gmake test` : la suite
+  compile ; les tests directs du corps par défaut et de `Add` passent ; les tests directs des feuilles de bibliothèque
+  (`Test_Explain_Library_*`) sont compilés et **rouges** jusqu'à leur implémentation, plus loin dans E2. Ce n'est qu'une
+  fois cette gate verte que le reste d'E2 commence.
+- **Hiérarchie des extensions de test** (le paquet de tests directs ; `Condition_Interface` a deux primitives abstraites,
+  `Evaluate` (`condition_interface.ads:116-120`) et `To_String` (`:178`)) :
+  - `Base_Counting` : type concret `new Condition_Interface with` (champs : verdict `Boolean`, accès à un enregistrement de
+    compteurs `Evaluate_Calls`, `Outcome_Calls`, `Collect_Calls`). Il fournit `Evaluate` (incrémente `Evaluate_Calls`,
+    rend le verdict), `To_String`, et surcharge `Collect_Involved` (incrémente `Collect_Calls`, ajoute un témoin
+    `Role_Value`). Il ne redéfinit **pas** `Evaluate_Outcome`. C'est l'extension « `Evaluate` seul » : `Counting_Eval` est
+    simplement `Base_Counting`.
+  - `Counting_Outcome` : `new Base_Counting with` (champ : issue `Condition_Outcome`), qui redéfinit `Evaluate_Outcome`
+    (incrémente `Outcome_Calls`, rend l'issue). Elle hérite de `Evaluate` de `Base_Counting`, qui n'est donc jamais appelé
+    par le dispatch voulu : les tests de `Counting_Outcome` vérifient `Evaluate_Calls = 0` et `Outcome_Calls = 1`.
+  - Tous les compteurs sont lus **après** l'appel d'`Explain` et remis à zéro avant.
 - **Fichiers** :
   - `condition_interface.ads/.adb` : `Explain`, `Role_Absent` ; `Involvement_List` privé (vecteur non borné en partie
     privée), `Length`, `Element` (+ `Pre`), suppression de `Items`, `Count`, `MAX_INVOLVED`, `Involvement_Array` et du garde
@@ -534,12 +535,30 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
     (`:4516-4517`, `:4557-4573`, `:4817-4819`, tableau §B.6) passés à `Length`/`Element` ; les tableaux `Index_Array`
     (`:4507-4509`) remplacés par des vecteurs non bornés locaux (le plafond du rendu disparaît dès E2 ; §B.6) ; le
     texte rendu ne change pas en E2 (il change en E3).
-  - `libs/cli/tests` : branchement du paquet `aclida_condition_explain_tests` sur la suite.
+  - `libs/cli/tests` : création et branchement du paquet `aclida_condition_explain_tests` (premier changement ci-dessus).
+- **Tests directs du contrat public `Explain`** (paquet `aclida_condition_explain_tests`, `--@covers llr_9_val.37`,
+  créés et branchés au premier changement d'E2 ; extensions `Base_Counting` (= `Counting_Eval`) et `Counting_Outcome` de la
+  hiérarchie ci-dessus ; `Is_Present` local) :
+
+  | Nom | Scénario | Attendu |
+  |---|---|---|
+  | `Test_Explain_Default_Evaluate_Only_True` | `Counting_Eval`, `Evaluate` rend `True` | `Explain` rend `Condition_True` ; **évaluations = 1** ; `Collect_Involved` appelé **1** fois ; `Length (Into) = 1` (le témoin de l'extension) |
+  | `Test_Explain_Default_Evaluate_Only_False` | `Counting_Eval`, `Evaluate` rend `False` | `Condition_False` ; évaluations = 1 ; **`Collect_Involved` jamais appelé** ; `Length (Into) = 0` |
+  | `Test_Explain_Default_Evaluate_Outcome_True` | `Counting_Outcome`, issue `Condition_True` | `Condition_True` ; **une seule évaluation dispatchée** (`Outcome_Calls = 1`, `Evaluate_Calls = 0`) ; `Collect_Involved` appelé 1 fois ; `Length = 1` |
+  | `Test_Explain_Default_Evaluate_Outcome_False` | `Counting_Outcome`, issue `Condition_False` | `Condition_False` ; `Outcome_Calls = 1`, `Evaluate_Calls = 0` ; `Collect_Involved` jamais appelé ; `Length = 0` |
+  | `Test_Explain_Default_Evaluate_Outcome_Unknown` | `Counting_Outcome`, issue `Condition_Unknown` | `Condition_Unknown` ; `Outcome_Calls = 1`, `Evaluate_Calls = 0` ; `Collect_Involved` jamais appelé ; `Length = 0` |
+  | `Test_Explain_Default_Appends_To_Existing_List` | liste déjà remplie (2 éléments), `Counting_Eval` `True` | les 2 éléments sont conservés dans l'ordre, le témoin de l'extension est le 3e |
+  | `Test_Explain_Library_Present_False_Names_Absence` | `Present(X)`, `X` absent | `Condition_False` ; `Length = 1` ; `Element (1)` = (`X`, `Role_Absent`) |
+  | `Test_Explain_Library_Or_Short_Circuit_Once` | `Or(Counting_Eval True, Counting_Eval True)` | `Condition_True` ; **premier fils 1 évaluation, second fils 0** |
+  | `Test_Involvement_List_Add_Beyond_Sixteen_Keeps_All` | 40 `Add` d'arguments distincts | `Length = 40` ; `Element (1)` et `Element (40)` corrects ; aucun témoin perdu (D-m) |
+  | `Test_Involvement_List_Add_Deduplicates_Handle_And_Role` | `Add (A, Role_Value)` deux fois, puis `Add (A, Role_Present)` | `Length = 2` (doublon exact retiré, rôle distinct conservé) |
+
 - **Tests** : `Test_Explain_*`, `Test_Involvement_List_*`, `Test_Sixteen_*`, `Test_Seventeen_*`, `Test_Or_*`,
   `Test_Short_Circuited_*`, `Test_Rule_Text_*`, `Test_Application_*` passent ; les tests de texte restent rouges jusqu'à
   E3. Si la sonde F5 est positive, `Test_String_Leaf_Conversion_Failed_Is_Unknown` passe en E2.
-- **Gates** : `gmake build` (dev et release : `ACLIDA_BUILD_MODE=release gmake build`), sans avertissement ;
-  `gmake test` ; `gmake all-coverage` puis `gmake check-coverage` (non restreint), lignes touchées en `+`.
+- **Gates** (après le premier changement, qui a sa propre gate ci-dessus, puis en fin d'E2) : `gmake build` (dev et
+  release : `ACLIDA_BUILD_MODE=release gmake build`), sans avertissement ;
+  `gmake test` (y compris `aclida_condition_explain_tests`, tous verts en fin d'E2) ; `gmake all-coverage` puis `gmake check-coverage` (non restreint), lignes touchées en `+`.
 - **Branche** : E2 et E3 sur la même branche (le rendu ne compile pas sans les témoins).
 
 ### E3. Rendu et intégration (1,5-2,5 j)
@@ -648,13 +667,14 @@ jamais de valeur. Les cinq feuilles chaîne sont des feuilles de valeur (0 lectu
 
 | Sous-lot | Estimation |
 |---|---|
-| E1 contrat, tests rouges et tests directs d'`Explain` | 0,5-1,25 j |
-| E2 évaluation, collecte, capacité, `Involvement_List` privé, évaluateur interne (+ alignement F5 si atteignable) | 1,5-3 j |
+| E1 contrat et tests rouges | 0,5-1 j |
+| E2 déclarations + tests directs d'`Explain`, évaluation, collecte, capacité, `Involvement_List` privé, évaluateur interne (+ alignement F5 si atteignable) | 1,5-3,25 j |
 | E3 rendu et intégration | 1,5-2,5 j |
 | **Total** | **3,5-6,75 j** (Terra : 3,5 j optimiste ; 6 j plausible) |
 
-Le plan 1b donne 3,5-6 j : la borne haute dépasse de 0,75 j (tests directs d'`Explain` ~0,25 j ; type privé et migration
-des lecteurs de `Items`/`Count` ~0,25 j ; alignement F5 ~0,25 j si la sonde est positive). La borne basse est inchangée.
+Le plan 1b donne 3,5-6 j : la borne haute dépasse de 0,75 j (tests directs d'`Explain`, déplacés en E2, ~0,25 j ; type
+privé et migration des lecteurs de `Items`/`Count` ~0,25 j ; alignement F5 ~0,25 j si la sonde est positive). La borne
+basse est inchangée.
 
 ### Risques
 
@@ -669,8 +689,10 @@ des lecteurs de `Items`/`Count` ~0,25 j ; alignement F5 ~0,25 j si la sonde est 
   (grep `libs/cli/tests`, `libs/cli/examples`, `docs/`) : **aucune surcharge utilisateur** ; seuls les textes de
   documentation citent la primitive (ADR-0030, tech-spec, backlog). Risque accepté (§B.8), à retraiter seulement si une
   surcharge apparaît avant E2.
-- **R6** : le paquet de tests directs (E1) est non compilé jusqu'à E2 (§E1). À vérifier que `gmake trace-check`
-  l'accepte tel quel ; sinon l'enregistrer dès E1 dans une liste exclue du build.
+- **R6** : le paquet de tests directs dépend des déclarations publiques (`Explain`, `Length`, `Element`, `Role_Absent`) :
+  il est donc créé et branché dans le même changement que ces déclarations, au début d'E2 (§E2), jamais commité non
+  compilé en E1. Risque résiduel : ce premier changement d'E2 est large (déclarations + migration des lecteurs de
+  `root_command.adb` + tests) ; il est la première gate d'E2 et doit être vert avant tout autre changement d'E2.
 
 ---
 
@@ -687,8 +709,10 @@ des lecteurs de `Items`/`Count` ~0,25 j ; alignement F5 ~0,25 j si la sonde est 
   `root_command` (précédent : `aclida-cli-recording.ads:43`, `root_command.adb:53`). `Evaluate_With_Blocking` garde son profil.
 - **F5** : pas une question. `llr_9_val.17` exige déjà `Unknown` ; sonde de reachabilité en E1, alignement des cinq feuilles
   chaîne en E2 si atteignable (`### Fixed`), sinon rien.
-- **Tests directs du contrat `Explain`** en E1 (extension `Evaluate` seul / `Evaluate_Outcome` seul, `True` / `False` / `Unknown`,
-  compteur d'évaluations = 1, témoins de `Collect_Involved` seulement sur `True`).
+- **Tests directs du contrat `Explain`** : créés et branchés au **début d'E2**, dans le même changement que les
+  déclarations publiques (ils ne peuvent pas compiler en E1) ; extension `Evaluate` seul / `Evaluate_Outcome` seul
+  (hiérarchie `Base_Counting` / `Counting_Outcome`), `True` / `False` / `Unknown`, une seule évaluation dispatchée, témoins de
+  `Collect_Involved` seulement sur `True`. E1 ne contient que des tests qui compilent (rouges attendus).
 - **Questions humaines ouvertes** : aucune.
 - **Estimation** : 3,5-6,75 j (plan : 3,5-6 j ; dépassement de la borne haute expliqué §Estimation).
 - Aucune exigence ni aucun code modifié. Seul ce fichier est écrit.
