@@ -1070,8 +1070,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--y with --x absent");
    end Test_Direct_Absent_Condition_Is_Named;
 
-   --  C.1 cas 8 (F4): Not (Not (Present a)) reads as "a is present"; the
-   --  present condition word is a secondary span without label
+   --  C.1 cas 8 (F4): Not (Not (Present a)) folds to Present a, so it renders
+   --  exactly as "--b cannot be used with --a" (corrected in E3 by the
+   --  orchestrator: a double negation is a presence; the "when" form was not
+   --  a requirement); the present condition word is a secondary span without label
    procedure Test_Double_Negation_Text_Is_Folded (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
@@ -1088,7 +1090,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
             Effects.Must_Not_Have ([Args.To_Argument_Access (B)])));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--a --b"),
-         "error: when '--a' is present, '--b' cannot be used"
+         "error: '--b' cannot be used with '--a'"
          & LF
          & "  |"
          & LF
