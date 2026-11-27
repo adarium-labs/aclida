@@ -191,14 +191,20 @@ description:
         the command line is not allowed`, and the span of the condition value
         is primary, the value being the fault. Otherwise the span of the
         condition value is secondary and, for a missing argument, the insertion
-        span is primary.
+        span is primary;
+      * a rule whose condition makes an argument absent: the built message names the absence, as in `when '--age' is
+        absent, '--nightclub' cannot be used`, with no span on the absent argument; a negated condition whose operands
+        are present is stated by its condition text (`when not ('--age' < '18'), …`); the absence that a `With_Message`
+        text does not name is stated in a note, `'--age' is absent`.
 
       A positional argument is named as an argument (`'<file>'`), never as an
       option. The message of a rule declared with `With_Message` (or `Rule (...,
-      Message)`) is the message line unchanged while the spans and labels stay,
-      and conditions and effects report the arguments they involve through a
-      primitive with a null default so that application-defined conditions and
-      effects compile unchanged.
+      Message)`) is the message line unchanged while the spans and labels stay.
+      A condition reports the arguments that make its outcome through the primitive `Explain`; the default body of
+      `Explain`, which application-defined conditions inherit, reports what `Collect_Involved` reports for a true outcome
+      and nothing for a false outcome, so that such conditions compile and behave unchanged; the library conditions
+      (presence, absence, comparisons, ranges, string tests, `And`, `Or`, `Not`) report the witnesses of a false outcome
+      as well as of a true one; effects keep `Collect_Involved`.
     parent_req:
       - hlr_5_cli_diagnostics.2
     verification: test
@@ -214,7 +220,7 @@ description:
       priority: must
       status: implemented
       legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
-      decision: "A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged ; KI-048 P7d-2g (human, 2026-11-23): requires, implies and co-occurring give one insertion span for the rule and one help line naming every missing argument in declaration order, replacing a help line for each missing argument (LLR amended to the code) ; KI-048 P7d-2g (human, 2026-11-23): with several forbidden arguments present, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c) ; KI-048 P7d-2g (human, 2026-11-23): with several requiring options, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c) ; KI-048 P7e-11 (human, 2026-11-23, study § 0.1 Span decisions; implemented 2026-11-26): the code now follows the statement for several forbidden and several requiring arguments (D-c), the insertion span is primary for a value condition with a missing argument even with a With_Message text (D-d), and a value condition with neither a forbidden nor a missing argument states the condition first with the value as primary span (D-e, bullet 3 wording)"
+      decision: "A86 (human, 2026-10-13): split — the sensitive-value excerpt redaction is llr_15_diagnostics.14; the mandatory span contract in this statement is unchanged ; KI-048 P7d-2g (human, 2026-11-23): requires, implies and co-occurring give one insertion span for the rule and one help line naming every missing argument in declaration order, replacing a help line for each missing argument (LLR amended to the code) ; KI-048 P7d-2g (human, 2026-11-23): with several forbidden arguments present, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c) ; KI-048 P7d-2g (human, 2026-11-23): with several requiring options, the primary span is on the first in command-line order and a secondary span on each other one (the code uses rule order: production defect D-c) ; KI-048 P7e-11 (human, 2026-11-23, study § 0.1 Span decisions; implemented 2026-11-26): the code now follows the statement for several forbidden and several requiring arguments (D-c), the insertion span is primary for a value condition with a missing argument even with a With_Message text (D-d), and a value condition with neither a forbidden nor a missing argument states the condition first with the value as primary span (D-e, bullet 3 wording) ; D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md)"
 
   8:
     text: |-
@@ -449,3 +455,18 @@ description:
       status: implemented
       origin: synthesized
       decision: "KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Field_Loc (root_command.adb 666-673) returns the whole value location when the value has no command-line word, so a field of an environment value has no span; llr_15_diagnostics.7 and .8 do not state it."
+  18:
+    text: |-
+      The framework shall report all the arguments that a failed rule involves, without a fixed capacity: no argument of
+      a failed rule is dropped from the diagnostic, whatever the number of arguments that the rule names.
+    parent_req:
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Validation.Condition_Interface
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the involvement of a failed rule has no fixed capacity (D-m, Involvement_List)"
