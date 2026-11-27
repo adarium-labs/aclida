@@ -1416,6 +1416,167 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "Char_Set, --x absent");
    end Test_String_Char_Set_Absent_Is_Named;
 
+   --  Or (Always, extension) in a failed rule: the extension after a True
+   --  operand is short-circuited, so it is not evaluated (llr_9_val.37)
+   procedure Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule
+     (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Constraint
+        (App, Rules.Rule (Conds."or" (Conds.Always, New_Recording_Condition), Effects.Fail));
+      Evaluation_Count := 0;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, ""),
+         "error: the command line does not satisfy a constraint when (always) or (recording condition)"
+         & LF,
+         "Or (always, extension), failed rule");
+      Assert (Evaluation_Count = 0, "the extension after a True operand is not evaluated");
+   end Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule;
+
+   --  Or (extension, Always) in a failed rule: the extension is evaluated once
+   procedure Test_Or_Operand_Evaluated_Once_In_Failed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.37
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Constraint
+        (App, Rules.Rule (Conds."or" (New_Recording_Condition, Conds.Always), Effects.Fail));
+      Evaluation_Count := 0;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, ""),
+         "error: the command line does not satisfy a constraint when (recording condition) or (always)"
+         & LF,
+         "Or (extension, always), failed rule");
+      Assert (Evaluation_Count = 1, "the extension of an Or is evaluated once, got" & Evaluation_Count'Image);
+   end Test_Or_Operand_Evaluated_Once_In_Failed_Rule;
+
+   --  Not (And (Unknown, False)): the conversion of --age failed, so Age is
+   --  Unknown; And is False because --b is absent; only the False operand is named
+   procedure Test_Not_And_Unknown_False_Names_Only_False_Operand (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17 llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      B     : constant Args.Flag_Access := Switch ("b");
+      Night : constant Args.Flag_Access := Switch ("nightclub");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Flag (App, B);
+      Root.Add_Flag (App, Night);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Make_Not_Condition
+              (Conds."and" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Present (Args.To_Argument_Access (B)))),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Night)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age not-a-number --nightclub"),
+         "error: value 'not-a-number' is not an integer in the range 0 .. 150"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age not-a-number --nightclub"
+         & LF
+         & "  |     ----- ^^^^^^^^^^^^"
+         & LF
+         & LF
+         & "error: when '--b' is absent, '--nightclub' cannot be used"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age not-a-number --nightclub"
+         & LF
+         & "  |                        ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF,
+         "Not (And (Unknown, False)), --b absent");
+   end Test_Not_And_Unknown_False_Names_Only_False_Operand;
+
+   --  Exactly_One with a condition on --c: the failed effect names only its
+   --  candidates; --c is not a witness of the effect (écart #6)
+   procedure Test_Exactly_One_Conflict_Excludes_Condition_Witness (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      C   : constant Args.Flag_Access := Switch ("c");
+      A   : constant Args.Flag_Access := Switch ("a");
+      B   : constant Args.Flag_Access := Switch ("b");
+   begin
+      Root.Add_Flag (App, C);
+      Root.Add_Flag (App, A);
+      Root.Add_Flag (App, B);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Present (Args.To_Argument_Access (C)),
+            Effects.Must_Have_Exactly_One ([Args.To_Argument_Access (A), Args.To_Argument_Access (B)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--c --a --b"),
+         "error: options '--a', '--b' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --c --a --b"
+         & LF
+         & "  |         --- ^^^"
+         & LF
+         & "  |         |"
+         & LF
+         & "  |         cannot be used with this"
+         & LF,
+         "--c --a --b");
+   end Test_Exactly_One_Conflict_Excludes_Condition_Witness;
+
+   --  llr_9_val.17 probe (F5): can a string leaf read a failed conversion? An
+   --  invalid UTF-8 argument is accepted (U+FFFD ingress), no conversion
+   --  fails: each leaf evaluates normally, so no run is blocked
+   procedure Test_String_Conversion_Failure_Reachability (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      Bad : constant String := "--x " & Character'Val (16#FF#);
+
+      Allowed : String_Args.Value_Vector := String_Args.No_Implicit_Values;
+
+      procedure Check_Leaf (Kind : Positive; Label : String) is
+         App  : constant Root.Root_Command_Access := New_Plain_App;
+         X    : constant Args.Argument_Access := Value_Option ("x");
+         Cond : Cond_If.Condition_Interface_Ref;
+      begin
+         Root.Add_Option (App, X);
+         case Kind is
+            when 1 =>
+               Cond := String_Args.Constraints (X).Equals (+"v");
+            when 2 =>
+               Cond := String_Args.Constraints (X).Length_Less_Than (1);
+            when 3 =>
+               Cond := String_Args.Constraints (X).Starts_With (+"v");
+            when 4 =>
+               Cond := String_Args.Constraints (X).One_Of (Allowed);
+            when others =>
+               Cond := String_Args.Constraints (X).Only_Characters (+"ab");
+         end case;
+         Root.Add_Constraint (App, Rules.Rule (Cond, Effects.Fail));
+         Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Bad);
+         begin
+            Assert
+              (Run.Code = Root.Exit_Success and then Root_Ran and then Run.Stderr'Length = 0,
+               Label & ": not blocked, got " & Run.Code'Image & " " & Run.Stderr);
+         end;
+      end Check_Leaf;
+   begin
+      String_Args.Value_Vectors.Append (Allowed, +"v");
+      Check_Leaf (1, "Equals");
+      Check_Leaf (2, "Length");
+      Check_Leaf (3, "Pattern");
+      Check_Leaf (4, "One_Of");
+      Check_Leaf (5, "Char_Set");
+   end Test_String_Conversion_Failure_Reachability;
+
    --  C.1 cas 4 shape on a leaf that is evaluated only when reached: And (False,
    --  extension) does not evaluate the extension, which names nothing
    procedure Test_Short_Circuited_Operand_Names_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -2841,6 +3002,26 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T,
          Test_Short_Circuited_Operand_Names_Nothing'Access,
          "A short-circuited extension is not evaluated and names nothing (C.1 cas 14/llr_9_val.37)");
+      Register_Routine
+        (T,
+         Test_Or_Short_Circuited_Operand_Not_Evaluated_In_Failed_Rule'Access,
+         "Or: a True operand short-circuits the extension in a failed rule (llr_9_val.37)");
+      Register_Routine
+        (T,
+         Test_Or_Operand_Evaluated_Once_In_Failed_Rule'Access,
+         "Or: the extension operand is evaluated once in a failed rule (llr_9_val.37)");
+      Register_Routine
+        (T,
+         Test_Not_And_Unknown_False_Names_Only_False_Operand'Access,
+         "Not And with an Unknown operand names only the False operand (llr_9_val.17)");
+      Register_Routine
+        (T,
+         Test_Exactly_One_Conflict_Excludes_Condition_Witness'Access,
+         "Exactly_One under a condition does not list the condition (écart #6)");
+      Register_Routine
+        (T,
+         Test_String_Conversion_Failure_Reachability'Access,
+         "F5 probe: a string leaf is never blocked by a conversion failure (llr_9_val.17)");
       Register_Routine
         (T,
          Test_Or_Omits_Absent_Operand_When_Other_Is_True'Access,
