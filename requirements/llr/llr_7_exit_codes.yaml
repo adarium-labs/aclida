@@ -532,6 +532,10 @@ description:
       else at the final reporting point of the run), so output written before that
       point precedes it; the number decides the exit code only. This rule amends the
       writing order of item 19 for ``callback-error`` reports alone.
+      The writing has two contexts. On a normal return a failure of that write
+      is not handled: it propagates out of the run. On an exceptional exit the
+      write is protected: its failure is dropped, and the original exception
+      (saved before the finalization) is the one that leaves the run.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -543,4 +547,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "T3-11 H.Q1, H.Q3, H.Q9, H.Q10, 2026-11-17: translator failure is a numbered callback-error with exit 3, decided by number; parse and validation numbers reserved before their text; emission-order writing of the report, no buffering. Implemented by the T3-11 lot 4 run lifecycle; traced by the run tests of lot 6 (--@covers). Lot 2, 2026-11-20: binding and handler failures carry their reserved number (Recording.Set_Sequence); the seam is armed after Recording.Start_Run."
+      decision: "human decision 2026-11-24 (study § B.5): the drain of the translator records has no handler on a normal return and is protected on an exceptional exit (test Test_Drain_Failure_Keeps_Primary, Test_Normal_Return_Drain_Failure_Propagates); public trigger: the probe argument's Is_Sensitive, 2026-11-26. T3-11 H.Q1, H.Q3, H.Q9, H.Q10, 2026-11-17: translator failure is a numbered callback-error with exit 3, decided by number; parse and validation numbers reserved before their text; emission-order writing of the report, no buffering. Implemented by the T3-11 lot 4 run lifecycle; traced by the run tests of lot 6 (--@covers). Lot 2, 2026-11-20: binding and handler failures carry their reserved number (Recording.Set_Sequence); the seam is armed after Recording.Start_Run."

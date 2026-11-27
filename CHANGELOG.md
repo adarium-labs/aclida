@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- The pending translator records are written without a handler on a normal return: a failure of that write now
+  propagates out of the run instead of being dropped. On an exceptional exit the write stays protected and the original
+  exception still leaves the run (KI-048 P7e-15b, `llr_7_exit_codes.20`).
 - A sub-command no longer answers `--version` / `-V` with the application version. Below the root, the two spellings bind
   to a user declaration visible at that level (inheritance included); with none, they are unknown options (KI-048 D-h,
   `llr_1_cmd.58`, `llr_8_parse.15`, `llr_8_parse.40`). `app --version sub` still prints the version.

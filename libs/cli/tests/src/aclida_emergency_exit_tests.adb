@@ -348,6 +348,35 @@ package body Aclida_Emergency_Exit_Tests is
          "the record is written after the primary");
    end Test_Drain_Without_Failure_Writes_Record;
 
+   --  Normal return: no handler on the translator-record drain, so a failure
+   --  of the drain propagates out of Run (llr_7_exit_codes.20).
+   procedure Test_Normal_Return_Drain_Failure_Propagates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.20
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Emergency_App (Translate => True);
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Raised   : Boolean := False;
+   begin
+      Reset_State;
+      Record_Pending := True;
+      Hook_Arm := 1;
+      begin
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("--help"), Out_Sink, Err_Sink);
+            pragma Unreferenced (Code);
+         begin
+            null;
+         end;
+      exception
+         when E : Probe_Failure =>
+            Raised := True;
+            Assert (Ada.Exceptions.Exception_Message (E) = "probe", "the caller gets the drain's failure");
+      end;
+      Assert (Raised, "a drain failure on the normal return must leave Run");
+      Assert (Probe_Raises = 1, "the probe fires once, on the drain; raises:" & Probe_Raises'Image);
+   end Test_Normal_Return_Drain_Failure_Propagates;
+
    function Suite_Name return String is
      ("Emergency exit: a defect's report, finalization and drain (llr_7_exit_codes.17, .20)");
 
@@ -388,6 +417,10 @@ package body Aclida_Emergency_Exit_Tests is
         (T,
          (Test_Drain_Without_Failure_Writes_Record'Access,
           AUnit.Format ("llr_7_exit_codes.20: the translator record is written after the primary")));
+      Add_Routine
+        (T,
+         (Test_Normal_Return_Drain_Failure_Propagates'Access,
+          AUnit.Format ("llr_7_exit_codes.20: a failing record drain on a normal return propagates")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

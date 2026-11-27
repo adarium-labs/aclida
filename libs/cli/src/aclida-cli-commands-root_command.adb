@@ -6789,7 +6789,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The translator records still reported, written in the order they were
    --  recorded (llr_7_exit_codes.20).  Only the callback-error records are written
    --  here: a reported entry of another kind that no drain took is still not
-   --  written, as before.  Best effort: nothing it does raises out of the run.
+   --  written, as before.  No handler: on a normal return a failure of this write
+   --  propagates; on an exceptional exit its call is protected (Emergency_Finalization).
    procedure Write_Pending_Translator_Records is
       Reported : constant Diag.Diagnostic_List := Diag.Reported;
       Pending  : Diag.Diagnostic_List := Diag.Empty_List;
@@ -6802,9 +6803,6 @@ package body Aclida.CLI.Commands.Root_Command is
       if Diag.Length (Pending) > 0 then
          Emit_Diagnostics (Pending);
       end if;
-   exception
-      when others =>
-         null;
    end Write_Pending_Translator_Records;
 
    --  A failure recorded before the run's help or version output, that the output
@@ -8874,8 +8872,14 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
          end;
          --  The translator records of the run are written before the
-         --  original exception leaves (best effort, step 1b).
-         Write_Pending_Translator_Records;
+         --  original exception leaves (best effort, step 1b). A failure of
+         --  this write does not replace the original (llr_7_exit_codes.20).
+         begin
+            Write_Pending_Translator_Records;
+         exception
+            when others =>
+               null;
+         end;
       end Emergency_Finalization;
    begin
       --  A nested Run (any overload, any root) is not supported (A15):
