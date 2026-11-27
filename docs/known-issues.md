@@ -21,7 +21,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-045 | Parsing / capacities | Fixed capacities reachable from the command line are checked usage errors | bounded until T3-3 (unbounded containers) |
 | KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | closed 2026-11-20 (fixed in KI-046 L1–L6; linear on every back end) |
 | KI-047 | Diagnostics / recording order | Recording order of failures: saturation ties and nested runs | open, accepted: limit 1 (saturation ties); limit 2 (nested runs) closed, a nested `Run` is rejected permanently by the gate |
-| KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | open (debt before 1.0.0; lots must not add violations on the files they touch) |
+| KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | closed 2026-11-27 (P7c, P7d, P7e; baseline ratcheted `6d2ea86b`, 87.34 %) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -1095,8 +1095,31 @@ requests.
 
 ## KI-048 — The coverage ratchet fails on main (stale baseline)
 
-**Status:** open, accepted as debt before the 1.0.0 release (human decision
-2026-11-15, T3-8 lot L3). Not part of T3-8.
+**Status:** closed 2026-11-27. The ratchet is green on main again: `gmake
+all-coverage && gmake check-coverage` (all crates, unrestricted) exits 0 at
+87.34 % (25880/29633, 231 sources), no file above the baseline, and the
+baseline was ratcheted in its own commit (`6d2ea86b`, improvements only: total
+non-exempted violations 3619 → 2925; `aclida-cli-commands-root_command.adb`
+430 → 207; `aclida-cli-execution_machine.ad[sb]`,
+`aclida-cli-command-serialization.adb`, `aclida-cli-hooks.ad[sb]` and
+`aclida-cli-prerequisites.adb` at 0). Work: P7c/P7d tests and requirements
+(merged `0c674fcf`, `696d601b`), then the P7e design-out and defect lot
+(`68f0fbf8..6d2ea86b`, study `workflow/track2-p7e/study.md`, sub-lots P7e-0 to
+P7e-15b each reviewed to SHIPS): unreachable code removed by construction
+(internal contracts, private types, not-null types; no clamp, no `Assume`, no
+Xcov exemption added — the `when others` handlers are reached through public
+paths and tested), defects D-a to D-h and D-j to D-m fixed or moved, proof
+`cli` 130 → 127 unproved (baseline ratcheted, NEW 0; `common`/`style` 26/26).
+Carried over, not part of this item: **D-i + D-m** (polarity-driven
+involvement in constraint diagnostics and the involvement-list capacity,
+`workflow/track2-p7e/d-i-polarity-design.md`, plan lot 1b), **D-n** (an
+invalid UTF-8 exception message is rendered as a double-encoded U+FFFD), the
+70-declaration capacity (KI-045), and the remaining reachable debt of
+`root_command.adb` (207 non-exempted violations, tests owed toward the 95 %
+target).
+
+Historical status: open, accepted as debt before the 1.0.0 release (human
+decision 2026-11-15, T3-8 lot L3). Not part of T3-8.
 
 **Symptom.** `gmake all-coverage && gmake check-coverage` exits 2 on main
 `c1d4c160`: 15 files have more non-exempted violations than
