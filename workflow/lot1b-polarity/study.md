@@ -703,7 +703,7 @@ basse est inchangée.
 - **R6** : le paquet de tests directs dépend des déclarations publiques (`Explain`, `Length`, `Element`, `Role_Absent`) :
   il est donc créé et branché dans le même changement que ces déclarations, au début d'E2 (§E2), jamais commité non
   compilé en E1. Risque résiduel : ce premier changement d'E2 est large (déclarations + migration des lecteurs de
-  `root_command.adb` + tests) ; il est la première gate d'E2 et doit être vert avant tout autre changement d'E2.
+  `root_command.adb` + tests) ; il est la première gate d'E2 et doit satisfaire la **gate de phase rouge** (liste attendue : `Test_Explain_Library_*` et les rouges d'E1 encore non traités) avant tout autre changement d'E2.
 
 ---
 
