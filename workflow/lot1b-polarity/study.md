@@ -586,7 +586,10 @@ Ordre : E1 → E2 → E3, sur une même branche. Chaque sous-lot passe ses gates
     (`Add` is unchanged); `Items`, `Count`, `MAX_INVOLVED` and `Involvement_Array` removed, a failed rule no longer
     drops involved arguments above a fixed capacity.
 
-### Gates (E2 et E3)
+### Gates de fin de lot (fin d'E3)
+
+En fin d'E2, les lignes « Suite standard » et « Backends » suivent la **gate de phase rouge** (même liste attendue de
+tests de texte rouges, sur chaque backend) ; toutes les lignes ci-dessous sont vertes (RC 0) en fin d'E3.
 
 | Gate | Commande | Attendu |
 |---|---|---|
