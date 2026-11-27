@@ -60,7 +60,7 @@ existed. All seven are dispositioned below.
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
 statements: 829 (hlr 117, llr 712)
-status: approved=47, draft=4, implemented=777, retired=1
+status: approved=45, draft=4, implemented=779, retired=1
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -879,7 +879,7 @@ violations: 0
 | `llr_15_diagnostics.15` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the silence for a declared but not given deprecated option is stated as its own clause, the counterpart of llr_15_diagnostics.12; no test may rely on it without this statement. |
 | `llr_15_diagnostics.16` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): the name of an option with no typed spelling is its declared name (Typed_Name_Of, root_command.adb 4447-4460, the branch with no command-line word); llr_15_diagnostics.8 covers typed spellings only; r2: the statement covers a relationship or typed rule, as llr_15_diagnostics.7 does (Constraint_Diagnostic serves both). |
 | `llr_15_diagnostics.17` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): Field_Loc (root_command.adb 666-673) returns the whole value location when the value has no command-line word, so a field of an environment value has no span; llr_15_diagnostics.7 and .8 do not state it. |
-| `llr_15_diagnostics.18` | approved | D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the involvement of a failed rule has no fixed capacity (D-m, Involvement_List) |
+| `llr_15_diagnostics.18` | implemented | D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the involvement of a failed rule has no fixed capacity (D-m, Involvement_List) |
 | `llr_16_i18n.7` | approved | synthesized (Track 2 A29, ADR-0037, config-v2 design-gate answer A3): installing any callback switches templated messages to the D4 path where the framework substitutes nothing; with the Config text fields removed, the helper keeps an override-only callback to a few lines. Pure and SPARK_Mode On (proof: absence of run-time errors, total without Pre); scanned through To_Wide_Wide_String so it is backend-portable. A50 (human, 2026-10-12): the representational-limit fallback of the proved total implementation is stated (config-v2 re-review P1). |
 | `llr_16_i18n.8` | implemented | T3-11 H.Q1, H.Q4, 2026-11-17: the translator is a carrier of ADR-0042 (record-and-contain, B-CB); containment is in the call-site helpers, which own the default text. Standalone Generate_Help propagates (H.Q4). |
 | `llr_16_i18n.9` | implemented | T3-11 H.Q1, H.Q6, 2026-11-17: one failure disables the translator for the run; the guard is restored with the reported list at the rollback sites (lot 5, llr_16_i18n.8 is unaffected). |
@@ -995,7 +995,7 @@ violations: 0
 | `llr_9_val.34` | implemented | KI-048 P7d-L1 (human, 2026-11-23): the typed-constraint guard in Try_Get_Value (typed_constraints.adb 49-51) is reached through the public presence callback of Condition_Interface, a caller-supplied input; the guard is the Off-boundary check for that input; r2: the conversion-failed callback is read first (Evaluate_Outcome only, the Boolean Evaluate has none), so a reported failure gives Condition_Unknown, consistent with llr_9_val.17. |
 | `llr_9_val.35` | implemented | KI-048 P7d-L2 (human decision 2026-11-22: write LLRs for reachable no-LLR rows): llr_9_val.16 says a warning rule is non-blocking, not what a run with a warning and an error ends with; the error decides the exit code (root_command.adb 6853-6863). |
 | `llr_9_val.36` | implemented | human decision 2026-11-24 P7e-1b (closed Description, r12 arity per operation, r13 closed list): the constructors take the operands of their operator only; Negate, Conjoin and Disjoin take descriptions built earlier, so a composite cannot reference a child that does not exist; the default value is unknown |
-| `llr_9_val.37` | approved | D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the contract of the primitive Explain (one evaluation, witnesses of the outcome, default body) |
+| `llr_9_val.37` | implemented | D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the contract of the primitive Explain (one evaluation, witnesses of the outcome, default body) |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |

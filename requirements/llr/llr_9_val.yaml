@@ -879,6 +879,6 @@ description:
       - Aclida.CLI.Validation.Typed_Rules
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the contract of the primitive Explain (one evaluation, witnesses of the outcome, default body)"

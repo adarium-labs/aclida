@@ -467,6 +467,6 @@ description:
       - Aclida.CLI.Validation.Condition_Interface
     meta:
       priority: must
-      status: approved
+      status: implemented
       origin: synthesized
       decision: "D-i/D-m, human 2026-11-26, amended 2026-11-27 (option b; workflow/lot1b-polarity/study.md): new requirement, the involvement of a failed rule has no fixed capacity (D-m, Involvement_List)"
