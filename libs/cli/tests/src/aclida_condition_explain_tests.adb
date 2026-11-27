@@ -566,6 +566,11 @@ package body Aclida_Condition_Explain_Tests is
         (Conds.Rule_Text (Conds."and" (Conds.Present (Age), Conds."and" (Less, Less20)).all)
          = Join (Text (Conds.Present (Age)), Group (Join (Text (Less), Text (Less20)))),
          "right group: nothing is implied");
+      --  Right operand an or group: parenthesized too (an or is not an and)
+      Assert
+        (Conds.Rule_Text (Conds."and" (Conds.Present (Age), Conds."or" (Less, Less20)).all)
+         = Join (Text (Conds.Present (Age)), Group (Text (Less) & To_String_Type (" or ") & Text (Less20))),
+         "right or group: nothing is implied");
       --  Right operand on another option: the names differ
       Assert
         (Conds.Rule_Text (Conds."and" (Conds.Present (Age), Age_Rules.Make_Less_Than_Condition (Limit, 18)).all)
