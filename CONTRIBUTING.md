@@ -164,7 +164,9 @@ Open the pull request against `main` with:
 ## Code of conduct
 
 Be respectful and inclusive. The project follows the
-[Contributor Covenant](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
+[Code of Conduct](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1). Report a
+conduct concern through the private channel described in
+[SECURITY.md](SECURITY.md), never in a public issue or pull request.
 
 ## Questions
 
