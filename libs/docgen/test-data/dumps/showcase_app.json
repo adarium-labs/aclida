@@ -1284,7 +1284,7 @@
         "recursive": true
       },
       {
-        "name": "SHOWCASE_NO_COLOR",
+        "name": "NO_COLOR",
         "description": "If set (any value), disable coloured output",
         "allowed": "non-empty => false, empty/unset => true",
         "type": {

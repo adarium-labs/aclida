@@ -47,7 +47,7 @@ Remove one or more installed packages
 | Variable | Effect |
 | --- | --- |
 | `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (kind: string; default: https://mirror.example/aclida) |
-| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (kind: boolean\_presence; allowed: non-empty =\> false, empty/unset =\> true; case-insensitive; presence-mode: setting the variable, whatever its value, means false) |
+| `NO_COLOR` | If set (any value), disable coloured output (kind: boolean\_presence; allowed: non-empty =\> false, empty/unset =\> true; case-insensitive; presence-mode: setting the variable, whatever its value, means false) |
 | `SHOWCASE_FORCE` | Read as the fallback value for `--force`. |
 | `SHOWCASE_DRY_RUN` | Read as the fallback value for `--dry-run`. |
 | `SHOWCASE_PACKAGES` | Read as the fallback value for `packages`. |

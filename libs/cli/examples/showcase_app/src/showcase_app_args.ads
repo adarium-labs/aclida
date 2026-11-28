@@ -329,9 +329,12 @@ package Showcase_App_Args is
         Default     => To_String_Type ("https://mirror.example/aclida"));
 
    --  Presence-based Boolean env var, NO_COLOR-style (presence => disable colour).
+   --  A standalone variable is named verbatim: it is NOT prefixed by
+   --  Set_Env_Prefix ("SHOWCASE"), so a well-known name such as NO_COLOR
+   --  (https://no-color.org) is declared as is.
    No_Color_Env : constant Args.Argument_Access :=
      Aclida.CLI.Types.Constrained.Booleans.Create_Presence_Environment_Variable
-       (Name           => To_String_Type ("SHOWCASE_NO_COLOR"),
+       (Name           => To_String_Type ("NO_COLOR"),
         Presence_Means => False,
         Description    => To_String_Type ("If set (any value), disable coloured output"));
 
