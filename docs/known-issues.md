@@ -1249,14 +1249,30 @@ precondition of its `Add_*` operation (`Max_Aliases`, `Max_Subcommands`,
 index loops of the exit-code table became `for` loops: their index arithmetic
 had relied on the capacity bound (`ada-lessons-learned`).
 
+The bundle installation (`Install_Style_Entry`) held a branch that updated an
+entry of the same code carrying the bundle flag. That branch never ran:
+`Set_Exit_Code_Style` removes every bundle entry first and the codes of a bundle
+are distinct. Removing it left the `Append` of the installation unproved, because
+nothing bounded the table before a style change. Human decision 2026-11-28:
+`Set_Exit_Code_Style` takes the capacity precondition `Can_Set_Exit_Code_Style`
+(the explicit entries kept plus the bundle codes no explicit entry declares fit
+in `Max_Exit_Codes`; `llr_7_exit_codes.6`), and the lower bound of the
+`Max_Exit_Codes` configuration variable is 15, the size of `Style_Sysexits`.
+`Remove_Style_Bundle` and `Install_Style_Entry` carry the contracts, and
+`Set_Exit_Code_Style` a loop over the bundle with a capacity loop invariant, so
+that every `Append` is proved with no justification.
+
 **Measured after K1b.** Peak memory of the suite is read from `VmHWM` of
-`/proc/self/status` at exit (test main, K1b). The K1a table above used
-`ru_maxrss`, so the two rows are not the same measure.
+`/proc/self/status` at the end of the run (test main, K1b). The K1a table above used
+`ru_maxrss`, so the two rows are not the same measure. The test main used to print
+`VmHWM` and read the run status before the runner task had finished, so the first
+K1b figures (11 552 kB `vss`, 8 956 kB `standard`) were taken at the start of the
+run and are void; the main now waits for the result (`Status_Box.Get` is an entry).
 
 | Back end | Suite | VmHWM |
 |----------|-------|-------|
-| `vss`    | 2945 tests, 0 failed assertions, 0 unexpected errors, exit 0 under `ulimit -v 6000000`, no `Storage_Error` | 11 552 kB |
-| `standard` | 2945 tests, 0 failed assertions, 0 unexpected errors | 8 956 kB |
+| `vss`    | 2946 tests, 0 failed assertions, 0 unexpected errors, exit 0 under `ulimit -v 6000000`, no `Storage_Error` | 604 324 kB |
+| `standard` | 2946 tests, 0 failed assertions, 0 unexpected errors | 278 252 kB |
 
 Retained cost per root (`spikes/ki-051-k1-measure`: 500 root commands, five
 options each, glibc `mallinfo2().uordblks` before and after; no root is
