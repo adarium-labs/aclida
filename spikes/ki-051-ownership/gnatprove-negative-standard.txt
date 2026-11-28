@@ -1,0 +1,40 @@
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+ki051-negative.adb:9:07: medium: resource or memory leak might occur at end of scope
+ki051-negative.adb:13:25: warning: "App" is set by "Initialize" but not used after the call
+ki051-negative.adb:13:55: warning: "Main" is set by "Initialize" but not used after the call
+ki051-negative.adb:14:12: warning: statement has no effect
+ki051-negative.adb:14:23: warning: "App" is set by "Add_Flag" but not used after the call
+ki051-negative.adb:14:62: warning: "Verbose" is set by "Add_Flag" but not used after the call
+ki051-negative.adb:25:20: medium: precondition might fail, cannot prove Is_Live (Root)
+ki051-negative.adb:25:20: medium: in inlined expression function body at ki051-roots.ads:118
+ki051-negative.adb:34:23: warning: "App" is set by "Add_Flag" but not used after the call
+ki051-negative.adb:36:70: warning: "Other_Flag" is set by "Add_Flag" but not used after the call
+ki051-negative.adb:37:74: warning: "Extra" is set by "Add_Subcommand" but not used after the call
+ki051-negative.adb:38:20: medium: precondition might fail, cannot prove Identity_Of (Handle) = Identity (Root)
+ki051-negative.adb:38:20: medium: in inlined expression function body at ki051-roots.ads:119
+ki051-negative.adb:39:12: warning: statement has no effect
+ki051-negative.adb:39:22: warning: "App" is set by "Destroy" but not used after the call
+ki051-negative.adb:40:12: warning: statement has no effect
+ki051-negative.adb:40:22: warning: "Other" is set by "Destroy" but not used after the call
+ki051-negative.adb:47:07: medium: resource or memory leak might occur at end of scope
+ki051-negative.adb:49:25: warning: "App" is set by "Initialize" but not used after the call
+ki051-negative.adb:49:55: warning: "Main" is set by "Initialize" but not used after the call
+ki051-negative.adb:50:12: warning: statement has no effect
+ki051-negative.adb:50:23: warning: "App" is set by "Add_Flag" but not used after the call
+ki051-negative.adb:50:62: warning: "Verbose" is set by "Add_Flag" but not used after the call
+ki051-negative.adb:51:12: warning: unused assignment
+ki051-negative.adb:52:12: warning: statement has no effect
+ki051-negative.adb:52:22: warning: "App" is set by "Destroy" but not used after the call
+spark-containers-formal-unbounded_vectors.ads:19:18: medium: implicit aspect Always_Terminates on "Oeqr" could be incorrect, indirect dispatching call to record equality might be nonterminating, in instantiation at ki051-probe_f.ads:13 [possible explanation: call could hide recursive calls]
+spark-containers-parameter_checks.ads:32:19: medium: postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_f.ads:13
+spark-containers-parameter_checks.ads:37:19: medium: postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_f.ads:13
+spark-containers-parameter_checks.ads:42:19: medium: postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_f.ads:13
+fatal error: file ki051-probe_b.ali is incorrectly formatted
+make sure you are using consistent versions of gcc/gnatbind
+1.
+     |
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/standard/yes/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "ki051_ownership.gpr", "-XKI051_NEGATIVE=yes", "--no-subprojects", "-j1", "--output=oneline", "--level=2", "--report=fail"] exited with code 1

@@ -1,0 +1,130 @@
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
++===========================GNAT BUG DETECTED==============================+
+| 1.0 (spark) GCC error:                                                   |
+| could not add file /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-stud   |
+|    y/spikes/ki-051-ownership/obj/uxstring/no/gnatprove/ada___ki051__arguments__free.gnat-json to the session:
+File /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/no/gnatprove/ada___ki051__arguments__free.mlw, marked by (* ERROR: *)(...):
+This term has type bool, but is expected to have type _gnatprove_standard.
+Main.__type_of_heap -> bool                                                |
+| No source file position information available                            |
+| Compiling /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051-arguments.adb|
+| Please submit a bug report; see https://gcc.gnu.org/bugs/ .              |
+| Use a subject line meaningful to you and us to track the bug.            |
+| Include the entire contents of this bug box in the report.               |
+| Include the exact command that you entered.                              |
+| Also include sources listed below.                                       |
++==========================================================================+
+
+Please include these source files with error report
+Note that list may not be accurate in some cases,
+so please double check that the problem can still
+be reproduced with the set of files listed.
+Consider also -gnatd.n switch (see debug.adb).
+
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051-arguments.adb
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051-arguments.ads
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/string_types.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8.ads
+/home/heziode/workspaces/anystring/src/anystrings_invalid_policy.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings5.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings-lists.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_operations.ads
+
+ki051-arguments.ads:28:14: info: aspect Always_Terminates on "Free" has been proved, subprogram will terminate
+ki051-arguments.ads:29:09: info: data dependencies proved
+ki051-arguments.ads:29:25: info: flow dependencies proved
+compilation abandoned
+ki051-conditions.adb:9:13: info: pointer dereference check proved
+ki051-conditions.adb:11:31: info: pointer dereference check proved
+ki051-conditions.adb:11:31: info: discriminant check proved
+ki051-conditions.adb:14:24: info: subprogram variant proved
+ki051-conditions.adb:14:24: info: precondition proved
+ki051-conditions.adb:14:35: info: pointer dereference check proved
+ki051-conditions.adb:14:35: info: discriminant check proved
+ki051-conditions.adb:17:20: info: subprogram variant proved
+ki051-conditions.adb:17:20: info: precondition proved
+ki051-conditions.adb:17:31: info: pointer dereference check proved
+ki051-conditions.adb:17:31: info: discriminant check proved
+ki051-conditions.adb:17:57: info: subprogram variant proved
+ki051-conditions.adb:17:57: info: precondition proved
+ki051-conditions.adb:17:68: info: pointer dereference check proved
+ki051-conditions.adb:17:68: info: discriminant check proved
+ki051-conditions.adb:28:14: info: discriminant check proved
+ki051-conditions.adb:28:14: info: absence of resource or memory leak proved
+ki051-conditions.adb:29:13: info: discriminant check proved
+ki051-conditions.adb:29:13: info: absence of resource or memory leak proved
+ki051-conditions.adb:34:14: info: discriminant check proved
+ki051-conditions.adb:34:14: info: absence of resource or memory leak proved
+ki051-conditions.adb:35:12: info: discriminant check proved
+ki051-conditions.adb:35:12: info: absence of resource or memory leak proved
+ki051-conditions.adb:36:13: info: discriminant check proved
+ki051-conditions.adb:36:13: info: absence of resource or memory leak proved
+ki051-conditions.adb:43:16: info: pointer dereference check proved
+ki051-conditions.adb:48:16: info: subprogram variant proved
+ki051-conditions.adb:48:26: info: pointer dereference check proved
+ki051-conditions.adb:48:26: info: discriminant check proved
+ki051-conditions.adb:51:16: info: subprogram variant proved
+ki051-conditions.adb:51:26: info: pointer dereference check proved
+ki051-conditions.adb:51:26: info: discriminant check proved
+ki051-conditions.adb:52:16: info: subprogram variant proved
+ki051-conditions.adb:52:26: info: pointer dereference check proved
+ki051-conditions.adb:52:26: info: discriminant check proved
+ki051-conditions.adb:54:10: info: absence of resource or memory leak proved
+ki051-conditions.ads:39:13: info: implicit aspect Always_Terminates on "Well_Formed" has been proved, subprogram will terminate
+ki051-conditions.ads:41:24: info: pointer dereference check proved
+ki051-conditions.ads:43:35: info: subprogram variant proved
+ki051-conditions.ads:43:49: info: pointer dereference check proved
+ki051-conditions.ads:43:49: info: discriminant check proved
+ki051-conditions.ads:44:35: info: subprogram variant proved
+ki051-conditions.ads:44:49: info: pointer dereference check proved
+ki051-conditions.ads:44:49: info: discriminant check proved
+ki051-conditions.ads:44:65: info: subprogram variant proved
+ki051-conditions.ads:44:79: info: pointer dereference check proved
+ki051-conditions.ads:44:79: info: discriminant check proved
+ki051-conditions.ads:50:13: info: implicit aspect Always_Terminates on "Size" has been proved, subprogram will terminate
+ki051-conditions.ads:52:13: info: predicate check proved
+ki051-conditions.ads:54:17: info: pointer dereference check proved
+ki051-conditions.ads:55:32: info: predicate check proved
+ki051-conditions.ads:56:28: info: predicate check proved
+ki051-conditions.ads:56:30: info: predicate check proved
+ki051-conditions.ads:56:32: info: subprogram variant proved
+ki051-conditions.ads:56:32: info: predicate check proved
+ki051-conditions.ads:56:39: info: pointer dereference check proved
+ki051-conditions.ads:56:39: info: discriminant check proved
+ki051-conditions.ads:57:28: info: predicate check proved
+ki051-conditions.ads:57:32: info: subprogram variant proved
+ki051-conditions.ads:57:32: info: predicate check proved
+ki051-conditions.ads:57:39: info: pointer dereference check proved
+ki051-conditions.ads:57:39: info: discriminant check proved
+ki051-conditions.ads:57:46: info: predicate check proved
+ki051-conditions.ads:57:48: info: subprogram variant proved
+ki051-conditions.ads:57:48: info: predicate check proved
+ki051-conditions.ads:57:55: info: pointer dereference check proved
+ki051-conditions.ads:57:55: info: discriminant check proved
+ki051-conditions.ads:60:13: info: implicit aspect Always_Terminates on "Evaluate" has been proved, subprogram will terminate
+ki051-conditions.ads:61:09: info: data dependencies proved
+ki051-conditions.ads:63:13: info: implicit aspect Always_Terminates on "New_Present" has been proved, subprogram will terminate
+ki051-conditions.ads:64:09: info: data dependencies proved
+ki051-conditions.ads:64:33: info: postcondition proved
+ki051-conditions.ads:67:14: info: aspect Always_Terminates on "Make_Not" has been proved, subprogram will terminate
+ki051-conditions.ads:67:54: info: initialization of "Result" proved
+ki051-conditions.ads:68:09: info: data dependencies proved
+ki051-conditions.ads:68:61: info: postcondition proved
+ki051-conditions.ads:70:14: info: aspect Always_Terminates on "Make_And" has been proved, subprogram will terminate
+ki051-conditions.ads:70:60: info: initialization of "Result" proved
+ki051-conditions.ads:72:06: info: data dependencies proved
+ki051-conditions.ads:74:16: info: postcondition proved
+ki051-conditions.ads:77:14: info: aspect Always_Terminates on "Destroy" has been proved, subprogram will terminate
+ki051-conditions.ads:78:09: info: data dependencies proved
+ki051-conditions.ads:78:33: info: postcondition proved
+ki051-conditions.ads:78:79: info: range check proved
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/no/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "ki051_ownership.gpr", "--no-subprojects", "-j2", "--output=oneline", "--level=2", "--report=all"] exited with code 1

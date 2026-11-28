@@ -1,0 +1,239 @@
+== probe a
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
++===========================GNAT BUG DETECTED==============================+
+| 1.0 (spark) GCC error:                                                   |
+| could not add file /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-stud   |
+|    y/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/ada___ki051__probe_a__free.gnat-json to the session:
+File /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/ada___ki051__probe_a__free.mlw, marked by (* ERROR: *)(...):
+This term has type bool, but is expected to have type _gnatprove_standard.
+Main.__type_of_heap -> bool                                                |
+| No source file position information available                            |
+| Compiling /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_a.adb|
+| Please submit a bug report; see https://gcc.gnu.org/bugs/ .              |
+| Use a subject line meaningful to you and us to track the bug.            |
+| Include the entire contents of this bug box in the report.               |
+| Include the exact command that you entered.                              |
+| Also include sources listed below.                                       |
++==========================================================================+
+
+Please include these source files with error report
+Note that list may not be accurate in some cases,
+so please double check that the problem can still
+be reproduced with the set of files listed.
+Consider also -gnatd.n switch (see debug.adb).
+
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_a.adb
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_a.ads
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/string_types.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8.ads
+/home/heziode/workspaces/anystring/src/anystrings_invalid_policy.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings5.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings-lists.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_operations.ads
+
+compilation abandoned
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "ki051_ownership.gpr", "-XKI051_NEGATIVE=yes", "--no-subprojects", "-j1", "-f", "--output=oneline", "--level=2", "--report=fail", "-u", "ki051-probe_a.adb"] exited with code 1
+== probe b
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
++===========================GNAT BUG DETECTED==============================+
+| 1.0 (spark) GCC error:                                                   |
+| could not add file /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-stud   |
+|    y/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/ada___ki051__probe_b__free.gnat-json to the session:
+File /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/ada___ki051__probe_b__free.mlw, marked by (* ERROR: *)(...):
+This term has type bool, but is expected to have type _gnatprove_standard.
+Main.__type_of_heap -> bool                                                |
+| No source file position information available                            |
+| Compiling /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_b.adb|
+| Please submit a bug report; see https://gcc.gnu.org/bugs/ .              |
+| Use a subject line meaningful to you and us to track the bug.            |
+| Include the entire contents of this bug box in the report.               |
+| Include the exact command that you entered.                              |
+| Also include sources listed below.                                       |
++==========================================================================+
+
+Please include these source files with error report
+Note that list may not be accurate in some cases,
+so please double check that the problem can still
+be reproduced with the set of files listed.
+Consider also -gnatd.n switch (see debug.adb).
+
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_b.adb
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_b.ads
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/string_types.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8.ads
+/home/heziode/workspaces/anystring/src/anystrings_invalid_policy.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings5.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings-lists.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_operations.ads
+
+compilation abandoned
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "ki051_ownership.gpr", "-XKI051_NEGATIVE=yes", "--no-subprojects", "-j1", "-f", "--output=oneline", "--level=2", "--report=fail", "-u", "ki051-probe_b.adb"] exited with code 1
+== probe c
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/gnatprove.out
+== probe d
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/gnatprove.out
+== probe e
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
++===========================GNAT BUG DETECTED==============================+
+| 1.0 (spark) GCC error:                                                   |
+| could not add file /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-stud   |
+|    y/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/ada___ki051__probe_e__round_trip.gnat-json to the session:
+File /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/ada___ki051__probe_e__round_trip.mlw, marked by (* ERROR: *)(...):
+This term has type bool, but is expected to have type _gnatprove_standard.
+Main.__type_of_heap -> bool                                                |
+| No source file position information available                            |
+| Compiling /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_e.adb|
+| Please submit a bug report; see https://gcc.gnu.org/bugs/ .              |
+| Use a subject line meaningful to you and us to track the bug.            |
+| Include the entire contents of this bug box in the report.               |
+| Include the exact command that you entered.                              |
+| Also include sources listed below.                                       |
++==========================================================================+
+
+Please include these source files with error report
+Note that list may not be accurate in some cases,
+so please double check that the problem can still
+be reproduced with the set of files listed.
+Consider also -gnatd.n switch (see debug.adb).
+
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_e.adb
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_e.ads
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/string_types.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8.ads
+/home/heziode/workspaces/anystring/src/anystrings_invalid_policy.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings5.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings-lists.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_operations.ads
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_d.ads
+
+compilation abandoned
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "ki051_ownership.gpr", "-XKI051_NEGATIVE=yes", "--no-subprojects", "-j1", "-f", "--output=oneline", "--level=2", "--report=fail", "-u", "ki051-probe_e.adb"] exited with code 1
+== probe f
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
++===========================GNAT BUG DETECTED==============================+
+| 1.0 (spark) GCC error:                                                   |
+| could not add file /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-stud   |
+|    y/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/ada___ki051__probe_f__argument_vectors__vector.gnat-json to the session:
+File /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/ada___ki051__probe_f__argument_vectors__vector.mlw, marked by (* ERROR: *)(...):
+This term has type bool, but is expected to have type _gnatprove_standard.
+Main.__type_of_heap -> bool                                                |
+| No source file position information available                            |
+| Compiling /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_f.adb|
+| Please submit a bug report; see https://gcc.gnu.org/bugs/ .              |
+| Use a subject line meaningful to you and us to track the bug.            |
+| Include the entire contents of this bug box in the report.               |
+| Include the exact command that you entered.                              |
+| Also include sources listed below.                                       |
++==========================================================================+
+
+Please include these source files with error report
+Note that list may not be accurate in some cases,
+so please double check that the problem can still
+be reproduced with the set of files listed.
+Consider also -gnatd.n switch (see debug.adb).
+
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_f.adb
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/negative/ki051-probe_f.ads
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-formal.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-formal-unbounded_vectors.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-types.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-big_integers.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-functional.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-functional-vectors.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-functional-base.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-parameter_checks.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/string_types.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8.ads
+/home/heziode/workspaces/anystring/src/anystrings_invalid_policy.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings5.ads
+/home/heziode/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings-lists.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_utf_8_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/anystrings_wws_decode_results.ads
+/home/heziode/workspaces/anystring/src/strings/uxstring/uxstring_operations.ads
+/home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/src/ki051-arguments.ads
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-formal-unbounded_vectors.adb
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-parameter_checks.adb
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-functional-vectors.adb
+/home/heziode/.local/share/alire/builds/sparklib_15.1.0_dc7cd02b/761fdcae220527b300ebb84753e88d309f063ff2fdf4495e5387364394f7d461/src/spark-containers-functional-base.adb
+
+spark-containers-formal-unbounded_vectors.ads:19:18: medium: implicit aspect Always_Terminates on "Oeqr" could be incorrect, indirect dispatching call to record equality might be nonterminating, in instantiation at ki051-probe_f.ads:13 [possible explanation: call could hide recursive calls]
+compilation abandoned
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "ki051_ownership.gpr", "-XKI051_NEGATIVE=yes", "--no-subprojects", "-j1", "-f", "--output=oneline", "--level=2", "--report=fail", "-u", "ki051-probe_f.adb"] exited with code 1
+== probe g
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+spark-containers-formal-unbounded_vectors.ads:300:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at ki051-probe_g.ads:10
+spark-containers-formal-unbounded_vectors.ads:757:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at ki051-probe_g.ads:10
+spark-containers-formal-unbounded_vectors.ads:764:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at ki051-probe_g.ads:10
+spark-containers-formal-unbounded_vectors.ads:776:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at ki051-probe_g.ads:10
+spark-containers-formal-unbounded_vectors.ads:813:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at ki051-probe_g.ads:10
+spark-containers-functional-vectors.ads:169:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-functional-vectors.ads:186:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-functional-vectors.ads:200:08: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-functional-vectors.ads:200:08: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:31:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:32:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Reflexive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:35:09: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:35:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:36:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Symmetric" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:40:09: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:40:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:41:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Transitive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:63:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:65:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Reflexive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:71:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:72:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Reflexive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:75:09: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:75:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:76:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Symmetric" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:80:09: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:80:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:81:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Transitive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-unbounded_vectors.ads:134, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:100:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-unbounded_vectors.ads:123, in instantiation at ki051-probe_g.ads:10
+spark-containers-parameter_checks.ads:102:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Reflexive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-formal-unbounded_vectors.ads:123, in instantiation at ki051-probe_g.ads:10
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/uxstring/yes/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "ki051_ownership.gpr", "-XKI051_NEGATIVE=yes", "--no-subprojects", "-j1", "-f", "--output=oneline", "--level=2", "--report=fail", "-u", "ki051-probe_g.adb"] exited with code 1

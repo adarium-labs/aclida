@@ -1,0 +1,19 @@
+name = "ki051_ownership"
+version = "0.0.0"
+description = "KI-051 spike: limited root owner, recursive Destroy, opaque handles"
+authors = ["Aclida Contributors"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["spark", "spike", "ki-051"]
+project-files = ["ki051_ownership.gpr"]
+executables = ["ki051_ownership"]
+
+[[depends-on]]
+anystrings = "*"
+gnatprove = "^15.1.0"
+sparklib = "^15.1.0"
+
+[[pins]]
+anystrings = { path = "../../../anystring" }
+
+[environment]
+ADAFLAGS.append = "-gnat2022"

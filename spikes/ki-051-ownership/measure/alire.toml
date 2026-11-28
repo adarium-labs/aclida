@@ -1,0 +1,17 @@
+name = "ki051_measure"
+version = "0.0.0"
+description = "KI-051 spike: storage size of a libs/cli root per backend"
+authors = ["Aclida Contributors"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["spike", "ki-051"]
+project-files = ["ki051_measure.gpr"]
+executables = ["ki051_measure"]
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../../libs/cli" }
+
+[environment]
+ADAFLAGS.append = "-gnat2022"

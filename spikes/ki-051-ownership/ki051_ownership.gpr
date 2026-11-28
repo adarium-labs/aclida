@@ -1,0 +1,46 @@
+--  KI-051 spike (study workflow/ki-049-root-ownership/claude.md): ownership and
+--  lifetime of a root command. Standalone: not part of libs/cli.
+--    src/ki051-arguments.ads/.adb   class-wide argument hierarchy, owning access
+--    src/ki051-conditions.ads/.adb  recursive owned condition tree, recursive Destroy
+--    src/ki051-roots.ads/.adb       limited owner, opaque handles, Destroy
+--    src/ki051-scenario.ads/.adb    SPARK client: build, read, two roots, Destroy
+--    src/ki051_ownership.adb        main (SPARK Off): runs the scenario, checks
+--                                   the run-time precondition on a stale handle
+--    src/negative/                  probes that GNATprove must reject, and the
+--                                   uxstring crash probes a-g (KI051_NEGATIVE=yes,
+--                                   proof only; d-g need sparklib)
+--    measure/                       separate crate: storage size of a libs/cli root
+--  Results and commands: gnatprove-*.txt, measure/sizes.txt, and § 7 of the study.
+--  STRING_TYPE selects the anystrings backend, as in libs/.
+with "anystrings";
+with "sparklib";
+
+project Ki051_Ownership is
+
+   type Negative_Kind is ("no", "yes");
+   Negative : Negative_Kind := external ("KI051_NEGATIVE", "no");
+
+   case Negative is
+      when "yes" =>
+         for Source_Dirs use ("src", "src/negative");
+
+      when "no" =>
+         for Source_Dirs use ("src");
+   end case;
+
+   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard") & "/" & Negative;
+   for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard");
+   for Create_Missing_Dirs use "True";
+   for Main use ("ki051_ownership.adb");
+
+   package Compiler is
+      --  -gnata: contracts (ghost membership included) are checked at run time.
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyM120", "-gnatVa", "-gnata", "-g");
+   end Compiler;
+
+   package Prove is
+      for Proof_Switches ("Ada") use ("--level=2", "--prover=cvc5,z3,altergo", "--warnings=continue");
+   end Prove;
+
+end Ki051_Ownership;

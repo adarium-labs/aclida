@@ -1,0 +1,312 @@
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+ki051-arguments.ads:28:14: info: aspect Always_Terminates on "Free" has been proved, subprogram will terminate
+ki051-arguments.ads:29:09: info: data dependencies proved
+ki051-arguments.ads:29:25: info: flow dependencies proved
+ki051-arguments.ads:29:74: info: postcondition proved
+ki051-conditions.adb:9:13: info: pointer dereference check proved
+ki051-conditions.adb:11:31: info: pointer dereference check proved
+ki051-conditions.adb:11:31: info: discriminant check proved
+ki051-conditions.adb:14:24: info: subprogram variant proved
+ki051-conditions.adb:14:24: info: precondition proved
+ki051-conditions.adb:14:35: info: pointer dereference check proved
+ki051-conditions.adb:14:35: info: discriminant check proved
+ki051-conditions.adb:17:20: info: subprogram variant proved
+ki051-conditions.adb:17:20: info: precondition proved
+ki051-conditions.adb:17:31: info: pointer dereference check proved
+ki051-conditions.adb:17:31: info: discriminant check proved
+ki051-conditions.adb:17:57: info: subprogram variant proved
+ki051-conditions.adb:17:57: info: precondition proved
+ki051-conditions.adb:17:68: info: pointer dereference check proved
+ki051-conditions.adb:17:68: info: discriminant check proved
+ki051-conditions.adb:28:14: info: discriminant check proved
+ki051-conditions.adb:28:14: info: absence of resource or memory leak proved
+ki051-conditions.adb:29:13: info: discriminant check proved
+ki051-conditions.adb:29:13: info: absence of resource or memory leak proved
+ki051-conditions.adb:34:14: info: discriminant check proved
+ki051-conditions.adb:34:14: info: absence of resource or memory leak proved
+ki051-conditions.adb:35:12: info: discriminant check proved
+ki051-conditions.adb:35:12: info: absence of resource or memory leak proved
+ki051-conditions.adb:36:13: info: discriminant check proved
+ki051-conditions.adb:36:13: info: absence of resource or memory leak proved
+ki051-conditions.adb:43:16: info: pointer dereference check proved
+ki051-conditions.adb:48:16: info: subprogram variant proved
+ki051-conditions.adb:48:26: info: pointer dereference check proved
+ki051-conditions.adb:48:26: info: discriminant check proved
+ki051-conditions.adb:51:16: info: subprogram variant proved
+ki051-conditions.adb:51:26: info: pointer dereference check proved
+ki051-conditions.adb:51:26: info: discriminant check proved
+ki051-conditions.adb:52:16: info: subprogram variant proved
+ki051-conditions.adb:52:26: info: pointer dereference check proved
+ki051-conditions.adb:52:26: info: discriminant check proved
+ki051-conditions.adb:54:10: info: absence of resource or memory leak proved
+ki051-conditions.ads:39:13: info: implicit aspect Always_Terminates on "Well_Formed" has been proved, subprogram will terminate
+ki051-conditions.ads:41:24: info: pointer dereference check proved
+ki051-conditions.ads:43:35: info: subprogram variant proved
+ki051-conditions.ads:43:49: info: pointer dereference check proved
+ki051-conditions.ads:43:49: info: discriminant check proved
+ki051-conditions.ads:44:35: info: subprogram variant proved
+ki051-conditions.ads:44:49: info: pointer dereference check proved
+ki051-conditions.ads:44:49: info: discriminant check proved
+ki051-conditions.ads:44:65: info: subprogram variant proved
+ki051-conditions.ads:44:79: info: pointer dereference check proved
+ki051-conditions.ads:44:79: info: discriminant check proved
+ki051-conditions.ads:50:13: info: implicit aspect Always_Terminates on "Size" has been proved, subprogram will terminate
+ki051-conditions.ads:52:13: info: predicate check proved
+ki051-conditions.ads:54:17: info: pointer dereference check proved
+ki051-conditions.ads:55:32: info: predicate check proved
+ki051-conditions.ads:56:28: info: predicate check proved
+ki051-conditions.ads:56:30: info: predicate check proved
+ki051-conditions.ads:56:32: info: subprogram variant proved
+ki051-conditions.ads:56:32: info: predicate check proved
+ki051-conditions.ads:56:39: info: pointer dereference check proved
+ki051-conditions.ads:56:39: info: discriminant check proved
+ki051-conditions.ads:57:28: info: predicate check proved
+ki051-conditions.ads:57:32: info: subprogram variant proved
+ki051-conditions.ads:57:32: info: predicate check proved
+ki051-conditions.ads:57:39: info: pointer dereference check proved
+ki051-conditions.ads:57:39: info: discriminant check proved
+ki051-conditions.ads:57:46: info: predicate check proved
+ki051-conditions.ads:57:48: info: subprogram variant proved
+ki051-conditions.ads:57:48: info: predicate check proved
+ki051-conditions.ads:57:55: info: pointer dereference check proved
+ki051-conditions.ads:57:55: info: discriminant check proved
+ki051-conditions.ads:60:13: info: implicit aspect Always_Terminates on "Evaluate" has been proved, subprogram will terminate
+ki051-conditions.ads:61:09: info: data dependencies proved
+ki051-conditions.ads:63:13: info: implicit aspect Always_Terminates on "New_Present" has been proved, subprogram will terminate
+ki051-conditions.ads:64:09: info: data dependencies proved
+ki051-conditions.ads:64:33: info: postcondition proved
+ki051-conditions.ads:67:14: info: aspect Always_Terminates on "Make_Not" has been proved, subprogram will terminate
+ki051-conditions.ads:67:54: info: initialization of "Result" proved
+ki051-conditions.ads:68:09: info: data dependencies proved
+ki051-conditions.ads:68:61: info: postcondition proved
+ki051-conditions.ads:70:14: info: aspect Always_Terminates on "Make_And" has been proved, subprogram will terminate
+ki051-conditions.ads:70:60: info: initialization of "Result" proved
+ki051-conditions.ads:72:06: info: data dependencies proved
+ki051-conditions.ads:74:16: info: postcondition proved
+ki051-conditions.ads:77:14: info: aspect Always_Terminates on "Destroy" has been proved, subprogram will terminate
+ki051-conditions.ads:78:09: info: data dependencies proved
+ki051-conditions.ads:78:33: info: postcondition proved
+ki051-conditions.ads:78:79: info: range check proved
+ki051-scenario.adb:9:07: info: initialization of "App" proved
+ki051-scenario.adb:9:07: info: absence of resource or memory leak at end of scope proved
+ki051-scenario.adb:10:07: info: initialization of "Other" proved
+ki051-scenario.adb:10:07: info: absence of resource or memory leak at end of scope proved
+ki051-scenario.adb:12:07: info: initialization of "Main" proved
+ki051-scenario.adb:12:13: info: initialization of "Remote" proved
+ki051-scenario.adb:12:21: info: initialization of "Other_Main" proved
+ki051-scenario.adb:13:07: info: initialization of "Verbose" proved
+ki051-scenario.adb:13:16: info: initialization of "Force" proved
+ki051-scenario.adb:14:07: info: initialization of "Output" proved
+ki051-scenario.adb:16:07: info: initialization of "Left" proved
+ki051-scenario.adb:16:07: info: absence of resource or memory leak at end of scope proved
+ki051-scenario.adb:16:13: info: initialization of "Right" proved
+ki051-scenario.adb:16:20: info: initialization of "Negated" proved
+ki051-scenario.adb:16:29: info: initialization of "Rule" proved
+ki051-scenario.adb:24:12: info: precondition proved
+ki051-scenario.adb:25:12: info: precondition proved
+ki051-scenario.adb:26:12: info: precondition proved
+ki051-scenario.adb:27:12: info: precondition proved
+ki051-scenario.adb:28:12: info: precondition proved
+ki051-scenario.adb:32:12: info: discriminant check proved
+ki051-scenario.adb:32:12: info: absence of resource or memory leak proved
+ki051-scenario.adb:32:20: info: precondition proved
+ki051-scenario.adb:33:13: info: discriminant check proved
+ki051-scenario.adb:33:13: info: absence of resource or memory leak proved
+ki051-scenario.adb:33:21: info: precondition proved
+ki051-scenario.adb:34:17: info: precondition proved
+ki051-scenario.adb:34:35: info: absence of resource or memory leak proved
+ki051-scenario.adb:35:17: info: precondition proved
+ki051-scenario.adb:35:43: info: absence of resource or memory leak proved
+ki051-scenario.adb:36:12: info: precondition proved
+ki051-scenario.adb:39:12: info: precondition proved
+ki051-scenario.adb:40:12: info: precondition proved
+ki051-scenario.adb:43:27: info: precondition proved
+ki051-scenario.adb:44:25: info: precondition proved
+ki051-scenario.adb:45:26: info: precondition proved
+ki051-scenario.adb:46:24: info: precondition proved
+ki051-scenario.adb:47:22: info: assertion proved
+ki051-scenario.adb:50:12: info: precondition proved
+ki051-scenario.adb:51:22: info: assertion proved
+ki051-scenario.adb:52:22: info: assertion proved
+ki051-scenario.adb:53:22: info: assertion proved
+ki051-scenario.adb:54:22: info: assertion proved
+ki051-scenario.adb:58:22: info: assertion proved
+ki051-scenario.adb:59:22: info: assertion proved
+ki051-scenario.ads:13:14: info: aspect Always_Terminates on "Run" has been proved, subprogram will terminate
+ki051-scenario.ads:13:19: info: initialization of "Verbose_Set" proved
+ki051-scenario.ads:13:32: info: initialization of "Force_Set" proved
+ki051-scenario.ads:13:43: info: initialization of "Output_Set" proved
+ki051-scenario.ads:13:55: info: initialization of "Rules_Ok" proved
+ki051-scenario.ads:14:09: info: data dependencies proved
+ki051-roots.adb:27:33: info: loop invariant initialization proved
+ki051-roots.adb:27:33: info: loop invariant preservation proved
+ki051-roots.adb:27:91: info: index check proved
+ki051-roots.adb:31:33: info: loop invariant preservation proved
+ki051-roots.adb:31:33: info: loop invariant initialization proved
+ki051-roots.adb:31:83: info: index check proved
+ki051-roots.adb:32:33: info: loop invariant preservation proved
+ki051-roots.adb:32:33: info: loop invariant initialization proved
+ki051-roots.adb:43:48: info: range check proved
+ki051-roots.adb:44:26: info: index check proved
+ki051-roots.adb:45:57: info: range check proved
+ki051-roots.adb:51:40: info: range check proved
+ki051-roots.adb:52:27: info: index check proved
+ki051-roots.adb:52:39: info: absence of resource or memory leak proved
+ki051-roots.adb:53:24: info: index check proved
+ki051-roots.adb:54:56: info: range check proved
+ki051-roots.adb:60:40: info: range check proved
+ki051-roots.adb:61:27: info: index check proved
+ki051-roots.adb:61:39: info: absence of resource or memory leak proved
+ki051-roots.adb:63:24: info: index check proved
+ki051-roots.adb:64:57: info: range check proved
+ki051-roots.adb:81:42: info: range check proved
+ki051-roots.adb:82:23: info: index check proved
+ki051-roots.adb:82:36: info: discriminant check proved
+ki051-roots.adb:82:36: info: absence of resource or memory leak proved
+ki051-roots.adb:83:12: info: discriminant check proved
+ki051-roots.adb:83:12: info: absence of resource or memory leak proved
+ki051-roots.adb:88:16: info: tag check proved
+ki051-roots.adb:88:60: info: pointer dereference check proved
+ki051-roots.adb:89:16: info: tag check proved
+ki051-roots.adb:89:60: info: pointer dereference check proved
+ki051-roots.adb:90:62: info: pointer dereference check proved
+ki051-roots.adb:90:62: info: tag check proved
+ki051-roots.adb:90:73: info: overflow check proved
+ki051-roots.adb:95:16: info: tag check proved
+ki051-roots.adb:95:62: info: pointer dereference check proved
+ki051-roots.adb:96:16: info: tag check proved
+ki051-roots.adb:96:62: info: pointer dereference check proved
+ki051-roots.adb:103:44: info: pointer dereference check proved
+ki051-roots.adb:106:27: info: precondition proved
+ki051-roots.ads:23:73: info: flow dependencies proved
+ki051-roots.ads:44:13: info: implicit aspect Always_Terminates on "Successor" has been proved, subprogram will terminate
+ki051-roots.ads:51:09: info: default initial condition proved
+ki051-roots.ads:63:13: info: implicit aspect Always_Terminates on "Is_Live" has been proved, subprogram will terminate
+ki051-roots.ads:64:16: info: data dependencies proved
+ki051-roots.ads:67:13: info: implicit aspect Always_Terminates on "Is_Reclaimed" has been proved, subprogram will terminate
+ki051-roots.ads:68:16: info: data dependencies proved
+ki051-roots.ads:70:13: info: implicit aspect Always_Terminates on "Identity" has been proved, subprogram will terminate
+ki051-roots.ads:71:16: info: data dependencies proved
+ki051-roots.ads:73:13: info: implicit aspect Always_Terminates on "Kinds" has been proved, subprogram will terminate
+ki051-roots.ads:74:16: info: data dependencies proved
+ki051-roots.ads:77:13: info: implicit aspect Always_Terminates on "Presences" has been proved, subprogram will terminate
+ki051-roots.ads:78:16: info: data dependencies proved
+ki051-roots.ads:80:13: info: implicit aspect Always_Terminates on "Counts" has been proved, subprogram will terminate
+ki051-roots.ads:81:16: info: data dependencies proved
+ki051-roots.ads:83:13: info: implicit aspect Always_Terminates on "Command_Count" has been proved, subprogram will terminate
+ki051-roots.ads:84:09: info: data dependencies proved
+ki051-roots.ads:86:13: info: implicit aspect Always_Terminates on "Argument_Count" has been proved, subprogram will terminate
+ki051-roots.ads:87:09: info: data dependencies proved
+ki051-roots.ads:89:13: info: implicit aspect Always_Terminates on "Rule_Count" has been proved, subprogram will terminate
+ki051-roots.ads:90:09: info: data dependencies proved
+ki051-roots.ads:93:13: info: implicit aspect Always_Terminates on "Last_Issued" has been proved, subprogram will terminate
+ki051-roots.ads:94:16: info: data dependencies proved
+ki051-roots.ads:96:13: info: implicit aspect Always_Terminates on "Identity_Of" has been proved, subprogram will terminate
+ki051-roots.ads:97:16: info: data dependencies proved
+ki051-roots.ads:98:13: info: implicit aspect Always_Terminates on "Identity_Of" has been proved, subprogram will terminate
+ki051-roots.ads:99:16: info: data dependencies proved
+ki051-roots.ads:100:13: info: implicit aspect Always_Terminates on "Identity_Of" has been proved, subprogram will terminate
+ki051-roots.ads:101:16: info: data dependencies proved
+ki051-roots.ads:103:13: info: implicit aspect Always_Terminates on "Index_Of" has been proved, subprogram will terminate
+ki051-roots.ads:104:16: info: data dependencies proved
+ki051-roots.ads:105:13: info: implicit aspect Always_Terminates on "Index_Of" has been proved, subprogram will terminate
+ki051-roots.ads:106:16: info: data dependencies proved
+ki051-roots.ads:107:13: info: implicit aspect Always_Terminates on "Index_Of" has been proved, subprogram will terminate
+ki051-roots.ads:108:16: info: data dependencies proved
+ki051-roots.ads:111:13: info: implicit aspect Always_Terminates on "Owns" has been proved, subprogram will terminate
+ki051-roots.ads:117:13: info: implicit aspect Always_Terminates on "Owns" has been proved, subprogram will terminate
+ki051-roots.ads:124:13: info: implicit aspect Always_Terminates on "Owns" has been proved, subprogram will terminate
+ki051-roots.ads:135:14: info: aspect Always_Terminates on "Initialize" has been proved, subprogram will terminate
+ki051-roots.ads:135:74: info: initialization of "Main" proved
+ki051-roots.ads:137:06: info: data dependencies proved
+ki051-roots.ads:140:08: info: postcondition proved
+ki051-roots.ads:149:14: info: aspect Always_Terminates on "Destroy" has been proved, subprogram will terminate
+ki051-roots.ads:150:09: info: data dependencies proved
+ki051-roots.ads:150:33: info: postcondition proved
+ki051-roots.ads:156:14: info: aspect Always_Terminates on "Add_Subcommand" has been proved, subprogram will terminate
+ki051-roots.ads:157:80: info: initialization of "Child" proved
+ki051-roots.ads:159:06: info: data dependencies proved
+ki051-roots.ads:162:08: info: postcondition proved
+ki051-roots.ads:173:14: info: aspect Always_Terminates on "Add_Flag" has been proved, subprogram will terminate
+ki051-roots.ads:173:96: info: initialization of "Flag" proved
+ki051-roots.ads:175:06: info: data dependencies proved
+ki051-roots.ads:178:08: info: postcondition proved
+ki051-roots.ads:183:57: info: range check proved
+ki051-roots.ads:183:57: info: index check proved
+ki051-roots.ads:189:14: info: aspect Always_Terminates on "Add_Value" has been proved, subprogram will terminate
+ki051-roots.ads:190:79: info: initialization of "Value" proved
+ki051-roots.ads:192:06: info: data dependencies proved
+ki051-roots.ads:195:08: info: postcondition proved
+ki051-roots.ads:200:57: info: range check proved
+ki051-roots.ads:200:57: info: index check proved
+ki051-roots.ads:208:13: info: implicit aspect Always_Terminates on "Present" has been proved, subprogram will terminate
+ki051-roots.ads:209:09: info: data dependencies proved
+ki051-roots.ads:209:59: info: postcondition proved
+ki051-roots.ads:211:13: info: implicit aspect Always_Terminates on "Present" has been proved, subprogram will terminate
+ki051-roots.ads:212:09: info: data dependencies proved
+ki051-roots.ads:212:60: info: postcondition proved
+ki051-roots.ads:215:14: info: aspect Always_Terminates on "Add_Rule" has been proved, subprogram will terminate
+ki051-roots.ads:217:06: info: data dependencies proved
+ki051-roots.ads:220:08: info: postcondition proved
+ki051-roots.ads:234:14: info: aspect Always_Terminates on "Record_Flag" has been proved, subprogram will terminate
+ki051-roots.ads:236:06: info: data dependencies proved
+ki051-roots.ads:237:43: info: precondition proved
+ki051-roots.ads:239:08: info: postcondition proved
+ki051-roots.ads:245:65: info: index check proved
+ki051-roots.ads:246:59: info: index check proved
+ki051-roots.ads:246:114: info: overflow check proved
+ki051-roots.ads:248:14: info: aspect Always_Terminates on "Record_Value" has been proved, subprogram will terminate
+ki051-roots.ads:250:06: info: data dependencies proved
+ki051-roots.ads:253:08: info: postcondition proved
+ki051-roots.ads:259:65: info: index check proved
+ki051-roots.ads:262:13: info: implicit aspect Always_Terminates on "Get_Flag" has been proved, subprogram will terminate
+ki051-roots.ads:263:09: info: data dependencies proved
+ki051-roots.ads:263:59: info: postcondition proved
+ki051-roots.ads:265:13: info: implicit aspect Always_Terminates on "Flag_Count" has been proved, subprogram will terminate
+ki051-roots.ads:266:09: info: data dependencies proved
+ki051-roots.ads:266:59: info: postcondition proved
+ki051-roots.ads:268:13: info: implicit aspect Always_Terminates on "Has_Value" has been proved, subprogram will terminate
+ki051-roots.ads:269:09: info: data dependencies proved
+ki051-roots.ads:269:60: info: postcondition proved
+ki051-roots.ads:271:13: info: implicit aspect Always_Terminates on "Get_Value" has been proved, subprogram will terminate
+ki051-roots.ads:272:09: info: data dependencies proved
+ki051-roots.ads:272:60: info: precondition proved
+ki051-roots.ads:274:13: info: implicit aspect Always_Terminates on "Get_Name" has been proved, subprogram will terminate
+ki051-roots.ads:275:09: info: data dependencies proved
+ki051-roots.ads:278:13: info: implicit aspect Always_Terminates on "Rules_Hold" has been proved, subprogram will terminate
+ki051-roots.ads:279:09: info: data dependencies proved
+ki051-roots.ads:324:13: info: implicit aspect Always_Terminates on "Slot_Kind_Of" has been proved, subprogram will terminate
+ki051-roots.ads:327:19: info: pointer dereference check proved
+ki051-roots.ads:329:19: info: pointer dereference check proved
+ki051-roots.ads:359:100: info: pointer dereference check proved
+ki051-roots.ads:364:61: info: pointer dereference check proved
+ki051-roots.ads:364:61: info: tag check proved
+ki051-roots.ads:391:61: info: pointer dereference check proved
+ki051-roots.ads:391:61: info: tag check proved
+ki051-roots.ads:394:61: info: pointer dereference check proved
+ki051-roots.ads:394:61: info: tag check proved
+ki051-roots.ads:397:63: info: pointer dereference check proved
+ki051-roots.ads:397:63: info: tag check proved
+ki051-roots.ads:400:63: info: pointer dereference check proved
+ki051-roots.ads:400:63: info: tag check proved
+Summary logged in /home/heziode/.paseo/worktrees/2sulhz1d/ki-049-study/spikes/ki-051-ownership/obj/vss/no/gnatprove/gnatprove.out
+Summary of SPARK analysis
+=========================
+
+--------------------------------------------------------------------------------------------------------------
+SPARK Analysis results        Total         Flow                                Provers   Justified   Unproved
+--------------------------------------------------------------------------------------------------------------
+Data Dependencies                39           39                                      .           .          .
+Flow Dependencies                 2            2                                      .           .          .
+Initialization                   22           22                                      .           .          .
+Non-Aliasing                      .            .                                      .           .          .
+Run-time Checks                 121            .    121 (CVC5 13%, Trivial 12%, Z3 75%)           .          .
+Assertions                       13            .                  13 (CVC5 22%, Z3 78%)           .          .
+Functional Contracts             42            .      42 (CVC5 14%, Trivial 7%, Z3 79%)           .          .
+LSP Verification                  .            .                                      .           .          .
+Termination                      58           46               12 (Trivial 75%, Z3 25%)           .          .
+Concurrency                       .            .                                      .           .          .
+--------------------------------------------------------------------------------------------------------------
+Total                           297    109 (37%)                              188 (63%)           .          .

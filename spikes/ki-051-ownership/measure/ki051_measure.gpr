@@ -1,0 +1,15 @@
+--  KI-051 spike: prints the storage size of the libs/cli root and of its main
+--  parts under the selected anystrings backend (STRING_TYPE).
+with "aclida_cli";
+
+project Ki051_Measure is
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard");
+   for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard");
+   for Create_Missing_Dirs use "True";
+   for Main use ("ki051_measure.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe", "-g");
+   end Compiler;
+end Ki051_Measure;

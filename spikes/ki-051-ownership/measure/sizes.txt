@@ -1,0 +1,12 @@
+KI-051 spike: storage size in bytes ('Max_Size_In_Storage_Elements) of a libs/cli root, per anystrings backend.
+Source: measure/src/ki051_measure.adb against libs/cli at the study base (main 01032d41), GNAT 15.2.1, release deps.
+Command per backend: cd spikes/ki-051-ownership/measure && STRING_TYPE=<b> alr -n build -- -j4
+                     && STRING_TYPE=<b> alr -n exec -- bin/<b>/ki051_measure
+
+backend            String_Type  Flag object  Command slot  Command_Registry  Root_Command
+standard                    48          248        11_016         2_812_976     2_828_864
+wide_wide_string            48          256        11_016         2_812_976     2_828_864
+uxstring                    64          384        17_160         4_385_840     4_403_792
+vss                        112          768        35_592         9_104_432     9_128_576
+
+Command_Registry = Max_Commands (256) x Command slot + header: 99.4 % to 99.7 % of a root.
