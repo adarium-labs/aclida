@@ -1,0 +1,8 @@
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+prove flow: 30 finding(s) now (0 error(s), 30 unproved check(s)), 129 in the baseline
+prove flow: 99 baseline finding(s) not reported by this run
+  (a --mode=flow run reports no unproved checks; tools/prove_diff.sh lists the difference)
+prove flow: ok — no finding beyond the baseline

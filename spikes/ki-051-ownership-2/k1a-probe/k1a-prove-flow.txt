@@ -1,0 +1,45 @@
+=== cli
+shared.gpr: warning: there are no sources of language "Ada" in this project
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: analysis of data and information flow ...
+aclida-cli-parsing-lexer.adb:78:58: medium: implicit aspect Always_Terminates on "Decimal_Image" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-lexer.adb:132:26: medium: implicit aspect Always_Terminates on "Looks_Like_Negative_Number" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-lexer.adb:158:76: medium: implicit aspect Always_Terminates on "Skip_Whitespace" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-lexer.adb:267:15: warning: unused assignment
+aclida-cli-parsing-lexer.adb:469:15: warning: unused assignment
+aclida-cli-parsing-lexer.adb:522:17: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-lexer.adb:527:53: medium: implicit aspect Always_Terminates on "Tokenize" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-lexer.adb:528:10: medium: implicit aspect Always_Terminates on "Tokenize" could be incorrect, call to "Extract_Word" might be nonterminating [possible fix: annotate "Extract_Word" with aspect Always_Terminates]
+aclida-cli-parsing-lexer.adb:548:14: high: "Result.Error.Kind" is not initialized
+aclida-cli-command.adb:266:25: medium: implicit aspect Always_Terminates on "Has_Exit_Code" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-command.adb:568:85: medium: implicit aspect Always_Terminates on "Resolve_Command" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-parser.adb:58:58: medium: implicit aspect Always_Terminates on "Decimal_Image" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-parser.adb:426:99: medium: implicit aspect Always_Terminates on "Parse" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-parser.adb:447:14: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.adb:552:99: medium: implicit aspect Always_Terminates on "Parse_With_Options" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-parser.adb:561:29: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.adb:568:29: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.adb:604:38: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.adb:626:35: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.adb:646:41: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.adb:679:40: medium: implicit aspect Always_Terminates on "Parse_With_Options" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-parsing-parser.adb:685:53: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.adb:761:35: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.adb:861:14: high: "Result.Error.Kind" is not initialized
+aclida-cli-parsing-parser.ads:373:07: low: "Error.Loc.Arg" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Loc.Arg" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+aclida-cli-parsing-parser.ads:373:07: medium: "Error.Kind" might not be initialized in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Kind" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+aclida-cli-parsing-parser.ads:373:07: low: "Error.Loc.First" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Loc.First" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+aclida-cli-parsing-parser.ads:373:07: low: "Error.Is_Long" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Is_Long" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+aclida-cli-parsing-parser.ads:373:07: low: "Error.Token" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Token" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+aclida-cli-parsing-parser.ads:373:07: low: "Error.Message" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Message" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+aclida-cli-parsing-parser.ads:373:07: low: "Error.Loc.Last" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Loc.Last" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+aclida-cli-parsing-parser.ads:373:07: low: "Error.Position" might not be set in "Process_Token" [reason for check: OUT parameter should be fully initialized on return] [possible fix: initialize "Error.Position" on all paths, make "Error" an IN OUT parameter or annotate it with aspect Relaxed_Initialization]
+aclida-cli-execution.adb:756:41: warning: "Result" is set by "Execute_Command" but not used after the call
+aclida-cli-help-builder.adb:166:24: warning: component "Entries" of subtype of "Vector" is uninitialized [enabled by default]
+Summary logged in <worktree>/libs/cli/obj/standard/gnatprove/gnatprove.out
+ok    cli (34s)
+      30 finding(s): 0 error(s), 30 unproved check(s)
+      capture: .proof-cache/FSF_15.0_Why3_for_gnatprove_version_1.7.1_git_alt-ergo_Alt-Ergo_version_2.6.0_cvc5_cvc5_version_1.2.1_z3_Z3_version_4.13.4/standard/cli/last-run.txt
+=== summary
+all proved: cli

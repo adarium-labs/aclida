@@ -1,0 +1,33 @@
+Note: Building aclida_cli=0.1.0-dev/aclida_cli.gpr...
+shared.gpr:3:09: warning: there are no sources of language "Ada" in this project
+Compile
+   [Ada]          aclida-cli-command-serialization.adb
+   [Ada]          aclida-cli-legacy_post_hook_handle.ads
+   [Ada]          aclida-cli-legacy_pre_hook_handle-callbacks.adb
+   [Ada]          aclida-cli-hook_handle.ads
+   [Ada]          aclida-cli-predicate_handle-callbacks.adb
+   [Ada]          aclida-cli-middleware_chain-callbacks.adb
+   [Ada]          aclida-cli-middleware_chain.adb
+   [Ada]          aclida-cli-command.adb
+   [Ada]          aclida-cli-help-renderer.adb
+   [Ada]          aclida-cli-commands-root_command-internal.adb
+   [Ada]          aclida-cli-command-options.adb
+   [Ada]          aclida-cli-translator_failure.adb
+   [Ada]          aclida-cli-prerequisites-predicates.adb
+   [Ada]          aclida-cli-handler_handle.ads
+   [Ada]          aclida-cli-execution.adb
+   [Ada]          aclida-cli-commands-root_command.adb
+   [Ada]          aclida-cli-legacy_post_hook_handle-callbacks.adb
+   [Ada]          aclida-cli-legacy_pre_hook_handle.ads
+   [Ada]          aclida-cli-help-builder.adb
+   [Ada]          aclida-cli-context.adb
+   [Ada]          aclida-cli-hooks.adb
+   [Ada]          aclida-cli-context-observation.adb
+   [Ada]          aclida-cli-hook_handle-callbacks.adb
+   [Ada]          aclida-cli-handler_handle-callbacks.adb
+   [Ada]          aclida-cli-completion-engine.adb
+Build Libraries
+   [gprlib]       aclida_cli.lexch
+   [archive]      libaclida_cli.a
+   [index]        libaclida_cli.a
+Success: Build finished successfully in 27.59 seconds.

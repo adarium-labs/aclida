@@ -1,0 +1,31 @@
+diff --git a/libs/cli/src/aclida-cli-command.ads b/libs/cli/src/aclida-cli-command.ads
+index 0111da4d..d451f494 100644
+--- a/libs/cli/src/aclida-cli-command.ads
++++ b/libs/cli/src/aclida-cli-command.ads
+@@ -47,6 +47,7 @@
+ 
+ with Ada.Containers;
+ with SPARK.Containers.Formal.Vectors;
++with SPARK.Containers.Formal.Unbounded_Vectors;
+ with Aclida_Cli_Config;
+ with Aclida.CLI.Arguments;
+ with Aclida.CLI.Parsing.AST;
+@@ -811,7 +812,8 @@ private
+ 
+    --  Bounded vector of commands; full view of the opaque Command_Registry.
+    package Command_Vectors is new
+-     SPARK.Containers.Formal.Vectors (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
++     SPARK.Containers.Formal.Unbounded_Vectors
++       (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
+ 
+    subtype Command_Vector is Command_Vectors.Vector;
+ 
+@@ -820,7 +822,7 @@ private
+    type Parent_Array is array (Command_Id) of Command_Id_Extended;
+ 
+    type Command_Registry is record
+-      Commands : Command_Vector (Max_Commands);
++      Commands : Command_Vector;
+       Parents  : Parent_Array := [others => No_Command];
+       Root_Id  : Command_Id_Extended := No_Command;  --  ID of root command (0 if none)
+    end record;

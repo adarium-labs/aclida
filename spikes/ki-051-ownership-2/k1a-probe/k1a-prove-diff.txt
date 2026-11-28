@@ -1,0 +1,7 @@
+tools/prove_diff.sh cli
+prove_diff: cli: 32 finding(s) now (0 error(s), 32 unproved check(s)), 127 in the baseline
+prove_diff: cli: FAIL — 3 NEW finding(s):
+  + cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
+  + cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
+  + cli|spark-containers-parameter_checks.ads|check|medium|postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:N, in instantiation at aclida-cli-command.ads:N [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
+gmake: *** [Makefile:272: prove-diff] Error 1

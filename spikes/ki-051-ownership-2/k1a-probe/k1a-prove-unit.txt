@@ -1,0 +1,138 @@
+=== cli
+shared.gpr: warning: there are no sources of language "Ada" in this project
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/config/functional_config.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/version/functional-version.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-scoped.adb
+<workspaces>/functional/src/functional-scoped.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-finali.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-finroo.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-sttebu.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-string.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-stuten.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/interfac.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-to_option.adb
+<workspaces>/functional/src/functional-try-to_option.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-map_to_result_with_param.adb
+<workspaces>/functional/src/functional-try-map_to_result_with_param.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-to_result.adb
+<workspaces>/functional/src/functional-try-to_result.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-result.adb
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try.adb
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-either.adb
+<workspaces>/functional/src/functional-either.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-option.adb
+<workspaces>/functional/src/functional-option.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-map_to_result.adb
+<workspaces>/functional/src/functional-try-map_to_result.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+Phase 3 of 3: flow analysis and proof ...
+aclida-cli-command.adb:226:30: medium: precondition might fail (e.g. when Idx = 0) [possible fix: loop at line 225 should mention Cmd in a loop invariant]
+aclida-cli-command.adb:230:63: medium: precondition might fail (e.g. when Idx = 0) [possible fix: loop at line 225 should mention Cmd in a loop invariant]
+aclida-cli-command.adb:234:75: medium: range check might fail, cannot prove lower bound for Idx (e.g. when Idx = 0) [reason for check: input value must fit in parameter type]
+aclida-cli-command.adb:240:24: medium: precondition might fail [possible fix: loop at line 225 should mention Cmd in a loop invariant]
+aclida-cli-command.adb:266:25: medium: implicit aspect Always_Terminates on "Has_Exit_Code" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-command.adb:267:30: medium: precondition might fail (e.g. when Idx = 0)
+aclida-cli-command.adb:292:33: medium: precondition might fail [possible fix: loop at line 287 should mention Kept in a loop invariant]
+aclida-cli-command.adb:307:30: medium: precondition might fail (e.g. when Idx = 0) [possible fix: loop at line 306 should mention Cmd in a loop invariant]
+aclida-cli-command.adb:308:37: medium: precondition might fail (e.g. when Idx = 0) [possible fix: loop at line 306 should mention Cmd in a loop invariant]
+aclida-cli-command.adb:313:61: medium: precondition might fail (e.g. when Idx = 0) [possible fix: loop at line 306 should mention Cmd in a loop invariant]
+aclida-cli-command.adb:317:75: medium: range check might fail, cannot prove lower bound for Idx (e.g. when Idx = 0) [reason for check: input value must fit in parameter type]
+aclida-cli-command.adb:324:27: medium: precondition might fail [possible fix: loop at line 306 should mention Cmd in a loop invariant]
+aclida-cli-command.adb:445:17: medium: precondition might fail [possible fix: loop at line 443 should mention Sub_Id in a loop invariant]
+aclida-cli-command.adb:500:28: medium: discriminant check might fail [possible fix: subprogram at aclida-cli-command.ads:640 should mention Path in a precondition]
+aclida-cli-command.adb:551:45: medium: precondition might fail
+aclida-cli-command.adb:562:22: medium: precondition might fail
+aclida-cli-command.adb:568:85: medium: implicit aspect Always_Terminates on "Resolve_Command" could be incorrect, loop might be nonterminating [possible fix: add loop variant in the loop body]
+aclida-cli-command.adb:573:25: medium: precondition might fail [possible fix: loop at line 568 should mention Current_Id in a loop invariant]
+aclida-cli-command.adb:573:64: medium: range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line 568 should mention Current_Id in a loop invariant]
+aclida-cli-command.adb:587:28: medium: precondition might fail [possible fix: loop at line 568 should mention Current_Id in a loop invariant]
+aclida-cli-command.adb:628:48: medium: precondition might fail
+aclida-cli-command.adb:638:25: medium: precondition might fail
+aclida-cli-command.adb:651:28: medium: precondition might fail [possible fix: loop at line 644 should mention Current_Id in a loop invariant]
+aclida-cli-command.adb:651:67: medium: range check might fail, cannot prove lower bound for Current_Id [reason for check: value must be convertible to the target type of the conversion] [possible fix: loop at line 644 should mention Current_Id in a loop invariant]
+aclida-cli-command.adb:663:31: medium: precondition might fail [possible fix: loop at line 644 should mention Current_Id in a loop invariant]
+aclida-cli-command.adb:665:61: medium: overflow check might fail, cannot prove upper bound for I + 1 [reason for check: result of addition must fit in a 32-bits machine integer]
+aclida-cli-command.adb:671:93: medium: overflow check might fail, cannot prove upper bound for Natural (Alias_Vectors.Length (Arguments)) + 1 [reason for check: result of addition must fit in a 32-bits machine integer] [possible fix: add precondition (Natural (Alias_Vectors.Length (Arguments)) <= Integer'Last - 1) to subprogram at aclida-cli-command.ads:669]
+aclida-cli-command.ads:266:17: medium: postcondition might fail, cannot prove Get_Description (Make_Topic'Result) = Description
+aclida-cli-command.ads:378:14: medium: postcondition might fail [possible fix: you should consider adding a postcondition to function Has_Exit_Code or turning it into an expression function]
+spark-containers-parameter_checks.ads:32:19: medium: postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at aclida-cli-command.ads:814 [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
+spark-containers-parameter_checks.ads:37:19: medium: postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at aclida-cli-command.ads:814 [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
+spark-containers-parameter_checks.ads:42:19: medium: postcondition might fail, in instantiation at spark-containers-formal-unbounded_vectors.ads:114, in instantiation at aclida-cli-command.ads:814 [possible fix: you should consider adding a postcondition to function Commands_Equal or turning it into an expression function]
+Summary logged in <worktree>/libs/cli/obj/standard/gnatprove/gnatprove.out
+ok    cli (340s)
+      32 finding(s): 0 error(s), 32 unproved check(s)
+      capture: .proof-cache/FSF_15.0_Why3_for_gnatprove_version_1.7.1_git_alt-ergo_Alt-Ergo_version_2.6.0_cvc5_cvc5_version_1.2.1_z3_Z3_version_4.13.4/standard/cli/last-run.txt
+=== summary
+all proved: cli
