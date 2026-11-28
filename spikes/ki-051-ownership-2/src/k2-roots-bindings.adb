@@ -6,9 +6,10 @@ is
 
    procedure Free_Binding is new Ada.Unchecked_Deallocation (Abstract_Binding'Class, Binding_Ptr);
 
-   --  The ADR-0042 boundary: the call into user code. Under -gnata the
-   --  precondition of Handler_Access is checked here (Assertion_Error if the
-   --  environment is not owned); without assertions it is not evaluated.
+   --  Part of boundary B-CB-1 (reached only from K2.Roots.Invoke_Handler):
+   --  the call into user code. Under -gnata the precondition of
+   --  Handler_Access is checked here (Assertion_Error if the environment is
+   --  not owned); without assertions it is not evaluated.
    procedure Invoke (B : Binding; Values : Arena; Context : in out Execution_Context)
    with SPARK_Mode => Off
    is

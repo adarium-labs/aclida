@@ -6,20 +6,25 @@
 --
 --  Captured handles travel by value: a binding (K2.Roots.Bindings) stores the
 --  handler's environment (a record of handles) next to its access-to-subprogram,
---  and Run passes both, with the arena as the read-only Values view. No library
---  variable is read on the callback path (ADR-0042) and the handler still uses
---  captured handles only (ADR-0015). Bind proves that the environment is owned
---  by the root; the call into the handler is the ADR-0042 boundary (the body of
---  Invoke in K2.Roots.Bindings is SPARK_Mode Off), see README.md, "T1".
---  Declarations only extend the view (Extends) and a run leaves it unchanged,
---  so a binding proved valid at Bind stays valid; that last step is not
---  re-proved at the call (a dispatching ghost validity cannot be proved to
---  terminate, and type invariants on tagged types are not supported).
+--  and the dispatch passes both, with the arena as the read-only Values view.
+--  No library variable is read on the callback path (ADR-0042) and the handler
+--  still uses captured handles only (ADR-0015). Bind proves that the
+--  environment is owned by the root.
+--
+--  A run follows ADR-0042 § 4 (E-pull): the proved core (Prepare_Run, Run_Status,
+--  Global => null) never calls user code; it says what to do. Invoke_Handler is
+--  the dispatch (B-CB-1, body Off, Global => (In_Out => User_Code.World)), the
+--  only call of user code, which catches an exception into an outcome; the
+--  driver K2.Run_Driver (B-CB-2, body Off) executes the action and reports the
+--  outcome. Declarations only extend the view (Extends) and a run leaves it
+--  unchanged, so a binding proved valid at Bind stays valid; the handler's
+--  precondition at the call is checked only with assertions enabled.
 with String_Types; use String_Types;
 with K2.Arguments;
 with K2.Arenas; use K2.Arenas;
 with K2.Handlers; use K2.Handlers;
 with K2.Identities; use K2.Identities;
+with K2.User_Code;
 
 package K2.Roots
   with SPARK_Mode
@@ -136,18 +141,58 @@ is
    function Get_Flag (Root : Root_Command; Flag : Flag_Handle) return Boolean
    with Global => null, Pre => Is_Live (Root) and then Owns_Flag (Values_View (Root), Flag);
 
-   --  Parses Tokens (a token naming a command selects it), then calls the
-   --  selected command's handler, if any, with Context. PARSE_ERROR on a
-   --  rejected token. Not Always_Terminates: it calls user code (ADR-0042).
-   function Run (Root : in out Root_Command; Tokens : Token_List; Context : in out Execution_Context) return Exit_Code
+   ---------------------------------------------------------------------------
+   --  A run, E-pull (ADR-0042 § 4)
+   ---------------------------------------------------------------------------
+
+   type Action_Kind is (Stop, Call_Handler);
+
+   type Run_Action is record
+      Kind    : Action_Kind := Stop;
+      Command : Command_Index := Command_Index'First;
+      Status  : Exit_Code := 0;              --  the exit code when Kind = Stop
+   end record;
+
+   --  A handler is bound to command Cmd.
+   function Has_Binding (Root : Root_Command; Cmd : Command_Index) return Boolean
+   with Ghost, Global => null;
+
+   --  Core (proved, no user code): parses Tokens (a token naming a command
+   --  selects it) and says what to do. Stop with PARSE_ERROR on a rejected
+   --  token, Stop with 0 when the selected command has no handler, otherwise
+   --  Call_Handler on a bound command.
+   procedure Prepare_Run (Root : in out Root_Command; Tokens : Token_List; Act : out Run_Action)
    with
-     Side_Effects,
+     Always_Terminates,
      Global => null,
      Pre    => Is_Live (Root),
      Post   =>
        Is_Live (Root)
        and then Command_Count (Root) = Command_Count (Root)'Old
-       and then Values_View (Root) = Values_View (Root)'Old;
+       and then Values_View (Root) = Values_View (Root)'Old
+       and then (if Act.Kind = Call_Handler
+                 then Act.Command <= Command_Count (Root) and then Has_Binding (Root, Act.Command));
+
+   --  B-CB-1, the dispatch: the only call of user code on this path. Body Off.
+   --  An exception the handler raises is caught and reported in Outcome.
+   procedure Invoke_Handler
+     (Root : Root_Command; Act : Run_Action; Context : in out Execution_Context; Outcome : out Handler_Outcome)
+   with
+     Global => (In_Out => K2.User_Code.World),
+     Pre    =>
+       Is_Live (Root)
+       and then Act.Kind = Call_Handler
+       and then Act.Command <= Command_Count (Root)
+       and then Has_Binding (Root, Act.Command);
+
+   --  Core (proved): the exit code of a run from its action and the reported
+   --  outcome (callback-error, exit 3, when the handler raised).
+   function Run_Status (Act : Run_Action; Outcome : Handler_Outcome; Context : Execution_Context) return Exit_Code
+   is (if Act.Kind = Stop
+       then Act.Status
+       elsif Outcome.Kind = Handler_Raised
+       then CALLBACK_ERROR
+       else Context.Status);
 
 private
 
@@ -155,14 +200,10 @@ private
    --  generic child K2.Roots.Bindings (no client can derive from it).
    type Abstract_Binding is abstract tagged null record;
 
-   --  Calls user code (through an access-to-subprogram): no termination claim.
-   --  Concrete (empty body) because an abstract subprogram cannot carry the
-   --  aspect; every binding overrides it.
-   procedure Invoke (Binding : Abstract_Binding; Values : Arena; Context : in out Execution_Context)
-   with
-     Always_Terminates => False,
-     Global            => null,
-     Pre'Class         => Is_Valid (Values);
+   --  Calls user code (through an access-to-subprogram); every binding
+   --  overrides it with a body Off (part of B-CB-1). No termination claim.
+   procedure Invoke (Binding : Abstract_Binding; Values : Arena; Context : in out Execution_Context) is abstract
+   with Global => (In_Out => K2.User_Code.World), Pre'Class => Is_Valid (Values);
 
    type Binding_Ptr is access Abstract_Binding'Class;
 
@@ -194,6 +235,9 @@ private
 
    function Values_View (Root : Root_Command) return Decl_View
    is (View (Root.Arena));
+
+   function Has_Binding (Root : Root_Command; Cmd : Command_Index) return Boolean
+   is (Root.Bindings (Cmd) /= null);
 
    function Command_Count (Root : Root_Command) return Command_Count_Type
    is (Root.Command_Count);

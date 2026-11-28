@@ -2,6 +2,7 @@ with String_Types; use String_Types;
 with K2.App; use K2.App;
 with K2.Arenas; use K2.Arenas;
 with K2.Roots;
+with K2.Run_Driver;
 
 package body K2.Scenario
   with SPARK_Mode
@@ -48,7 +49,7 @@ is
 
       --  e: Run, a function with side effects.
       Status :=
-        Roots.Run
+        K2.Run_Driver.Run
           (App,
            [(To_String_Type ("serve"), 0),
             (To_String_Type ("verbose"), 0),
@@ -60,12 +61,12 @@ is
       R.Verbose := Context.Seen;
 
       --  A value outside Port_Type is rejected by the parser.
-      Status := Roots.Run (App, [(To_String_Type ("serve"), 0), (To_String_Type ("port"), 70_000)], Context);
+      Status := K2.Run_Driver.Run (App, [(To_String_Type ("serve"), 0), (To_String_Type ("port"), 70_000)], Context);
       R.Bad_Status := Status;
 
       --  d: a declaration after the binding (the view only extends).
       Roots.Add_Flag (App, Main, To_String_Type ("late"), Extra);
-      Status := Roots.Run (App, [(To_String_Type ("serve"), 0), (To_String_Type ("level"), 1)], Context);
+      Status := K2.Run_Driver.Run (App, [(To_String_Type ("serve"), 0), (To_String_Type ("level"), 1)], Context);
       R.After_Add := Status;
 
       --  a: Destroy, then a new root at the same place. Its first flag is slot 1

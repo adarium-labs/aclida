@@ -5,11 +5,11 @@
 --  root owns them; Bind proves it. The handler is called through
 --  Handler_Access, an access-to-subprogram whose precondition hands that
 --  ownership to the handler body, so its reads are proved without any
---  library-level variable. The call itself is the ADR-0042 boundary: the body
---  of Invoke is SPARK_Mode Off, so the handler's precondition at the call is
---  checked at run time when assertions are enabled (-gnata) and not evaluated
---  otherwise. Invoke (and Run) are not Always_Terminates (user code); every
---  declaration operation is.
+--  library-level variable. The call itself is part of the ADR-0042 dispatch
+--  B-CB-1 (K2.Roots.Invoke_Handler dispatches to Invoke, whose body here is
+--  SPARK_Mode Off), so the handler's precondition at the call is checked at
+--  run time when assertions are enabled (-gnata) and not evaluated otherwise.
+--  Invoke has no termination claim (user code); Bind is Always_Terminates.
 generic
    type Env_Type is private;
    with function Valid (View : Decl_View; Env : Env_Type) return Boolean with Ghost;
@@ -40,6 +40,6 @@ private
 
    overriding
    procedure Invoke (B : Binding; Values : Arena; Context : in out Execution_Context)
-   with Global => null;
+   with Global => (In_Out => K2.User_Code.World);
 
 end K2.Roots.Bindings;

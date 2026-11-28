@@ -15,7 +15,7 @@ gnatprove: error during flow analysis and proof
 k2-arenas-neg_forget.adb:12:10: medium: resource or memory leak might occur
 === STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-roots-neg_forget.adb
 k2-roots-neg_forget.ads:11:61: medium: postcondition might fail, cannot prove Root.Bindings (C) = null
-k2-roots-neg_forget.ads:11:61: medium: in inlined expression function body at k2-roots.ads:210
+k2-roots-neg_forget.ads:11:61: medium: in inlined expression function body at k2-roots.ads:254
 === STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-neg_handler.adb
 k2-neg_handler.adb:8:23: medium: precondition might fail, cannot prove Refers (View, Flag.Ref) [possible fix: precondition of subprogram at k2-neg_handler.ads:18 should mention Saved]
 k2-neg_handler.adb:8:23: medium: in inlined expression function body at k2-arenas.ads:78

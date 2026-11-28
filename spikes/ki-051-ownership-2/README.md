@@ -14,22 +14,27 @@ uxstrings 0.9.4+alpha-20260718, alr 2.1.0. Proof: `--level=2 --prover=cvc5,z3,al
 | `K2.Arguments` | open class-wide hierarchy (`Abstract_Argument`, `Flag_Argument`), pool-specific `Argument_Ptr`, `Free` | b, c |
 | `K2.Arenas` | the arena: heap table of owning slots that grows on demand (4, 8, 16 … up to `MAX_ARGUMENTS = 256`), one definite `Descriptor` per slot (family, bounds), `Decl_View` / `Extends`, `Flag_Handle`, the parser (`Record_Token`), `Clear` | b, c |
 | `K2.Typed_Integers` | typed generic (shape of `Aclida.CLI.Types.Constrained.Integers`): its own extension, its own `Option_Handle`, `Owns` by descriptor, `Get_Value` proved to convert to `T` | c |
-| `K2.Handlers` | `Exit_Code`, `Execution_Context` | d |
-| `K2.Roots` | the limited root: `Initialize` / `Destroy` / `Add_Subcommand` / `Add_Flag` / `Insert_Argument`, `Run` (function with `Side_Effects`); in its private part the **closed** class of bindings (`Abstract_Binding`, `Invoke`) | a, b, d, e |
-| `K2.Roots.Bindings` | generic `(Env_Type, Valid)`: `Handler_Access` (access-to-subprogram with `Pre`), `Bind` (proves `Valid`), the owned binding object; body of `Invoke` `SPARK_Mode => Off` (ADR-0042 boundary) | d |
+| `K2.User_Code` | `World`, the External abstract state of user code (ADR-0042 § 1-2) | d |
+| `K2.Handlers` | `Exit_Code`, `Execution_Context`, `Handler_Outcome` (returned / raised with the exception name) | d |
+| `K2.Roots` | the limited root: `Initialize` / `Destroy` / `Add_Subcommand` / `Add_Flag` / `Insert_Argument`; the E-pull core `Prepare_Run` / `Run_Status` (`Global => null`); the dispatch B-CB-1 `Invoke_Handler` (`Global => (In_Out => User_Code.World)`, body `Off`, catches exceptions); in its private part the **closed** class of bindings (`Abstract_Binding`, `Invoke`) | a, b, d, e |
+| `K2.Roots.Bindings` | generic `(Env_Type, Valid)`: `Handler_Access` (access-to-subprogram with `Pre`), `Bind` (proves `Valid`), the owned binding object; body of `Invoke` `SPARK_Mode => Off` (part of B-CB-1) | d |
+| `K2.Run_Driver` | the driver B-CB-2: `Run` (function with `Side_Effects`, `Global => (In_Out => User_Code.World)`), body `Off` | d, e |
 | `K2.App` | an application: two instances (`Ports`, `Levels`), a handler `Serve` and its environment of captured handles | c, d |
 | `K2.Scenario` | the SPARK client: every positive oracle | a–e |
 | `K2.Report` | output and run-time probes (body `SPARK_Mode => Off`: Text_IO, exception handlers) | a |
 | `ki051_ownership2.adb` | the main, **SPARK On**, `Pre => Last_Issued = NO_IDENTITY` | a |
 | `src/negative/` | probes that must be rejected (`KI051_NEGATIVE=yes`) | a, b, d, f |
 
-`Off` code: the body of `K2.Report` (I/O and the exception handlers of the run-time probes) and the body of
-`K2.Roots.Bindings.Invoke` (the call into the user's handler, the ADR-0042 boundary; revision r3, see "T1").
+`Off` code: the body of `K2.Report` (I/O and the exception handlers of the run-time probes); the dispatch B-CB-1
+(the bodies of `K2.Roots.Invoke_Handler` and `K2.Roots.Bindings.Invoke`); the driver B-CB-2 (the body of
+`K2.Run_Driver.Run`). See "T1 and R4-001".
 No `pragma Assume`, no `Annotate (GNATprove, …)` justification anywhere.
 
 Revisions: `59db3224` (r2) had an open binding class with a dispatching ghost validity (`Valid_For`,
 `Lemma_Extends`, `Bindings_Valid`): 400 checks, 4 unproved (termination). This revision (r3, review T1) closes the
-class and puts the call into the handler behind the ADR-0042 boundary: 366 checks, 0 unproved.
+class and puts the call into the handler behind the ADR-0042 boundary: 366 checks, 0 unproved, but `Run` (On,
+`Global => null`) still called the `Off` body directly (review R4-001). This revision (r5) follows ADR-0042's
+E-pull model: 368 checks, 0 unproved.
 
 ## Commands
 
@@ -57,6 +62,9 @@ stale read after Destroy: rejected by the precondition (Assertion_Error)
 old handle after re-Initialize (same slot 1): rejected by the precondition (Assertion_Error)
 fresh handle after re-Initialize: accepted (FALSE)
 foreign binding: rejected by the precondition of Bind (Assertion_Error)
+driver, Stop (no handler on the root command): status 0
+driver, Stop (rejected token): status 64
+driver, Call_Handler raised: status 3 (callback-error), no exception escaped
 ```
 
 `Root_Command'Size`: 2368 bits (296 bytes) on standard and wide_wide_string, 3392 bits (424 bytes) on uxstring,
@@ -67,16 +75,16 @@ root today is 2 828 864 bytes (standard) and 9 128 576 bytes (vss), `spikes/ki-0
 
 | backend | checks | flow | provers | unproved | messages |
 |---|---:|---:|---:|---:|---|
-| standard | 366 | 127 | 239 | 0 | none |
-| wide_wide_string | 366 | 127 | 239 | 0 | none |
-| vss | 366 | 127 | 239 | 0 | none |
+| standard | 368 | 131 | 237 | 0 | none |
+| wide_wide_string | 368 | 131 | 237 | 0 | none |
+| vss | 368 | 131 | 237 | 0 | none |
 | uxstring | — | — | — | — | GNAT BUG DETECTED in `k2-arguments.adb` (`Free`), see below |
 
 Proved on the three backends, among others: 10 "absence of resource or memory leak" checks (the moves of
 `Grow`/`Move_Slot`, the deallocation of the old table, `Insert`, `Clear`, `Bind`, the two roots of the scenario at
-end of scope), termination 53/53, "precondition of main program proved" (from `Initial_Condition`).
+end of scope), termination 56/56, "precondition of main program proved" (from `Initial_Condition`).
 
-## T1 (review of the synthesis): termination of the binding validity
+## T1 and R4-001 (reviews of the synthesis): termination of the binding validity, and E-pull
 
 Revision r2 proved the handler call itself: `Run` required `Bindings_Valid` (every binding's environment owned),
 a ghost quantification over the owned bindings that dispatches to `Valid_For`, preserved by each declaration
@@ -92,12 +100,27 @@ nonterminating [possible explanation: call could hide recursive calls]"). Two wa
    supported". Without `'Tag` and without ghost components (see "Open hierarchy"), no other form ties a stored
    environment to its instance's predicate.
 
-Retained (r3): the class stays closed, and the call into the handler is the ADR-0042 boundary ("calls into user
-code", allowed by the 1.0.0 criterion): the body of `Invoke` is `SPARK_Mode => Off`, `Valid_For`, `Lemma_Extends`
-and `Bindings_Valid` are gone. What stays proved: `Bind` requires `Valid (View, Env)` (the environment is owned when
-bound); every declaration only extends the view (`Extends`), `Run` leaves it unchanged (`View = View'Old`),
-`Destroy` frees the bindings; the handler body is proved under its precondition. What is no longer proved: that
-the precondition holds at the call (the last step, through the dispatch).
+Retained: the class stays closed and the dispatching ghost validity is gone. Revision r3 made the body of `Invoke`
+`Off` and called it from `Run`, an On subprogram with `Global => null` (review R4-001: the effect on user code was
+not declared, and the proved core still made the call, contrary to ADR-0042 § 2 and § 4). Revision r5 follows
+ADR-0042's E-pull model:
+
+- the core (On, `Global => null`, `Always_Terminates`): `K2.Roots.Prepare_Run` parses and returns an action, `Stop`
+  with its exit code or `Call_Handler` on a bound command (proved `Post`); `K2.Roots.Run_Status` turns the action
+  and the reported outcome into the exit code (a raised handler gives callback-error, 3);
+- the dispatch B-CB-1 (spec `Global => (In_Out => K2.User_Code.World)`, bodies `Off`): `K2.Roots.Invoke_Handler`
+  dispatches on the closed binding class and catches any exception into `Handler_Raised` with its name;
+  `K2.Roots.Bindings.Invoke` calls the handler through `Handler_Access`;
+- the driver B-CB-2 (`K2.Run_Driver.Run`, `Side_Effects`, `Global => (In_Out => K2.User_Code.World)`, body `Off`,
+  8 statements): `Prepare_Run`, then `Invoke_Handler` for `Call_Handler`, then `Run_Status`. It is the only caller
+  of the dispatch. `World` propagates to `K2.Scenario`, `K2.Report` and the main.
+
+What stays proved: `Bind` requires `Valid (View, Env)`; every declaration only extends the view; the core asks
+for the handler only on a bound command after an accepted parse; `Destroy` frees the bindings; the handler body is
+proved under its precondition. Trusted (B-CB-1, B-CB-2): that the driver executes the requested action and
+reports the real outcome, and that the handler's precondition holds at the call. B-CB-2 is tested per action
+kind (`run-standard.txt`): `Stop` with no handler (0), `Stop` on a rejected token (64), `Call_Handler` returning
+(the scenario: 2), `Call_Handler` raising (3, no exception escapes).
 
 ### Semantics of the handler's precondition at the call, with and without `-gnata`
 

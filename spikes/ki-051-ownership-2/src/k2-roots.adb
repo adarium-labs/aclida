@@ -1,14 +1,9 @@
+with Ada.Exceptions;
 with Ada.Unchecked_Deallocation;
 
 package body K2.Roots
   with SPARK_Mode
 is
-
-   procedure Invoke (Binding : Abstract_Binding; Values : Arena; Context : in out Execution_Context) is
-      pragma Unreferenced (Binding, Values, Context);
-   begin
-      null;
-   end Invoke;
 
    procedure Free_Binding is new Ada.Unchecked_Deallocation (Abstract_Binding'Class, Binding_Ptr);
 
@@ -82,13 +77,11 @@ is
       return 0;
    end Command_Named;
 
-   function Run (Root : in out Root_Command; Tokens : Token_List; Context : in out Execution_Context) return Exit_Code
-   is
+   procedure Prepare_Run (Root : in out Root_Command; Tokens : Token_List; Act : out Run_Action) is
       Entry_View : constant Decl_View := View (Root.Arena)
       with Ghost;
       Selected   : Command_Index := Command_Index'First;
       Accepted   : Boolean := True;
-      Status     : Exit_Code := 0;
    begin
       Arenas.Reset_Values (Root.Arena);
       for I in Tokens'Range loop
@@ -107,12 +100,28 @@ is
          exit when not Accepted;
       end loop;
       if not Accepted then
-         Status := PARSE_ERROR;
+         Act := (Kind => Stop, Command => Selected, Status => PARSE_ERROR);
       elsif Root.Bindings (Selected) /= null then
-         Invoke (Root.Bindings (Selected).all, Root.Arena, Context);
-         Status := Context.Status;
+         Act := (Kind => Call_Handler, Command => Selected, Status => 0);
+      else
+         Act := (Kind => Stop, Command => Selected, Status => 0);
       end if;
-      return Status;
-   end Run;
+   end Prepare_Run;
+
+   --  Boundary B-CB-1 (ADR-0042 § 2-3): the handler is user code, reached by
+   --  a dispatch on the closed class of bindings. Any exception it raises is
+   --  caught here and returned as an outcome; the core maps it to exit 3.
+   procedure Invoke_Handler
+     (Root : Root_Command; Act : Run_Action; Context : in out Execution_Context; Outcome : out Handler_Outcome)
+   with SPARK_Mode => Off
+   is
+   begin
+      Outcome := (Kind => Handler_Returned, Exception_Name => Null_String_Value);
+      Invoke (Root.Bindings (Act.Command).all, Root.Arena, Context);
+   exception
+      when E : others =>
+         Outcome :=
+           (Kind => Handler_Raised, Exception_Name => To_String_Type (Ada.Exceptions.Exception_Name (E)));
+   end Invoke_Handler;
 
 end K2.Roots;

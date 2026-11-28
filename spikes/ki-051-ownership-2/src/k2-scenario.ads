@@ -2,6 +2,7 @@
 with K2.Arenas;
 with K2.Identities; use K2.Identities;
 with K2.Handlers;
+with K2.User_Code;
 
 --  Not Always_Terminates: it calls Run, which calls user code.
 package K2.Scenario
@@ -21,7 +22,7 @@ is
 
    procedure Run (R : out Results)
    with
-     Global => (In_Out => Issuer_State),
+     Global => (In_Out => (Issuer_State, K2.User_Code.World)),
      Pre    => Last_Issued <= MAX_IDENTITY - (ROOTS_IN_LOOP + 4),
      Post   => Last_Issued <= Last_Issued'Old + (ROOTS_IN_LOOP + 4);
 

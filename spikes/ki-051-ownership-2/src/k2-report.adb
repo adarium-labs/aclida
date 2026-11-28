@@ -5,6 +5,7 @@ with K2.App; use K2.App;
 with K2.Arenas; use K2.Arenas;
 with K2.Handlers;
 with K2.Roots;
+with K2.Run_Driver;
 
 package body K2.Report
   with SPARK_Mode => Off
@@ -65,7 +66,7 @@ is
       begin
          Serve_Bindings.Bind (P, P_Cmd, Q_Env, Serve'Access);
          Status :=
-           K2.Roots.Run
+           K2.Run_Driver.Run
              (P,
               [(To_String_Type ("serve"), 0), (To_String_Type ("port"), 8080), (To_String_Type ("level"), 3)],
               Context);
@@ -82,6 +83,35 @@ is
       K2.Roots.Destroy (P);
       K2.Roots.Destroy (Q);
    end Foreign_Binding;
+
+   --  A handler that raises (user code in an Off unit): the dispatch B-CB-1
+   --  catches the exception and the core reports callback-error, exit 3.
+   procedure Raising_Serve (Values : Arena; Env : Serve_Env; Context : in out K2.Handlers.Execution_Context) is
+      pragma Unreferenced (Values, Env);
+   begin
+      Context.Status := 0;
+      raise Program_Error with "handler failure";
+   end Raising_Serve;
+
+   --  B-CB-2 tests, one per action kind: Stop (no handler), Stop (rejected
+   --  token), Call_Handler returned (scenario, status 2) and raised (here).
+   procedure Driver_Outcomes is
+      P       : K2.Roots.Root_Command;
+      P_Cmd   : K2.Roots.Command_Handle;
+      P_Env   : Serve_Env;
+      Context : K2.Handlers.Execution_Context;
+      Status  : K2.Handlers.Exit_Code;
+   begin
+      Declare_Serve (P, P_Cmd, P_Env);
+      Status := K2.Run_Driver.Run (P, [(To_String_Type ("level"), 1)], Context);
+      IO.Put_Line ("driver, Stop (no handler on the root command): status" & Status'Image);
+      Status := K2.Run_Driver.Run (P, [(To_String_Type ("serve"), 0), (To_String_Type ("level"), 9)], Context);
+      IO.Put_Line ("driver, Stop (rejected token): status" & Status'Image);
+      Serve_Bindings.Bind (P, P_Cmd, P_Env, Raising_Serve'Access);
+      Status := K2.Run_Driver.Run (P, [(To_String_Type ("serve"), 0)], Context);
+      IO.Put_Line ("driver, Call_Handler raised: status" & Status'Image & " (callback-error), no exception escaped");
+      K2.Roots.Destroy (P);
+   end Driver_Outcomes;
 
    procedure Runtime_Probes is
       App     : K2.Roots.Root_Command;
@@ -116,6 +146,7 @@ is
       IO.Put_Line ("fresh handle after re-Initialize: accepted (" & Seen'Image & ")");
       K2.Roots.Destroy (App);
       Foreign_Binding;
+      Driver_Outcomes;
    end Runtime_Probes;
 
 end K2.Report;

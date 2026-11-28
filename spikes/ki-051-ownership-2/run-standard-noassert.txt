@@ -5,3 +5,6 @@ stale read after Destroy: Constraint_Error (null table; no dangling access)
 old handle after re-Initialize (same slot 1): NOT rejected (FALSE)
 fresh handle after re-Initialize: accepted (FALSE)
 foreign binding: NOT rejected; the handler read port= 8080 status= 3 (the slots of its own root)
+driver, Stop (no handler on the root command): status 0
+driver, Stop (rejected token): status 64
+driver, Call_Handler raised: status 3 (callback-error), no exception escaped
