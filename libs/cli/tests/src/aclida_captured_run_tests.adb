@@ -5990,7 +5990,7 @@ package body Aclida_Captured_Run_Tests is
       Add_Routine
         (T,
          (Test_Help_Section_Raise_Invalid_Utf8_Message'Access,
-          AUnit.Format ("llr_7_exit_codes.17: internal-error of an invalid UTF-8 message keeps its identity prefix")));
+          AUnit.Format ("llr_7_exit_codes.17: internal-error renders an invalid UTF-8 message exactly")));
       Add_Routine
         (T,
          (Test_Env_Validator_Then_Help_Subcommand_Keeps_Output'Access,
