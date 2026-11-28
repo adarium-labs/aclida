@@ -1,6 +1,10 @@
 # Aclida
 
-> **A**da **CLI** Framework - Modern, Safe, Ergonomic
+> A command-line framework for Ada 2022 - modern, safe, ergonomic.
+
+**About the name.** *Aclida* is **CLI** set inside **Ada**: a·**CLI**·da. The
+lowercase letters spell *Ada*, the capitals spell *CLI*, just as the framework
+puts a command-line interface inside your Ada program.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue.svg)](LICENSE)
 [![Ada](https://img.shields.io/badge/Ada-2022-blue.svg)](https://ada-lang.io/)
