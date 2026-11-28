@@ -786,6 +786,10 @@ package body Aclida_Command_Tests is
         (Cmd.Get_Parent_Command (R, Parent) = Cmd.Command_Id_Extended (Natural (Parent) - 1),
          "the last command is the child of its predecessor");
       Assert (Cmd.Get_Root_Id (R) = Cmd.Command_Id_Extended (Root_Id), "the root is kept at the full capacity");
+
+      --  The vector equality (Commands_Equal, by name) covers both outcomes.
+      Assert (Cmd.Commands_Equal (Root, Root), "a command is equal to itself by name");
+      Assert (not Cmd.Commands_Equal (Root, Step), "commands with different names are not equal");
    end Test_Registry_Holds_Max_Commands;
 
    ---------------------------------------------------------------------------
