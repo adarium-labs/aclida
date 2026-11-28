@@ -368,8 +368,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   public API is unchanged; each bound stays a precondition of its `Add_*` operation.
 
 ### Fixed
-- Test suite on the `vss` back end (KI-051): the 2945-test suite no longer exhausts the heap under a 6 GiB limit
-  (peak RSS 747 MiB after K1a, 11 MiB after K1b). Registries and command records reserve their entries on demand.
+- Test suite on the `vss` back end (KI-051): the test suite no longer exhausts the heap under a 6 GiB limit
+  (maximum resident set 747 MiB after K1a; `VmHWM` 604 324 kB on `vss` and 278 252 kB on `standard` after K1b).
+  Registries and command records reserve their entries on demand.
 - Lot 1b (D-i): a rule whose condition is false because an option is absent names that absence, in place of the
   unnamed forbidden or required option: `when '--age' is absent, '--nightclub' cannot be used`. The absence has no span.
   With a `With_Message` text that does not name it, the absence is given in a `note:` (`llr_15_diagnostics.7`).
