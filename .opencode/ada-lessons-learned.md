@@ -217,6 +217,26 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
 
 <!-- Add entries here as mistakes are encountered -->
 
+- **Wrong:** Stating that a slot of a class-wide arena "holds an `E'Class`" with a ghost `X'Tag` model, or with a ghost
+  record component holding a functional sequence of class-wide elements (KI-051 spike 2, 2026-11-28).
+  **Right:** Membership as definite data next to the object (a descriptor: family, bounds), framed like any array;
+  store the value a typed generic must read in the family's representation, not in the extension.
+  **Why:** `'Tag` is not SPARK; GNAT 15 has no ghost record components; a functional sequence with `Logical_Equal`
+  must be instantiated with ghost code disabled (SPARKlib `Check_Or_Fail`), which removes the `-gnata` checks.
+- **Wrong:** `Always_Terminates` on an abstract subprogram or on an access-to-subprogram type, and a ghost function
+  that dispatches inside a contract (KI-051 spike 2, 2026-11-28).
+  **Right:** Put `Always_Terminates => False` on a concrete (empty-bodied) root primitive that calls user code; expect
+  "dispatching call … might be nonterminating [call could hide recursive calls]" for a dispatching call in a function
+  or an `Always_Terminates` ghost procedure, and decide it (justification or `Off` boundary), never hide it.
+  **Why:** GNAT rejects the aspect there ("incorrect placement"); GNATprove 15.1 cannot bound an open dispatch.
+- **Wrong:** A non-scalar object declared in a block inside a loop, before the `Loop_Invariant`.
+  **Right:** Put the `Loop_Invariant` first in the loop body, then the `declare` block.
+  **Why:** GNATprove: "non-scalar object declared before loop-invariant is not yet supported".
+- **Wrong:** Expecting GNATprove to assume a withed package's `Initial_Condition` in the main's body.
+  **Right:** Give the main a `Pre` on that state; GNATprove proves it from the `Initial_Condition`s
+  ("precondition of main program proved") and the body may rely on it.
+  **Why:** An `Assert` on the state at the start of the main is not proved; the main's `Pre` is.
+
 ## I/O & Runtime
 
 - **Wrong:** Writing multi-line text with one `Ada.Text_IO.Put` (or a bridge that calls it) whose string contains `ASCII.LF`, then letting the file / standard output close (`Put (File, Script); Close (File);`).
