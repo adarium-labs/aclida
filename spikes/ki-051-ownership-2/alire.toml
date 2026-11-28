@@ -1,0 +1,19 @@
+name = "ki051_ownership2"
+version = "0.0.0"
+description = "KI-051 spike 2: fresh identity, growing arena, typed args, handlers"
+authors = ["Aclida Contributors"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["spark", "spike", "ki-051"]
+project-files = ["ki051_ownership2.gpr"]
+executables = ["ki051_ownership2"]
+
+[[depends-on]]
+anystrings = "*"
+gnatprove = "^15.1.0"
+sparklib = "^15.1.0"
+
+[[pins]]
+anystrings = { path = "../../../anystring" }
+
+[environment]
+ADAFLAGS.append = "-gnat2022"

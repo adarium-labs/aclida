@@ -1,0 +1,150 @@
+=== cd libs/common && ulimit -v 6000000 && STRING_TYPE=uxstring timeout 1800 alr -n exec -- gnatprove -P aclida_common.gpr --no-subprojects -j2 --mode=all --level=0 --output=oneline --report=fail -u aclida-containers-string_vectors.adb
+Note: Synchronizing workspace...
+Dependencies automatically updated as follows:
+
+   +. anystrings        0.3.0-dev            (new,path=../../../../../../workspaces/anystring)
+   +. functional        4.1.0                (new,path=../../../../../../workspaces/functional)
+   +b gnat              15.2.1               (new,gnat_native,indirect,binary)
+   +b gnatprove         15.1.0               (new,binary)
+   +b libgnutls         3.8.9                (new,indirect,system package)
+   +. radix_literals    0.1.1                (new,path=../../../../../../workspaces/radix_literals)
+   +  simple_components 4.81.1               (new,indirect)
+   +  spark_unbound     0.2.1                (new,indirect)
+   +  sparklib          15.1.0               (new)
+   +. umwi              0.3.0-dev            (new,path=../../../../../../workspaces/umwi)
+   +b unixodbc          2.3.12               (new,indirect,system package)
+   +  uxstrings         0.9.4+alpha-20260718 (new,indirect)
+   +  vaton             0.1.0                (new,indirect)
+   +. vss_text          25.0.0-dev           (new,path=../../../../../../workspaces/vss_text)
+
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/config/functional_config.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/version/functional-version.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-scoped.adb
+<workspaces>/functional/src/functional-scoped.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-finali.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-finroo.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-sttebu.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-string.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-stuten.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/interfac.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-to_option.adb
+<workspaces>/functional/src/functional-try-to_option.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-map_to_result_with_param.adb
+<workspaces>/functional/src/functional-try-map_to_result_with_param.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-to_result.adb
+<workspaces>/functional/src/functional-try-to_result.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-result.adb
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try.adb
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-either.adb
+<workspaces>/functional/src/functional-either.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-option.adb
+<workspaces>/functional/src/functional-option.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-map_to_result.adb
+<workspaces>/functional/src/functional-try-map_to_result.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+Phase 3 of 3: flow analysis and proof ...
+spark-containers-formal-vectors.ads:333:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-formal-vectors.ads:791:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-formal-vectors.ads:798:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-formal-vectors.ads:810:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-formal-vectors.ads:847:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-functional-vectors.ads:169:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-functional-vectors.ads:186:06: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-functional-vectors.ads:200:08: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-functional-vectors.ads:200:08: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:31:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:122, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:32:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Reflexive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-formal-vectors.ads:122, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:35:09: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:122, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:35:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:122, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:36:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Symmetric" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-formal-vectors.ads:122, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:40:09: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:122, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:40:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:122, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:41:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Transitive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-formal-vectors.ads:122, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:63:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:65:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Reflexive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:71:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:72:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Reflexive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:75:09: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:75:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:76:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Symmetric" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:80:09: error: "memory accessed through objects of access type" is referenced in Pre but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:80:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:81:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Transitive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-functional-vectors.ads:329, in instantiation at spark-containers-formal-vectors.ads:142, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:100:09: error: "memory accessed through objects of access type" is referenced in Post but missing from the Global, in instantiation at spark-containers-formal-vectors.ads:131, in instantiation at aclida-containers-string_vectors.ads:27
+spark-containers-parameter_checks.ads:102:19: high: "memory accessed through objects of access type" must be listed in the Global aspect of "Eq_Reflexive" (SPARK RM 6.1.4(15)), in instantiation at spark-containers-formal-vectors.ads:131, in instantiation at aclida-containers-string_vectors.ads:27
+Summary logged in <worktree>/libs/common/obj/uxstring/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "aclida_common.gpr", "--no-subprojects", "-j2", "--mode=all", "--level=0", "--output=oneline", "--report=fail", "-u", "aclida-containers-string_vectors.adb"] exited with code 1
+exit=1

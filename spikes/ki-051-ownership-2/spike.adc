@@ -1,0 +1,2 @@
+--  Configuration pragmas of the spike (Compiler.Local_Configuration_Pragmas).
+pragma Unevaluated_Use_Of_Old (Allow);

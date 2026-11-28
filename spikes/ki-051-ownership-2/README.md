@@ -1,0 +1,151 @@
+# KI-051 spike 2: identity without reuse, growing arena, open hierarchy, handlers
+
+Standalone Alire crate `ki051_ownership2` (not part of `libs/cli`), the second spike of the KI-051 study
+(`workflow/ki-051-root-ownership/SYNTHESIS.md`). It answers the oracles that spike 1
+(`spikes/ki-051-ownership/`) left open and the two cross-reviews raised (F-001, F-003, C1, C2, C6, C7, C11, C13).
+Toolchain: GNAT 15.2.1 (`gnat_native`), gnatprove 15.1.0, sparklib 15.1.0, anystrings at `914f551` (path pin),
+uxstrings 0.9.4+alpha-20260718, alr 2.1.0. Proof: `--level=2 --prover=cvc5,z3,altergo` (`ki051_ownership2.gpr`).
+
+## Units
+
+| unit | role | oracle |
+|---|---|---|
+| `K2.Identities` | issuer of root identities: `range 0 .. 2**63-1`, `Initial_Condition => Last_Issued = 0`, `Issue` with `Pre => Last_Issued < MAX_IDENTITY`, `Post => Last_Issued = Last_Issued'Old + 1` | a |
+| `K2.Arguments` | open class-wide hierarchy (`Abstract_Argument`, `Flag_Argument`), pool-specific `Argument_Ptr`, `Free` | b, c |
+| `K2.Arenas` | the arena: heap table of owning slots that grows on demand (4, 8, 16 … up to `MAX_ARGUMENTS = 256`), one definite `Descriptor` per slot (family, bounds), `Decl_View` / `Extends`, `Flag_Handle`, the parser (`Record_Token`), `Clear` | b, c |
+| `K2.Typed_Integers` | typed generic (shape of `Aclida.CLI.Types.Constrained.Integers`): its own extension, its own `Option_Handle`, `Owns` by descriptor, `Get_Value` proved to convert to `T` | c |
+| `K2.Handlers` | `Execution_Context`, `Abstract_Binding` (`Valid_For`, `Lemma_Extends`, `Invoke`) | d |
+| `K2.Roots` | the limited root: `Initialize` / `Destroy` / `Add_Subcommand` / `Add_Flag` / `Insert_Argument`, `Bindings_Valid`, `Run` (function with `Side_Effects`) | a, b, d, e |
+| `K2.Roots.Bindings` | generic `(Env_Type, Valid)`: `Handler_Access` (access-to-subprogram with `Pre`), `Bind`, the owned binding object | d |
+| `K2.App` | an application: two instances (`Ports`, `Levels`), a handler `Serve` and its environment of captured handles | c, d |
+| `K2.Scenario` | the SPARK client: every positive oracle | a–e |
+| `K2.Report` | output and run-time probes (body `SPARK_Mode => Off`: Text_IO, exception handlers) | a |
+| `ki051_ownership2.adb` | the main, **SPARK On**, `Pre => Last_Issued = NO_IDENTITY` | a |
+| `src/negative/` | probes that must be rejected (`KI051_NEGATIVE=yes`) | a, b, d, f |
+
+`Off` code: the body of `K2.Report` only (I/O and the `Assertion_Error` handlers of the run-time probes).
+No `pragma Assume`, no `Annotate (GNATprove, …)` justification anywhere.
+
+## Commands
+
+```bash
+cd spikes/ki-051-ownership-2
+ulimit -v 6000000
+STRING_TYPE=<b> alr -n build -- -j2
+STRING_TYPE=<b> alr -n exec -- bin/<b>/ki051_ownership2                       # run-<b>.txt
+STRING_TYPE=<b> alr -n exec -- gnatprove -P ki051_ownership2.gpr --no-subprojects -j2 \
+   --output=oneline --level=2 --report=all                                    # gnatprove-level2-<b>.txt
+# negative probes, one unit per command (an ownership error stops the analysis):
+STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes \
+   --no-subprojects -j2 --output=oneline --level=2 --report=fail -u <unit>    # gnatprove-negative-standard.txt
+```
+
+## Results
+
+### Run (identical on standard, wide_wide_string, vss, uxstring: `run-<b>.txt`)
+
+```text
+scenario: serve_status= 2 port= 8080 verbose=TRUE bad_port_status= 64 after_late_declaration= 1 arena_capacity= 16 (MAX_ARGUMENTS= 256)
+stale read after Destroy: rejected by the precondition (Assertion_Error)
+old handle after re-Initialize (same slot 1): rejected by the precondition (Assertion_Error)
+fresh handle after re-Initialize: accepted (FALSE)
+```
+
+`Root_Command'Size`: 2368 bits (296 bytes) on standard and wide_wide_string, 3392 bits (424 bytes) on uxstring,
+6464 bits (808 bytes) on vss; the arena header is 256 bits. Ten arguments use 16 slots. For comparison, a libs/cli
+root today is 2 828 864 bytes (standard) and 9 128 576 bytes (vss), `spikes/ki-051-ownership/measure/sizes.txt`.
+
+### GNATprove level 2 (`gnatprove-level2-<b>.txt`, summary from `obj/<b>/no/gnatprove/gnatprove.out`)
+
+| backend | checks | flow | provers | unproved | messages |
+|---|---:|---:|---:|---:|---|
+| standard | 400 | 134 | 262 | 4 | the 4 termination messages below |
+| wide_wide_string | 400 | 134 | 262 | 4 | same |
+| vss | 400 | 134 | 262 | 4 | same |
+| uxstring | — | — | — | — | GNAT BUG DETECTED in `k2-arguments.adb` (`Free`), see below |
+
+Proved on the three backends, among others: 10 "absence of resource or memory leak" checks (the moves of
+`Grow`/`Move_Slot`, the deallocation of the old table, `Insert`, `Clear`, `Bind`, the two roots of the scenario at
+end of scope), the LSP check of `Invoke`, "precondition of main program proved" (from `Initial_Condition`).
+
+The 4 unproved checks (`Termination` row, 56 of 60 proved):
+
+```text
+k2-roots.adb:21:10: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+k2-roots.adb:22:13: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Lemma_Extends" might be nonterminating
+k2-roots.adb:24:10: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+k2-roots.ads:205:08: medium: implicit aspect Always_Terminates on "Bindings_Valid_On" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+```
+
+They are termination checks of the ghost validity of bindings, which dispatches on an open class (abstract
+primitives cannot carry `Always_Terminates`, and a function that dispatches carries an implicit one). This is the
+class libs/cli already met (`libs/cli/src/aclida-cli-completion-shells-backend.ads:60-64`). They are left
+unproved here on purpose (no justification annotation); SYNTHESIS.md § 3.4 gives the options.
+
+### Oracles
+
+| oracle | what is proved (positive) | what is rejected (negative, `gnatprove-negative-standard.txt`) |
+|---|---|---|
+| a. identity, no reuse | the main's `Pre => Last_Issued = 0` is proved from `Initial_Condition`; the scenario's `Pre => Last_Issued <= MAX - 36` follows; destroy + re-`Initialize` of the same object gives slot 1 again under identity `First_Id + 1`, and `not Owns_Flag (View (App), Verbose)` is proved; 32 more roots in a loop, each alive next to `App` then destroyed, `Last_Issued = First_Id + 1 + K`, no handle crosses | `k2-neg_identity.adb:17` `Initialize` with no knowledge of the issuer: "cannot prove Last_Issued < MAX_IDENTITY"; `:25` the last identity is issued (proved) and `:27` the next one is rejected (same message): exhaustion is a precondition, never a wrap; `:41` old handle after re-`Initialize` at the same place: "cannot prove Refers (View, Flag.Ref)" |
+| b. growing owner table | `Grow` doubles the table, moves every owning slot (`Move_Slot`), frees the old table: leak checks proved; capacity bound `View.Count < MAX_ARGUMENTS` in every `Insert`; nothing preallocated (16 slots for 10 arguments) | `k2-neg_identity.adb:55` declaration 257: "cannot prove Values_View (Root).Count < MAX_ARGUMENTS" |
+| c. open typed hierarchy | two instances of `K2.Typed_Integers` extend the class-wide hierarchy; their handles stay owned across 7 later declarations and 3 runs (frames `Extends`, `View = View'Old`); `Get_Value` proves the conversion to `T` from the descriptor bounds; value 70 000 for `Port_Type` is refused by the parser (status 64) | a `Ports` handle cannot be passed to `Levels` (distinct types, compile time); `k2-neg_handler.adb:14,15`: a typed read not covered by the binding is rejected |
+| d. handler through access-to-subprogram, captured handles, `Values` | `Bind` stores `Env` (record of handles) by value in an owned binding; `Run` calls the handler through `Handler_Access` (`Pre => Is_Valid (Values) and then Valid (View (Values), Env)`); the handler proves its reads with no library variable; a declaration after `Bind` keeps the binding valid (`Lemma_Extends`, instance-proved); `Values` is a separate `in` parameter, the context carries no view | `k2-neg_handler.adb:8`: a handle read from a library variable: "cannot prove Refers (View, Flag.Ref)"; `k2-neg_bind_global.adb:9`: "access to subprogram with global effects is not allowed in SPARK" (ADR-0042 M3) |
+| e. `Run` | a function with `Side_Effects`, called as `Status := Run (App, Tokens, Context)`; `Post`: live, same view, bindings still valid | — |
+| f. missing probes | — | `k2-neg_moved.adb:19`: a heap root used after `Q := P`: "dereference from "P" is not readable … object was moved" (error E0010); `k2-arenas-neg_forget.adb:12`: `Clear` frees the table but not its children: "resource or memory leak might occur"; `k2-roots-neg_forget.ads:11`: `Destroy` forgets the bindings: "postcondition might fail, cannot prove Root.Bindings (C) = null" |
+
+## Open hierarchy: why membership is a descriptor, not a tag
+
+Three forms were tried before the descriptor:
+
+1. `X'Tag` in a ghost model: rejected by GNATprove ("attribute "Tag" is not allowed in SPARK").
+2. A ghost component holding a functional sequence of class-wide elements: "aspect "Ghost" must apply to an object,
+   package, subprogram or type" (no ghost record components in GNAT 15).
+3. A ghost functional sequence with `Logical_Equal` element equality, exported by a ghost function: SPARKlib
+   requires ghost code disabled for such instances (`spark-containers-functional-vectors.ads:369-372`, link-time
+   `Check_Or_Fail`), and mixing `Ghost => Ignore` for the model with `Check` for the preconditions is refused
+   ("incompatible ghost policies in effect"). Handles would then lose their `-gnata` run-time check (BRIEF.md:59-61).
+
+The descriptor (family, bounds) is definite and executable: frames are array equalities, as for spike 1's `Kinds`,
+and the run-time probes keep working. Consequence for libs/cli: the parsed value of a typed argument is stored in
+the slot in its family's representation (here `Long_Long_Long_Integer` for the integer family), not in the
+extension, because a downcast to an instance's extension cannot be proved from a descriptor. The extensions keep
+the declaration data (constraints, defaults, help) and the dispatching behaviour.
+
+## uxstring
+
+Spike 2 builds and runs on uxstring (`run-uxstring.txt`), and GNATprove 15.1.0 crashes on it
+(`gnatprove-level2-uxstring.txt`):
+
+```text
++===========================GNAT BUG DETECTED==============================+
+| 1.0 (spark) GCC error:                                                   |
+| could not add file …/obj/uxstring/no/gnatprove/ada___k2__arguments__free.gnat-json to the session:
+File …/ada___k2__arguments__free.mlw, marked by (* ERROR: *)(...):
+This term has type bool, but is expected to have type _gnatprove_standard.
+Main.__type_of_heap -> bool                                                |
+| Compiling …/spikes/ki-051-ownership-2/src/k2-arguments.adb                |
+```
+
+Minimal reproducer: spike 1's probe a (`spikes/ki-051-ownership/src/negative/ki051-probe_a.ad[sb]`, 25 lines:
+`Ada.Unchecked_Deallocation` of a plain record whose only component is a `String_Type`), same bug box
+(`spikes/ki-051-ownership/gnatprove-probes-uxstring.txt:5-13`). Under uxstring `String_Type` is a private wrapper
+whose full view holds `UXStrings.UXString`, tagged and controlled.
+
+Is the main code already affected? One bounded command per crate (`ulimit -v 6000000`, `timeout 1800`, uxstring,
+`--mode=all --level=0`, one unit):
+
+- `libs/common`, unit `aclida-containers-string_vectors.adb` (`SPARK.Containers.Formal.Vectors` of `String_Type`):
+  **21 errors** in the instance, all of the form "memory accessed through objects of access type is referenced in
+  Post but missing from the Global" (`uxstring-libs-common.txt`). Proof of `libs/common` on uxstring is broken
+  today, independently of KI-051 (the probe g shape of spike 1).
+- `libs/cli`, unit `aclida-cli-command.adb` (the command registry): **267 errors**, all SPARK legality, e.g.
+  `aclida-cli-command.adb:230:16: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with
+  SPARK_Mode Off)` and the instance errors of `Exit_Code_Vectors` (`aclida-cli-command.ads:175`); 189 of them in
+  the spec, 78 in the body (`uxstring-libs-cli.txt`). `Exit_Code_Entry` (`aclida-cli-command.ads:159-166`) holds a
+  `String_Type` with no explicit default; under uxstring the full view of `String_Type` is `SPARK_Mode => Off`
+  (`anystring/src/strings/uxstring/string_types.ads:384-392`). Inferred, not verified: an explicit
+  `:= Null_String_Value` default, as in this spike, may remove this class; the GNAT BUG class above would remain.
+
+So uxstring proof fails today on both crates for two distinct reasons: a GNATprove 15.1.0 crash on heap objects
+holding a `String_Type`, and SPARK legality/flow errors on composite types and formal containers of `String_Type`.
+Neither comes from KI-051.

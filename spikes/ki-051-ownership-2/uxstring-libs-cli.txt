@@ -1,0 +1,392 @@
+=== cd libs/cli && ulimit -v 6000000 && STRING_TYPE=uxstring timeout 1800 alr -n exec -- gnatprove -P aclida_cli.gpr --no-subprojects -j2 --mode=all --level=0 --output=oneline --report=fail -u aclida-cli-command.adb
+Note: Synchronizing workspace...
+Dependencies automatically updated as follows:
+
+   +. aclida_style      0.1.0-dev            (new,path=../style)
+   +. aclida_terminal   0.1.0-dev            (new,path=../aclida_terminal)
+   +. anystrings        0.3.0-dev            (new,path=../../../../../../workspaces/anystring)
+   +. functional        4.1.0                (new,path=../../../../../../workspaces/functional)
+   +b gnat              15.2.1               (new,gnat_native,indirect,binary)
+   +b gnatprove         15.1.0               (new,binary)
+   +b libgnutls         3.8.9                (new,indirect,system package)
+   +. radix_literals    0.1.1                (new,path=../../../../../../workspaces/radix_literals)
+   +  simple_components 4.81.1               (new,indirect)
+   +  spark_unbound     0.2.1                (new,indirect)
+   +  sparklib          15.1.0               (new)
+   +. termicap          1.0.0                (new,path=../../../../../../workspaces/termicap)
+   +. umwi              0.3.0-dev            (new,path=../../../../../../workspaces/umwi)
+   +b unixodbc          2.3.12               (new,indirect,system package)
+   +  uxstrings         0.9.4+alpha-20260718 (new,indirect)
+   +  vaton             0.1.0                (new,indirect)
+   +. vss_text          25.0.0-dev           (new,path=../../../../../../workspaces/vss_text)
+
+shared.gpr: warning: there are no sources of language "Ada" in this project
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/config/functional_config.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/version/functional-version.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-scoped.adb
+<workspaces>/functional/src/functional-scoped.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-finali.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-finroo.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-sttebu.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-string.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-stuten.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/interfac.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-to_option.adb
+<workspaces>/functional/src/functional-try-to_option.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-map_to_result_with_param.adb
+<workspaces>/functional/src/functional-try-map_to_result_with_param.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-to_result.adb
+<workspaces>/functional/src/functional-try-to_result.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-result.adb
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try.adb
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-either.adb
+<workspaces>/functional/src/functional-either.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-option.adb
+<workspaces>/functional/src/functional-option.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/system.ads
+<workspaces>/functional/src/functional-try-map_to_result.adb
+<workspaces>/functional/src/functional-try-map_to_result.ads
+<workspaces>/functional/src/functional-try.ads
+<workspaces>/functional/src/functional.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/ada.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-except.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-parame.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-stalib.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/a-unccon.ads
+<alire>/releases/gnatprove_15.1.0_aad9a73f/libexec/spark/lib/gcc/x86_64-pc-linux-gnu/15.1.0/adainclude/s-traent.ads
+<workspaces>/functional/src/functional-result.ads
+<workspaces>/functional/src/functional-option.ads
+Phase 3 of 3: flow analysis and proof ...
+aclida-cli-command.adb:46:12: error: "Exit_Code_Store" is not allowed in SPARK
+aclida-cli-command.adb:46:12: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:225:13: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:225:13: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:225:20: error: "Last" is not allowed in SPARK
+aclida-cli-command.adb:225:20: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:226:64: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:226:64: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:230:16: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:230:16: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:232:16: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:232:16: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:233:16: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:233:16: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:234:75: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:234:75: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:238:10: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:238:10: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:238:17: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:238:17: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:266:13: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:266:13: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:266:20: error: "Last" is not allowed in SPARK
+aclida-cli-command.adb:266:20: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:267:64: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:267:64: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:270:10: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:270:10: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:270:17: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:270:17: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:287:11: error: subtype of "Integer" is not allowed in SPARK
+aclida-cli-command.adb:287:11: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:287:18: error: subtype of "Integer" is not allowed in SPARK
+aclida-cli-command.adb:287:18: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:287:23: error: "Last" is not allowed in SPARK
+aclida-cli-command.adb:287:23: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:289:13: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:289:13: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:291:20: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:291:20: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:306:13: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:306:13: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:306:20: error: "Last" is not allowed in SPARK
+aclida-cli-command.adb:306:20: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:307:64: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:307:64: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:308:20: error: "Element_Type" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:308:20: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:308:71: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:308:71: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:313:16: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:313:16: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:315:16: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:315:16: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:316:16: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:316:16: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:317:75: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:317:75: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:321:10: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:321:10: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:321:17: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:321:17: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:323:10: error: "Idx" is not allowed in SPARK
+aclida-cli-command.adb:323:10: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:323:16: error: "Last" is not allowed in SPARK
+aclida-cli-command.adb:323:16: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:331:22: error: "Exit_Code_Store" is not allowed in SPARK
+aclida-cli-command.adb:331:22: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:337:39: error: "Exit_Code" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:337:39: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:338:39: error: "Exit_Code" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:338:39: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:339:39: error: "Exit_Code" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:339:39: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:340:39: error: "Exit_Code" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:340:39: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.adb:341:39: error: "Exit_Code" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.adb:341:39: error: violation of aspect SPARK_Mode at line 18
+aclida-cli-command.ads:152:12: error: "Exit_Code" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:152:12: error: violation of aspect SPARK_Mode at line 59
+aclida-cli-command.ads:170:38: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:170:38: error: violation of aspect SPARK_Mode at line 59
+aclida-cli-command.ads:170:44: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:170:44: error: violation of aspect SPARK_Mode at line 59
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:22
+aclida-cli-command.ads:175:04: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:75
+aclida-cli-command.ads:175:04: error: "Element" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:233
+aclida-cli-command.ads:175:04: error: "Equal_Except" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:268
+aclida-cli-command.ads:175:04: error: "Equivalent_Sequences" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:295
+aclida-cli-command.ads:175:04: error: "=" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:308
+aclida-cli-command.ads:175:04: error: "=" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:317
+aclida-cli-command.ads:175:04: error: "=" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:327
+aclida-cli-command.ads:175:04: error: "=" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:355
+aclida-cli-command.ads:175:04: error: "Equal_Except" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:365
+aclida-cli-command.ads:175:04: error: "Element_Type" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:371
+aclida-cli-command.ads:175:04: error: "Element_Type" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:381
+aclida-cli-command.ads:175:04: error: "Element_Type" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:399
+aclida-cli-command.ads:175:04: error: "Equal_Except" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:420
+aclida-cli-command.ads:175:04: error: "Range_Equal" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:429
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:438
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:459
+aclida-cli-command.ads:175:04: error: "Range_Equal" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:472
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:496
+aclida-cli-command.ads:175:04: error: "Range_Equal" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:513
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:528
+aclida-cli-command.ads:175:04: error: "Range_Equal" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:536
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:557
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:584
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:600
+aclida-cli-command.ads:175:04: error: "<=" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:605
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:620
+aclida-cli-command.ads:175:04: error: "<" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:640
+aclida-cli-command.ads:175:04: error: "<=" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:660
+aclida-cli-command.ads:175:04: error: "Range_Equal" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:668
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:689
+aclida-cli-command.ads:175:04: error: "Range_Equal" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:707
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:722
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:742
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:757
+aclida-cli-command.ads:175:04: error: "<" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:772
+aclida-cli-command.ads:175:04: error: "<=" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:776
+aclida-cli-command.ads:175:04: error: "M_Elements_Reversed" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:788
+aclida-cli-command.ads:175:04: error: "M_Elements_Swapped" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:1050
+aclida-cli-command.ads:175:04: error: concrete and model types of a "Model" function shall define compatible aggregates, element types do not match
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:1050
+aclida-cli-command.ads:175:04: error: parameter of Model function must allow for of iteration in SPARK
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-parameter_checks.ads:21
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:122
+aclida-cli-command.ads:175:04: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-parameter_checks.ads:91
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:131
+aclida-cli-command.ads:175:04: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-formal-vectors.ads:35, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:19
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:70
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: no "Get" function found for type with predefined sequence aggregates "Sequence"
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:75
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Get" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:236
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Equal_Except" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:249
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Equal_Prefix" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:267
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Range_Equal" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:272
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:290
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Range_Equal" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:295
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Range_Shifted" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:515
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Equal_Prefix" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-parameter_checks.ads:21
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:320
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-parameter_checks.ads:51
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-functional-vectors.ads:329
+aclida-cli-command.ads:175:04: error: instantiation error at spark-containers-formal-vectors.ads:142
+aclida-cli-command.ads:175:04: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:175:04: error: violation of aspect SPARK_Mode at spark-containers-functional-vectors.ads:47, instance at spark-containers-formal-vectors.ads:142, instance at line 175
+aclida-cli-command.ads:197:09: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:197:09: error: violation of aspect SPARK_Mode at line 59
+aclida-cli-command.ads:398:13: error: "Exit_Code_Entry" is not allowed in SPARK (due to entity declared with SPARK_Mode Off)
+aclida-cli-command.ads:398:13: error: violation of aspect SPARK_Mode at line 59
+aclida-cli-command.ads:678:07: error: record component type whose primitive equality is not in SPARK is not allowed in SPARK
+aclida-cli-command.ads:678:07: error: violation of aspect SPARK_Mode at line 59
+aclida-cli-command.ads:810:23: error: "Exit_Code_Store" is not allowed in SPARK
+aclida-cli-command.ads:810:23: error: violation of aspect SPARK_Mode at line 59
+Summary logged in <worktree>/libs/cli/obj/uxstring/gnatprove/gnatprove.out
+gnatprove: error during flow analysis and proof
+ERROR: Command ["gnatprove", "-P", "aclida_cli.gpr", "--no-subprojects", "-j2", "--mode=all", "--level=0", "--output=oneline", "--report=fail", "-u", "aclida-cli-command.adb"] exited with code 1
+exit=1

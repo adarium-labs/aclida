@@ -1,0 +1,400 @@
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+k2-report.ads:9:47: info: flow dependencies proved
+k2-arguments.ads:20:14: info: aspect Always_Terminates on "Free" has been proved, subprogram will terminate
+k2-arguments.ads:21:09: info: data dependencies proved
+k2-arguments.ads:21:25: info: flow dependencies proved
+k2-arguments.ads:21:74: info: postcondition proved
+k2-identities.adb:15:20: info: overflow check proved
+k2-identities.ads:15:05: info: flow dependencies proved
+k2-identities.ads:16:05: info: initial condition proved
+k2-identities.ads:26:13: info: implicit aspect Always_Terminates on "Last_Issued" has been proved, subprogram will terminate
+k2-identities.ads:27:16: info: data dependencies proved
+k2-identities.ads:29:14: info: aspect Always_Terminates on "Issue" has been proved, subprogram will terminate
+k2-identities.ads:29:21: info: initialization of "Id" proved
+k2-identities.ads:31:06: info: data dependencies proved
+k2-identities.ads:33:16: info: postcondition proved
+k2-identities.ads:33:46: info: overflow check proved
+k2-roots.adb:14:06: info: data dependencies proved
+k2-roots.adb:16:16: info: postcondition proved
+k2-roots.adb:21:10: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+k2-roots.adb:21:77: info: pointer dereference check proved
+k2-roots.adb:22:13: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Lemma_Extends" might be nonterminating
+k2-roots.adb:22:13: info: precondition proved
+k2-roots.adb:22:46: info: pointer dereference check proved
+k2-roots.adb:24:10: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+k2-roots.adb:25:13: info: loop invariant initialization proved
+k2-roots.adb:25:13: info: loop invariant preservation proved
+k2-roots.adb:26:34: info: index check proved
+k2-roots.adb:26:80: info: index check proved
+k2-roots.adb:26:83: info: pointer dereference check proved
+k2-roots.adb:27:47: info: index check proved
+k2-roots.adb:27:50: info: pointer dereference check proved
+k2-roots.adb:32:07: info: initialization of "Id" proved
+k2-roots.adb:34:07: info: precondition proved
+k2-roots.adb:35:13: info: precondition proved
+k2-roots.adb:46:33: info: loop invariant preservation proved
+k2-roots.adb:46:33: info: loop invariant initialization proved
+k2-roots.adb:46:89: info: index check proved
+k2-roots.adb:47:33: info: loop invariant preservation proved
+k2-roots.adb:47:33: info: loop invariant initialization proved
+k2-roots.adb:48:33: info: loop invariant initialization proved
+k2-roots.adb:48:33: info: loop invariant preservation proved
+k2-roots.adb:56:48: info: range check proved
+k2-roots.adb:57:26: info: index check proved
+k2-roots.adb:58:72: info: range check proved
+k2-roots.adb:72:13: info: precondition proved
+k2-roots.adb:73:07: info: precondition proved
+k2-roots.adb:79:07: info: precondition proved
+k2-roots.adb:88:14: info: precondition proved
+k2-roots.adb:91:13: info: implicit aspect Always_Terminates on "Command_Named" has been proved, subprogram will terminate
+k2-roots.adb:92:09: info: data dependencies proved
+k2-roots.adb:92:33: info: postcondition proved
+k2-roots.adb:112:13: info: precondition proved
+k2-roots.adb:118:28: info: range check proved
+k2-roots.adb:120:22: info: precondition proved
+k2-roots.adb:123:33: info: loop invariant initialization proved
+k2-roots.adb:123:33: info: loop invariant preservation proved
+k2-roots.adb:124:33: info: loop invariant initialization proved
+k2-roots.adb:124:33: info: loop invariant preservation proved
+k2-roots.adb:125:33: info: loop invariant initialization proved
+k2-roots.adb:125:33: info: loop invariant preservation proved
+k2-roots.adb:126:33: info: loop invariant preservation proved
+k2-roots.adb:126:33: info: loop invariant initialization proved
+k2-roots.adb:129:07: info: precondition proved
+k2-roots.adb:133:10: info: precondition proved
+k2-roots.adb:133:43: info: pointer dereference check proved
+k2-roots.ads:35:09: info: default initial condition proved
+k2-roots.ads:40:13: info: implicit aspect Always_Terminates on "Is_Live" has been proved, subprogram will terminate
+k2-roots.ads:41:16: info: data dependencies proved
+k2-roots.ads:43:13: info: implicit aspect Always_Terminates on "Is_Reclaimed" has been proved, subprogram will terminate
+k2-roots.ads:44:16: info: data dependencies proved
+k2-roots.ads:46:13: info: implicit aspect Always_Terminates on "Values_View" has been proved, subprogram will terminate
+k2-roots.ads:47:16: info: data dependencies proved
+k2-roots.ads:49:13: info: implicit aspect Always_Terminates on "Identity" has been proved, subprogram will terminate
+k2-roots.ads:53:13: info: implicit aspect Always_Terminates on "Command_Count" has been proved, subprogram will terminate
+k2-roots.ads:54:16: info: data dependencies proved
+k2-roots.ads:57:13: info: implicit aspect Always_Terminates on "Bindings_Valid" has been proved, subprogram will terminate
+k2-roots.ads:58:16: info: data dependencies proved
+k2-roots.ads:60:13: info: implicit aspect Always_Terminates on "Identity_Of" has been proved, subprogram will terminate
+k2-roots.ads:61:16: info: data dependencies proved
+k2-roots.ads:63:13: info: implicit aspect Always_Terminates on "Index_Of" has been proved, subprogram will terminate
+k2-roots.ads:64:16: info: data dependencies proved
+k2-roots.ads:66:13: info: implicit aspect Always_Terminates on "Owns" has been proved, subprogram will terminate
+k2-roots.ads:71:13: info: implicit aspect Always_Terminates on "Capacity" has been proved, subprogram will terminate
+k2-roots.ads:72:09: info: data dependencies proved
+k2-roots.ads:74:14: info: aspect Always_Terminates on "Initialize" has been proved, subprogram will terminate
+k2-roots.ads:74:74: info: initialization of "Main" proved
+k2-roots.ads:77:06: info: data dependencies proved
+k2-roots.ads:80:08: info: postcondition proved
+k2-roots.ads:81:47: info: overflow check proved
+k2-roots.ads:89:14: info: aspect Always_Terminates on "Destroy" has been proved, subprogram will terminate
+k2-roots.ads:90:28: info: data dependencies proved
+k2-roots.ads:90:52: info: postcondition proved
+k2-roots.ads:92:14: info: aspect Always_Terminates on "Add_Subcommand" has been proved, subprogram will terminate
+k2-roots.ads:93:80: info: initialization of "Child" proved
+k2-roots.ads:96:06: info: data dependencies proved
+k2-roots.ads:99:08: info: postcondition proved
+k2-roots.ads:106:14: info: aspect Always_Terminates on "Add_Flag" has been proved, subprogram will terminate
+k2-roots.ads:106:96: info: initialization of "Flag" proved
+k2-roots.ads:109:06: info: data dependencies proved
+k2-roots.ads:112:08: info: postcondition proved
+k2-roots.ads:121:14: info: aspect Always_Terminates on "Insert_Argument" has been proved, subprogram will terminate
+k2-roots.ads:126:07: info: initialization of "Ref" proved
+k2-roots.ads:129:06: info: data dependencies proved
+k2-roots.ads:132:08: info: postcondition proved
+k2-roots.ads:136:61: info: index check proved
+k2-roots.ads:142:13: info: implicit aspect Always_Terminates on "Get_Flag" has been proved, subprogram will terminate
+k2-roots.ads:143:09: info: data dependencies proved
+k2-roots.ads:151:06: info: data dependencies proved
+k2-roots.ads:154:08: info: postcondition proved
+k2-roots.ads:205:08: medium: implicit aspect Always_Terminates on "Bindings_Valid_On" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+k2-roots.ads:206:25: info: index check proved
+k2-roots.ads:206:69: info: index check proved
+k2-roots.ads:206:72: info: pointer dereference check proved
+k2-handlers.ads:27:13: info: function contract feasibility proved
+k2-handlers.ads:44:06: info: data dependencies proved
+ki051_ownership2.adb:9:27: info: precondition of main program proved
+ki051_ownership2.adb:11:04: info: initialization of "R" proved
+ki051_ownership2.adb:13:15: info: precondition proved
+ki051_ownership2.adb:15:13: info: precondition proved
+k2-scenario.adb:11:07: info: initialization of "App" proved
+k2-scenario.adb:11:07: info: absence of resource or memory leak at end of scope proved
+k2-scenario.adb:12:07: info: initialization of "Main" proved
+k2-scenario.adb:12:13: info: initialization of "Serve_Cmd" proved
+k2-scenario.adb:13:07: info: initialization of "Verbose" proved
+k2-scenario.adb:13:16: info: initialization of "Extra" proved
+k2-scenario.adb:14:07: info: initialization of "Port" proved
+k2-scenario.adb:15:07: info: initialization of "Level" proved
+k2-scenario.adb:16:07: info: initialization of "Context" proved
+k2-scenario.adb:17:07: info: initialization of "Status" proved
+k2-scenario.adb:18:63: info: overflow check proved
+k2-scenario.adb:18:63: info: range check proved
+k2-scenario.adb:28:12: info: precondition proved
+k2-scenario.adb:29:12: info: precondition proved
+k2-scenario.adb:30:12: info: precondition proved
+k2-scenario.adb:31:12: info: precondition proved
+k2-scenario.adb:32:13: info: precondition proved
+k2-scenario.adb:33:22: info: assertion proved
+k2-scenario.adb:38:15: info: precondition proved
+k2-scenario.adb:39:33: info: loop invariant preservation proved
+k2-scenario.adb:39:33: info: loop invariant initialization proved
+k2-scenario.adb:40:33: info: loop invariant preservation proved
+k2-scenario.adb:40:33: info: loop invariant initialization proved
+k2-scenario.adb:41:33: info: loop invariant preservation proved
+k2-scenario.adb:41:33: info: loop invariant initialization proved
+k2-scenario.adb:42:33: info: loop invariant preservation proved
+k2-scenario.adb:42:33: info: loop invariant initialization proved
+k2-scenario.adb:43:33: info: loop invariant preservation proved
+k2-scenario.adb:43:33: info: loop invariant initialization proved
+k2-scenario.adb:48:21: info: precondition proved
+k2-scenario.adb:48:96: info: precondition of target is strong enough to imply precondition of source
+k2-scenario.adb:48:101: info: null exclusion check proved
+k2-scenario.adb:52:14: info: precondition proved
+k2-scenario.adb:64:22: info: precondition proved
+k2-scenario.adb:68:12: info: precondition proved
+k2-scenario.adb:69:22: info: precondition proved
+k2-scenario.adb:75:22: info: assertion proved
+k2-scenario.adb:76:12: info: precondition proved
+k2-scenario.adb:77:12: info: precondition proved
+k2-scenario.adb:78:22: info: assertion proved
+k2-scenario.adb:79:22: info: assertion proved
+k2-scenario.adb:80:22: info: assertion proved
+k2-scenario.adb:81:22: info: assertion proved
+k2-scenario.adb:86:33: info: loop invariant preservation proved
+k2-scenario.adb:86:33: info: loop invariant initialization proved
+k2-scenario.adb:86:56: info: overflow check proved
+k2-scenario.adb:87:33: info: loop invariant preservation proved
+k2-scenario.adb:87:33: info: loop invariant initialization proved
+k2-scenario.adb:88:33: info: loop invariant preservation proved
+k2-scenario.adb:88:33: info: loop invariant initialization proved
+k2-scenario.adb:88:65: info: overflow check proved
+k2-scenario.adb:90:13: info: initialization of "Tmp" proved
+k2-scenario.adb:90:13: info: absence of resource or memory leak at end of scope proved
+k2-scenario.adb:91:13: info: initialization of "Tmp_Main" proved
+k2-scenario.adb:92:13: info: initialization of "Tmp_Flag" proved
+k2-scenario.adb:94:18: info: precondition proved
+k2-scenario.adb:95:18: info: precondition proved
+k2-scenario.adb:96:28: info: assertion proved
+k2-scenario.adb:97:28: info: assertion proved
+k2-scenario.adb:98:28: info: assertion proved
+k2-scenario.adb:99:28: info: assertion proved
+k2-scenario.adb:103:22: info: assertion proved
+k2-scenario.ads:22:19: info: initialization of "R" proved
+k2-scenario.ads:24:06: info: data dependencies proved
+k2-scenario.ads:26:16: info: postcondition proved
+k2-scenario.ads:26:47: info: overflow check proved
+k2-arenas.adb:11:14: info: aspect Always_Terminates on "Move_Slot" has been proved, subprogram will terminate
+k2-arenas.adb:13:06: info: data dependencies proved
+k2-arenas.adb:16:08: info: postcondition proved
+k2-arenas.adb:25:15: info: absence of resource or memory leak proved
+k2-arenas.adb:26:17: info: absence of resource or memory leak proved
+k2-arenas.adb:31:14: info: aspect Always_Terminates on "Grow" has been proved, subprogram will terminate
+k2-arenas.adb:33:06: info: data dependencies proved
+k2-arenas.adb:35:98: info: pointer dereference check proved
+k2-arenas.adb:36:16: info: postcondition proved
+k2-arenas.adb:36:107: info: pointer dereference check proved
+k2-arenas.adb:45:17: info: range check proved
+k2-arenas.adb:51:07: info: absence of resource or memory leak at end of scope proved
+k2-arenas.adb:51:38: info: range check proved
+k2-arenas.adb:56:13: info: precondition proved
+k2-arenas.adb:56:25: info: pointer dereference check proved
+k2-arenas.adb:56:33: info: index check proved
+k2-arenas.adb:56:37: info: pointer dereference check proved
+k2-arenas.adb:56:45: info: index check proved
+k2-arenas.adb:57:36: info: loop invariant initialization proved
+k2-arenas.adb:57:36: info: loop invariant preservation proved
+k2-arenas.adb:57:62: info: pointer dereference check proved
+k2-arenas.adb:57:89: info: pointer dereference check proved
+k2-arenas.adb:58:36: info: loop invariant preservation proved
+k2-arenas.adb:58:36: info: loop invariant initialization proved
+k2-arenas.adb:58:60: info: pointer dereference check proved
+k2-arenas.adb:58:86: info: pointer dereference check proved
+k2-arenas.adb:59:36: info: loop invariant initialization proved
+k2-arenas.adb:59:36: info: loop invariant preservation proved
+k2-arenas.adb:60:36: info: loop invariant preservation proved
+k2-arenas.adb:60:36: info: loop invariant initialization proved
+k2-arenas.adb:60:60: info: pointer dereference check proved
+k2-arenas.adb:60:68: info: index check proved
+k2-arenas.adb:62:16: info: loop invariant preservation proved
+k2-arenas.adb:62:16: info: loop invariant initialization proved
+k2-arenas.adb:62:31: info: overflow check proved
+k2-arenas.adb:62:39: info: pointer dereference check proved
+k2-arenas.adb:63:28: info: pointer dereference check proved
+k2-arenas.adb:63:36: info: index check proved
+k2-arenas.adb:63:64: info: pointer dereference check proved
+k2-arenas.adb:63:72: info: index check proved
+k2-arenas.adb:63:96: info: index check proved
+k2-arenas.adb:65:16: info: loop invariant initialization proved
+k2-arenas.adb:65:16: info: loop invariant preservation proved
+k2-arenas.adb:65:48: info: pointer dereference check proved
+k2-arenas.adb:65:56: info: index check proved
+k2-arenas.adb:65:75: info: pointer dereference check proved
+k2-arenas.adb:65:83: info: index check proved
+k2-arenas.adb:65:107: info: index check proved
+k2-arenas.adb:66:36: info: loop invariant preservation proved
+k2-arenas.adb:66:36: info: loop invariant initialization proved
+k2-arenas.adb:66:51: info: overflow check proved
+k2-arenas.adb:66:58: info: pointer dereference check proved
+k2-arenas.adb:66:82: info: pointer dereference check proved
+k2-arenas.adb:66:90: info: index check proved
+k2-arenas.adb:68:10: info: absence of resource or memory leak proved
+k2-arenas.adb:70:15: info: absence of resource or memory leak proved
+k2-arenas.adb:74:09: info: pointer dereference check proved
+k2-arenas.adb:74:20: info: index check proved
+k2-arenas.adb:77:08: info: precondition proved
+k2-arenas.adb:80:14: info: pointer dereference check proved
+k2-arenas.adb:80:25: info: index check proved
+k2-arenas.adb:91:44: info: pointer dereference check proved
+k2-arenas.adb:92:10: info: precondition proved
+k2-arenas.adb:94:26: info: range check proved
+k2-arenas.adb:95:08: info: pointer dereference check proved
+k2-arenas.adb:95:17: info: index check proved
+k2-arenas.adb:95:25: info: absence of resource or memory leak proved
+k2-arenas.adb:99:49: info: range check proved
+k2-arenas.adb:106:33: info: loop invariant initialization proved
+k2-arenas.adb:106:33: info: loop invariant preservation proved
+k2-arenas.adb:107:14: info: pointer dereference check proved
+k2-arenas.adb:107:22: info: index check proved
+k2-arenas.adb:107:29: info: pointer dereference check proved
+k2-arenas.adb:108:17: info: pointer dereference check proved
+k2-arenas.adb:108:25: info: index check proved
+k2-arenas.adb:109:17: info: pointer dereference check proved
+k2-arenas.adb:109:25: info: index check proved
+k2-arenas.adb:111:34: info: pointer dereference check proved
+k2-arenas.adb:111:42: info: index check proved
+k2-arenas.adb:111:57: info: pointer dereference check proved
+k2-arenas.adb:111:65: info: index check proved
+k2-arenas.adb:112:17: info: pointer dereference check proved
+k2-arenas.adb:112:25: info: index check proved
+k2-arenas.adb:123:20: info: pointer dereference check proved
+k2-arenas.adb:124:14: info: pointer dereference check proved
+k2-arenas.adb:124:22: info: index check proved
+k2-arenas.adb:125:36: info: loop invariant initialization proved
+k2-arenas.adb:125:36: info: loop invariant preservation proved
+k2-arenas.adb:134:54: info: pointer dereference check proved
+k2-arenas.adb:136:54: info: pointer dereference check proved
+k2-arenas.adb:139:23: info: pointer dereference check proved
+k2-arenas.adb:140:33: info: pointer dereference check proved
+k2-arenas.adb:140:41: info: index check proved
+k2-arenas.adb:141:39: info: loop invariant initialization proved
+k2-arenas.adb:141:39: info: loop invariant preservation proved
+k2-arenas.adb:141:65: info: pointer dereference check proved
+k2-arenas.adb:141:96: info: pointer dereference check proved
+k2-arenas.adb:142:39: info: loop invariant initialization proved
+k2-arenas.adb:142:39: info: loop invariant preservation proved
+k2-arenas.adb:142:67: info: pointer dereference check proved
+k2-arenas.adb:142:75: info: index check proved
+k2-arenas.adb:145:10: info: absence of resource or memory leak proved
+k2-arenas.ads:55:13: info: implicit aspect Always_Terminates on "Identity_Of" has been proved, subprogram will terminate
+k2-arenas.ads:56:16: info: data dependencies proved
+k2-arenas.ads:58:13: info: implicit aspect Always_Terminates on "Index_Of" has been proved, subprogram will terminate
+k2-arenas.ads:59:16: info: data dependencies proved
+k2-arenas.ads:62:13: info: implicit aspect Always_Terminates on "Refers" has been proved, subprogram will terminate
+k2-arenas.ads:67:13: info: implicit aspect Always_Terminates on "Extends" has been proved, subprogram will terminate
+k2-arenas.ads:70:70: info: index check proved
+k2-arenas.ads:70:91: info: index check proved
+k2-arenas.ads:77:13: info: implicit aspect Always_Terminates on "Owns_Flag" has been proved, subprogram will terminate
+k2-arenas.ads:90:09: info: default initial condition proved
+k2-arenas.ads:96:13: info: implicit aspect Always_Terminates on "Is_Valid" has been proved, subprogram will terminate
+k2-arenas.ads:97:16: info: data dependencies proved
+k2-arenas.ads:100:13: info: implicit aspect Always_Terminates on "Is_Reclaimed" has been proved, subprogram will terminate
+k2-arenas.ads:101:16: info: data dependencies proved
+k2-arenas.ads:103:13: info: implicit aspect Always_Terminates on "View" has been proved, subprogram will terminate
+k2-arenas.ads:104:16: info: data dependencies proved
+k2-arenas.ads:107:13: info: implicit aspect Always_Terminates on "Identity" has been proved, subprogram will terminate
+k2-arenas.ads:108:09: info: data dependencies proved
+k2-arenas.ads:108:33: info: postcondition proved
+k2-arenas.ads:111:13: info: implicit aspect Always_Terminates on "Capacity" has been proved, subprogram will terminate
+k2-arenas.ads:112:09: info: data dependencies proved
+k2-arenas.ads:114:13: info: implicit aspect Always_Terminates on "Is_Present" has been proved, subprogram will terminate
+k2-arenas.ads:115:09: info: data dependencies proved
+k2-arenas.ads:117:13: info: implicit aspect Always_Terminates on "Get_Flag" has been proved, subprogram will terminate
+k2-arenas.ads:119:06: info: data dependencies proved
+k2-arenas.ads:121:16: info: postcondition proved
+k2-arenas.ads:121:34: info: precondition proved
+k2-arenas.ads:124:13: info: implicit aspect Always_Terminates on "Number_Of" has been proved, subprogram will terminate
+k2-arenas.ads:126:06: info: data dependencies proved
+k2-arenas.ads:131:17: info: precondition proved
+k2-arenas.ads:133:08: info: postcondition proved
+k2-arenas.ads:135:14: info: aspect Always_Terminates on "Open" has been proved, subprogram will terminate
+k2-arenas.ads:137:06: info: data dependencies proved
+k2-arenas.ads:139:16: info: postcondition proved
+k2-arenas.ads:142:14: info: aspect Always_Terminates on "Insert" has been proved, subprogram will terminate
+k2-arenas.ads:142:101: info: initialization of "Ref" proved
+k2-arenas.ads:144:06: info: data dependencies proved
+k2-arenas.ads:151:08: info: postcondition proved
+k2-arenas.ads:154:41: info: index check proved
+k2-arenas.ads:160:14: info: aspect Always_Terminates on "Record_Token" has been proved, subprogram will terminate
+k2-arenas.ads:160:60: info: initialization of "Accepted" proved
+k2-arenas.ads:161:09: info: data dependencies proved
+k2-arenas.ads:161:54: info: postcondition proved
+k2-arenas.ads:164:14: info: aspect Always_Terminates on "Reset_Values" has been proved, subprogram will terminate
+k2-arenas.ads:165:09: info: data dependencies proved
+k2-arenas.ads:165:54: info: postcondition proved
+k2-arenas.ads:168:14: info: aspect Always_Terminates on "Clear" has been proved, subprogram will terminate
+k2-arenas.ads:170:06: info: data dependencies proved
+k2-arenas.ads:171:16: info: postcondition proved
+k2-arenas.ads:208:13: info: implicit aspect Always_Terminates on "Slot_Ok" has been proved, subprogram will terminate
+k2-arenas.ads:222:11: info: pointer dereference check proved
+k2-arenas.ads:223:31: info: pointer dereference check proved
+k2-arenas.ads:224:34: info: pointer dereference check proved
+k2-arenas.ads:224:60: info: pointer dereference check proved
+k2-arenas.ads:224:68: info: index check proved
+k2-arenas.ads:234:49: info: pointer dereference check proved
+k2-arenas.ads:234:68: info: pointer dereference check proved
+k2-arenas.ads:234:76: info: index check proved
+k2-arenas.ads:240:39: info: pointer dereference check proved
+k2-arenas.ads:240:45: info: range check proved
+k2-app.adb:7:23: info: precondition proved
+k2-app.adb:9:18: info: precondition proved
+k2-app.adb:9:66: info: precondition proved
+k2-app.adb:11:19: info: precondition proved
+k2-app.adb:11:81: info: precondition proved
+k2-app.ads:25:13: info: implicit aspect Always_Terminates on "Serve_Valid" has been proved, subprogram will terminate
+k2-app.ads:32:14: info: aspect Always_Terminates on "Serve" has been proved, subprogram will terminate
+k2-app.ads:33:28: info: data dependencies proved
+k2-handlers.ads:36:20: info: postcondition proved, in inherited contract at k2-roots-bindings.ads:45, in instantiation at k2-app.ads:37
+k2-roots-bindings.ads:21:14: info: aspect Always_Terminates on "Bind" has been proved, subprogram will terminate, in instantiation at k2-app.ads:37
+k2-roots-bindings.ads:24:06: info: data dependencies proved, in instantiation at k2-app.ads:37
+k2-roots-bindings.ads:27:08: info: postcondition proved, in instantiation at k2-app.ads:37
+k2-roots-bindings.ads:40:13: info: implicit aspect Always_Terminates on "Valid_For" has been proved, subprogram will terminate, in instantiation at k2-app.ads:37
+k2-roots-bindings.ads:45:14: info: aspect Always_Terminates on "Lemma_Extends" has been proved, subprogram will terminate, in instantiation at k2-app.ads:37
+k2-roots-bindings.ads:46:35: info: data dependencies proved, in instantiation at k2-app.ads:37
+k2-roots-bindings.ads:50:09: info: data dependencies proved, in instantiation at k2-app.ads:37
+k2-typed_integers.ads:28:13: info: implicit aspect Always_Terminates on "Ref_Of" has been proved, subprogram will terminate, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:28:13: info: implicit aspect Always_Terminates on "Ref_Of" has been proved, subprogram will terminate, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:29:16: info: data dependencies proved, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:29:16: info: data dependencies proved, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:31:13: info: implicit aspect Always_Terminates on "Owns" has been proved, subprogram will terminate, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:31:13: info: implicit aspect Always_Terminates on "Owns" has been proved, subprogram will terminate, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:35:14: info: aspect Always_Terminates on "Add_Option" has been proved, subprogram will terminate, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:35:14: info: aspect Always_Terminates on "Add_Option" has been proved, subprogram will terminate, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:39:07: info: initialization of "Option" proved, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:39:07: info: initialization of "Option" proved, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:41:06: info: data dependencies proved, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:41:06: info: data dependencies proved, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:44:08: info: postcondition proved, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:44:08: info: postcondition proved, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:51:13: info: implicit aspect Always_Terminates on "Has_Value" has been proved, subprogram will terminate, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:51:13: info: implicit aspect Always_Terminates on "Has_Value" has been proved, subprogram will terminate, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:52:09: info: data dependencies proved, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:52:09: info: data dependencies proved, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:54:13: info: implicit aspect Always_Terminates on "Get_Value" has been proved, subprogram will terminate, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:54:13: info: implicit aspect Always_Terminates on "Get_Value" has been proved, subprogram will terminate, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:56:06: info: data dependencies proved, in instantiation at k2-app.ads:16
+k2-typed_integers.ads:56:06: info: data dependencies proved, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:57:81: info: precondition proved, in instantiation at k2-app.ads:15
+k2-typed_integers.ads:57:81: info: precondition proved, in instantiation at k2-app.ads:16
+k2-typed_integers.adb:11:12: info: precondition proved, in instantiation at k2-app.ads:15
+k2-typed_integers.adb:11:12: info: precondition proved, in instantiation at k2-app.ads:16
+k2-typed_integers.adb:16:08: info: precondition proved, in instantiation at k2-app.ads:15
+k2-typed_integers.adb:16:08: info: precondition proved, in instantiation at k2-app.ads:16
+k2-typed_integers.adb:19:11: info: precondition proved, in instantiation at k2-app.ads:15
+k2-typed_integers.adb:19:11: info: range check proved, in instantiation at k2-app.ads:15
+k2-typed_integers.adb:19:11: info: precondition proved, in instantiation at k2-app.ads:16
+k2-typed_integers.adb:19:11: info: range check proved, in instantiation at k2-app.ads:16
+k2-roots-bindings.adb:13:08: info: precondition proved, in instantiation at k2-app.ads:37
+k2-roots-bindings.adb:19:33: info: absence of resource or memory leak proved, in instantiation at k2-app.ads:37
+Summary logged in <worktree>/spikes/ki-051-ownership-2/obj/standard/no/gnatprove/gnatprove.out

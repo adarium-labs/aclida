@@ -1,0 +1,36 @@
+--  KI-051 spike 2 (study workflow/ki-051-root-ownership/SYNTHESIS.md). Standalone,
+--  not part of libs/cli. See README.md for the oracles, commands and results.
+--  STRING_TYPE selects the anystrings backend, as in libs/.
+with "anystrings";
+with "sparklib";
+
+project Ki051_Ownership2 is
+
+   type Negative_Kind is ("no", "yes");
+   Negative : Negative_Kind := external ("KI051_NEGATIVE", "no");
+
+   case Negative is
+      when "yes" =>
+         for Source_Dirs use ("src", "src/negative");
+
+      when "no" =>
+         for Source_Dirs use ("src");
+   end case;
+
+   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard") & "/" & Negative;
+   for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard");
+   for Create_Missing_Dirs use "True";
+   for Main use ("ki051_ownership2.adb");
+
+   package Compiler is
+      for Local_Configuration_Pragmas use "spike.adc";
+      --  -gnata: contracts (ghost membership included) are checked at run time.
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyM120", "-gnatVa", "-gnata", "-g");
+   end Compiler;
+
+   package Prove is
+      for Proof_Switches ("Ada") use ("--level=2", "--prover=cvc5,z3,altergo", "--warnings=continue");
+   end Prove;
+
+end Ki051_Ownership2;

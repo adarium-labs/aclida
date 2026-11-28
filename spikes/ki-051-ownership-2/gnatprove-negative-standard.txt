@@ -1,0 +1,29 @@
+=== STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-neg_identity.adb
+k2-neg_identity.adb:17:12: medium: precondition might fail, cannot prove Last_Issued < MAX_IDENTITY [possible fix: subprogram at k2-neg_identity.ads:9 should mention K2.Identities.Last in a precondition]
+k2-neg_identity.adb:27:12: medium: precondition might fail, cannot prove Last_Issued < MAX_IDENTITY
+k2-neg_identity.adb:41:20: medium: precondition might fail, cannot prove Refers (View, Flag.Ref)
+k2-neg_identity.adb:41:20: medium: in inlined expression function body at k2-arenas.ads:78
+k2-neg_identity.adb:55:12: medium: precondition might fail, cannot prove Values_View (Root).Count < MAX_ARGUMENTS
+=== STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-neg_moved.adb
+k2-neg_moved.adb:19:30: warning: "P" is set by "Initialize" but not used after the call
+k2-neg_moved.adb:19:30: error: dereference from "P" is not readable
+k2-neg_moved.adb:19:30: error: object was moved at line 18 [E0010]
+k2-neg_moved.adb:19:30: error: launch "gnatprove --explain=E0010" for more information
+k2-neg_moved.adb:19:57: warning: "Main" is set by "Initialize" but not used after the call
+gnatprove: error during flow analysis and proof
+=== STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-arenas-neg_forget.adb
+k2-arenas-neg_forget.adb:12:10: medium: resource or memory leak might occur
+=== STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-roots-neg_forget.adb
+k2-roots-neg_forget.ads:11:61: medium: postcondition might fail, cannot prove Root.Bindings (C) = null
+k2-roots-neg_forget.ads:11:61: medium: in inlined expression function body at k2-roots.ads:202
+=== STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-neg_handler.adb
+k2-neg_handler.adb:8:23: medium: precondition might fail, cannot prove Refers (View, Flag.Ref) [possible fix: precondition of subprogram at k2-neg_handler.ads:18 should mention Saved]
+k2-neg_handler.adb:8:23: medium: in inlined expression function body at k2-arenas.ads:78
+k2-neg_handler.adb:14:15: medium: precondition might fail, cannot prove Refers (View, Ref_Of (Option))
+k2-neg_handler.adb:14:15: medium: in inlined expression function body at k2-typed_integers.ads:32, in instantiation at k2-app.ads:15
+k2-neg_handler.adb:15:43: medium: precondition might fail, cannot prove Refers (View, Ref_Of (Option))
+k2-neg_handler.adb:15:43: medium: in inlined expression function body at k2-typed_integers.ads:32, in instantiation at k2-app.ads:15
+=== STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-neg_bind_global.adb
+k2-neg_bind_global.adb:9:44: error: access to subprogram with global effects is not allowed in SPARK
+k2-neg_bind_global.adb:9:44: error: violation of aspect SPARK_Mode at line 4
+gnatprove: error during flow analysis and proof

@@ -1,0 +1,6 @@
+=== STRING_TYPE=wide_wide_string alr -n exec -- bin/wide_wide_string/ki051_ownership2
+scenario: serve_status= 2 port= 8080 verbose=TRUE bad_port_status= 64 after_late_declaration= 1 arena_capacity= 16 (MAX_ARGUMENTS= 256)
+sizes (bits): Root_Command= 2368 Arena= 256
+stale read after Destroy: rejected by the precondition (Assertion_Error)
+old handle after re-Initialize (same slot 1): rejected by the precondition (Assertion_Error)
+fresh handle after re-Initialize: accepted (FALSE)
