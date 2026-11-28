@@ -39,7 +39,6 @@ is
          pragma Loop_Invariant (Roots.Owns (App, Main) and then Roots.Owns (App, Serve_Cmd));
          pragma Loop_Invariant (Roots.Values_View (App).Count = 3 + K);
          pragma Loop_Invariant (Serve_Valid (Roots.Values_View (App), (Verbose, Port, Level)));
-         pragma Loop_Invariant (Roots.Bindings_Valid (App));
          pragma Loop_Invariant (Roots.Identity (App) = First_Id and then Last_Issued = First_Id);
       end loop;
       R.Capacity := Roots.Capacity (App);
@@ -64,7 +63,7 @@ is
       Status := Roots.Run (App, [(To_String_Type ("serve"), 0), (To_String_Type ("port"), 70_000)], Context);
       R.Bad_Status := Status;
 
-      --  d: a declaration after the binding keeps it valid (Lemma_Extends).
+      --  d: a declaration after the binding (the view only extends).
       Roots.Add_Flag (App, Main, To_String_Type ("late"), Extra);
       Status := Roots.Run (App, [(To_String_Type ("serve"), 0), (To_String_Type ("level"), 1)], Context);
       R.After_Add := Status;

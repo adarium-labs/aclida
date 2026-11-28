@@ -6,9 +6,12 @@ is
 
    procedure Free_Binding is new Ada.Unchecked_Deallocation (Abstract_Binding'Class, Binding_Ptr);
 
-   procedure Lemma_Extends (B : Binding; Old_View, New_View : Decl_View) is null;
-
-   procedure Invoke (B : Binding; Values : Arena; Context : in out Execution_Context) is
+   --  The ADR-0042 boundary: the call into user code. Under -gnata the
+   --  precondition of Handler_Access is checked here (Assertion_Error if the
+   --  environment is not owned); without assertions it is not evaluated.
+   procedure Invoke (B : Binding; Values : Arena; Context : in out Execution_Context)
+   with SPARK_Mode => Off
+   is
    begin
       B.Handler (Values, B.Env, Context);
    end Invoke;

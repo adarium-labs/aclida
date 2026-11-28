@@ -4,29 +4,13 @@ package body K2.Roots
   with SPARK_Mode
 is
 
-   procedure Free_Binding is new Ada.Unchecked_Deallocation (Abstract_Binding'Class, Binding_Ptr);
-
-   --  Every binding valid on Old_View stays valid on the current view.
-   procedure Lemma_Rebind (Root : Root_Command; Old_View : Decl_View)
-   with
-     Ghost,
-     Always_Terminates,
-     Global => null,
-     Pre    => Extends (View (Root.Arena), Old_View),
-     Post   => (if Bindings_Valid_On (Root, Old_View) then Bindings_Valid (Root));
-
-   procedure Lemma_Rebind (Root : Root_Command; Old_View : Decl_View) is
+   procedure Invoke (Binding : Abstract_Binding; Values : Arena; Context : in out Execution_Context) is
+      pragma Unreferenced (Binding, Values, Context);
    begin
-      for C in 1 .. Root.Command_Count loop
-         if Root.Bindings (C) /= null and then Valid_For (Root.Bindings (C).all, Old_View) then
-            Lemma_Extends (Root.Bindings (C).all, Old_View, View (Root.Arena));
-         end if;
-         pragma Loop_Invariant
-           (for all J in 1 .. C =>
-              (if Root.Bindings (J) /= null and then Valid_For (Root.Bindings (J).all, Old_View)
-               then Valid_For (Root.Bindings (J).all, View (Root.Arena))));
-      end loop;
-   end Lemma_Rebind;
+      null;
+   end Invoke;
+
+   procedure Free_Binding is new Ada.Unchecked_Deallocation (Abstract_Binding'Class, Binding_Ptr);
 
    procedure Initialize (Root : in out Root_Command; Name : String_Type; Main : out Command_Handle) is
       Id : Root_Identity;
@@ -65,12 +49,9 @@ is
       Desc  : Descriptor;
       Ref   : out Slot_Ref)
    is
-      Old_View : constant Decl_View := View (Root.Arena)
-      with Ghost;
       pragma Unreferenced (Owner);
    begin
       Arenas.Insert (Root.Arena, Item, Desc, Ref);
-      Lemma_Rebind (Root, Old_View);
    end Insert_Argument;
 
    procedure Add_Flag (Root : in out Root_Command; Owner : Command_Handle; Name : String_Type; Flag : out Flag_Handle)
@@ -123,10 +104,8 @@ is
          pragma Loop_Invariant (Is_Live (Root) and then View (Root.Arena) = Entry_View);
          pragma Loop_Invariant (Root.Command_Count = Root.Command_Count'Loop_Entry);
          pragma Loop_Invariant (Selected <= Root.Command_Count);
-         pragma Loop_Invariant (Bindings_Valid_On (Root, Entry_View));
          exit when not Accepted;
       end loop;
-      Lemma_Rebind (Root, Entry_View);
       if not Accepted then
          Status := PARSE_ERROR;
       elsif Root.Bindings (Selected) /= null then

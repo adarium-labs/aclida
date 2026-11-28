@@ -14,17 +14,22 @@ uxstrings 0.9.4+alpha-20260718, alr 2.1.0. Proof: `--level=2 --prover=cvc5,z3,al
 | `K2.Arguments` | open class-wide hierarchy (`Abstract_Argument`, `Flag_Argument`), pool-specific `Argument_Ptr`, `Free` | b, c |
 | `K2.Arenas` | the arena: heap table of owning slots that grows on demand (4, 8, 16 … up to `MAX_ARGUMENTS = 256`), one definite `Descriptor` per slot (family, bounds), `Decl_View` / `Extends`, `Flag_Handle`, the parser (`Record_Token`), `Clear` | b, c |
 | `K2.Typed_Integers` | typed generic (shape of `Aclida.CLI.Types.Constrained.Integers`): its own extension, its own `Option_Handle`, `Owns` by descriptor, `Get_Value` proved to convert to `T` | c |
-| `K2.Handlers` | `Execution_Context`, `Abstract_Binding` (`Valid_For`, `Lemma_Extends`, `Invoke`) | d |
-| `K2.Roots` | the limited root: `Initialize` / `Destroy` / `Add_Subcommand` / `Add_Flag` / `Insert_Argument`, `Bindings_Valid`, `Run` (function with `Side_Effects`) | a, b, d, e |
-| `K2.Roots.Bindings` | generic `(Env_Type, Valid)`: `Handler_Access` (access-to-subprogram with `Pre`), `Bind`, the owned binding object | d |
+| `K2.Handlers` | `Exit_Code`, `Execution_Context` | d |
+| `K2.Roots` | the limited root: `Initialize` / `Destroy` / `Add_Subcommand` / `Add_Flag` / `Insert_Argument`, `Run` (function with `Side_Effects`); in its private part the **closed** class of bindings (`Abstract_Binding`, `Invoke`) | a, b, d, e |
+| `K2.Roots.Bindings` | generic `(Env_Type, Valid)`: `Handler_Access` (access-to-subprogram with `Pre`), `Bind` (proves `Valid`), the owned binding object; body of `Invoke` `SPARK_Mode => Off` (ADR-0042 boundary) | d |
 | `K2.App` | an application: two instances (`Ports`, `Levels`), a handler `Serve` and its environment of captured handles | c, d |
 | `K2.Scenario` | the SPARK client: every positive oracle | a–e |
 | `K2.Report` | output and run-time probes (body `SPARK_Mode => Off`: Text_IO, exception handlers) | a |
 | `ki051_ownership2.adb` | the main, **SPARK On**, `Pre => Last_Issued = NO_IDENTITY` | a |
 | `src/negative/` | probes that must be rejected (`KI051_NEGATIVE=yes`) | a, b, d, f |
 
-`Off` code: the body of `K2.Report` only (I/O and the `Assertion_Error` handlers of the run-time probes).
+`Off` code: the body of `K2.Report` (I/O and the exception handlers of the run-time probes) and the body of
+`K2.Roots.Bindings.Invoke` (the call into the user's handler, the ADR-0042 boundary; revision r3, see "T1").
 No `pragma Assume`, no `Annotate (GNATprove, …)` justification anywhere.
+
+Revisions: `59db3224` (r2) had an open binding class with a dispatching ghost validity (`Valid_For`,
+`Lemma_Extends`, `Bindings_Valid`): 400 checks, 4 unproved (termination). This revision (r3, review T1) closes the
+class and puts the call into the handler behind the ADR-0042 boundary: 366 checks, 0 unproved.
 
 ## Commands
 
@@ -35,6 +40,8 @@ STRING_TYPE=<b> alr -n build -- -j2
 STRING_TYPE=<b> alr -n exec -- bin/<b>/ki051_ownership2                       # run-<b>.txt
 STRING_TYPE=<b> alr -n exec -- gnatprove -P ki051_ownership2.gpr --no-subprojects -j2 \
    --output=oneline --level=2 --report=all                                    # gnatprove-level2-<b>.txt
+STRING_TYPE=standard alr -n build -- -XASSERTIONS=off -j2                     # no -gnata
+STRING_TYPE=standard alr -n exec -- bin/standard-noassert/ki051_ownership2     # run-standard-noassert.txt
 # negative probes, one unit per command (an ownership error stops the analysis):
 STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes \
    --no-subprojects -j2 --output=oneline --level=2 --report=fail -u <unit>    # gnatprove-negative-standard.txt
@@ -49,6 +56,7 @@ scenario: serve_status= 2 port= 8080 verbose=TRUE bad_port_status= 64 after_late
 stale read after Destroy: rejected by the precondition (Assertion_Error)
 old handle after re-Initialize (same slot 1): rejected by the precondition (Assertion_Error)
 fresh handle after re-Initialize: accepted (FALSE)
+foreign binding: rejected by the precondition of Bind (Assertion_Error)
 ```
 
 `Root_Command'Size`: 2368 bits (296 bytes) on standard and wide_wide_string, 3392 bits (424 bytes) on uxstring,
@@ -59,28 +67,55 @@ root today is 2 828 864 bytes (standard) and 9 128 576 bytes (vss), `spikes/ki-0
 
 | backend | checks | flow | provers | unproved | messages |
 |---|---:|---:|---:|---:|---|
-| standard | 400 | 134 | 262 | 4 | the 4 termination messages below |
-| wide_wide_string | 400 | 134 | 262 | 4 | same |
-| vss | 400 | 134 | 262 | 4 | same |
+| standard | 366 | 127 | 239 | 0 | none |
+| wide_wide_string | 366 | 127 | 239 | 0 | none |
+| vss | 366 | 127 | 239 | 0 | none |
 | uxstring | — | — | — | — | GNAT BUG DETECTED in `k2-arguments.adb` (`Free`), see below |
 
 Proved on the three backends, among others: 10 "absence of resource or memory leak" checks (the moves of
 `Grow`/`Move_Slot`, the deallocation of the old table, `Insert`, `Clear`, `Bind`, the two roots of the scenario at
-end of scope), the LSP check of `Invoke`, "precondition of main program proved" (from `Initial_Condition`).
+end of scope), termination 53/53, "precondition of main program proved" (from `Initial_Condition`).
 
-The 4 unproved checks (`Termination` row, 56 of 60 proved):
+## T1 (review of the synthesis): termination of the binding validity
+
+Revision r2 proved the handler call itself: `Run` required `Bindings_Valid` (every binding's environment owned),
+a ghost quantification over the owned bindings that dispatches to `Valid_For`, preserved by each declaration
+through a dispatching ghost lemma. GNATprove 15.1.0 left 4 termination checks unproved
+(`k2-roots.adb:21,22,24`, `k2-roots.ads:205` at `59db3224`, "dispatching call to Valid_For might be
+nonterminating [possible explanation: call could hide recursive calls]"). Two ways to remove them were tried:
+
+1. **Close the class** (`t1-closed-hierarchy.patch`, `t1-closed-hierarchy.txt`): `Abstract_Binding` and its
+   primitives moved into the private part of `K2.Roots`, extended only by the child generic. Same 400 checks, the
+   same 4 messages: GNATprove does not use visibility to bound a dispatch.
+2. **A non-dispatching object invariant** (`src/negative/k2-probe_invariant.ads`): the invariant "the environment
+   of this binding is owned" as a `Type_Invariant` of the binding: "type invariant on tagged types is not yet
+   supported". Without `'Tag` and without ghost components (see "Open hierarchy"), no other form ties a stored
+   environment to its instance's predicate.
+
+Retained (r3): the class stays closed, and the call into the handler is the ADR-0042 boundary ("calls into user
+code", allowed by the 1.0.0 criterion): the body of `Invoke` is `SPARK_Mode => Off`, `Valid_For`, `Lemma_Extends`
+and `Bindings_Valid` are gone. What stays proved: `Bind` requires `Valid (View, Env)` (the environment is owned when
+bound); every declaration only extends the view (`Extends`), `Run` leaves it unchanged (`View = View'Old`),
+`Destroy` frees the bindings; the handler body is proved under its precondition. What is no longer proved: that
+the precondition holds at the call (the last step, through the dispatch).
+
+### Semantics of the handler's precondition at the call, with and without `-gnata`
+
+- With assertions enabled (`-gnata`, the spike's default), Ada evaluates the `Pre` of `Handler_Access` at the call
+  in `Invoke` and the `Pre` of `Bind`. A misuse a non-SPARK client can write (binding another root's handles) is
+  rejected at `Bind` (`run-standard.txt`: "foreign binding: rejected by the precondition of Bind").
+- Without assertions (`ASSERTIONS=off`, `run-standard-noassert.txt`), neither is evaluated:
 
 ```text
-k2-roots.adb:21:10: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
-k2-roots.adb:22:13: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Lemma_Extends" might be nonterminating
-k2-roots.adb:24:10: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
-k2-roots.ads:205:08: medium: implicit aspect Always_Terminates on "Bindings_Valid_On" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+stale read after Destroy: Constraint_Error (null table; no dangling access)
+old handle after re-Initialize (same slot 1): NOT rejected (FALSE)
+fresh handle after re-Initialize: accepted (FALSE)
+foreign binding: NOT rejected; the handler read port= 8080 status= 3 (the slots of its own root)
 ```
 
-They are termination checks of the ghost validity of bindings, which dispatches on an open class (abstract
-primitives cannot carry `Always_Terminates`, and a function that dispatches carries an implicit one). This is the
-class libs/cli already met (`libs/cli/src/aclida-cli-completion-shells-backend.ads:60-64`). They are left
-unproved here on purpose (no justification annotation); SYNTHESIS.md § 3.4 gives the options.
+  Every read stays an index into the current root's table: a stale handle after `Destroy` meets a null table
+  (`Constraint_Error`), an old or foreign handle reads the current root's slot at that index (a wrong value, never
+  a dangling access). A SPARK client cannot write any of these (static rejections, negatives above).
 
 ### Oracles
 
@@ -89,8 +124,8 @@ unproved here on purpose (no justification annotation); SYNTHESIS.md § 3.4 give
 | a. identity, no reuse | the main's `Pre => Last_Issued = 0` is proved from `Initial_Condition`; the scenario's `Pre => Last_Issued <= MAX - 36` follows; destroy + re-`Initialize` of the same object gives slot 1 again under identity `First_Id + 1`, and `not Owns_Flag (View (App), Verbose)` is proved; 32 more roots in a loop, each alive next to `App` then destroyed, `Last_Issued = First_Id + 1 + K`, no handle crosses | `k2-neg_identity.adb:17` `Initialize` with no knowledge of the issuer: "cannot prove Last_Issued < MAX_IDENTITY"; `:25` the last identity is issued (proved) and `:27` the next one is rejected (same message): exhaustion is a precondition, never a wrap; `:41` old handle after re-`Initialize` at the same place: "cannot prove Refers (View, Flag.Ref)" |
 | b. growing owner table | `Grow` doubles the table, moves every owning slot (`Move_Slot`), frees the old table: leak checks proved; capacity bound `View.Count < MAX_ARGUMENTS` in every `Insert`; nothing preallocated (16 slots for 10 arguments) | `k2-neg_identity.adb:55` declaration 257: "cannot prove Values_View (Root).Count < MAX_ARGUMENTS" |
 | c. open typed hierarchy | two instances of `K2.Typed_Integers` extend the class-wide hierarchy; their handles stay owned across 7 later declarations and 3 runs (frames `Extends`, `View = View'Old`); `Get_Value` proves the conversion to `T` from the descriptor bounds; value 70 000 for `Port_Type` is refused by the parser (status 64) | a `Ports` handle cannot be passed to `Levels` (distinct types, compile time); `k2-neg_handler.adb:14,15`: a typed read not covered by the binding is rejected |
-| d. handler through access-to-subprogram, captured handles, `Values` | `Bind` stores `Env` (record of handles) by value in an owned binding; `Run` calls the handler through `Handler_Access` (`Pre => Is_Valid (Values) and then Valid (View (Values), Env)`); the handler proves its reads with no library variable; a declaration after `Bind` keeps the binding valid (`Lemma_Extends`, instance-proved); `Values` is a separate `in` parameter, the context carries no view | `k2-neg_handler.adb:8`: a handle read from a library variable: "cannot prove Refers (View, Flag.Ref)"; `k2-neg_bind_global.adb:9`: "access to subprogram with global effects is not allowed in SPARK" (ADR-0042 M3) |
-| e. `Run` | a function with `Side_Effects`, called as `Status := Run (App, Tokens, Context)`; `Post`: live, same view, bindings still valid | — |
+| d. handler through access-to-subprogram, captured handles, `Values` | `Bind` proves `Valid (View, Env)` and stores `Env` (record of handles) by value in an owned binding of a closed class; `Run` calls the handler through `Handler_Access` (`Pre => Is_Valid (Values) and then Valid (View (Values), Env)`) from the `Off` body of `Invoke` (ADR-0042 boundary, checked under `-gnata`); the handler proves its reads with no library variable; `Values` is a separate `in` parameter, the context carries no view | `k2-neg_handler.adb:8`: a handle read from a library variable: "cannot prove Refers (View, Flag.Ref)"; `k2-neg_bind_global.adb:9`: "access to subprogram with global effects is not allowed in SPARK" (ADR-0042 M3) |
+| e. `Run` | a function with `Side_Effects`, called as `Status := Run (App, Tokens, Context)`; `Post`: live, same view | — |
 | f. missing probes | — | `k2-neg_moved.adb:19`: a heap root used after `Q := P`: "dereference from "P" is not readable … object was moved" (error E0010); `k2-arenas-neg_forget.adb:12`: `Clear` frees the table but not its children: "resource or memory leak might occur"; `k2-roots-neg_forget.ads:11`: `Destroy` forgets the bindings: "postcondition might fail, cannot prove Root.Bindings (C) = null" |
 
 ## Open hierarchy: why membership is a descriptor, not a tag
@@ -110,6 +145,8 @@ and the run-time probes keep working. Consequence for libs/cli: the parsed value
 the slot in its family's representation (here `Long_Long_Long_Integer` for the integer family), not in the
 extension, because a downcast to an instance's extension cannot be proved from a descriptor. The extensions keep
 the declaration data (constraints, defaults, help) and the dispatching behaviour.
+
+Also rejected (T1): `k2-probe_invariant.ads:12`: "type invariant on tagged types is not yet supported".
 
 ## uxstring
 

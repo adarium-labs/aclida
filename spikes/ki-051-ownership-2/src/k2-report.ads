@@ -15,6 +15,6 @@ is
    procedure Runtime_Probes
    with
      Global => (In_Out => (Console, Issuer_State)),
-     Pre    => Last_Issued <= MAX_IDENTITY - 2;
+     Pre    => Last_Issued <= MAX_IDENTITY - 4;
 
 end K2.Report;

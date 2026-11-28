@@ -13,7 +13,6 @@ is
      Global => null,
      Pre    =>
        Roots.Owns (Root, Cmd)
-       and then Roots.Bindings_Valid (Root)
        and then Serve_Valid (Roots.Values_View (Root), Env);
 
 end K2.Neg_Bind_Global;

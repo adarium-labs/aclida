@@ -15,7 +15,7 @@ gnatprove: error during flow analysis and proof
 k2-arenas-neg_forget.adb:12:10: medium: resource or memory leak might occur
 === STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-roots-neg_forget.adb
 k2-roots-neg_forget.ads:11:61: medium: postcondition might fail, cannot prove Root.Bindings (C) = null
-k2-roots-neg_forget.ads:11:61: medium: in inlined expression function body at k2-roots.ads:202
+k2-roots-neg_forget.ads:11:61: medium: in inlined expression function body at k2-roots.ads:210
 === STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-neg_handler.adb
 k2-neg_handler.adb:8:23: medium: precondition might fail, cannot prove Refers (View, Flag.Ref) [possible fix: precondition of subprogram at k2-neg_handler.ads:18 should mention Saved]
 k2-neg_handler.adb:8:23: medium: in inlined expression function body at k2-arenas.ads:78
@@ -26,4 +26,9 @@ k2-neg_handler.adb:15:43: medium: in inlined expression function body at k2-type
 === STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-neg_bind_global.adb
 k2-neg_bind_global.adb:9:44: error: access to subprogram with global effects is not allowed in SPARK
 k2-neg_bind_global.adb:9:44: error: violation of aspect SPARK_Mode at line 4
+gnatprove: error during flow analysis and proof
+=== STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr -XKI051_NEGATIVE=yes --no-subprojects -j2 --output=oneline --level=2 --report=fail -u k2-probe_invariant.ads
+k2-probe_invariant.ads:12:09: error: type invariant on tagged types is not yet supported
+k2-probe_invariant.ads:18:10: error: "Binding" is not allowed in SPARK
+k2-probe_invariant.ads:18:10: error: violation of aspect SPARK_Mode at line 4
 gnatprove: error during flow analysis and proof

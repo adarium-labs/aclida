@@ -45,7 +45,6 @@ is
        and then Roots.Command_Count (Root) = Roots.Command_Count (Root)'Old
        and then Extends (Roots.Values_View (Root), Roots.Values_View (Root)'Old)
        and then Roots.Values_View (Root).Count = Roots.Values_View (Root)'Old.Count + 1
-       and then (if Roots.Bindings_Valid (Root)'Old then Roots.Bindings_Valid (Root))
        and then Owns (Roots.Values_View (Root), Option);
 
    function Has_Value (Values : Arena; Option : Option_Handle) return Boolean

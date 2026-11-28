@@ -8,9 +8,13 @@
 --  handler's environment (a record of handles) next to its access-to-subprogram,
 --  and Run passes both, with the arena as the read-only Values view. No library
 --  variable is read on the callback path (ADR-0042) and the handler still uses
---  captured handles only (ADR-0015). Bindings_Valid (every binding's
---  environment is owned by this root) is a precondition of Run; declarations
---  preserve it through the bindings' monotonicity lemma (Lemma_Extends).
+--  captured handles only (ADR-0015). Bind proves that the environment is owned
+--  by the root; the call into the handler is the ADR-0042 boundary (the body of
+--  Invoke in K2.Roots.Bindings is SPARK_Mode Off), see README.md, "T1".
+--  Declarations only extend the view (Extends) and a run leaves it unchanged,
+--  so a binding proved valid at Bind stays valid; that last step is not
+--  re-proved at the call (a dispatching ghost validity cannot be proved to
+--  terminate, and type invariants on tagged types are not supported).
 with String_Types; use String_Types;
 with K2.Arguments;
 with K2.Arenas; use K2.Arenas;
@@ -25,8 +29,6 @@ is
 
    subtype Command_Index is Positive range 1 .. MAX_COMMANDS;
    subtype Command_Count_Type is Natural range 0 .. MAX_COMMANDS;
-
-   type Binding_Ptr is access Abstract_Binding'Class;
 
    ---------------------------------------------------------------------------
    --  Root
@@ -51,10 +53,6 @@ is
    with Ghost;
 
    function Command_Count (Root : Root_Command) return Command_Count_Type
-   with Ghost, Global => null;
-
-   --  Every binding's environment is owned by this root.
-   function Bindings_Valid (Root : Root_Command) return Boolean
    with Ghost, Global => null;
 
    function Identity_Of (Cmd : Command_Handle) return Root_Identity
@@ -82,8 +80,7 @@ is
        and then Identity (Root) = Last_Issued
        and then Command_Count (Root) = 1
        and then Values_View (Root).Count = 0
-       and then Owns (Root, Main)
-       and then Bindings_Valid (Root);
+       and then Owns (Root, Main);
 
    --  Total: frees the arena, the bindings, and forgets the identity.
    procedure Destroy (Root : in out Root_Command)
@@ -99,7 +96,6 @@ is
        Is_Live (Root)
        and then Command_Count (Root) = Command_Count (Root)'Old + 1
        and then Values_View (Root) = Values_View (Root)'Old
-       and then (if Bindings_Valid (Root)'Old then Bindings_Valid (Root))
        and then Owns (Root, Child);
 
    --  Declaration through the root: the root makes and owns the object.
@@ -113,7 +109,6 @@ is
        and then Command_Count (Root) = Command_Count (Root)'Old
        and then Extends (Values_View (Root), Values_View (Root)'Old)
        and then Values_View (Root).Count = Values_View (Root)'Old.Count + 1
-       and then (if Bindings_Valid (Root)'Old then Bindings_Valid (Root))
        and then Owns_Flag (Values_View (Root), Flag)
        and then Index_Of (Flag.Ref) = Values_View (Root).Count;
 
@@ -134,7 +129,6 @@ is
        and then Extends (Values_View (Root), Values_View (Root)'Old)
        and then Values_View (Root).Count = Values_View (Root)'Old.Count + 1
        and then Values_View (Root).Descs (Values_View (Root).Count) = Desc
-       and then (if Bindings_Valid (Root)'Old then Bindings_Valid (Root))
        and then Refers (Values_View (Root), Ref)
        and then Index_Of (Ref) = Values_View (Root).Count;
 
@@ -149,14 +143,28 @@ is
    with
      Side_Effects,
      Global => null,
-     Pre    => Is_Live (Root) and then Bindings_Valid (Root),
+     Pre    => Is_Live (Root),
      Post   =>
        Is_Live (Root)
        and then Command_Count (Root) = Command_Count (Root)'Old
-       and then Values_View (Root) = Values_View (Root)'Old
-       and then Bindings_Valid (Root);
+       and then Values_View (Root) = Values_View (Root)'Old;
 
 private
+
+   --  The class of bindings, closed: declared here, extended only by the
+   --  generic child K2.Roots.Bindings (no client can derive from it).
+   type Abstract_Binding is abstract tagged null record;
+
+   --  Calls user code (through an access-to-subprogram): no termination claim.
+   --  Concrete (empty body) because an abstract subprogram cannot carry the
+   --  aspect; every binding overrides it.
+   procedure Invoke (Binding : Abstract_Binding; Values : Arena; Context : in out Execution_Context)
+   with
+     Always_Terminates => False,
+     Global            => null,
+     Pre'Class         => Is_Valid (Values);
+
+   type Binding_Ptr is access Abstract_Binding'Class;
 
    type Command_Handle is record
       Identity : Root_Identity := NO_IDENTITY;
@@ -200,14 +208,6 @@ private
    is (Is_Valid (Root.Arena)
        and then Arenas.Is_Reclaimed (Root.Arena)
        and then (for all C in Command_Index => Root.Bindings (C) = null));
-
-   function Bindings_Valid_On (Root : Root_Command; View : Decl_View) return Boolean
-   is (for all C in 1 .. Root.Command_Count =>
-         Root.Bindings (C) = null or else Valid_For (Root.Bindings (C).all, View))
-   with Ghost;
-
-   function Bindings_Valid (Root : Root_Command) return Boolean
-   is (Bindings_Valid_On (Root, View (Root.Arena)));
 
    function Capacity (Root : Root_Command) return Argument_Count
    is (Arenas.Capacity (Root.Arena));

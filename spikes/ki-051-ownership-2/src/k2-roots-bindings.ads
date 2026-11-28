@@ -2,11 +2,14 @@
 --
 --  Env_Type is the handler's environment: a record of the handles it reads,
 --  stored by value in the root (owned binding object). Valid states that the
---  root owns them; it must be monotone under Extends (a conjunction of Owns
---  is), which the instance proves in Lemma_Extends. The handler is called
---  through Handler_Access, an access-to-subprogram whose precondition hands
---  that ownership to the handler body, so its reads are proved without any
---  library-level variable.
+--  root owns them; Bind proves it. The handler is called through
+--  Handler_Access, an access-to-subprogram whose precondition hands that
+--  ownership to the handler body, so its reads are proved without any
+--  library-level variable. The call itself is the ADR-0042 boundary: the body
+--  of Invoke is SPARK_Mode Off, so the handler's precondition at the call is
+--  checked at run time when assertions are enabled (-gnata) and not evaluated
+--  otherwise. Invoke (and Run) are not Always_Terminates (user code); every
+--  declaration operation is.
 generic
    type Env_Type is private;
    with function Valid (View : Decl_View; Env : Env_Type) return Boolean with Ghost;
@@ -22,12 +25,11 @@ is
    with
      Always_Terminates,
      Global => null,
-     Pre    => Owns (Root, Cmd) and then Bindings_Valid (Root) and then Valid (Values_View (Root), Env),
+     Pre    => Owns (Root, Cmd) and then Valid (Values_View (Root), Env),
      Post   =>
        Is_Live (Root)
        and then Command_Count (Root) = Command_Count (Root)'Old
-       and then Values_View (Root) = Values_View (Root)'Old
-       and then Bindings_Valid (Root);
+       and then Values_View (Root) = Values_View (Root)'Old;
 
 private
 
@@ -35,15 +37,6 @@ private
       Env     : Env_Type;
       Handler : Handler_Access;
    end record;
-
-   overriding
-   function Valid_For (B : Binding; View : Decl_View) return Boolean
-   is (Valid (View, B.Env))
-   with Ghost;
-
-   overriding
-   procedure Lemma_Extends (B : Binding; Old_View, New_View : Decl_View)
-   with Ghost, Always_Terminates, Global => null;
 
    overriding
    procedure Invoke (B : Binding; Values : Arena; Context : in out Execution_Context)

@@ -1,0 +1,8 @@
+=== Experiment A (T1): Abstract_Binding moved to the private part of K2.Roots, extended only by the child generic K2.Roots.Bindings
+=== STRING_TYPE=standard alr -n exec -- gnatprove -P ki051_ownership2.gpr --no-subprojects -j2 --output=oneline --level=2 --report=fail
+k2-roots.adb:27:10: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+k2-roots.adb:28:13: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Lemma_Extends" might be nonterminating
+k2-roots.adb:30:10: medium: aspect Always_Terminates on "Lemma_Rebind" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+k2-roots.ads:230:08: medium: implicit aspect Always_Terminates on "Bindings_Valid_On" could be incorrect, dispatching call to "Valid_For" might be nonterminating [possible explanation: call could hide recursive calls]
+Summary logged in <worktree>/spikes/ki-051-ownership-2/obj/standard/no/gnatprove/gnatprove.out
+Total                           400    134 (34%)                            262 (66%)           .     4 (1%)

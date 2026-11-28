@@ -9,6 +9,11 @@ project Ki051_Ownership2 is
    type Negative_Kind is ("no", "yes");
    Negative : Negative_Kind := external ("KI051_NEGATIVE", "no");
 
+   --  ASSERTIONS=off builds without -gnata, to observe what a misuse does when
+   --  preconditions are not evaluated (README.md, "Semantics without -gnata").
+   type Assertions_Kind is ("on", "off");
+   Assertions : Assertions_Kind := external ("ASSERTIONS", "on");
+
    case Negative is
       when "yes" =>
          for Source_Dirs use ("src", "src/negative");
@@ -17,16 +22,29 @@ project Ki051_Ownership2 is
          for Source_Dirs use ("src");
    end case;
 
-   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard") & "/" & Negative;
-   for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard");
+   case Assertions is
+      when "on" =>
+         for Object_Dir use "obj/" & external ("STRING_TYPE", "standard") & "/" & Negative;
+         for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard");
+
+      when "off" =>
+         for Object_Dir use "obj/" & external ("STRING_TYPE", "standard") & "/" & Negative & "-noassert";
+         for Exec_Dir use "bin/" & external ("STRING_TYPE", "standard") & "-noassert";
+   end case;
    for Create_Missing_Dirs use "True";
    for Main use ("ki051_ownership2.adb");
 
    package Compiler is
       for Local_Configuration_Pragmas use "spike.adc";
       --  -gnata: contracts (ghost membership included) are checked at run time.
-      for Default_Switches ("Ada") use
-        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyM120", "-gnatVa", "-gnata", "-g");
+      case Assertions is
+         when "on" =>
+            for Default_Switches ("Ada") use
+              ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyM120", "-gnatVa", "-gnata", "-g");
+
+         when "off" =>
+            for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyM120", "-gnatVa", "-g");
+      end case;
    end Compiler;
 
    package Prove is

@@ -1,0 +1,7 @@
+=== STRING_TYPE=standard alr -n build -- -XASSERTIONS=off && alr -n exec -- bin/standard-noassert/ki051_ownership2
+scenario: serve_status= 2 port= 8080 verbose=TRUE bad_port_status= 64 after_late_declaration= 1 arena_capacity= 16 (MAX_ARGUMENTS= 256)
+sizes (bits): Root_Command= 2368 Arena= 256
+stale read after Destroy: Constraint_Error (null table; no dangling access)
+old handle after re-Initialize (same slot 1): NOT rejected (FALSE)
+fresh handle after re-Initialize: accepted (FALSE)
+foreign binding: NOT rejected; the handler read port= 8080 status= 3 (the slots of its own root)

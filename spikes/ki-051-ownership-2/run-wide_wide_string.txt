@@ -4,3 +4,4 @@ sizes (bits): Root_Command= 2368 Arena= 256
 stale read after Destroy: rejected by the precondition (Assertion_Error)
 old handle after re-Initialize (same slot 1): rejected by the precondition (Assertion_Error)
 fresh handle after re-Initialize: accepted (FALSE)
+foreign binding: rejected by the precondition of Bind (Assertion_Error)

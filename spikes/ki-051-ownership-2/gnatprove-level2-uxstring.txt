@@ -27,16 +27,16 @@ Consider also -gnatd.n switch (see debug.adb).
 <worktree>/spikes/ki-051-ownership-2/src/k2-arguments.adb
 <worktree>/spikes/ki-051-ownership-2/src/k2-arguments.ads
 <worktree>/spikes/ki-051-ownership-2/src/k2.ads
-<workspaces>/anystring/src/strings/uxstring/string_types.ads
-<workspaces>/anystring/src/anystrings_utf_8.ads
-<workspaces>/anystring/src/anystrings_invalid_policy.ads
-<alire>/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings5.ads
-<alire>/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings-lists.ads
-<workspaces>/anystring/src/strings/uxstring/uxstring_utf_8_results.ads
-<workspaces>/anystring/src/anystrings_utf_8_results.ads
-<workspaces>/anystring/src/strings/uxstring/uxstring_wws_decode_results.ads
-<workspaces>/anystring/src/anystrings_wws_decode_results.ads
-<workspaces>/anystring/src/strings/uxstring/uxstring_operations.ads
+~/workspaces/anystring/src/strings/uxstring/string_types.ads
+~/workspaces/anystring/src/anystrings_utf_8.ads
+~/workspaces/anystring/src/anystrings_invalid_policy.ads
+~/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings5.ads
+~/.local/share/alire/builds/uxstrings_0.9.4_7f4c341c/71c4b37954263eb9c67f6ed89e2c802d3d1ac26c9937b284d28ddd11fff94ecb/src/uxstrings-lists.ads
+~/workspaces/anystring/src/strings/uxstring/uxstring_utf_8_results.ads
+~/workspaces/anystring/src/anystrings_utf_8_results.ads
+~/workspaces/anystring/src/strings/uxstring/uxstring_wws_decode_results.ads
+~/workspaces/anystring/src/anystrings_wws_decode_results.ads
+~/workspaces/anystring/src/strings/uxstring/uxstring_operations.ads
 
 compilation abandoned
 Summary logged in <worktree>/spikes/ki-051-ownership-2/obj/uxstring/no/gnatprove/gnatprove.out
