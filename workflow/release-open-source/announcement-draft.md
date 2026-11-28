@@ -19,6 +19,15 @@ What it does today:
 [suggestions.gif] typos get a suggestion
 [help.gif] generated help: categories, env vars, exit status
 
+Two features I'm particularly happy with:
+
+- **Shortcuts.** `app cg database.url` is rewritten to `app config get database.url` before parsing, so the command tree stays untouched. Diagnostics are drawn on the expanded command line and a note names the shortcut, so users see what was actually run. Providers are pluggable (in memory, file-backed with your own format, or custom).
+- **Shell completion.** Bash, Zsh, Fish and PowerShell, plus your own shell backends. The script calls the program back on each TAB, so suggestions come from the live command tree: commands, inherited options, allowed enum values.
+
+[shortcuts.png] [completion.png]
+
+Env vars can be prefixed per application (`MYAPP_PORT`) or declared by their exact name (`NO_COLOR`).
+
 **Where it is going.** The goal for 1.0.0 is that `libs/cli` is formally proved with SPARK: absence of run-time errors, with the few non-SPARK boundaries listed and justified. It is not there yet (127 unproved checks at last count): no release, the API will still change, and the crates are not in the Alire index. You can build from a clone (see "Building from a clone" in the README).
 
 Around it, the repo already holds early crates for styling, text wrapping and terminal output; a layout crate is a skeleton. The long-term target is a meta-framework (think Rich or Spectre.Console for Ada): components, interactive prompts, then a TUI. That comes much later.
