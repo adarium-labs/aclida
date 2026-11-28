@@ -33,8 +33,8 @@
 #     tools/i18n_extract/scripts/regen_pot.sh --check directly.
 #   * termicap is pinned at the AGENTS.md commit 2883ec6 while the local
 #     sibling HEAD is 472f5e1 (Windows-only changes); the CI build is Linux.
-#   * the umwi pin moved to the upstream merge 9b9bd64 (A65), whose tree is
-#     byte-identical to the fork commit b7b0e10 it replaces.
+#   * the umwi pin is the upstream 20ffbd5 (2026-11-28: dual LGPL-3.0-or-later
+#     OR Apache-2.0 since 8033181, UCD 18.0.0 tables); it superseded 9b9bd64.
 #
 # Toolchain, pinned once below (`env.ALIRE_VERSION`/`env.ALIRE_TOOLCHAIN`) and
 # fed to every `setup-alire` step from there:
