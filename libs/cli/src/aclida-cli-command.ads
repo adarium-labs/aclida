@@ -674,11 +674,17 @@ is
 
 private
 
-   --  Full view of the opaque exit-code store (see Exit_Code_Store above).
-   subtype Exit_Code_Vector is Exit_Code_Vectors.Vector;
+   --  Storage of the declared exit codes (KI-051, K1b): unbounded.  The bound
+   --  is the Max_Exit_Codes precondition of Add_Exit_Code; the public
+   --  Exit_Code_Vectors instance is unchanged.  The store never compares its
+   --  elements, so the predefined equality of Exit_Code_Entry is the one that
+   --  instantiates it.
+   package Exit_Code_Store_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Exit_Code_Entry);
 
+   --  Full view of the opaque exit-code store (see Exit_Code_Store above).
    type Exit_Code_Store is record
-      Entries : Exit_Code_Vector (Max_Exit_Codes);
+      Entries : Exit_Code_Store_Vectors.Vector;
       --  Installed conventional bundle flavour (llr_7_exit_codes.16).  Written
       --  only by Set_Exit_Code_Style, together with the bundle entries it installs.
       Style_Installed : Exit_Code_Style := Style_None;
@@ -824,7 +830,7 @@ private
    --  Completes the visible declarations.  The store is visible here, so the
    --  proof relates the count to the entries.
    function Get_Exit_Code_Count (Cmd : Command) return Natural
-   is (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes.Entries)));
+   is (Natural (Exit_Code_Store_Vectors.Length (Cmd.Exit_Codes.Entries)));
 
    function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
    is (Cmd.Exit_Codes.Style_Installed);

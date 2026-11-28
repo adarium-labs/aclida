@@ -43,7 +43,7 @@ is
          Subcommands                => Subcommand_Store_Vectors.Empty_Vector,
          Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Exit_Codes                 =>
-           (Entries         => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes),
+           (Entries         => Exit_Code_Store_Vectors.Empty_Vector,
             Style_Installed => Style_None),
          Prerequisites              =>
            Aclida.CLI.Prerequisites.Prerequisite_Vectors.Empty_Vector
@@ -219,25 +219,23 @@ is
    ---------------------------------------------------------------------------
 
    procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type) is
-      Idx  : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes.Entries));
-      Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
+      Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
    begin
-      while Idx <= Last loop
-         if Exit_Code_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
+      for Idx in 1 .. Last loop
+         if Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
             --  Redeclaration: replace the description (last-write-wins) and
             --  clear the bundle flag (explicit declaration takes over).
             declare
-               Existing : Exit_Code_Entry := Exit_Code_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
+               Existing : Exit_Code_Entry := Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
             begin
                Existing.Description := Description;
                Existing.From_Style := False;
-               Exit_Code_Vectors.Replace_Element (Cmd.Exit_Codes.Entries, Idx, Existing);
+               Exit_Code_Store_Vectors.Replace_Element (Cmd.Exit_Codes.Entries, Idx, Existing);
             end;
             return;
          end if;
-         Idx := Idx + 1;
       end loop;
-      Exit_Code_Vectors.Append (Cmd.Exit_Codes.Entries, (Code, Description, False));
+      Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, (Code, Description, False));
    end Add_Exit_Code;
 
    procedure Add_Exit_Code
@@ -260,36 +258,34 @@ is
    end Add_Exit_Code;
 
    function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean is
-      Idx  : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes.Entries));
-      Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
+      Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
    begin
-      while Idx <= Last loop
-         if Exit_Code_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
+      for Idx in 1 .. Last loop
+         if Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
             return True;
          end if;
-         Idx := Idx + 1;
       end loop;
       return False;
    end Has_Exit_Code;
 
    function Get_Exit_Code_Entry (Cmd : Command; Index : Positive) return Exit_Code_Entry is
    begin
-      return Exit_Code_Vectors.Element (Cmd.Exit_Codes.Entries, Index);
+      return Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Index);
    end Get_Exit_Code_Entry;
 
    --  Remove every entry installed by a previous Set_Exit_Code_Style call
    --  (the From_Style flag identifies them).  Invoked before installing a
    --  new bundle.  Internal helper for Set_Exit_Code_Style.
    procedure Remove_Style_Bundle (Cmd : in out Command) is
-      Kept : Exit_Code_Vector (Max_Exit_Codes) := Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes);
-      Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
+      Kept : Exit_Code_Store_Vectors.Vector := Exit_Code_Store_Vectors.Empty_Vector;
+      Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
    begin
       for Idx in 1 .. Last loop
          declare
-            E : constant Exit_Code_Entry := Exit_Code_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
+            E : constant Exit_Code_Entry := Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
          begin
             if not E.From_Style then
-               Exit_Code_Vectors.Append (Kept, E);
+               Exit_Code_Store_Vectors.Append (Kept, E);
             end if;
          end;
       end loop;
@@ -300,28 +296,28 @@ is
    --  clobbering an explicit Add_Exit_Code declaration (From_Style = False).
    --  Internal helper for Set_Exit_Code_Style.
    procedure Install_Style_Entry (Cmd : in out Command; Code : Exit_Code; Description : String_Type) is
-      Idx  : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes.Entries));
-      Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
+      Last  : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
+      Found : Boolean := False;
    begin
-      while Idx <= Last loop
-         if Exit_Code_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
-            if not Exit_Code_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).From_Style then
+      for Idx in 1 .. Last loop
+         if Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
+            if not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).From_Style then
                --  Explicit declaration wins: the bundle must not clobber it.
                return;
             end if;
             declare
-               Styled : Exit_Code_Entry := Exit_Code_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
+               Styled : Exit_Code_Entry := Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
             begin
                Styled.Description := Description;
                Styled.From_Style := True;
-               Exit_Code_Vectors.Replace_Element (Cmd.Exit_Codes.Entries, Idx, Styled);
+               Exit_Code_Store_Vectors.Replace_Element (Cmd.Exit_Codes.Entries, Idx, Styled);
             end;
+            Found := True;
             exit;
          end if;
-         Idx := Idx + 1;
       end loop;
-      if Idx > Last then
-         Exit_Code_Vectors.Append (Cmd.Exit_Codes.Entries, (Code, Description, True));
+      if not Found then
+         Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, (Code, Description, True));
       end if;
    end Install_Style_Entry;
 
