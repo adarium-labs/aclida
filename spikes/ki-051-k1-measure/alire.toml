@@ -1,0 +1,14 @@
+name = "ki_051_k1_measure"
+description = "KI-051 K1b cost-per-root measurement (not in libs)"
+version = "0.0.0"
+authors = ["Aclida Contributors"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+tags = ["spike", "ki-051"]
+
+executables = ["ki_051_k1_measure"]
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../../libs/cli" }
