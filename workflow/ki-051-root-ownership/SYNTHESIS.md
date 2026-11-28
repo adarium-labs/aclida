@@ -312,7 +312,7 @@ flowchart LR
    K2 --> K3
    K3 --> K4["K4 handles, typed generics,<br/>bindings, Run"]
    K4 --> K5["K5 owned rule trees"]
-   K4 --> K6["K6 tests, ~10 batches"]
+   K4 --> K6["K6 tests, 16 batches"]
    K5 --> K6
    K6 --> K7["K7 examples, docs, e2e"]
    K7 --> K8["K8 remove legacy,<br/>SPARK On, close KI-051"]
