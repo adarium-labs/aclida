@@ -25,6 +25,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-049 | Shortcuts / collision | `shortcut add` accepts a token that is a real command name (`install`) | open, to fix before 1.0.0 |
 | KI-050 | Shortcuts / expansion tokens | `shortcut add <token> <expansion…>` reads an option-like word of the expansion as its own option | open, study then fix before 1.0.0 |
 | KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a done (registry grows on demand); K0 and K2–K8 pending |
+| KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a done (registry grows on demand); K1b, K0 and K2–K8 pending |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -1206,7 +1207,7 @@ second opinion, before choosing.
 ## KI-051 — Command registries reserve 256 slots and are never released
 
 **Status:** open. K1a done (2026-11-28): the registry storage grows on demand.
-Sub-lots K0 and K2–K8 are pending.
+Sub-lots K1b, K0 and K2–K8 are pending.
 
 **Symptom.** On `b4546e7c` the `vss` test suite (2945 tests) exhausts the heap
 under a 6 GiB address-space limit (`ulimit -v 6000000`) and fails with an OOM
@@ -1223,7 +1224,8 @@ capacity `Max_Commands`. The public API is unchanged. `Max_Commands` still bound
 the registry through the preconditions of `Append_Command` and `Add_Subcommand`.
 The ghost lemmas `Commands_Equal_Reflexive`, `Commands_Equal_Symmetric` and
 `Commands_Equal_Transitive` give the equivalence that the unbounded instance
-requires; `Commands_Equal` is an expression function in the private part.
+requires; `Commands_Equal` is declared with a contract (`Post`) that states its
+definition, and its body is in the body file.
 
 **Measured after K1a** (`hwm`: `ru_maxrss` of the test process):
 
@@ -1235,6 +1237,6 @@ requires; `Commands_Equal` is an expression function in the private part.
 The `vss` value before K1a is not re-measured here: the suite failed at the
 limit on `b4546e7c`.
 
-**Plan.** The remaining sub-lots (K0, K2–K8) and their gates are described in
-the KI-051 study (`workflow/ki-051-root-ownership/SYNTHESIS.md`, § 5), which is
-kept outside this repository.
+**Plan.** The remaining sub-lots (K1b, K0, K2–K8) and their gates are described
+in the KI-051 study (branch `study/ki-049-root-ownership`, to be merged; not in
+this branch).
