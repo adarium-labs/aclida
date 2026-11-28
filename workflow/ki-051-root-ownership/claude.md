@@ -3,7 +3,7 @@
 Status: study for the human, 2026-11-28. Branch `study/ki-049-root-ownership` at `7af0798f` (base main `01032d41`;
 `libs/cli/src` is identical in both, so every `file:line` below holds for main).
 Nothing under `libs/`, `docs/adr/` or `requirements/` changed. The defect is **KI-051** (KI-049 and KI-050 are
-the `shortcut add` defects, `docs/known-issues.md:25-26`); the folder name keeps `ki-049`.
+the `shortcut add` defects, `docs/known-issues.md:25-26`); the folder was then named `ki-049-root-ownership`.
 Inputs: `BRIEF.md` (decision D, do not reopen), the code at `01032d41`, `existing/frameworks/`, and the spike
 `spikes/ki-051-ownership/` (§ 7, commands and outputs).
 

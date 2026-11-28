@@ -1,4 +1,4 @@
---  KI-051 spike (study workflow/ki-049-root-ownership/claude.md): ownership and
+--  KI-051 spike (study workflow/ki-051-root-ownership/claude.md): ownership and
 --  lifetime of a root command. Standalone: not part of libs/cli.
 --    src/ki051-arguments.ads/.adb   class-wide argument hierarchy, owning access
 --    src/ki051-conditions.ads/.adb  recursive owned condition tree, recursive Destroy

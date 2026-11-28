@@ -22,7 +22,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C1",
     "severity": "P1",
-    "location": "workflow/ki-049-root-ownership/codex.md:26,42,87",
+    "location": "workflow/ki-051-root-ownership/codex.md:26,42,87",
     "claim": "Un Execution_Context limited private « porte l'incarnation et la vue de ces mêmes cellules » ; le handler lit Is_Set (Context, Flag) avec Pre => Contains (Context, Flag).",
     "evidence": "SPARK n'accepte un type accès anonyme (observateur ou emprunteur) que pour un objet autonome, un paramètre ou le résultat d'une fonction de traversée. Il le refuse comme composant de record. Un accès nommé vers les cellules d'une racine passée en in out à Run est un alias soumis aux règles de propriété : sa copie dans le contexte est un déplacement, pas une observation. codex.md:118 (« observation constante limitée à l'appel ») contredit donc codex.md:87. claude.md:216-218 relève le même obstacle et sépare la vue des valeurs (paramètre in) du contexte (chemin, diagnostics). Le spike lit les valeurs sur la racine elle-même (ki051-roots.ads, Get_Flag (Root, Flag)) et ne teste aucun contexte porteur de vue.",
     "suggested_fix": "Donner au handler deux paramètres : une vue en lecture (paramètre in, soit l'arène, soit la racine en in) et le contexte limité sans pointeur. Garder la précondition sur la vue : Contains (Values, Flag). Si l'auteur tient au contexte unique, décrire sa représentation privée et l'ajouter au spike 2 comme oracle bloquant."
@@ -30,7 +30,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C2",
     "severity": "P1",
-    "location": "workflow/ki-049-root-ownership/codex.md:64-66,88-90",
+    "location": "workflow/ki-051-root-ownership/codex.md:64-66,88-90",
     "claim": "La convention d'appel transmet au corps du handler l'appartenance de ses captures, au moyen d'un paramètre d'environnement typé et d'une précondition de dispatch.",
     "evidence": "Codex a raison de soulever le problème, et claude.md l'ignore. Sous D, Add_Flag rend le handle en out à l'exécution, donc le handler le lit soit dans une variable de bibliothèque, soit dans un environnement. Avec une variable, 'Access d'un sous-programme à effets globaux est refusé en SPARK (ADR-0042, mécanisme M3, docs/adr/0042-*.md), et ADR-0042 exige « no package-level state on the callback path ». Avec un environnement, codex n'en donne aucune forme : type générique par environnement ? classe-large ? stockage par valeur dans la racine ? Rien de cela n'est spiké. C'est le cœur d'ADR-0015 sous D.",
     "suggested_fix": "Écrire les deux formes candidates. (a) Handle stocké dans une variable de bibliothèque, handler derrière la frontière Off d'ADR-0042, contrôle -gnata au moment de la lecture. (b) Générique Bind (Env_Type) dont l'environnement est stocké par valeur dans la racine et passé en in au handler, avec un Pre portant sur l'environnement. Faire trancher par le spike 2 avant le lot E, et recommander (a) pour 1.0.0 si (b) ne prouve pas."
@@ -38,7 +38,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C3",
     "severity": "P1",
-    "location": "workflow/ki-049-root-ownership/codex.md:146-151,236",
+    "location": "workflow/ki-051-root-ownership/codex.md:146-151,236",
     "claim": "Instancier ensuite avec les véritables wrappers anystrings sur uxstring et wide_wide_string ; laisser la finalisation normale du champ au backend.",
     "evidence": "spikes/ki-051-ownership/gnatprove-level2-uxstring.txt:4 contient « GNAT BUG DETECTED » dans ki051-arguments.adb (Free). gnatprove-probes-uxstring.txt contient 4 GNAT BUG (sondes a, b, e, f), et la sonde g y échoue en flow. Les mêmes sources prouvent sans message sous standard, wide_wide_string et vss (297 contrôles, claude.md:516-521). Sous wide_wide_string, il faut en plus un défaut explicite Null_String_Value sur chaque composant String_Type (ki051-roots.ads, Command_Entry). L'oracle codex.md:236 ne peut donc pas passer aujourd'hui.",
     "suggested_fix": "Intégrer le risque R1 de claude.md. Restreindre l'oracle à standard, wide_wide_string et vss. Ajouter la question humaine sur la formulation de la preuve 1.0.0 (claude.md H7), et noter la contrainte du défaut explicite pour les backends à wrapper privé."
@@ -46,7 +46,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C4",
     "severity": "P1",
-    "location": "workflow/ki-049-root-ownership/codex.md:154-161,176-187",
+    "location": "workflow/ki-051-root-ownership/codex.md:154-161,176-187",
     "claim": "La taille se règle en sortant successivement les tableaux du record ; les mesures arrivent au lot J, en dernier.",
     "evidence": "BRIEF.md:17-21 : sous vss, la suite dépasse 16 GiB, et sous 6 GiB elle s'arrête après 2317 tests sur 627 Storage_Error. Le palier de clôture de session (CLAUDE.md, « Validation tiers ») exige run-all-backends, si bien que tous les lots B à I se fermeraient avec ce palier rouge. Le registre (aclida-cli-command.ads:822-823) et les vecteurs internes de Command (aclida-cli-command.ads:685-710) sont des valeurs définies, sans pointeur propriétaire. Les passer en vecteurs formels non bornés ne touche donc ni à l'API ni à la propriété (claude.md:330-353, lot K1).",
     "suggested_fix": "Créer un lot « taille » indépendant, placé en tête : registre et vecteurs internes en SPARK.Containers.Formal.Unbounded_Vectors, Max_* gardés comme capacités prouvables. Gate : suite vss sous ulimit 6 GiB et contrôles KI-037 sur pile de 8 MiB. Garder le protocole de mesure de codex.md:160-165 pour le gate final."
@@ -54,7 +54,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C5",
     "severity": "P1",
-    "location": "workflow/ki-049-root-ownership/codex.md:170-206",
+    "location": "workflow/ki-051-root-ownership/codex.md:170-206",
     "claim": "Lots A à J, tailles « par tranche », bascule atomique finale des clients restants, environ 750 sites.",
     "evidence": "(1) Aucun total : le plan ne peut pas être placé dans docs/plans/2026-11-22-road-to-1.0.0.md. (2) Les 750 sites ne comptent que la création des racines (312 New_Root_Command et 456 New_App, dans 68 fichiers de test ; grep à ce HEAD). Le changement de handle touche aussi environ 2045 occurrences de Argument_Access ou Flag_Access dans tests/src et examples, plus les lectures et les profils de handler (claude.md:365-375). (3) Les gates de C à F omettent le palier standard : suite standard, run_e2e, gmake prove-diff, et tools/prove.sh cli -- -k --mode=flow avec tools/ci/check_prove_flow.sh, que .opencode/ada-lessons-learned.md:277-281 rend obligatoires pour tout changement de spec libs/cli. (4) La « bascule atomique » de codex.md:198-199 sans mécanisme de coexistence défini revient à un big bang sur plus de 2000 sites. (5) Le lot C (pages, Clear récursif, variants, invariants de forme) relève de l'ingénierie de preuve et ne convient pas à un dev Haiku.",
     "suggested_fix": "Nommer le mécanisme de coexistence : les cases étrangères de claude.md:412-417 et 450-454, ou un adaptateur de fixture spécifié. Donner un total par lot. Ajouter le palier standard et le flow gate à chaque gate. Marquer les lots de preuve (B, C) Sonnet/Opus et réserver à Haiku les lots mécaniques (G, H), par lots de 6 à 8 fichiers avec un cliquet grep."
@@ -62,7 +62,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C6",
     "severity": "P2",
-    "location": "workflow/ki-049-root-ownership/codex.md:107-135",
+    "location": "workflow/ki-051-root-ownership/codex.md:107-135",
     "claim": "Stockage par pages de branchement fixe (16), indexées par les chiffres du numéro, avec Clear récursif et variant sur le niveau, pour chaque famille.",
     "evidence": "Codex pose lui-même que les numéros sont append-only et denses (« préfixe effectivement construit », codex.md:84-86) : un stockage creux n'apporte donc rien. Les commandes sont des records définis qui n'ont pas besoin de pointeurs (C4). Seuls les arguments classe-large en demandent. Un trie impose un modèle fantôme récursif (unicité du chemin, compteur égal au nombre de cellules), et les trames des Add_* doivent le préserver : c'est la forme la plus chère à prouver. Le spike prouve un tableau inline de pointeurs propriétaires de taille fixe (MAX = 8, partie privée de ki051-roots.ads, boucle de Destroy de ki051-roots.adb). La croissance n'est spikée ni par codex ni par claude.",
     "suggested_fix": "Commandes et options : vecteurs formels non bornés de valeurs. Arguments : table dense de pointeurs propriétaires, agrandie par une boucle de déplacements prouvée. À défaut, un répertoire à deux niveaux de profondeur fixe, dimensionné par la capacité publiée et alloué paresseusement, sans récursion. Faire de la croissance un oracle du spike 2 et garder les pages comme repli."
@@ -70,7 +70,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C7",
     "severity": "P2",
-    "location": "workflow/ki-049-root-ownership/codex.md:29,93-103",
+    "location": "workflow/ki-051-root-ownership/codex.md:29,93-103",
     "claim": "Émetteur strictement croissant à plage finie avec Pre Identity_Available ; un compteur modulaire ne satisfait pas la loi de fraîcheur.",
     "evidence": "Sur le fond, codex a raison. Le spike (mod 2**64 avec Successor qui saute 0, ki051-roots.ads:40-45) ne prouve la distinction que pour deux racines consécutives (ki051-scenario.adb:46-50). Il ne teste ni N racines ni la réinitialisation au même emplacement. Mais le Pre Identity_Available n'est pas déchargeable par un client SPARK : la valeur initiale de Last_Issued est inconnue des clients (ki051-roots.ads:88-90), et codex ne donne ni Initial_Condition ni Post de monotonie. Codex ne dit pas non plus que les deux variantes sont équivalentes pour l'AoRTE : un handle périmé ne pend jamais, l'indice reste borné, seul le sens peut être faux.",
     "suggested_fix": "Spécifier Root_Identity is range 0 .. 2**63 - 1, Initial_Condition => Last_Issued = 0, une Post Last_Issued = Last_Issued'Old + 1 sur Initialize et une Post Identity (Root) <= Last_Issued. Mettre au spike 2 : boucle de N racines, réinitialisation au même emplacement, dernière identité d'un émetteur miniature. Ce point ne demande pas de question humaine."
@@ -78,7 +78,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C8",
     "severity": "P2",
-    "location": "workflow/ki-049-root-ownership/codex.md:48-52",
+    "location": "workflow/ki-051-root-ownership/codex.md:48-52",
     "claim": "Destroy a pour Pre Is_Ready ; un second Destroy viole son contrat ; le propriétaire détruit sur chaque sortie après l'initialisation.",
     "evidence": "Avec ce Pre, un nettoyage sur chemin d'exception (codex.md:56-57) doit savoir si Initialize a abouti. Le spike prouve un Destroy total, sans Pre, avec Post not Is_Live and Is_Reclaimed (ki051-roots.ads, Destroy ; ki051-roots.adb, boucles sans garde). Ce n'est pas du code défensif : la libération est inconditionnelle et, sur une racine vide, elle ne fait rien sur des null.",
     "suggested_fix": "Retirer le Pre de Destroy. Garder Pre => Is_Reclaimed (ou Is_Empty) sur Initialize."
@@ -86,7 +86,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C9",
     "severity": "P2",
-    "location": "workflow/ki-049-root-ownership/codex.md:68-78,265-271",
+    "location": "workflow/ki-051-root-ownership/codex.md:68-78,265-271",
     "claim": "La racine construit ou reçoit en propriété exclusive les providers à état, backends et environnements de traducteur ; question humaine 2 sur le partage d'état mutable entre racines.",
     "evidence": "Le contrat documenté aujourd'hui est celui du propriétaire appelant, avec un accès non propriétaire (root_command.ads:374-382 pour les providers, 418-424 pour les shell backends, 1466-1471 pour le traducteur ; ADR-0037 et ADR-0038). Translator est un Translation_Func, un accès à fonction sans environnement (root_command.ads:2541), si bien que « remplacer un traducteur libère son ancien environnement » invente un objet. D vise l'arbre de déclaration (BRIEF.md:28-31), et la règle « aucun accès public dans l'arbre » ne couvre pas ces objets applicatifs. L'élargissement n'est ni justifié ni spiké. La question 2 présuppose qu'il est acquis.",
     "suggested_fix": "Garder les extensions possédées par l'appelant derrière la frontière ADR-0042 (claude.md:91-95). Si l'auteur veut les faire posséder par la racine, poser d'abord cette question (propriété racine ou appelant), avec son coût. Le partage d'état ne devient une question qu'ensuite."
@@ -94,7 +94,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C10",
     "severity": "P2",
-    "location": "workflow/ki-049-root-ownership/codex.md:259-264",
+    "location": "workflow/ki-051-root-ownership/codex.md:259-264",
     "claim": "Question humaine 1 : création de racines depuis plusieurs tâches en 1.0.0.",
     "evidence": "Ce n'est pas un vrai choix pour 1.0.0. Le framework est déjà mono-exécution à l'échelle du processus : un drapeau global « run in progress » vaut pour n'importe quelle racine (requirements/llr/llr_1_cmd.yaml:418-436), un seam I18n global est activé par Run (root_command.ads:1466-1467), et Current_Root est un alias de processus (root_command.adb:1183). Deux Run concurrents seraient déjà rejetés comme imbriqués. Les références de frameworks citées (codex.md:262-264) ne tranchent rien, ce que codex concède.",
     "suggested_fix": "Transformer la question en contrainte documentée (« déclaration et Run depuis une seule tâche en 1.0.0 »), avec un émetteur séquentiel. La sûreté multi-tâche du framework entier relève d'un sujet post-1.0.0 distinct."
@@ -102,7 +102,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C11",
     "severity": "P2",
-    "location": "workflow/ki-049-root-ownership/codex.md:62-63,87",
+    "location": "workflow/ki-051-root-ownership/codex.md:62-63,87",
     "claim": "Contains vérifie un « type de cellule compatible » et chaque générique retourne sa propre capacité.",
     "evidence": "Aucun modèle n'est donné pour une hiérarchie ouverte. Chaque instance des génériques typés (aclida-cli-types-constrained-*.ads) ajoute une extension de tag. Le spike n'a qu'une énumération fermée (Slot_Kind dans ki051-roots.ads). claude.md:318-326 nomme deux formes prouvables, un modèle d'élément fantôme ou une clé de genre par instance, et les renvoie au spike 2 (R2).",
     "suggested_fix": "Écrire les deux formes candidates, en faire un oracle du spike 2, et mettre le risque dans la section 8."
@@ -110,7 +110,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C12",
     "severity": "P2",
-    "location": "workflow/ki-049-root-ownership/codex.md:210-214",
+    "location": "workflow/ki-051-root-ownership/codex.md:210-214",
     "claim": "Placer T3-13 (validateurs) avant le lot E, et la livraison après 2b.",
     "evidence": "T3-13 rend les validateurs prouvables alors qu'ils lisent par Argument_Access (accès général). Le lot E les repasse aux capacités, si bien que les validateurs seraient prouvés deux fois (claude.md:461-463). Le palier vss reste rouge jusqu'à la livraison (C4). La place de 2b dans l'ordre est un arbitrage légitime : les deux lots touchent le profil de Run et ses sinks (root_command.ads:1854-1858, 1884 ; SYNTHESIS.md:24).",
     "suggested_fix": "Lot taille tout de suite. Lots de propriété et de handles avant T3-13. Présenter l'ordre relatif avec 2b à l'humain, avec le coût de rebase de chaque sens (68 fichiers de test d'un côté, sites de présentation de l'autre)."
@@ -118,7 +118,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C13",
     "severity": "P2",
-    "location": "workflow/ki-049-root-ownership/codex.md:220-245",
+    "location": "workflow/ki-051-root-ownership/codex.md:220-245",
     "claim": "Protocole GNATprove proposé ; « aucune exécution ; la faisabilité … reste ouverte ».",
     "evidence": "Le spike existe et répond déjà à une partie du protocole. Confirmé : contrôle de fuite en fin de portée à travers la vue limited private, quand la partie privée est en SPARK (ki051-scenario.adb:9-10 prouvé ; témoin gnatprove-negative-standard.txt:4). Confirmé aussi : précondition non prouvée après Destroy (:10), handle d'une autre racine (:15), arbre de règle abandonné (:21), capture avant extension puis lecture après grâce aux trames sur les modèles fantômes, 'Old sur une fonction fantôme d'une racine limitée, Destroy récursif avec Decreases => Size (ki051-conditions.ads:78). Non couvert : réemploi d'un propriétaire déplacé, oubli de libérer un fils dans Destroy, réinitialisation au même emplacement, destruction dans les deux ordres, dernière identité, croissance, hiérarchie ouverte, contexte et handler par accès à sous-programme, uxstring (C3).",
     "suggested_fix": "Réécrire la section 7 en écart par rapport au spike : ce qui est acquis, ce qui reste à faire (le spike 2). Préciser que si la partie privée de la racine passe en Off, le client a besoin de l'annotation Ownership/Needs_Reclamation."
@@ -126,7 +126,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C14",
     "severity": "P3",
-    "location": "workflow/ki-049-root-ownership/codex.md:1-4",
+    "location": "workflow/ki-051-root-ownership/codex.md:1-4",
     "claim": "Titre « KI-049 du brief » ; utiliser le slug root-ownership « en attendant un identifiant libre ».",
     "evidence": "BRIEF.md:3-4 fixe l'identifiant à KI-051.",
     "suggested_fix": "Renommer en KI-051 et retirer l'item « ID libre » du lot A."
@@ -134,7 +134,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C15",
     "severity": "P3",
-    "location": "workflow/ki-049-root-ownership/codex.md:29-49",
+    "location": "workflow/ki-051-root-ownership/codex.md:29-49",
     "claim": "Prédicats Is_Empty, Is_Ready et Is_Live ; Contains.",
     "evidence": "Run exige Is_Live (codex.md:46) alors qu'Initialize garantit Is_Ready (codex.md:30) : leur relation n'est pas dite. L'étude ne dit pas non plus si Contains est fantôme. S'il est public, il invite des gardes défensives côté utilisateur (claude.md H3 recommande fantôme).",
     "suggested_fix": "Ne garder qu'un prédicat de vie. Déclarer Contains, Identity_Of et Index_Of en Ghost."
@@ -142,7 +142,7 @@ au même emplacement, fabrique qui échoue à mi-chemin, épuisement du tas) est
   {
     "id": "C16",
     "severity": "P3",
-    "location": "workflow/ki-049-root-ownership/codex.md:78,112,213",
+    "location": "workflow/ki-051-root-ownership/codex.md:78,112,213",
     "claim": "Citations : invariant parent avant fils à aclida-cli-command.ads:848 ; hooks à root_command.ads:321 ; « le split n'est pas propriétaire des handles CLI » à SYNTHESIS.md:24.",
     "evidence": "La ligne 848 est un commentaire. Is_Tree se trouve aux lignes 850-855. La ligne 321 est un paramètre Hook_Point. SYNTHESIS.md:24 dit que cli expose publiquement des types de style et de terminal, ce qui ne soutient pas l'affirmation sur les handles. Les autres citations vérifiées sont exactes : arguments.adb:614, arguments.ads:154 et 193, root_command.ads:127-128, 1845, 1862, 1884, 2276, 2413 et 2541, root_command.adb:1479, internal.adb:10-18, ADR-0015:43, llr_1_cmd.yaml:418, captured_run_tests.adb:3376 et 441, clap command.rs:101 et 527, click core.py:1622 et 1630, cobra command.go:1342.",
     "suggested_fix": "Corriger les trois renvois."

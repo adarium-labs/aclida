@@ -1,7 +1,7 @@
 # KI-051 study brief — ownership and lifetime of a root command
 
-Identifier: **KI-051** (KI-049 and KI-050 are the `shortcut add` defects already on main; this directory keeps
-its `ki-049-` working name until the synthesis renames it).
+Identifier: **KI-051** (KI-049 and KI-050 are the `shortcut add` defects already on main; this directory was
+`workflow/ki-049-root-ownership/` until the synthesis renamed it).
 
 Status: study requested by the human on 2026-11-28. No development before the human accepts the study.
 
