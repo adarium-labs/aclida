@@ -35,6 +35,31 @@ designed for SPARK verification.
 - **SPARK** - verification ladder of ADR-0003 (AoRTE target on `libs/cli`;
   not passing GNATprove yet, KI-039)
 
+## See it in action
+
+Recorded from the [`showcase_app`](libs/cli/examples/showcase_app) example, which
+exercises every feature (see [`docs/assets`](docs/assets) to regenerate them).
+
+**Diagnostics** point at the command line, rustc-style, and are reported together:
+
+![Diagnostics](docs/assets/diagnostics.gif)
+
+**"Did you mean?"** for mistyped commands and values:
+
+![Suggestions](docs/assets/suggestions.gif)
+
+**Typed values** from the command line, the environment or defaults:
+
+![Typed values](docs/assets/typed-values.gif)
+
+**Generated help** with categories, topics, environment variables and exit status:
+
+![Help](docs/assets/help.gif)
+
+**Sub-commands and shortcuts**:
+
+![Sub-commands](docs/assets/subcommands.gif)
+
 ## Quick Start
 
 The crate `aclida_cli` is not in the Alire index yet: pin it to a clone of
