@@ -72,7 +72,7 @@ package body Aclida.CLI.Validation.Condition_Interface is
             return;
          end if;
       end loop;
-      Involvement_Vectors.Append (List.Items, (Arg => Handle, Role => Role));
+      Involvement_Vectors.Append (List.Items, Involvement'(Arg => Handle, Role => Role));
    end Add;
 
    ---------------------------------------------------------------------------

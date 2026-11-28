@@ -32,7 +32,7 @@
 --  Thread Safety: Thread-safe (interface only, implementations vary)
 --  SPARK Status: N/A
 
-with SPARK.Containers.Formal.Unbounded_Vectors;
+with Ada.Containers.Vectors;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Descriptions;
@@ -280,8 +280,13 @@ package Aclida.CLI.Validation.Condition_Interface is
 
 private
 
+   --  Unbounded storage, hidden (D-m).  Ada.Containers.Vectors rather than the
+   --  SPARK formal container: this unit is not in SPARK (SPARK Status: N/A),
+   --  and the formal instance is checked by GNATprove whatever the unit's
+   --  mode, which reports errors on the access-typed Arg of Involvement
+   --  (lesson in .opencode/ada-lessons-learned.md).
    package Involvement_Vectors is new
-     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Involvement);
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Involvement);
 
    type Involvement_List is record
       Items : Involvement_Vectors.Vector;  --  empty by default, no capacity
