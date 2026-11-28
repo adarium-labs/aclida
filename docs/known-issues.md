@@ -24,8 +24,6 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | closed 2026-11-27 (P7c, P7d, P7e; baseline ratcheted `6d2ea86b`, 87.34 %) |
 | KI-049 | Shortcuts / collision | `shortcut add` accepts a token that is a real command name (`install`) | open, to fix before 1.0.0 |
 | KI-050 | Shortcuts / expansion tokens | `shortcut add <token> <expansion…>` reads an option-like word of the expansion as its own option | open, study then fix before 1.0.0 |
-| KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a done (registry grows on demand); K0 and K2–K8 pending |
-| KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a done (registry grows on demand); K1b, K0 and K2–K8 pending |
 | KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a and K1b done (registry and command vectors grow on demand); K0 and K2–K8 pending |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
