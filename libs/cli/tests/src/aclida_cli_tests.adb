@@ -255,19 +255,25 @@ procedure Aclida_Cli_Tests is
    --  main program's, and Set_Exit_Status has to be called from the main.
    protected Status_Box is
       procedure Set (Value : AUnit.Status);
-      function Get return AUnit.Status;
+      --  Blocks until the run has finished: the status and the peak memory
+      --  are read once the suite is over, not while it still runs.
+      entry Get (Value : out AUnit.Status);
    private
       Seen : AUnit.Status := AUnit.Success;
+      Done : Boolean := False;
    end Status_Box;
 
    protected body Status_Box is
       procedure Set (Value : AUnit.Status) is
       begin
          Seen := Value;
+         Done := True;
       end Set;
 
-      function Get return AUnit.Status
-      is (Seen);
+      entry Get (Value : out AUnit.Status) when Done is
+      begin
+         Value := Seen;
+      end Get;
    end Status_Box;
 
    task Test_Runner_Task
@@ -294,8 +300,10 @@ procedure Aclida_Cli_Tests is
       Ada.Text_IO.Close (File);
    end Print_Peak_Memory;
 
+   Run_Status : AUnit.Status;
 begin
+   Status_Box.Get (Run_Status);
    Print_Peak_Memory;
    Ada.Command_Line.Set_Exit_Status
-     (if Status_Box.Get = AUnit.Success then Ada.Command_Line.Success else Ada.Command_Line.Failure);
+     (if Run_Status = AUnit.Success then Ada.Command_Line.Success else Ada.Command_Line.Failure);
 end Aclida_Cli_Tests;
