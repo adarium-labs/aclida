@@ -22,6 +22,8 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-046 | Parsing / `uxstring` back end | Splitting a long delimited value is quadratic on the `uxstring` back end | closed 2026-11-20 (fixed in KI-046 L1–L6; linear on every back end) |
 | KI-047 | Diagnostics / recording order | Recording order of failures: saturation ties and nested runs | open, accepted: limit 1 (saturation ties); limit 2 (nested runs) closed, a nested `Run` is rejected permanently by the gate |
 | KI-048 | Coverage / ratchet | `gmake check-coverage` fails on main: the baseline predates the Track 3 lots | closed 2026-11-27 (P7c, P7d, P7e; baseline ratcheted `6d2ea86b`, 87.34 %) |
+| KI-049 | Shortcuts / collision | `shortcut add` accepts a token that is a real command name (`install`) | open, to fix before 1.0.0 |
+| KI-050 | Shortcuts / expansion tokens | `shortcut add <token> <expansion…>` reads an option-like word of the expansion as its own option | open, study then fix before 1.0.0 |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -1143,3 +1145,60 @@ the gap.
 
 **Fix.** Add the missing tests for the 15 files, then ratchet the baseline in
 a separate commit.
+
+---
+
+## KI-049 — `shortcut add` does not reject a token that is a real command
+
+**Found:** 2026-11-28, while writing the shortcuts how-to. **Status:** open; to be
+fixed before 1.0.0 (human decision 2026-11-28).
+
+**Symptom.** On the showcase, which registers the built-in `shortcut` sub-commands:
+
+```text
+$ showcase_app shortcut add install config get
+Shortcut 'install' registered.
+```
+
+`install` is a real command of the root. The design says the real command always
+wins and that a collision is refused, both at `Register_Shortcut_Provider` and in
+`Static_Shortcut_Provider.Add`, because `Add` can run after registration through
+`shortcut add` (`docs/tech-specs/command-shortcuts.md` § 3.4 and § 4.2, FUNC-SHELL-011-C).
+
+**Not verified.** Whether the real command still wins at expansion time once such a
+shortcut exists (the provider is in memory, so a second process cannot observe it),
+and whether the registration-time walk refuses a colliding seed. The how-to makes no
+claim about collisions for that reason.
+
+**Suggested direction.** Reproduce with a test that adds a colliding token through the
+built-in command and through `Add`; the check needs the command tree, which the static
+provider does not hold after registration. Decide where it lives (the built-in
+handler, which has the root, or a registered collision callback), then add a
+regression test. Check the same for `File_Shortcut_Provider`.
+
+## KI-050 — `shortcut add` reads an option-like expansion word as its own option
+
+**Found:** 2026-11-28. **Status:** open; needs a study, then a fix before 1.0.0
+(human decision 2026-11-28).
+
+**Symptom.**
+
+```text
+$ showcase_app shortcut add ci install --token t
+error: unknown option '--token'
+  = note: option '--token' belongs to the command 'install'
+```
+
+The expansion `install --token t` cannot be given, because `--token` is parsed as
+an option of `shortcut add`. A shortcut that expands to a command with options
+(the main use of one) has to be declared in code through `Shr.Add`; the user-facing
+command cannot create it.
+
+**Direction to study.** Whether the expansion should be a positional list read after
+`--` (`shortcut add ci -- install --token t`), and what that means for the other
+reference frameworks, for the completion of `shortcut add`, for the diagnostics of an
+expanded line, and for sensitive values in an expansion (redaction is applied to the
+printed command line). Survey `existing/frameworks/` first (cobra and clap treat `--`
+as the end of options; check how each handles a trailing variadic), then a Codex
+second opinion, before choosing.
+
