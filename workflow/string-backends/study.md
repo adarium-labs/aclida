@@ -148,6 +148,33 @@ Observations that bear on the choice:
 5. Real demand for non-default backends: ask the forum readers (this is the question
    proposed for the announcement).
 
+## 5b. Measurement 5.1 (2026-11-28, grep counts, upper bounds)
+
+Textual occurrences in `libs/<crate>/src` (`grep -o`, so `Length (` also counts non-string
+lengths; treat as upper bounds, not call-site counts):
+
+| Crate | Files | Files naming `String_Types` | `Element (` | `Slice (` | `To_Latin_1` | `To_UTF_8`/`As_UTF_8` | `To_/From_Wide_Wide_String` | `Length (` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| cli | 178 | 68 | 445 | 67 | 7 | 21 | 57 | 914 |
+| common | 10 | 3 | 2 | 0 | 0 | 3 | 0 | 1 |
+| style | 2 | 2 | 0 | 0 | 3 | 2 | 0 | 2 |
+| reflow | 2 | 1 | 0 | 0 | 10 | 1 | 0 | 0 |
+| aclida_terminal | 4 | 3 | 7 | 3 | 0 | 4 | 0 | 12 |
+| docgen | 37 | 4 | 46 | 0 | 0 | 8 | 0 | 127 |
+
+Reading: the abstraction is wide (68 `cli` files name `String_Types`, about 445 `Element (`
+and 67 `Slice (` occurrences), so option C/D is a large refactor, as expected. The
+conversion-boundary calls that actually carry backend differences are few (57
+wide-wide conversions, 21 UTF-8, 7 Latin-1 in `cli`), which suggests that most call sites
+do not depend on the backend and that a change of representation could stay mostly
+mechanical behind `String_Types` itself. Not checked: how many of the 445 `Element` uses
+loop over a string (the cost pattern of KI-046).
+
+Measurements 5.2 (stack and heap sizes of `Command_Registry` and `Help_Section` on
+`wide_wide_string` and `uxstring`) and 5.3 are not done: they need builds on each backend,
+which lean-ctx blocks for agents (memory note `anystrings-length-postconditions`); the
+orchestrator or the human runs them.
+
 ## 6. Recommendation (tentative, for the human)
 
 Do not rewrite now. Take two low-cost steps, in this order:
