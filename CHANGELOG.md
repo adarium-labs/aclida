@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- The `umwi` sibling is pinned at 20ffbd5 (2026-11-28): dual licensed LGPL-3.0-or-later OR Apache-2.0 (8033181), with
+  the Unicode 18.0.0 tables (UCD 18.0.0, 20ffbd5). Width results of the terminal crates follow those tables.
 - The pending translator records are written without a handler on a normal return: a failure of that write now
   propagates out of the run instead of being dropped. On an exceptional exit the write stays protected and the original
   exception still leaves the run (KI-048 P7e-15b, `llr_7_exit_codes.20`).

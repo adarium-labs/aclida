@@ -196,8 +196,9 @@ flowchart TD
 | `aclida` | Meta-package | depends on `aclida_cli` only for now |
 
 Every crate is at version `0.1.0-dev`. The external dependencies include
-`anystrings`, `functional`, `termicap`, `umwi`, `distance`, `vaton` and
-`radix_literals` (see the `alire.toml` of each crate).
+`anystrings`, `functional`, `termicap`, `umwi` (dual licensed LGPL-3.0-or-later
+OR Apache-2.0), `distance`, `vaton` and `radix_literals` (see the `alire.toml` of
+each crate).
 
 ## Requirements
 

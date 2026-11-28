@@ -44,7 +44,8 @@ the [road to 1.0.0](docs/plans/2026-11-22-road-to-1.0.0.md)).
 ### Sibling crates
 
 The path pins of `libs/*/alire.toml` expect six public sibling crates next to
-the repository checkout (`anystring`, `umwi`, `radix_literals`, `termicap`,
+the repository checkout (`anystring`, `umwi` (LGPL-3.0-or-later OR Apache-2.0),
+`radix_literals`, `termicap`,
 `functional`, `vss_text`, at the commits listed in `tools/ci/siblings.txt`).
 Fetch them once:
 
