@@ -684,6 +684,15 @@ private
       Style_Installed : Exit_Code_Style := Style_None;
    end record;
 
+   --  Storage of the subcommand IDs of a command (KI-051, K1b): unbounded, so a
+   --  command holds no capacity it does not use.  The bound is the
+   --  Max_Subcommands precondition of Add_Subcommand; the public
+   --  Subcommand_Vector is unchanged.
+   package Subcommand_Store_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Command_Id);
+
+   subtype Subcommand_Store is Subcommand_Store_Vectors.Vector;
+
    --  Full view of Command.  Fields are private: see the accessors above.
    type Command is record
       --  Command identity
@@ -696,7 +705,7 @@ private
       Category         : Aclida.CLI.Arguments.Category_Access := null;
 
       --  Hierarchy: the parent is stored in the registry (Command_Registry.Parents)
-      Subcommands : Subcommand_Vector (Max_Subcommands);  --  Child command IDs
+      Subcommands : Subcommand_Store;  --  Child command IDs
 
       --  Option definitions (for this command)
       Options : Par.Option_Vector (Par.Max_Options);
@@ -796,10 +805,10 @@ private
    is (Cmd.Category /= null);
 
    function Has_Subcommands (Cmd : Command) return Boolean
-   is (Subcommand_Vectors.Length (Cmd.Subcommands) > 0);
+   is (Subcommand_Store_Vectors.Length (Cmd.Subcommands) > 0);
 
    function Subcommand_Count (Cmd : Command) return Natural
-   is (Natural (Subcommand_Vectors.Length (Cmd.Subcommands)));
+   is (Natural (Subcommand_Store_Vectors.Length (Cmd.Subcommands)));
 
    function Alias_Count (Cmd : Command) return Natural
    is (Natural (Alias_Vectors.Length (Cmd.Aliases)));

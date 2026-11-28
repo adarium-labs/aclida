@@ -40,7 +40,7 @@ is
          Long_Description           => Empty_String,
          Aliases                    => Alias_Vectors.Empty_Vector (Max_Aliases),
          Category                   => null,
-         Subcommands                => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
+         Subcommands                => Subcommand_Store_Vectors.Empty_Vector,
          Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Exit_Codes                 =>
            (Entries         => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes),
@@ -98,7 +98,7 @@ is
 
    function Get_Subcommand_Id (Cmd : Command; Index : Positive) return Command_Id is
    begin
-      return Subcommand_Vectors.Element (Cmd.Subcommands, Index);
+      return Subcommand_Store_Vectors.Element (Cmd.Subcommands, Index);
    end Get_Subcommand_Id;
 
    function Get_Alias (Cmd : Command; Index : Positive) return String_Type is
@@ -409,7 +409,7 @@ is
       Root : Command := Cmd;
    begin
       Root.Is_Root := True;
-      Subcommand_Vectors.Clear (Root.Subcommands);
+      Subcommand_Store_Vectors.Clear (Root.Subcommands);
       Command_Vectors.Clear (Registry.Commands);
       Registry.Root_Id := No_Command;
       Append_Command (Registry, Root, Root_Id);
@@ -423,7 +423,7 @@ is
       Parent : Command := Get_Command (Registry, Parent_Id);
    begin
       Cmd.Is_Root := False;
-      Subcommand_Vectors.Clear (Cmd.Subcommands);
+      Subcommand_Store_Vectors.Clear (Cmd.Subcommands);
       Append_Command (Registry, Cmd, Child_Id);
       Registry.Parents (Child_Id) := Parent_Id;
       Link_Subcommand (Parent, Child_Id);
@@ -441,7 +441,7 @@ is
 
    procedure Link_Subcommand (Parent : in out Command; Child_Id : Command_Id) is
    begin
-      Subcommand_Vectors.Append (Parent.Subcommands, Child_Id);
+      Subcommand_Store_Vectors.Append (Parent.Subcommands, Child_Id);
    end Link_Subcommand;
 
    ---------------------------------------------------------------------------
