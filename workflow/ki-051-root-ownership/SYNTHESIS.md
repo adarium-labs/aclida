@@ -22,13 +22,18 @@ Site counts: `libs/cli` at this HEAD (`libs/cli/src` last changed in `97b71ee6`)
    family's representation; the typed extensions keep declaration data and behaviour.
 5. **Handlers**: `Bind` stores the handler's captured handles by value with an access-to-subprogram; `Run` passes
    them with a separate read-only `Values` view. The handler proves its reads; no library variable is involved
-   (ADR-0015 and ADR-0042 both hold). `Run` is a function with `Side_Effects`.
+   (ADR-0015 and ADR-0042 both hold). `Bind` proves that the captured handles are owned; the call into the handler
+   is the ADR-0042 boundary (body of `Invoke` `Off`), where the handler's precondition is checked only with
+   assertions enabled. `Run` is a function with `Side_Effects`. Spike 2 r3: 366 checks, 0 unproved, three backends.
 6. **Size first**: lot K1 (no API change) replaces the preallocated registry with heap-backed bounded containers.
-   It brings back the vss session gate and unblocks the pending umwi pin merge (question Q1).
-7. **uxstring**: proof is broken today on `libs/common` (21 errors) and `libs/cli` (267 errors in one unit),
-   independently of KI-051, plus a GNATprove 15.1.0 crash on heap objects holding a `String_Type` (question Q2).
-8. **Residual**: 4 termination checks of the ghost validity of bindings (dispatching ghost calls) stay unproved in
-   spike 2 (question Q3).
+   A probe on the real `Command` record (review T2, § 5.3) compiles and keeps the flow gate green. K1 is expected to
+   bring back the vss session gate, measured by the protocol of § 5.3, and to unblock the pending umwi pin merge
+   (question Q1).
+7. **uxstring**: one blocking unit measured per crate shows that proof cannot reach zero today on `libs/common`
+   (21 errors) or `libs/cli` (267 errors), independently of KI-051, and GNATprove 15.1.0 crashes on heap objects
+   holding a `String_Type`. This is not a census of every shape (question Q2).
+8. **Termination (review T1)**: a dispatching ghost validity of bindings, open or closed class, leaves 4 termination
+   checks unproved; the retained boundary form has none (§ 3.4, question Q3).
 
 ## 1. Retained design
 
@@ -68,8 +73,7 @@ with Default_Initial_Condition => not Is_Live (Root_Command) and then Is_Reclaim
 procedure Initialize (Root : in out Root_Command; Name : String_Type; Main : out Command_Handle)
 with Global => (In_Out => Issuer_State),
      Pre    => Is_Reclaimed (Root) and then Last_Issued < MAX_IDENTITY,
-     Post   => Is_Live (Root) and then Identity (Root) = Last_Issued and then Owns (Root, Main)
-               and then Bindings_Valid (Root);
+     Post   => Is_Live (Root) and then Identity (Root) = Last_Issued and then Owns (Root, Main);
 procedure Destroy (Root : in out Root_Command)               --  total: no precondition (C8)
 with Global => null, Post => not Is_Live (Root) and then Is_Reclaimed (Root);
 
@@ -82,7 +86,6 @@ procedure Add_Flag (Root : in out Root_Command; Owner : Command_Handle; Flag : o
                     Long_Name : String_Type := Empty_String; …)         --  today's New_Flag parameters
 with Pre  => Owns (Root, Owner) and then Values_View (Root).Count < MAX_ARGUMENTS and then …,
      Post => Extends (Values_View (Root), Values_View (Root)'Old)        --  every older handle stays owned
-             and then (if Bindings_Valid (Root)'Old then Bindings_Valid (Root))
              and then Owns_Flag (Values_View (Root), Flag);
 
 generic                                              --  each of the typed generics, e.g. Constrained.Integers
@@ -107,14 +110,18 @@ package Bindings is
      (Values : Arena; Env : Env_Type; Context : in out Execution_Context)
    with Pre => Is_Valid (Values) and then Valid (View (Values), Env);
    procedure Bind (Root : in out Root_Command; Cmd : Command_Handle; Env : Env_Type; Handler : Handler_Access)
-   with Pre  => Owns (Root, Cmd) and then Bindings_Valid (Root) and then Valid (Values_View (Root), Env),
-        Post => Bindings_Valid (Root) and then Values_View (Root) = Values_View (Root)'Old;
+   with Pre  => Owns (Root, Cmd) and then Valid (Values_View (Root), Env),   --  proved at binding time
+        Post => Values_View (Root) = Values_View (Root)'Old;
+private
+   --  Binding extends the closed class K2.Roots.Abstract_Binding (private part of the root package).
+   --  Its Invoke body is SPARK_Mode => Off: the ADR-0042 boundary, where Handler_Access'Pre is checked
+   --  only with assertions enabled.
 end Bindings;
 
 function Run (Root : in out Root_Command; Argv : …; Context : in out Execution_Context) return Exit_Code
 with Side_Effects,                                    --  not Always_Terminates: calls user code (ADR-0042)
-     Pre  => Is_Live (Root) and then Bindings_Valid (Root),
-     Post => Is_Live (Root) and then Values_View (Root) = Values_View (Root)'Old and then Bindings_Valid (Root);
+     Pre  => Is_Live (Root),
+     Post => Is_Live (Root) and then Values_View (Root) = Values_View (Root)'Old;
 ```
 
 A user writes (spike 2, `k2-app.ads`, `k2-scenario.adb`):
@@ -199,31 +206,59 @@ rejected with GNATprove evidence (spike 2 README, "Open hierarchy").
 - `Argument_Arena` (new): On, proved in spike 2.
 - `Root_Command` spec, declaration and lifetime bodies: On; the `Indefinite_Vectors` of `root_command.ads:2208`
   leaves in K5.
-- `Root_Command.Run`: On for parse and dispatch (`Side_Effects` proved in spike 2); the call into user code stays the
-  ADR-0042 boundary.
-- `Bindings` generic and the typed generics: On, proved per instance.
+- `Root_Command.Run`: On for parse and dispatch (`Side_Effects` proved in spike 2).
+- `Bindings` generic and the typed generics: On, proved per instance, except the body of `Invoke` (`Off`): the call
+  into the user's handler, the ADR-0042 boundary.
 - `Validation.Concrete_Conditions` / `_Effects`: On, owned trees (spike 1), K5.
 - `Arguments` dispatching operations: On where `Pre'Class` holds (LSP), K4.
 
-### 3.4 Residual: termination of the ghost validity of bindings
+### 3.4 Termination of the binding validity, and the boundary (review T1)
 
-`Bindings_Valid` quantifies over the owned bindings and calls `Valid_For`, a dispatching ghost function (the
-environment type is open). GNATprove 15.1.0 cannot prove termination of a dispatching call in a function or in an
-`Always_Terminates` ghost procedure, and an abstract primitive cannot carry `Always_Terminates` (tried: "incorrect
-placement"). Result in spike 2: 4 `medium` termination messages, 396 of 400 checks proved, on standard,
-wide_wide_string and vss. libs/cli met the same class (`aclida-cli-completion-shells-backend.ads:60-64`). Every
-overriding is an expression function of the generic over the user's ghost `Valid`, so no recursion exists; but no
-`Assume` or justification was added. Options are in Q3.
+Revision r2 of spike 2 (`59db3224`) proved the call into the handler too: `Run` required `Bindings_Valid`, a ghost
+quantification over the owned bindings that dispatches to `Valid_For` (the environment type is open), kept by each
+declaration through a dispatching ghost lemma. GNATprove 15.1.0 cannot prove termination of a dispatching call in
+a function or an `Always_Terminates` ghost procedure, and an abstract primitive cannot carry `Always_Terminates`
+("incorrect placement"): 4 `medium` termination messages, 396 of 400 checks proved. libs/cli met the same class
+(`aclida-cli-completion-shells-backend.ads:60-64`).
+
+Review T1 asked to close the class first. Two attempts, both archived in spike 2 (README.md, "T1"):
+
+- closed class (`Abstract_Binding` in the private part of the root package, extended only by the child generic):
+  the same 400 checks and the same 4 messages (`t1-closed-hierarchy.txt`); GNATprove does not use visibility to
+  bound a dispatch;
+- non-dispatching object invariant ("the stored environment is owned") as a `Type_Invariant`: "type invariant on
+  tagged types is not yet supported" (`k2-probe_invariant.ads:12`).
+
+So a `False_Positive` justification is **not** recommended: the 4 checks are an analysis limit that no restriction
+available in SPARK 15 lets GNATprove see through.
+
+Retained (spike 2 r3, `0ccd24e4`): the class stays closed, and the call into the handler is the ADR-0042 boundary
+("calls into user code", allowed by the 1.0.0 criterion). The body of `Invoke` is `SPARK_Mode => Off`;
+`Valid_For`, `Lemma_Extends` and `Bindings_Valid` are gone. Result: 366 checks, 0 unproved, on standard,
+wide_wide_string and vss. Proved: `Bind` requires `Valid (View, Env)`; every declaration only extends the view;
+`Run` leaves it unchanged; `Destroy` frees the bindings; the handler body is proved under its precondition. Not
+proved: that the precondition holds at the call, the last step through the dispatch.
+
+Semantics of the handler's precondition at the call (`run-standard.txt`, `run-standard-noassert.txt`):
+
+- **with assertions** (`-gnata`, or `Assertion_Policy (Check)`): Ada evaluates the `Pre` of `Handler_Access` at the
+  call in `Invoke`, and the `Pre` of `Bind`. Binding another root's handles, a misuse only a non-SPARK client can
+  write, raises `Assertion_Error` at `Bind`;
+- **without assertions**: neither is evaluated. The misuse is accepted, and the handler reads the slots of its own
+  root at the same indices (spike 2: "foreign binding: NOT rejected; the handler read port= 8080"). A stale read after
+  `Destroy` meets a null table (`Constraint_Error`); an old handle after re-initialization reads the new root's slot.
+  Every read stays an index into the current root's table: a wrong value, never a dangling access (R7, Q6).
 
 ### 3.5 Backends
 
-- standard, wide_wide_string, vss: spike 2 proves the same 400 checks with the same 4 messages. The private-wrapper
+- standard, wide_wide_string, vss: spike 2 r3 proves the same 366 checks with no message. The private-wrapper
   backends need an explicit `:= Null_String_Value` on every `String_Type` component reached by a
   `Default_Initial_Condition` (spike 1, § 4.3 of claude.md).
 - uxstring (F-005, C3): GNATprove 15.1.0 crashes on spike 2 (`GNAT BUG DETECTED` in `K2.Arguments.Free`: "This term
   has type bool, but is expected to have type _gnatprove_standard.Main.__type_of_heap -> bool"). Minimal
   reproducer: spike 1 probe a, 25 lines (a record with one `String_Type`, deallocated). Bounded checks of today's
-  code (one command, one unit each, `ulimit -v 6000000`, `--mode=all --level=0`):
+  code, **one blocking unit per crate** (one command, one unit each, `ulimit -v 6000000`, `--mode=all --level=0`;
+  this shows that the crate cannot reach zero, not how many units or shapes fail):
   `libs/common` `aclida-containers-string_vectors.adb` gives 21 errors ("memory accessed through objects of access
   type is referenced in Post but missing from the Global", in the `Formal.Vectors` instance);
   `libs/cli` `aclida-cli-command.adb` gives 267 SPARK legality errors ("`Exit_Code_Entry` is not allowed in SPARK (due
@@ -244,7 +279,8 @@ call (F-004). The command-line input never sizes these vectors (that is KI-045's
 rejected (1400 × 2.3 MB still exceeds 3 GB under vss). With heap-backed vectors a stray by-value copy of the registry
 costs a few headers, which removes the KI-037 stack risk of a stack-declared `App : Root_Command`.
 
-K1 changes no public API, so it does not depend on the ownership design and can start at once (Q1).
+K1 changes no public API, so it does not depend on the ownership design and can start at once (Q1). Its
+feasibility on the real code is measured in § 5.3.
 
 ## 5. Migration plan
 
@@ -282,58 +318,143 @@ flowchart LR
    K7 --> K8["K8 remove legacy,<br/>SPARK On, close KI-051"]
 ```
 
-**Gate of every sub-lot** (the "standard tier"): CLI suite on `standard`; `tools/run_e2e.sh` (standard);
-`tools/prove.sh cli -- -k --mode=flow` and `tools/ci/check_prove_flow.sh` (flow gate,
-`.opencode/ada-lessons-learned.md`);
-`gmake prove-diff` (no new finding; a baseline change is a human decision); the coverage ratchet
-(`tools/coverage_baseline.json`, never moved to hide a gap). From K1b on, every sub-lot also closes with
-`libs/cli/tests/scripts/run-all-backends.sh` and `tools/run_e2e.sh --all-backends` (red on vss today, green after
-K1b). Proof lots add `gmake prove-unit UNIT=…` on the changed units with 0 new unproved check.
+**Gates.** Columns: **std** = CLI suite on `standard` and `tools/run_e2e.sh` (standard); **flow** =
+`tools/prove.sh cli -- -k --mode=flow` then `tools/ci/check_prove_flow.sh` against `tools/proof_baseline/cli.txt`
+(the CI pairing, `.github/workflows` prove-flow job); **diff** = `gmake prove-diff CRATE=cli` after
+`gmake prove-unit UNIT=…` on every changed SPARK unit (no new finding; a baseline change is a human decision);
+**cov** = the coverage ratchet (`tools/coverage_baseline.json`, never moved to hide a gap); **bk** =
+`libs/cli/tests/scripts/run-all-backends.sh`; **e2e-all** = `tools/run_e2e.sh --all-backends`.
+
+| lot | std | flow | diff | cov | bk | e2e-all | extra gate |
+|---|---|---|---|---|---|---|---|
+| K0 | n/a (1) | n/a (1) | n/a (1) | n/a (1) | n/a (1) | n/a (1) | Terra SHIPS; `validate-reqs`; `trace-check` |
+| K1a | yes | yes | yes | yes | yes (2) | yes | exact-capacity test; probe § 5.3 |
+| K1b | yes | yes | yes | yes | yes | yes | vss protocol § 5.3; KI-037 stack checks |
+| K2 | yes | yes | yes, 0 unproved in the new units | yes | yes | yes | AUnit stale / foreign / re-init under `-gnata` |
+| K3 | yes | yes | yes | yes | yes | yes | leak protocol § 5.3; callbacks on both kinds of root |
+| K4 | yes | yes | yes | yes | yes | yes | new-API test per typed generic |
+| K5 | yes | yes | yes, trees' leak checks proved | yes | yes | yes | rule tests |
+| K6-01…16 | yes | n/a (3) | n/a (3) | yes | last batch only (4) | n/a (5) | grep ratchet; VmHWM logged |
+| K7-1…3 | yes | n/a (3) | n/a (3) | yes | yes | yes | docs build; goldens |
+| K8 | yes | yes | yes, net decrease | yes | yes | yes | legacy grep = 0 (F-002); Terra SHIPS |
+
+Exceptions: (1) K0 changes documents only, no code. (2) After K1a the vss suite is expected to pass (the registry
+no longer preallocates 256 commands); if it does not, `bk` stays red until K1b and K1a records the measured VmHWM.
+(3) K6 and K7 change test and example code only, which is outside the proof scope (`tools/prove.sh` proves the
+crates under `libs/`, not the tests); `flow` and `diff` would replay the previous lot's result. (4) K6 batches
+touch no string handling (validation tiers of `CLAUDE.md`): the full five-backend run closes the last batch, and
+any batch that touches string handling runs `bk` too. (5) e2e runs the examples, which K6 does not touch.
 
 - **K0, design freeze** (S, 1 d; Opus writes, Terra reviews). Scope: ADR-0044 and the amendments (§ 6),
-  requirements (§ 7), this design frozen; docs only. Extra gate: Terra SHIPS, `gmake validate-reqs`,
-  `gmake trace-check`.
-- **K1a, registry** (M, 1.5 d; **proof: Sonnet**). Scope: `Command_Registry.Commands` becomes a
-  `SPARK.Containers.Formal.Unbounded_Vectors`; `Can_Add_Command` before every append, public and internal; the
-  internal by-value copies become reads (`root_command-internal.adb:10`). Sites: `aclida-cli-command.ad[sb]`,
-  `root_command-internal.adb`. Extra gate: `gmake prove-unit UNIT=aclida-cli-command.adb`; a test at exactly
-  `Max_Commands`.
-- **K1b, inner vectors of `Command`** (M, 1.5 d; **proof: Sonnet**). Scope: options, aliases, subcommands,
-  prerequisites, exit codes (`aclida-cli-command.ads:685-710`), same discipline. Extra gate: the vss suite under
-  `ulimit -v 6000000` green, peak RSS and live blocks per root against `measurements/`; the T3-8 KI-037 checks
-  (8 MiB stack); sizes from `spikes/ki-051-ownership/measure`.
+  requirements (§ 7), this design frozen; docs only.
+- **K1a, registry** (M, 1.5-2 d; **proof: Sonnet**). Scope: `Command_Registry.Commands` becomes a
+  `SPARK.Containers.Formal.Unbounded_Vectors` (probe § 5.3: compiles, flow gate green); `Can_Add_Command` before
+  every append, public and internal; the internal by-value copies become reads (`root_command-internal.adb:10`).
+  Sites: `aclida-cli-command.ad[sb]` (2 declarations, 4 calls), `root_command-internal.adb`.
+- **K1b, inner vectors of `Command`** (M, 2 d; **proof: Sonnet**). Scope: options, aliases, subcommands,
+  prerequisites, exit codes (`aclida-cli-command.ads:685-710`), same discipline, one vector per commit so that a
+  vector that fails the flow gate is isolated (plan B of § 5.3 applies per vector).
 - **K2, arena and identities** (M, 3 d; **proof: Opus**). Scope: new `Identities` and `Argument_Arena` (growing owning
-  table, descriptors, family value state, `View` / `Extends`), from spike 2, not wired yet. Extra gate: the units
-  have 0 unproved check and their leak checks are proved; AUnit tests of stale, foreign and re-initialized handles
-  under `-gnata`.
+  table, descriptors, family value state, `View` / `Extends`), from spike 2, not wired yet.
 - **K3, limited root** (M, 2 d; **proof: Sonnet**). Scope: `Root_Command` limited private, `Initialize` / `Destroy`,
-  owned arena and bindings. The legacy path is kept **separate**: a root uses either the legacy access store or the
-  arena, never both (invariant `Legacy_Count = 0 or else Arena_Count = 0`); legacy roots keep today's API and leak
-  as today until K8. Sites: `root_command.ad[sb]` (the 416 legacy references stay). Extra gate: `Destroy` frees the
-  owned store; callbacks tested on both kinds of root; the grep ratchet on legacy sites starts.
+  owned arena and bindings (closed class, `Invoke` body `Off`). The legacy path is kept **separate**: a root uses
+  either the legacy access store or the arena, never both (invariant `Legacy_Count = 0 or else Arena_Count = 0`);
+  legacy roots keep today's API and leak as today until K8. Sites: `root_command.ad[sb]` (the 416 legacy references
+  stay); the grep ratchet on legacy sites starts.
 - **K4, handles and handlers** (L, 5-6 d; **proof: Opus**). Scope: `Add_*` through the root with `out` handles
   (untyped and the six typed generics, descriptors, family values); the `Bindings` generic; `Run` with
   `Side_Effects`; built-ins dispatched internally and `Current_Root` deleted; `Command_Handle`. Sites: the new path
-  for 994 `Argument_Access` / `Flag_Access` and 126 `Current_Root` references in src, the 6 generics. Extra gate:
-  new-API tests for each generic; e2e unchanged; Q3 applied.
+  for 994 `Argument_Access` / `Flag_Access` and 126 `Current_Root` references in src, the 6 generics.
 - **K5, owned rule trees** (M, 2 d; **proof: Sonnet**). Scope: index leaves, `Add_Constraint` moves the tree in, env
-  entities and value-provider bindings by handle. Sites: 98 rule references in src. Extra gate: the trees' leak
-  checks proved; rule tests.
-- **K6, tests** (about 5 d; Haiku with the K4 pattern file). Scope: about 10 batches of 6-8 files: `New_App` plus
-  `Destroy` in teardown, `out` handles, `Bind`, reads through `Values`; `Nested_App` becomes a second library-level
-  fixture root (divergence 10). Sites: 1297 + 307 + 456 + 1765 + 245 + 416 + 648 + 287 over 79 files. Gate per
-  batch: suite green, the legacy-site grep falls, peak RSS logged.
-- **K7, examples and docs** (2-3 d; Haiku). Scope: the 27 examples, the `docs/guide/` pages and recordings that show
-  code, README, CHANGELOG (no `!`). Sites: 40 + 27 + 247 + 184 + 211 + 68. Extra gate: `run_e2e.sh --all-backends`,
-  docs build, goldens.
+  entities and value-provider bindings by handle. Sites: 98 rule references in src.
+- **K6, tests** (16 batches, 1-2 d each, about 24.5 d; Haiku with the K4 pattern file). Each batch: `New_App` plus
+  `Destroy` in teardown, `out` handles, `Bind`, reads through `Values`, `Command_Handle`; the full std gate; the
+  grep ratchet (the legacy names `Root_Command_Access`, `New_Root_Command`, `Argument_Access`, `Flag_Access`,
+  `Command_Id` must fall by the batch's count and never rise). Occurrences counted per unit (`.ads` + `.adb`) over
+  `libs/cli/tests/src` with the nine patterns of § 5.1: 5577 in 97 units.
+
+- K6-01 captured runs (455 occurrences, 2 d): `aclida_captured_run_tests` (455; `Nested_App` becomes a 2nd
+  library-level fixture root).
+- K6-02 constraint diagnostics (360 occurrences, 2 d): `aclida_constraint_diagnostics_tests` (360).
+- K6-03 environment (388 occurrences, 1.5 d): `typed_env_vars` 225, `env_prefix_runtime` 88, `env` 40, `env_mapping`
+  20, `scoped_env` 15.
+- K6-04 root and runs (369 occurrences, 1.5 d): `root_command` 197, `run_reset` 100, `root_command_branch` 39,
+  `run_core` 33.
+- K6-05 arity (372 occurrences, 1.5 d): `optional_value` 182, `option_arity` 180, `arity` 10.
+- K6-06 serialization (352 occurrences, 1.5 d): `command_serialization_aclida2` 167, `command_serialization` 139,
+  `occurrence_help_ir` 21, `command_serialization_authors` 15, `dump_feed_support` 10.
+- K6-07 delimiters, levels (347 occurrences, 1.5 d): `delimiter_dispatch` 165, `option_delimiter` 99,
+  `option_level_binding` 83.
+- K6-08 occurrences, values (336 occurrences, 1.5 d): `occurrence_policy` 150, `value_state` 119,
+  `occurrence_test_support` 36, `static_default_value` 25, `unified_defaults` 6.
+- K6-09 typed generics (376 occurrences, 1.5 d): `types_constrained_strings` 144, `_enumerations` 45, `_fixed_point`
+  33, `_floats` 31, `_integers` 30, `_modular` 24, `radix_literal` 31, `constrained_enum_alias` 28,
+  `constrained_enum_description` 10.
+- K6-10 providers, completion (311 occurrences, 1.5 d): `value_providers` 135, `completion` 77, `shortcuts` 37,
+  `shell_backend` 31, `completion_runtime` 17, `suggestion_policy` 13, `suggestions` 1.
+- K6-11 help (420 occurrences, 2 d): `help_pipeline` 131, `help_layout` 78, `help_facade` 66, `help_topic` 64,
+  `help_configuration` 48, `help` 33.
+- K6-12 hooks, execution (339 occurrences, 1.5 d): `cli_hooks` 113, `middleware_outcome` 43, `execution` 43,
+  `execution_context_narrow` 42, `exit_code` 40, `handler_captured_arg_access` 27, `cli_prerequisites` 16,
+  `emergency_exit` 11, `execution_mirror` 4.
+- K6-13 relationships, conditions (411 occurrences, 2 d): `typed_relationships` 94, `conflict_resolution` 87,
+  `condition_explain` 81, `constraint_introspection` 76, `concrete_conditions_effects` 73.
+- K6-14 validation, levels (283 occurrences, 1 d): `validation_callback_arg_ref` 72, `level_classification` 69,
+  `constraint_shapes` 41, `scoped_constraints` 39, `declaration_checks` 34, `typed_constraints` 26, `validation` 2.
+- K6-15 core misc (286 occurrences, 1 d): `arguments` 59, `command` 43, `i18n` 39, `parse_diagnostics` 31, `doc_facts`
+  27, `test_category_descriptions` 23, `integration` 21, `type_info` 20, `utf8_argv` 19, `integration_support` 4.
+- K6-16 remainder (172 occurrences, 1 d): the 19 units with 2-20 occurrences each (`help_stack_probe` 20 …
+  `posix_compliance` 2).
+
+  Unit names drop the `aclida_` prefix and `_tests` suffix after the first batch; the batches cover all 97 units.
+
+- **K7, examples and docs** (3 batches, 1 d each; Haiku). K7-1: the 14 smallest examples; K7-2: the 13 others;
+  K7-3: `docs/guide/` pages and recordings that show code, README, CHANGELOG (no `!`). Sites: 40 + 27 + 247 + 184 +
+  211 + 68.
 - **K8, removal and close** (M, 2 d; **proof: Sonnet**). Scope: delete `Root_Command_Access`, `New_Root_Command`,
   the access factories, the legacy store, `Arguments.Handle`; SPARK On per § 3.3; baselines ratcheted; KI-051 closed
-  in `docs/known-issues.md`. Extra gate: grep of the legacy names = 0 (hard gate, F-002), `prove-diff` net decrease,
-  Terra SHIPS.
+  in `docs/known-issues.md`.
 
-Total about 25-27 developer days (5 weeks of lots). The legacy/new separation (K3-K7) is what lets the 79 test files
-migrate in batches while one test binary keeps compiling, without the "foreign slots" that F-002 rejects: no
-application-allocated object ever enters an owned store, and `Destroy` only exists on new roots.
+Total about 48 developer days (10 weeks of lots): K0 1, K1 4, K2 3, K3 2, K4 6, K5 2, K6 24.5, K7 3, K8 2. The
+legacy/new separation (K3-K7) is what lets the test units migrate in batches while one test binary keeps compiling,
+without the "foreign slots" that F-002 rejects: no application-allocated object ever enters an owned store, and
+`Destroy` only exists on new roots.
+
+### 5.3 K1 feasibility and measurement protocols (review T2, T3)
+
+**K1a probe on the real code** (`spikes/ki-051-ownership-2/k1a-probe/`, `k1a.patch`, reverted after the run).
+The registry `Command_Vectors` (`aclida-cli-command.ads:813-814, 823`) became a
+`SPARK.Containers.Formal.Unbounded_Vectors` of the real `Command` record (with its `Category_Access` component),
+with no preallocation; the four calls of the body were unchanged. Results, against an unmodified control run:
+
+- `alr -n -C libs/cli build`: rc 0, no compiler message (control: rc 0);
+- `tools/prove.sh cli -- -k --mode=flow` then `tools/ci/check_prove_flow.sh`: "ok — no finding beyond the
+  baseline", 30 findings, the normalised finding lines identical to the control's (35 lines, empty `diff`);
+- `gmake prove-unit UNIT=libs/cli/src/aclida-cli-command.adb`: 32 findings, as many as the baseline holds for the
+  unit; `gmake prove-diff CRATE=cli`: **red, 3 NEW findings**: the equivalence obligations of `Commands_Equal`
+  (`spark-containers-parameter_checks.ads:32,37,42`), which the baseline already holds for the bounded instance and
+  which moved with the instance path. K1a therefore supplies the three lemmas (or an expression completion of
+  `Commands_Equal`, `aclida-cli-command.ads:501`), a net decrease of 3, about half a day of proof work.
+
+The formal route is kept. Plan B (`Ada.Containers.Vectors` behind an `Off` private part) is not needed and would
+turn the proved registry queries into `Off` boundaries. The 2026-11-28 lesson does not apply: its errors came from
+the container's default equality on an `access all` element component (`aclida-cli-arguments.ads:154`); here the
+equality is the supplied `Commands_Equal` and `Category_Access` is `access constant` (`:193`). Cost of
+K1a recalibrated to 1.5-2 d (above). The size gain and the vss suite are measured by the protocol below.
+
+**vss protocol for K1a/K1b** (thresholds decided now, measured before K1 is declared closed):
+
+1. `cd libs/cli/tests && STRING_TYPE=vss alr -n build`, then in the same shell `ulimit -v 6000000` and
+   `./bin/vss/aclida_cli_tests > k1-vss-suite.txt 2>&1`. The test main prints `VmHWM` from `/proc/self/status` at
+   exit (two lines added in K1b, test code). Accept: exit status 0; the same number of tests passed as on
+   `standard`; no `Storage_Error`; `VmHWM` ≤ 2 GiB (today the suite exceeds 16 GiB; the cap is 6 GiB).
+2. Per-root cost: `spikes/ki-051-ownership/measure` extended to declare 500 roots of one command and five options
+   each, printing glibc `mallinfo2 ().uordblks` (bytes in use) and `VmRSS` before and after. Accept: in-use bytes
+   per root ≤ 64 KiB on vss and ≤ 32 KiB on standard (today 9 128 576 and 2 828 864 bytes of storage per root).
+   Before K3 there is no `Destroy`, so this measures the retained cost per root, not a leak.
+3. K3 adds the leak protocol: 500 cycles of `Initialize`, the same declarations, `Destroy`, in one process. Accept:
+   in-use bytes after cycle 500 equal in-use bytes after cycle 10 (difference 0), on standard and vss. RSS alone is
+   not used as evidence of no leak (divergence 13).
 
 ## 6. Place in the 1.0.0 plan, ADRs
 
@@ -375,7 +496,9 @@ access-to-subprogram `Pre`; `Run` / `Invoke` not `Always_Terminates`; Q3 outcome
 
 - **R1** uxstring proof unavailable (crash and legality errors, § 3.5). Certain today. Mitigation: Q2; upstream
   report with probe a; recheck at each GNATprove or anystrings upgrade; execution stays on the 5 backends.
-- **R2** ghost validity of bindings: 4 termination checks (§ 3.4). Certain. Mitigation: Q3.
+- **R2** the handler's precondition at the call is not proved (ADR-0042 boundary, § 3.4). Certain. Impact: a misuse
+  by a non-SPARK client is caught only with assertions. Mitigation: `Bind` proves ownership; Q3; guide requires
+  `-gnata` in debug builds.
 - **R3** typed values move to their family representation (lists of ADR-0043, fixed point, enumerations). Medium;
   K2/K4 take longer. Mitigation: spike the string and list families first, inside K2.
 - **R4** migration churn (79 test files, 27 examples, recordings). Certain; costs time. Mitigation: the K3
@@ -463,28 +586,50 @@ It restores the vss session gate and unblocks the umwi pin merge, whose gate fai
   (`cobra/command.go:221`), picocli `ArrayList` (`picocli/src/main/java/picocli/CommandLine.java:6272`).
 - **Recommendation: (a).**
 
-**Q2. Does uxstring proof count for 1.0.0?** The criterion says "libs/cli formally proved" without a backend.
-Today uxstring proof fails on `libs/common` and `libs/cli` (§ 3.5), and GNATprove 15.1.0 crashes on any heap
-object holding a `String_Type`.
-- (a) amend the criterion: proof on `standard` (gate), checked on `wide_wide_string` and `vss` at lot close;
-  uxstring executed on every backend but not proved, until GNATprove is fixed; report probe a upstream;
-- (b) make uxstring proof a 1.0.0 criterion: needs a non-controlled representation in anystrings (sibling change,
-  human OK) and a GNATprove fix or workaround, date unknown;
-- (c) drop uxstring from 1.0.0.
-- Practice: none of the eight frameworks is formally proved; they test on their runtimes (not a precedent).
-- **Recommendation: (a)**, rechecked at each GNATprove or anystrings upgrade.
+**Q2. Does uxstring proof count for 1.0.0, and how is the criterion worded?** Today's text
+(`docs/plans/2026-11-22-road-to-1.0.0.md:9-12`): "1.0.0 ships when `libs/cli` is formally proved: 0 unproved check
+on all `SPARK_Mode => On` code, and `Off` boundaries reduced to the unavoidable". It names no backend. One blocking
+unit per crate shows that uxstring cannot reach zero today (§ 3.5), and GNATprove 15.1.0 crashes on it.
 
-**Q3. How do we close the 4 termination checks of the bindings' ghost validity (§ 3.4)?**
-- (a) keep full proof of the handler call and justify these 4 checks with `pragma Annotate (GNATprove,
-  False_Positive, "might be nonterminating", reason)`, listed in `docs/proof/boundaries.md` (a justification, not
-  an `Assume`; it would count as "Justified", not "Unproved");
-- (b) put the dispatch from `Run` to the handler behind the ADR-0042 `Off` boundary ("calls into user code", already
-  allowed by the criterion): no dispatching ghost validity, `Bind` still proves `Valid` at binding time, and the
-  handler's `Pre` at the call is checked at run time only;
-- (c) a closed set of binding shapes (no dispatching), which would forbid typed environments per handler.
+- (a) amend the criterion to this text: "1.0.0 ships when `libs/cli` is formally proved **on the `standard` string
+  backend**: 0 unproved check on all `SPARK_Mode => On` code, and `Off` boundaries reduced to the unavoidable (I/O,
+  calls into user code), each justified in `docs/proof/boundaries.md`. Every backend builds and passes the CLI suite
+  and the e2e scenarios. Proof on the other backends is not a release criterion; its status is published in the
+  release notes." Matrix:
+
+  | backend | build | CLI suite + e2e | proof (gate) | proof (reported) |
+  |---|---|---|---|---|
+  | standard | required | required | **required, 0 unproved** | — |
+  | wide_wide_string | required | required | not required | decision Q2-bis below |
+  | vss | required | required | not required | decision Q2-bis below |
+  | uxstring | required | required | not required | "not provable with GNATprove 15.1.0" |
+  | wide_string | required | required | not required | not run |
+
+  Q2-bis (separate decision under (a)): should a wide_wide_string and vss proof run be published with 1.0.0
+  (spike 2 proves the same 366 checks on both; libs/cli has never been proved on them), or only standard?
+- (b) make uxstring proof a 1.0.0 criterion: needs a non-controlled representation in anystrings (sibling change,
+  human OK), explicit defaults on every `String_Type` component, and a GNATprove fix or workaround, date unknown;
+- (c) drop the uxstring backend from 1.0.0.
+- Practice: none of the eight frameworks is formally proved; they test on their runtimes (not a precedent).
+- **Recommendation: (a)**, Q2-bis "standard only, others published when they reach zero", rechecked at each
+  GNATprove or anystrings upgrade, with probe a reported upstream.
+
+**Q3. Where does the proof of a handler call stop (§ 3.4)?** With an open or closed dispatching ghost validity,
+GNATprove 15.1.0 leaves 4 termination checks unproved; closing the class and a type invariant were tried and do
+not help (review T1).
+
+- (a) the call into the handler is the ADR-0042 boundary (spike 2 r3, 0 unproved): `Bind` proves that the captured
+  handles are owned; declarations only extend the view; `Run` leaves it unchanged; the handler body is proved under
+  its precondition. At the call, the precondition is evaluated only with assertions enabled (`Assertion_Error` on
+  misuse); without assertions it is not evaluated, and a misuse reads the current root's slot at that index (a
+  wrong value, never a dangling access, `run-standard-noassert.txt`);
+- (b) keep the dispatching ghost validity and justify the 4 termination checks with `pragma Annotate (GNATprove,
+  False_Positive, …)`: not recommended, the class cannot be closed in a way GNATprove uses, so the justification
+  would rest on review only;
+- (c) a closed set of binding shapes with no dispatch, which forbids typed environments per handler.
 - Practice: handlers are stored behind dynamic dispatch everywhere: cobra `Run func(cmd *Command, args []string)`
   (`cobra/command.go:136`), click `ctx.invoke(self.callback, **ctx.params)` (`click/src/click/core.py:1269`).
-- **Recommendation: (a)**: the proof of the handler call is the point of ADR-0015 under D; (b) is the fallback.
+- **Recommendation: (a)**, recorded in `docs/proof/boundaries.md` and ADR-0042.
 
 **Q4. KI-051 (K0, K2-K8) before or after the library split 2b?**
 - (a) before 2b (and before T3-13): 2b's X5 spike is then written against the new root API;
@@ -510,3 +655,25 @@ bounds-checked against the current table: no dangling access, but the read retur
 - Practice: clap panics in debug on an unknown id (`clap/clap_builder/src/parser/matches/arg_matches.rs:1319-1330`)
   and offers `try_get_one` returning an error (`:1081`); picocli throws (`CommandLine.java:9222`).
 - **Recommendation: (a)**, (b) only if a real caller asks.
+
+## 12. Revue r3 : réponses
+
+Review `review-of-synthesis-by-terra.md` (NEEDS REVISION). Each finding was checked against the code and the
+outputs before the answer.
+
+- **T1 (P1)**: CONFIRMED, corrected. Closed class: same 4 messages
+  (`spikes/ki-051-ownership-2/t1-closed-hierarchy.txt`); type invariant on a tagged type refused
+  (`k2-probe_invariant.ads:12`); retained ADR-0042 boundary, 366 checks, 0 unproved
+  (`gnatprove-level2-{standard,wide_wide_string,vss}.txt`, `0ccd24e4`); semantics with and without `-gnata` measured
+  (`run-standard.txt`, `run-standard-noassert.txt`); § 3.4, Q3 rewritten, `False_Positive` no longer recommended.
+- **T2 (P2)**: CONFIRMED, corrected. A K1a probe on the real `Command` record (`k1a-probe/`, reverted): build rc 0, flow
+  gate green and identical to a control run, unit proof 32 findings as in the baseline, `prove-diff` red on 3
+  relocated equivalence checks of `Commands_Equal` (pre-existing in the baseline for the bounded instance); K1a now
+  supplies the three lemmas; plan B evaluated and not needed (§ 5.3); K1a 1.5-2 d.
+- **T3 (P2)**: CONFIRMED, corrected. Gate table per sub-lot with justified exceptions (§ 5.2); vss protocol with
+  commands and thresholds (§ 5.3: exit 0, same test count, no `Storage_Error`, `VmHWM` ≤ 2 GiB, in-use bytes per root
+  ≤ 64 KiB vss / 32 KiB standard, leak difference 0 after K3); K6 split into 16 named batches of 1-2 d on 5577 counted
+  occurrences in 97 units; totals recalibrated to about 48 d.
+- **T4 (P2)**: CONFIRMED, corrected. The uxstring figures are qualified "one blocking unit per crate" (§ 0, § 3.5);
+  Q2(a) is now a textual amendment with a backend matrix and a separate Q2-bis on wide_wide_string/vss proof; Q3
+  follows T1's outcome and its (a) states the behaviour without assertions.
