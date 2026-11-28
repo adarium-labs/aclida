@@ -26,6 +26,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-050 | Shortcuts / expansion tokens | `shortcut add <token> <expansion…>` reads an option-like word of the expansion as its own option | open, study then fix before 1.0.0 |
 | KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a done (registry grows on demand); K0 and K2–K8 pending |
 | KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a done (registry grows on demand); K1b, K0 and K2–K8 pending |
+| KI-051 | Runtime / `vss` memory | The `vss` suite exhausts the heap: each `Command_Registry` reserves 256 command slots and no registry is released | open: K1a and K1b done (registry and command vectors grow on demand); K0 and K2–K8 pending |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -1206,8 +1207,8 @@ second opinion, before choosing.
 
 ## KI-051 — Command registries reserve 256 slots and are never released
 
-**Status:** open. K1a done (2026-11-28): the registry storage grows on demand.
-Sub-lots K1b, K0 and K2–K8 are pending.
+**Status:** open. K1a and K1b done (2026-11-28): the registry and the inner vectors of
+`Command` grow on demand. Sub-lots K0 and K2–K8 are pending.
 
 **Symptom.** On `b4546e7c` the `vss` test suite (2945 tests) exhausts the heap
 under a 6 GiB address-space limit (`ulimit -v 6000000`) and fails with an OOM
@@ -1237,6 +1238,39 @@ definition, and its body is in the body file.
 The `vss` value before K1a is not re-measured here: the suite failed at the
 limit on `b4546e7c`.
 
-**Plan.** The remaining sub-lots (K1b, K0, K2–K8) and their gates are described
+**K1b (done).** The inner vectors of `Command` are unbounded stores private to
+`Command`, one commit per vector: `Subcommands` (`10fdc6b2`), `Aliases`
+(`27c3cdda`), `Exit_Codes.Entries` (`6c804d9f`), `Options` (`e17395de`),
+`Prerequisites` (`2616583d`). The public subtypes `Alias_Vector`,
+`Subcommand_Vector`, `Par.Option_Vector`, `Prerequisite_Vector` and the exit-code
+vector instance are unchanged, so the API is unchanged. Each bound stays the
+precondition of its `Add_*` operation (`Max_Aliases`, `Max_Subcommands`,
+`Par.Max_Options`, `Max_Exit_Codes`, `Max_Prerequisites_Per_Command`). Two
+index loops of the exit-code table became `for` loops: their index arithmetic
+had relied on the capacity bound (`ada-lessons-learned`).
+
+**Measured after K1b.** Peak memory of the suite is read from `VmHWM` of
+`/proc/self/status` at exit (test main, K1b). The K1a table above used
+`ru_maxrss`, so the two rows are not the same measure.
+
+| Back end | Suite | VmHWM |
+|----------|-------|-------|
+| `vss`    | 2945 tests, 0 failed assertions, 0 unexpected errors, exit 0 under `ulimit -v 6000000`, no `Storage_Error` | 11 552 kB |
+| `standard` | 2945 tests, 0 failed assertions, 0 unexpected errors | 8 956 kB |
+
+Retained cost per root (`spikes/ki-051-k1-measure`: 500 root commands, five
+options each, glibc `mallinfo2().uordblks` before and after; no root is
+destroyed, so this is the retained cost, not a leak):
+
+| Back end | Measured per root | Threshold | Result |
+|----------|-------------------|-----------|--------|
+| `vss`    | 37 772 bytes | ≤ 65 536 bytes (64 KiB) | met |
+| `standard` | 24 250 bytes | ≤ 32 768 bytes (32 KiB) | met |
+
+Before K1 the study measured 9 128 576 bytes per root under `vss` and
+2 828 864 bytes under `standard`. The spike also prints `VmRSS` per root
+(38 256 and 24 739 bytes); it does not split the per-root figure by component.
+
+**Plan.** The remaining sub-lots (K0, K2–K8) and their gates are described
 in the KI-051 study (branch `study/ki-049-root-ownership`, to be merged; not in
 this branch).

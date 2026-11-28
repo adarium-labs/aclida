@@ -358,10 +358,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Command_Registry` (KI-051, K1a): the commands are stored in an unbounded vector that grows on demand, instead of a
   vector preallocated to `Max_Commands` (256) entries. The public API is unchanged, and `Max_Commands` still bounds the
   registry.
+- `Command` (KI-051, K1b): the aliases, subcommands, exit codes, option definitions and prerequisites are stored in
+  unbounded vectors that grow on demand, instead of vectors preallocated to their maxima in every command record. The
+  public API is unchanged; each bound stays a precondition of its `Add_*` operation.
 
 ### Fixed
 - Test suite on the `vss` back end (KI-051): the 2945-test suite no longer exhausts the heap under a 6 GiB limit
-  (peak RSS 747 MiB after the change). Each registry reserves its command records on demand.
+  (peak RSS 747 MiB after K1a, 11 MiB after K1b). Registries and command records reserve their entries on demand.
 - Lot 1b (D-i): a rule whose condition is false because an option is absent names that absence, in place of the
   unnamed forbidden or required option: `when '--age' is absent, '--nightclub' cannot be used`. The absence has no span.
   With a `With_Message` text that does not name it, the absence is given in a `note:` (`llr_15_diagnostics.7`).
