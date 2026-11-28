@@ -367,10 +367,20 @@ is
    --  Registry Modification
    ---------------------------------------------------------------------------
 
-   function Commands_Equal (Left, Right : Command) return Boolean is
+   procedure Commands_Equal_Reflexive (X : Command) is
    begin
-      return Left.Name = Right.Name;
-   end Commands_Equal;
+      null;
+   end Commands_Equal_Reflexive;
+
+   procedure Commands_Equal_Symmetric (X, Y : Command) is
+   begin
+      null;
+   end Commands_Equal_Symmetric;
+
+   procedure Commands_Equal_Transitive (X, Y, Z : Command) is
+   begin
+      null;
+   end Commands_Equal_Transitive;
 
    --  Appends Cmd as the last registry entry.  The one place that grows the
    --  registry; every caller fixes the topology of Cmd first.

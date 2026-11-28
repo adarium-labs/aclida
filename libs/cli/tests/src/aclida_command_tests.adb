@@ -759,6 +759,35 @@ package body Aclida_Command_Tests is
       Assert (Cmd.Subcommand_Count (Cmd.Get_Command (R, New_Id)) = 0, "the new root has no subcommand");
    end Test_Initialize_Root_Resets_Registry;
 
+   procedure Test_Registry_Holds_Max_Commands (T : in out Command_Test) is
+      --@covers none: registry storage grows on the heap up to Max_Commands (KI-051 K1a), no LLR yet
+      pragma Unreferenced (T);
+      R_Holder : Aclida_Registry_Test_Support.Scoped_Registry;
+      R        : Cmd.Command_Registry renames R_Holder.Ref.all;
+      Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
+      Step     : Cmd.Command := Cmd.Make_Command (To_String_Type ("step"), To_String_Type ("Step"));
+      Root_Id  : Cmd.Command_Id;
+      Parent   : Cmd.Command_Id;
+      Child    : Cmd.Command_Id;
+   begin
+      Cmd.Initialize_Root (R, Root, Root_Id);
+      Parent := Root_Id;
+
+      --  A chain: each parent holds one subcommand, so the per-parent bound never
+      --  applies, and the registry grows from the root to its Max_Commands capacity.
+      for I in 2 .. Cmd.Max_Commands loop
+         Cmd.Add_Subcommand (R, Parent, Step, Child);
+         Parent := Child;
+      end loop;
+
+      Assert (Cmd.Command_Count (R) = Cmd.Max_Commands, "the registry holds Max_Commands commands");
+      Assert (Natural (Parent) = Cmd.Max_Commands, "the last command takes the last ID");
+      Assert
+        (Cmd.Get_Parent_Command (R, Parent) = Cmd.Command_Id_Extended (Natural (Parent) - 1),
+         "the last command is the child of its predecessor");
+      Assert (Cmd.Get_Root_Id (R) = Cmd.Command_Id_Extended (Root_Id), "the root is kept at the full capacity");
+   end Test_Registry_Holds_Max_Commands;
+
    ---------------------------------------------------------------------------
    --  Test Cases - Command Modes (FUNC-CMD-006, FUNC-CMD-007) @relation(FUNC-CMD-006) @relation(FUNC-CMD-007)
    ---------------------------------------------------------------------------
@@ -1120,6 +1149,7 @@ package body Aclida_Command_Tests is
       S.Add_Test (Caller.Create ("Test_Default_Registry_Is_Empty", Test_Default_Registry_Is_Empty'Access));
       S.Add_Test (Caller.Create ("Test_Initialize_Root", Test_Initialize_Root'Access));
       S.Add_Test (Caller.Create ("Test_Initialize_Root_Resets_Registry", Test_Initialize_Root_Resets_Registry'Access));
+      S.Add_Test (Caller.Create ("Test_Registry_Holds_Max_Commands", Test_Registry_Holds_Max_Commands'Access));
       S.Add_Test
         (Caller.Create ("Test_Add_Subcommand_Attaches_Fresh_Leaf", Test_Add_Subcommand_Attaches_Fresh_Leaf'Access));
       S.Add_Test (Caller.Create ("Test_Update_Command_Keeps_Topology", Test_Update_Command_Keeps_Topology'Access));

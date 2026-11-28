@@ -46,6 +46,7 @@
 --                    Make_Command ("serve", "Start server"), Sub_Id);
 
 with Ada.Containers;
+with SPARK.Containers.Formal.Unbounded_Vectors;
 with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
 with Aclida.CLI.Arguments;
@@ -496,7 +497,7 @@ is
    --  Command Vector Type (for Registry)
    ---------------------------------------------------------------------------
 
-   --  Equality for commands (by name)
+   --  Equality for commands (by name); completed in the private part.
    function Commands_Equal (Left, Right : Command) return Boolean;
 
    ---------------------------------------------------------------------------
@@ -809,9 +810,36 @@ private
    function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
    is (Cmd.Exit_Codes.Style_Installed);
 
-   --  Bounded vector of commands; full view of the opaque Command_Registry.
+   --  Equality of commands as an expression function, visible to the proofs of
+   --  the lemmas and of the vector instance below.
+   function Commands_Equal (Left, Right : Command) return Boolean
+   is (Left.Name = Right.Name);
+
+   --  Ghost lemmas: "=" of the registry vector is an equivalence relation
+   --  (required by SPARK.Containers.Formal.Unbounded_Vectors).
+   procedure Commands_Equal_Reflexive (X : Command)
+   with Ghost, Post => Commands_Equal (X, X);
+
+   procedure Commands_Equal_Symmetric (X, Y : Command)
+   with Ghost, Post => (if Commands_Equal (X, Y) then Commands_Equal (Y, X));
+
+   procedure Commands_Equal_Transitive (X, Y, Z : Command)
+   with
+     Ghost,
+     Post =>
+       (if Commands_Equal (X, Y) and then Commands_Equal (Y, Z) then Commands_Equal (X, Z));
+
+   --  Vector of commands; full view of the opaque Command_Registry.  Unbounded:
+   --  storage grows with the entries on the heap, the capacity bound is the
+   --  Max_Commands precondition of the registry operations (KI-051, K1a).
    package Command_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Command_Id, Element_Type => Command, "=" => Commands_Equal);
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type      => Command_Id,
+        Element_Type    => Command,
+        "="             => Commands_Equal,
+        Eq_Reflexive    => Commands_Equal_Reflexive,
+        Eq_Symmetric    => Commands_Equal_Symmetric,
+        Eq_Transitive   => Commands_Equal_Transitive);
 
    subtype Command_Vector is Command_Vectors.Vector;
 
@@ -820,7 +848,7 @@ private
    type Parent_Array is array (Command_Id) of Command_Id_Extended;
 
    type Command_Registry is record
-      Commands : Command_Vector (Max_Commands);
+      Commands : Command_Vector;
       Parents  : Parent_Array := [others => No_Command];
       Root_Id  : Command_Id_Extended := No_Command;  --  ID of root command (0 if none)
    end record;

@@ -355,8 +355,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outcome (`llr_9_val.37`). `Role_Absent` is added to `Involvement_Role`. `Involvement_List` is now a private type read
   through the new `Length` and `Element`; `Add` is unchanged. `Items`, `Count`, `MAX_INVOLVED` and `Involvement_Array` are
   removed, and a failed rule no longer drops its involved arguments above a fixed capacity (`llr_15_diagnostics.18`).
+- `Command_Registry` (KI-051, K1a): the commands are stored in an unbounded vector that grows on demand, instead of a
+  vector preallocated to `Max_Commands` (256) entries. The public API is unchanged, and `Max_Commands` still bounds the
+  registry.
 
 ### Fixed
+- Test suite on the `vss` back end (KI-051): the 2945-test suite no longer exhausts the heap under a 6 GiB limit
+  (peak RSS 747 MiB after the change). Each registry reserves its command records on demand.
 - Lot 1b (D-i): a rule whose condition is false because an option is absent names that absence, in place of the
   unnamed forbidden or required option: `when '--age' is absent, '--nightclub' cannot be used`. The absence has no span.
   With a `With_Message` text that does not name it, the absence is given in a `note:` (`llr_15_diagnostics.7`).
