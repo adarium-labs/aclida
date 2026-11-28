@@ -1,7 +1,9 @@
-# Generated help: categories, env vars, exit status.
+# Generated help: categories, env vars, exit status (80 lines, so a tall window).
 Output "docs/assets/help.gif"
+Set Height 1560
 Source docs/assets/tapes/common.tape
-Set Height 1250
 
 Type "showcase_app --help" Enter
-Sleep 5s
+Sleep 6s
+Screenshot "docs/assets/help.png"
+Sleep 4s

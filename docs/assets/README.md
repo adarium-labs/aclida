@@ -12,13 +12,18 @@ tools/gen_assets.sh help      # one tape only
 Needs `vhs`, `ttyd` and `ffmpeg` on the `PATH`. `tapes/env.sh` hides the example's
 own i18n-demo preamble and hook trace lines so only framework output shows.
 
-| File | Shows |
+| Name | Shows |
 |------|-------|
-| `help.gif` | Generated help: categories, topics, environment variables, exit status |
-| `diagnostics.gif` | rustc-style diagnostics: typed range, enumeration, relationship rule |
-| `suggestions.gif` | "Did you mean?" for commands and enumeration values |
-| `typed-values.gif` | Typed values, environment fallback, hexadecimal and fixed-point input |
-| `subcommands.gif` | Sub-command help, shortcuts |
+| `help` | Generated help: categories, topics, environment variables, exit status |
+| `config-help` | Sub-command help with inherited options |
+| `diagnostics` | rustc-style diagnostics: typed range, enumeration, relationship rule |
+| `suggestions` | "Did you mean?" for commands and enumeration values |
+| `typed-values` | Typed values, environment fallback, hexadecimal and fixed-point input |
+| `shortcuts` | Shortcut expansion |
+
+Each name gives `<name>.gif` (animated) and `<name>.png` (final frame, for static use).
+Set `Height` in a tape before `Source common.tape`, and size it to the output
+(about 18 px per line at font size 15), or the result is cut off.
 
 ## Where it is going
 
