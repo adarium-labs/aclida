@@ -290,3 +290,9 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
 - **Wrong:** `package X is new SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Par.Option_Def);` with no `"="` actual, in a unit that only names `Par`. The compiler reports `instantiation error ... no visible subprogram matches the specification for "="`, although `Option_Def` is a plain record of scalars and `String_Type`.
 - **Right:** write `use type Par.Option_Def;` immediately before the instance, or pass the equality explicitly. The `String_Type` case works without it only because `String_Types` is used directly.
 - **Why:** the default `"="` of a generic formal is resolved at the instantiation point, and the predefined operators of a type are visible only where the type is directly visible or `use type`d.
+
+### A quantifier over `Exit_Code` in a contract runs for billions of iterations in a run with assertions on (2026-11-28)
+
+- **Wrong:** `Post => (for all Code in Exit_Code => Has_Code (New, Code) = Has_Code (Old, Code) or else Code = X)`. `Exit_Code` is `Ada.Command_Line.Exit_Status`, a range as wide as `Integer`, so with assertions enabled the test suite sat at 100 % CPU for minutes at the first call, and GNATprove, which does not iterate, proved it without complaint.
+- **Right:** quantify over the entries (`for all I in 1 .. Last_Index (V) => ... Element (V, I).Code ...`), so the loop is as long as the table; or over a small index range such as a bundle position. State the per-code fact as a property of the entries that carry the code.
+- **Why:** a quantified expression is executable code. The prover and the test run read the same contract, so a quantifier needs a range that is small as well as provable. Run the standard suite once after adding a contract with a quantifier, before the proof gates.

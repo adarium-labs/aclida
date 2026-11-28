@@ -2472,6 +2472,24 @@ package body Aclida.CLI.Commands.Root_Command is
       return Cmd.Get_Exit_Code_Style (Target_Cmd);
    end Get_Exit_Code_Style;
 
+   function Can_Set_Exit_Code_Style
+     (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style) return Boolean
+   is
+      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return Cmd.Can_Set_Exit_Code_Style (Root_Cmd, Style);
+   end Can_Set_Exit_Code_Style;
+
+   function Can_Set_Exit_Code_Style
+     (Root  : Root_Command_Access;
+      Id    : Aclida.CLI.Command.Command_Id;
+      Style : Aclida.CLI.Command.Exit_Code_Style) return Boolean
+   is
+      Target_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      return Cmd.Can_Set_Exit_Code_Style (Target_Cmd, Style);
+   end Can_Set_Exit_Code_Style;
+
    procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style) is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
    begin

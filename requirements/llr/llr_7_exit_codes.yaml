@@ -125,7 +125,13 @@ description:
       codes 0/1/2/3/4 (4 = "Rejected by a hook") and ``Style_Sysexits``
       declares the BSD sysexits bundle with
       one-line descriptions, and the bound on declared codes accommodates the
-      full bundle plus application codes.
+      full bundle plus application codes: the ``Max_Exit_Codes`` configuration
+      variable cannot be set below 15, the size of the largest bundle, and
+      ``Set_Exit_Code_Style`` shall require, through the caller-proved
+      precondition ``Can_Set_Exit_Code_Style``, that the table which results
+      fit in ``Max_Exit_Codes``: the explicitly declared entries the style
+      change keeps, plus the codes of the chosen bundle that no explicit entry
+      declares, are at most ``Max_Exit_Codes``.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -140,6 +146,8 @@ description:
       decision: >-
         split: the style helper and bundle contents are independent of the
         replacement-ordering rule between explicit declarations and bundles.
+        Capacity rule (precondition of Set_Exit_Code_Style) and lower bound 15
+        of Max_Exit_Codes added: human decision 2026-11-28 (KI-051 K1b).
   7:
     text: |-
       The framework shall make bundle installation behave like repeated

@@ -67,10 +67,14 @@ lowered to match sibling titles like `Environment variables:`).
 ### 3.1 Config variable (`libs/cli/alire.toml`)
 
 ```toml
-Max_Exit_Codes = {type = "Integer", first = 1, last = 64, default = 24}
+Max_Exit_Codes = {type = "Integer", first = 15, last = 64, default = 24}
 ```
 
-24 accommodates the full sysexits bundle (15, codes 64–78) + conventional 4
+The lower bound 15 is the size of the sysexits bundle (codes 64–78), the largest
+(human decision 2026-11-28, KI-051 K1b): a command with no explicit entry accepts
+every style, and `Set_Exit_Code_Style` takes the precondition
+`Can_Set_Exit_Code_Style` (explicit entries kept + bundle codes no explicit entry
+declares ≤ `Max_Exit_Codes`). The default 24 accommodates the full sysexits bundle (15, codes 64–78) + conventional 4
 (0/1/2/3, code 0 shared) + ~5 application codes. `Aclida_Cli_Config` regenerates
 on `alr build`; the human-editable knob keeps the intake plan's
 "4 system + N user" sizing discussion moot.

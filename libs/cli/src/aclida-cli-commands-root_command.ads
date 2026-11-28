@@ -1622,18 +1622,34 @@ package Aclida.CLI.Commands.Root_Command is
       Description : String_Type;
       Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);  --  @relation(REQ-EXIT-002)
 
+   --  True when installing Style on the ROOT command leaves its exit-code
+   --  table within Max_Exit_Codes (Aclida.CLI.Command.Can_Set_Exit_Code_Style:
+   --  the explicit entries kept plus the bundle codes no explicit entry
+   --  declares).  @relation(REQ-EXIT-004)
+   function Can_Set_Exit_Code_Style
+     (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style) return Boolean;
+
+   --  The same capacity rule on a SUBCOMMAND.  @relation(REQ-EXIT-004)
+   function Can_Set_Exit_Code_Style
+     (Root  : Root_Command_Access;
+      Id    : Aclida.CLI.Command.Command_Id;
+      Style : Aclida.CLI.Command.Exit_Code_Style) return Boolean;
+
    --  Install a conventional exit-code bundle on the ROOT command
    --  (Style_Plain: conventional 0/1/2/3/4; Style_Sysexits: BSD sysexits
-   --  64..78; Style_None: clear bundle entries).  @relation(REQ-EXIT-004)
-   procedure Set_Exit_Code_Style
-     (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
+   --  64..78; Style_None: clear bundle entries).  The table that results
+   --  must fit in Max_Exit_Codes: the caller-proved precondition is
+   --  Can_Set_Exit_Code_Style.  @relation(REQ-EXIT-004)
+   procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style)
+   with Pre => Can_Set_Exit_Code_Style (Root, Style);  --  @relation(REQ-EXIT-004)
 
-   --  Install a conventional exit-code bundle on a SUBCOMMAND.
-   --  @relation(REQ-EXIT-004)
+   --  Install a conventional exit-code bundle on a SUBCOMMAND (same capacity
+   --  precondition).  @relation(REQ-EXIT-004)
    procedure Set_Exit_Code_Style
      (Root  : Root_Command_Access;
       Id    : Aclida.CLI.Command.Command_Id;
-      Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
+      Style : Aclida.CLI.Command.Exit_Code_Style)
+   with Pre => Can_Set_Exit_Code_Style (Root, Id, Style);  --  @relation(REQ-EXIT-004)
 
    --  Get the conventional bundle flavour installed on the ROOT command
    --  (llr_7_exit_codes.16); Style_None until Set_Exit_Code_Style runs.

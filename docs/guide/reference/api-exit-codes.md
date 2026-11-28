@@ -127,9 +127,16 @@ procedure Add_Exit_Code
 ## Conventional Bundles
 
 ```ada
-procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style);
+function Can_Set_Exit_Code_Style
+  (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style) return Boolean;
+function Can_Set_Exit_Code_Style
+  (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Style : Aclida.CLI.Command.Exit_Code_Style)
+   return Boolean;
+procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style)
+with Pre => Can_Set_Exit_Code_Style (Root, Style);
 procedure Set_Exit_Code_Style
-  (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Style : Aclida.CLI.Command.Exit_Code_Style);
+  (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Style : Aclida.CLI.Command.Exit_Code_Style)
+with Pre => Can_Set_Exit_Code_Style (Root, Id, Style);
 function Get_Exit_Code_Style (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Style;
 function Get_Exit_Codes (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Entry_Array;
 ```
@@ -139,6 +146,15 @@ function Get_Exit_Codes (Root : Root_Command_Access) return Aclida.CLI.Command.E
 - `Style_Sysexits` installs the BSD sysexits codes `64` .. `78`.
 - `Style_None` (the initial state) removes the bundle entries; the help then
   lists only the explicitly declared codes.
+
+`Set_Exit_Code_Style` carries a caller-proved precondition, `Can_Set_Exit_Code_Style`:
+the table that results must fit in `Max_Exit_Codes` (crate configuration
+variable, default 24, never below 15, the size of `Style_Sysexits`). The table
+that results holds the explicit entries, which the style change keeps, plus the
+codes of the bundle that no explicit entry declares; the entries of a bundle
+installed before do not count, because the change drops them first. A command
+with no explicit entry accepts every style. Guard a call whose table may be
+nearly full with `if Can_Set_Exit_Code_Style (...) then`.
 
 `Set_Exit_Code_Style` is the only writer of the reserved entries, and the
 framework picks its own usage-error and hook-rejection statuses from the

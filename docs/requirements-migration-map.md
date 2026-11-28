@@ -259,7 +259,7 @@ violations: 0
 | REQ-EXIT-001 | Approved | Must | 1:1 | `llr_7_exit_codes.1` | implemented |  |
 | REQ-EXIT-002 | Approved | Must | split | `llr_7_exit_codes.2`, `llr_7_exit_codes.3`, `llr_7_exit_codes.4` | implemented | split: the declaration API/storage, the last-write-wins replacement rule and the subcommand declaration path are independent behaviors. |
 | REQ-EXIT-003 | Approved | Must | 1:1 | `llr_7_exit_codes.5` | implemented |  |
-| REQ-EXIT-004 | Draft | Must | split | `llr_7_exit_codes.6`, `llr_7_exit_codes.7` | implemented | split: the style helper and bundle contents are independent of the replacement-ordering rule between explicit declarations and bundles. |
+| REQ-EXIT-004 | Draft | Must | split | `llr_7_exit_codes.6`, `llr_7_exit_codes.7` | implemented | split: the style helper and bundle contents are independent of the replacement-ordering rule between explicit declarations and bundles. Capacity rule (precondition of Set_Exit_Code_Style) and lower bound 15 of Max_Exit_Codes added: human decision 2026-11-28 (KI-051 K1b).; split: the style helper and bundle contents are independent of the replacement-ordering rule between explicit declarations and bundles. |
 | REQ-EXIT-005 | Approved | Must | 1:1 | `llr_7_exit_codes.8` | implemented |  |
 | REQ-EXIT-006 | Approved | Must | split | `llr_7_exit_codes.9`, `llr_7_exit_codes.10` | implemented | split: the new section kind and its content model are independent of its ordering and participation in the per-section machinery. |
 | REQ-EXIT-007 | Approved | Must | split | `llr_7_exit_codes.11`, `llr_7_exit_codes.12` | implemented | split: the rendered section format is independent of its cross-backend determinism. |

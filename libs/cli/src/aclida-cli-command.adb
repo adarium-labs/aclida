@@ -256,17 +256,6 @@ is
       Status := Declared;
    end Add_Exit_Code;
 
-   function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean is
-      Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
-   begin
-      for Idx in 1 .. Last loop
-         if Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
-            return True;
-         end if;
-      end loop;
-      return False;
-   end Has_Exit_Code;
-
    function Get_Exit_Code_Entry (Cmd : Command; Index : Positive) return Exit_Code_Entry is
    begin
       return Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Index);
@@ -274,12 +263,47 @@ is
 
    --  Remove every entry installed by a previous Set_Exit_Code_Style call
    --  (the From_Style flag identifies them).  Invoked before installing a
-   --  new bundle.  Internal helper for Set_Exit_Code_Style.
-   procedure Remove_Style_Bundle (Cmd : in out Command) is
+   --  new bundle.  What remains is exactly the explicit entries.  Internal
+   --  helper for Set_Exit_Code_Style.
+   procedure Remove_Style_Bundle (Cmd : in out Command)
+   with
+     Post =>
+       Natural (Exit_Code_Store_Vectors.Length (Cmd.Exit_Codes.Entries))
+       = Explicit_Count
+           (Cmd.Exit_Codes.Entries'Old, Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries'Old)))
+       --  What remains is explicit entries of the table as it was ...
+       and then
+         (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries))
+          => not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).From_Style
+             and then
+               Has_Explicit_Code
+                 (Cmd.Exit_Codes.Entries'Old, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code))
+       --  ... and every explicit entry of it remains.
+       and then
+         (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries'Old))
+          => (if not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).From_Style
+              then
+                Has_Code
+                  (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).Code)))
+   is
       Kept : Exit_Code_Store_Vectors.Vector := Exit_Code_Store_Vectors.Empty_Vector;
       Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
    begin
       for Idx in 1 .. Last loop
+         pragma
+           Loop_Invariant
+             (Natural (Exit_Code_Store_Vectors.Length (Kept)) = Explicit_Count (Cmd.Exit_Codes.Entries, Idx - 1));
+         pragma
+           Loop_Invariant
+             (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Kept))
+              => not Exit_Code_Store_Vectors.Element (Kept, I).From_Style
+                 and then
+                   Has_Explicit_Code (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Kept, I).Code));
+         pragma
+           Loop_Invariant
+             (for all I in 1 .. Idx - 1
+              => (if not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).From_Style
+                  then Has_Code (Kept, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code)));
          declare
             E : constant Exit_Code_Entry := Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
          begin
@@ -291,67 +315,156 @@ is
       Cmd.Exit_Codes.Entries := Kept;
    end Remove_Style_Bundle;
 
-   --  Install one bundle entry with the From_Style flag set, without ever
-   --  clobbering an explicit Add_Exit_Code declaration (From_Style = False).
-   --  Internal helper for Set_Exit_Code_Style.
-   procedure Install_Style_Entry (Cmd : in out Command; Code : Exit_Code; Description : String_Type) is
-      Last  : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
-      Found : Boolean := False;
+   --  Install one bundle entry with the From_Style flag set.  An entry that
+   --  already carries Code stays as it is: the caller removed the bundle
+   --  entries first and the codes of a bundle are distinct, so that entry is
+   --  an explicit declaration, which the bundle must not clobber.  The table
+   --  gains one entry exactly when Code is new, and the caller proves the
+   --  room for it.  Internal helper for Set_Exit_Code_Style.
+   procedure Install_Style_Entry (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
+   with
+     Pre  =>
+       Has_Code (Cmd.Exit_Codes.Entries, Code)
+       or else Natural (Exit_Code_Store_Vectors.Length (Cmd.Exit_Codes.Entries)) < Max_Exit_Codes,
+     Post =>
+       Natural (Exit_Code_Store_Vectors.Length (Cmd.Exit_Codes.Entries))
+       = Natural (Exit_Code_Store_Vectors.Length (Cmd.Exit_Codes.Entries'Old))
+         + (if Has_Code (Cmd.Exit_Codes.Entries'Old, Code) then 0 else 1)
+       --  The codes present afterwards are the earlier ones and Code ...
+       and then Has_Code (Cmd.Exit_Codes.Entries, Code)
+       and then
+         (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries))
+          => Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code = Code
+             or else
+               Has_Code
+                 (Cmd.Exit_Codes.Entries'Old, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, I).Code))
+       --  ... and none of the earlier ones is lost.
+       and then
+         (for all I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries'Old))
+          => Has_Code
+               (Cmd.Exit_Codes.Entries, Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries'Old, I).Code))
+   is
+      Last : constant Natural := Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries));
    begin
       for Idx in 1 .. Last loop
+         pragma
+           Loop_Invariant
+             (for all K in 1 .. Idx - 1 => Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, K).Code /= Code);
          if Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).Code = Code then
-            if not Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx).From_Style then
-               --  Explicit declaration wins: the bundle must not clobber it.
-               return;
-            end if;
-            declare
-               Styled : Exit_Code_Entry := Exit_Code_Store_Vectors.Element (Cmd.Exit_Codes.Entries, Idx);
-            begin
-               Styled.Description := Description;
-               Styled.From_Style := True;
-               Exit_Code_Store_Vectors.Replace_Element (Cmd.Exit_Codes.Entries, Idx, Styled);
-            end;
-            Found := True;
-            exit;
+            return;
          end if;
       end loop;
-      if not Found then
-         Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, (Code, Description, True));
-      end if;
+      Exit_Code_Store_Vectors.Append (Cmd.Exit_Codes.Entries, (Code, Description, True));
    end Install_Style_Entry;
 
-   procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style) is
+   --  Description of the bundle code at a 1-based position of its bundle.
+   function Bundle_Description (Style : Exit_Code_Style; Position : Positive) return String_Type
+   with Pre => Position <= Bundle_Size (Style)
+   is
    begin
+      case Style is
+         when Style_Plain    =>
+            case Position is
+               when 1      =>
+                  return To_String_Type ("Success");
+
+               when 2      =>
+                  return To_String_Type ("General failure");
+
+               when 3      =>
+                  return To_String_Type ("Usage error");
+
+               when 4      =>
+                  return To_String_Type ("Internal error");
+
+               when others =>
+                  return To_String_Type ("Rejected by a hook");
+            end case;
+
+         when others         =>
+            case Position is
+               when 1      =>
+                  return To_String_Type ("Usage error (EX_USAGE)");
+
+               when 2      =>
+                  return To_String_Type ("Data format error (EX_DATAERR)");
+
+               when 3      =>
+                  return To_String_Type ("Input not found (EX_NOINPUT)");
+
+               when 4      =>
+                  return To_String_Type ("User not found (EX_NOUSER)");
+
+               when 5      =>
+                  return To_String_Type ("Host not found (EX_NOHOST)");
+
+               when 6      =>
+                  return To_String_Type ("Service unavailable (EX_UNAVAILABLE)");
+
+               when 7      =>
+                  return To_String_Type ("Internal software error (EX_SOFTWARE)");
+
+               when 8      =>
+                  return To_String_Type ("Operating system error (EX_OSERR)");
+
+               when 9      =>
+                  return To_String_Type ("Missing system file (EX_OSFILE)");
+
+               when 10     =>
+                  return To_String_Type ("Cannot create output (EX_CANTCREAT)");
+
+               when 11     =>
+                  return To_String_Type ("I/O error (EX_IOERR)");
+
+               when 12     =>
+                  return To_String_Type ("Temporary failure (EX_TEMPFAIL)");
+
+               when 13     =>
+                  return To_String_Type ("Protocol error (EX_PROTOCOL)");
+
+               when 14     =>
+                  return To_String_Type ("Permission denied (EX_NOPERM)");
+
+               when others =>
+                  return To_String_Type ("Configuration error (EX_CONFIG)");
+            end case;
+      end case;
+   end Bundle_Description;
+
+   --  The codes of one bundle are pairwise distinct: installing one of them
+   --  never reaches the entry another one installed.
+   procedure Bundle_Codes_Are_Distinct (Style : Exit_Code_Style)
+   with
+     Ghost,
+     Post =>
+       (for all A in 1 .. Bundle_Size (Style)
+        => (for all B in 1 .. Bundle_Size (Style) => (if A /= B then Bundle_Code (Style, A) /= Bundle_Code (Style, B))))
+   is
+   begin
+      null;
+   end Bundle_Codes_Are_Distinct;
+
+   procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style) is
+      --  The table as the caller left it: the capacity rule is stated on it.
+      Before : constant Exit_Code_Store_Vectors.Vector := Cmd.Exit_Codes.Entries with Ghost;
+   begin
+      Bundle_Codes_Are_Distinct (Style);
       Remove_Style_Bundle (Cmd);
       Cmd.Exit_Codes.Style_Installed := Style;
-      case Style is
-         when Style_None     =>
-            null;
-
-         when Style_Plain    =>
-            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Success, To_String_Type ("Success"));
-            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Failure, To_String_Type ("General failure"));
-            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Usage_Error, To_String_Type ("Usage error"));
-            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Internal, To_String_Type ("Internal error"));
-            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Hook_Rejected, To_String_Type ("Rejected by a hook"));
-
-         when Style_Sysexits =>
-            Install_Style_Entry (Cmd, 64, To_String_Type ("Usage error (EX_USAGE)"));
-            Install_Style_Entry (Cmd, 65, To_String_Type ("Data format error (EX_DATAERR)"));
-            Install_Style_Entry (Cmd, 66, To_String_Type ("Input not found (EX_NOINPUT)"));
-            Install_Style_Entry (Cmd, 67, To_String_Type ("User not found (EX_NOUSER)"));
-            Install_Style_Entry (Cmd, 68, To_String_Type ("Host not found (EX_NOHOST)"));
-            Install_Style_Entry (Cmd, 69, To_String_Type ("Service unavailable (EX_UNAVAILABLE)"));
-            Install_Style_Entry (Cmd, 70, To_String_Type ("Internal software error (EX_SOFTWARE)"));
-            Install_Style_Entry (Cmd, 71, To_String_Type ("Operating system error (EX_OSERR)"));
-            Install_Style_Entry (Cmd, 72, To_String_Type ("Missing system file (EX_OSFILE)"));
-            Install_Style_Entry (Cmd, 73, To_String_Type ("Cannot create output (EX_CANTCREAT)"));
-            Install_Style_Entry (Cmd, 74, To_String_Type ("I/O error (EX_IOERR)"));
-            Install_Style_Entry (Cmd, 75, To_String_Type ("Temporary failure (EX_TEMPFAIL)"));
-            Install_Style_Entry (Cmd, 76, To_String_Type ("Protocol error (EX_PROTOCOL)"));
-            Install_Style_Entry (Cmd, 77, To_String_Type ("Permission denied (EX_NOPERM)"));
-            Install_Style_Entry (Cmd, 78, To_String_Type ("Configuration error (EX_CONFIG)"));
-      end case;
+      for Position in 1 .. Bundle_Size (Style) loop
+         --  The entries now present plus the codes still to add fit the table.
+         pragma
+           Loop_Invariant
+             (Natural (Exit_Code_Store_Vectors.Length (Cmd.Exit_Codes.Entries)) + Fresh_Count (Before, Style, Position)
+              <= Max_Exit_Codes);
+         --  A code still to install is present exactly when an explicit entry declares it.
+         pragma
+           Loop_Invariant
+             (for all Next in Position .. Bundle_Size (Style)
+              => Has_Code (Cmd.Exit_Codes.Entries, Bundle_Code (Style, Next))
+                 = Has_Explicit_Code (Before, Bundle_Code (Style, Next)));
+         Install_Style_Entry (Cmd, Bundle_Code (Style, Position), Bundle_Description (Style, Position));
+      end loop;
    end Set_Exit_Code_Style;
 
    ---------------------------------------------------------------------------

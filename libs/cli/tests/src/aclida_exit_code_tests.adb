@@ -889,6 +889,8 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Status_Overload_Rejects_Full_Table (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   procedure Test_Style_Capacity_Rule (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Reserved_Code_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -921,6 +923,11 @@ package body Aclida_Exit_Code_Tests is
          (Test_Status_Overload_Rejects_Full_Table'Access,
           AUnit.Format
             ("Status overload: a full table reports Rejected_Capacity for a new code, Declared for a redeclaration")));
+      --  @relation(REQ-EXIT-004)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Style_Capacity_Rule'Access,
+          AUnit.Format ("Can_Set_Exit_Code_Style: explicit entries kept plus bundle codes not declared explicitly")));
    end Register_Tests;
 
    procedure Test_Is_Reserved_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1039,6 +1046,56 @@ package body Aclida_Exit_Code_Tests is
         (To_Latin_1 (Cmd.Get_Exit_Code_Entry (C, 1).Description) = "Redeclared application code",
          "a redeclaration must replace the description");
    end Test_Status_Overload_Rejects_Full_Table;
+
+   procedure Test_Style_Capacity_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.6
+      pragma Unreferenced (T);
+      C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
+   begin
+      --  Every style fits a command that declares nothing, and a root: the
+      --  bound (15 at least, the size of Style_Sysexits) holds the largest bundle.
+      for Style in Cmd.Exit_Code_Style loop
+         Assert (Cmd.Can_Set_Exit_Code_Style (C, Style), "a fresh command must accept every style");
+         Assert (Root.Can_Set_Exit_Code_Style (R, Style), "a fresh root must accept every style");
+      end loop;
+
+      --  Max_Exit_Codes - 15 explicit codes outside every bundle leave exactly
+      --  the room of the sysexits bundle; declaring 65 explicitly takes one
+      --  of its codes, so that bundle then adds 14 and still fits.
+      for Offset in 0 .. Cmd.Max_Exit_Codes - 16 loop
+         Cmd.Add_Exit_Code (C, Cmd.Exit_Code (100 + Offset), +"Application code");
+      end loop;
+      Cmd.Add_Exit_Code (C, 65, +"Application data error");
+      Assert
+        (Cmd.Can_Set_Exit_Code_Style (C, Cmd.Style_Sysexits),
+         "an explicit code of the bundle must not count as a bundle entry to add");
+      Cmd.Set_Exit_Code_Style (C, Cmd.Style_Sysexits);
+      Assert
+        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes,
+         "the table must be exactly full once the sysexits bundle is installed");
+
+      --  The bundle's own entries are dropped before it is installed again,
+      --  so a full table still takes the style it already holds, and any other.
+      for Style in Cmd.Exit_Code_Style loop
+         Assert (Cmd.Can_Set_Exit_Code_Style (C, Style), "bundle entries must not count against a new bundle");
+      end loop;
+      Cmd.Set_Exit_Code_Style (C, Cmd.Style_Sysexits);
+      Assert (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes, "reinstalling a bundle must keep the table size");
+
+      --  One more explicit code leaves no room for the 14 other sysexits codes.
+      Cmd.Set_Exit_Code_Style (C, Cmd.Style_None);
+      Cmd.Add_Exit_Code (C, 200, +"One more application code");
+      Assert
+        (not Cmd.Can_Set_Exit_Code_Style (C, Cmd.Style_Sysexits),
+         "a table without room for the other bundle codes must refuse Style_Sysexits");
+      Assert (Cmd.Can_Set_Exit_Code_Style (C, Cmd.Style_Plain), "the 5 codes of Style_Plain still fit");
+      Assert (Cmd.Can_Set_Exit_Code_Style (C, Cmd.Style_None), "Style_None adds nothing and always fits");
+
+      --  The root wrapper states the rule of its own table.
+      Root.Set_Exit_Code_Style (R, Cmd.Style_Sysexits);
+      Assert (Root.Can_Set_Exit_Code_Style (R, Cmd.Style_Plain), "a root holding a bundle must accept another one");
+   end Test_Style_Capacity_Rule;
 
    ---------------------------------------------------------------------------
    --  Suite registration

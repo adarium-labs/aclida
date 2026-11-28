@@ -33,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- `Set_Exit_Code_Style` (`Command` and `Root_Command`, root and sub-command forms) takes a caller-proved
+  precondition, `Can_Set_Exit_Code_Style`: the table that results must fit in `Max_Exit_Codes` (the explicit entries
+  kept plus the codes of the bundle that no explicit entry declares). `Can_Set_Exit_Code_Style` is added on both
+  packages. The lower bound of the `Max_Exit_Codes` configuration variable is 15 (it was 1), the size of the sysexits
+  bundle; the default stays 24 (KI-051 K1b, `llr_7_exit_codes.6`).
 - The `umwi` sibling is pinned at 20ffbd5 (2026-11-28): dual licensed LGPL-3.0-or-later OR Apache-2.0 (8033181), with
   the Unicode 18.0.0 tables (UCD 18.0.0, 20ffbd5). Width results of the terminal crates follow those tables.
 - The pending translator records are written without a handler on a normal return: a failure of that write now

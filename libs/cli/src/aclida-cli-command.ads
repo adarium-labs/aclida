@@ -386,6 +386,7 @@ is
      (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status);
 
    --  True if Code is declared on this command.  @relation(REQ-EXIT-002)
+   --  Completed in the private part, where the store is visible.
    function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean;
 
    --  Number of declared exit codes (bounded by Max_Exit_Codes).
@@ -407,6 +408,20 @@ is
    --  Completed in the private part, with the store.
    function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style;
 
+   --  True when Set_Exit_Code_Style (Cmd, Style) leaves a table within
+   --  Max_Exit_Codes.  The style change drops the entries a previous bundle
+   --  installed and keeps the explicitly declared ones; it then adds one
+   --  entry for each code of the new bundle that no explicit entry declares.
+   --  The table that results holds (explicit entries kept) + (bundle codes
+   --  not declared explicitly) entries, and that sum is bounded.  It is the
+   --  capacity rule of Add_Exit_Code applied to the bundle: Style_None adds
+   --  nothing, Style_Plain adds at most 5 codes and Style_Sysexits at most 15
+   --  (Max_Exit_Codes is at least 15, so a command with no explicit entry
+   --  accepts every style).
+   --  Completed in the private part, with the store.
+   --  @relation(REQ-EXIT-004)
+   function Can_Set_Exit_Code_Style (Cmd : Command; Style : Exit_Code_Style) return Boolean;
+
    --  Install a conventional exit-code bundle (or clear the previous one).
    --  This is the only writer of reserved framework-class entries
    --  (2/3/4 under Style_Plain, 64/78 under Style_Sysexits).
@@ -421,8 +436,12 @@ is
    --  the From_Style flag: bundle replacement never touches entries that
    --  were declared explicitly (flag cleared), so "bundle then customize"
    --  and "customize then bundle" are both deterministic.
+   --
+   --  The caller-proved precondition is the capacity rule (llr_7_exit_codes.16):
+   --  the table that results must fit in Max_Exit_Codes (Can_Set_Exit_Code_Style).
    --  @relation(REQ-EXIT-004)
-   procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style);
+   procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style)
+   with Pre => Can_Set_Exit_Code_Style (Cmd, Style);
 
    --  Append a prerequisite to the command in evaluation order.
    --  @relation(FUNC-CMD-016)
@@ -854,6 +873,76 @@ private
 
    function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
    is (Cmd.Exit_Codes.Style_Installed);
+
+   --  Exit-code capacity rule of Set_Exit_Code_Style.  The functions below
+   --  work on the entries alone and count what the style change keeps and
+   --  adds, so the one rule is stated once (Can_Set_Exit_Code_Style) and the
+   --  body proves every Append of the bundle installation against it.
+
+   --  True if an entry of Code is in Store.
+   function Has_Code (Store : Exit_Code_Store_Vectors.Vector; Code : Exit_Code) return Boolean
+   is (for some I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Store))
+       => Exit_Code_Store_Vectors.Element (Store, I).Code = Code);
+
+   --  True if an entry of Code was declared explicitly (the bundle flag is
+   --  clear): the entries a style change keeps.
+   function Has_Explicit_Code (Store : Exit_Code_Store_Vectors.Vector; Code : Exit_Code) return Boolean
+   is (for some I in 1 .. Natural (Exit_Code_Store_Vectors.Last_Index (Store))
+       => Exit_Code_Store_Vectors.Element (Store, I).Code = Code
+          and then not Exit_Code_Store_Vectors.Element (Store, I).From_Style);
+
+   --  Number of explicit entries among the first Upto entries.
+   function Explicit_Count (Store : Exit_Code_Store_Vectors.Vector; Upto : Natural) return Natural
+   is (if Upto = 0
+       then 0
+       else
+         Explicit_Count (Store, Upto - 1)
+         + (if Exit_Code_Store_Vectors.Element (Store, Upto).From_Style then 0 else 1))
+   with
+     Pre                => Upto <= Natural (Exit_Code_Store_Vectors.Last_Index (Store)),
+     Post               => Explicit_Count'Result <= Upto,
+     Subprogram_Variant => (Decreases => Upto);
+
+   --  Number of codes of a bundle, and the code at a 1-based position of it:
+   --  Style_Plain 0/1/2/3/4, Style_Sysexits 64..78, Style_None nothing.
+   function Bundle_Size (Style : Exit_Code_Style) return Natural
+   is (case Style is
+         when Style_None     => 0,
+         when Style_Plain    => 5,
+         when Style_Sysexits => 15);
+
+   function Bundle_Code (Style : Exit_Code_Style; Position : Positive) return Exit_Code
+   is (if Style = Style_Sysexits
+       then Exit_Code (63 + Position)
+       else
+         (case Position is
+            when 1      => Aclida.Defaults.Exit_Success,
+            when 2      => Aclida.Defaults.Exit_Failure,
+            when 3      => Aclida.Defaults.Exit_Usage_Error,
+            when 4      => Aclida.Defaults.Exit_Internal,
+            when others => Aclida.Defaults.Exit_Hook_Rejected))
+   with Pre => Position <= Bundle_Size (Style);
+
+   --  Number of codes of the bundle, from Position on, that no explicit
+   --  entry declares: the entries the installation adds.
+   function Fresh_Count
+     (Store : Exit_Code_Store_Vectors.Vector; Style : Exit_Code_Style; Position : Positive) return Natural
+   is (if Position > Bundle_Size (Style)
+       then 0
+       else
+         (if Has_Explicit_Code (Store, Bundle_Code (Style, Position)) then 0 else 1)
+         + Fresh_Count (Store, Style, Position + 1))
+   with
+     Pre                => Position <= Bundle_Size (Style) + 1,
+     Post               => Fresh_Count'Result <= Bundle_Size (Style) + 1 - Position,
+     Subprogram_Variant => (Decreases => Bundle_Size (Style) - Position);
+
+   function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean
+   is (Has_Code (Cmd.Exit_Codes.Entries, Code));
+
+   function Can_Set_Exit_Code_Style (Cmd : Command; Style : Exit_Code_Style) return Boolean
+   is (Explicit_Count (Cmd.Exit_Codes.Entries, Natural (Exit_Code_Store_Vectors.Last_Index (Cmd.Exit_Codes.Entries)))
+       <= Max_Exit_Codes - Fresh_Count (Cmd.Exit_Codes.Entries, Style, 1));
 
    --  Ghost lemmas: "=" of the registry vector is an equivalence relation
    --  (required by SPARK.Containers.Formal.Unbounded_Vectors).
