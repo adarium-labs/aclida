@@ -22,9 +22,12 @@ Site counts: `libs/cli` at this HEAD (`libs/cli/src` last changed in `97b71ee6`)
    family's representation; the typed extensions keep declaration data and behaviour.
 5. **Handlers**: `Bind` stores the handler's captured handles by value with an access-to-subprogram; `Run` passes
    them with a separate read-only `Values` view. The handler proves its reads; no library variable is involved
-   (ADR-0015 and ADR-0042 both hold). `Bind` proves that the captured handles are owned; the call into the handler
-   is the ADR-0042 boundary (body of `Invoke` `Off`), where the handler's precondition is checked only with
-   assertions enabled. `Run` is a function with `Side_Effects`. Spike 2 r3: 366 checks, 0 unproved, three backends.
+   (ADR-0015 and ADR-0042 both hold). `Bind` proves that the captured handles are owned. A run follows ADR-0042's
+   E-pull model (review R4-001): the proved core parses and returns an action, never calling user code; the `Off`
+   dispatch B-CB-1 calls the handler and catches its exceptions into an outcome; the `Off` driver B-CB-2 executes
+   the action and reports the outcome; the effect is declared as `User_Code.World` and propagates. The handler's
+   precondition at the call is checked only with assertions enabled. The public `Run` is a function with
+   `Side_Effects`. Spike 2 r5: 368 checks, 0 unproved, on three backends.
 6. **Size first**: lot K1 (no API change) replaces the preallocated registry with heap-backed bounded containers.
    A probe on the real `Command` record (review T2, § 5.3) compiles and keeps the flow gate green. K1 is expected to
    bring back the vss session gate, measured by the protocol of § 5.3, and to unblock the pending umwi pin merge
@@ -118,8 +121,24 @@ private
    --  only with assertions enabled.
 end Bindings;
 
+--  A run, E-pull (ADR-0042 § 4). Core, proved, Global => null: no user code.
+procedure Prepare_Run (Root : in out Root_Command; Argv : …; Act : out Run_Action)
+with Always_Terminates, Global => null, Pre => Is_Live (Root),
+     Post => Is_Live (Root) and then Values_View (Root) = Values_View (Root)'Old
+             and then (if Act.Kind = Call_Handler then Has_Binding (Root, Act.Command));
+function Run_Status (Act : Run_Action; Outcome : Handler_Outcome; Context : Execution_Context) return Exit_Code
+is (if Act.Kind = Stop then Act.Status
+    elsif Outcome.Kind = Handler_Raised then CALLBACK_ERROR      --  callback-error, exit 3 (ADR-0042 § 3)
+    else Context.Status);
+--  B-CB-1, the dispatch: body Off, the only call of user code; catches any exception into Outcome.
+procedure Invoke_Handler (Root : Root_Command; Act : Run_Action; Context : in out Execution_Context;
+                          Outcome : out Handler_Outcome)
+with Global => (In_Out => User_Code.World),
+     Pre    => Is_Live (Root) and then Act.Kind = Call_Handler and then Has_Binding (Root, Act.Command);
+
+--  B-CB-2, the driver: body Off (Prepare_Run, then Invoke_Handler for Call_Handler, then Run_Status).
 function Run (Root : in out Root_Command; Argv : …; Context : in out Execution_Context) return Exit_Code
-with Side_Effects,                                    --  not Always_Terminates: calls user code (ADR-0042)
+with Side_Effects, Global => (In_Out => User_Code.World),          --  propagates to every caller
      Pre  => Is_Live (Root),
      Post => Is_Live (Root) and then Values_View (Root) = Values_View (Root)'Old;
 ```
@@ -206,9 +225,14 @@ rejected with GNATprove evidence (spike 2 README, "Open hierarchy").
 - `Argument_Arena` (new): On, proved in spike 2.
 - `Root_Command` spec, declaration and lifetime bodies: On; the `Indefinite_Vectors` of `root_command.ads:2208`
   leaves in K5.
-- `Root_Command.Run`: On for parse and dispatch (`Side_Effects` proved in spike 2).
-- `Bindings` generic and the typed generics: On, proved per instance, except the body of `Invoke` (`Off`): the call
-  into the user's handler, the ADR-0042 boundary.
+- `Root_Command` run core (`Prepare_Run`, `Run_Status`): On, `Global => null`, `Always_Terminates`: it never calls
+  user code (ADR-0042 § 4).
+- The dispatch B-CB-1: spec On with `Global => (In_Out => User_Code.World)`; bodies `Off`: `Invoke_Handler` (catches
+  any exception into `Handler_Outcome`, ADR-0042 § 3) and the `Invoke` override of each `Bindings` instance (the call
+  through `Handler_Access`).
+- The driver B-CB-2: spec On (`Run`, `Side_Effects`, `Global => (In_Out => User_Code.World)`); body `Off`, the only
+  caller of B-CB-1. Every SPARK caller of `Run` declares `User_Code.World` (propagation, ADR-0042 § 2).
+- `Bindings` generic and the typed generics: On, proved per instance, except the `Invoke` bodies above.
 - `Validation.Concrete_Conditions` / `_Effects`: On, owned trees (spike 1), K5.
 - `Arguments` dispatching operations: On where `Pre'Class` holds (LSP), K4.
 
@@ -232,12 +256,27 @@ Review T1 asked to close the class first. Two attempts, both archived in spike 2
 So a `False_Positive` justification is **not** recommended: the 4 checks are an analysis limit that no restriction
 available in SPARK 15 lets GNATprove see through.
 
-Retained (spike 2 r3, `0ccd24e4`): the class stays closed, and the call into the handler is the ADR-0042 boundary
-("calls into user code", allowed by the 1.0.0 criterion). The body of `Invoke` is `SPARK_Mode => Off`;
-`Valid_For`, `Lemma_Extends` and `Bindings_Valid` are gone. Result: 366 checks, 0 unproved, on standard,
-wide_wide_string and vss. Proved: `Bind` requires `Valid (View, Env)`; every declaration only extends the view;
-`Run` leaves it unchanged; `Destroy` frees the bindings; the handler body is proved under its precondition. Not
-proved: that the precondition holds at the call, the last step through the dispatch.
+Retained: the class stays closed, `Valid_For`, `Lemma_Extends` and `Bindings_Valid` are gone, and the call into the
+handler follows ADR-0042 as written, in E-pull form. Revision r3 (`0ccd24e4`) only made the body of `Invoke` `Off`
+and called it from `Run`, an On subprogram with `Global => null`: review R4-001 is right that this hid the effect
+on user code and kept the call inside the proved core (ADR-0042 § 2 "Propagation", § 4). Revision r5 (spike 2,
+`K2.Roots.Prepare_Run` / `Run_Status`, `K2.Roots.Invoke_Handler`, `K2.Run_Driver`):
+
+- core On, `Global => null`, `Always_Terminates`: `Prepare_Run` parses and returns `Stop` (with its exit code) or
+  `Call_Handler` on a bound command (proved `Post`); `Run_Status` maps the reported outcome to the exit code
+  (`Handler_Raised` gives callback-error, 3);
+- dispatch B-CB-1, spec `Global => (In_Out => User_Code.World)`, bodies `Off`: `Invoke_Handler` dispatches on the
+  closed binding class, catches any exception (`when E : others`) into `Handler_Raised` with the exception name;
+- driver B-CB-2, spec `Run` (`Side_Effects`, `Global => (In_Out => User_Code.World)`), body `Off`, 8 statements, the
+  only caller of B-CB-1; `World` propagates to `K2.Scenario`, `K2.Report` and the main.
+
+Result: 368 checks, 0 unproved, on standard, wide_wide_string and vss. Proved: `Bind` requires `Valid (View,
+Env)`; every declaration only extends the view; the core's action is `Call_Handler` only for a bound command after
+an accepted parse; `Destroy` frees the bindings; the handler body is proved under its precondition. Trusted
+(B-CB-1, B-CB-2): that the driver executes the requested action and reports the real outcome, and that the
+handler's precondition holds at the call. B-CB-2 tests, one per action kind (`run-standard.txt`): `Stop` with no
+handler (exit 0), `Stop` on a rejected token (64), `Call_Handler` that returns (the scenario: the handler's 2),
+`Call_Handler` that raises (3, callback-error, no exception escapes).
 
 Semantics of the handler's precondition at the call (`run-standard.txt`, `run-standard-noassert.txt`):
 
@@ -251,7 +290,7 @@ Semantics of the handler's precondition at the call (`run-standard.txt`, `run-st
 
 ### 3.5 Backends
 
-- standard, wide_wide_string, vss: spike 2 r3 proves the same 366 checks with no message. The private-wrapper
+- standard, wide_wide_string, vss: spike 2 r5 proves the same 368 checks with no message. The private-wrapper
   backends need an explicit `:= Null_String_Value` on every `String_Type` component reached by a
   `Default_Initial_Condition` (spike 1, § 4.3 of claude.md).
 - uxstring (F-005, C3): GNATprove 15.1.0 crashes on spike 2 (`GNAT BUG DETECTED` in `K2.Arguments.Free`: "This term
@@ -361,10 +400,17 @@ any batch that touches string handling runs `bk` too. (5) e2e runs the examples,
   either the legacy access store or the arena, never both (invariant `Legacy_Count = 0 or else Arena_Count = 0`);
   legacy roots keep today's API and leak as today until K8. Sites: `root_command.ad[sb]` (the 416 legacy references
   stay); the grep ratchet on legacy sites starts.
-- **K4, handles and handlers** (L, 5-6 d; **proof: Opus**). Scope: `Add_*` through the root with `out` handles
-  (untyped and the six typed generics, descriptors, family values); the `Bindings` generic; `Run` with
-  `Side_Effects`; built-ins dispatched internally and `Current_Root` deleted; `Command_Handle`. Sites: the new path
-  for 994 `Argument_Access` / `Flag_Access` and 126 `Current_Root` references in src, the 6 generics.
+- **K4, handles and handlers** (L, 6-7 d; **proof: Opus**). Scope: `Add_*` through the root with `out` handles
+  (untyped and the six typed generics, descriptors, family values); the `Bindings` generic; built-ins dispatched
+  internally and `Current_Root` deleted; `Command_Handle`. The handler call stays on the existing E-pull path of
+  libs/cli: `Execution_Machine` (core) asks for the handler, `Execution.Execute_Command` (B-CB-2) runs it, and the
+  dispatch B-CB-1 `Handler_Handle.Callbacks.Invoke` changes from `Item.all (Context)` to a dispatch on the closed
+  binding class with `(Values, Env, Context)`; no new boundary. `docs/proof/boundaries.md`: B-CB-1 amended (the
+  `Invoke` bodies of the `Bindings` instances join it; the handler's `Pre` at the call is trusted, checked under
+  `-gnata`); B-CB-2 unchanged. Tests added to the B-CB entries: a foreign environment rejected at `Bind` under
+  `-gnata`; a bound handler that raises gives callback-error (exit 3) through the binding; a bound handler reads its
+  captured handles through `Values`; one test per action kind stays. Sites: the new path for 994 `Argument_Access`
+  / `Flag_Access` and 126 `Current_Root` references in src, the 6 generics.
 - **K5, owned rule trees** (M, 2 d; **proof: Sonnet**). Scope: index leaves, `Add_Constraint` moves the tree in, env
   entities and value-provider bindings by handle. Sites: 98 rule references in src.
 - **K6, tests** (16 batches, 1-2 d each, about 24.5 d; Haiku with the K4 pattern file). Each batch: `New_App` plus
@@ -606,7 +652,7 @@ unit per crate shows that uxstring cannot reach zero today (§ 3.5), and GNATpro
   | wide_string | required | required | not required | not run |
 
   Q2-bis (separate decision under (a)): should a wide_wide_string and vss proof run be published with 1.0.0
-  (spike 2 proves the same 366 checks on both; libs/cli has never been proved on them), or only standard?
+  (spike 2 proves the same 368 checks on both; libs/cli has never been proved on them), or only standard?
 - (b) make uxstring proof a 1.0.0 criterion: needs a non-controlled representation in anystrings (sibling change,
   human OK), explicit defaults on every `String_Type` component, and a GNATprove fix or workaround, date unknown;
 - (c) drop the uxstring backend from 1.0.0.
@@ -614,22 +660,29 @@ unit per crate shows that uxstring cannot reach zero today (§ 3.5), and GNATpro
 - **Recommendation: (a)**, Q2-bis "standard only, others published when they reach zero", rechecked at each
   GNATprove or anystrings upgrade, with probe a reported upstream.
 
-**Q3. Where does the proof of a handler call stop (§ 3.4)?** With an open or closed dispatching ghost validity,
-GNATprove 15.1.0 leaves 4 termination checks unproved; closing the class and a type invariant were tried and do
-not help (review T1).
+**Q3. Where does the proof of a handler call stop (§ 3.4)?** A dispatching ghost validity, open or closed class,
+leaves 4 termination checks unproved (review T1); calling an `Off` body from the proved core breaks ADR-0042's
+effect and E-pull rules (review R4-001).
 
-- (a) the call into the handler is the ADR-0042 boundary (spike 2 r3, 0 unproved): `Bind` proves that the captured
-  handles are owned; declarations only extend the view; `Run` leaves it unchanged; the handler body is proved under
-  its precondition. At the call, the precondition is evaluated only with assertions enabled (`Assertion_Error` on
-  misuse); without assertions it is not evaluated, and a misuse reads the current root's slot at that index (a
-  wrong value, never a dangling access, `run-standard-noassert.txt`);
-- (b) keep the dispatching ghost validity and justify the 4 termination checks with `pragma Annotate (GNATprove,
-  False_Positive, …)`: not recommended, the class cannot be closed in a way GNATprove uses, so the justification
-  would rest on review only;
-- (c) a closed set of binding shapes with no dispatch, which forbids typed environments per handler.
+- (a) E-pull as ADR-0042 writes it (spike 2 r5, 0 unproved): the core returns an action and never calls user code;
+  the `Off` dispatch B-CB-1 calls the handler and turns an exception into an outcome (callback-error, exit 3); the
+  `Off` driver B-CB-2 executes the action and reports the outcome; `User_Code.World` is declared and propagates.
+  `Bind` proves that the captured handles are owned. At the call the handler's precondition is evaluated only with
+  assertions enabled (`Assertion_Error` on misuse); without assertions a misuse reads the current root's slot at
+  that index (a wrong value, never a dangling access, `run-standard-noassert.txt`). In libs/cli this reuses the
+  existing B-CB-1 and B-CB-2 (K4);
+- (b) amend ADR-0042 so that the driver may be `SPARK_Mode => On` (only the dispatch B-CB-1 stays `Off`): the driver
+  then has its `Post` and the dispatch's `Pre` proved instead of trusted, with `User_Code.World` still declared and
+  propagated and the core still free of user code. Justification: in the spike the driver has no exception handler
+  and no I/O, so nothing forces it `Off`. Cost: an ADR amendment, and libs/cli's driver (`Execute_Command`) does
+  more than the spike's (loop, middleware continuation, exception re-raise) and may not prove; not recommended by
+  default;
+- (c) keep the dispatching ghost validity and justify the 4 termination checks with `pragma Annotate (GNATprove,
+  False_Positive, …)`: not recommended, the class cannot be closed in a way GNATprove uses;
+- (d) a closed set of binding shapes with no dispatch, which forbids typed environments per handler.
 - Practice: handlers are stored behind dynamic dispatch everywhere: cobra `Run func(cmd *Command, args []string)`
   (`cobra/command.go:136`), click `ctx.invoke(self.callback, **ctx.params)` (`click/src/click/core.py:1269`).
-- **Recommendation: (a)**, recorded in `docs/proof/boundaries.md` and ADR-0042.
+- **Recommendation: (a)**, recorded in `docs/proof/boundaries.md` (B-CB-1 amended, B-CB-2 unchanged) and ADR-0042.
 
 **Q4. KI-051 (K0, K2-K8) before or after the library split 2b?**
 - (a) before 2b (and before T3-13): 2b's X5 spike is then written against the new root API;
@@ -663,7 +716,7 @@ outputs before the answer.
 
 - **T1 (P1)**: CONFIRMED, corrected. Closed class: same 4 messages
   (`spikes/ki-051-ownership-2/t1-closed-hierarchy.txt`); type invariant on a tagged type refused
-  (`k2-probe_invariant.ads:12`); retained ADR-0042 boundary, 366 checks, 0 unproved
+  (`k2-probe_invariant.ads:12`); r3 boundary, 366 checks, 0 unproved, then E-pull in r5 (R4-001)
   (`gnatprove-level2-{standard,wide_wide_string,vss}.txt`, `0ccd24e4`); semantics with and without `-gnata` measured
   (`run-standard.txt`, `run-standard-noassert.txt`); § 3.4, Q3 rewritten, `False_Positive` no longer recommended.
 - **T2 (P2)**: CONFIRMED, corrected. A K1a probe on the real `Command` record (`k1a-probe/`, reverted): build rc 0, flow
@@ -677,3 +730,12 @@ outputs before the answer.
 - **T4 (P2)**: CONFIRMED, corrected. The uxstring figures are qualified "one blocking unit per crate" (§ 0, § 3.5);
   Q2(a) is now a textual amendment with a backend matrix and a separate Q2-bis on wide_wide_string/vss proof; Q3
   follows T1's outcome and its (a) states the behaviour without assertions.
+- **R4-001 (P1, r4)**: CONFIRMED, corrected. In r3, `K2.Roots.Run` (On, `Global => null`) called `Invoke`, whose body
+  was `Off`, directly (`k2-roots.adb:112` at `0ccd24e4`): no `User_Code.World`, no outcome, no driver, contrary to
+  ADR-0042 § 2 (declared and propagated effect) and § 4 (E-pull). Spike 2 r5 (`94ec5401`) splits the run into a
+  proved core
+  (`Prepare_Run`, `Run_Status`, `Global => null`), the dispatch B-CB-1 (`Invoke_Handler` and the `Invoke` bodies,
+  `Off`, exceptions caught into `Handler_Outcome`) and the driver B-CB-2 (`K2.Run_Driver.Run`, `Off`), with
+  `User_Code.World` declared and propagated to the scenario, the report and the main; 368 checks, 0
+  unproved on three backends; B-CB-2 tested per action kind; § 1.2, § 3.3, § 3.4, K4 and Q3 updated (Q3(b) presents
+  an ADR-0042 amendment for an `On` driver, not recommended by default).
