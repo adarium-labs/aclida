@@ -717,6 +717,17 @@ private
 
    subtype Option_Store is Option_Store_Vectors.Vector;
 
+   --  Storage of the prerequisites of a command (KI-051, K1b): unbounded.  The
+   --  bound is the Max_Prerequisites_Per_Command precondition of
+   --  Add_Prerequisite; the public Prerequisite_Vector is unchanged.  The
+   --  predefined equality of Prerequisite_Definition instantiates the store.
+   use type Aclida.CLI.Prerequisites.Prerequisite_Definition;
+   package Prerequisite_Store_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors
+       (Index_Type => Positive, Element_Type => Aclida.CLI.Prerequisites.Prerequisite_Definition);
+
+   subtype Prerequisite_Store is Prerequisite_Store_Vectors.Vector;
+
    --  Full view of Command.  Fields are private: see the accessors above.
    type Command is record
       --  Command identity
@@ -742,8 +753,7 @@ private
 
       --  Declarative prerequisite chain evaluated before handler execution.
       --  @relation(FUNC-CMD-016)
-      Prerequisites :
-        Aclida.CLI.Prerequisites.Prerequisite_Vector (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command);
+      Prerequisites : Prerequisite_Store;
 
       --  Command state
       Is_Root : Boolean;  --  True if this is a root/application command
@@ -769,7 +779,7 @@ private
    --  Completions of the Command accessors declared above: the record is
    --  visible here, so the bodies read its fields.
    function Prerequisite_Count (Cmd : Command) return Natural
-   is (Natural (Aclida.CLI.Prerequisites.Prerequisite_Vectors.Length (Cmd.Prerequisites)));
+   is (Natural (Prerequisite_Store_Vectors.Length (Cmd.Prerequisites)));
 
    function Option_Definition_Count (Cmd : Command) return Natural
    is (Natural (Option_Store_Vectors.Length (Cmd.Options)));

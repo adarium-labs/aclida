@@ -46,8 +46,7 @@ is
            (Entries         => Exit_Code_Store_Vectors.Empty_Vector,
             Style_Installed => Style_None),
          Prerequisites              =>
-           Aclida.CLI.Prerequisites.Prerequisite_Vectors.Empty_Vector
-             (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command),
+           Prerequisite_Store_Vectors.Empty_Vector,
          Is_Root                    => False,
          Mode                       => Mode_Normal,
          Deprecated                 => False,
@@ -109,7 +108,7 @@ is
    function Get_Prerequisite (Cmd : Command; Index : Positive) return Aclida.CLI.Prerequisites.Prerequisite_Definition
    is
    begin
-      return Aclida.CLI.Prerequisites.Prerequisite_Vectors.Element (Cmd.Prerequisites, Index);
+      return Prerequisite_Store_Vectors.Element (Cmd.Prerequisites, Index);
    end Get_Prerequisite;
 
    ---------------------------------------------------------------------------
@@ -138,7 +137,7 @@ is
 
    procedure Add_Prerequisite (Cmd : in out Command; Item : Aclida.CLI.Prerequisites.Prerequisite_Definition) is
    begin
-      Aclida.CLI.Prerequisites.Prerequisite_Vectors.Append (Cmd.Prerequisites, Item);
+      Prerequisite_Store_Vectors.Append (Cmd.Prerequisites, Item);
    end Add_Prerequisite;
 
    procedure Set_Mode (Cmd : in out Command; Mode : Command_Mode) is
