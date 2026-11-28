@@ -367,6 +367,11 @@ is
    --  Registry Modification
    ---------------------------------------------------------------------------
 
+   function Commands_Equal (Left, Right : Command) return Boolean is
+   begin
+      return Left.Name = Right.Name;
+   end Commands_Equal;
+
    procedure Commands_Equal_Reflexive (X : Command) is
    begin
       null;

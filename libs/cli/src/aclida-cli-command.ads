@@ -497,8 +497,10 @@ is
    --  Command Vector Type (for Registry)
    ---------------------------------------------------------------------------
 
-   --  Equality for commands (by name); completed in the private part.
-   function Commands_Equal (Left, Right : Command) return Boolean;
+   --  Equality for commands (by name).  The contract states the definition, so
+   --  the ghost lemmas below prove against it without an uncovered body in this spec.
+   function Commands_Equal (Left, Right : Command) return Boolean
+   with Post => Commands_Equal'Result = (Get_Name (Left) = Get_Name (Right));
 
    ---------------------------------------------------------------------------
    --  Command Registry
@@ -809,11 +811,6 @@ private
 
    function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
    is (Cmd.Exit_Codes.Style_Installed);
-
-   --  Equality of commands as an expression function, visible to the proofs of
-   --  the lemmas and of the vector instance below.
-   function Commands_Equal (Left, Right : Command) return Boolean
-   is (Left.Name = Right.Name);
 
    --  Ghost lemmas: "=" of the registry vector is an equivalence relation
    --  (required by SPARK.Containers.Formal.Unbounded_Vectors).
