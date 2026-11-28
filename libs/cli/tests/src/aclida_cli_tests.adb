@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Command_Line;
+with Ada.Text_IO;
 with AUnit;
 with AUnit.Run;
 with AUnit.Reporter.Text;
@@ -276,7 +277,25 @@ procedure Aclida_Cli_Tests is
       Status_Box.Set (Run (Reporter));
    end Test_Runner_Task;
 
+   --  Peak resident set size of the whole run (KI-051 K1b, vss protocol step 1).
+   procedure Print_Peak_Memory is
+      File : Ada.Text_IO.File_Type;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "/proc/self/status");
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            if Line'Length >= 6 and then Line (Line'First .. Line'First + 5) = "VmHWM:" then
+               Ada.Text_IO.Put_Line (Line);
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+   end Print_Peak_Memory;
+
 begin
+   Print_Peak_Memory;
    Ada.Command_Line.Set_Exit_Status
      (if Status_Box.Get = AUnit.Success then Ada.Command_Line.Success else Ada.Command_Line.Failure);
 end Aclida_Cli_Tests;
