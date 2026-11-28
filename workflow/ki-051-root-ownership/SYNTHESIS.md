@@ -739,3 +739,16 @@ outputs before the answer.
   `User_Code.World` declared and propagated to the scenario, the report and the main; 368 checks, 0
   unproved on three backends; B-CB-2 tested per action kind; § 1.2, § 3.3, § 3.4, K4 and Q3 updated (Q3(b) presents
   an ADR-0042 amendment for an `On` driver, not recommended by default).
+
+## 13. Human decisions (2026-11-28)
+
+The study was accepted by Terra r5 (`SOUND`, no finding). Answers to § 11:
+
+| Question | Decision |
+|---|---|
+| Q1 size lot first | **(a)** K1a + K1b now, no API change, before lots 3/3b and K0; it restores vss and unblocks the umwi pin merge |
+| Q2 1.0.0 criterion | **(a) amended, plus Q2-bis "publish"**: proved on `standard` (gate), every backend builds and passes the CLI suite and e2e; a `wide_wide_string` and `vss` proof run is **also published with 1.0.0**. The human notes this may change if the community prefers replacing anystrings with an in-house `Wide_Wide_String` handling |
+| Q3 handler proof boundary | **(a)** E-pull as ADR-0042 writes it (B-CB-1 amended, B-CB-2 unchanged) |
+| Q4 order | **(a)** KI-051 (K0, K2-K8) before the library split 2b and before T3-13 |
+| Q5 argument declaration | **open**: the human asked how arguments are declared today and for an external opinion; Codex Astra opinion requested on 2026-11-28 |
+| Q6 stale or foreign handle | **(b)** precondition (ghost `Owns`) **plus a public non-ghost `Owns`** that non-SPARK callers can test |
