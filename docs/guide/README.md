@@ -22,6 +22,7 @@ of pages for four needs.
 - [Validate User Input](how-to/validate-input.md)
 - [Customize Help Output](how-to/customize-help.md)
 - [Declare Exit Codes](how-to/declare-exit-codes.md)
+- [Add Command Shortcuts](how-to/command-shortcuts.md)
 - [Generate and Install Shell Completions](how-to/shell-completions.md)
 - [Generate Man Pages](how-to/man-pages.md)
 - [Generate Markdown Documentation](how-to/markdown-docs.md)

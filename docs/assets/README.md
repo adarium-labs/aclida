@@ -19,7 +19,8 @@ own i18n-demo preamble and hook trace lines so only framework output shows.
 | `diagnostics` | rustc-style diagnostics: typed range, enumeration, relationship rule |
 | `suggestions` | "Did you mean?" for commands and enumeration values |
 | `typed-values` | Typed values, environment fallback, hexadecimal and fixed-point input |
-| `shortcuts` | Shortcut expansion |
+| `shortcuts` | Shortcut expansion, diagnostics on the expanded command line |
+| `completion` | Live TAB completion in Bash: command, option values, options |
 
 Each name gives `<name>.gif` (animated) and `<name>.png` (final frame, for static use).
 Set `Height` in a tape before `Source common.tape`, and size it to the output

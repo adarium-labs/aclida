@@ -23,6 +23,11 @@ reader who already knows the basics (see the
 - **[Validate User Input](validate-input.md)**
   Typed values, validators, relationship rules, fatal and warning rules, secrets
 
+## Commands and Shortcuts
+
+- **[Add Command Shortcuts](command-shortcuts.md)**
+  Expand a word into a command line before parsing, with diagnostics that name the shortcut
+
 ## Help and Exit Status
 
 - **[Customize Help Output](customize-help.md)**

@@ -105,6 +105,13 @@ myapp completion powershell >> $PROFILE
 
 ### 3. Verify it works
 
+![Live TAB completion in Bash](../../assets/completion.png)
+
+On the showcase example, `showcase_app ins<TAB>` completes the command,
+`showcase_app install ada --format <TAB><TAB>` lists the allowed values (`json`,
+`text`, `yaml`), and `showcase_app tag svc-x --<TAB><TAB>` lists the options of
+`tag` together with the inherited ones.
+
 Open a new shell (or re-source) and press TAB. The binary must be on `PATH`
 under the name used when the script was generated.
 
