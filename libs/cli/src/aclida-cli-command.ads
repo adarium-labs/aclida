@@ -693,13 +693,21 @@ private
 
    subtype Subcommand_Store is Subcommand_Store_Vectors.Vector;
 
+   --  Storage of the aliases of a command (KI-051, K1b): unbounded.  The bound
+   --  is the Max_Aliases precondition of Add_Alias; the public Alias_Vector is
+   --  unchanged.
+   package Alias_Store_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+
+   subtype Alias_Store is Alias_Store_Vectors.Vector;
+
    --  Full view of Command.  Fields are private: see the accessors above.
    type Command is record
       --  Command identity
       Name             : String_Type;  --  Primary command name
       Description      : String_Type;  --  Short description (for listings)
       Long_Description : String_Type;  --  Extended description (for own help)
-      Aliases          : Alias_Vector (Max_Aliases);  --  Alternative names
+      Aliases          : Alias_Store;  --  Alternative names
       --  Category for help grouping; null = uncategorised.  See
       --  Aclida.CLI.Arguments.Category_Description / Category_Access.
       Category         : Aclida.CLI.Arguments.Category_Access := null;
@@ -811,7 +819,7 @@ private
    is (Natural (Subcommand_Store_Vectors.Length (Cmd.Subcommands)));
 
    function Alias_Count (Cmd : Command) return Natural
-   is (Natural (Alias_Vectors.Length (Cmd.Aliases)));
+   is (Natural (Alias_Store_Vectors.Length (Cmd.Aliases)));
 
    --  Completes the visible declarations.  The store is visible here, so the
    --  proof relates the count to the entries.

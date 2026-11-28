@@ -38,7 +38,7 @@ is
         (Name                       => Name,
          Description                => Description,
          Long_Description           => Empty_String,
-         Aliases                    => Alias_Vectors.Empty_Vector (Max_Aliases),
+         Aliases                    => Alias_Store_Vectors.Empty_Vector,
          Category                   => null,
          Subcommands                => Subcommand_Store_Vectors.Empty_Vector,
          Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
@@ -103,7 +103,7 @@ is
 
    function Get_Alias (Cmd : Command; Index : Positive) return String_Type is
    begin
-      return Alias_Vectors.Element (Cmd.Aliases, Index);
+      return Alias_Store_Vectors.Element (Cmd.Aliases, Index);
    end Get_Alias;
 
    function Get_Prerequisite (Cmd : Command; Index : Positive) return Aclida.CLI.Prerequisites.Prerequisite_Definition
@@ -118,7 +118,7 @@ is
 
    procedure Add_Alias (Cmd : in out Command; Alias : String_Type) is
    begin
-      Alias_Vectors.Append (Cmd.Aliases, Alias);
+      Alias_Store_Vectors.Append (Cmd.Aliases, Alias);
    end Add_Alias;
 
    procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def) is
@@ -201,8 +201,8 @@ is
       end if;
 
       --  Check aliases
-      for I in 1 .. Natural (Alias_Vectors.Length (Cmd.Aliases)) loop
-         if Equal_Case_Insensitive (Alias_Vectors.Element (Cmd.Aliases, I), Name) then
+      for I in 1 .. Natural (Alias_Store_Vectors.Length (Cmd.Aliases)) loop
+         if Equal_Case_Insensitive (Alias_Store_Vectors.Element (Cmd.Aliases, I), Name) then
             return True;
          end if;
       end loop;
