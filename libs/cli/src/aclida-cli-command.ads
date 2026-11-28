@@ -707,6 +707,16 @@ private
 
    subtype Alias_Store is Alias_Store_Vectors.Vector;
 
+   --  Storage of the option definitions of a command (KI-051, K1b): unbounded.
+   --  The bound is the Par.Max_Options precondition of Add_Option; the public
+   --  Par.Option_Vector is unchanged.  The predefined equality of Option_Def is
+   --  the one that instantiates the store, so it must be directly visible.
+   use type Par.Option_Def;
+   package Option_Store_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Par.Option_Def);
+
+   subtype Option_Store is Option_Store_Vectors.Vector;
+
    --  Full view of Command.  Fields are private: see the accessors above.
    type Command is record
       --  Command identity
@@ -722,7 +732,7 @@ private
       Subcommands : Subcommand_Store;  --  Child command IDs
 
       --  Option definitions (for this command)
-      Options : Par.Option_Vector (Par.Max_Options);
+      Options : Option_Store;
 
       --  Declared exit codes for this command.  Scoping is per command: a
       --  command's help shows ONLY its own declared codes (no inheritance
@@ -762,7 +772,7 @@ private
    is (Natural (Aclida.CLI.Prerequisites.Prerequisite_Vectors.Length (Cmd.Prerequisites)));
 
    function Option_Definition_Count (Cmd : Command) return Natural
-   is (Par.Option_Length (Cmd.Options));
+   is (Natural (Option_Store_Vectors.Length (Cmd.Options)));
 
    function Get_Unknown_Mode (Cmd : Command) return Par.Unknown_Parameter_Mode
    is (Cmd.Unknown_Mode);

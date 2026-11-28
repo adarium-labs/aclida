@@ -284,3 +284,9 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
 - **Wrong:** iterating a vector with `Idx : Natural := First_Index; Last := Last_Index; while Idx <= Last loop ... Idx := Idx + 1`. While the vector was bounded, `Last_Index` was proved `<= Capacity`, so `Idx + 1` could not overflow. After the change to `Unbounded_Vectors`, GNATprove reports `overflow check might fail, cannot prove upper bound for Idx + 1`.
 - **Right:** `for Idx in 1 .. Last loop ... end loop;` (`exit` plus a `Found : Boolean` when the loop must record a hit). A `for` loop has no increment to overflow.
 - **Why:** the capacity bound was carrying the proof of the index arithmetic; removing the bound removes that proof. Iterate with `for`, not a `while` over a hand-maintained index.
+
+### An unbounded instance on a type from another package needs `use type` for its predefined equality (2026-11-28)
+
+- **Wrong:** `package X is new SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Par.Option_Def);` with no `"="` actual, in a unit that only names `Par`. The compiler reports `instantiation error ... no visible subprogram matches the specification for "="`, although `Option_Def` is a plain record of scalars and `String_Type`.
+- **Right:** write `use type Par.Option_Def;` immediately before the instance, or pass the equality explicitly. The `String_Type` case works without it only because `String_Types` is used directly.
+- **Why:** the default `"="` of a generic formal is resolved at the instantiation point, and the predefined operators of a type are visible only where the type is directly visible or `use type`d.

@@ -41,7 +41,7 @@ is
          Aliases                    => Alias_Store_Vectors.Empty_Vector,
          Category                   => null,
          Subcommands                => Subcommand_Store_Vectors.Empty_Vector,
-         Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
+         Options                    => Option_Store_Vectors.Empty_Vector,
          Exit_Codes                 =>
            (Entries         => Exit_Code_Store_Vectors.Empty_Vector,
             Style_Installed => Style_None),
@@ -123,17 +123,17 @@ is
 
    procedure Add_Option (Cmd : in out Command; Opt : Par.Option_Def) is
    begin
-      Par.Option_Vectors.Append (Cmd.Options, Opt);
+      Option_Store_Vectors.Append (Cmd.Options, Opt);
    end Add_Option;
 
    function Get_Option_Definition (Cmd : Command; Index : Positive) return Par.Option_Def is
    begin
-      return Par.Option_Vectors.Element (Cmd.Options, Index);
+      return Option_Store_Vectors.Element (Cmd.Options, Index);
    end Get_Option_Definition;
 
    procedure Replace_Option_Definition (Cmd : in out Command; Index : Positive; Opt : Par.Option_Def) is
    begin
-      Par.Option_Vectors.Replace_Element (Cmd.Options, Index, Opt);
+      Option_Store_Vectors.Replace_Element (Cmd.Options, Index, Opt);
    end Replace_Option_Definition;
 
    procedure Add_Prerequisite (Cmd : in out Command; Item : Aclida.CLI.Prerequisites.Prerequisite_Definition) is
