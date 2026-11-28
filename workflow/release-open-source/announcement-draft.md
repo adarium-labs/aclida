@@ -44,6 +44,17 @@ I'd especially like opinions on:
 
 Issues are open; pull requests are limited to collaborators (me) for now. Thanks!
 
+**The workflow behind it.** Along the way I built an agentic development workflow, not specific to Aclida but grown out of working on it. It starts from what you want (a PRD or similar) and goes through requirements (HLR, LLR) and a technical design, then loops:
+
+1. the specifications are written first, as Ada `.ads` files, with no bodies;
+2. tests are written from the requirements and those specs; the test agent is not allowed to read implementation bodies (and for a new feature there are none yet), so the first run is expected red;
+3. the implementation then loops against the tests until they pass (red, green, refactor);
+4. SPARK proof, coverage and an independent fresh-context review close the loop. Each task ends on mechanical oracles (build, tests, traceability, proof), not on an agent saying it is done.
+
+For the requirements-to-proof traceability I integrated AdaCore's GNAT Foundry: Intersection (https://github.com/AdaCore/gnat-foundry-intersection) where it did the job better than mine, and kept my own tasks for the parts it was missing. I plan to publish the workflow later as a separate kit, ready to drop into any AI harness.
+
+A side note: this kind of workflow will be used at Compagnie des Signaux (CSEE) in a research project to show what AI can do today to write certifiable Ada/SPARK, end to end or nearly so. Humans stay in the loop, of course: architecture and domain knowledge still need them, and certification requires it.
+
 ---
 
 Disclaimer: I used AI for the dev process. I started with ideas and building blocks by hand, but a substantial part of the code (~45k LoC currently) was written with AI (mainly Claude Code with Opus, Sonnet and Haiku, plus OpenCode/Pi/OMP with DeepSeek V4.1 Flash). This journey deserves its own article: there's so much to say about it.
