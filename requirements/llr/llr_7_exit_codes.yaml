@@ -397,6 +397,9 @@ description:
       The occurrence is saved before the diagnostic is written: a failure of
       that write, or of the finalization that follows, does not replace it, and
       the saved occurrence is the one that leaves the run.
+      The message is written as text: a message that is not valid UTF-8 is
+      written with one U+FFFD per ill-formed sequence (``EF BF BD``), never as
+      raw bytes and never double-encoded.
       An exception raised by a hook, a command handler, a middleware, a provider,
       a predicate or a user validator is not such a defect: it is caught at its
       dispatch boundary and reported as ``callback-error`` with exit code 3
@@ -414,6 +417,8 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
+        D-n (workflow/track2-p7e/study.md § 0.2): the message clause above, one
+        U+FFFD per ill-formed sequence, decoded by the anystrings replacement decoder.
         amended: human decision 2026-11-03, ADR-0041 — value conversion reports
         failure as a result, so no ``Constraint_Error`` is expected at
         ``Run_Core``; every exception is a defect and is printed with its

@@ -363,6 +363,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lot 1b (D-i): in a failed rule, each operand of `Or` is evaluated once, and an operand that short-circuits names nothing.
 - Lot 1b (D-i): the arguments of a condition are no longer mixed with the arguments of an exclusion: `options '--a', '--b'
   cannot be used together` lists the present options only.
+- Internal error (D-n): an exception message that is not valid UTF-8 is rendered with one U+FFFD per ill-formed
+  sequence (`EF BF BD`), on every back end. The wide back ends no longer double-encode the raw bytes.
 
 ### Deprecated
 - Nothing yet

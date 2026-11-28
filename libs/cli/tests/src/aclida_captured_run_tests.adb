@@ -107,8 +107,8 @@ package body Aclida_Captured_Run_Tests is
    is
       pragma Unreferenced (Document, Section);
    begin
-      --  "bad" then a lone 0xFF byte: not valid UTF-8.
-      raise Section_Shape_Error with "bad" & Character'Val (16#FF#);
+      --  "bad", a lone 0xFF byte, "ok", a lone 0xFE byte: not valid UTF-8.
+      raise Section_Shape_Error with "bad" & Character'Val (16#FF#) & "ok" & Character'Val (16#FE#);
       return Term.Empty_Buffer;  --  unreachable: silences the missing-return check
    end Raise_Invalid_Utf8_Section;
 
@@ -2059,8 +2059,7 @@ package body Aclida_Captured_Run_Tests is
    procedure Assert_Help_Section_Raise
      (Renderer     : Aclida.CLI.Help.Renderer_Func;
       Expected_Err : String;
-      Label        : String;
-      Prefix_Only  : Boolean := False)
+      Label        : String)
    is
       App      : constant Root.Root_Command_Access := New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -2085,15 +2084,7 @@ package body Aclida_Captured_Run_Tests is
          Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
       begin
          Assert (Out_Text'Length = 0, Label & ": nothing on stdout; got: " & Out_Text);
-         if Prefix_Only then
-            Assert
-              (Starts_With (Err_Text, Expected_Err)
-               and then Err_Text'Length > Expected_Err'Length
-               and then Err_Text (Err_Text'Last) = Ada.Characters.Latin_1.LF,
-               Label & ": stderr starts with the identity and ends with LF: " & Err_Text);
-         else
-            Assert_Text (Err_Text, Expected_Err, Label & ": stderr");
-         end if;
+         Assert_Text (Err_Text, Expected_Err, Label & ": stderr");
       end;
       Root.Clear_Section_Renderer (App, Help.Section_Usage);
       declare
@@ -2146,20 +2137,20 @@ package body Aclida_Captured_Run_Tests is
          "valid UTF-8 message");
    end Test_Help_Section_Raise_Utf8_Message;
 
-   --  Message_Of, invalid UTF-8 message: the message is not decoded.  The
-   --  stderr text is pinned by its prefix only: the invalid byte is not written
-   --  raw; it comes out as a double-encoded U+FFFD, a rendering defect that is
-   --  not fixed by this test.
+   --  Message_Of, invalid UTF-8 message: each ill-formed sequence becomes one
+   --  U+FFFD, written as the bytes EF BF BD. Neither the raw byte nor its
+   --  double-encoded form (C3 AF C2 BF C2 BD) may appear.
    procedure Test_Help_Section_Raise_Invalid_Utf8_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.17 llr_12_help.26
       pragma Unreferenced (T);
-      Name : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
+      Name        : constant String := Ada.Exceptions.Exception_Name (Section_Shape_Error'Identity);
+      Replacement : constant String :=
+        Character'Val (16#EF#) & Character'Val (16#BF#) & Character'Val (16#BD#);
    begin
       Assert_Help_Section_Raise
         (Raise_Invalid_Utf8_Section'Access,
-         "error: " & Name & ": bad",
-         "invalid UTF-8 message",
-         Prefix_Only => True);
+         "error: " & Name & ": bad" & Replacement & "ok" & Replacement & Ada.Characters.Latin_1.LF,
+         "invalid UTF-8 message");
    end Test_Help_Section_Raise_Invalid_Utf8_Message;
 
    --  Built-in help subcommand (help SUB, help TOPIC) with a callback error recorded

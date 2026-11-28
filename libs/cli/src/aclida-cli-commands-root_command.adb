@@ -33,6 +33,7 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.I18n.Parse_Messages;
+with Anystrings_UTF_8_Replace;
 with String_Types.Environment;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Types.Constrained.Booleans;
@@ -119,18 +120,14 @@ package body Aclida.CLI.Commands.Root_Command is
    package Diag_Render renames Aclida.CLI.Diagnostics.Rendering;
 
    --  Exception messages raised by the typed argument factories are built
-   --  with As_UTF_8 (UTF-8 bytes) and may embed the offending user value:
-   --  decode them back rather than re-reading the bytes as Latin-1
-   --  (To_String_Type), which double-encodes non-ASCII text on the wide
-   --  backends.  A message that is not valid UTF-8 is lifted as-is.
+   --  with As_UTF_8 (UTF-8 bytes) and may embed the offending user value.
+   --  Decode them with U+FFFD substitution (one per ill-formed subpart) rather
+   --  than re-reading the bytes as Latin-1 (To_String_Type), which
+   --  double-encodes non-ASCII text on the wide backends.
    function Message_Of (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
-      Raw     : constant String := Ada.Exceptions.Exception_Message (Occurrence);
-      Decoded : constant String_Types.UTF_8_Decode_Result := String_Types.From_UTF_8 (Raw);
    begin
-      if String_Types.Is_Ok (Decoded) then
-         return String_Types.Get_Value (Decoded);
-      end if;
-      return To_String_Type (Raw);
+      return String_Types.From_Wide_Wide_String
+        (Anystrings_UTF_8_Replace.Decode_Replacing (Ada.Exceptions.Exception_Message (Occurrence)));
    end Message_Of;
 
    --  The translated diagnostic of a rejected value conversion (ADR-0041):

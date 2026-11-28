@@ -36,8 +36,9 @@ sub-lots P7e-0 to P7e-15b, each reviewed to SHIPS) is merged fast-forward on
   first word is an unknown command (D-k); built-in shortcut tree installed once
   per root; `internal-error` keeps the original exception and the emergency
   finalization keeps the primary exception first.
-- **Carried over**: D-i + D-m (polarity-driven involvement, plan lot 1b), D-n
-  (double-encoded U+FFFD in internal-error messages), KI-045 capacities, the
+- **Fixed**: D-n (an invalid UTF-8 exception message in `internal-error` is one U+FFFD per ill-formed
+  sequence on all five backends, not double-encoded).
+- **Carried over**: D-i + D-m (polarity-driven involvement, plan lot 1b), KI-045 capacities, the
   reachable test debt of `root_command.adb`.
 
 ## Release-prep batch merged — W5 and follow-up rounds closed

@@ -1110,10 +1110,11 @@ P7e-15b each reviewed to SHIPS): unreachable code removed by construction
 Xcov exemption added — the `when others` handlers are reached through public
 paths and tested), defects D-a to D-h and D-j to D-m fixed or moved, proof
 `cli` 130 → 127 unproved (baseline ratcheted, NEW 0; `common`/`style` 26/26).
-Carried over, not part of this item: **D-i + D-m** (polarity-driven
+**D-n** (an invalid UTF-8 exception message rendered as a double-encoded U+FFFD) is corrected:
+one U+FFFD per ill-formed sequence on the five backends, with the byte-exact test
+`Test_Help_Section_Raise_Invalid_Utf8_Message`. Carried over, not part of this item: **D-i + D-m** (polarity-driven
 involvement in constraint diagnostics and the involvement-list capacity,
-`workflow/track2-p7e/d-i-polarity-design.md`, plan lot 1b), **D-n** (an
-invalid UTF-8 exception message is rendered as a double-encoded U+FFFD), the
+`workflow/track2-p7e/d-i-polarity-design.md`, plan lot 1b), the
 70-declaration capacity (KI-045), and the remaining reachable debt of
 `root_command.adb` (207 non-exempted violations, tests owed toward the 95 %
 target).
