@@ -66,6 +66,13 @@ commit() {
    git -C "$REPO" commit -q --allow-empty -s -m "${1:-feat(demo): change}"
 }
 
+# commit_with_message <message>: an empty commit whose message is exactly the given text.
+commit_with_message() {
+   local msg="$WORK/commit-message-$case_no"
+   printf '%s\n' "$1" > "$msg"
+   git -C "$REPO" commit -q --allow-empty -F "$msg"
+}
+
 # run_gate: run the gate in $REPO against main; sets OUT and RC.
 run_gate() {
    set +e
@@ -138,11 +145,28 @@ expect "COMMITS PASS: Conventional subject and DCO, gate green" 0 \
    "PRE-REVIEW COMMITS PASS — 1 commit(s) with DCO sign-off and Conventional Commit subject"
 
 new_repo
-git -C "$REPO" commit -q --allow-empty -m "Add demo"
+commit "Add demo"
 short="$(git -C "$REPO" rev-parse --short=8 HEAD)"
 run_gate
-expect "COMMITS FAIL: no Conventional type and no sign-off" 1 \
-   "PRE-REVIEW COMMITS FAIL — 1 of 1 commit(s) rejected: $short: subject not Conventional Commits, no Signed-off-by"
+expect "COMMITS FAIL: subject not Conventional Commits" 1 \
+   "PRE-REVIEW COMMITS FAIL — 1 of 1 commit(s) rejected: $short: subject not Conventional Commits"
+
+# The DCO line is the one of tools/ci/check_dco.sh: short hash, subject, author name and address.
+new_repo
+git -C "$REPO" commit -q --allow-empty -m "feat(demo): change"
+short7="$(git -C "$REPO" log -1 --format=%h HEAD)"
+run_gate
+expect "COMMITS FAIL: no Signed-off-by" 1 \
+   "PRE-REVIEW COMMITS FAIL — no matching Signed-off-by (author name and address): $short7 feat(demo): change Pre Review Test <pre-review-test@example.invalid>"
+
+new_repo
+commit_with_message "feat(demo): change
+
+Signed-off-by: Someone Else <other@example.org>"
+short7="$(git -C "$REPO" log -1 --format=%h HEAD)"
+run_gate
+expect "COMMITS FAIL: Signed-off-by names another signer" 1 \
+   "PRE-REVIEW COMMITS FAIL — no matching Signed-off-by (author name and address): $short7 feat(demo): change Pre Review Test <pre-review-test@example.invalid>"
 
 new_repo
 commit "feat(demo)!: drop the old api"
@@ -209,6 +233,32 @@ commit
 run_gate
 expect "MASKING PASS: spikes/ is outside the Ada scope" 0 \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package body Demo is' '   procedure Check is' '   begin' \
+   '      pragma Annotate (GNATprove,' '                       False_Positive, "reason");' \
+   '      null;' '   end Check;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: GNATprove annotation split over two lines" - \
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Annotate (GNATprove, False_Positive, "reason");'
+
+new_repo
+printf '%s\n' 'package body Demo is' '   procedure Check (Count : Integer)' '     with SPARK_Mode =>' \
+   '       Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: SPARK_Mode => Off split over two lines" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:3: with SPARK_Mode => Off;"
+
+new_repo
+printf '%s\n' 'package body Demo is' '   procedure Check is' '   begin' \
+   '      pragma Annotate' '        (Xcov, Exempt_On, "reason");' \
+   '      null;' '   end Check;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: gnatcov exemption split over two lines" - \
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Annotate (Xcov, Exempt_On, "reason");'
 
 # --- TESTS -------------------------------------------------------------------
 
@@ -290,6 +340,31 @@ run_gate
 export PRE_REVIEW_MAKE=true
 expect "TRACE FAIL: make validate-reqs fails" 1 \
    "PRE-REVIEW TRACE FAIL — make validate-reqs failed (no output)"
+
+# --- make target -------------------------------------------------------------
+
+# The real Makefile, run in a fixture that holds the gate script: the output of `make pre-review`
+# is the gate's lines only, the recipe is not echoed.
+new_repo
+mkdir -p "$REPO/tools/ci"
+cp "$GATE" "$REPO/tools/pre_review.sh"
+cp "$REPO_ROOT/tools/ci/check_dco.sh" "$REPO/tools/ci/check_dco.sh"
+commit
+set +e
+# MAKELEVEL and MAKEFLAGS are unset: this run is a top-level one, not a sub-make of the test
+# target (a sub-make prints "Entering directory").
+make_out="$(cd "$REPO" && env -u MAKELEVEL -u MAKEFLAGS -u MFLAGS make -f "$REPO_ROOT/Makefile" pre-review BASE=main 2>&1)"
+make_rc=$?
+set -e
+if [[ "$make_rc" -eq 0 ]] \
+   && [[ "$(head -n 1 <<<"$make_out")" == "PRE-REVIEW TREE PASS — working tree clean" ]] \
+   && ! grep -qE '^(PRE_REVIEW_MAKE=|bash tools/)' <<<"$make_out"; then
+   echo "ok    make pre-review: gate lines only, recipe not echoed (RC 0)"
+else
+   echo "FAIL  make pre-review: RC $make_rc, recipe echoed or first line wrong; output:"
+   while IFS= read -r out_line; do echo "      $out_line"; done <<<"$make_out"
+   failures=$((failures + 1))
+fi
 
 if [[ $failures -ne 0 ]]; then
    echo "test_pre_review: $failures of $case_no case(s) failed" >&2

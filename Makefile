@@ -174,7 +174,7 @@ check-workflow: ## Check the feature-workflow surface (task specs, thin agents, 
 # prove-changed keeps its own default. Builds, tests and proofs stay in the lot GATE.
 pre-review: BASE ?= $(shell git merge-base HEAD main 2>/dev/null)
 pre-review: ## Pre-review checks on BASE...HEAD before independent review (BASE=<ref>, default merge-base with main)
-	PRE_REVIEW_MAKE="$(MAKE)" bash tools/pre_review.sh --base "$(BASE)"
+	@PRE_REVIEW_MAKE="$(MAKE)" bash tools/pre_review.sh --base "$(BASE)"
 
 test-pre-review: ## Self-test of the pre-review gate (throw-away git repositories)
 	bash tools/test_pre_review.sh
