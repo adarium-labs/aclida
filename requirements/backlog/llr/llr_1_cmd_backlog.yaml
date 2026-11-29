@@ -1,0 +1,120 @@
+context: |-
+  Approved remainder of the command document for KI-051 (ADR-0044): the life
+  of a limited owning root (initialization, published argument capacity,
+  single task) and the call of a bound handler in the E-pull form of
+  ADR-0042. Validated like the traced LLRs, not part of the trace chain; each
+  statement moves to llr_1_cmd when its sub-lot lands
+  (workflow/ki-051-root-ownership/PLAN.md).
+meta:
+  legacy_file: docs/requirements/02-functional/cli/cmd.sdoc
+
+description:
+  1:
+    text: |-
+      When the embedder initializes a reclaimed root, the framework shall
+      issue the root a fresh identity, make the root live and deliver the
+      handle of its main command as an ``out`` parameter.
+
+      * ``Initialize (Root : in out Root_Command; Name : String_Type;
+        Main : out Command_Handle; …)`` takes the other parameters of the
+        former ``New_Root_Command`` except the handler.
+      * ``Pre => Is_Reclaimed (Root) and then Last_Issued < MAX_IDENTITY``;
+        ``Post => Is_Live (Root) and then Identity (Root) = Last_Issued
+        and then Owns (Root, Main)``.
+      * A root declared and never initialized is reclaimed
+        (``Default_Initial_Condition``), and a destroyed root can be
+        initialized again.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Initialize
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (direction
+        D, limited owning root); ADR-0044 § 1. Planned K3.
+  2:
+    text: |-
+      The framework shall bound the arguments, options and flags declared on
+      one root by the published capacity ``MAX_ARGUMENTS``, stated as the
+      named precondition ``Can_Add_Argument (Root)`` of every declaration.
+
+      * The arena grows on demand (4 slots, then doubling) up to the
+        capacity; the command line never sizes it.
+      * A declaration past the capacity is a precondition failure: proved
+        absent in SPARK clients, ``Assertion_Error`` under ``-gnata``.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Argument_Arena
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (heap-backed
+        bounded structures, named capacity precondition at every mutator,
+        study § 4 and review F-004); ADR-0044 § 3. Planned K2 (arena), K4
+        (declarations).
+  3:
+    text: |-
+      The framework shall support the declaration and the run of one root
+      from a single task only.
+
+      * The constraint is documented in the package header of
+        ``Aclida.CLI.Identities`` and of the root package; it is not a
+        run-time check. The framework already keeps process-wide run state
+        (llr_1_cmd.18).
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification:
+      - method: review
+        justification: >-
+          documented constraint (KI-051 study § 2, review C10): no run-time check exists to test; reviewed
+          in the package headers at K2 and K3
+    implemented_by:
+      - Aclida.CLI.Identities
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13; single-task
+        constraint of study § 2 (review C10); ADR-0044 § 1. Planned K2, K3.
+  4:
+    text: |-
+      When a run resolves a command bound with ``Bind``, the framework shall
+      call the bound handler once, from the dispatch boundary B-CB-1 only,
+      with the root's read-only value view, the bound environment and the
+      execution context.
+
+      * The proved core (``Execution_Machine``) returns the action and never
+        calls user code; the driver B-CB-2 (``Execution.Execute_Command``)
+        executes it (ADR-0042 § 4, E-pull).
+      * An exception raised by the bound handler is caught into the outcome:
+        callback-error, exit status 3 (ADR-0042 § 3, llr_1_cmd.24).
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Handler_Handle.Callbacks
+      - Aclida.CLI.Execution
+      - Aclida.CLI.Commands.Root_Command.Bindings
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 Q3 (a):
+        E-pull as ADR-0042 writes it, B-CB-1 amended, B-CB-2 unchanged;
+        ADR-0044 § 6, ADR-0042 amendment 2026-11-29. Planned K4.

@@ -1,0 +1,38 @@
+context: |-
+  Approved remainder of the validation-callback document for KI-051
+  (ADR-0044): rules and validator callbacks read arguments through the value
+  view and the handles stored in the rule. Validated like the traced LLRs,
+  not part of the trace chain; the statement moves to
+  llr_5_validation_callback_arg_ref when K5 lands
+  (workflow/ki-051-root-ownership/PLAN.md).
+meta:
+  legacy_file: docs/requirements/02-functional/cli/validation-callback-arg-ref.sdoc
+
+description:
+  1:
+    text: |-
+      When the framework evaluates a validation rule, a relationship or a
+      validator callback that reads an argument, it shall read the argument
+      through the root's read-only value view and the handle stored in the
+      rule.
+
+      * Rule trees hold index leaves (handles), are moved into the root by
+        ``Add_Constraint`` and are owned by the root.
+      * Validator callbacks that read arguments receive ``Values`` and their
+        captured handles, with the same ``Owns`` precondition as a handler.
+      * The observable pass/fail semantics are unchanged
+        (llr_5_validation_callback_arg_ref.6).
+    parent_req:
+      - hlr_1_cli_commands.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Concrete_Conditions
+      - Aclida.CLI.Validation.Concrete_Effects
+      - Aclida.CLI.Validation.Typed_Relationships
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 1.3,
+        K5 owned rule trees with index leaves); ADR-0044 § 6. Planned K5.

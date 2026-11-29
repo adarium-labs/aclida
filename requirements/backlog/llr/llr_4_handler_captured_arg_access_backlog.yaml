@@ -1,0 +1,226 @@
+context: |-
+  Approved remainder of the captured-handle document for KI-051 (ADR-0044):
+  opaque handles tied to a root identity, membership by descriptor, the
+  public Owns test, reads through the value view, declaration with an out
+  handle, and the binding of a handler with its captured handles. Validated
+  like the traced LLRs, not part of the trace chain; each statement moves to
+  llr_4_handler_captured_arg_access when its sub-lot lands
+  (workflow/ki-051-root-ownership/PLAN.md).
+meta:
+  legacy_file: docs/requirements/02-functional/cli/handler-captured-arg-access.sdoc
+
+description:
+  1:
+    text: |-
+      The framework shall never issue the same root identity twice in one
+      process.
+
+      * ``Aclida.CLI.Identities.Issue`` returns identities strictly
+        increasing from 1 (``Root_Identity is range 0 .. 2 ** 63 - 1``,
+        ``Post => Last_Issued = Last_Issued'Old + 1``); an identity never
+        wraps and is never reused, so a re-initialized root never owns the
+        handles of its earlier life.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Identities.Issue
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2
+        freshness, review F-001); ADR-0044 § 2. Planned K2.
+  2:
+    text: |-
+      If the identity space is exhausted, then the framework shall reject the
+      initialization of a root as a precondition failure.
+
+      * ``Issue`` and ``Initialize`` require ``Last_Issued < MAX_IDENTITY``;
+        a SPARK main discharges it from the ``Initial_Condition`` of
+        ``Aclida.CLI.Identities``.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Identities.Issue
+      - Aclida.CLI.Commands.Root_Command.Initialize
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (exhaustion
+        is a contract, never a wrap; study § 2, review F-001); ADR-0044 § 2.
+        Planned K2 (issuer), K3 (Initialize).
+  3:
+    text: |-
+      While a root is live, the framework shall keep every handle the root
+      issued owned by the root across every later declaration and every run.
+
+      * Every declaration has ``Post => Extends (View (Root),
+        View (Root)'Old)``; every run and every ``Bind`` has
+        ``Post => View (Root) = View (Root)'Old``.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Argument_Arena
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2
+        membership and frames); ADR-0044 § 3, § 4. Planned K2, K4.
+  4:
+    text: |-
+      If an operation receives a handle that the root's declaration view does
+      not own, then the framework shall reject the call as a precondition
+      failure.
+
+      * Ownership (``Owns``) holds when the handle carries the view's
+        identity, its index is within the count and the slot's descriptor is
+        the handle type's own; a handle of another root, of an earlier life
+        of the same root or of another typed instance is not owned.
+      * SPARK clients prove the precondition; under ``-gnata`` a misuse
+        raises ``Assertion_Error``. Without assertions the index is still
+        checked against the current table: the read never dangles, and it
+        returns the value at that index of the current root.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Argument_Arena
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 Q6 (b)
+        (precondition, documented semantics without assertions); ADR-0044
+        § 4. Planned K2 (membership), K4 (every handle operation).
+  5:
+    text: |-
+      The framework shall offer ``Owns`` as a public, non-ghost function that
+      a caller can evaluate on a handle and a root or value view.
+
+      * The same function is the precondition of every handle operation
+        (llr_4_handler_captured_arg_access_backlog.4), so a non-SPARK caller
+        can test a handle before using it.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Argument_Arena
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 Q6 (b)
+        (public non-ghost Owns next to the precondition); ADR-0044 § 4.
+        Planned K2, K4.
+  6:
+    text: |-
+      When a bound handler reads a captured flag, option or argument, the
+      framework shall provide its occurrence state, its value source and its
+      typed value through the read-only value view passed to the handler and
+      the captured handle.
+
+      * ``Get_Flag (Values, H)``, ``Is_Set``, ``State``, ``Source``; per
+        typed instance ``Has_Value (Values, H)`` and
+        ``Get_Value (Values, H)``, each with
+        ``Pre => Is_Valid (Values) and then Owns (View (Values), H)``.
+      * The value is stored in the arena slot in its family's representation
+        and the typed conversion is proved from the descriptor's bounds; the
+        semantics of ADR-0043 (state, source, default fallback) are
+        unchanged.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Argument_Arena
+      - Aclida.CLI.Types.Constrained
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 1.2,
+        § 3.2: values in the slot, read through Values); ADR-0044 § 3, § 4;
+        ADR-0043 amendment 2026-11-29. Planned K2 (value state), K4 (reads).
+  7:
+    text: |-
+      When the embedder declares a flag, an option or an argument on a command
+      of a live root, the framework shall deliver its handle as an ``out``
+      parameter, from either a specification value or the in-place
+      declaration parameters.
+
+      * Specification form: ``Make_Flag`` returns ``Flag_Spec``, and each
+        typed instance's ``Make_Option`` / ``Make_Argument`` return
+        ``Option_Spec`` / ``Argument_Spec``, with the parameters and defaults
+        of the former factories; ``Add_Flag (Root, Owner, Spec, Flag)``,
+        ``Add_Option (Root, Owner, Spec, Option)``,
+        ``Add_Argument (Root, Owner, Spec, Argument)``.
+      * In-place form: ``Add_Flag (Root, Owner, Flag, Long_Name => …)`` and
+        the typed ``Add_Option`` / ``Add_Argument`` with the ``Make_*``
+        parameters.
+      * The slot is initialized before the handle is delivered; a handle of
+        one typed instance does not compile with another.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Types.Constrained
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 Q5 (both
+        forms, commander.js style: a reusable specification value plus Add,
+        and in-place shortcuts; prototype first); ADR-0044 § 5. Planned K4.
+  8:
+    text: |-
+      When the embedder binds a handler to a command, the framework shall
+      store the handler with its captured handles by value and require that
+      the root owns every captured handle.
+
+      * ``Bindings.Bind (Root, Cmd, Env, Handler)``,
+        ``Pre => Owns (Root, Cmd) and then Valid (View (Root), Env)``;
+        the handler profile is ``(Values : Arena; Env : Env_Type;
+        Context : in out Execution_Context)`` with
+        ``Pre => Is_Valid (Values) and then Valid (View (Values), Env)``.
+      * Under ``-gnata`` an environment holding another root's handles
+        raises ``Assertion_Error`` at ``Bind``.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Bindings
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 Q3 (a) (Bind
+        with Env by value and the Pre of the access-to-subprogram, review C2);
+        ADR-0044 § 6. Planned K4.

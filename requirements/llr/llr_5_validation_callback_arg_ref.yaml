@@ -25,6 +25,9 @@ description:
       legacy: [FUNC-VCAR-001]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): replaced at K5 by llr_5_validation_callback_arg_ref_backlog.1 (Values and stored
+        handles); holds for legacy roots until K8
   2:
     text: |-
       The framework shall provide a distinct callback access-function type that
@@ -44,6 +47,9 @@ description:
       legacy_parent: [FUNC-VCAR-001]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): replaced at K5 by llr_5_validation_callback_arg_ref_backlog.1; holds for legacy
+        roots until K8
   3:
     text: |-
       The framework shall store in typed validation rules and typed validation
@@ -64,6 +70,9 @@ description:
       legacy_parent: [FUNC-VCAR-001]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): replaced at K5 by llr_5_validation_callback_arg_ref_backlog.1 (owned rule trees
+        with index leaves); holds for legacy roots until K8
   4:
     text: |-
       The framework shall determine argument presence and retrieve argument
@@ -83,6 +92,9 @@ description:
       legacy_parent: [FUNC-VCAR-001]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): replaced at K5 by llr_5_validation_callback_arg_ref_backlog.1; holds for legacy
+        roots until K8
   5:
     text: |-
       The framework shall not introduce any additional public validation API

@@ -1,0 +1,34 @@
+context: |-
+  Approved remainder of the execution-context narrowing document for KI-051
+  (ADR-0044): the execution context carries no view of the argument values.
+  Validated like the traced LLRs, not part of the trace chain; the statement
+  moves to llr_6_execution_context_narrow when K4 lands
+  (workflow/ki-051-root-ownership/PLAN.md).
+meta:
+  legacy_file: docs/requirements/02-functional/cli/execution-context-narrow.sdoc
+
+description:
+  1:
+    text: |-
+      The execution-context type shall carry no view of the argument values,
+      which a handler receives as a separate read-only ``Values`` parameter.
+
+      * The handler, hook and middleware profiles take ``Values : Arena`` as
+        an ``in`` parameter next to ``Context : in out Execution_Context``
+        (review C1).
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: >-
+          structural property of the Aclida.CLI.Context type and of the callback profiles: reviewed at K4;
+          the reads through Values are tested under llr_4_handler_captured_arg_access_backlog.6
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 1.3,
+        review C1: Values is a separate in parameter); ADR-0044 § 6. Planned K4.

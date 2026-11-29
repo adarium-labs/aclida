@@ -205,6 +205,10 @@ description:
       legacy: [FUNC-ECN-010]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): the handle names change at K4 (opaque handles,
+        llr_4_handler_captured_arg_access_backlog.7) and the context gains no view
+        (llr_6_execution_context_narrow_backlog.1); the rule is unchanged
   11:
     text: |-
       The framework shall keep the observable runtime behaviour of every

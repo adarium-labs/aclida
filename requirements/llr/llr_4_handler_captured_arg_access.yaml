@@ -23,6 +23,9 @@ description:
       legacy: [FUNC-HCAA-001]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.7 (out handle, opaque
+        value) and .8 (Bind); holds for legacy roots until K8
   2:
     text: |-
       When a command handler reads a captured positional argument or option, the
@@ -37,6 +40,9 @@ description:
       legacy: [FUNC-HCAA-002]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.6 (typed reads through
+        Values); holds for legacy roots until K8
   3:
     text: |-
       When a command handler reads a captured flag, the framework shall provide
@@ -51,6 +57,9 @@ description:
       legacy: [FUNC-HCAA-003]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.6 (flag reads through
+        Values); holds for legacy roots until K8
   4:
     text: |-
       The framework shall ensure that the handle captured at registration refers
@@ -66,6 +75,9 @@ description:
       legacy: [FUNC-HCAA-004]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): replaced at K4 by llr_4_handler_captured_arg_access_backlog.3 and .4 (ownership of
+        the handle by the root); holds for legacy roots until K8
   5:
     text: |-
       The framework shall define argument, option and flag access for handler
@@ -83,6 +95,9 @@ description:
       legacy: [FUNC-HCAA-005]
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): reworded at K4 for opaque handles (llr_4_handler_captured_arg_access_backlog.6);
+        the no-lookup rule itself is unchanged
   6:
     text: |-
       When a command handler reads a captured option, positional argument or
@@ -104,6 +119,9 @@ description:
       origin: synthesized
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): State is read through Values at K4 (llr_4_handler_captured_arg_access_backlog.6,
+        ADR-0043 amendment 2026-11-29); semantics unchanged
       decision: "synthesized: ADR-0043 D1, D9, D15 (per-occurrence state of the handle; no legacy UID)"
   7:
     text: |-
@@ -122,4 +140,7 @@ description:
       origin: synthesized
       priority: must
       status: implemented
+      status_note: >-
+        KI-051 (ADR-0044): the flag source is read through Values at K4
+        (llr_4_handler_captured_arg_access_backlog.6); semantics unchanged
       decision: "synthesized: ADR-0043 D17 (an absent flag takes the Default source; a flag always has a declared default, so no flag stays Unset by absence alone; the interpretation of 'declared default' is recorded in the study)"
