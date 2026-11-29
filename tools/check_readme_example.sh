@@ -8,9 +8,13 @@
 #   ...
 #   ```
 #
-# Violations (each one exits 1 with a message on stderr):
-#   - a ```ada fence that is not "```ada <name>.ads" or "```ada <name>.adb",
-#     where <name> is a plain identifier (no directory, no "..", no other extension);
+# Fences are read as CommonMark does (3+ backticks or tildes, 0-3 spaces of indentation,
+# language = first word of the info string, compared without case). Violations (each one
+# exits 1 with a message on stderr that gives the README line):
+#   - a fenced block of language Ada (any case, any fence form) that is not exactly
+#     "```ada <name>.ads" or "```ada <name>.adb", with <name> a plain identifier
+#     (no directory, no "..", no other extension): "```Ada x.adb", "````ada x.adb",
+#     "~~~ada x.adb", an indented fence and an unlabelled "```ada" are all rejected;
 #   - a label that occurs more than once in README.md;
 #   - a labelled block without its closing fence;
 #   - a labelled block with no file of that name in src/;
@@ -45,20 +49,93 @@ fail() {
    rc=1
 }
 
-label_re='^```ada ([A-Za-z][A-Za-z0-9_]*\.(ads|adb))$'
 name_re='^[A-Za-z][A-Za-z0-9_]*\.(ads|adb)$'
 
-# 1. Every ```ada fence must be a valid label; collect the labels in order.
+BLOCKS_DIR="$(mktemp -d)"
+trap 'rm -rf "$BLOCKS_DIR"' EXIT
+
+# 1. Scan the README fences the way CommonMark does and sort the Ada ones out.
+#    A fence is 3+ backticks or tildes, indented by 0-3 spaces; the language is the first
+#    word of its info string, compared without case; the closing fence repeats the
+#    character, at least as many times, and nothing else. Fenced text of any other
+#    language (and text nested in a longer fence) is not looked at.
+#    Every block whose language is Ada must be exactly "```ada <name>.ads|adb": its body
+#    goes to $BLOCKS_DIR/<name>.block. awk prints one record per finding:
+#    KIND <TAB> line <TAB> text, KIND in LABEL, BAD, DUP, UNCLOSED.
 labels=()
-while IFS= read -r entry; do
-   line_no="${entry%%:*}"
-   text="${entry#*:}"
-   if [[ "$text" =~ $label_re ]]; then
-      labels+=("${BASH_REMATCH[1]}")
-   else
-      fail "README.md:$line_no: code fence '$text' is not '\`\`\`ada <name>.ads' or '\`\`\`ada <name>.adb'"
-   fi
-done < <(grep -n '^```ada' "$README" || true)
+while IFS=$'\t' read -r kind line_no text; do
+   case "$kind" in
+      LABEL) labels+=("$text") ;;
+      BAD) fail "README.md:$line_no: code fence '$text' is not '\`\`\`ada <name>.ads' or '\`\`\`ada <name>.adb'" ;;
+      DUP) fail "README.md:$line_no: label $text occurs more than once in README.md" ;;
+      UNCLOSED) fail "README.md:$line_no: README block $text has no closing fence" ;;
+   esac
+done < <(awk -v dir="$BLOCKS_DIR" '
+   # Sets F_CHAR, F_LEN, F_INFO when s is a fence line; returns 0 otherwise.
+   function parse_fence(s,   ind, rest, c, n) {
+      ind = 0
+      while (substr(s, ind + 1, 1) == " ") ind++
+      if (ind > 3) return 0
+      rest = substr(s, ind + 1)
+      c = substr(rest, 1, 1)
+      if (c != "`" && c != "~") return 0
+      n = 0
+      while (substr(rest, n + 1, 1) == c) n++
+      if (n < 3) return 0
+      F_INFO = substr(rest, n + 1)
+      if (c == "`" && index(F_INFO, "`") > 0) return 0
+      F_CHAR = c
+      F_LEN = n
+      return 1
+   }
+   function is_ada(info,   first) {
+      sub(/^[ \t]+/, "", info)
+      split(info, w, /[ \t]+/)
+      first = tolower(w[1])
+      return first ~ /^\{?\.?ada([^a-z0-9_]|$)/
+   }
+   function show(s) { gsub(/\r/, "<CR>", s); return s }
+   {
+      raw = $0
+      line = raw
+      sub(/\r$/, "", line)
+      if (!inside) {
+         if (parse_fence(line) && is_ada(F_INFO)) {
+            open_char = F_CHAR; open_len = F_LEN; open_line = NR; inside = 1; keep = 0; name = ""
+            if (raw ~ /^```ada [A-Za-z][A-Za-z0-9_]*\.(ads|adb)$/) {
+               name = substr(raw, 8)
+               if (name in seen) { printf "DUP\t%d\t%s\n", NR, name }
+               else {
+                  seen[name] = 1; keep = 1; file = dir "/" name ".block"
+                  printf "" > file
+                  printf "LABEL\t%d\t%s\n", NR, name
+               }
+            } else {
+               printf "BAD\t%d\t%s\n", NR, show(raw)
+            }
+         } else if (parse_fence(line)) {
+            open_char = F_CHAR; open_len = F_LEN; open_line = NR; inside = 1; keep = 0; name = ""
+         }
+         next
+      }
+      # Inside a block: a closing fence is the same character, >= as many, then blanks.
+      s = line
+      ind = 0
+      while (substr(s, ind + 1, 1) == " ") ind++
+      rest = substr(s, ind + 1)
+      n = 0
+      while (substr(rest, n + 1, 1) == open_char) n++
+      closing = (ind <= 3 && n >= open_len && substr(rest, n + 1) ~ /^[ \t]*$/)
+      if (closing) {
+         if (keep) close(file)
+         inside = 0; keep = 0
+         next
+      }
+      if (keep) print raw >> file
+   }
+   END {
+      if (inside && keep) printf "UNCLOSED\t%d\t%s\n", open_line, name
+   }' "$README")
 
 in_labels() {
    local label
@@ -68,13 +145,7 @@ in_labels() {
    return 1
 }
 
-# 2. A label names one block only.
-dups="$(printf '%s\n' "${labels[@]:-}" | sort | uniq -d)"
-while IFS= read -r dup; do
-   [[ -n "$dup" ]] && fail "label $dup occurs more than once in README.md"
-done <<< "$dups"
-
-# 3. Every file of src/ is an Ada source with exactly one block.
+# 2. Every file of src/ is an Ada source with exactly one block.
 for src in "$SRC_DIR"/*; do
    [[ -e "$src" ]] || continue
    name="$(basename "$src")"
@@ -85,32 +156,16 @@ for src in "$SRC_DIR"/*; do
    fi
 done
 
-# 4. Every block is closed, has its file, and equals it byte for byte.
-# Prints the body of the ```ada <name> block; exits 3 when the fence is not closed.
-extract_block() {
-   awk -v want="$1" '
-      BEGIN { head = "```ada " want }
-      !inside && $0 == head { inside = 1; next }
-      inside && $0 == "```" { closed = 1; exit }
-      inside { print }
-      END { if (inside && !closed) exit 3 }' "$README"
-}
-
+# 3. Every block has its file and equals it byte for byte.
 for label in "${labels[@]:-}"; do
    [[ -n "$label" ]] || continue
    src="$SRC_DIR/$label"
    if [[ ! -f "$src" ]]; then
       fail "README block $label has no file in src/"
-      continue
-   fi
-   tmp="$(mktemp)"
-   if ! extract_block "$label" > "$tmp"; then
-      fail "README block $label has no closing fence"
-   elif ! cmp -s "$tmp" "$src"; then
+   elif ! cmp -s "$BLOCKS_DIR/$label.block" "$src"; then
       fail "$label differs from its README block"
-      diff -u "$tmp" "$src" >&2 || true
+      diff -u "$BLOCKS_DIR/$label.block" "$src" >&2 || true
    fi
-   rm -f "$tmp"
 done
 
 if [[ $rc -eq 0 ]]; then

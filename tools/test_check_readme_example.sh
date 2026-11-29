@@ -9,6 +9,8 @@
 # Usage: tools/test_check_readme_example.sh
 # Exit:  0 when every case passes; 1 otherwise.
 
+# Fixtures contain literal backticks in single quotes on purpose.
+# shellcheck disable=SC2016
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -122,8 +124,52 @@ printf 'Text.\n\n```ada hello.adb\n%s\n' "$GOOD" > "$CASE/README.md"
 run_check
 expect "unclosed block is rejected" 1 "README block hello.adb has no closing fence"
 
+# A block with unsynchronised content in a fence form that is not the canonical one:
+# each must be rejected (the content would otherwise never be compared).
+bogus_fence() {
+   local name="$1" open="$2" close="$3" want="$4"
+   new_case
+   printf "\n%s\nbogus\n%s\n" "$open" "$close" >> "$CASE/README.md"
+   run_check
+   expect "$name" 1 "$want"
+}
+bogus_fence "capitalised \`\`\`Ada fence is rejected" '```Ada bogus.adb' '```' "code fence '\`\`\`Ada bogus.adb'"
+bogus_fence "upper-case \`\`\`ADA fence is rejected" '```ADA bogus.adb' '```' "code fence '\`\`\`ADA bogus.adb'"
+bogus_fence "four-backtick fence is rejected" '````ada bogus.adb' '````' "code fence '\`\`\`\`ada bogus.adb'"
+bogus_fence "tilde fence is rejected" '~~~ada bogus.adb' '~~~' "code fence '~~~ada bogus.adb'"
+bogus_fence "fence indented by two spaces is rejected" '  ```ada bogus.adb' '  ```' "code fence '  \`\`\`ada bogus.adb'"
+bogus_fence "\`\`\`ada fence without a label is rejected" '```ada' '```' "code fence '\`\`\`ada'"
+bogus_fence "\`\`\`ada fence with a trailing space is rejected" '```ada bogus.adb ' '```' "code fence '\`\`\`ada bogus.adb '"
+bogus_fence "tilde fence with capitalised language is rejected" '~~~~Ada bogus.ads' '~~~~' "code fence '~~~~Ada bogus.ads'"
+
+# The line of the offending fence is reported.
+new_case
+printf "\n\`\`\`Ada bogus.adb\nbogus\n\`\`\`\n" >> "$CASE/README.md"
+run_check
+expect "message gives the README line" 1 "README.md:11:"
+
+# Fences of other languages are ignored, and so is Ada text nested in a longer fence.
+new_case
+printf '\n```bash\nalr build\n```\n\n~~~text\nplain\n~~~\n\n````markdown\n```ada bogus.adb\nbogus\n```\n````\n' >> "$CASE/README.md"
+run_check
+expect "other languages and nested fences are ignored" 0 "matches its example source"
+
+# A bad block after a block of another language is still found (fence state is tracked).
+new_case
+printf '\n```bash\nalr build\n```\n\n```Ada bogus.adb\nbogus\n```\n' >> "$CASE/README.md"
+run_check
+expect "bad block after a bash block is rejected" 1 "code fence '\`\`\`Ada bogus.adb'"
+
+# A closing fence shorter than the opening one does not close it: the following Ada
+# block is still text and must not hide the unclosed canonical block.
+new_case
+printf 'Text.\n\n````ada hello.adb\n%s\n```\n' "$GOOD" > "$CASE/README.md"
+run_check
+expect "short closing fence does not close a four-backtick fence" 1 "code fence '\`\`\`\`ada hello.adb'"
+
 # No README at all.
 new_case
+RC=0
 CHECK_README_FILE="$CASE/missing.md" CHECK_README_SRC="$CASE/src" bash "$CHECK" > "$CASE/out.txt" 2>&1 || RC=$?
 OUT="$CASE/out.txt"
 expect "missing README exits 2" 2 "no README at"
