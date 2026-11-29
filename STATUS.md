@@ -16,8 +16,8 @@ K1a and K1b: the command registry and the inner vectors of `Command` grow on dem
 [ADR-0044](docs/adr/0044-root-ownership-argument-arena-opaque-handles.md) (limited owning root, `Initialize` /
 `Destroy`, argument arena, identities never reused, opaque handles with a public `Owns`, `Bind` and the E-pull call of
 ADR-0042), amendments of ADR-0011, ADR-0015, ADR-0042 and ADR-0043, approved backlog LLRs, and the sub-lot plan
-`workflow/ki-051-root-ownership/PLAN.md` (K2–K8, about 42.5 developer days). KI-051 runs after lots 3 and 3b and
-before T3-13 and the library split 2b (human decision Q4).
+`workflow/ki-051-root-ownership/PLAN.md` (K2–K8 with the pull entry point K4c, about 45 developer days). KI-051 runs
+after lots 3 and 3b and before T3-13 and the library split 2b (human decision Q4).
 
 ## Lot 1b merged — polarity-driven involvement (2026-11-27)
 

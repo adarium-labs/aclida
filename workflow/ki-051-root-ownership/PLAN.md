@@ -15,10 +15,12 @@ flowchart LR
    K1["K1a/K1b size<br/>(done)"] --> K3
    K2 --> K3["K3 limited root,<br/>separate legacy store"]
    K3 --> K4["K4 handles, typed generics,<br/>Bind, Run"]
+   K4 --> K4c["K4c pull entry<br/>point"]
    K4 --> K5["K5 owned rule trees,<br/>validators"]
    K4 --> K6["K6-01…16 tests"]
    K5 --> K6
    K6 --> K7["K7-1…3 examples,<br/>docs, README"]
+   K4c --> K7
    K7 --> K8["K8 remove legacy,<br/>SPARK On, close KI-051"]
 ```
 
@@ -81,6 +83,7 @@ coverage) is a human decision, never part of a lot.
 | K2 | M, 3 d | Opus | yes | yes | 0 unproved in new units | yes | yes | yes | stale / foreign / re-init (`-gnata`) |
 | K3 | M, 2 d | Sonnet | yes | yes | yes | yes | yes | yes | leak protocol; callbacks on both kinds of root |
 | K4 | L, 6-7 d | Opus | yes | yes | yes | yes | yes | yes | new-API test per typed generic; B-CB tests |
+| K4c | M, 2-3 d | Opus | yes | yes | yes | yes | yes | yes | pull run per action kind; proved direct call |
 | K5 | M, 2 d | Sonnet | yes | yes | yes, trees' leak checks proved | yes | yes | yes | rule tests |
 | K6-01…16 | 24.5 d | Haiku | yes | n/a (1) | n/a (1) | yes | last batch (2) | n/a (3) | grep ratchet; VmHWM logged |
 | K7-1…3 | 3 d | Haiku | yes | n/a (1) | n/a (1) | yes | yes | yes | docs build; goldens; README guard |
@@ -101,8 +104,8 @@ coverage) is a human decision, never part of a lot.
 - **Files.** New `libs/cli/src/aclida-cli-identities.ad[sb]`, `libs/cli/src/aclida-cli-argument_arena.ad[sb]`;
   `libs/cli/alire.toml` (`Max_Arguments` crate configuration, if the capacity is configurable like the other
   `Max_*`); new test unit `libs/cli/tests/src/aclida_argument_arena_tests.ad[sb]` registered in the suite.
-- **Requirements.** Move `llr_4_handler_captured_arg_access_backlog.1` (identity never reused). The other statements
-  name the root or a declaration and move with K3 and K4; the unit tests of the arena cite no backlog id.
+- **Requirements.** None moves: the identity statements trace to the lifecycle umbrella, which moves in K3, and the
+  others name the root or a declaration (K3, K4). The unit tests of the arena cite no backlog id.
 - **Gate.** Row K2; `gmake prove-unit` on both new units reports 0 unproved on `standard`, and the same run on
   `wide_wide_string` and `vss` is recorded (published-proof rule of the 1.0.0 criterion). AUnit under `-gnata`: a
   stale handle after re-initialization, a foreign handle and an exhausted issuer give `Assertion_Error`.
@@ -121,8 +124,10 @@ coverage) is a human decision, never part of a lot.
 - **Files.** `libs/cli/src/aclida-cli-commands-root_command.ad[sb]`, `…-root_command-internal.ad[sb]`;
   `libs/cli/tests/src/aclida_root_command_tests.adb` (new tests); `spikes/ki-051-ownership/measure` extended for
   the leak protocol.
-- **Requirements.** Move `llr_1_cmd_backlog.1` (initialization), `.3` (single task) and
-  `llr_4_handler_captured_arg_access_backlog.2` (exhaustion at `Initialize`).
+- **Requirements.** Move the lifecycle umbrella `hlr_1_cli_commands_backlog.1` to `hlr_1_cli_commands.10` and
+  remove the waiver of CONOPS leaf 1.4 (§ Lifecycle requirement); move `llr_1_cmd_backlog.1` (initialization), `.3`
+  (single task), `llr_4_handler_captured_arg_access_backlog.1` (identity never reused), `.2` (exhaustion) and `.9`
+  (handles of an earlier life fail `Owns`).
 - **Gate.** Row K3; leak protocol (study § 5.3 item 3): 500 cycles of `Initialize`, the same declarations,
   `Destroy`, in one process; glibc `mallinfo2 ().uordblks` after cycle 500 equals the value after cycle 10 on
   `standard` and `vss` (RSS alone is not evidence). Hooks, middleware and handlers run on a legacy root and on a new
@@ -161,9 +166,31 @@ coverage) is a human decision, never part of a lot.
   `Call_Handler` that returns, `Call_Handler` that raises).
 - **Depends on.** K3.
 - **Done when.** Gate green; Terra SHIPS; step-0 figures recorded in the lot report; `boundaries.md` updated.
-- **Open (handler level, K0 question).** If the human adds a pull entry point (ADR-0044 § 7), it is a sub-lot K4c
-  after K4 (Opus, M, 2-3 d, same gate as K4), and K7 writes the quick start on it. Without that decision the handler
-  stays at library level and K7 keeps the three-file quick start.
+
+## K4c — pull entry point (human decision Q-A, 2026-11-29)
+
+- **Step 0.** Fix the names of the resolution result (`Is_Resolved`, `Resolved_Command`) and of the root-level reads
+  (`Get_Flag (Root, H)`, `Get_Value (Root, H)`, …) against ADR-0044 § 7; a change is an ADR-0044 amendment.
+- **Scope.** An overload of `Run` with an `out` resolution result (ADR-0044 § 7, `llr_1_cmd_backlog.6`): the same
+  lifecycle as `Run`; at the handler step no handler is called and the resolved command is recorded; the stages
+  after the handler step run before the overload returns, as after a handler that returns without changing the
+  context; built-ins give `not Is_Resolved`. Root-level reads with the contracts of the reads through `Values`. No
+  parsing, validation or dispatch rule is duplicated: the overload reuses the core (`Execution_Machine`) and the
+  driver (`Execution.Execute_Command`), with a no-call handler step. `Bind` and the other overloads stay the default.
+- **Files.** `libs/cli/src/aclida-cli-commands-root_command.ad[sb]` (overload, result type, root-level reads),
+  `aclida-cli-execution.ad[sb]` and `aclida-cli-execution_machine.ad[sb]` only if the no-call handler step needs a
+  new action kind; `aclida-cli-types-constrained-*.ads` (root-level typed reads); new test unit
+  `libs/cli/tests/src/aclida_pull_run_tests.ad[sb]`; a SPARK example main under `libs/cli/examples/` that proves its
+  direct call (`gmake prove-unit` on it, or `alr exec -- gnatprove` in the example crate).
+- **Requirements.** Move `llr_1_cmd_backlog.6` to `llr_1_cmd`; reword the execution umbrella `hlr_1_cli_commands.3`
+  ("shall invoke a command's handler … through a single `Run` entry point") to cover both dispatch modes, with a
+  `meta.decision` naming Q-A.
+- **Gate.** Row K4c; tests per action kind in pull mode: a resolved application command (`Is_Resolved`, the handle
+  owned, values read through the root), help and version (`not Is_Resolved`, same output as `Run`), a rejected
+  token (usage status, `not Is_Resolved`), post-handler hooks and finalizers run once, in the same order as `Run`;
+  the example's direct call proved with 0 unproved check.
+- **Depends on.** K4.
+- **Done when.** Gate green; Terra SHIPS; ADR-0044 § 7 names confirmed or amended.
 
 ## K5 — owned rule trees and validators
 
@@ -174,7 +201,8 @@ coverage) is a human decision, never part of a lot.
 - **Files.** `libs/cli/src/aclida-cli-validation-concrete_conditions.ad[sb]`, `…-concrete_effects.ad[sb]`,
   `…-typed_relationships.ad[sb]`, the rule builders (`Present`, `Absent`, `And_Of`, …) and
   `aclida-cli-commands-root_command.ad[sb]` (`Add_Constraint`); rule tests.
-- **Requirements.** Move `llr_5_validation_callback_arg_ref_backlog.1`; reword `llr_5_validation_callback_arg_ref.1`
+- **Requirements.** Move `llr_5_validation_callback_arg_ref_backlog.1` and `llr_1_cmd_backlog.5` (`Destroy`: every
+  owned object, rule trees included, exists from this lot on); reword `llr_5_validation_callback_arg_ref.1`
   –`.4` or retire them in K8 (their `status_note`).
 - **Gate.** Row K5; the leak checks of the trees proved (`gmake prove-unit` on the two units); the rule tests.
 - **Depends on.** K4.
@@ -228,12 +256,13 @@ unit that declares a rule). The batches run in the table's order; two batches ne
 ## K7 — examples, docs, README (Haiku)
 
 - **K7-1.** The 14 smallest example crates under `libs/cli/examples/` (by occurrence count; the batch lists them).
-- **K7-2.** The 13 other example crates, `readme_quickstart` included.
+- **K7-2.** The 13 other example crates; `readme_quickstart` becomes a one-file program on the pull overload of
+  K4c (ADR-0044 § 7).
 - **K7-3.** `docs/guide/` pages and recordings that show code, `README.md` (quick start; `tools/check_readme_example.sh`
   must stay green), CHANGELOG `[Unreleased]` (no `!`).
 - **Gate.** Row K7; each example built and run (`alr build && alr run` in the crate, then `tools/run_e2e.sh`);
   goldens refreshed only where the output changes by design (the lot report justifies each one); the docs build.
-- **Depends on.** K6 (and K4c if decided).
+- **Depends on.** K6, K4c.
 - **Done when.** Gate green; Terra SHIPS per batch.
 
 ## K8 — remove the legacy path and close KI-051 (Sonnet)
@@ -250,21 +279,11 @@ unit that declares a rule). The batches run in the table's order; two batches ne
 - **Depends on.** K7.
 - **Done when.** Gate green; Terra SHIPS; KI-051 closed.
 
-## Pending requirement (CONOPS leaf to decide)
+## Lifecycle requirement (resolved 2026-11-29)
 
-No CONOPS leaf covers the lifetime of a root, so the reclamation statement is not in the corpus (rule of
-`engine/workflow/tasks/hlr.md` § Procedure 1). Proposed for the human, then written in the lot that implements it
-(K3, rule trees in K5):
-
-- CONOPS leaf, new **1.4 ◆** (section 1, after 1.3): "The embedder owns each root command it creates: it releases the
-  root when it no longer needs it, and the framework then reclaims every object the root holds — commands,
-  arguments, rules, bindings — while the objects the embedder registered and still owns (providers, translators,
-  shell backends) stay the embedder's. A handle of a released root is never valid for another root. — *decision;
-  ADR-0044; AoRTE (7.1)*".
-- HLR `hlr_1_cli_commands.10`: "The framework shall let an application release a root command, reclaiming every
-  object the root owns and leaving the objects the application registered and owns untouched." (source
-  `CONOPS §1.4`).
-- LLR `llr_1_cmd` (K3): "When the owner destroys a root, the framework shall reclaim every object the root owns and
-  leave the root reclaimed." (`Destroy` total, `Post => not Is_Live (Root) and then Is_Reclaimed (Root)`;
-  verification test + proof).
-
+Human decision 2026-11-29 (KI-051 K0 Q-B, after review K0 r1 F1): CONOPS leaf **1.4** is in
+`requirements/conops.md`; its umbrella is `requirements/backlog/hlr/hlr_1_cli_commands_backlog.1`, waived in
+`requirements/trace_waivers.yaml` while all its children are backlog. Children: `llr_1_cmd_backlog.1` (initialize),
+`.5` (`Destroy`), `llr_4_handler_captured_arg_access_backlog.1` (identity never reused), `.2` (exhaustion), `.9`
+(handles of an earlier life fail `Owns`). K3 moves the umbrella to `hlr_1_cli_commands.10` with its first child and
+removes the waiver; the human re-signs the CONOPS digest and signs the waiver (`gmake signoff`, human only).

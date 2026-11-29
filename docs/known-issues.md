@@ -1293,10 +1293,13 @@ handles by `Bind` and called in the E-pull form of ADR-0042 — is recorded in
 [ADR-0044](adr/0044-root-ownership-argument-arena-opaque-handles.md). The requirements are
 approved statements in `requirements/backlog/llr/` (`llr_1_cmd_backlog`,
 `llr_4_handler_captured_arg_access_backlog`, `llr_5_validation_callback_arg_ref_backlog`,
-`llr_6_execution_context_narrow_backlog`); the reclamation statement waits for a CONOPS leaf.
+`llr_6_execution_context_narrow_backlog`), under the existing umbrellas and the root
+lifecycle umbrella `requirements/backlog/hlr/hlr_1_cli_commands_backlog.1`, which realizes the
+CONOPS leaf 1.4 added by human decision 2026-11-29 (waived until K3).
 
 **Plan.** The sub-lots K2–K8, with their scope, files, gates, agents and exit criteria, are
 in `workflow/ki-051-root-ownership/PLAN.md` (study: `workflow/ki-051-root-ownership/SYNTHESIS.md`):
 K2 identities and arena; K3 limited root with a separate legacy store; K4 handles, typed
-generics, `Bind` and the run; K5 owned rule trees; K6 tests in 16 batches; K7 examples, guide
+generics, `Bind` and the run; K4c the pull overload of `Run` (human decision 2026-11-29,
+one-file quick start); K5 owned rule trees; K6 tests in 16 batches; K7 examples, guide
 and README; K8 removal of the legacy path, after which KI-051 is closed.
