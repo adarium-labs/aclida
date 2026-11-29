@@ -1,8 +1,8 @@
 #!/bin/sh
 # check_dco.sh - check the Developer Certificate of Origin sign-off of a commit range.
 #
-# Every commit in <base>..<head> must carry a Signed-off-by trailer whose address is the
-# address of the commit author. The name in the trailer is not checked.
+# Every non-merge commit in <base>..<head> must carry a Signed-off-by trailer whose name and
+# address match the commit author, compared case-insensitively. Merge commits are not checked.
 #
 # Usage: tools/ci/check_dco.sh <base> <head>
 #   exit 0  every commit is signed off, or the range is empty
@@ -36,21 +36,27 @@ total=0
 unsigned=0
 report=""
 for sha in $commits; do
+	# A merge commit has more than one parent: it is skipped, as the DCO app does.
+	parents=$(git log -1 --format=%P "$sha")
+	case "$parents" in
+		*" "*) continue ;;
+	esac
 	total=$((total + 1))
-	author=$(git log -1 --format=%ae "$sha")
+	name=$(git log -1 --format=%an "$sha")
+	email=$(git log -1 --format=%ae "$sha")
 	trailers=$(git log -1 --format=%B "$sha" | git interpret-trailers --parse)
-	# Exact match on the address that ends a "Signed-off-by: Name <address>" line.
-	# awk -v and substr avoid any regex quoting of the address.
-	if printf '%s\n' "$trailers" | awk -v who="<$author>" '
-		index($0, "Signed-off-by: ") == 1 &&
-		substr($0, length($0) - length(who) + 1) == who { found = 1 }
+	# The whole trailer line must equal "Signed-off-by: <name> <<email>>", compared case-insensitively.
+	# The value reaches awk through the environment: no -v escape processing, no regex quoting.
+	if printf '%s\n' "$trailers" | SIGNER="$name <$email>" awk '
+		BEGIN { want = "signed-off-by: " tolower(ENVIRON["SIGNER"]) }
+		tolower($0) == want { found = 1 }
 		END { exit !found }
 	'
 	then
 		:
 	else
 		unsigned=$((unsigned + 1))
-		report="${report}  $(git log -1 --format='%h %s' "$sha") <$author>
+		report="${report}  $(git log -1 --format='%h %s' "$sha") $name <$email>
 "
 	fi
 done
@@ -66,7 +72,7 @@ if [ "$unsigned" -eq 0 ]; then
 fi
 
 {
-	echo "check_dco: $unsigned of $total commit(s) lack a Signed-off-by line matching the author address:"
+	echo "check_dco: $unsigned of $total commit(s) lack a Signed-off-by line matching the author name and address:"
 	printf '%s' "$report"
 	cat <<'MSG'
 
