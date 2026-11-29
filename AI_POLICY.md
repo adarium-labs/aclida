@@ -39,8 +39,9 @@ or a similar line to a commit message. The declaration belongs in the pull reque
 ## Quality
 
 The same gates apply to every change: the build gives no compiler message, the tests pass,
-coverage does not fall, requirements stay traced, and for `libs/cli` the SPARK proof gate
-passes. For SPARK code, the author runs `gnatprove` and explains the contracts.
+coverage does not fall and requirements stay traced. When proved code changes, the author runs
+`gnatprove` and `gmake prove-diff` reports no new finding against the proof baseline (the full
+`libs/cli` proof is not green yet, see KI-039); for SPARK code, the author explains the contracts.
 
 Do not add defensive code to silence a tool. A rule is expressed as a precondition, a
 subtype, or a proved invariant.
