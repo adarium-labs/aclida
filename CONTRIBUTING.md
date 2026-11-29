@@ -14,8 +14,9 @@ the [road to 1.0.0](docs/plans/2026-11-22-road-to-1.0.0.md)).
 - **Contributions are signed off under the Developer Certificate of Origin
   (DCO), not a Contributor License Agreement.** Every commit carries a
   `Signed-off-by` line. See [Developer Certificate of Origin](#developer-certificate-of-origin-dco).
-  The project licence (Apache-2.0 WITH LLVM-exception, see [LICENSE](LICENSE))
-  applies to every contribution.
+  Each contribution is licensed under the licence of the files it changes: the code under Apache-2.0 WITH
+  LLVM-exception ([LICENSE](LICENSE)), the vendored portions listed in [NOTICE.md](NOTICE.md) under
+  Apache-2.0 OR CC-BY-4.0, and `tools/ste_lint/` under MIT.
 - **Security problems are never reported in a public issue.** See
   [SECURITY.md](SECURITY.md).
 
@@ -167,8 +168,12 @@ use a Contributor License Agreement. By signing off a commit you certify the cla
   `git config user.email`).
 - Sign off with a known identity. As in the Linux kernel, anonymous contributions are not accepted.
 - The sign-off does not change the licence: a contribution stays under the project licence.
-- Pull requests are checked by the `DCO` workflow. A commit without a matching `Signed-off-by` line
-  fails the check and the check lists the commits.
+- What the `DCO` check verifies, on pull requests only (`tools/ci/check_dco.sh`, run from the base branch):
+  - every commit of the pull request that is not a merge must carry a `Signed-off-by` line whose name
+    and address equal the commit author's name and address; the comparison ignores letter case;
+  - merge commits (two or more parents) are not checked;
+  - the check does not run on pushes, and it does not inspect the commit history before the base.
+  The check fails and lists each commit that does not match.
 
 To fix a missing sign-off:
 
