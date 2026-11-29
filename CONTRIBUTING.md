@@ -14,9 +14,9 @@ the [road to 1.0.0](docs/plans/2026-11-22-road-to-1.0.0.md)).
 - **Contributions are signed off under the Developer Certificate of Origin
   (DCO), not a Contributor License Agreement.** Every commit carries a
   `Signed-off-by` line. See [Developer Certificate of Origin](#developer-certificate-of-origin-dco).
-  Each contribution is licensed under the licence of the files it changes: the code under Apache-2.0 WITH
-  LLVM-exception ([LICENSE](LICENSE)), the vendored portions listed in [NOTICE.md](NOTICE.md) under
-  Apache-2.0 OR CC-BY-4.0, and `tools/ste_lint/` under MIT.
+  Each contribution is licensed under the licence of the files it changes: the code and the documentation
+  under Apache-2.0 WITH LLVM-exception ([LICENSE](LICENSE)), the vendored portions listed in
+  [NOTICE.md](NOTICE.md) under Apache-2.0 OR CC-BY-4.0, and `tools/ste_lint/` under MIT.
 - **Security problems are never reported in a public issue.** See
   [SECURITY.md](SECURITY.md).
 

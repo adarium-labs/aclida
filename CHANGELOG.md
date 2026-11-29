@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- The documentation is licensed under the same licence as the code, Apache-2.0 WITH LLVM-exception; only the
+  vendored portions listed in `NOTICE.md` keep Apache-2.0 OR CC-BY-4.0 (or MIT for `tools/ste_lint/`).
 - Contributions are signed off under the Developer Certificate of Origin 1.1 (`DCO`), not a Contributor License
   Agreement. Every commit carries a `Signed-off-by` line (`git commit -s`); pull requests are checked by the `DCO`
   workflow (`tools/ci/check_dco.sh`). See CONTRIBUTING.md.

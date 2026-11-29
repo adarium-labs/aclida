@@ -274,7 +274,9 @@ the author declares them in the pull request. The rules are in [AI_POLICY.md](AI
 
 ## License
 
-Licensed under the [Apache License, Version 2.0 with LLVM Exceptions](LICENSE).
+The code and the documentation are licensed under the
+[Apache License, Version 2.0 with LLVM Exceptions](LICENSE). A few vendored portions keep their own licence
+(Apache-2.0 OR CC-BY-4.0, or MIT); [NOTICE.md](NOTICE.md) lists them.
 
 The LLVM exception relaxes the Section 4 redistribution requirements for object code embedded into compiled binaries, matching the licensing model used by the LLVM, Swift, and Rust compiler-rt projects.
 

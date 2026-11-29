@@ -1,5 +1,17 @@
 # Notices
 
+## Licence split
+
+- **Code and documentation** of Aclida — the Ada sources, the scripts, the guide, the architecture, the ADRs, the
+  requirements, the plans and every other document written for this repository — are licensed under
+  Apache-2.0 WITH LLVM-exception (`LICENSE`), as LLVM licenses its code and documentation (human decision
+  2026-11-29).
+- **Vendored portions** listed below stay under Apache-2.0 OR CC-BY-4.0 (`LICENSE-APACHE-2.0`,
+  `LICENSE-CC-BY-4.0`). `LICENSE-CC-BY-4.0` applies to these portions only.
+- **`tools/ste_lint/`** stays under the MIT License (below).
+
+## Vendored portions (GNAT Foundry: Intersection)
+
 Portions of this repository — `engine/requirements/`, `engine/report/`,
 `engine/ada_tracer/`, `engine/workflow/`, `LICENSE-APACHE-2.0`,
 `LICENSE-CC-BY-4.0`, and adapted excerpts of the trace-chain, sign-off and
