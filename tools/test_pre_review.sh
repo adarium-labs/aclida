@@ -260,6 +260,68 @@ run_gate
 expect "MASKING FAIL: gnatcov exemption split over two lines" - \
    'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Annotate (Xcov, Exempt_On, "reason");'
 
+# Aspect forms on a declaration header (single line, ending in ';' or 'is'), and multi-line aspects.
+new_repo
+printf '%s\n' 'package Demo is' '   procedure P with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+commit
+run_gate
+expect "MASKING FAIL: procedure P with SPARK_Mode => Off;" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:2: procedure P with SPARK_Mode => Off;"
+
+new_repo
+printf '%s\n' 'package body Demo with SPARK_Mode => Off is' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: package body X with SPARK_Mode => Off is" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:1: package body Demo with SPARK_Mode => Off is"
+
+new_repo
+printf '%s\n' 'package body Demo is' '   function F return Integer with SPARK_Mode => Off is' '   begin' '      return 1;' \
+   '   end F;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: function F return T with SPARK_Mode => Off is" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: function F return Integer with SPARK_Mode => Off is"
+
+new_repo
+printf '%s\n' 'package Demo is' '   procedure P' '     with' '       SPARK_Mode =>' '         Off,' \
+   '       Pre => True;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+commit
+run_gate
+expect "MASKING FAIL: aspect split over several lines on a header" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:4: SPARK_Mode => Off, Pre => True;"
+
+new_repo
+printf '%s\n' 'package Demo is' '   procedure P' '     with Annotate => (GNATprove, Intentional, "reason");' 'end Demo;' \
+   > "$REPO/libs/demo/src/demo.ads"
+commit
+run_gate
+expect "MASKING FAIL: Annotate aspect on a header" - \
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:3: with Annotate => (GNATprove, Intentional, "reason");'
+
+new_repo
+printf '%s\n' 'package body Demo is' '   -- pragma Assume (Count > 0);' '   -- procedure P with SPARK_Mode => Off;' 'end Demo;' \
+   > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING PASS: commented-out masking constructs" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+# A masking construct already on main, not touched by the feature, is not an added one.
+new_repo
+git -C "$REPO" checkout -q main
+printf '%s\n' 'package body Demo is' '   procedure P with SPARK_Mode => Off is' '   begin' '      null;' '   end P;' \
+   '   procedure Q is' '   begin' '      null;' '   end Q;' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+git -C "$REPO" commit -q -a -s -m "chore: pre-existing masking"
+git -C "$REPO" checkout -q feature
+git -C "$REPO" rebase -q main
+sed -i 's/^      null;$/      null; -- touched/' "$REPO/libs/demo/src/demo.adb"
+sed -i '0,/-- touched/s/ -- touched//' "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING PASS: pre-existing masking, only another subprogram changed" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
 # --- TESTS -------------------------------------------------------------------
 
 new_repo

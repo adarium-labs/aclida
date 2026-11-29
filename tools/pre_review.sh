@@ -20,10 +20,15 @@
 #             a Co-authored-by naming an AI vendor (claude, anthropic, openai, codex, gpt,
 #             copilot, gemini), or any Generated-by, Assisted-by or AI-assisted trailer.
 #             A human Co-authored-by is accepted.
-#   MASKING   no added Ada line adds pragma Assume, a GNATprove False_Positive or Intentional
-#             annotation, SPARK_Mode Off, pragma Warnings (Off or a gnatcov exemption; no change
-#             touches tools/proof_baseline/ or tools/coverage_baseline.json. Comment-only lines
-#             are not looked at.
+#   MASKING   no added Ada text in libs/ forms pragma Assume, a GNATprove False_Positive or Intentional
+#             annotation (pragma or aspect), SPARK_Mode Off (pragma or aspect), pragma Warnings (Off
+#             or a gnatcov exemption, whether on one line, split over several, or attached to a
+#             declaration header (aspect ending in ';' or 'is'). A construct counts as added when
+#             any line of its statement is added. Method: each source file with added lines is
+#             normalised (comments stripped, whitespace squeezed, lines joined) and the masking
+#             regex runs over that text, so no per-line or per-first-token rule can miss a form.
+#             Comment-only text is never looked at. No change may touch tools/proof_baseline/ or
+#             tools/coverage_baseline.json.
 #   TESTS     a change to an Ada source under libs/*/src comes with a change under libs/*/tests/,
 #             and every added test procedure (Test_* in a libs/*/tests/ .adb) carries a
 #             --@covers tag on one of the five lines after its header.
@@ -211,46 +216,70 @@ fi
 # ---------------------------------------------------------------------------
 # Lower-case patterns (matched against tolower(TEXT)).
 MASK_RE='pragma[[:space:]]+assume|annotate[[:space:]]*(=>|\()[[:space:]]*\(?[[:space:]]*gnatprove[[:space:]]*,[[:space:]]*(false_positive|intentional)|spark_mode[[:space:]]*(=>|\()[[:space:]]*\(?[[:space:]]*off|pragma[[:space:]]+warnings[[:space:]]*\([[:space:]]*off|exempt_(on|off)|annotate[[:space:]]*\([[:space:]]*xcov'
-# Masking constructs may span lines. For each added Ada line L, the candidate statements start
-# at a code line S in [L-5, L]; the statement text is the lines S..E joined, comments stripped,
-# where E is the first line holding a ';' (E must reach L). A statement counts when its text
-# starts with pragma or with (the first token of the construct) and matches MASK_RE. Each
-# statement is reported once, at its first line. The patterns travel in the environment:
+# Masking constructs may span lines and may hang on a declaration header (an aspect ending in ';' or
+# 'is'). Per file with added lines, the whole source is normalised once: comments stripped, blank
+# lines dropped, whitespace squeezed, lines joined with one space, lower-cased for matching. MASK_RE
+# is then run over that text, so the form (pragma or aspect, one line or many) does not matter. A
+# hit counts when any line of its statement is added: the statement runs from the previous ';', 'is'
+# or 'begin' to the next ';' or 'is'. A hit is reported once, at the line where its match starts,
+# with the text from that line's start to the statement end; one report per statement. The patterns travel in the environment:
 # awk -v would apply escape processing to them.
 MASKS="$(MASK_RE="$MASK_RE" awk -F'\t' '
-function strip(s) { sub(/--.*$/, "", s); gsub(/^[[:space:]]+|[[:space:]]+$/, "", s); return s }
+function strip(s) { sub(/--.*$/, "", s); gsub(/[[:space:]]+/, " ", s); gsub(/^ | $/, "", s); return s }
+function line_of(off,   i, r) {
+   r = 1
+   for (i = 1; i <= nn; i++) { if (lstart[i] <= off) r = i; else break }
+   return r
+}
+function last_end(seg, sep,   t, acc, q) {
+   t = seg; acc = 0
+   while ((q = index(t, sep)) > 0) { acc += q + length(sep) - 2; t = substr(t, q + length(sep) - 1) }
+   return acc
+}
 $1 == "A" && $2 ~ /^libs\/.*\.ad[sb]$/ {
-   if (!($2 in alist)) { npaths++; pathname[npaths] = $2; alist[$2] = "" }
-   alist[$2] = alist[$2] " " $3
+   if (!($2 in known)) { npaths++; pathname[npaths] = $2; known[$2] = 1 }
+   aset[$2 SUBSEP $3] = 1
 }
 END {
    for (p = 1; p <= npaths; p++) {
       path = pathname[p]
-      n = 0
-      while ((getline l < path) > 0) src[++n] = l
+      T = ""; nn = 0; k = 0
+      while ((getline l < path) > 0) {
+         k++
+         piece = strip(l)
+         if (piece == "") continue
+         nn++; lno[nn] = k
+         if (T != "") T = T " "
+         lstart[nn] = length(T) + 1
+         T = T piece
+      }
       close(path)
-      nl = split(alist[path], ls, " ")
-      for (i = 1; i <= nl; i++) {
-         L = ls[i] + 0
-         for (S = (L > 5 ? L - 5 : 1); S <= L; S++) {
-            if (strip(src[S]) == "") continue
-            text = ""
-            E = 0
-            for (j = S; j <= n && j < S + 8; j++) {
-               piece = strip(src[j])
-               text = text (text == "" ? "" : " ") piece
-               if (index(piece, ";") > 0) { E = j; break }
-            }
-            if (E == 0 || E < L) continue
-            text = substr(text, 1, index(text, ";"))
-            gsub(/[[:space:]]+/, " ", text)
-            if (tolower(text) !~ /^(pragma|with)[[:space:]]/ || tolower(text) !~ ENVIRON["MASK_RE"]) continue
-            key = path SUBSEP E
-            if (!(key in bestS) || S > bestS[key]) { bestS[key] = S; bestT[key] = text; bestP[key] = path }
-         }
+      low = tolower(T) " "
+      split("", done)
+      pos = 1
+      while (pos <= length(low) && match(substr(low, pos), ENVIRON["MASK_RE"])) {
+         s = pos + RSTART - 1; e = s + RLENGTH - 1
+         rest = substr(low, e + 1, 400)
+         a = index(rest, ";"); b = index(rest, " is ")
+         if (a == 0 && b == 0) te = e
+         else if (b == 0 || (a > 0 && a < b)) te = e + a
+         else te = e + b + 2
+         j = s - 1
+         while (j >= 1 && substr(low, j, 1) != ";") j--
+         seg = substr(low, j + 1, s - j - 1)
+         off = last_end(seg, " is "); k2 = last_end(seg, " begin "); if (k2 > off) off = k2
+         off = j + off + 1
+         while (off < s && substr(low, off, 1) == " ") off++
+         bl = line_of(off); el = line_of(te); ml = line_of(s)
+         pos = e + 1
+         added = 0
+         for (i = bl; i <= el; i++) if ((path SUBSEP lno[i]) in aset) { added = 1; break }
+         if (!added) continue
+         if (te in done) continue
+         done[te] = 1
+         print path ":" lno[ml] ": " substr(T, lstart[ml], te - lstart[ml] + 1)
       }
    }
-   for (key in bestS) print bestP[key] ":" bestS[key] ": " bestT[key]
 }' "$RECORDS" | sort)"
 BASELINES="$(awk '/^tools\/proof_baseline\/|^tools\/coverage_baseline\.json$/' <<<"$CHANGED")"
 mask_n="$(count_lines "$MASKS")"
