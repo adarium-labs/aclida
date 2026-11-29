@@ -23,12 +23,23 @@
 #   MASKING   no added Ada text in libs/ forms pragma Assume, a GNATprove False_Positive or Intentional
 #             annotation (pragma or aspect), SPARK_Mode Off (pragma or aspect), pragma Warnings (Off
 #             or a gnatcov exemption, whether on one line, split over several, or attached to a
-#             declaration header (aspect ending in ';' or 'is'). A construct counts as added when
-#             any line of its statement is added. Method: each source file with added lines is
-#             normalised (comments stripped, whitespace squeezed, lines joined) and the masking
-#             regex runs over that text, so no per-line or per-first-token rule can miss a form.
-#             Comment-only text is never looked at. No change may touch tools/proof_baseline/ or
-#             tools/coverage_baseline.json.
+#             declaration header (aspect ending in ';' or 'is'). Method: each source file with added
+#             lines is normalised (string and character literals blanked, comments stripped,
+#             whitespace squeezed, lines joined) and the masking regex runs over that text, so no
+#             per-line or per-first-token rule can miss a form, and a '--' or a pragma name inside
+#             a literal is neither a comment nor a construct. FAIL when a line of the matched masking
+#             text is added. A masking construct left untouched on a statement that has another added
+#             line (a formal parameter added to a header that already carried the aspect) is not a
+#             FAIL: one MASKING NEEDS-EVIDENCE line per such statement; when both kinds exist the
+#             summary line FAILs and the notes are listed too. No change may touch
+#             tools/proof_baseline/ or tools/coverage_baseline.json.
+#             Accepted limits: no full Ada parser; granularity is the line (a one-line header edited
+#             in any way counts as added masking text); character literals are told from attribute
+#             ticks by the preceding token (a reserved word allows a literal, an identifier, ')' or
+#             a literal does not), so exotic uses of ' after other tokens may be misread; string
+#             literals are assumed to end on their line (Ada rule); masking constructs built by
+#             generic instantiation, renaming or a pragma hidden in a preprocessing step are not seen;
+#             a masking construct in a file outside libs/ is out of scope (see Scope).
 #   TESTS     a change to an Ada source under libs/*/src comes with a change under libs/*/tests/,
 #             and every added test procedure (Test_* in a libs/*/tests/ .adb) carries a
 #             --@covers tag on one of the five lines after its header.
@@ -217,15 +228,69 @@ fi
 # Lower-case patterns (matched against tolower(TEXT)).
 MASK_RE='pragma[[:space:]]+assume|annotate[[:space:]]*(=>|\()[[:space:]]*\(?[[:space:]]*gnatprove[[:space:]]*,[[:space:]]*(false_positive|intentional)|spark_mode[[:space:]]*(=>|\()[[:space:]]*\(?[[:space:]]*off|pragma[[:space:]]+warnings[[:space:]]*\([[:space:]]*off|exempt_(on|off)|annotate[[:space:]]*\([[:space:]]*xcov'
 # Masking constructs may span lines and may hang on a declaration header (an aspect ending in ';' or
-# 'is'). Per file with added lines, the whole source is normalised once: comments stripped, blank
-# lines dropped, whitespace squeezed, lines joined with one space, lower-cased for matching. MASK_RE
-# is then run over that text, so the form (pragma or aspect, one line or many) does not matter. A
-# hit counts when any line of its statement is added: the statement runs from the previous ';', 'is'
-# or 'begin' to the next ';' or 'is'. A hit is reported once, at the line where its match starts,
-# with the text from that line's start to the statement end; one report per statement. The patterns travel in the environment:
-# awk -v would apply escape processing to them.
-MASKS="$(MASK_RE="$MASK_RE" awk -F'\t' '
-function strip(s) { sub(/--.*$/, "", s); gsub(/[[:space:]]+/, " ", s); gsub(/^ | $/, "", s); return s }
+# 'is'). Per file with added lines, the whole source is normalised once: Ada string literals and
+# character literals are blanked (so a '--' or a ';' inside one is not code, and masking text inside
+# one is not a construct), comments stripped, blank lines dropped, whitespace squeezed, lines joined
+# with one space, lower-cased for matching. MASK_RE is then run over that text, so the form (pragma or
+# aspect, one line or many) does not matter. A hit is looked at when any line of its statement is
+# added: the statement runs from the previous ';', 'is' or 'begin' to the next ';' or 'is'. It FAILs
+# when a line of the matched masking text itself is added; when only other lines of the statement are
+# added (a formal parameter on a header that already carried the aspect) it is a NEEDS-EVIDENCE note.
+# A hit is reported once per statement, at the line where its match starts, with the original text
+# from that line's start to the statement end. Output lines: "F <loc>: <text>" or "N <file:line>".
+# The patterns travel in the environment: awk -v would apply escape processing to them.
+MASKS_ALL="$(MASK_RE="$MASK_RE" awk -F'\t' '
+function is_literal_tick(b,   n, c, k, w) {
+   sub(/ +$/, "", b)
+   n = length(b)
+   if (n == 0) return 1
+   c = substr(b, n, 1)
+   if (c ~ /[A-Za-z0-9_]/) {
+      k = n
+      while (k > 1 && substr(b, k - 1, 1) ~ /[A-Za-z0-9_]/) k--
+      w = tolower(substr(b, k, n - k + 1))
+      return (w in kw)
+   }
+   return (c != ")" && c != "\"" && c != "\047")
+}
+# prep: sets PB (blanked, comment-free, squeezed) and PO (original text, same length and offsets).
+function prep(l,   n, i, c, b, o, rb, ro, prevsp) {
+   n = length(l); b = ""; o = ""; i = 1
+   while (i <= n) {
+      c = substr(l, i, 1)
+      if (c == "-" && substr(l, i + 1, 1) == "-") break
+      if (c == "\"") {
+         b = b c; o = o c; i++
+         while (i <= n) {
+            c = substr(l, i, 1)
+            if (c == "\"") {
+               if (substr(l, i + 1, 1) == "\"") { b = b "__"; o = o "\"\""; i += 2; continue }
+               b = b c; o = o c; i++
+               break
+            }
+            b = b "_"; o = o c; i++
+         }
+         continue
+      }
+      if (c == "\047" && substr(l, i + 2, 1) == "\047" && is_literal_tick(b)) {
+         b = b "\047_\047"; o = o substr(l, i, 3); i += 3
+         continue
+      }
+      b = b c; o = o c; i++
+   }
+   rb = ""; ro = ""; prevsp = 1
+   for (i = 1; i <= length(b); i++) {
+      c = substr(b, i, 1)
+      if (c == " " || c == "\t") {
+         if (prevsp) continue
+         prevsp = 1; rb = rb " "; ro = ro " "
+      } else {
+         prevsp = 0; rb = rb c; ro = ro substr(o, i, 1)
+      }
+   }
+   if (substr(rb, length(rb), 1) == " ") { rb = substr(rb, 1, length(rb) - 1); ro = substr(ro, 1, length(ro) - 1) }
+   PB = rb; PO = ro
+}
 function line_of(off,   i, r) {
    r = 1
    for (i = 1; i <= nn; i++) { if (lstart[i] <= off) r = i; else break }
@@ -236,6 +301,14 @@ function last_end(seg, sep,   t, acc, q) {
    while ((q = index(t, sep)) > 0) { acc += q + length(sep) - 2; t = substr(t, q + length(sep) - 1) }
    return acc
 }
+function any_added(path, from, to,   i) {
+   for (i = from; i <= to; i++) if ((path SUBSEP lno[i]) in aset) return 1
+   return 0
+}
+BEGIN {
+   split("when return then else elsif if in of and or not xor is mod rem abs case while until", kwl, " ")
+   for (i in kwl) kw[kwl[i]] = 1
+}
 $1 == "A" && $2 ~ /^libs\/.*\.ad[sb]$/ {
    if (!($2 in known)) { npaths++; pathname[npaths] = $2; known[$2] = 1 }
    aset[$2 SUBSEP $3] = 1
@@ -243,19 +316,19 @@ $1 == "A" && $2 ~ /^libs\/.*\.ad[sb]$/ {
 END {
    for (p = 1; p <= npaths; p++) {
       path = pathname[p]
-      T = ""; nn = 0; k = 0
+      T = ""; TO = ""; nn = 0; k = 0
       while ((getline l < path) > 0) {
          k++
-         piece = strip(l)
-         if (piece == "") continue
+         prep(l)
+         if (PB == "") continue
          nn++; lno[nn] = k
-         if (T != "") T = T " "
+         if (T != "") { T = T " "; TO = TO " " }
          lstart[nn] = length(T) + 1
-         T = T piece
+         T = T PB; TO = TO PO
       }
       close(path)
       low = tolower(T) " "
-      split("", done)
+      split("", kind); split("", txt)
       pos = 1
       while (pos <= length(low) && match(substr(low, pos), ENVIRON["MASK_RE"])) {
          s = pos + RSTART - 1; e = s + RLENGTH - 1
@@ -270,17 +343,20 @@ END {
          off = last_end(seg, " is "); k2 = last_end(seg, " begin "); if (k2 > off) off = k2
          off = j + off + 1
          while (off < s && substr(low, off, 1) == " ") off++
-         bl = line_of(off); el = line_of(te); ml = line_of(s)
+         bl = line_of(off); el = line_of(te); ml = line_of(s); me = line_of(e)
          pos = e + 1
-         added = 0
-         for (i = bl; i <= el; i++) if ((path SUBSEP lno[i]) in aset) { added = 1; break }
-         if (!added) continue
-         if (te in done) continue
-         done[te] = 1
-         print path ":" lno[ml] ": " substr(T, lstart[ml], te - lstart[ml] + 1)
+         if (!any_added(path, bl, el)) continue
+         kd = any_added(path, ml, me) ? "F" : "N"
+         if (!(te in kind) || (kd == "F" && kind[te] == "N")) {
+            kind[te] = kd
+            txt[te] = (kd == "F") ? "F " path ":" lno[ml] ": " substr(TO, lstart[ml], te - lstart[ml] + 1) : "N " path ":" lno[ml]
+         }
       }
+      for (t in kind) print txt[t]
    }
 }' "$RECORDS" | sort)"
+MASKS="$(awk 'substr($0, 1, 2) == "F " { print substr($0, 3) }' <<<"$MASKS_ALL")"
+MASK_NOTES="$(awk 'substr($0, 1, 2) == "N " { print substr($0, 3) }' <<<"$MASKS_ALL")"
 BASELINES="$(awk '/^tools\/proof_baseline\/|^tools\/coverage_baseline\.json$/' <<<"$CHANGED")"
 mask_n="$(count_lines "$MASKS")"
 base_n="$(count_lines "$BASELINES")"
@@ -291,6 +367,10 @@ fi
 if (( base_n > 0 )); then
    mask_parts="${mask_parts:+$mask_parts; }$base_n baseline file(s) changed: $(join_list "$BASELINES")"
 fi
+while IFS= read -r note; do
+   [[ -n "$note" ]] || continue
+   report MASKING NEEDS-EVIDENCE "$note pre-existing masking in a modified statement"
+done <<<"$MASK_NOTES"
 allowed=0
 case " ${PRE_REVIEW_ALLOW:-} " in
    *" MASKING "*) allowed=1 ;;

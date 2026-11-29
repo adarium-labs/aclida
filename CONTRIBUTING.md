@@ -159,7 +159,7 @@ the committed diff against `main` for the findings a script can see: commit subj
 proof or coverage masking (`pragma Assume`, `SPARK_Mode => Off`, baseline edits), tests missing for a
 source change or without their `--@covers` tag, requirement traceability, and gnatformat cleanliness.
 Lines marked `NEEDS-EVIDENCE` are yours to run and report (the backend matrix, for instance). The Ada
-checks look at `libs/**` only; `spikes/` is not checked. It does not build, test or prove: those stay
+checks look at `libs/**` only; `spikes/` is not checked. A masking construct already in a statement that you modify (say, a parameter added to a header with `SPARK_Mode => Off`) is a `NEEDS-EVIDENCE` note, not a failure; only added masking text fails. It does not build, test or prove: those stay
 in the lot GATE. `gmake test-pre-review` tests the gate itself.
 
 ## Developer Certificate of Origin (DCO)

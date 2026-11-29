@@ -322,6 +322,100 @@ run_gate
 expect "MASKING PASS: pre-existing masking, only another subprogram changed" - \
    "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
+# String and character literals: a '--' or a pragma name inside one is not code.
+new_repo
+printf '%s\n' 'package body Demo is' '   S : constant String := "--"; pragma Assume (True);' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: pragma Assume after a string holding --" - \
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: S : constant String := "--"; pragma Assume (True);'
+
+new_repo
+printf '%s\n' 'package body Demo is' '   S : constant String := "pragma Assume (True);";' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING PASS: masking text inside a string literal" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package body Demo is' '   S : constant String := "say ""pragma Assume (True);"" -- x";' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING PASS: string with escaped quotes around masking text" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' 'package body Demo is' '   S : constant String := "a""b"; pragma Assume (True);' 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: pragma Assume after a string with an escaped quote" - \
+   'PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: S : constant String := "a""b"; pragma Assume (True);'
+
+new_repo
+printf '%s\n' 'package body Demo is' "   C : constant Character := '\"'; pragma Assume (True);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: pragma Assume after the character literal '\"'" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: C : constant Character := '\"'; pragma Assume (True);"
+
+new_repo
+printf '%s\n' 'package body Demo is' "   C : constant Character := '-'; pragma Assume (True);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: pragma Assume after the character literal '-'" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: C : constant Character := '-'; pragma Assume (True);"
+
+new_repo
+printf '%s\n' 'package body Demo is' "   pragma Assume (X'First > 0);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: attribute tick X'First is not a literal" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: pragma Assume (X'First > 0);"
+
+new_repo
+printf '%s\n' 'package body Demo is' "   pragma Assume (T'(1) = 1);" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: qualified expression T'(1) is not a literal" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: pragma Assume (T'(1) = 1);"
+
+new_repo
+printf '%s\n' 'package body Demo is' "   pragma Assume (T'('a') = 'a');" 'end Demo;' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: qualified character literal T'('a')" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:2: pragma Assume (T'('a') = 'a');"
+
+# Pre-existing masking in a statement that gains an unrelated line: a note, not a failure.
+new_repo
+git -C "$REPO" checkout -q main
+printf '%s\n' 'package Demo is' '   procedure P (A : Integer)' '     with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+git -C "$REPO" commit -q -a -s -m "chore: pre-existing masking"
+git -C "$REPO" checkout -q feature
+git -C "$REPO" rebase -q main
+printf '%s\n' 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+commit
+run_gate
+expect "MASKING NEEDS-EVIDENCE: pre-existing masking, parameter added" - \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.ads:4 pre-existing masking in a modified statement"
+expect "MASKING PASS summary beside the note" - \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+git -C "$REPO" checkout -q main
+printf '%s\n' 'package Demo is' '   procedure P (A : Integer)' '     with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+git -C "$REPO" commit -q -a -s -m "chore: pre-existing masking"
+git -C "$REPO" checkout -q feature
+git -C "$REPO" rebase -q main
+printf '%s\n' 'package Demo is' '   procedure P (A : Integer;' '                B : Integer)' '     with SPARK_Mode => Off;' \
+   '   procedure Q with SPARK_Mode => Off;' 'end Demo;' > "$REPO/libs/demo/src/demo.ads"
+commit
+run_gate
+expect "MASKING FAIL wins when an added construct and a note coexist" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.ads:5: procedure Q with SPARK_Mode => Off;"
+expect "MASKING note still listed beside the FAIL" - \
+   "PRE-REVIEW MASKING NEEDS-EVIDENCE — libs/demo/src/demo.ads:4 pre-existing masking in a modified statement"
+
 # --- TESTS -------------------------------------------------------------------
 
 new_repo
