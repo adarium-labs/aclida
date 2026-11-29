@@ -14,22 +14,29 @@
 # Checks:
 #   TREE      the working tree is clean: the gate reads committed content only.
 #   COMMITS   each non-merge commit of BASE..HEAD has a Conventional Commit subject (types of
-#             CONTRIBUTING.md), a Signed-off-by trailer, and no breaking marker ('!' in the
-#             subject or a BREAKING CHANGE footer): pre-release rule (AGENTS.md).
+#             CONTRIBUTING.md), a Signed-off-by trailer, no breaking marker ('!' in the subject
+#             or a BREAKING CHANGE footer): pre-release rule (AGENTS.md); and no AI trailer:
+#             a Co-authored-by naming an AI vendor (claude, anthropic, openai, codex, gpt,
+#             copilot, gemini), or any Generated-by, Assisted-by or AI-assisted trailer.
+#             A human Co-authored-by is accepted.
 #   MASKING   no added Ada line adds pragma Assume, a GNATprove False_Positive or Intentional
 #             annotation, SPARK_Mode Off, pragma Warnings (Off or a gnatcov exemption; no change
 #             touches tools/proof_baseline/ or tools/coverage_baseline.json. Comment-only lines
 #             are not looked at.
-#   TESTS     a change to an Ada source under libs/*/src comes with a change under a tests/
-#             directory, and every added test procedure (Test_* in a tests/ .adb) carries a
+#   TESTS     a change to an Ada source under libs/*/src comes with a change under libs/*/tests/,
+#             and every added test procedure (Test_* in a libs/*/tests/ .adb) carries a
 #             --@covers tag on one of the five lines after its header.
-#   TRACE     when requirements/ or a test file changed, `make validate-reqs` passes (static:
-#             schema, EARS, trace and migration lineage; no tracer build, no Ada toolchain).
-#   BACKENDS  an added Ada line handles strings (String_Type, To_String_Type, To_Latin_1,
-#             Wide_*, UTF*, Code_Point, Character_Type, Unbounded_String): NEEDS-EVIDENCE with
-#             the backend command the coder must run and report.
-#   FORMAT    the changed Ada sources pass `gnatformat --check` (no file is rewritten);
-#             NEEDS-EVIDENCE when gnatformat is not installed.
+#   TRACE     when requirements/ or a libs/*/tests/ file changed, `make validate-reqs` passes
+#             (static: schema, EARS, trace and migration lineage; no tracer build, no Ada
+#             toolchain).
+#   BACKENDS  an added Ada line under libs/ handles strings (String_Type, To_String_Type,
+#             To_Latin_1, Wide_*, UTF*, Code_Point, Character_Type, Unbounded_String):
+#             NEEDS-EVIDENCE with the backend command the coder must run and report.
+#   FORMAT    the changed Ada sources under libs/ pass `gnatformat --check` (no file is
+#             rewritten); NEEDS-EVIDENCE when gnatformat is not installed.
+#
+# Scope: the Ada checks (MASKING, TESTS, TRACE, BACKENDS, FORMAT) look at libs/** only;
+# spikes/ and any other Ada outside libs/ are not checked.
 #
 # Waiver: PRE_REVIEW_ALLOW="MASKING ..." (space-separated IDs) turns a MASKING FAIL into a
 # PASS that still lists every location. The orchestrator sets it only when the packet
@@ -162,6 +169,12 @@ while IFS= read -r sha; do
    if ! grep -qE '^Signed-off-by: .+ <[^<>]+>[[:space:]]*$' <<<"$body"; then
       probs="${probs:+$probs, }no Signed-off-by"
    fi
+   if grep -qiE '^co-authored-by:.*(claude|anthropic|openai|codex|gpt|copilot|gemini)' <<<"$body"; then
+      probs="${probs:+$probs, }AI co-author trailer"
+   fi
+   if grep -qiE '^(generated-by|assisted-by|ai-assisted):' <<<"$body"; then
+      probs="${probs:+$probs, }AI attribution trailer"
+   fi
    if [[ -n "$probs" ]]; then
       bad_n=$((bad_n + 1))
       bad_detail="${bad_detail:+$bad_detail; }$short: $probs"
@@ -180,7 +193,7 @@ fi
 MASK_RE='pragma[[:space:]]+assume|annotate[[:space:]]*(=>|\()[[:space:]]*\(?[[:space:]]*gnatprove[[:space:]]*,[[:space:]]*(false_positive|intentional)|spark_mode[[:space:]]*(=>|\()[[:space:]]*\(?[[:space:]]*off|pragma[[:space:]]+warnings[[:space:]]*\([[:space:]]*off|exempt_(on|off)|annotate[[:space:]]*\([[:space:]]*xcov'
 # The patterns travel in the environment: awk -v would apply escape processing to them.
 MASKS="$(MASK_RE="$MASK_RE" awk -F'\t' '
-   $1 == "A" && $2 ~ /\.ad[sb]$/ && $4 ~ /[^[:space:]]/ && $4 !~ /^[[:space:]]*--/ && tolower($4) ~ ENVIRON["MASK_RE"] {
+   $1 == "A" && $2 ~ /^libs\/.*\.ad[sb]$/ && $4 ~ /[^[:space:]]/ && $4 !~ /^[[:space:]]*--/ && tolower($4) ~ ENVIRON["MASK_RE"] {
       t = $4
       sub(/^[[:space:]]+/, "", t)
       sub(/[[:space:]]+$/, "", t)
@@ -215,11 +228,11 @@ SRC_FILES="$(awk -F'\t' '
    $2 ~ /^libs\/[^\/]+\/src\/[^\/]+\.ad[sb]$/ && $4 ~ /[^[:space:]]/ && $4 !~ /^[[:space:]]*--/ && !seen[$2]++ {
       print $2
    }' "$RECORDS")"
-TEST_FILES="$(awk '/(^|\/)tests\// ' <<<"$CHANGED")"
+TEST_FILES="$(awk '/^libs\/[^\/]+\/tests\// ' <<<"$CHANGED")"
 src_n="$(count_lines "$SRC_FILES")"
 test_n="$(count_lines "$TEST_FILES")"
 PROCS="$(awk -F'\t' '
-   $1 == "A" && $2 ~ /\/tests\/.*\.adb$/ && tolower($4) ~ /^[[:space:]]*procedure[[:space:]]+test_[a-z0-9_]+/ && $4 !~ /;[[:space:]]*$/ {
+   $1 == "A" && $2 ~ /^libs\/[^\/]+\/tests\/.*\.adb$/ && tolower($4) ~ /^[[:space:]]*procedure[[:space:]]+test_[a-z0-9_]+/ && $4 !~ /;[[:space:]]*$/ {
       print $2 "\t" $3 "\t" $4
    }' "$RECORDS")"
 proc_n=0
@@ -251,7 +264,7 @@ fi
 # ---------------------------------------------------------------------------
 # TRACE
 # ---------------------------------------------------------------------------
-req_n="$(awk '/^requirements\// || /(^|\/)tests\// { n++ } END { print n + 0 }' <<<"$CHANGED")"
+req_n="$(awk '/^requirements\// || /^libs\/[^\/]+\/tests\// { n++ } END { print n + 0 }' <<<"$CHANGED")"
 if (( req_n == 0 )); then
    report TRACE PASS "not applicable: no requirements/ or test file changed"
 else
@@ -260,7 +273,12 @@ else
       report TRACE PASS "make validate-reqs exit 0 in ${SECONDS}s"
    else
       last_line="$(awk 'NF { last = $0 } END { print last }' <<<"$trace_out")"
-      report TRACE FAIL "make validate-reqs failed: $last_line"
+      if [[ -n "$last_line" ]]; then
+         trace_why=": $last_line"
+      else
+         trace_why=" (no output)"
+      fi
+      report TRACE FAIL "make validate-reqs failed$trace_why"
    fi
 fi
 
@@ -269,7 +287,7 @@ fi
 # ---------------------------------------------------------------------------
 STR_RE='(^|[^a-z0-9_])(string_type|to_string_type|to_latin_1|wide_[a-z0-9_]*|utf[a-z0-9_]*|code_point|character_type|unbounded_string)'
 STR_HITS="$(STR_RE="$STR_RE" awk -F'\t' '
-   $1 == "A" && $2 ~ /\.ad[sb]$/ && $4 !~ /^[[:space:]]*--/ && tolower($4) ~ ENVIRON["STR_RE"] { print $2 ":" $3 }' "$RECORDS")"
+   $1 == "A" && $2 ~ /^libs\/.*\.ad[sb]$/ && $4 !~ /^[[:space:]]*--/ && tolower($4) ~ ENVIRON["STR_RE"] { print $2 ":" $3 }' "$RECORDS")"
 str_n="$(count_lines "$STR_HITS")"
 if (( str_n == 0 )); then
    report BACKENDS PASS "no string-handling line in added Ada sources"
@@ -280,7 +298,7 @@ fi
 # ---------------------------------------------------------------------------
 # FORMAT
 # ---------------------------------------------------------------------------
-ADA_NAMES="$(git diff --name-only --no-renames --diff-filter=AM "$BASE_SHA...HEAD" -- '*.ads' '*.adb')"
+ADA_NAMES="$(git diff --name-only --no-renames --diff-filter=AM "$BASE_SHA...HEAD" -- 'libs/*.ads' 'libs/*.adb')"
 ada_files=()
 while IFS= read -r name; do
    if [[ -n "$name" && -f "$name" ]]; then

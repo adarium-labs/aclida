@@ -22,6 +22,19 @@ trap 'rm -rf "$WORK"' EXIT
 export PRE_REVIEW_MAKE=true
 export GNATFORMAT=true
 
+# A gnatformat stub that reports every Ada file as not formatted, and exits 1 as --check does.
+GNATFORMAT_STUB="$WORK/gnatformat-stub"
+cat > "$GNATFORMAT_STUB" <<'STUB'
+#!/usr/bin/env bash
+for arg in "$@"; do
+   case "$arg" in
+      *.ad[sb]) echo "$arg is not correctly formatted" ;;
+   esac
+done
+exit 1
+STUB
+chmod +x "$GNATFORMAT_STUB"
+
 case_no=0
 failures=0
 REPO=""
@@ -138,6 +151,26 @@ run_gate
 expect "COMMITS FAIL: breaking marker in subject" 1 \
    "PRE-REVIEW COMMITS FAIL — 1 of 1 commit(s) rejected: $short: breaking marker '!' in subject"
 
+# commit_with_trailer <co-author line>: a signed commit whose body carries the trailer.
+commit_with_trailer() {
+   local msg="$WORK/commit-message-$case_no"
+   printf 'feat(demo): add the demo body\n\nSigned-off-by: Pre Review Test <pre-review-test@example.invalid>\n%s\n' "$1" > "$msg"
+   git -C "$REPO" commit -q --allow-empty -F "$msg"
+}
+
+new_repo
+commit_with_trailer "Co-Authored-By: Claude <noreply@anthropic.com>"
+short="$(git -C "$REPO" rev-parse --short=8 HEAD)"
+run_gate
+expect "COMMITS FAIL: AI co-author trailer" 1 \
+   "PRE-REVIEW COMMITS FAIL — 1 of 1 commit(s) rejected: $short: AI co-author trailer"
+
+new_repo
+commit_with_trailer "Co-authored-by: Jane Doe <jane.doe@example.org>"
+run_gate
+expect "COMMITS PASS: human co-author accepted" 0 \
+   "PRE-REVIEW COMMITS PASS — 1 commit(s) with DCO sign-off and Conventional Commit subject"
+
 # --- MASKING -----------------------------------------------------------------
 
 new_repo
@@ -168,6 +201,14 @@ commit
 run_gate
 expect "MASKING FAIL: coverage baseline changed" 1 \
    "PRE-REVIEW MASKING FAIL — 1 baseline file(s) changed: tools/coverage_baseline.json"
+
+new_repo
+mkdir -p "$REPO/spikes/demo/src"
+printf '%s\n' "$DEMO_ASSUME" > "$REPO/spikes/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING PASS: spikes/ is outside the Ada scope" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
 
 # --- TESTS -------------------------------------------------------------------
 
@@ -225,6 +266,30 @@ commit
 run_gate
 expect "BACKENDS PASS: no string handling" 0 \
    "PRE-REVIEW BACKENDS PASS — no string-handling line in added Ada sources"
+
+# --- FORMAT ------------------------------------------------------------------
+
+new_repo
+printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' "$TEST_TAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
+commit
+export GNATFORMAT="$GNATFORMAT_STUB"
+run_gate
+export GNATFORMAT=true
+expect "FORMAT FAIL: gnatformat --check reports a changed Ada file" 1 \
+   "PRE-REVIEW FORMAT FAIL — not gnatformat-clean: libs/demo/src/demo.adb is not correctly formatted; libs/demo/tests/src/demo_tests.adb is not correctly formatted (run gmake format)"
+
+# --- TRACE -------------------------------------------------------------------
+
+new_repo
+printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' "$TEST_TAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
+commit
+export PRE_REVIEW_MAKE=false
+run_gate
+export PRE_REVIEW_MAKE=true
+expect "TRACE FAIL: make validate-reqs fails" 1 \
+   "PRE-REVIEW TRACE FAIL — make validate-reqs failed (no output)"
 
 if [[ $failures -ne 0 ]]; then
    echo "test_pre_review: $failures of $case_no case(s) failed" >&2
