@@ -107,35 +107,78 @@ alr init --bin hello_cli && cd hello_cli
 alr with aclida_cli --use=/path/to/aclida/libs/cli
 ```
 
-A root command with one captured positional argument (fragment; the complete,
-compiled program and its setup are in the
-[Getting Started tutorial](docs/guide/tutorials/01-getting-started.md)):
+A complete program: a root command with one captured positional argument and
+its exit status. The handle and the handler sit in a library-level package,
+because the root command stores the handler and must not hold a handler nested
+in the main procedure (ADR-0015: the handler reads values only through the
+captured handles). The three files are the `readme_quickstart` example
+(`libs/cli/examples/readme_quickstart/src`), which the end-to-end suite
+(`tools/run_e2e.sh`) builds and runs. The step-by-step tutorial with options, flags and errors is the
+[Getting Started tutorial](docs/guide/tutorials/01-getting-started.md).
 
-```ada
---  Library level: the handle and the handler
-Name_Arg : constant Args.Argument_Access :=
-  Strings.Create_Argument
-    (Name        => To_String_Type ("name"),
-     Description => To_String_Type ("Name to greet"),
-     Arity_In    => Args.Optional_Single_Arity);
+```ada hello_cli_handles.ads
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Context;
+with Aclida.CLI.Types.Constrained.Strings;
+with String_Types; use String_Types;
 
-procedure Greet (Context : in out Aclida.CLI.Context.Execution_Context) is
+package Hello_CLI_Handles is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
+
+   --  Captured handle: the parser fills the object it points to.
+   Name_Arg : constant Args.Argument_Access :=
+     Strings.Create_Argument
+       (Name        => To_String_Type ("name"),
+        Description => To_String_Type ("Name to greet"),
+        Arity_In    => Args.Optional_Single_Arity);
+
+   procedure Greet (Context : in out Aclida.CLI.Context.Execution_Context);
+
+end Hello_CLI_Handles;
+```
+
+```ada hello_cli_handles.adb
+with Ada.Text_IO;
+
+package body Hello_CLI_Handles is
+
+   procedure Greet (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Ada.Text_IO.Put_Line
+        ("Hello, "
+         & (if Strings.Has_Value (Name_Arg) then To_Latin_1 (Strings.Get_Value (Name_Arg)) else "World")
+         & "!");
+   end Greet;
+
+end Hello_CLI_Handles;
+```
+
+```ada hello_cli.adb
+with Ada.Command_Line;
+
+with Aclida.CLI.Commands.Root_Command;
+with Hello_CLI_Handles;
+with String_Types; use String_Types;
+
+procedure Hello_CLI is
+
+   package Root renames Aclida.CLI.Commands.Root_Command;
+
+   App    : constant Root.Root_Command_Access :=
+     Root.New_Root_Command
+       (Name        => To_String_Type ("hello_cli"),
+        Description => To_String_Type ("A friendly greeting application"),
+        Handler     => Hello_CLI_Handles.Greet'Access);
+   Status : Root.Exit_Code;
 begin
-   Put_Line ("Hello, "
-             & (if Strings.Has_Value (Name_Arg) then To_Latin_1 (Strings.Get_Value (Name_Arg)) else "World")
-             & "!");
-end Greet;
-
---  Main program
-App : constant Root.Root_Command_Access :=
-  Root.New_Root_Command
-    (Name => To_String_Type ("hello_cli"), Description => To_String_Type ("A friendly greeting application"),
-     Handler => Greet'Access);
-...
-Root.Set_Direct_Mode (App);
-Root.Add_Argument (App, Name_Arg);
-Status := Root.Run (App);
-Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Status));
+   Root.Set_Direct_Mode (App);
+   Root.Add_Argument (App, Hello_CLI_Handles.Name_Arg);
+   Status := Root.Run (App);
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Status));
+end Hello_CLI;
 ```
 
 ```text
@@ -146,7 +189,7 @@ hello_cli: A friendly greeting application
 ...
 ```
 
-The 26 programs under [`libs/cli/examples/`](libs/cli/examples/README.md)
+The 27 programs under [`libs/cli/examples/`](libs/cli/examples/README.md)
 cover one area each, from `hello_world` to `showcase_app`.
 
 ## Project Structure

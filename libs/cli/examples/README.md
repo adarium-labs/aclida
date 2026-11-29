@@ -4,7 +4,7 @@ This directory contains example applications demonstrating the Aclida CLI framew
 
 ## Examples Overview
 
-All 26 example applications. Each has its own `.gpr` and `alire.toml`; build it
+All 27 example applications. Each has its own `.gpr` and `alire.toml`; build it
 with `cd <directory> && alr build`. Every example is listed in the aggregate
 project `aclida_cli_examples.gpr`.
 
@@ -36,6 +36,7 @@ project `aclida_cli_examples.gpr`.
 | 24 | `command-shortcuts` | `command_shortcuts` | Single-token argv expansion via pluggable providers |
 | 25 | `doc_producer_demo` | `doc_producer_demo` | Producer app whose registry dump feeds `aclida-doc` |
 | 26 | `custom_shell` | `custom_shell` | Application-registered completion shell backend (`Register_Shell_Backend`, ADR-0038) |
+| 27 | `readme_quickstart` | `hello_cli` | The README Quick Start program, compiled as shown (`tools/check_readme_example.sh`) |
 
 ## API Patterns Demonstrated
 

@@ -376,6 +376,6 @@ see [Exit codes](../reference/api-exit-codes.md).
   surface (sub-commands, metadata, help customization)
 - [Validate User Input](../how-to/validate-input.md): relationships and
   validators
-- [`libs/cli/examples/`](../../../libs/cli/examples/README.md): 26 example
+- [`libs/cli/examples/`](../../../libs/cli/examples/README.md): 27 example
   programs, from `hello_world` to `showcase_app`
 - [How-To Guides](../how-to/README.md): one recipe per task (validation, help, exit codes, completions, man pages)

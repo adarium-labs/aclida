@@ -373,6 +373,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   public API is unchanged; each bound stays a precondition of its `Add_*` operation.
 
 ### Fixed
+- README Quick Start (`README.md`): the block did not compile. It was a fragment (a `...` line, no `with` clauses, and
+  `Strings` used without its instantiation). It is now the complete program of the new `readme_quickstart` example, and
+  `tools/check_readme_example.sh` plus an e2e scenario keep it compiling and printing what the README shows.
 - Test suite on the `vss` back end (KI-051): the test suite no longer exhausts the heap under a 6 GiB limit
   (maximum resident set 747 MiB after K1a; `VmHWM` 604 324 kB on `vss` and 278 252 kB on `standard` after K1b).
   Registries and command records reserve their entries on demand.

@@ -275,6 +275,16 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Right:** Keep the manifest export. The pragma does rescue aclida's own units — measured: `pragma Ada_2022;` placed before the context clause of all 144 specs/bodies under `libs/{cli,style,common,aclida_terminal,reflow,layout}/src`, with the `[environment]` block removed, still fails `tools/check_client_no_ada2022.sh`.
   **Why:** gprbuild compiles an imported library's sources with the ROOT project's switches, so the units that need the mode are not the ones the library declares. The pragma route dies on third-party specs in aclida_cli's closure that rely on the command-line mode and carry no pragma: `spark-containers-formal-hash_tables.ads:29:51: error: illegal character, replaced by "("` and `termicap-clipboard.ads:264:06: error: illegal character, replaced by "("` (14 errors over 6 specs; the same class reproduces with a 20-line gprbuild fixture where an importing project's default switches do not apply to the with'ed project). The environment export covers every unit in the solution, which is exactly the requirement.
 
+## Accessibility & Context Clauses
+
+- **Wrong:** Declaring the handler procedure inside the main procedure and passing `Handler => Greet'Access` to a root command. GNAT: `error: subprogram must not be deeper than access type`.
+  **Right:** Declare the handle and the handler in a library-level package (`Hello_CLI_Handles`) and pass `Hello_CLI_Handles.Greet'Access` from the main procedure.
+  **Why:** `'Access` of a subprogram is legal only when the subprogram is not deeper than the access type. A nested subprogram is deeper than the library-level `Handler_Procedure`.
+
+- **Wrong:** Repeating the spec's `with` and `use` clauses in the package body.
+  **Right:** Keep only the `with` clauses the body alone needs (`Ada.Text_IO`); the spec's clauses are visible in the body.
+  **Why:** GNAT reports `redundant with clause in body [-gnatwr]` and `use clause has no effect [-gnatwu]`; `-gnatwe` turns them into errors.
+
 ## Style & Conventions
 
 <!-- Add entries here as mistakes are encountered -->

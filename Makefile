@@ -100,7 +100,7 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 # result ("standard:wide_wide_string") is illegal for the typed variable.
 STRING_TYPE ?= standard
 
-.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow check-client \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow check-client check-readme-example \
         ci-local-fast ci-local-full ci-local-plan \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
@@ -162,6 +162,9 @@ doctor: ## Probe the toolchain; non-zero on any missing piece
 
 clean: ## Remove the inventories, the reports and the coverage traces (build products are per crate)
 	rm -rf "$(INVENTORY_DIR)" "$(REPORTS)" "$(GNATCOV_TRACES)" "$(GNATCOV_SIDS)"
+
+check-readme-example: ## Fail when the README quick start code differs from its example source
+	bash tools/check_readme_example.sh
 
 check-workflow: ## Check the feature-workflow surface (task specs, thin agents, /dev twins)
 	bash tools/check_workflow.sh

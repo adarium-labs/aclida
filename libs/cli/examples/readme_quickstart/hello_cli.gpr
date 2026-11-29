@@ -1,0 +1,31 @@
+--  README quick start example: the Quick Start program of README.md (see alire.toml)
+
+with "aclida_cli.gpr";
+
+project Hello_CLI is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard");  --  per anystrings backend
+   for Exec_Dir use "bin";
+   for Main use ("hello_cli.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022",        --  Ada 2022 standard
+         "-gnatwe",
+         "-gnatwa",          --  All warnings enabled
+         "-gnatyM120",       --  Line length 120
+         "-gnato",           --  Overflow checks
+         "-gnatf",           --  Full error messages
+         "-gnatVa");         --  All validity checks
+   end Compiler;
+
+   package Binder is
+      for Default_Switches ("Ada") use ("-E");  --  Store tracebacks
+   end Binder;
+
+   package Format is
+      for Width ("Ada") use "120";
+      for Charset ("Ada") use "utf-8";
+   end Format;
+end Hello_CLI;

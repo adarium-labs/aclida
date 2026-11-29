@@ -1,0 +1,21 @@
+# README quick start example
+#
+# The program of the "Quick Start" block of README.md, compiled as is.
+# tools/check_readme_example.sh keeps src/hello_cli.adb equal to that block.
+#
+# Usage:
+#   alr build
+#   ./bin/hello_cli              # "Hello, World!"
+#   ./bin/hello_cli Alice        # "Hello, Alice!"
+
+name = "hello_cli"
+version = "0.1.0-dev"
+authors = ["Aclida Contributors"]
+description = "README quick start program (regression guard for the Quick Start block)"
+licenses = "Apache-2.0 WITH LLVM-exception"
+
+[[depends-on]]
+aclida_cli = "*"
+
+[[pins]]
+aclida_cli = { path = "../.." }

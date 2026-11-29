@@ -1,6 +1,6 @@
 # CLI EXAMPLES
 
-26 example applications demonstrating framework usage. Each has its own `.gpr` + `alire.toml`.
+27 example applications demonstrating framework usage. Each has its own `.gpr` + `alire.toml`.
 
 ## EXAMPLES
 | App | Demonstrates |

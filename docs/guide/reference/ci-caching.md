@@ -61,7 +61,7 @@ is not a key component: it cannot describe a tree whose paths hold both.
 | `build-crates` | standard | every library crate, development then release, then a release pass over the whole closure from `libs/cli` (`tools/ci/build_all_crates.sh`) | **saves** the library closure entry |
 | `unit-tests` | standard | the six AUnit test crates (`make test`), each its own root | **saves** one entry per test crate; restores the closure |
 | `backend-gates` | all five + wide encodings | `libs/cli/tests` and its library closure, one after another (`run-all-backends.sh`) | **saves** the four non-standard entries; restores standard |
-| `e2e` | all five | the 26 example programs + `aclida-doc` (`run_e2e.sh --all-backends`) | restores the closure and the four non-standard library trees (the example programs themselves are not cached) |
+| `e2e` | all five | the 27 example programs + `aclida-doc` (`run_e2e.sh --all-backends`) | restores the closure and the four non-standard library trees (the example programs themselves are not cached) |
 | `pot-check` | — | the Libadalang extractor (`tools/i18n_extract`) | saves its own entry |
 | `trace-check` | — | the Libadalang tracer (`engine/ada_tracer`) | saves its own entry |
 | `report` | standard | coverage-instrumented trees (`obj/coverage/…`) + the gnatcov runtime | restores the tracer only; saves nothing |
@@ -192,9 +192,9 @@ together), then the small test-crate entries, then the extractor/tracer
 entries. Never drop the library closure or the `prove-` entry: they are the
 expensive ones, and the `prove-` entry is the difference between a two-minute
 and a twenty-minute flow job.
-The 26 example programs of `libs/cli` are **not** cached: their `obj/<backend>`
-is ~0.5 MB and their `bin/` relinks in seconds, so caching them would add 26 ×
-5 = 130 entries for little gain, and `run_e2e.sh` deletes `bin/` whenever
+The 27 example programs of `libs/cli` are **not** cached: their `obj/<backend>`
+is ~0.5 MB and their `bin/` relinks in seconds, so caching them would add 27 ×
+5 = 135 entries for little gain, and `run_e2e.sh` deletes `bin/` whenever
 `bin/.string_type` disagrees with the backend anyway.
 
 ## Tool builds (`format-check`, `pot-check`, `trace-check`)

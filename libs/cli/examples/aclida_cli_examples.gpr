@@ -24,6 +24,7 @@ aggregate project Aclida_Cli_Examples is
       "package_manager_app/package_manager_app.gpr",
       "positional_args_demo/positional_args_demo.gpr",
       "prerequisites/prerequisites_example.gpr",
+      "readme_quickstart/hello_cli.gpr",
       "relationships_demo/relationships_demo.gpr",
       "showcase_app/showcase_app.gpr",
       "subcommands_app/subcommands_app.gpr",
