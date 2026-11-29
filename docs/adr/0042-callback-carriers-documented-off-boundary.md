@@ -2,7 +2,9 @@
 
 * Status: accepted (human decision 2026-11-04)
 * Deciders: Project maintainers (human decision 2026-11-04: the Off dispatch boundary model, the refusal of an exception to the ADR-0003 hygiene rule, and the dedicated boundary register); evidence from the two carrier studies and their cross-validation, listed in § Links
-* Date: 2026-11-04
+* Date: 2026-11-04; amended 2026-11-29 (ADR-0044)
+* Amended by: ADR-0044 (§ 1 and the layer-4 amendment: the handler carrier binds an environment by value; § 4: the
+  handler call in E-pull form)
 * Supersedes: ADR-0040 (its decision 2, sections "Index guarantees" and "Trust boundary"; its decisions 1 and 3 are carried forward)
 * Amends: ADR-0041 (decision 2: exception policy for user validators and callbacks)
 * Constrained by: ADR-0003 (verification ladder; hygiene rule; an explicit, documented `SPARK_Mode => Off` boundary is the sanctioned exit from proof), ADR-0010 (result types), ADR-0015 (captured handles; no name or index lookup), ADR-0041 (conversion failure as a result)
@@ -766,6 +768,35 @@ Decisions:
 5. **Rejected alternatives.** A `Type_Invariant` over every stored entry (option E+) was not chosen: proof risk through `Insert`, +1 to 1.5 day. Keeping the public vector and testing the all-null skip (option C) was rejected as defensive code for a state the framework can avoid.
 
 Consequences: `Hooks_Equal`, `Hook_Entry` (public), `Hook_Vectors` (public) and the `Hook_Vector (Max_Total_Hooks)` subtype are removed from the public spec of `Aclida.CLI.Hooks`. The registry dump reads `Hook_Summary_At`. The public change is recorded under `CHANGELOG.md` `[Unreleased]` (`### Changed` and `### Removed`), without a breaking marker (pre-release rule).
+
+## Amended 2026-11-29 (ADR-0044): the handler binds its captured handles (KI-051, human decision Q3 (a))
+
+The dispatch boundary model of this ADR is unchanged: user code is called only from B-CB-1, the E-pull core never
+calls it, and `User_Code.World` is declared and propagates. Decisions:
+
+1. **Binding carrier.** A command handler is bound with its captured handles by
+   `Aclida.CLI.Commands.Root_Command.Bindings.Bind (Root, Cmd, Env, Handler)`
+   ([ADR-0044](0044-root-ownership-argument-arena-opaque-handles.md) § 6). The environment is stored **by value**
+   with a `not null` access-to-subprogram whose `Pre` is `Is_Valid (Values) and then Valid (View (Values), Env)`;
+   the handler profile is `(Values : Arena; Env : Env_Type; Context : in out Execution_Context)`. The stored binding
+   extends a closed class (`Abstract_Binding`, private part of the root package, extended only by `Bindings`).
+2. **E-pull path in libs/cli.** The core (`Execution_Machine`) asks for the handler; the driver B-CB-2
+   (`Execution.Execute_Command`) runs it; the dispatch B-CB-1 (`Handler_Handle.Callbacks.Invoke`) changes from
+   `Item.all (Context)` to a dispatch on the closed binding class with `(Values, Env, Context)`. No new boundary;
+   the `Invoke` bodies of the `Bindings` instances join B-CB-1. B-CB-2 is unchanged.
+3. **Trusted contract.** At the call, the handler's precondition is trusted (checked under `-gnata`); `Bind` proves it
+   for SPARK clients. Without assertions, a misused handle reads a wrong value of the current root, never a dangling
+   access (ADR-0044 § 4).
+4. **Termination.** `Run` and `Invoke` are not `Always_Terminates`. A dispatching ghost validity of the bindings was
+   tried and rejected: GNATprove 15.1.0 leaves 4 termination checks unproved, closed class or not (study § 3.4,
+   review T1); no `False_Positive` justification is used.
+5. **Exceptions.** § 3 applies to a bound handler as to today's handler: an exception is caught into the outcome,
+   callback-error, exit 3.
+
+Consequences: `docs/proof/boundaries.md` B-CB-1 is amended in K4 (the `Invoke` bodies of the `Bindings` instances,
+the trusted `Pre`); the B-CB tests gain a foreign environment rejected at `Bind` under `-gnata`, a raising bound
+handler (exit 3) and a bound handler that reads its captured handles through `Values`. `Handler => Foo'Access` of the
+layer-4 amendment is replaced by `Bind` on new roots; legacy roots keep it until K8.
 
 ## Links
 

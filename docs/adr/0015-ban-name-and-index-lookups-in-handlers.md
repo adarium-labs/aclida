@@ -2,8 +2,9 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-05-18; amended 2026-10-06 (narrowing landed, level-aware exception)
+* Date: 2026-05-18; amended 2026-10-06 (narrowing landed, level-aware exception); amended 2026-11-29 (ADR-0044)
 * Extended by: ADR-0043 (occurrence state and value source on the captured handles)
+* Amended by: ADR-0044 (§ Decision Outcome: representation of a captured handle)
 
 ## Context and Problem Statement
 
@@ -87,6 +88,24 @@ Use captured `Argument_Access` / `Flag_Access` for new handler-facing guidance w
 * Good, because it covers flags and value-bearing arguments under one architectural rule.
 * Bad, because the framework temporarily carries both the preferred pattern and the legacy surface.
 * Bad, because callback redesign and call-site migration still need separate downstream work.
+
+## Amended 2026-11-29 (ADR-0044): representation of a captured handle
+
+The intent of this ADR is unchanged: a handler reads its values only through handles captured at declaration, never
+by name or index at run time. What changes is the representation (KI-051, human decision D of 2026-11-28):
+
+* A captured handle is an **opaque value**, `(root identity, slot index)`, not an access value into the root:
+  `Flag_Handle`, `Command_Handle`, and per typed instance `Option_Handle` / `Argument_Handle`
+  ([ADR-0044](0044-root-ownership-argument-arena-opaque-handles.md) § 4). It cannot dangle; `Owns` (public, not ghost)
+  is the precondition of every read and can be tested by non-SPARK callers.
+* The handler receives the values as a separate read-only view, `Values : Arena`, and its captured handles as an
+  environment record **bound with the handler** by `Bind` (ADR-0044 § 6): `Get_Flag (Values, Env.Verbose)` instead
+  of `Verbose.Get_Flag`. `Bind` proves that the captured handles are owned by the root.
+* The negative consequence "application code must manage the lifecycle of these handles (library-level or
+  record-level variables)" no longer holds for the handles: they are plain values copied into the environment.
+  The handler itself stays at library level (ADR-0044 § 7).
+* Until K8 (`workflow/ki-051-root-ownership/PLAN.md`) the `Argument_Access` / `Flag_Access` form described above
+  stays on legacy roots, which keep a separate store.
 
 ## Links
 

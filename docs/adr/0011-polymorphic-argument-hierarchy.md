@@ -2,7 +2,8 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-01-07; amended 2026-10-06 (Environment_Variable, not-null Argument_Access)
+* Date: 2025-01-07; amended 2026-10-06 (Environment_Variable, not-null Argument_Access); amended 2026-11-29 (ADR-0044)
+* Amended by: ADR-0044 (§ Argument_Access Usage: storage of the argument objects and of their values)
 
 ## Context and Problem Statement
 
@@ -139,6 +140,22 @@ end loop;
 type's polymorphic-dispatch intent. `Format_Argument` itself was deleted by
 W2-RL (A20): help is now produced by `Aclida.CLI.Help.Builder` into an opaque
 owning `Help_Document` handle and rendered by `Aclida.CLI.Help.Renderer`.
+
+## Amended 2026-11-29 (ADR-0044): storage of the argument objects
+
+The type hierarchy (`Abstract_Argument`, `Argument`, `Option`, `Flag`, `Environment_Variable`) and its dispatching
+behaviour are unchanged. Their storage changes (KI-051, [ADR-0044](0044-root-ownership-argument-arena-opaque-handles.md)
+§ 3):
+
+* The argument objects live in the root's **arena**: a heap table of owning slots, freed by `Destroy`. No factory
+  returns an `Argument_Access` to the application any more; declaration goes through the root (`Add_Flag`,
+  `Add_Option`, `Add_Argument`, with a specification value or in place) and delivers an opaque handle.
+* Each slot holds a definite descriptor (family and bounds) and the **parsed value** in the family's representation.
+  The typed extensions keep the declaration data (constraints, defaults, help text) and the dispatching operations;
+  they no longer hold the parsed values, because a downcast to an instance's extension cannot be proved from a
+  descriptor (study § 3.2).
+* The § Argument_Access Usage snippet is the legacy form; it stays valid for legacy roots until K8, which removes
+  `Argument_Access` from the public API.
 
 ## Links
 

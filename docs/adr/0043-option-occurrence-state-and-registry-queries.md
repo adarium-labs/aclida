@@ -2,7 +2,9 @@
 
 * Status: accepted
 * Deciders: Project maintainers (human decisions D1–D15, recorded 2026-11-15 in `workflow/t3-8/study.md` § H and § 9b); the cross-review record is in § Considered Options
-* Date: 2026-11-15
+* Date: 2026-11-15; amended 2026-11-29 (ADR-0044)
+* Amended by: ADR-0044 (§ Decisions: the occurrence state, the value source and the multi-occurrence values are stored
+  in the arena slot)
 * Extends: ADR-0015 (the state and the source are read from the captured handles; no name or index lookup is added), ADR-0029 (the occurrence policy decides which occurrence the state describes)
 * Constrained by: ADR-0003 (verification ladder; explicit `SPARK_Mode => Off` boundaries), ADR-0006 (`String_Type` only), ADR-0010 (result types), ADR-0041 (conversion failure as a result)
 * Related: ADR-0036 (help extension facade; the `Root_Command.Internal` copy-out seam that this ADR keeps)
@@ -169,6 +171,19 @@ Source: `workflow/t3-8/frameworks-presence.md` (commit `7035cdcd`). Its `[inferr
 **L3b (D16, after L4).** An optional-value option may declare no implicit value. Its bare occurrence binds nothing, satisfies `Required`, blocks the lower sources, and is recorded in the context as `Bare`. The factories gain `No_Implicit_Values`, the optional-value fact is stored, and the IR emits `x-aclida-implicit-value` for every declared implicit value. The public change is accepted pre-release, without a `!` marker.
 
 **Requirements.** This ADR changes no requirement. The requirement changes belong to the lots that change the behaviour (L3, L5), and they are listed in `workflow/t3-8/study.md` § 8.
+
+## Amended 2026-11-29 (ADR-0044): where the occurrence state is stored
+
+The decisions D1–D16h keep their semantics: `State`, `Source`, the `Last_Wins` / `Repeatable` rule, the bare
+occurrence without implicit value and the default fallback are unchanged. What moves is the storage (KI-051,
+[ADR-0044](0044-root-ownership-argument-arena-opaque-handles.md) § 3):
+
+* The per-occurrence state, the value source and the parsed values, the multi-occurrence lists included (one vector
+  per slot), are stored in the **arena slot** of the argument, in its family's representation, not in the argument
+  object.
+* D1, D9 and D15 read the state through the handle and the view: `State (Values, H)`, `Source (Values, H)`, and the
+  typed accessors `Has_Value (Values, H)`, `Get_Value (Values, H)` (D16h). The context result of D13 is unchanged.
+* D14 (`Record_Occurrence` precondition) applies to the slot update in the arena.
 
 ## Links
 
