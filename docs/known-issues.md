@@ -1206,7 +1206,8 @@ second opinion, before choosing.
 ## KI-051 — Command registries reserve 256 slots and are never released
 
 **Status:** open. K1a and K1b done (2026-11-28): the registry and the inner vectors of
-`Command` grow on demand. Sub-lots K0 and K2–K8 are pending.
+`Command` grow on demand. K0 done (2026-11-29): the design is frozen in ADR-0044 and the
+amendments of ADR-0011, ADR-0015, ADR-0042 and ADR-0043. Sub-lots K2–K8 are pending.
 
 **Symptom.** On `b4546e7c` the `vss` test suite (2945 tests) exhausts the heap
 under a 6 GiB address-space limit (`ulimit -v 6000000`) and fails with an OOM
@@ -1285,6 +1286,17 @@ Before K1 the study measured 9 128 576 bytes per root under `vss` and
 2 828 864 bytes under `standard`. The spike also prints `VmRSS` per root
 (38 256 and 24 739 bytes); it does not split the per-root figure by component.
 
-**Plan.** The remaining sub-lots (K0, K2–K8) and their gates are described
-in the KI-051 study (branch `study/ki-049-root-ownership`, to be merged; not in
-this branch).
+**K0 (done, documents only).** The retained design — a `limited private` root with
+`Initialize` / `Destroy`, an argument arena of owning slots, root identities that are never
+reused, opaque handles with a public `Owns` precondition, handlers bound with their captured
+handles by `Bind` and called in the E-pull form of ADR-0042 — is recorded in
+[ADR-0044](adr/0044-root-ownership-argument-arena-opaque-handles.md). The requirements are
+approved statements in `requirements/backlog/llr/` (`llr_1_cmd_backlog`,
+`llr_4_handler_captured_arg_access_backlog`, `llr_5_validation_callback_arg_ref_backlog`,
+`llr_6_execution_context_narrow_backlog`); the reclamation statement waits for a CONOPS leaf.
+
+**Plan.** The sub-lots K2–K8, with their scope, files, gates, agents and exit criteria, are
+in `workflow/ki-051-root-ownership/PLAN.md` (study: `workflow/ki-051-root-ownership/SYNTHESIS.md`):
+K2 identities and arena; K3 limited root with a separate legacy store; K4 handles, typed
+generics, `Bind` and the run; K5 owned rule trees; K6 tests in 16 batches; K7 examples, guide
+and README; K8 removal of the legacy path, after which KI-051 is closed.
