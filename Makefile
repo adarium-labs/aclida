@@ -100,7 +100,7 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 # result ("standard:wide_wide_string") is illegal for the typed variable.
 STRING_TYPE ?= standard
 
-.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow check-client check-readme-example \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review check-client check-readme-example \
         ci-local-fast ci-local-full ci-local-plan \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
@@ -169,6 +169,15 @@ check-readme-example: ## Fail when the README quick start code differs from its 
 
 check-workflow: ## Check the feature-workflow surface (task specs, thin agents, /dev twins)
 	bash tools/check_workflow.sh
+
+# The coder's pre-review gate (tools/pre_review.sh). BASE is target-specific so that
+# prove-changed keeps its own default. Builds, tests and proofs stay in the lot GATE.
+pre-review: BASE ?= $(shell git merge-base HEAD main 2>/dev/null)
+pre-review: ## Pre-review checks on BASE...HEAD before independent review (BASE=<ref>, default merge-base with main)
+	PRE_REVIEW_MAKE="$(MAKE)" bash tools/pre_review.sh --base "$(BASE)"
+
+test-pre-review: ## Self-test of the pre-review gate (throw-away git repositories)
+	bash tools/test_pre_review.sh
 
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)

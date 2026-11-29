@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# test_pre_review.sh
+#
+# Self-test of tools/pre_review.sh. Each case builds a throw-away git repository under a
+# temporary directory (the repository of this checkout is never read or written), commits a
+# change on a feature branch, runs the gate against main and checks the exact output line
+# (and, where the whole gate outcome is known, the exit status).
+#
+# TRACE and FORMAT are neutralised here (PRE_REVIEW_MAKE=true, GNATFORMAT=true): they are
+# exercised by the real gate, not by these fixtures.
+#
+# Usage: tools/test_pre_review.sh
+# Exit:  0 when every case passes; 1 otherwise.
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+GATE="$REPO_ROOT/tools/pre_review.sh"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+export PRE_REVIEW_MAKE=true
+export GNATFORMAT=true
+
+case_no=0
+failures=0
+REPO=""
+OUT=""
+RC=0
+ALLOW=""
+
+# new_repo: a repository with a base commit on main (one Ada spec, one baseline) and a
+# feature branch checked out.
+new_repo() {
+   case_no=$((case_no + 1))
+   REPO="$WORK/case-$case_no"
+   mkdir -p "$REPO/libs/demo/src" "$REPO/libs/demo/tests/src" "$REPO/tools"
+   git -C "$REPO" init -q -b main
+   git -C "$REPO" config user.name "Pre Review Test"
+   git -C "$REPO" config user.email "pre-review-test@example.invalid"
+   git -C "$REPO" config commit.gpgsign false
+   printf 'package Demo is\nend Demo;\n' > "$REPO/libs/demo/src/demo.ads"
+   printf '%s\n' "$DEMO_BASE" > "$REPO/libs/demo/src/demo.adb"
+   printf '{}\n' > "$REPO/tools/coverage_baseline.json"
+   git -C "$REPO" add -A
+   git -C "$REPO" commit -q -s -m "chore: base"
+   git -C "$REPO" checkout -q -b feature
+}
+
+# commit [message]: commit the working tree on the feature branch, DCO signed.
+commit() {
+   git -C "$REPO" add -A
+   git -C "$REPO" commit -q --allow-empty -s -m "${1:-feat(demo): change}"
+}
+
+# run_gate: run the gate in $REPO against main; sets OUT and RC.
+run_gate() {
+   set +e
+   OUT="$(cd "$REPO" && PRE_REVIEW_ALLOW="$ALLOW" bash "$GATE" --base main 2>&1)"
+   RC=$?
+   set -e
+   ALLOW=""
+}
+
+# expect <case name> <want RC, or -> <exact output line>
+expect() {
+   local name="$1" want_rc="$2" want_line="$3" ok=1
+   if [[ "$want_rc" != "-" && "$RC" -ne "$want_rc" ]]; then ok=0; fi
+   if ! grep -qxF -- "$want_line" <<<"$OUT"; then ok=0; fi
+   if [[ $ok -eq 1 ]]; then
+      echo "ok    $name (RC $RC)"
+   else
+      echo "FAIL  $name: RC $RC, expected RC $want_rc and line: $want_line"
+      while IFS= read -r out_line; do echo "      $out_line"; done <<<"$OUT"
+      failures=$((failures + 1))
+   fi
+}
+
+# Ada body fixtures. The base body has one comment line, so that a feature adding only a
+# comment changes no code line.
+DEMO_BASE='package body Demo is
+   -- demo
+end Demo;'
+DEMO_COMMENT_ONLY='package body Demo is
+   -- demo
+   -- pragma Assume is not used here: a comment does not weaken a proof
+end Demo;'
+DEMO_ASSUME='package body Demo is
+   procedure Check (Count : Integer) is
+   begin
+      pragma Assume (Count > 0);
+   end Check;
+end Demo;'
+DEMO_CODE='package body Demo is
+   procedure Nothing is
+   begin
+      null;
+   end Nothing;
+end Demo;'
+DEMO_STRING='package body Demo is
+   Label : String_Type;
+end Demo;'
+TEST_TAGGED='package body Demo_Tests is
+   procedure Test_Demo (T : in out AUnit.Test_Cases.Test_Case'"'"'Class) is
+      --@covers llr_demo.1
+      pragma Unreferenced (T);
+   begin
+      null;
+   end Test_Demo;
+end Demo_Tests;'
+TEST_UNTAGGED='package body Demo_Tests is
+   procedure Test_Demo (T : in out AUnit.Test_Cases.Test_Case'"'"'Class) is
+      pragma Unreferenced (T);
+   begin
+      null;
+   end Test_Demo;
+end Demo_Tests;'
+
+# --- COMMITS -----------------------------------------------------------------
+
+new_repo
+commit "feat(demo): add the demo body"
+run_gate
+expect "COMMITS PASS: Conventional subject and DCO, gate green" 0 \
+   "PRE-REVIEW COMMITS PASS — 1 commit(s) with DCO sign-off and Conventional Commit subject"
+
+new_repo
+git -C "$REPO" commit -q --allow-empty -m "Add demo"
+short="$(git -C "$REPO" rev-parse --short=8 HEAD)"
+run_gate
+expect "COMMITS FAIL: no Conventional type and no sign-off" 1 \
+   "PRE-REVIEW COMMITS FAIL — 1 of 1 commit(s) rejected: $short: subject not Conventional Commits, no Signed-off-by"
+
+new_repo
+commit "feat(demo)!: drop the old api"
+short="$(git -C "$REPO" rev-parse --short=8 HEAD)"
+run_gate
+expect "COMMITS FAIL: breaking marker in subject" 1 \
+   "PRE-REVIEW COMMITS FAIL — 1 of 1 commit(s) rejected: $short: breaking marker '!' in subject"
+
+# --- MASKING -----------------------------------------------------------------
+
+new_repo
+printf '%s\n' "$DEMO_COMMENT_ONLY" > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING PASS: a comment naming Assume is not a construct" 0 \
+   "PRE-REVIEW MASKING PASS — no masking construct in added Ada lines; no baseline changed"
+
+new_repo
+printf '%s\n' "$DEMO_ASSUME" > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "MASKING FAIL: pragma Assume located" - \
+   "PRE-REVIEW MASKING FAIL — 1 location(s): libs/demo/src/demo.adb:4: pragma Assume (Count > 0);"
+
+new_repo
+printf '%s\n' "$DEMO_ASSUME" > "$REPO/libs/demo/src/demo.adb"
+commit
+ALLOW="MASKING"
+run_gate
+expect "MASKING PASS: waived by PRE_REVIEW_ALLOW, location still listed" - \
+   "PRE-REVIEW MASKING PASS — waived by PRE_REVIEW_ALLOW (MASKING): 1 location(s): libs/demo/src/demo.adb:4: pragma Assume (Count > 0);"
+
+new_repo
+printf '{"x": 1}\n' > "$REPO/tools/coverage_baseline.json"
+commit
+run_gate
+expect "MASKING FAIL: coverage baseline changed" 1 \
+   "PRE-REVIEW MASKING FAIL — 1 baseline file(s) changed: tools/coverage_baseline.json"
+
+# --- TESTS -------------------------------------------------------------------
+
+new_repo
+printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "TESTS FAIL: Ada source changed, no test changed" 1 \
+   "PRE-REVIEW TESTS FAIL — 1 Ada source file(s) changed without a test change: libs/demo/src/demo.adb"
+
+new_repo
+printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' "$TEST_TAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
+commit
+run_gate
+expect "TESTS PASS: source and tagged test change together" 0 \
+   "PRE-REVIEW TESTS PASS — 1 source file(s), 1 test file(s) changed; 1 added test procedure(s), all tagged"
+
+new_repo
+printf '%s\n' "$TEST_UNTAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
+commit
+run_gate
+expect "TESTS FAIL: added test procedure without --@covers" 1 \
+   "PRE-REVIEW TESTS FAIL — 1 added test procedure(s) without --@covers: libs/demo/tests/src/demo_tests.adb:2 Test_Demo"
+
+# --- TREE --------------------------------------------------------------------
+
+new_repo
+commit
+printf 'draft\n' > "$REPO/dirty.txt"
+run_gate
+expect "TREE FAIL: uncommitted file" 1 \
+   "PRE-REVIEW TREE FAIL — 1 uncommitted path(s), e.g. ?? dirty.txt"
+
+# --- BACKENDS ----------------------------------------------------------------
+
+new_repo
+printf '%s\n' "$DEMO_STRING" > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "BACKENDS NEEDS-EVIDENCE: string handling added" - \
+   "PRE-REVIEW BACKENDS NEEDS-EVIDENCE — 1 line(s) touch string handling (libs/demo/src/demo.adb:2); run libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string and report its result"
+
+new_repo
+printf 'package body Demo is\n   A : String_Type;\n   B : String_Type;\n   C : String_Type;\n   D : String_Type;\n   E : String_Type;\n   F : String_Type;\nend Demo;\n' > "$REPO/libs/demo/src/demo.adb"
+commit
+run_gate
+expect "BACKENDS NEEDS-EVIDENCE: locations capped at five" - \
+   "PRE-REVIEW BACKENDS NEEDS-EVIDENCE — 6 line(s) touch string handling (libs/demo/src/demo.adb:2; libs/demo/src/demo.adb:3; libs/demo/src/demo.adb:4; libs/demo/src/demo.adb:5; libs/demo/src/demo.adb:6; +1 more); run libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string and report its result"
+
+new_repo
+printf '%s\n' "$DEMO_CODE" > "$REPO/libs/demo/src/demo.adb"
+printf '%s\n' "$TEST_TAGGED" > "$REPO/libs/demo/tests/src/demo_tests.adb"
+commit
+run_gate
+expect "BACKENDS PASS: no string handling" 0 \
+   "PRE-REVIEW BACKENDS PASS — no string-handling line in added Ada sources"
+
+if [[ $failures -ne 0 ]]; then
+   echo "test_pre_review: $failures of $case_no case(s) failed" >&2
+   exit 1
+fi
+echo "test_pre_review: all $case_no cases passed"

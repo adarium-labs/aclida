@@ -152,6 +152,15 @@ Longer explanation if needed.
 Types: `feat`, `fix`, `refactor`, `build`, `ci`, `chore`, `docs`, `style`,
 `perf`, `test`.
 
+## Pre-review gate
+
+Run `gmake pre-review` on a clean, committed branch before asking for an independent review. It checks
+the committed diff against `main` for the findings a script can see: commit subjects and sign-offs,
+proof or coverage masking (`pragma Assume`, `SPARK_Mode => Off`, baseline edits), tests missing for a
+source change or without their `--@covers` tag, requirement traceability, and gnatformat cleanliness.
+Lines marked `NEEDS-EVIDENCE` are yours to run and report (the backend matrix, for instance). It does
+not build, test or prove: those stay in the lot GATE. `gmake test-pre-review` tests the gate itself.
+
 ## Developer Certificate of Origin (DCO)
 
 Contributions are accepted under the [Developer Certificate of Origin](DCO) 1.1. The project does not
