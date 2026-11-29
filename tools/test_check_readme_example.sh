@@ -142,6 +142,40 @@ bogus_fence "\`\`\`ada fence without a label is rejected" '```ada' '```' "code f
 bogus_fence "\`\`\`ada fence with a trailing space is rejected" '```ada bogus.adb ' '```' "code fence '\`\`\`ada bogus.adb '"
 bogus_fence "tilde fence with capitalised language is rejected" '~~~~Ada bogus.ads' '~~~~' "code fence '~~~~Ada bogus.ads'"
 
+# An Ada block behind a container prefix cannot be compared: rejected whatever the prefix.
+prefixed_fence() {
+   local name="$1" prefix="$2" label="$3"
+   new_case
+   printf "\n%s\`\`\`ada %s\nbogus\n%s\`\`\`\n" "$prefix" "$label" "$prefix" >> "$CASE/README.md"
+   run_check
+   expect "$name" 1 "README.md:11:"
+}
+prefixed_fence "blockquote \`> \`\`\`ada x.adb\` is rejected" '> ' x.adb
+prefixed_fence "blockquote without space is rejected" '>' x.adb
+prefixed_fence "nested blockquote \`>>\` is rejected" '>> ' x.adb
+prefixed_fence "bullet list item is rejected" '- ' x.adb
+prefixed_fence "asterisk list item is rejected" '* ' x.adb
+prefixed_fence "numbered list item is rejected" '1. ' x.adb
+prefixed_fence "leading tab is rejected" $'\t' x.adb
+prefixed_fence "four-space indent is rejected" '    ' x.adb
+prefixed_fence "blockquote with the canonical label of a synced file is rejected" '> ' hello.adb
+
+new_case
+printf '\n> ```Ada bogus.adb\n> bogus\n> ```\n' >> "$CASE/README.md"
+run_check
+expect "blockquote \`> \`\`\`Ada bogus.adb\` is rejected" 1 "README.md:11:"
+
+new_case
+printf '\n> ~~~ada bogus.adb\n> bogus\n> ~~~\n' >> "$CASE/README.md"
+run_check
+expect "blockquote tilde fence is rejected" 1 "README.md:11:"
+
+# Prose or fences that merely mention another word starting with "ada" stay valid.
+new_case
+printf '\n> ```adamant\n> x\n> ```\n' >> "$CASE/README.md"
+run_check
+expect "blockquote fence of another language (adamant) is accepted" 0 "matches its example source"
+
 # The line of the offending fence is reported.
 new_case
 printf "\n\`\`\`Ada bogus.adb\nbogus\n\`\`\`\n" >> "$CASE/README.md"

@@ -15,6 +15,9 @@
 #     "```ada <name>.ads" or "```ada <name>.adb", with <name> a plain identifier
 #     (no directory, no "..", no other extension): "```Ada x.adb", "````ada x.adb",
 #     "~~~ada x.adb", an indented fence and an unlabelled "```ada" are all rejected;
+#   - any other line outside a fence with a fence marker (3+ backticks or tildes) followed
+#     by "ada", at any position and behind any prefix ("> ```ada x.adb" in a blockquote,
+#     "- ```ada x.adb" in a list, a tab, ...): such a block cannot be compared;
 #   - a label that occurs more than once in README.md;
 #   - a labelled block without its closing fence;
 #   - a labelled block with no file of that name in src/;
@@ -113,8 +116,14 @@ done < <(awk -v dir="$BLOCKS_DIR" '
             } else {
                printf "BAD\t%d\t%s\n", NR, show(raw)
             }
-         } else if (parse_fence(line)) {
-            open_char = F_CHAR; open_len = F_LEN; open_line = NR; inside = 1; keep = 0; name = ""
+         } else {
+            # Global rule, whatever the container (blockquote, list, tab, deeper indent):
+            # a line outside every column-0 fence that has a fence marker followed by "ada"
+            # is an Ada block this scan cannot follow, so it is rejected.
+            if (tolower(line) ~ /(```|~~~)[ \t{.]*ada([^a-z0-9_]|$)/) printf "BAD\t%d\t%s\n", NR, show(raw)
+            if (parse_fence(line)) {
+               open_char = F_CHAR; open_len = F_LEN; open_line = NR; inside = 1; keep = 0; name = ""
+            }
          }
          next
       }
