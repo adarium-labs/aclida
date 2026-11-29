@@ -2,9 +2,9 @@
 
 * Status: accepted (human decisions 2026-11-28, KI-051 study § 13)
 * Deciders: Project maintainers (human decision D of 2026-11-28 in `workflow/ki-051-root-ownership/BRIEF.md`; answers
-  Q1–Q6 of 2026-11-28 in `workflow/ki-051-root-ownership/SYNTHESIS.md` § 13); study reviewed to SOUND by Codex Terra
-  (r5, `review-r5-of-synthesis-by-terra.md`)
-* Date: 2026-11-29
+  Q1–Q6 of 2026-11-28 in `workflow/ki-051-root-ownership/SYNTHESIS.md` § 13; Q-A and Q-B of 2026-11-29 on the K0
+  review); study reviewed to SOUND by Codex Terra (r5, `review-r5-of-synthesis-by-terra.md`)
+* Date: 2026-11-29 (Q-A pull mode and Q-B CONOPS 1.4, human decisions 2026-11-29)
 * Amends: ADR-0011 (§ Argument_Access Usage: storage of the argument objects and of their values), ADR-0015
   (§ Decision Outcome: representation of a captured handle), ADR-0042 (§ 1, § 4 and the layer-4 amendment: the
   handler carrier and its call), ADR-0043 (§ Decisions: where the occurrence state is stored)
@@ -173,25 +173,35 @@ flowchart TB
 7. Hooks, middleware and validators that read arguments receive `Values` and their captured handles through the same
    generic shape (hooks and middleware in K4, validators in K5).
 
-### 7. Handler level
+### 7. Handler level and the two dispatch modes (human decision Q-A, 2026-11-29)
 
 Today `Handler_Callback` (`aclida-cli-handler_handle-callbacks.ads:35`) is a library-level access type, so a handler
 nested in the main procedure is rejected ("subprogram must not be deeper than access type"), and the README quick
 start needs three files (a handle and handler package, its body, the main).
 
-In this model the handler **stays at library level**: the `Bindings` instance that declares `Handler_Access` must be
-at library level too. A nested instance would declare the `Binding` extension inside a subprogram body, which SPARK
-forbids (SPARK RM 3.9.1: a type extension is declared where its ancestor is), and in Ada the allocator that stores
-it in the root's library-level binding store fails its accessibility check (RM 4.8(10.1/3), `Program_Error`).
-
-A provable alternative exists without an access type: a pull entry point that returns the resolved command and lets
-the caller call its own procedure directly (clap `match matches.subcommand()`, `clap/examples/git.rs:63`;
-optparse-applicative `execParser`, `Options/Applicative/Extra.hs:114`; picocli offers `parseArgs` next to
-`execute`, `CommandLine.java:1551, 2169`). The direct call is proved, needs no boundary and lets a quick start live
-in one file. The stored-callback model of this ADR is the majority practice (cobra `Run`, `command.go:136`; click
-`ctx.invoke`, `core.py:1269`; commander.js `action`, `command.js:557`; oclif, cliffy, picocli `execute`). Whether
-1.0.0 adds the pull entry point is open (KI-051 K0 report, question on the handler level); this ADR does not
-depend on the answer.
+1. **Stored mode (default): the handler stays at library level.** The `Bindings` instance that declares
+   `Handler_Access` must be at library level too. A nested instance would declare the `Binding` extension inside a
+   subprogram body, which SPARK forbids (SPARK RM 3.9.1: a type extension is declared where its ancestor is), and in
+   Ada the allocator that stores it in the root's library-level binding store fails its accessibility check
+   (RM 4.8(10.1/3), `Program_Error`). This is the majority practice (cobra `Run`, `command.go:136`; click
+   `ctx.invoke`, `core.py:1269`; commander.js `action`, `command.js:557`; oclif, cliffy, picocli `execute`).
+2. **Pull mode (added, sub-lot K4c).** An overload of `Run` takes a resolution result as an `out` parameter. It runs
+   the same lifecycle as `Run`; where `Run` would call a bound handler it calls none, and the result carries the
+   resolved command: `Is_Resolved (R)` holds only when the run reached the handler step of an application command,
+   and then `Resolved_Command (R)` is a `Command_Handle` owned by the root. The program compares it with its own
+   command handles and calls its own procedure, nested or not, reading the values through the root with the
+   contracts of § 4 (`Get_Value (Root, H)`, `Pre => Is_Live (Root) and then Owns (Root, H)`). That call is an
+   ordinary proved call: no access type, no `Off` boundary, no trusted `Pre`. A quick start fits in one file
+   (practice: clap `match matches.subcommand()`, `clap/examples/git.rs:63`; optparse-applicative `execParser`,
+   `Options/Applicative/Extra.hs:114`; picocli `parseArgs` next to `execute`, `CommandLine.java:1551, 2169`).
+3. **One semantics.** Pull mode duplicates no parsing, validation or dispatch rule. The stages after the handler
+   step (post-handler hooks, the middleware continuation, the finalizers) run before the overload returns, as
+   after a handler that returns without changing the context; the program's own call is outside hooks and
+   middleware, and the exit status it reports is its own. Built-ins (help, version, completion) are handled by the
+   run as in stored mode and give `not Is_Resolved`.
+4. `Bind` and the other `Run` overloads stay the default path; the guide presents stored mode first and pull mode
+   for small programs and for SPARK mains that want the handler call proved. K4c step 0 settles the exact names of
+   the result type and of the root-level reads; a change is an amendment of this ADR.
 
 ### 8. Migration
 
@@ -206,12 +216,15 @@ depend on the answer.
 * A captured handle cannot dangle and cannot be used with another root or after re-initialization: statically in
   SPARK clients, `Assertion_Error` under `-gnata` otherwise.
 * Handler reads are proved from the handler's precondition; `Bind` proves the captured handles are owned.
+* Pull mode (§ 7) gives a one-file quick start and a handler call proved end to end.
 * A stray by-value copy of a root is impossible (limited type), which removes the KI-037 stack risk of a copy.
 
 ### Negative Consequences
 
 * **Ergonomics.** A handler declares an environment record, a `Valid` function and a `Bindings` instance, and reads
-  `Get_Flag (Values, Env.Verbose)` instead of `Verbose.Get_Flag`. The handler stays at library level (§ 7).
+  `Get_Flag (Values, Env.Verbose)` instead of `Verbose.Get_Flag`. In stored mode the handler stays at library
+  level (§ 7).
+* **Two dispatch modes** to document and test; the program's call in pull mode is outside hooks and middleware.
 * **Obligation.** A non-SPARK application must call `Destroy`; a forgotten one leaks one root (harmful in loops).
 * **Trust.** Without assertions a misused handle reads a wrong value of the current root (never a dangling access).
 * **Migration.** About 5 577 occurrences in 97 test units, 27 examples, the guide and the recordings change
@@ -251,15 +264,19 @@ depend on the answer.
 New statements, approved and not implemented, in `requirements/backlog/llr/` (traced when their lot lands, per
 `requirements/README.md` § Backlog):
 
-* `llr_1_cmd_backlog.1`–`.4`: initialization, argument capacity, single task, call of a bound handler.
-* `llr_4_handler_captured_arg_access_backlog.1`–`.8`: identity never reused, exhaustion, ownership kept across
+* `requirements/backlog/hlr/hlr_1_cli_commands_backlog.1`: the root lifecycle umbrella under CONOPS 1.4 (leaf
+  added by human decision 2026-11-29, Q-B; waived in `requirements/trace_waivers.yaml` until K3, then
+  `hlr_1_cli_commands.10`).
+* `llr_1_cmd_backlog.1`–`.6`: initialization, argument capacity, single task, call of a bound handler, `Destroy`,
+  pull overload of `Run`.
+* `llr_4_handler_captured_arg_access_backlog.1`–`.9`: identity never reused, exhaustion, ownership kept across
   declarations and runs, rejection of a handle the root does not own, public `Owns`, reads through `Values`,
-  declaration with an `out` handle (both forms), `Bind`.
+  declaration with an `out` handle (both forms), `Bind`, handles of an earlier life failing `Owns`.
 * `llr_5_validation_callback_arg_ref_backlog.1`: rules and validators read through `Values` and stored handles.
 * `llr_6_execution_context_narrow_backlog.1`: the execution context carries no view of the values.
-* Reclamation by `Destroy` (root, arena, rule trees, bindings) waits for a CONOPS leaf: no leaf covers the lifetime
-  of a root today, and extending the CONOPS is a human decision (question of the K0 report;
-  `workflow/ki-051-root-ownership/PLAN.md` § Pending requirement).
+* The lifecycle statements (`llr_1_cmd_backlog.1`, `.5`, `llr_4_handler_captured_arg_access_backlog.1`, `.2`,
+  `.9`) trace to the lifecycle umbrella; the pull overload (`llr_1_cmd_backlog.6`) traces to the execution
+  umbrella `hlr_1_cli_commands.3`, which K4c rewords to cover both dispatch modes.
 * The implemented statements that these replace carry a `status_note` naming their successor and lot.
 
 ## Links
