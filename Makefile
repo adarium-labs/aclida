@@ -164,6 +164,7 @@ clean: ## Remove the inventories, the reports and the coverage traces (build pro
 	rm -rf "$(INVENTORY_DIR)" "$(REPORTS)" "$(GNATCOV_TRACES)" "$(GNATCOV_SIDS)"
 
 check-readme-example: ## Fail when the README quick start code differs from its example source
+	bash tools/test_check_readme_example.sh
 	bash tools/check_readme_example.sh
 
 check-workflow: ## Check the feature-workflow surface (task specs, thin agents, /dev twins)
