@@ -180,6 +180,12 @@ To fix a missing sign-off:
 - Last commit only: `git commit --amend -s --no-edit`.
 - Every commit of the branch: `git rebase --signoff main`, then `git push --force-with-lease`.
 
+## AI-assisted contributions
+
+You may use generative-AI tools to write code, tests, and documentation. The full rules are in
+[AI_POLICY.md](AI_POLICY.md). In short: a human opens the pull request and owns every line; substantial AI use
+is declared in the pull request description, not in the commit messages; commits carry no AI trailer.
+
 ## Pull requests (collaborators)
 
 Open the pull request against `main` with:

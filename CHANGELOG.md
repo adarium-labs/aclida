@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- AI use policy (`AI_POLICY.md`): AI-assisted contributions are allowed and declared in the pull request; commits
+  carry no AI trailer.
 - Initial project structure
 - Documentation framework (StrictDoc, MADR, arc42, Diátaxis)
 - Requirements specification

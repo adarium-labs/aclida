@@ -15,6 +15,15 @@ versions, no tags and no compatibility promise.**
 - Every commit is signed off with `git commit -s` (DCO, see CONTRIBUTING.md). Agents included: never commit without the `Signed-off-by` trailer.
 - ADRs still record significant design decisions for future contributors, even when the change is "obviously right" today.
 
+## AI AGENTS AND CONTRIBUTIONS
+
+Full policy: [AI_POLICY.md](AI_POLICY.md). For agents:
+- Never add an AI trailer to a commit: no `Assisted-by`, `Generated-by`, `Co-authored-by` or `Co-Authored-By`.
+- Never open an issue or a pull request on your own initiative. A human opens it, and the human declares the AI use
+  in the pull request description (AI use section of the template).
+- Commit with `git commit -s` (DCO, see CONTRIBUTING.md). The sign-off names the human author of the
+  change, never a tool.
+
 ## STRUCTURE
 ```
 aclida/

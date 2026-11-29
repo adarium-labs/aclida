@@ -226,6 +226,9 @@ cd tests && alr build && ./bin/standard/aclida_cli_tests
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Most of the project is drafted with generative-AI tools, and AI-assisted contributions are welcome when
+the author declares them in the pull request. The rules are in [AI_POLICY.md](AI_POLICY.md).
+
 ## License
 
 Licensed under the [Apache License, Version 2.0 with LLVM Exceptions](LICENSE).
