@@ -2,6 +2,13 @@
 # a reviewed decision (human sign-off in signoffs.yaml), not a shortcut: a
 # wrongly waived leaf silently drops a real obligation.
 waivers:
+  - leaf: "1.4"
+    reason: >-
+      backlog: realized only by hlr_1_cli_commands_backlog.1 (root lifecycle,
+      KI-051, ADR-0044; leaf added by human decision 2026-11-29, KI-051 K0
+      Q-B), whose LLRs are approved and land from sub-lot K3 on
+      (workflow/ki-051-root-ownership/PLAN.md). The waiver is removed when the
+      umbrella moves to hlr_1_cli_commands.10.
   - leaf: "7.3"
     reason: >-
       backlog: realized only by hlr_13_nfr_backlog.1 (NFR-PERF-001, -002,

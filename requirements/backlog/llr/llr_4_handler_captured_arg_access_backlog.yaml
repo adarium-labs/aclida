@@ -21,7 +21,7 @@ description:
         wraps and is never reused, so a re-initialized root never owns the
         handles of its earlier life.
     parent_req:
-      - hlr_1_cli_commands.6
+      - hlr_1_cli_commands_backlog.1
     verification:
       - method: test
       - method: proof
@@ -33,7 +33,8 @@ description:
       status: approved
       decision: >-
         synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2
-        freshness, review F-001); ADR-0044 § 2. Planned K2.
+        freshness, review F-001); ADR-0044 § 2. Parent: the lifecycle umbrella
+        (human decision 2026-11-29, KI-051 K0 Q-B). Planned K2.
   2:
     text: |-
       If the identity space is exhausted, then the framework shall reject the
@@ -43,7 +44,7 @@ description:
         a SPARK main discharges it from the ``Initial_Condition`` of
         ``Aclida.CLI.Identities``.
     parent_req:
-      - hlr_1_cli_commands.6
+      - hlr_1_cli_commands_backlog.1
     verification:
       - method: test
       - method: proof
@@ -57,7 +58,8 @@ description:
       decision: >-
         synthesized: human decision 2026-11-28, KI-051 study § 13 (exhaustion
         is a contract, never a wrap; study § 2, review F-001); ADR-0044 § 2.
-        Planned K2 (issuer), K3 (Initialize).
+        Parent: the lifecycle umbrella (human decision 2026-11-29, KI-051 K0
+        Q-B). Planned K2 (issuer), K3 (Initialize).
   3:
     text: |-
       While a root is live, the framework shall keep every handle the root
@@ -224,3 +226,30 @@ description:
         synthesized: human decision 2026-11-28, KI-051 study § 13 Q3 (a) (Bind
         with Env by value and the Pre of the access-to-subprogram, review C2);
         ADR-0044 § 6. Planned K4.
+  9:
+    text: |-
+      When a root is destroyed or initialized again, the framework shall make
+      every handle obtained from the root before that call fail the root's
+      membership test ``Owns``.
+
+      * ``Destroy`` leaves no live view; ``Initialize`` issues a new identity
+        (llr_4_handler_captured_arg_access_backlog.1), so an earlier handle
+        carries an identity the root no longer has.
+      * The Ada object of the root is not destroyed: it stays a reclaimed
+        root that can be initialized again (llr_1_cmd_backlog.5).
+    parent_req:
+      - hlr_1_cli_commands_backlog.1
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Initialize
+      - Aclida.CLI.Commands.Root_Command.Destroy
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-29, KI-051 K0 Q-B (CONOPS 1.4:
+        handles obtained before a destruction or a re-initialization fail
+        Owns); ADR-0044 § 2, § 4. Planned K3.

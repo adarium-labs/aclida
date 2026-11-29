@@ -25,7 +25,7 @@ description:
         (``Default_Initial_Condition``), and a destroyed root can be
         initialized again.
     parent_req:
-      - hlr_1_cli_commands.1
+      - hlr_1_cli_commands_backlog.1
     verification:
       - method: test
       - method: proof
@@ -37,7 +37,9 @@ description:
       status: approved
       decision: >-
         synthesized: human decision 2026-11-28, KI-051 study § 13 (direction
-        D, limited owning root); ADR-0044 § 1. Planned K3.
+        D, limited owning root); ADR-0044 § 1. Parent moved from
+        hlr_1_cli_commands.1 to the lifecycle umbrella (human decision
+        2026-11-29, KI-051 K0 Q-B; review K0 r1 F1). Planned K3.
   2:
     text: |-
       The framework shall bound the arguments, options and flags declared on
@@ -118,3 +120,69 @@ description:
         synthesized: human decision 2026-11-28, KI-051 study § 13 Q3 (a):
         E-pull as ADR-0042 writes it, B-CB-1 amended, B-CB-2 unchanged;
         ADR-0044 § 6, ADR-0042 amendment 2026-11-29. Planned K4.
+  5:
+    text: |-
+      When the owner calls ``Destroy`` on a root, the framework shall reclaim
+      every object the root holds and leave the root reclaimed.
+
+      * ``Destroy (Root : in out Root_Command)`` is total (no precondition):
+        it frees the command registry, the arena and its argument objects,
+        the rule trees and the bindings;
+        ``Post => not Is_Live (Root) and then Is_Reclaimed (Root)``.
+      * The providers, translators and shell backends the application
+        registered are referenced, never freed (ADR-0037, ADR-0038).
+      * A reclaimed root can be initialized again (llr_1_cmd_backlog.1).
+    parent_req:
+      - hlr_1_cli_commands_backlog.1
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Destroy
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-28, KI-051 study § 13 (direction
+        D, total Destroy, review C8) and human decision 2026-11-29, KI-051 K0
+        Q-B (CONOPS 1.4); ADR-0044 § 1. Planned K3 (root, arena, bindings),
+        K5 (rule trees).
+  6:
+    text: |-
+      When the embedder runs a root through the pull overload of ``Run``, the
+      framework shall run the same lifecycle as ``Run`` and, where ``Run``
+      would call a bound handler, call none and return the resolved command
+      as a ``Command_Handle`` in a resolution result.
+
+      * The resolution result is private: ``Is_Resolved (R)`` holds only when
+        the run reached the handler step of an application command; then
+        ``Resolved_Command (R)`` is owned by the root
+        (``Post => (if Is_Resolved (R) then Owns (Root, Resolved_Command (R)))``).
+      * The program calls its own procedure directly and reads the values
+        through the root with the contracts of
+        llr_4_handler_captured_arg_access_backlog.6; the call is proved, with
+        no ``Off`` boundary.
+      * No parsing, validation or dispatch rule is duplicated: the stages
+        after the handler step (post-handler hooks, middleware continuation,
+        finalizers) run before the overload returns, as after a handler that
+        returns without changing the context; the program's call is outside
+        hooks and middleware. ``Bind`` and the other ``Run`` overloads stay
+        the default path.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Run
+    meta:
+      origin: synthesized
+      priority: should
+      status: approved
+      decision: >-
+        synthesized: human decision 2026-11-29, KI-051 K0 Q-A (pull entry
+        point, clap / picocli parseArgs style, sub-lot K4c); ADR-0044 § 7.
+        Placed under hlr_1_cli_commands.3, the execution umbrella, because no
+        HLR covers a pull dispatch; that umbrella says the framework invokes
+        the handler, so K4c rewords it to cover both dispatch modes.

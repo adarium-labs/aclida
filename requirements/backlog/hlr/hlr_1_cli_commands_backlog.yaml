@@ -1,0 +1,31 @@
+# Approved high-level requirements for the command domain (CONOPS §1.4,
+# KI-051), companion of hlr_1_cli_commands.yaml.
+#
+# The umbrella here has only approved LLR children (backlog), so it is approved
+# and lives outside the trace chain. It moves to hlr_1_cli_commands.10 when K3
+# implements its first child (workflow/ki-051-root-ownership/PLAN.md), and the
+# waiver of CONOPS leaf 1.4 is then removed.
+context: |-
+  The lifecycle of a root command owned by the application: initialization,
+  destruction with Destroy, re-initialization and the invalidation of the
+  handles obtained before (ADR-0044).
+
+description:
+  1:
+    text: |-
+      The framework shall let an application initialize a root command,
+      destroy it with ``Destroy`` and initialize it again, reclaiming on
+      ``Destroy`` every object the root holds while leaving the objects the
+      application registered and owns untouched, and making every handle
+      obtained before a destruction or a re-initialization fail the root's
+      membership test ``Owns``.
+    source:
+      - CONOPS §1.4
+    meta:
+      origin: synthesized
+      decision: >-
+        synthesized: human decision 2026-11-29, KI-051 K0 Q-B (CONOPS 1.4
+        accepted); umbrella of the root lifecycle LLRs of ADR-0044 (§ 1, § 2);
+        becomes hlr_1_cli_commands.10 in K3
+      priority: must
+      status: approved

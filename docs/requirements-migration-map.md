@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 370  split 75  merged 17  disposed 16  lost 0
-statements: 843 (hlr 117, llr 726)
-status: approved=59, draft=4, implemented=779, retired=1
+statements: 847 (hlr 118, llr 729)
+status: approved=63, draft=4, implemented=779, retired=1
 status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 336, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 124, Implemented -> approved: 4, Implemented -> implemented: 113, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
@@ -1000,18 +1000,22 @@ violations: 0
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.4` | draft | umbrella: groups NFR-SPARK-001, NFR-SPARK-002 |
+| `hlr_1_cli_commands_backlog.1` | approved | synthesized: human decision 2026-11-29, KI-051 K0 Q-B (CONOPS 1.4 accepted); umbrella of the root lifecycle LLRs of ADR-0044 (§ 1, § 2); becomes hlr_1_cli_commands.10 in K3 |
 | `hlr_9_docgen_man_backlog.1` | approved | umbrella: groups FUNC-MAN-022, FUNC-MAN-023, FUNC-MAN-027 |
-| `llr_1_cmd_backlog.1` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (direction D, limited owning root); ADR-0044 § 1. Planned K3. |
+| `llr_1_cmd_backlog.1` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (direction D, limited owning root); ADR-0044 § 1. Parent moved from hlr_1_cli_commands.1 to the lifecycle umbrella (human decision 2026-11-29, KI-051 K0 Q-B; review K0 r1 F1). Planned K3. |
 | `llr_1_cmd_backlog.2` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (heap-backed bounded structures, named capacity precondition at every mutator, study § 4 and review F-004); ADR-0044 § 3. Planned K2 (arena), K4 (declarations). |
 | `llr_1_cmd_backlog.3` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13; single-task constraint of study § 2 (review C10); ADR-0044 § 1. Planned K2, K3. |
 | `llr_1_cmd_backlog.4` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 Q3 (a): E-pull as ADR-0042 writes it, B-CB-1 amended, B-CB-2 unchanged; ADR-0044 § 6, ADR-0042 amendment 2026-11-29. Planned K4. |
-| `llr_4_handler_captured_arg_access_backlog.1` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2 freshness, review F-001); ADR-0044 § 2. Planned K2. |
-| `llr_4_handler_captured_arg_access_backlog.2` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (exhaustion is a contract, never a wrap; study § 2, review F-001); ADR-0044 § 2. Planned K2 (issuer), K3 (Initialize). |
+| `llr_1_cmd_backlog.5` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (direction D, total Destroy, review C8) and human decision 2026-11-29, KI-051 K0 Q-B (CONOPS 1.4); ADR-0044 § 1. Planned K3 (root, arena, bindings), K5 (rule trees). |
+| `llr_1_cmd_backlog.6` | approved | synthesized: human decision 2026-11-29, KI-051 K0 Q-A (pull entry point, clap / picocli parseArgs style, sub-lot K4c); ADR-0044 § 7. Placed under hlr_1_cli_commands.3, the execution umbrella, because no HLR covers a pull dispatch; that umbrella says the framework invokes the handler, so K4c rewords it to cover both dispatch modes. |
+| `llr_4_handler_captured_arg_access_backlog.1` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2 freshness, review F-001); ADR-0044 § 2. Parent: the lifecycle umbrella (human decision 2026-11-29, KI-051 K0 Q-B). Planned K2. |
+| `llr_4_handler_captured_arg_access_backlog.2` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (exhaustion is a contract, never a wrap; study § 2, review F-001); ADR-0044 § 2. Parent: the lifecycle umbrella (human decision 2026-11-29, KI-051 K0 Q-B). Planned K2 (issuer), K3 (Initialize). |
 | `llr_4_handler_captured_arg_access_backlog.3` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 2 membership and frames); ADR-0044 § 3, § 4. Planned K2, K4. |
 | `llr_4_handler_captured_arg_access_backlog.4` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 Q6 (b) (precondition, documented semantics without assertions); ADR-0044 § 4. Planned K2 (membership), K4 (every handle operation). |
 | `llr_4_handler_captured_arg_access_backlog.5` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 Q6 (b) (public non-ghost Owns next to the precondition); ADR-0044 § 4. Planned K2, K4. |
 | `llr_4_handler_captured_arg_access_backlog.6` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 1.2, § 3.2: values in the slot, read through Values); ADR-0044 § 3, § 4; ADR-0043 amendment 2026-11-29. Planned K2 (value state), K4 (reads). |
 | `llr_4_handler_captured_arg_access_backlog.7` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 Q5 (both forms, commander.js style: a reusable specification value plus Add, and in-place shortcuts; prototype first); ADR-0044 § 5. Planned K4. |
 | `llr_4_handler_captured_arg_access_backlog.8` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 Q3 (a) (Bind with Env by value and the Pre of the access-to-subprogram, review C2); ADR-0044 § 6. Planned K4. |
+| `llr_4_handler_captured_arg_access_backlog.9` | approved | synthesized: human decision 2026-11-29, KI-051 K0 Q-B (CONOPS 1.4: handles obtained before a destruction or a re-initialization fail Owns); ADR-0044 § 2, § 4. Planned K3. |
 | `llr_5_validation_callback_arg_ref_backlog.1` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 1.3, K5 owned rule trees with index leaves); ADR-0044 § 6. Planned K5. |
 | `llr_6_execution_context_narrow_backlog.1` | approved | synthesized: human decision 2026-11-28, KI-051 study § 13 (study § 1.3, review C1: Values is a separate in parameter); ADR-0044 § 6. Planned K4. |

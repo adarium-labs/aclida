@@ -73,6 +73,14 @@ Three actors meet at the framework boundary (arc42 §01).
   the locale and encoding, the invoking shell — is observed by the framework
   and adapted to; it is never assumed. — *arc42 §01; ADR-0016, ADR-0019;
   external `termicap`*
+- **1.4 ◆** The *embedder* owns each root command it initializes. When the
+  embedder calls `Destroy` on the root, the framework reclaims every object the
+  root holds — its commands, arguments, rules and bindings — and leaves the
+  root reclaimed, ready to be initialized again; the objects the embedder
+  registered and still owns (providers, translators, shell backends) stay the
+  embedder's. A handle obtained from a root before it was destroyed or
+  initialized again fails the root's membership test `Owns`. — *decision
+  (human decision 2026-11-29, KI-051 K0 Q-B); ADR-0044; trust basis 7.1*
 # 2. Command-Line Conventions
 
 - **2.1 ✔** Short-option syntax follows the POSIX Utility Syntax Guidelines:
