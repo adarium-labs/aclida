@@ -81,3 +81,4 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0041](0041-value-conversion-failure-as-result.md) | Value Conversion Reports Failure as a Result, Not an Exception (X3) | accepted |
 | [0042](0042-callback-carriers-documented-off-boundary.md) | Callback Carriers: Opaque Handles, a Documented SPARK_Mode Off Dispatch Boundary, E-pull as the Terminal Layer | accepted |
 | [0043](0043-option-occurrence-state-and-registry-queries.md) | Option Occurrence State, Value Source and the No-Copy Registry Queries | accepted |
+| [0044](0044-root-ownership-argument-arena-opaque-handles.md) | Root Ownership, Argument Arena and Opaque Handles | accepted |
