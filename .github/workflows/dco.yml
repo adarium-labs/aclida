@@ -1,0 +1,29 @@
+name: DCO
+# Checks the Developer Certificate of Origin sign-off of every commit of a pull request.
+# Pull requests only: the push workflow (ci.yml) is not extended.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    name: Developer Certificate of Origin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the Signed-off-by trailer of every commit
+        env:
+          # Commit SHAs only. Titles, bodies, commit messages and branch names are author-controlled:
+          # never interpolate them with ${{ }} in run:.
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: tools/ci/check_dco.sh "$BASE_SHA" "$HEAD_SHA"
