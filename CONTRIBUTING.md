@@ -11,10 +11,10 @@ the [road to 1.0.0](docs/plans/2026-11-22-road-to-1.0.0.md)).
   the change.
 - **Pull requests are limited to collaborators for now.** A maintainer decides
   whether and how an issue becomes a change.
-- **Contribution terms are not settled yet.** The policy for contributions from
-  outside the project (a Developer Certificate of Origin sign-off or a
-  Contributor License Agreement) has not been decided. Until it has, the
-  project licence (Apache-2.0 WITH LLVM-exception, see [LICENSE](LICENSE))
+- **Contributions are signed off under the Developer Certificate of Origin
+  (DCO), not a Contributor License Agreement.** Every commit carries a
+  `Signed-off-by` line. See [Developer Certificate of Origin](#developer-certificate-of-origin-dco).
+  The project licence (Apache-2.0 WITH LLVM-exception, see [LICENSE](LICENSE))
   applies to every contribution.
 - **Security problems are never reported in a public issue.** See
   [SECURITY.md](SECURITY.md).
@@ -150,6 +150,30 @@ Longer explanation if needed.
 
 Types: `feat`, `fix`, `refactor`, `build`, `ci`, `chore`, `docs`, `style`,
 `perf`, `test`.
+
+## Developer Certificate of Origin (DCO)
+
+Contributions are accepted under the [Developer Certificate of Origin](DCO) 1.1. The project does not
+use a Contributor License Agreement. By signing off a commit you certify the clauses of the
+[`DCO`](DCO) file for that commit.
+
+- Sign off every commit with `git commit -s`. The line added is:
+
+  ```
+  Signed-off-by: Your Name <you@example.com>
+  ```
+
+- The name and the address must match the commit author (`git config user.name` and
+  `git config user.email`).
+- Sign off with a known identity. As in the Linux kernel, anonymous contributions are not accepted.
+- The sign-off does not change the licence: a contribution stays under the project licence.
+- Pull requests are checked by the `DCO` workflow. A commit without a matching `Signed-off-by` line
+  fails the check and the check lists the commits.
+
+To fix a missing sign-off:
+
+- Last commit only: `git commit --amend -s --no-edit`.
+- Every commit of the branch: `git rebase --signoff main`, then `git push --force-with-lease`.
 
 ## Pull requests (collaborators)
 

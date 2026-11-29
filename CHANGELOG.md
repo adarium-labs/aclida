@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is counted, binds no value, satisfies `Required` and blocks the lower sources (ADR-0043 D16).
 
 ### Changed
+- Contributions are signed off under the Developer Certificate of Origin 1.1 (`DCO`), not a Contributor License
+  Agreement. Every commit carries a `Signed-off-by` line (`git commit -s`); pull requests are checked by the `DCO`
+  workflow (`tools/ci/check_dco.sh`). See CONTRIBUTING.md.
 - `Set_Exit_Code_Style` (`Command` and `Root_Command`, root and sub-command forms) takes a caller-proved
   precondition, `Can_Set_Exit_Code_Style`: the table that results must fit in `Max_Exit_Codes` (the explicit entries
   kept plus the codes of the bundle that no explicit entry declares). `Can_Set_Exit_Code_Style` is added on both

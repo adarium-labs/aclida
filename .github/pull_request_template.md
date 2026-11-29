@@ -17,3 +17,4 @@ Related issue: <!-- #number, or "none" with a short justification -->
 - [ ] New Ada files carry the SPDX licence header
 - [ ] Documentation updated; `CHANGELOG.md` entry under `Unreleased` for a user-visible change
 - [ ] Commit messages follow Conventional Commits
+- [ ] All commits are signed off (DCO): `git commit -s` (see CONTRIBUTING.md)

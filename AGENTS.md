@@ -11,6 +11,7 @@ Aclida — Modern CLI framework for Ada 2022/SPARK. Mono-repo with multi-crate A
 - Breaking API changes are FREE — no deprecation cycle, no compat shims, no `!` markers in commits, no `BREAKING CHANGE:` footers.
 - Prefer the right design over preserving the previous shape. Delete dead code, rename freely, change field types, restructure packages.
 - Commits stay in conventional-commit form for log hygiene (`feat:`, `fix:`, `refactor:`, `docs:`, etc.), but the SemVer signalling (`!` / `BREAKING CHANGE:`) is intentionally NOT used until first public release.
+- Every commit is signed off with `git commit -s` (DCO, see CONTRIBUTING.md). Agents included: never commit without the `Signed-off-by` trailer.
 - ADRs still record significant design decisions for future contributors, even when the change is "obviously right" today.
 
 ## STRUCTURE
