@@ -12,7 +12,8 @@ context: |-
   handles). The accepted spellings are the environment-variable set of
   llr_17_env.11: `true`/`false` always; the `1`/`0`, `yes`/`no` and `on`/`off`
   pairs enabled by default and individually disableable at declaration; the
-  single-character `t`/`f` and `y`/`n` only through `Add_Alias_For`.
+  single-character `t`/`f` and `y`/`n` are not built in: they are registrable
+  through `Add_Alias_For`, as is any other spelling.
 
   Effective accepted set of a declaration: the literals in effect (`true`,
   `false`, and each enabled pair) plus the aliases registered with
@@ -72,8 +73,8 @@ description:
       The framework shall accept for a Boolean argument or option the literals `true`
       and `false` always, the pairs `1`/`0`, `yes`/`no` and `on`/`off` enabled by
       default with each pair disabled individually through its declaration toggle,
-      and the single-character spellings `t`/`f` and `y`/`n` only when registered
-      through `Add_Alias_For`, and no other spelling.
+      and any other spelling registered through `Add_Alias_For`, such as the
+      single-character `t`/`f` and `y`/`n`, and no unregistered spelling.
     parent_req:
       - hlr_3_cli_validation.1
       - hlr_3_cli_validation.3
