@@ -189,6 +189,12 @@ package body Aclida_Environment_Tests is
    procedure Test_Derive_Env_Name_Empty_Prefix_No_Separator (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-SHELL-002-B)
+   procedure Test_Derive_Env_Name_Full_Upper_Sharp_S (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-SHELL-002-B)
+   procedure Test_Derive_Env_Name_Folds_Accented_Letters (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-SHELL-002-B)
    procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -217,6 +223,15 @@ package body Aclida_Environment_Tests is
         (T,
          (Test_Derive_Env_Name_Empty_Prefix_No_Separator'Access,
           AUnit.Format ("Derive_Env_Name: no prefix means no leading separator"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Derive_Env_Name_Full_Upper_Sharp_S'Access,
+          AUnit.Format ("Derive_Env_Name: full upper-casing maps sharp s to SS"))); --  @relation(FUNC-SHELL-002-B)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Derive_Env_Name_Folds_Accented_Letters'Access,
+          AUnit.Format ("Derive_Env_Name: upper-cases accented letters by code point")));
+      --  @relation(FUNC-SHELL-002-B)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty'Access,
@@ -258,6 +273,37 @@ package body Aclida_Environment_Tests is
          & To_Latin_1 (Result)
          & String'("'"));
    end Test_Derive_Env_Name_Prepends_Prefix_With_Separator;
+
+   --  -------------------------------------------------------------------------
+
+   --  Names are built from code points, never from UTF-8 literals (see Test_Alias_Lookup_Non_ASCII_*).
+   --  Full upper-casing: the sharp s becomes "SS", so "straße-ß" under prefix APP gives APP_STRASSE_SS.
+   procedure Test_Derive_Env_Name_Full_Upper_Sharp_S (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_18_env_prefix_binding.4
+      pragma Unreferenced (T);
+      Sharp_S  : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#DF#);
+      Long     : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e-" & Sharp_S));
+      Expected : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'("APP_STRASSE_SS"));
+      Result   : constant String_Type := Env.Derive_Env_Name (Long_Name => Long, Prefix => +"APP");
+   begin
+      Assert (Result = Expected, "sharp-s name under prefix APP shall derive APP_STRASSE_SS (full upper-casing)");
+   end Test_Derive_Env_Name_Full_Upper_Sharp_S;
+
+   --  -------------------------------------------------------------------------
+
+   --  Accented letters upper-case by code point: "été-x" derives "ÉTÉ_X".
+   procedure Test_Derive_Env_Name_Folds_Accented_Letters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_18_env_prefix_binding.4
+      pragma Unreferenced (T);
+      E_Acute  : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#E9#);
+      C_Acute  : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
+      Long     : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute & "-x"));
+      Expected : constant String_Type := From_Wide_Wide_String (Wide_Wide_String'(C_Acute & "T" & C_Acute & "_X"));
+      Result   : constant String_Type := Env.Derive_Env_Name (Long_Name => Long, Prefix => Empty_String);
+   begin
+      Assert
+        (Result = Expected, "accented name shall derive the code-point upper-case spelling of 'e-acute t e-acute _X'");
+   end Test_Derive_Env_Name_Folds_Accented_Letters;
 
    --  -------------------------------------------------------------------------
 

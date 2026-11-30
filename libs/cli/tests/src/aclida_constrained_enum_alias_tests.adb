@@ -55,6 +55,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    --  @relation(FUNC-CE-001)
    procedure Test_Alias_Lookup_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Alias_Lookup_Non_ASCII_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Alias_Lookup_Simple_Folding_Keeps_Sharp_S (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CE-001)
    procedure Test_Canonical_Image_Still_Resolves_With_Alias_Present (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  @relation(FUNC-CE-001)
@@ -94,6 +95,10 @@ package body Aclida_Constrained_Enum_Alias_Tests is
         (T,
          (Test_Alias_Lookup_Non_ASCII_Case_Insensitive'Access,
           AUnit.Format ("Alias: non-ASCII alias lookup is case-insensitive")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Alias_Lookup_Simple_Folding_Keeps_Sharp_S'Access,
+          AUnit.Format ("Alias: sharp s folds simply, so STRASSE does not match the sharp-s alias")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Canonical_Image_Still_Resolves_With_Alias_Present'Access,
@@ -178,8 +183,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       pragma Unreferenced (T);
       E_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#E9#);
       C_Acute : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#C9#);
-      Entity  : constant Args.Argument_Access :=
-        Enum_A.Create_Environment_Variable (Name => +"ALIAS_NON_ASCII_CASE");
+      Entity  : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_NON_ASCII_CASE");
    begin
       Enum_A.Add_Alias_For (Entity, Err, From_Wide_Wide_String (Wide_Wide_String'(E_Acute & "t" & E_Acute)));
       Aclida_Value_Support.Add_Accepted
@@ -187,6 +191,24 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Assert (Enum_A.Has_Value (Entity), "the capitals of a non-ASCII alias shall resolve to it");
       Assert (Enum_A.Get_Value (Entity) = Err, "the non-ASCII alias shall resolve to its value");
    end Test_Alias_Lookup_Non_ASCII_Case_Insensitive;
+
+   --  Simple case folding keeps the sharp s: it lowers to itself, so the capital spelling "STRASSE" (two S)
+   --  does not find the alias "straße", while "STRAßE" (sharp s kept) does, on every back end.
+   procedure Test_Alias_Lookup_Simple_Folding_Keeps_Sharp_S (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_11_constrained_enumerations.1
+      pragma Unreferenced (T);
+      Sharp_S : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#DF#);
+      Kept    : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SHARP_S_KEPT");
+      Doubled : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SHARP_S_DOUBLED");
+   begin
+      Enum_A.Add_Alias_For (Kept, Err, From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e")));
+      Enum_A.Add_Alias_For (Doubled, Err, From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e")));
+      Aclida_Value_Support.Add_Accepted (Kept.all, From_Wide_Wide_String (Wide_Wide_String'("STRA" & Sharp_S & "E")));
+      Assert (Enum_A.Get_Value (Kept) = Err, "the capitals with the sharp s kept shall resolve to the alias");
+      Assert
+        (Aclida_Value_Support.Rejection_Message (Doubled.all'Access, +"STRASSE") /= "",
+         "STRASSE shall not match the sharp-s alias: simple folding is length-preserving");
+   end Test_Alias_Lookup_Simple_Folding_Keeps_Sharp_S;
 
    procedure Test_Canonical_Image_Still_Resolves_With_Alias_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.2
