@@ -47,7 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the generic `Aclida.CLI.Generic_Identities`, whose state no other unit can reach), and an owning
   table of argument objects that grows from 4 slots by doubling up to `MAX_ARGUMENTS` (crate configuration
   `Max_Arguments`, default 256), with a descriptor and the parsed value state per slot (flag, integer, enumeration
-  position, string; one value list per slot) and a public `Owns` test of a slot reference. Every precondition a
+  position, string; one value list per slot) and a public `Owns` test of a slot reference. `Open` takes a fresh
+  identity from the issuer itself, so a reference of another arena or of an earlier life is never owned. Every
+  precondition a
   caller can break raises `Assertion_Error` with its own message constant under `-gnata`.
 
 ### Changed

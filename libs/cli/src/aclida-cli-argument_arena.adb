@@ -121,8 +121,10 @@ is
    -- Open --
    ----------
 
-   procedure Open (Values : in out Arena; Id : Root_Identity) is
+   procedure Open (Values : in out Arena) is
+      Id : Root_Identity;
    begin
+      Issue (Id);
       Values.Identity := Id;
       Values.Count := 0;
    end Open;

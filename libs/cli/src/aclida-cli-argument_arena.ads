@@ -10,7 +10,8 @@
 --  Purpose: Holds the argument objects of one root, their declaration data
 --           and their parsed values, in a heap table of owning slots that
 --           grows on demand (ADR-0044 § 3). A slot reference (the content of
---           a handle) is valid exactly when the arena owns it.
+--           a handle) is usable with an arena exactly when the arena owns it
+--           (Owns).
 --
 --  Responsibilities:
 --    * Own a copy of every inserted argument object until Clear.
@@ -27,13 +28,18 @@
 --      (Extends) and the public, non-ghost membership test Owns.
 --
 --  Design Notes:
+--    * Open takes the arena's identity from Identities.Issue itself (no
+--      identity is passed in), so every life of every arena has its own
+--      identity: Issue's postcondition makes the issued identities strictly
+--      increasing. Owns requires the reference's identity to be the arena's
+--      current one; a reference of another arena, or of an earlier life of
+--      the same arena, carries another identity and is not owned.
 --    * Every operation that takes a slot reference states Owns in its
 --      precondition: a SPARK client proves it, a client built with
---      assertions enabled (-gnata) gets Assertion_Error with NOT_OWNED_MESSAGE
---      for a stale reference (an earlier life of the arena) or a foreign one
---      (another arena). Without assertions the index is still checked against
---      the current table: the read never dangles, but it returns the value at
---      that index of the current arena (ADR-0044 § 4.4).
+--      assertions enabled (-gnata) gets Assertion_Error with
+--      NOT_OWNED_MESSAGE. Without assertions the index is still checked
+--      against the current table: the read never dangles, but it returns the
+--      value at that index of the current arena (ADR-0044 § 4.4).
 --    * Every other precondition clause a caller can break also raises its
 --      own message constant (*_MESSAGE below) under -gnata.
 --    * Owns compares the whole descriptor, so the caller states the
@@ -47,7 +53,7 @@
 --      claim (SPARK assumes that an allocation succeeds).
 --
 --  External Effects: Allocates and frees heap memory (the table and the
---                    argument objects); no global state.
+--                    argument objects); Open updates Identities.Issuer_State.
 --  Thread Safety: Single task. A root, and so its arena, is declared and run
 --                 in one task (ADR-0044 § 1.5); an arena is not protected.
 --  SPARK Status: Verified (SPARK_Mode On, 0 unproved checks)
@@ -123,7 +129,6 @@ is
      "Argument_Arena.Insert: the arena already holds MAX_ARGUMENTS arguments";
    VALUES_FULL_MESSAGE        : constant String := "Argument_Arena: the slot already holds MAX_VALUES values";
    NOT_RECLAIMED_MESSAGE      : constant String := "Argument_Arena.Open: the arena is not reclaimed (Clear it first)";
-   NO_IDENTITY_MESSAGE        : constant String := "Argument_Arena.Open: NO_IDENTITY is not the identity of a root";
    NOT_OPEN_MESSAGE           : constant String := "Argument_Arena.Insert: the arena is not open (Open it first)";
    INVALID_DESCRIPTOR_MESSAGE : constant String :=
      "Argument_Arena.Insert: the descriptor is not valid (see Is_Valid_Descriptor)";
@@ -219,10 +224,12 @@ is
    --  The default value is owned by no arena.
    type Slot_Reference is private;
 
-   --  The arena of View owns Ref with the descriptor Expected: Ref was
-   --  delivered by an Insert of this arena since its last Open, and the slot
-   --  carries Expected. Public and not ghost (ADR-0044 § 4.4): a non-SPARK
-   --  caller may test a reference before using it.
+   --  The arena of View owns Ref with the descriptor Expected: Ref carries the
+   --  arena's current identity (not NO_IDENTITY) and an index within its
+   --  count, and that slot carries Expected. As Open issues a fresh identity,
+   --  only an Insert of this arena since its last Open delivers such a
+   --  reference. Public and not ghost (ADR-0044 § 4.4): a non-SPARK caller
+   --  may test a reference before using it.
    --
    --  @param View The declaration view of an arena
    --  @param Ref The reference tested
@@ -264,7 +271,7 @@ is
    function View (Values : Arena) return Decl_View
    with Global => null;
 
-   --  The identity the arena was opened with (NO_IDENTITY when not open).
+   --  The identity Open issued to the arena (NO_IDENTITY when not open).
    --
    --  @param Values The arena queried
    --  @return The identity of View (Values)
@@ -288,22 +295,32 @@ is
      Pre    => Is_Valid (Values),
      Post   => Count (Values) <= Capacity'Result and then (Capacity'Result = 0) = Is_Reclaimed (Values);
 
-   --  Opens a reclaimed arena under the identity of its root. Nothing is
-   --  allocated until the first Insert.
+   --  Opens a reclaimed arena under a fresh identity, issued by
+   --  Identities.Issue (the identity of the root that owns the arena).
+   --  Nothing is allocated until the first Insert.
+   --
+   --  **Preconditions:**
+   --    - The arena is reclaimed (NOT_RECLAIMED_MESSAGE).
+   --    - The issuer is not exhausted (Identities.EXHAUSTED_MESSAGE).
+   --
+   --  **Postconditions:**
+   --    - Last_Issued grows by one and is the arena's identity; the arena is
+   --      empty.
    --
    --  @param Values The arena opened
-   --  @param Id The identity of the root, issued by Identities.Issue
-   procedure Open (Values : in out Arena; Id : Root_Identity)
+   procedure Open (Values : in out Arena)
    with
-     Global => null,
+     Global => (In_Out => Issuer_State),
      Pre    =>
        Is_Valid (Values)
        and then (Is_Reclaimed (Values) or else raise Ada.Assertions.Assertion_Error with NOT_RECLAIMED_MESSAGE)
-       and then (Id /= NO_IDENTITY or else raise Ada.Assertions.Assertion_Error with NO_IDENTITY_MESSAGE),
+       and then (Last_Issued < MAX_IDENTITY
+                 or else raise Ada.Assertions.Assertion_Error with Aclida.CLI.Identities.EXHAUSTED_MESSAGE),
      Post   =>
        Is_Valid (Values)
        and then Is_Reclaimed (Values)
-       and then View (Values) = (Identity => Id, Count => 0, Descriptors => [others => NO_DESCRIPTOR]);
+       and then Last_Issued = Last_Issued'Old + 1
+       and then View (Values) = (Identity => Last_Issued, Count => 0, Descriptors => [others => NO_DESCRIPTOR]);
 
    --  Inserts a copy of Item, owned by the arena until Clear, in the next
    --  slot, with the descriptor Expected and no value (state Absent, source

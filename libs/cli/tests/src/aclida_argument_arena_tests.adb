@@ -184,13 +184,13 @@ package body Aclida_Argument_Arena_Tests is
       Assert (Arena.Count (Values) = 0 and then Arena.Capacity (Values) = 0, "a declared arena is empty");
       Assert (not Arena.Owns (Arena.View (Values), Never, FLAG_SLOT), "a declared arena owns nothing");
 
-      Arena.Open (Values, Id);
-      Assert (Arena.Identity (Values) = Id, "Open sets the identity");
+      Arena.Open (Values);
+      Assert (Arena.Identity (Values) = Id + 1, "Open issues the next identity itself");
       Assert (Arena.Count (Values) = 0, "an opened arena has no argument");
       Assert (Arena.Capacity (Values) = 0, "Open allocates nothing");
       Assert (Arena.Is_Reclaimed (Values), "an opened arena owns no heap object yet");
       Assert
-        (Arena.View (Values) = (Identity => Id, Count => 0, Descriptors => [others => Arena.NO_DESCRIPTOR]),
+        (Arena.View (Values) = (Identity => Id + 1, Count => 0, Descriptors => [others => Arena.NO_DESCRIPTOR]),
          "the view of an opened arena");
       Assert (not Arena.Owns (Arena.View (Values), Never, FLAG_SLOT), "the default reference is never owned");
       Arena.Clear (Values);
@@ -207,14 +207,9 @@ package body Aclida_Argument_Arena_Tests is
          Arena.Insert (Values, Sample.all, FLAG_SLOT, Ref);
       end Insert_Before_Open;
 
-      procedure Open_With_No_Identity is
-      begin
-         Arena.Open (Values, Ids.NO_IDENTITY);
-      end Open_With_No_Identity;
-
       procedure Open_Again is
       begin
-         Arena.Open (Values, Fresh_Identity);
+         Arena.Open (Values);
       end Open_Again;
 
       procedure Insert_Invalid_Descriptor is
@@ -223,9 +218,8 @@ package body Aclida_Argument_Arena_Tests is
       end Insert_Invalid_Descriptor;
    begin
       Expect_Assertion_Error (Insert_Before_Open'Access, Arena.NOT_OPEN_MESSAGE, "insert into a closed arena");
-      Expect_Assertion_Error (Open_With_No_Identity'Access, Arena.NO_IDENTITY_MESSAGE, "open with NO_IDENTITY");
-      Assert (Arena.Identity (Values) = Ids.NO_IDENTITY, "the rejected calls left the arena closed");
-      Arena.Open (Values, Fresh_Identity);
+      Assert (Arena.Identity (Values) = Ids.NO_IDENTITY, "the rejected call left the arena closed");
+      Arena.Open (Values);
       Arena.Insert (Values, Sample.all, FLAG_SLOT, Ref);
       Expect_Assertion_Error (Open_Again'Access, Arena.NOT_RECLAIMED_MESSAGE, "open an arena that owns objects");
       Expect_Assertion_Error
@@ -264,7 +258,7 @@ package body Aclida_Argument_Arena_Tests is
           then 128
           else 256);
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
       for K in Arena.Argument_Index loop
          Before := Arena.View (Values);
          Arena.Insert (Values, Sample.all, (if K mod 2 = 0 then FLAG_SLOT else LEVEL_SLOT), References (K));
@@ -299,6 +293,7 @@ package body Aclida_Argument_Arena_Tests is
       Values     : Arena.Arena;
       Old, Fresh : Arena.Slot_Reference;
       Seen       : VST.Value_State := VST.Given;
+      First_Life : Ids.Root_Identity;
 
       procedure Read_Old is
       begin
@@ -310,11 +305,13 @@ package body Aclida_Argument_Arena_Tests is
          Arena.Set_Occurrence (Values, Old, FLAG_SLOT, VST.Given, VS.CLI);
       end Write_Old;
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
+      First_Life := Arena.Identity (Values);
       Arena.Insert (Values, Sample.all, FLAG_SLOT, Old);
       Arena.Clear (Values);
-      Arena.Open (Values, Fresh_Identity);
-      Arena.Insert (Values, Sample.all, FLAG_SLOT, Fresh);   --  the same slot 1
+      Arena.Open (Values);
+      Assert (Arena.Identity (Values) = First_Life + 1, "a re-opened arena gets the next identity");
+      Arena.Insert (Values, Sample.all, FLAG_SLOT, Fresh);   --  the same slot 1, the same descriptor
       Assert (Arena.Owns (Arena.View (Values), Fresh, FLAG_SLOT), "the new reference is owned");
       Assert (not Arena.Owns (Arena.View (Values), Old, FLAG_SLOT), "the reference of the earlier life is not owned");
       Expect_Assertion_Error (Read_Old'Access, Arena.NOT_OWNED_MESSAGE, "stale read");
@@ -341,8 +338,11 @@ package body Aclida_Argument_Arena_Tests is
          Arena.Append_Number (Mine, Other_Ref, LEVEL_SLOT, 3);
       end Append_Foreign;
    begin
-      Arena.Open (Mine, Fresh_Identity);
-      Arena.Open (Other, Fresh_Identity);
+      Arena.Open (Mine);
+      Arena.Open (Other);
+      Assert
+        (Arena.Identity (Other) = Arena.Identity (Mine) + 1,
+         "two arenas opened one after the other get different identities");
       Arena.Insert (Mine, Sample.all, LEVEL_SLOT, Mine_Ref);
       Arena.Insert (Other, Sample.all, LEVEL_SLOT, Other_Ref);   --  same index, same descriptor
       Assert (Arena.Owns (Arena.View (Other), Other_Ref, LEVEL_SLOT), "owned by its own arena");
@@ -368,7 +368,7 @@ package body Aclida_Argument_Arena_Tests is
          Seen := Arena.Source (Values, Ref, (Kind => Arena.Integer_Family, First => 0, Last => 8));
       end Read_As_Other_Bounds;
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
       Arena.Insert (Values, Sample.all, LEVEL_SLOT, Ref);
       Assert
         (not Arena.Owns (Arena.View (Values), Ref, (Kind => Arena.Integer_Family, First => 0, Last => 8)),
@@ -394,7 +394,7 @@ package body Aclida_Argument_Arena_Tests is
          Arena.Set_Occurrence (Values, Flag, FLAG_SLOT, VST.Bare, VS.CLI);
       end Set_Bare;
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
       Arena.Insert (Values, Sample.all, FLAG_SLOT, Flag);
       Assert (Arena.State (Values, Flag, FLAG_SLOT) = VST.Absent, "a new flag is Absent");
       Assert (Arena.Source (Values, Flag, FLAG_SLOT) = VS.Unset, "a new flag is Unset");
@@ -436,7 +436,7 @@ package body Aclida_Argument_Arena_Tests is
          Arena.Set_Occurrence (Values, Level, LEVEL_SLOT, VST.Given, VS.Environment);
       end Set_Given_From_Environment;
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
       Arena.Insert (Values, Sample.all, LEVEL_SLOT, Level);
       Arena.Insert (Values, Sample.all, NEGATIVE_SLOT, Negative);
       Before := Arena.View (Values);
@@ -483,7 +483,7 @@ package body Aclida_Argument_Arena_Tests is
          Arena.Append_Number (Values, Choice, COLOR_SLOT, Color'Pos (Color'Last) + 1);
       end Append_Past_Last_Position;
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
       Arena.Insert (Values, Sample.all, COLOR_SLOT, Choice);
       Arena.Append_Number (Values, Choice, COLOR_SLOT, Color'Pos (Red));
       Arena.Append_Number (Values, Choice, COLOR_SLOT, Color'Pos (Blue));
@@ -538,7 +538,7 @@ package body Aclida_Argument_Arena_Tests is
          Assert (Unused = To_String_Type ("unreachable"), "unreachable");
       end Read_Text_Past_Count;
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
       Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
       Arena.Insert (Values, Sample.all, LEVEL_SLOT, Level);
       Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("alpha"));
@@ -574,7 +574,7 @@ package body Aclida_Argument_Arena_Tests is
          Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("extra"));
       end Append_One_Too_Many;
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
       Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
       for K in 1 .. Arena.MAX_VALUES loop
          Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("v"));
@@ -592,7 +592,7 @@ package body Aclida_Argument_Arena_Tests is
       Flag, Level, Name : Arena.Slot_Reference;
       Before            : Arena.Decl_View;
    begin
-      Arena.Open (Values, Fresh_Identity);
+      Arena.Open (Values);
       Arena.Insert (Values, Sample.all, FLAG_SLOT, Flag);
       Arena.Insert (Values, Sample.all, LEVEL_SLOT, Level);
       Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
