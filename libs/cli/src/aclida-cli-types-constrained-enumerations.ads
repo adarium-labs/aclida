@@ -1131,4 +1131,60 @@ private
    overriding
    function Get_Default_Value (Arg : access Enumeration_Environment_Variable; Index : Positive) return String_Type;
 
+   ---------------------------------------------------------------------------
+   --  Child-Unit Support (Boolean_Forms; not part of the public interface)
+   ---------------------------------------------------------------------------
+
+   --  Declaration metadata of a fresh Enum_Argument, set in the order the
+   --  parent factories always used.  The factories and the Boolean_Forms child
+   --  share it, so the child allocates its own tagged extension.
+   procedure Initialize_Argument
+     (Result              : Enum_Argument_Access;
+      Name                : String_Type;
+      Description         : String_Type;
+      Arity_In            : Aclida.CLI.Arity.Arity;
+      Is_Deprecated       : Boolean;
+      Deprecation_Message : String_Type;
+      Group_ID            : String_Type;
+      Category            : Aclida.CLI.Arguments.Category_Access;
+      Hidden              : Boolean;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access;
+      Env_Name            : String_Type;
+      Env_Is_Explicit     : Boolean;
+      Sensitive           : Boolean;
+      Allow_Empty_Env     : Boolean);
+
+   --  Declaration metadata of a fresh Enum_Option; the default hint is left to
+   --  the caller (only the plain factory sets one).
+   procedure Initialize_Option
+     (Result              : Enum_Option_Access;
+      Long_Name           : String_Type;
+      Short_Name          : Character_Type;
+      Description         : String_Type;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode;
+      Is_Deprecated       : Boolean;
+      Deprecation_Message : String_Type;
+      Group_ID            : String_Type;
+      Category            : Aclida.CLI.Arguments.Category_Access;
+      Hidden              : Boolean;
+      Inheritable         : Boolean;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration;
+      Required            : Boolean;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access;
+      Env_Name            : String_Type;
+      Env_Is_Explicit     : Boolean;
+      Sensitive           : Boolean;
+      Allow_Empty_Env     : Boolean);
+
+   --  Registered-alias lookup (FUNC-CE-001): the alias registered on this
+   --  instantiation for Value, compared under simple lowercase folding.
+   procedure Find_Registered_Alias (Value : String_Type; Found : out Boolean; Target : out T);
+
+   --  Every alias registered on this instantiation whose target is Target.
+   function Registered_Aliases_Of (Target : T) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+
 end Aclida.CLI.Types.Constrained.Enumerations;
