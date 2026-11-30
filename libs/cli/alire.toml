@@ -38,6 +38,7 @@ Max_Total_Hooks = {type = "Integer", first = 1, last = 512, default = 128}
 Max_Hook_Context_Entries = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Prerequisites_Per_Command = {type = "Integer", first = 1, last = 64, default = 16}
 Max_Suggestion_Input_Length = {type = "Integer", first = 16, last = 4096, default = 256}
+Max_Arguments = {type = "Integer", first = 1, last = 4096, default = 256}
 
 [[depends-on]]
 anystrings = "~0.3.0"
