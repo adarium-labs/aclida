@@ -6,7 +6,8 @@ reversibility, outcome without answer; no bare identifiers). Same for ESCALADE s
 Rule in force (parent, 2026-11-30 16:49): NO heavy Track B job on dev (alr build tests, test binaries,
 run-all-backends, prove*). Commit WIP → sync_to_remote.sh pc-amd@pc-amd-wsl <branch> → runner on pc-amd-wsl
 (srv_0e8e6ZZD7Xzm). Every heavy command on pc-amd-wsl / paseo-agents is wrapped verbatim:
-`flock /tmp/aclida-heavy.lock <command>` (put in every runner GATE).
+`flock /tmp/aclida-heavy.lock <command>` (put in every runner GATE). Since 2026-11-30 ~17:40 the same lock
+applies on dev (flock allowed in lean-ctx): every heavy command on dev = `flock /tmp/aclida-heavy.lock <command>`.
 Host worktree (parent, 2026-11-30): push branch to pc-amd@pc-amd-wsl:~/git/aclida-next.git only (never the
 force-checkout sync script); runner uses `git -C ~/workspaces/aclida-next worktree add ~/workspaces/aclida-lot3 <branch>`
 (sibling level), seed `.proof-cache` from ~/workspaces/aclida-next if present. Track A uses ~/workspaces/aclida-k2. 16:52: killed 3-A coder's local run-all-backends (its EXIT trap restored both alire.toml, .bak gone).
@@ -31,8 +32,47 @@ force-checkout sync script); runner uses `git -C ~/workspaces/aclida-next worktr
 - D2 (orch.): completion Lowered already Simple_To_Lower → closed; serialization Lowered_Image ASCII-only, unchanged.
 - Typed-Boolean sub-lot is named "3-B" (human, 2026-11-30; plan lot 3b = KI-049/KI-050, unrelated). Case sub-lot = "3-A".
 
+## Progress
+- 3-A: commits 6a0a8d02, ad91ee57, 14639a6e. Review r1 Terra 1012e163: SHIPS (0 findings). DO NOT SHIP count 0.
+- 3-A gate runner 9dfb89fb (pc-amd-wsl, ~/workspaces/aclida-lot3, wks_493bcbbdd6cfb771) @d789ee27: run 1 blocked —
+  fresh alr solve in the new worktree pulled libgnutls (apt/sudo). Fix: copied every crate's alire/alire.lock from
+  ~/workspaces/aclida-next (gotcha for any new host worktree). Run 2: standard build rc0, 2950 tests 0 fail, 4 new
+  tests OK; uxstring/wide backends impossible on tower (uxstrings→simple_components→libgnutls system pkg, no sudo);
+  trace-check fails on tower (engine/ada_tracer env: vss_text gpr not found). 1 warning line
+  `shared.gpr:3:09: no sources of language "Ada"` (pre-existing? checking).
+- 3-A backends+trace runner 86d2ae8d on paseo-agents (srv_o6Z0bY7MONr7, wks_564d3cfa4c8d0c0d, ~/workspaces/aclida-lot3
+  detached d789ee27, locks copied; VPS has libgnutls28-dev). Partial: build rc0 (1 warning from sibling
+  termicap/gpr/shared.gpr "no sources of language Ada" — not lot code); uxstring 2950/0/0, wide_wide_string
+  2950/0/0, tree clean. trace-check + pre-review pending (runner monitoring).
+- 3-B: dc30e7d3 llr_40_typed_booleans.1-.9 (5c580a85); dabce5d0 .ads factories (5f9a6cb0; full build pending —
+  spec has no bodies yet, so any full build must be at d789ee27 until impl lands).
+- 3-B open: alias visibility in help/completion/diag/serialization (llr_40 .5-.8 say YES, conflicts llr_21.22 and
+  enum convention llr_11.7) → advisor Terra 74a18b83: split by surface (enum code does exactly that).
+  D3 (orchestrator, 2026-11-30, corrected after code check enumerations.adb:815-829/:858/:997 and advisor's
+  revised note): ONLY the rejection diagnostic includes registered aliases; help, completion, acceptedValues
+  list true/false + enabled built-in pairs only; aliases serialize in x-aclida-type.values (llr_21.22). Not a new
+  human decision: A1 read with the existing enumeration convention; reported to parent as FYI.
+  llr agent 5c580a85 amended .5-.8 → a9674865.
+- 3-B spec review r1 Terra 40bd23c6: DO NOT SHIP (B3-P1-001: .3 "no other spelling" vs Add_Alias_For any
+  spelling). 3-B spec DO-NOT-SHIP count = 1. Fix 0715ad4d (CONFIRMED). r2 Terra a3d7049b delta: SHIPS.
+- 3-B tests: 2030ffec → 8118abd9 (11 tests), 632ce6d8 (exit 2 pinned, positional completion, unique alias
+  probes; t/f default-rejection no longer asserted — process-wide alias store; reviewer may raise).
+- 3-B impl: agent 73c87458 (Haiku) BLOCKED, nothing committed: per-declaration toggles need per-entity spelling
+  state, but Enum_Argument/Enum_Option are private (enumerations.ads:981,:1033), alias map per instantiation
+  (enumerations.adb:194). Options A expose hook / B local types / C drop toggles; orchestrator added D generic child
+  of Enumerations. Design advisor Astra high 9243df1a: recommends D (public generic child
+  Enumerations.Boolean_Forms, derived Enum_Argument/Enum_Option with toggle record, overrides Add_Value_From_String,
+  Get_Allowed_Values_*, Get_Completion_Values, Get_Accepted_Values, Get_Type_Info; parent-private refactors of
+  init + alias lookup; widen serialization Emit_Type_Info guard ~:1502). Public API grows → QUESTION Q2 sent to
+  parent (D / C drop toggles / split 3-B from lot 3). Waiting A3.
+
+- Before closing gate: rebase on main 1246b703 (prove.sh obj-dir fix; tools-only delta), proofs with fixed tool.
+
 ## Human answers (2026-11-30, verbatim)
 A1 (typed Booleans API): PROPOSITION accepted as you wrote it — Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases (Codex risk).
+A3 (implementation of the per-declaration switches): option 1 — new public opt-in generic child `Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms`, instantiated by Booleans; derived types override value parsing, help, completion, accepted values and type info; two private refactorings in the enumerations body with NO behaviour change (prove it with the existing enumeration tests unchanged and green); widen the serialization guard for boolean Values; requirements and tests unchanged (A1 applied as is).
+A4 (schedule): (a) deliver lot 3 as ONE delivery on the current branch (case + typed Booleans together).
+Consequences to apply (human): the new generic is public API → document it in the .ads with contracts, add it to CHANGELOG [Unreleased]; its spec is reviewed by a fresh Terra round before bodies are trusted. Keep the 3-A gate results (backends green on the VPS) but the closing gate must re-run on the final HEAD. Escalation counts continue per task.
 A2 (D1): KEEP full Unicode uppercase derivation for env names (straße → STRASSE, as click), specified in llr_18.4 and tested; embedders wanting a portable POSIX name declare it explicitly.
 
 ## Refusal counters (per task)
