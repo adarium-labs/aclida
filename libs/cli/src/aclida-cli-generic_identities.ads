@@ -37,7 +37,10 @@
 with Ada.Assertions;
 
 generic
-   --  The last identity the instance delivers (at least 1).
+   --  The last identity the instance delivers: a value of at least 1 known
+   --  at compile time (a static expression). Any other actual (0, a negative
+   --  value, a value computed at run time) makes the instance illegal: see
+   --  the Compile_Time_Error pragma below and the range of MAX_IDENTITY.
    Last_Identity : Long_Long_Integer;
 package Aclida.CLI.Generic_Identities with
     SPARK_Mode,
@@ -47,11 +50,22 @@ package Aclida.CLI.Generic_Identities with
     Initial_Condition => Last_Issued = NO_IDENTITY
 is
 
+   --  Rejects at compile time an instance whose Last_Identity is below 1 or
+   --  not known at compile time: the compiler reports an error when the condition is True
+   --  and when it is not known at compile time, so an issuer that can never
+   --  issue (0) or whose elaboration would raise (negative) is not built.
+   --  GNATprove takes the condition as False, which the compiler guarantees.
+   pragma
+     Compile_Time_Error
+       (Last_Identity < 1, "Generic_Identities: Last_Identity must be known at compile time and at least 1");
+
    --  The identity of a root; 0 is reserved for "no identity".
    type Root_Identity is range 0 .. 2**63 - 1;
 
-   --  The last identity the issuer can deliver.
-   MAX_IDENTITY : constant Root_Identity := Root_Identity (Last_Identity);
+   --  The last identity the issuer can deliver, at least 1. The range is a
+   --  second rejection of a static actual below 1, raised by the compiler's
+   --  front end also when GNATprove analyses the instance.
+   MAX_IDENTITY : constant Root_Identity range 1 .. Root_Identity'Last := Root_Identity (Last_Identity);
 
    --  The identity of a root that is not live, and of the issuer before the
    --  first Issue.
