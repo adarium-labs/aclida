@@ -491,12 +491,10 @@ verify_scope() {
 
    #  The proof directory of the crate itself, not the sparklib dependency's.
    local dir unit base stale=""
-   #  Derived from the backend gnatprove ran on, never found by searching obj/:
-   #  another backend's stale tree must not be read in its place.
-   dir="$(prove_require_proof_dir "$REPO_ROOT" "$crate" "$marker")" || {
-      echo "prove.sh: $crate: no fresh proof directory of this backend to verify the scope against" >&2
-      exit 1
-   }
+   #  PROOF_DIR was derived and checked (present, report newer than the run
+   #  start) by the run loop for every analysed run, whatever the scope.
+   dir="$PROOF_DIR"
+   [ -n "$dir" ] || { echo "prove.sh: $crate: internal error — no proof directory" >&2; exit 1; }
 
    #  A selected unit must have been analysed, which gnatprove proves by
    #  writing `<unit>.spark`. That file is also written for a unit whose body
@@ -707,6 +705,18 @@ EOF
       echo "  proofs to read. Run \`tools/prove.sh $crate\` again once they do." >&2
    elif grep -q 'Phase 3 of 3' "$run_log" 2>/dev/null; then
       analysed=1
+   fi
+   #  Every analysed run, full or partial, must have left a fresh result tree in
+   #  the directory of the backend proven (prove_proof_dir); a missing or stale
+   #  one is a failure, never a pass, and publishes no capture.
+   PROOF_DIR=""
+   if [ "$analysed" -eq 1 ]; then
+      if ! PROOF_DIR="$(prove_require_proof_dir "$REPO_ROOT" "$crate" "$SCRATCH/run-start")"; then
+         status=1
+         analysed=0
+         PROOF_DIR=""
+         echo "prove.sh: $crate: no fresh proof directory of this backend (STRING_TYPE=${STRING_TYPE:-standard})" >&2
+      fi
    fi
    #  The -u restriction is the whole point of a partial run: check it before
    #  anything is published, so a broken restriction can never become a

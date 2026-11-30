@@ -20,7 +20,9 @@
 #   --help             this text
 #
 # Input is the capture tools/prove.sh leaves in the cache: for each crate,
-# .proof-cache/<crate>/last-run.txt plus last-run.meta. Run prove.sh first.
+# .proof-cache/<prover token>/<backend>/<crate>/last-run.txt (prove_capture_file in
+# prove_lib.sh); the run's metadata is embedded in it as `#key=value` header lines.
+# Run prove.sh first.
 #
 # A partial capture (one produced by --unit, --subp or --changed) only covers
 # the units it analysed, so the findings of the units it did not analyse are
