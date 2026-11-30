@@ -721,7 +721,7 @@ package body Aclida_Command_Options_Tests is
    --  Simple folding keeps the sharp s: "STRASSE" does not find the long name "straße", while the
    --  capitals with the sharp s kept ("STRAßE") do, on every back end.
    procedure Test_Find_By_Long_Sharp_S_Simple_Folding (T : in out Options_Test) is
-      --@covers none: option collection lookup; no test-verified requirement
+      --@covers none: no LLR states option long-name case folding (checked llr_1_cmd.2 and llr_11 aliases)
       pragma Unreferenced (T);
       Sharp_S : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#DF#);
       Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
@@ -734,6 +734,9 @@ package body Aclida_Command_Options_Tests is
       Assert
         (Opt.Find_By_Long (Opts, From_Wide_Wide_String (Wide_Wide_String'("STRA" & Sharp_S & "E"))) = 1,
          "the capitals with the sharp s kept shall find the option");
+      Assert
+        (Opt.Find_By_Long (Opts, From_Wide_Wide_String (Wide_Wide_String'("S" & "tra" & Sharp_S & "e"))) = 1,
+         "the mixed-case spelling with the sharp s kept shall find the option");
       Assert
         (Opt.Find_By_Long (Opts, To_String_Type ("STRASSE")) = 0,
          "STRASSE shall not find the sharp-s option: simple folding is length-preserving");

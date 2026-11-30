@@ -200,11 +200,17 @@ package body Aclida_Constrained_Enum_Alias_Tests is
       Sharp_S : constant Wide_Wide_Character := Wide_Wide_Character'Val (16#DF#);
       Kept    : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SHARP_S_KEPT");
       Doubled : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SHARP_S_DOUBLED");
+      Mixed   : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SHARP_S_MIXED");
    begin
       Enum_A.Add_Alias_For (Kept, Err, From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e")));
       Enum_A.Add_Alias_For (Doubled, Err, From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e")));
+      Enum_A.Add_Alias_For (Mixed, Err, From_Wide_Wide_String (Wide_Wide_String'("stra" & Sharp_S & "e")));
       Aclida_Value_Support.Add_Accepted (Kept.all, From_Wide_Wide_String (Wide_Wide_String'("STRA" & Sharp_S & "E")));
       Assert (Enum_A.Get_Value (Kept) = Err, "the capitals with the sharp s kept shall resolve to the alias");
+      Aclida_Value_Support.Add_Accepted
+        (Mixed.all, From_Wide_Wide_String (Wide_Wide_String'("S" & "tra" & Sharp_S & "e")));
+      Assert
+        (Enum_A.Get_Value (Mixed) = Err, "the mixed-case spelling with the sharp s kept shall resolve to the alias");
       Assert
         (Aclida_Value_Support.Rejection_Message (Doubled.all'Access, +"STRASSE") /= "",
          "STRASSE shall not match the sharp-s alias: simple folding is length-preserving");
