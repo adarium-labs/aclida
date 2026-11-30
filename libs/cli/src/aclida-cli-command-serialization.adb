@@ -1094,7 +1094,14 @@ is
          if Info.Accepts_Radix then
             Emit_Bool (Level + 1, "acceptsRadix", True);
          end if;
-         if Info.Kind = Args.Kind_Enumeration then
+         --  A typed Boolean carries its registered aliases in Values (the
+         --  Boolean_Forms child); the env-var Boolean clears Values, so its
+         --  output is unchanged (llr_21_command_ir_json_dump.22).
+         if Info.Kind = Args.Kind_Enumeration
+           or else
+             (Info.Kind = Args.Kind_Boolean
+              and then Args.Enumeration_Value_Info_Vectors.Length (Info.Values) > 0)
+         then
             Emit_Open (Level + 1, "values", "[");
             for V of Info.Values loop
                Open_Node_Line (Level + 2);

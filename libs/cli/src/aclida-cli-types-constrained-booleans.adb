@@ -4,6 +4,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms;
 
 package body Aclida.CLI.Types.Constrained.Booleans
   with SPARK_Mode => Off
@@ -15,6 +16,10 @@ is
    --  slot 2 carries the per-entity allowed-values description AS-IS.
    --  Identity composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+
+   --  The typed Boolean positional and option factories (llr_40_typed_booleans)
+   --  are the Boolean_Forms child of the enumeration instance Bool_Enums.
+   package Bool_Forms is new Bool_Enums.Boolean_Forms (False_Value => False, True_Value => True);
 
    function Invalid_Enum_Message (Value : String_Type; Allowed : String_Type) return String_Type is
    begin
@@ -251,5 +256,296 @@ is
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
       return Result;
    end Create_Presence_Environment_Variable;
+
+   ---------------------------------------------------------------------------
+   --  Argument and Option Factories  @relation(llr_40_typed_booleans.1)
+   --  Delegated to the Boolean_Forms child (realisation, llr_40_typed_booleans.3..9)
+   ---------------------------------------------------------------------------
+
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False) return Argument_Access is
+   begin
+      return
+        Bool_Forms.Create_Argument
+          (Name,
+           Description,
+           Arity_In,
+           Enable_Numeric,
+           Enable_Yes_No,
+           Enable_On_Off,
+           Is_Deprecated,
+           Deprecation_Message,
+           Group_ID,
+           Category,
+           Hidden,
+           Value_Hint,
+           Completion_Provider,
+           Env_Name,
+           Env_Is_Explicit,
+           Sensitive,
+           Allow_Empty_Env);
+   end Create_Argument;
+
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : Boolean) return Argument_Access is
+   begin
+      return
+        Bool_Forms.Create_Argument
+          (Name,
+           Description,
+           Arity_In,
+           Enable_Numeric,
+           Enable_Yes_No,
+           Enable_On_Off,
+           Is_Deprecated,
+           Deprecation_Message,
+           Group_ID,
+           Category,
+           Hidden,
+           Value_Hint,
+           Completion_Provider,
+           Env_Name,
+           Env_Is_Explicit,
+           Sensitive,
+           Allow_Empty_Env,
+           Default);
+   end Create_Argument;
+
+   function Create_Argument
+     (Name                : String_Type;
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Required_Single_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Bool_Enums.Value_Vector) return Argument_Access is
+   begin
+      return
+        Bool_Forms.Create_Argument
+          (Name,
+           Description,
+           Arity_In,
+           Enable_Numeric,
+           Enable_Yes_No,
+           Enable_On_Off,
+           Is_Deprecated,
+           Deprecation_Message,
+           Group_ID,
+           Category,
+           Hidden,
+           Value_Hint,
+           Completion_Provider,
+           Env_Name,
+           Env_Is_Explicit,
+           Sensitive,
+           Allow_Empty_Env,
+           Defaults);
+   end Create_Argument;
+
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access is
+   begin
+      return
+        Bool_Forms.Create_Option
+          (Long_Name,
+           Short_Name,
+           Description,
+           Arity_In,
+           Enable_Numeric,
+           Enable_Yes_No,
+           Enable_On_Off,
+           Delimiters,
+           Word_Capture,
+           Is_Deprecated,
+           Deprecation_Message,
+           Group_ID,
+           Category,
+           Hidden,
+           Inheritable,
+           Occurrences,
+           Required,
+           Value_Hint,
+           Completion_Provider,
+           Env_Name,
+           Env_Is_Explicit,
+           Sensitive,
+           Allow_Empty_Env,
+           Default_Hint);
+   end Create_Option;
+
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : Boolean) return Argument_Access is
+   begin
+      return
+        Bool_Forms.Create_Option
+          (Long_Name,
+           Short_Name,
+           Description,
+           Arity_In,
+           Enable_Numeric,
+           Enable_Yes_No,
+           Enable_On_Off,
+           Delimiters,
+           Word_Capture,
+           Is_Deprecated,
+           Deprecation_Message,
+           Group_ID,
+           Category,
+           Hidden,
+           Inheritable,
+           Occurrences,
+           Required,
+           Value_Hint,
+           Completion_Provider,
+           Env_Name,
+           Env_Is_Explicit,
+           Sensitive,
+           Allow_Empty_Env,
+           Default);
+   end Create_Option;
+
+   function Create_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Enable_Numeric      : Boolean := True;
+      Enable_Yes_No       : Boolean := True;
+      Enable_On_Off       : Boolean := True;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Bool_Enums.Value_Vector) return Argument_Access is
+   begin
+      return
+        Bool_Forms.Create_Option
+          (Long_Name,
+           Short_Name,
+           Description,
+           Arity_In,
+           Enable_Numeric,
+           Enable_Yes_No,
+           Enable_On_Off,
+           Delimiters,
+           Word_Capture,
+           Is_Deprecated,
+           Deprecation_Message,
+           Group_ID,
+           Category,
+           Hidden,
+           Inheritable,
+           Occurrences,
+           Required,
+           Value_Hint,
+           Completion_Provider,
+           Env_Name,
+           Env_Is_Explicit,
+           Sensitive,
+           Allow_Empty_Env,
+           Defaults);
+   end Create_Option;
 
 end Aclida.CLI.Types.Constrained.Booleans;

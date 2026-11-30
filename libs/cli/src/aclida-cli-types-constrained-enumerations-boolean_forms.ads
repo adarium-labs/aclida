@@ -104,8 +104,6 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms is
 
    subtype Argument_Access is Aclida.CLI.Arguments.Argument_Access;
 
-   use type Aclida.CLI.Arity.Word_Capture_Mode;
-
    ---------------------------------------------------------------------------
    --  Argument Factories  @relation(llr_40_typed_booleans.1)
    ---------------------------------------------------------------------------
