@@ -55,19 +55,17 @@ package body Aclida_Argument_Arena_Tests is
       return Id;
    end Fresh_Identity;
 
-   --  Runs Action and checks that it raises Ada.Assertions.Assertion_Error,
-   --  with exactly Message when Message is not empty.
+   --  Runs Action and checks that it raises Ada.Assertions.Assertion_Error
+   --  with exactly Message.
    procedure Expect_Assertion_Error (Action : access procedure; Message : String; Label : String) is
    begin
       Action.all;
       Assert (False, Label & ": expected Assertion_Error, none raised");
    exception
       when E : Ada.Assertions.Assertion_Error =>
-         if Message'Length > 0 then
-            Assert
-              (Ada.Exceptions.Exception_Message (E) = Message,
-               Label & ": unexpected message """ & Ada.Exceptions.Exception_Message (E) & """");
-         end if;
+         Assert
+           (Ada.Exceptions.Exception_Message (E) = Message,
+            Label & ": unexpected message """ & Ada.Exceptions.Exception_Message (E) & """");
    end Expect_Assertion_Error;
 
    ---------------------------------------------------------------------------
@@ -197,6 +195,44 @@ package body Aclida_Argument_Arena_Tests is
       Assert (not Arena.Owns (Arena.View (Values), Never, FLAG_SLOT), "the default reference is never owned");
       Arena.Clear (Values);
    end Test_Default_And_Open;
+
+   procedure Test_Lifecycle_Preconditions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
+      pragma Unreferenced (T);
+      Values : Arena.Arena;
+      Ref    : Arena.Slot_Reference;
+
+      procedure Insert_Before_Open is
+      begin
+         Arena.Insert (Values, Sample.all, FLAG_SLOT, Ref);
+      end Insert_Before_Open;
+
+      procedure Open_With_No_Identity is
+      begin
+         Arena.Open (Values, Ids.NO_IDENTITY);
+      end Open_With_No_Identity;
+
+      procedure Open_Again is
+      begin
+         Arena.Open (Values, Fresh_Identity);
+      end Open_Again;
+
+      procedure Insert_Invalid_Descriptor is
+      begin
+         Arena.Insert (Values, Sample.all, (Kind => Arena.Integer_Family, First => 5, Last => 4), Ref);
+      end Insert_Invalid_Descriptor;
+   begin
+      Expect_Assertion_Error (Insert_Before_Open'Access, Arena.NOT_OPEN_MESSAGE, "insert into a closed arena");
+      Expect_Assertion_Error (Open_With_No_Identity'Access, Arena.NO_IDENTITY_MESSAGE, "open with NO_IDENTITY");
+      Assert (Arena.Identity (Values) = Ids.NO_IDENTITY, "the rejected calls left the arena closed");
+      Arena.Open (Values, Fresh_Identity);
+      Arena.Insert (Values, Sample.all, FLAG_SLOT, Ref);
+      Expect_Assertion_Error (Open_Again'Access, Arena.NOT_RECLAIMED_MESSAGE, "open an arena that owns objects");
+      Expect_Assertion_Error
+        (Insert_Invalid_Descriptor'Access, Arena.INVALID_DESCRIPTOR_MESSAGE, "insert with an invalid descriptor");
+      Assert (Arena.Count (Values) = 1, "the rejected calls changed nothing");
+      Arena.Clear (Values);
+   end Test_Lifecycle_Preconditions;
 
    procedure Test_Growth_And_Cap (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
@@ -370,7 +406,7 @@ package body Aclida_Argument_Arena_Tests is
       Arena.Set_Occurrence (Values, Flag, FLAG_SLOT, VST.Absent, VS.Environment);
       Assert (Arena.State (Values, Flag, FLAG_SLOT) = VST.Absent, "flag bound from the environment is Absent");
       Assert (Arena.Source (Values, Flag, FLAG_SLOT) = VS.Environment, "flag from the environment");
-      Expect_Assertion_Error (Set_Bare'Access, "", "a flag is never Bare");
+      Expect_Assertion_Error (Set_Bare'Access, Arena.INCONSISTENT_STATE_MESSAGE, "a flag is never Bare");
       Assert (Arena.State (Values, Flag, FLAG_SLOT) = VST.Absent, "the rejected update changed nothing");
       Arena.Clear (Values);
    end Test_Flag_State;
@@ -419,9 +455,10 @@ package body Aclida_Argument_Arena_Tests is
       Assert (Arena.Value_Count (Values, Negative, NEGATIVE_SLOT) = 1, "the other slot keeps its own list");
       Assert (Arena.Number_At (Values, Negative, NEGATIVE_SLOT, 1) = -5, "negative bounds");
       Assert (Arena.State (Values, Negative, NEGATIVE_SLOT) = VST.Absent, "the other slot keeps its state");
-      Expect_Assertion_Error (Append_Out_Of_Bounds'Access, "", "a value outside the bounds");
-      Expect_Assertion_Error (Read_Past_Count'Access, "", "a position past the count");
-      Expect_Assertion_Error (Set_Given_From_Environment'Access, "", "Given with a source other than CLI");
+      Expect_Assertion_Error (Append_Out_Of_Bounds'Access, Arena.OUT_OF_BOUNDS_MESSAGE, "a value outside the bounds");
+      Expect_Assertion_Error (Read_Past_Count'Access, Arena.POSITION_MESSAGE, "a position past the count");
+      Expect_Assertion_Error
+        (Set_Given_From_Environment'Access, Arena.INCONSISTENT_STATE_MESSAGE, "Given with a source other than CLI");
       Assert (Arena.Value_Count (Values, Level, LEVEL_SLOT) = 3, "the rejected calls changed nothing");
 
       --  A Last_Wins replacement empties the list and keeps the state.
@@ -458,7 +495,8 @@ package body Aclida_Argument_Arena_Tests is
         (Color'Val (Arena.Number_At (Values, Choice, COLOR_SLOT, 2)) = Blue,
          "the second position converts back to Blue");
       Assert (Color'Pos (Green) in COLOR_SLOT.First .. COLOR_SLOT.Last, "every literal is within the bounds");
-      Expect_Assertion_Error (Append_Past_Last_Position'Access, "", "a position past the last literal");
+      Expect_Assertion_Error
+        (Append_Past_Last_Position'Access, Arena.OUT_OF_BOUNDS_MESSAGE, "a position past the last literal");
       Arena.Clear (Values);
    end Test_Enumeration_Position;
 
@@ -473,6 +511,32 @@ package body Aclida_Argument_Arena_Tests is
       begin
          Arena.Append_Text (Values, Level, LEVEL_SLOT, To_String_Type ("x"));
       end Append_Text_To_Integer;
+
+      procedure Append_Number_To_String is
+      begin
+         Arena.Append_Number (Values, Name, NAME_SLOT, 1);
+      end Append_Number_To_String;
+
+      procedure Read_Number_Of_String is
+         Unused : Arena.Number;
+      begin
+         Unused := Arena.Number_At (Values, Name, NAME_SLOT, 1);
+         Assert (Unused = -1, "unreachable");
+      end Read_Number_Of_String;
+
+      procedure Read_Text_Of_Integer is
+         Unused : String_Type;
+      begin
+         Unused := Arena.Text_At (Values, Level, LEVEL_SLOT, 1);
+         Assert (Unused = To_String_Type ("unreachable"), "unreachable");
+      end Read_Text_Of_Integer;
+
+      procedure Read_Text_Past_Count is
+         Unused : String_Type;
+      begin
+         Unused := Arena.Text_At (Values, Name, NAME_SLOT, 4);
+         Assert (Unused = To_String_Type ("unreachable"), "unreachable");
+      end Read_Text_Past_Count;
    begin
       Arena.Open (Values, Fresh_Identity);
       Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
@@ -486,7 +550,16 @@ package body Aclida_Argument_Arena_Tests is
       Assert (Arena.Text_At (Values, Name, NAME_SLOT, 2) = Empty_String, "an empty string is a value");
       Assert (Arena.Text_At (Values, Name, NAME_SLOT, 3) = To_String_Type ("gamma"), "third string");
       Assert (Arena.Value_Count (Values, Level, LEVEL_SLOT) = 0, "the integer slot holds no string");
-      Expect_Assertion_Error (Append_Text_To_Integer'Access, "", "a string into an integer slot");
+      Expect_Assertion_Error
+        (Append_Text_To_Integer'Access, Arena.WRONG_FAMILY_MESSAGE, "a string into an integer slot");
+      Expect_Assertion_Error
+        (Append_Number_To_String'Access, Arena.WRONG_FAMILY_MESSAGE, "a number into a string slot");
+      Expect_Assertion_Error
+        (Read_Number_Of_String'Access, Arena.WRONG_FAMILY_MESSAGE, "a number read of a string slot");
+      Expect_Assertion_Error
+        (Read_Text_Of_Integer'Access, Arena.WRONG_FAMILY_MESSAGE, "a string read of an integer slot");
+      Expect_Assertion_Error (Read_Text_Past_Count'Access, Arena.POSITION_MESSAGE, "a string position past the count");
+      Assert (Arena.Value_Count (Values, Name, NAME_SLOT) = 3, "the rejected calls changed nothing");
       Arena.Clear (Values);
    end Test_String_List;
 
@@ -570,6 +643,7 @@ package body Aclida_Argument_Arena_Tests is
       Register_Routine (T, Test_Consistent_State_Rules'Access, "consistent occurrence state");
       Register_Routine (T, Test_Next_Capacity'Access, "Next_Capacity");
       Register_Routine (T, Test_Default_And_Open'Access, "default arena and Open");
+      Register_Routine (T, Test_Lifecycle_Preconditions'Access, "Open and Insert preconditions");
       Register_Routine (T, Test_Growth_And_Cap'Access, "growth 4, 8, ..., 256 and the MAX_ARGUMENTS cap");
       Register_Routine
         (T, Test_Stale_Reference_After_Reinitialization'Access, "stale reference after re-initialization");

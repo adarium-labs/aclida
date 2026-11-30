@@ -34,6 +34,8 @@
 --      (another arena). Without assertions the index is still checked against
 --      the current table: the read never dangles, but it returns the value at
 --      that index of the current arena (ADR-0044 § 4.4).
+--    * Every other precondition clause a caller can break also raises its
+--      own message constant (*_MESSAGE below) under -gnata.
 --    * Owns compares the whole descriptor, so the caller states the
 --      descriptor it expects (a typed handle passes its own SLOT_DESCRIPTOR).
 --    * The value operations frame the declaration view (View = View'Old):
@@ -115,10 +117,23 @@ is
    --  Precondition messages (raised as Assertion_Error under -gnata)
    ---------------------------------------------------------------------------
 
-   NOT_OWNED_MESSAGE   : constant String :=
+   NOT_OWNED_MESSAGE          : constant String :=
      "Argument_Arena: the slot reference is not owned by this arena (stale or foreign handle)";
-   FULL_MESSAGE        : constant String := "Argument_Arena.Insert: the arena already holds MAX_ARGUMENTS arguments";
-   VALUES_FULL_MESSAGE : constant String := "Argument_Arena: the slot already holds MAX_VALUES values";
+   FULL_MESSAGE               : constant String :=
+     "Argument_Arena.Insert: the arena already holds MAX_ARGUMENTS arguments";
+   VALUES_FULL_MESSAGE        : constant String := "Argument_Arena: the slot already holds MAX_VALUES values";
+   NOT_RECLAIMED_MESSAGE      : constant String := "Argument_Arena.Open: the arena is not reclaimed (Clear it first)";
+   NO_IDENTITY_MESSAGE        : constant String := "Argument_Arena.Open: NO_IDENTITY is not the identity of a root";
+   NOT_OPEN_MESSAGE           : constant String := "Argument_Arena.Insert: the arena is not open (Open it first)";
+   INVALID_DESCRIPTOR_MESSAGE : constant String :=
+     "Argument_Arena.Insert: the descriptor is not valid (see Is_Valid_Descriptor)";
+   WRONG_FAMILY_MESSAGE       : constant String :=
+     "Argument_Arena: the operation does not apply to the family of the slot";
+   OUT_OF_BOUNDS_MESSAGE      : constant String :=
+     "Argument_Arena.Append_Number: the value is outside the bounds of the slot's descriptor";
+   POSITION_MESSAGE           : constant String := "Argument_Arena: the position is past the value count of the slot";
+   INCONSISTENT_STATE_MESSAGE : constant String :=
+     "Argument_Arena.Set_Occurrence: the state and the source are inconsistent (see Is_Consistent_State)";
 
    ---------------------------------------------------------------------------
    --  Descriptors
@@ -281,7 +296,10 @@ is
    procedure Open (Values : in out Arena; Id : Root_Identity)
    with
      Global => null,
-     Pre    => Is_Valid (Values) and then Is_Reclaimed (Values) and then Id /= NO_IDENTITY,
+     Pre    =>
+       Is_Valid (Values)
+       and then (Is_Reclaimed (Values) or else raise Ada.Assertions.Assertion_Error with NOT_RECLAIMED_MESSAGE)
+       and then (Id /= NO_IDENTITY or else raise Ada.Assertions.Assertion_Error with NO_IDENTITY_MESSAGE),
      Post   =>
        Is_Valid (Values)
        and then Is_Reclaimed (Values)
@@ -310,9 +328,10 @@ is
      Global => null,
      Pre    =>
        Is_Valid (Values)
-       and then Identity (Values) /= NO_IDENTITY
+       and then (Identity (Values) /= NO_IDENTITY or else raise Ada.Assertions.Assertion_Error with NOT_OPEN_MESSAGE)
        and then (Count (Values) < MAX_ARGUMENTS or else raise Ada.Assertions.Assertion_Error with FULL_MESSAGE)
-       and then Is_Valid_Descriptor (Expected),
+       and then (Is_Valid_Descriptor (Expected)
+                 or else raise Ada.Assertions.Assertion_Error with INVALID_DESCRIPTOR_MESSAGE),
      Post   =>
        Is_Valid (Values)
        and then Extends (View (Values), View (Values)'Old)
@@ -392,8 +411,9 @@ is
        Is_Valid (Values)
        and then (Owns (View (Values), Ref, Expected)
                  or else raise Ada.Assertions.Assertion_Error with NOT_OWNED_MESSAGE)
-       and then Expected.Kind in Number_Family
-       and then Position <= Value_Count (Values, Ref, Expected),
+       and then (Expected.Kind in Number_Family or else raise Ada.Assertions.Assertion_Error with WRONG_FAMILY_MESSAGE)
+       and then (Position <= Value_Count (Values, Ref, Expected)
+                 or else raise Ada.Assertions.Assertion_Error with POSITION_MESSAGE),
      Post   => Number_At'Result in Expected.First .. Expected.Last;
 
    --  The value at Position of a string slot.
@@ -411,8 +431,9 @@ is
        Is_Valid (Values)
        and then (Owns (View (Values), Ref, Expected)
                  or else raise Ada.Assertions.Assertion_Error with NOT_OWNED_MESSAGE)
-       and then Expected.Kind = String_Family
-       and then Position <= Value_Count (Values, Ref, Expected);
+       and then (Expected.Kind = String_Family or else raise Ada.Assertions.Assertion_Error with WRONG_FAMILY_MESSAGE)
+       and then (Position <= Value_Count (Values, Ref, Expected)
+                 or else raise Ada.Assertions.Assertion_Error with POSITION_MESSAGE);
 
    ---------------------------------------------------------------------------
    --  Value state (written by the parser and the binder)
@@ -438,7 +459,8 @@ is
        Is_Valid (Values)
        and then (Owns (View (Values), Ref, Expected)
                  or else raise Ada.Assertions.Assertion_Error with NOT_OWNED_MESSAGE)
-       and then Is_Consistent_State (Expected.Kind, New_State, New_Source),
+       and then (Is_Consistent_State (Expected.Kind, New_State, New_Source)
+                 or else raise Ada.Assertions.Assertion_Error with INCONSISTENT_STATE_MESSAGE),
      Post   =>
        Is_Valid (Values)
        and then View (Values) = View (Values)'Old
@@ -459,8 +481,9 @@ is
        Is_Valid (Values)
        and then (Owns (View (Values), Ref, Expected)
                  or else raise Ada.Assertions.Assertion_Error with NOT_OWNED_MESSAGE)
-       and then Expected.Kind in Number_Family
-       and then Value in Expected.First .. Expected.Last
+       and then (Expected.Kind in Number_Family or else raise Ada.Assertions.Assertion_Error with WRONG_FAMILY_MESSAGE)
+       and then (Value in Expected.First .. Expected.Last
+                 or else raise Ada.Assertions.Assertion_Error with OUT_OF_BOUNDS_MESSAGE)
        and then (Value_Count (Values, Ref, Expected) < MAX_VALUES
                  or else raise Ada.Assertions.Assertion_Error with VALUES_FULL_MESSAGE),
      Post   =>
@@ -484,7 +507,7 @@ is
        Is_Valid (Values)
        and then (Owns (View (Values), Ref, Expected)
                  or else raise Ada.Assertions.Assertion_Error with NOT_OWNED_MESSAGE)
-       and then Expected.Kind = String_Family
+       and then (Expected.Kind = String_Family or else raise Ada.Assertions.Assertion_Error with WRONG_FAMILY_MESSAGE)
        and then (Value_Count (Values, Ref, Expected) < MAX_VALUES
                  or else raise Ada.Assertions.Assertion_Error with VALUES_FULL_MESSAGE),
      Post   =>
