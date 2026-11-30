@@ -42,6 +42,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New public opt-in generic child `Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms`, instantiated through an
   instance of `Enumerations` (`Bool_Enums.Boolean_Forms (False_Value => ..., True_Value => ...)`). It provides the
   Boolean-shaped argument and option factories over any two-literal enumeration and is what `Booleans` instantiates.
+- `Aclida.CLI.Identities` and `Aclida.CLI.Argument_Arena` (KI-051 K2, ADR-0044 § 2–4), proved SPARK units, not yet
+  used by the root: an issuer of root identities that are never reused (exhaustion is a precondition), and an owning
+  table of argument objects that grows from 4 slots by doubling up to `MAX_ARGUMENTS` (crate configuration
+  `Max_Arguments`, default 256), with a descriptor and the parsed value state per slot (flag, integer, enumeration
+  position, string; one value list per slot) and a public `Owns` test of a slot reference.
+
 ### Changed
 - The documentation is licensed under the same licence as the code, Apache-2.0 WITH LLVM-exception; only the
   vendored portions listed in `NOTICE.md` keep Apache-2.0 OR CC-BY-4.0 (or MIT for `tools/ste_lint/`).
