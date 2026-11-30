@@ -98,7 +98,15 @@ force-checkout sync script); runner uses `git -C ~/workspaces/aclida-next worktr
   → impl agent 73c87458: 01e6faeb gnatformat serialization (main copy also not clean → whole-file churn),
   af72632f Boolean_Forms spec SPARK On (prove-unit 0 unproved). Remaining MASKING: boolean_forms.adb:11 body Off.
   Delta review r2 Terra 766ce402 (1cd8a213..af72632f): SHIPS, 0 findings. QUESTION Q3 (body Off) sent to parent.
-  After A5: closing gate #2 on final HEAD (fresh runner, VPS). Next: Terra review of 1246b703..HEAD src (3-B impl),
+  After A5: f3fc025f comment + docs/proof/boundaries.md B-BOOL-1. Review r3 Terra 6cb7674e: DO NOT SHIP (F1
+  precondition claim overstated) → ea468bb1 CONFIRMED → r4 Terra 6dccd792: SHIPS. Task "A5 doc" DNS count = 1.
+  Closing gate #2: fresh runner 49a84c84 (VPS) @da6078f9; ea468bb1 is docs-only after it → re-run pre-review,
+  trace-check, validate-reqs on final HEAD.
+  Gate #2 @da6078f9 GREEN: builds 0/0 (sibling notice only); 5 backends 2961/0/0; e2e 171 ok 0 not ok RC0;
+  prove.sh RC0, prove-diff RC0 NEW 0 (cli 112=112, common 26=26, style 26=26, others 0); trace-check 0;
+  validate-reqs 0; PRE_REVIEW_ALLOW=MASKING pre-review RC0; plain pre-review RC2 with exactly ONE MASKING
+  location boolean_forms.adb:19 (= the A5 body Off; line moved 11→19 by the A5 comment in f3fc025f);
+  baselines untouched; tree clean. Final-HEAD delta check (docs-only ea468bb1 + notes) by a fresh runner on dev. Next: Terra review of 1246b703..HEAD src (3-B impl),
   then closing gate (fresh runner, VPS) on final HEAD.
 - Before closing gate: rebase on main 1246b703 (prove.sh obj-dir fix; tools-only delta), proofs with fixed tool.
 
