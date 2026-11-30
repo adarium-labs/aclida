@@ -112,9 +112,9 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms is
 
    --  Creates a Boolean argument (positional) with no default value.
    --
-   --  @param Enable_Numeric  True to recognise 1/0 as False/True (default True)
-   --  @param Enable_Yes_No   True to recognise yes/no as False/True (default True)
-   --  @param Enable_On_Off   True to recognise on/off as False/True (default True)
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
    function Create_Argument
@@ -138,9 +138,9 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms is
 
    --  Creates a Boolean argument (positional) with a single default value.
    --
-   --  @param Enable_Numeric  True to recognise 1/0 as False/True (default True)
-   --  @param Enable_Yes_No   True to recognise yes/no as False/True (default True)
-   --  @param Enable_On_Off   True to recognise on/off as False/True (default True)
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
    --  @param Default         Value bound when the argument is absent
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
@@ -166,9 +166,9 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms is
 
    --  Creates a Boolean argument (positional) with a default value collection.
    --
-   --  @param Enable_Numeric  True to recognise 1/0 as False/True (default True)
-   --  @param Enable_Yes_No   True to recognise yes/no as False/True (default True)
-   --  @param Enable_On_Off   True to recognise on/off as False/True (default True)
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
    --  @param Defaults        Values bound when the argument is absent
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
@@ -202,9 +202,9 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms is
    --  ADR-0031).  The optional-value variant (a bare occurrence with no value)
    --  is not provided here.
    --
-   --  @param Enable_Numeric  True to recognise 1/0 as False/True (default True)
-   --  @param Enable_Yes_No   True to recognise yes/no as False/True (default True)
-   --  @param Enable_On_Off   True to recognise on/off as False/True (default True)
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
    --  @relation(llr_40_typed_booleans.4) @relation(llr_40_typed_booleans.5)
@@ -258,9 +258,9 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms is
    --  A default combined with Required => True is rejected by the precondition
    --  (a required option's default could never apply).
    --
-   --  @param Enable_Numeric  True to recognise 1/0 as False/True (default True)
-   --  @param Enable_Yes_No   True to recognise yes/no as False/True (default True)
-   --  @param Enable_On_Off   True to recognise on/off as False/True (default True)
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
    --  @param Default         Value bound when the option is absent
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)
@@ -314,9 +314,9 @@ package Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms is
    --  A default combined with Required => True is rejected by the precondition
    --  (a required option's default could never apply).
    --
-   --  @param Enable_Numeric  True to recognise 1/0 as False/True (default True)
-   --  @param Enable_Yes_No   True to recognise yes/no as False/True (default True)
-   --  @param Enable_On_Off   True to recognise on/off as False/True (default True)
+   --  @param Enable_Numeric  True to recognise 1/0 as True/False (default True)
+   --  @param Enable_Yes_No   True to recognise yes/no as True/False (default True)
+   --  @param Enable_On_Off   True to recognise on/off as True/False (default True)
    --  @param Defaults        Values bound when the option is absent
    --  @return Capturable Argument_Access handle
    --  @relation(llr_40_typed_booleans.1) @relation(llr_40_typed_booleans.3)

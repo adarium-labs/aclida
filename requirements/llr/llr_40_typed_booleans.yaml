@@ -199,6 +199,7 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Types.Constrained.Booleans
+      - Aclida.CLI.Types.Constrained.Enumerations.Boolean_Forms
       - Aclida.CLI.Types.Constrained.Enumerations
     meta:
       origin: synthesized
