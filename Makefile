@@ -100,7 +100,7 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 # result ("standard:wide_wide_string") is illegal for the typed variable.
 STRING_TYPE ?= standard
 
-.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review check-client check-readme-example \
+.PHONY: help doctor check-toolchain-libs check-toolchain-tracer check-toolchain build test e2e prove format clean check-workflow pre-review test-pre-review test-prove-tools check-client check-readme-example \
         ci-local-fast ci-local-full ci-local-plan \
         generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
@@ -178,6 +178,9 @@ pre-review: ## Pre-review checks on BASE...HEAD before independent review (BASE=
 
 test-pre-review: ## Self-test of the pre-review gate (throw-away git repositories)
 	bash tools/test_pre_review.sh
+
+test-prove-tools: ## Self-test of the proof result-directory selection (fixture obj/ trees)
+	bash tools/test_prove_tools.sh
 
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)
@@ -306,8 +309,7 @@ endif
 prove-stats: ## Most expensive SPARK checks, time and steps (CRATE= narrows; TOP= list size)
 	@for crate in $(or $(CRATE),$(ALL_PROVE_CRATES)); do \
 	   echo "=== $$crate"; \
-	   dir=$$(find "libs/$$crate/obj" -type d -name gnatprove -not -path '*/sparklib/*' 2>/dev/null | head -1); \
-	   test -n "$$dir" || { echo "prove-stats: no proof directory for $$crate" >&2; exit 1; }; \
+	   dir=$$(bash tools/prove_proof_dir.sh "$$crate") || { echo "prove-stats: no proof directory for $$crate" >&2; exit 1; }; \
 	   marker=$$(mktemp); \
 	   tools/prove.sh "$$crate" -- --report=statistics >/dev/null 2>&1; \
 	   rc=$$?; \
@@ -441,7 +443,7 @@ inventories: code-inventory test-inventory ## Generate both inventories
 PROOF_CRATE ?= common
 # The crate's own proof directory, not the one of the sparklib dependency
 # that shares its obj/ tree.
-PROOF_DIR = $(shell find "$(CURDIR)/libs/$(PROOF_CRATE)/obj" -type d -name gnatprove -not -path '*/sparklib/*' 2>/dev/null | head -1)
+PROOF_DIR = $(shell bash tools/prove_proof_dir.sh "$(PROOF_CRATE)" 2>/dev/null)
 
 prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (assumptions, output header)
 	# tools/prove.sh runs a plain `alr exec`: resolve the crate non-interactively
@@ -449,7 +451,7 @@ prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (as
 	(cd "libs/$(PROOF_CRATE)" && $(ALR) build --stop-after=generation >/dev/null)
 	tools/prove.sh $(PROOF_CRATE) -- --clean >/dev/null 2>&1 || true
 	tools/prove.sh $(PROOF_CRATE) -- -f --level=2 --report=statistics --assumptions --output-header
-	dir=$$(find "libs/$(PROOF_CRATE)/obj" -type d -name gnatprove -not -path '*/sparklib/*' | head -1); test -n "$$dir"
+	dir=$$(bash tools/prove_proof_dir.sh "$(PROOF_CRATE)") && test -n "$$dir"
 	(cd "libs/$(PROOF_CRATE)" && $(ALR) exec -- gnatprove --version) > "$$dir/gnatprove-version.txt"
 
 # ----------------------------------------------------------------------------

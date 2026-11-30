@@ -98,3 +98,46 @@ prove_stale_captures() {
    done
    return 0
 }
+
+#  Crates whose project appends the wide-string encoding to the build directory
+#  (`Backend_Dir` in libs/<crate>/*.gpr): obj/wide_string/<encoding>. common and
+#  docgen name only obj/<STRING_TYPE>.
+PROVE_ENCODING_CRATES=(style reflow layout aclida_terminal cli)
+
+#  The GNATprove result directory of ONE crate for the backend (and encoding)
+#  in force, derived from the same STRING_TYPE / ANYSTRING_WIDE_ENV_ENCODING
+#  values the prover is invoked with, exactly as the crate's project computes its
+#  Object_Dir: libs/<crate>/obj/<backend>[/<encoding>]/gnatprove. The path is
+#  printed whether or not it exists; it is NEVER discovered by searching obj/,
+#  because a stale tree of another backend would be found as readily as this one.
+prove_proof_dir() {
+   local repo="$1" crate="$2" backend dir
+   backend="$(prove_backend "${STRING_TYPE:-standard}")" || exit 2
+   dir="$repo/libs/$crate/obj/$backend"
+   case "$backend" in
+      wide_string | wide_wide_string)
+         case " ${PROVE_ENCODING_CRATES[*]} " in
+            *" $crate "*) dir="$dir/${ANYSTRING_WIDE_ENV_ENCODING:-utf_8}" ;;
+         esac
+         ;;
+   esac
+   printf '%s/gnatprove\n' "$dir"
+}
+
+#  Same, but an absent directory is an error (status 1, message on stderr), and
+#  so is one whose report `gnatprove.out` is not newer than MARKER (a file taken
+#  before the prover started) when MARKER is given: that tree was left by an
+#  earlier run. Never falls back to another backend's directory.
+prove_require_proof_dir() {
+   local repo="$1" crate="$2" marker="${3:-}" dir
+   dir="$(prove_proof_dir "$repo" "$crate")" || exit 2
+   if [ ! -d "$dir" ]; then
+      echo "prove: $crate: no proof directory for STRING_TYPE=${STRING_TYPE:-standard} ($dir)" >&2
+      return 1
+   fi
+   if [ -n "$marker" ] && [ ! "$dir/gnatprove.out" -nt "$marker" ]; then
+      echo "prove: $crate: $dir/gnatprove.out was not written by this run (stale tree)" >&2
+      return 1
+   fi
+   printf '%s\n' "$dir"
+}

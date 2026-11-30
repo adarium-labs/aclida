@@ -39,8 +39,17 @@
 # for tools/prove_diff.sh.
 #
 # GNATprove comes from the crate's Alire environment (`alr exec`). Its report
-# per crate is obj/<STRING_TYPE>/gnatprove/gnatprove.out (path given by the
-# project's Object_Dir).
+# per crate is obj/<STRING_TYPE>[/<encoding>]/gnatprove/gnatprove.out (path given
+# by the project's Object_Dir).
+#
+# Results are read ONLY from the directory of the backend (and, for the wide
+# backends, the encoding) proven in this run: prove_proof_dir (prove_lib.sh)
+# derives it from STRING_TYPE / ANYSTRING_WIDE_ENV_ENCODING, the values the project
+# turns into its Object_Dir, and nothing searches obj/. A missing directory, or a
+# gnatprove.out not newer than the run start, fails the run (exit 1, message on
+# stderr); another backend's tree (obj/wide_wide_string next to a standard run, clean
+# or red) is never consulted, so it can produce neither a false red nor a false
+# green. The Makefile readers use tools/prove_proof_dir.sh, the same derivation.
 #
 # Known: libs/cli does not pass yet (SPARK legality errors in several units,
 # KI-039); the other crates do.
@@ -90,7 +99,7 @@ project_of() {
 is_crate() { [ -n "$(project_of "$1")" ]; }
 
 usage() {
-   sed -n '2,57p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+   sed -n '2,66p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 die_usage() {
@@ -482,12 +491,12 @@ verify_scope() {
 
    #  The proof directory of the crate itself, not the sparklib dependency's.
    local dir unit base stale=""
-   dir="$(find "$REPO_ROOT/libs/$crate/obj" -type d -name gnatprove \
-      -not -path '*/sparklib/*' 2>/dev/null | head -1)"
-   if [ -z "$dir" ]; then
-      echo "prove.sh: $crate: no proof directory under obj/ to verify the scope against" >&2
+   #  Derived from the backend gnatprove ran on, never found by searching obj/:
+   #  another backend's stale tree must not be read in its place.
+   dir="$(prove_require_proof_dir "$REPO_ROOT" "$crate" "$marker")" || {
+      echo "prove.sh: $crate: no fresh proof directory of this backend to verify the scope against" >&2
       exit 1
-   fi
+   }
 
    #  A selected unit must have been analysed, which gnatprove proves by
    #  writing `<unit>.spark`. That file is also written for a unit whose body
@@ -554,8 +563,10 @@ crate_deps() {
 #  reads; without them gnatprove analyses nothing and reports "no checks
 #  generated". The sparklib dependency shares obj/ and is skipped.
 crate_proved() {
-   [ -n "$(find "$REPO_ROOT/libs/$1/obj" -path '*gnatprove/*' -name '*.ali' \
-      -not -path '*/sparklib/*' 2>/dev/null | head -1)" ]
+   local dir
+   dir="$(prove_proof_dir "$REPO_ROOT" "$1")" || exit 2
+   [ -d "$dir" ] || return 1
+   [ -n "$(find "$dir" -name '*.ali' 2>/dev/null | head -1)" ]
 }
 
 #  The first-party dependencies of a crate, recursively, in dependency order
