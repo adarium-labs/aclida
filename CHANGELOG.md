@@ -43,10 +43,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instance of `Enumerations` (`Bool_Enums.Boolean_Forms (False_Value => ..., True_Value => ...)`). It provides the
   Boolean-shaped argument and option factories over any two-literal enumeration and is what `Booleans` instantiates.
 - `Aclida.CLI.Identities` and `Aclida.CLI.Argument_Arena` (KI-051 K2, ADR-0044 § 2–4), proved SPARK units, not yet
-  used by the root: an issuer of root identities that are never reused (exhaustion is a precondition), and an owning
+  used by the root: an issuer of root identities that are never reused (exhaustion is a precondition; the instance
+  of the generic `Aclida.CLI.Generic_Identities`, whose state no other unit can reach), and an owning
   table of argument objects that grows from 4 slots by doubling up to `MAX_ARGUMENTS` (crate configuration
   `Max_Arguments`, default 256), with a descriptor and the parsed value state per slot (flag, integer, enumeration
-  position, string; one value list per slot) and a public `Owns` test of a slot reference.
+  position, string; one value list per slot) and a public `Owns` test of a slot reference. Every precondition a
+  caller can break raises `Assertion_Error` with its own message constant under `-gnata`.
 
 ### Changed
 - The documentation is licensed under the same licence as the code, Apache-2.0 WITH LLVM-exception; only the

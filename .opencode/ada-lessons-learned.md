@@ -252,6 +252,20 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Right:** State `Table'Last >= 1` in the invariant (every allocation has at least one slot).
   **Why:** A non-null access may designate an empty array (`1 .. 0`); GNATprove: "postcondition might fail, cannot
   prove (Capacity'Result = 0) = Is_Reclaimed (Values)".
+- **Wrong:** Moving an issuer's state from the body to the private part (`Part_Of`) so that a test child can drive it
+  to exhaustion (KI-051 K2, review r1, 2026-11-30).
+  **Right:** Keep the state in a package body and make the limit a generic formal: the framework uses a library-level
+  instance (`package Aclida.CLI.Identities is new Aclida.CLI.Generic_Identities (2**63 - 1);`, with
+  `pragma SPARK_Mode (On);` before the context clause, else GNATprove skips the instance) and the test instantiates
+  a small limit.
+  **Why:** Every child unit sees the private part, a client-written child of `Aclida.CLI` included, so it could
+  reset the state and get an identity issued twice: the guarantee is broken by the seam meant to test it.
+- **Wrong:** A negative test that accepts any `Assertion_Error` (`Expect_Assertion_Error (Action, "", ...)`) for a
+  precondition clause with no message (KI-051 K2, review r1, 2026-11-30).
+  **Right:** Give each clause a caller can break its own message (`(C or else raise Assertion_Error with
+  X_MESSAGE)`) and assert that exact message.
+  **Why:** Any other failing clause (Is_Valid, Owns, a wrong family) raises the same exception, so the test passes
+  for the wrong reason.
 
 ## I/O & Runtime
 
@@ -295,6 +309,14 @@ This file is a **living knowledge base** of Ada-specific mistakes and correction
   **Right:** Take the command's own exit code (`alr build > log; echo $?`) and read the log for `(style)` lines too.
   **Why:** A `-gnatyM` line-length message is a `(style)` line, not an "error" one, but `-gnatwe` still fails the
   compilation: the filter printed nothing and the unit had no object file.
+
+- **Wrong:** Running `gmake prove-unit` on `standard` after a `STRING_TYPE=wide_wide_string` proof in the same
+  worktree (KI-051 K2, 2026-11-30).
+  **Right:** Remove the other backend's `libs/cli/obj/<backend>` tree first (it is build output), or prove one backend
+  per worktree.
+  **Why:** `tools/prove.sh` verifies the scope in the first `obj/*/gnatprove` directory `find` returns
+  (`obj/wide_wide_string/utf_8/gnatprove`), not the current backend's, and fails with "was not re-analysed by this
+  run" although the proof ran.
 
 ## Accessibility & Context Clauses
 
