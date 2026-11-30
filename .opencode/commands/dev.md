@@ -9,7 +9,7 @@ once in `engine/workflow/` (read `engine/workflow/README.md` before
 orchestrating): a feature is a chain of **tasks**, each specified in
 `engine/workflow/tasks/<task>.md`, each run by a thin sub-agent of the same
 name, each done **only when its mechanical oracle passes**. You select the
-chain, dispatch the tasks, verify every oracle yourself, relay questions, and
+chain, dispatch the tasks, verify every oracle independently, relay questions, and
 respect the human gates.
 
 ## Task
@@ -135,8 +135,10 @@ For each task in the chain:
    `review`, a `QUESTION:` at the head of the report — append it to
    `questions.md` yourself). Relay every unanswered question to the user, write
    the answer back as `A<n>:`, and re-dispatch so the task resumes.
-5. **Re-run the task's oracle yourself** and read the raw output. Never take the
-   agent's word.
+5. **Verify the task's oracle independently** and read the raw output: fast checks
+   (`validate-reqs`, `trace-check`, file existence) yourself; heavy gates (build, test,
+   e2e, prove, coverage) through a fresh runner agent that edits no source and reports
+   the exit codes and the commit hash. Never take the agent's word.
 6. Set the line to `oracle-passed` (or `blocked`), update
    `.ai/.dev-state.json`, and respect the task's human gate: present the
    results and STOP when the table says so.
@@ -229,7 +231,7 @@ When Paseo tools are enabled (`create_agent`, `send_agent_prompt`,
 4. `create_agent` with `provider: <profile provider>/<profile model>`,
    `workspaceId` (feature workspace from `ads` on, omitted before),
    `notifyOnFinish: true`, `title: "[<task>] <feature>"`.
-5. When it finishes, verify the oracle yourself and continue the loop above.
+5. When it finishes, verify the oracle independently (see step 5 of the loop) and continue the loop above.
 
 **Fallbacks and guards:**
 

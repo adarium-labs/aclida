@@ -65,7 +65,7 @@ aclida/
 ├── meta/aclida/          # Meta-package alire.toml (combines all libs)
 ├── requirements/         # EARS YAML requirements: conops.md → hlr/ → llr/, backlog/ (688 statements)
 ├── docs/
-│   ├── adr/              # 35 Architecture Decision Records (MADR)
+│   ├── adr/              # 44 Architecture Decision Records (MADR)
 │   ├── architecture/     # arc42 technical architecture
 │   ├── requirements/     # Legacy StrictDoc .sdoc — lineage only (docs/requirements-migration-map.md)
 │   ├── tech-specs/       # Per-feature technical specifications
@@ -86,7 +86,7 @@ aclida/
 | Write tests | `libs/cli/tests/src/` | AUnit, 1938 in `libs/cli` (standard back end), multi-backend binaries |
 | Add example app | `libs/cli/examples/` | Copy hello_world scaffold |
 | Hooks (lifecycle seams) | `libs/cli/src/aclida-cli-hooks.ads` | 10 named points; example: `examples/hook_points/`, `showcase_app` |
-| Design decision | `docs/adr/` | MADR format, 35 existing |
+| Design decision | `docs/adr/` | MADR format, 44 existing |
 | Requirement | `requirements/` | EARS YAML, CONOPS → HLR → LLR; rules in `requirements/README.md` |
 | Build config | `libs/cli/aclida_cli.gpr` | GPRbuild project file |
 | Package manifest | `libs/cli/alire.toml` | Alire crate config |
