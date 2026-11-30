@@ -40,8 +40,8 @@ sub-lots P7e-0 to P7e-15b, each reviewed to SHIPS) is merged fast-forward on
   `check-coverage` unrestricted over all crates RC 0 at **87.34 %** stmt+mcdc
   (231 sources); baseline ratcheted in its own commit (non-exempted violations
   3619 → 2925, `root_command.adb` 430 → 207).
-- **Proof**: `prove-diff` NEW 0; `libs/cli` 130 → **127** unproved (baseline
-  ratcheted), `common` and `style` 26 / 26.
+- **Proof**: `prove-diff` NEW 0; `libs/cli` 130 → **112** unproved (baseline
+  ratcheted 127 → 112 in 87bca86f, KI-051 K1a/K1b), `common` and `style` 26 / 26.
 - **Behaviour fixed** (CHANGELOG `[Unreleased]`): finalizer error keeps the
   handler's exit code (D-a); recorded diagnostics written in recording order
   around a post-parse hook failure (D-b, D-f); constraint spans in command-line
@@ -86,7 +86,8 @@ KI-051 K1 done, K0 written; then the case follow-up and the shortcut lot 3b, KI-
 K2–K8, T3-13, the library split 2b, KI-045, the Track 3 proof lots and the release
 steps). Track 3 item definitions stay in
 `docs/plans/2026-10-31-track3-spark-prep.md`. KI-039 today: `libs/cli` has 0 legality
-errors and 127 unproved checks (`tools/proof_baseline/cli.txt`). The 3,150-error
+errors and 112 unproved checks (`tools/proof_baseline/cli.txt`, ratcheted 127 → 112
+in 87bca86f, KI-051 K1a/K1b). The 3,150-error
 figure of 2026-10-31 is history. Publishing is blocked by the local sibling path
 pins (Q11, human decision pending). The proof-caching strategy is in place:
 `tools/prove.sh` keeps VCs across runs, and `tools/prove_diff.sh` turns a re-run
@@ -191,7 +192,7 @@ AUnit tests on the `standard` back end. `cli` is measured on `main` `95bfba56`
 
 ## Known blockers
 
-- **KI-039**: `libs/cli` does not pass GNATprove: 130 unproved checks remain (`docs/known-issues.md`).
+- **KI-039**: `libs/cli` does not pass GNATprove: 112 unproved checks remain (`docs/known-issues.md`; ratcheted 127 → 112 in 87bca86f, KI-051 K1a/K1b).
 - **KI-048**: `gmake check-coverage` is red on main (stale baseline); debt before 1.0.0.
 - **KI-042**: closed — the toolchain policy is per crate and the family is
   validated on GNAT 15.1.2.

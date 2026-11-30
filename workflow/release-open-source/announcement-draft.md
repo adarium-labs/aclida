@@ -28,7 +28,7 @@ Two features I'm particularly happy with:
 
 Env vars can be prefixed per application (`MYAPP_PORT`) or declared by their exact name (`NO_COLOR`).
 
-**Where it is going.** The goal for 1.0.0 is that `libs/cli` is formally proved with SPARK: absence of run-time errors, with the few non-SPARK boundaries listed and justified. It is not there yet (127 unproved checks at last count): no release, the API will still change, and the crates are not in the Alire index. You can build from a clone (see "Building from a clone" in the README).
+**Where it is going.** The goal for 1.0.0 is that `libs/cli` is formally proved with SPARK: absence of run-time errors, with the few non-SPARK boundaries listed and justified. It is not there yet (112 unproved checks at last count): no release, the API will still change, and the crates are not in the Alire index. You can build from a clone (see "Building from a clone" in the README).
 
 Around it, the repo already holds early crates for styling, text wrapping and terminal output; a layout crate is a skeleton. The long-term target is a meta-framework (think Rich or Spectre.Console for Ada): components, interactive prompts, then a TUI. That comes much later.
 
