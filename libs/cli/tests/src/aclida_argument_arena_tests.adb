@@ -364,6 +364,25 @@ package body Aclida_Argument_Arena_Tests is
       Arena.Clear (Other);
    end Test_Foreign_Reference;
 
+   procedure Test_Reference_Beyond_View_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
+      pragma Unreferenced (T);
+      Values : Arena.Arena;
+      Before : Arena.Decl_View;
+      Ref    : Arena.Slot_Reference;
+   begin
+      Arena.Open (Values);
+      Before := Arena.View (Values);   --  the snapshot taken before the Insert: Count = 0
+      Assert (Before.Identity = Arena.Identity (Values), "the snapshot carries the arena's identity");
+      Assert (Before.Count = 0, "the snapshot declares no slot");
+      Arena.Insert (Values, Sample.all, FLAG_SLOT, Ref);   --  Ref: this identity, index 1
+      Assert (Arena.Owns (Arena.View (Values), Ref, FLAG_SLOT), "the current view owns the new reference");
+      Assert
+        (not Arena.Owns (Before, Ref, FLAG_SLOT),
+         "a view taken before the Insert does not own it: same identity, index beyond its Count");
+      Arena.Clear (Values);
+   end Test_Reference_Beyond_View_Count;
+
    procedure Test_Foreign_Reference_Every_Operation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
       pragma Unreferenced (T);
@@ -728,6 +747,7 @@ package body Aclida_Argument_Arena_Tests is
       Register_Routine
         (T, Test_Stale_Reference_After_Reinitialization'Access, "stale reference after re-initialization");
       Register_Routine (T, Test_Foreign_Reference'Access, "foreign reference");
+      Register_Routine (T, Test_Reference_Beyond_View_Count'Access, "reference beyond the Count of an earlier view");
       Register_Routine
         (T, Test_Foreign_Reference_Every_Operation'Access, "foreign reference rejected by every operation");
       Register_Routine (T, Test_Wrong_Descriptor'Access, "reference with another descriptor");
