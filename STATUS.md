@@ -176,8 +176,9 @@ AUnit tests on the `standard` back end. `cli` is measured on `main` `95bfba56`
 | aclida_terminal | 28 |
 
 - **Proof** (`tools/prove.sh`, crate by crate). `reflow` and `layout` prove (as of
-  2026-10-27). `libs/cli` is not GNATprove-green: 0 legality errors and 130
-  unproved checks in `tools/proof_baseline/cli.txt` (KI-039, `docs/known-issues.md`).
+  2026-10-27). `libs/cli` is not GNATprove-green: 0 legality errors and 112
+  unproved checks in `tools/proof_baseline/cli.txt` (ratcheted 127 → 112 in 87bca86f,
+  KI-051 K1a/K1b; KI-039, `docs/known-issues.md`).
   The script header states that the other crates pass; this was not re-run for
   this page.
 - **Target**: the verification ladder of ADR-0003.
