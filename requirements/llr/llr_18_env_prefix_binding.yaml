@@ -78,9 +78,16 @@ description:
 
       * The prefix is configured per root command (`Set_Env_Prefix`); automatic
         naming is opt-in, with no automatic mapping by default.
-      * Derivation upper-cases the long name, replaces every `-` (hyphen) with
-        `_` (underscore) and prepends the configured prefix followed by `_`:
-        prefix `APP` and option `--foo-bar` yield `APP_FOO_BAR`.
+      * Derivation applies, in this order, the full Unicode upper-casing of the
+        long name, then replaces every `-` (hyphen) with `_` (underscore), then
+        prepends the configured prefix, verbatim, followed by `_`: prefix `APP`
+        and option `--foo-bar` yield `APP_FOO_BAR`.
+      * The upper-casing is full, not simple: `ß` (sharp s) becomes `SS`, so the
+        long name `straße` derives `STRASSE`, and a derived name may be longer
+        than its long name. Accented letters are upper-cased as well (`é` to `É`).
+      * Derivation does not validate: a non-ASCII or otherwise non-POSIX result
+        is returned as is. An embedder that needs a portable POSIX name declares
+        it explicitly with `Set_Env_Name`, which takes precedence.
     parent_req:
       - hlr_6_cli_env_config.2
     verification: test
@@ -92,7 +99,7 @@ description:
       legacy: [REQ-ENVPREF-001, FUNC-SHELL-002-B]
       priority: must
       status: implemented
-      decision: "merged: FUNC-SHELL-002-B duplicated the opt-in prefix derivation and the explicit-mapping precedence (its derivation rule and APP_FOO_BAR example are kept here); split: explicit-name precedence and the empty-prefix fall-through are a precedence rule"
+      decision: "A2 (human, 2026-11-30, lot 3 sub-lot 3-A): KEEP full Unicode uppercase derivation for env names (straße → STRASSE, as click), specified in llr_18.4 and tested; embedders wanting a portable POSIX name declare it explicitly."
 
   5:
     text: |-
