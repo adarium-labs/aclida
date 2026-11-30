@@ -1,0 +1,192 @@
+# Low-level requirements for typed Boolean positionals and options (lot 3, sub-lot 3-B).
+#
+# Synthesized container: no legacy StrictDoc document (origin: synthesized on every
+# statement; decision carries human decision A1 of 2026-11-30). The Boolean
+# environment-variable contract stays in llr_17_env (entries 10 to 13); the
+# spellings and the case rule are referenced there, not duplicated.
+context: |-
+  Boolean arguments and options: `Aclida.CLI.Types.Constrained.Booleans` gains
+  `Create_Argument` and `Create_Option` factories that mirror the enumeration
+  factories of `Aclida.CLI.Types.Constrained.Enumerations` (ADR-0015 captured
+  handles). The accepted spellings are the environment-variable set of
+  llr_17_env.11: `true`/`false` always; the `1`/`0`, `yes`/`no` and `on`/`off`
+  pairs enabled by default and individually disableable at declaration; the
+  single-character `t`/`f` and `y`/`n` only through `Add_Alias_For`.
+
+  Effective accepted set of a declaration: the literals in effect (`true`,
+  `false`, and each enabled pair) plus the aliases registered with
+  `Add_Alias_For` on the instantiation. Help, shell completion, the rejection
+  diagnostic and the command description report this set.
+
+  Out of scope: the optional-value Boolean option (`--x` alone, no value) and
+  the redesign of alias storage.
+preconditions:
+  - The Boolean type is the instantiation `Bool_Enums` of the constrained-enumerations
+    package over `Standard.Boolean`.
+description:
+  1:
+    text: |-
+      The framework shall provide `Create_Argument` and `Create_Option` factories in
+      `Aclida.CLI.Types.Constrained.Booleans` that take the declaration parameters of
+      the enumeration `Create_Argument` and `Create_Option` overloads of
+      llr_11_constrained_enumerations (default-value overloads included, the
+      optional-value option variants excluded), accept the per-pair toggles
+      `Enable_Numeric`, `Enable_Yes_No` and `Enable_On_Off` (each defaulting to
+      True), and return the captured `Argument_Access` handle of the declared
+      argument or option.
+    parent_req:
+      - hlr_3_cli_validation.1
+      - hlr_3_cli_validation.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Booleans
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
+
+  2:
+    text: |-
+      The framework shall deliver the value of a Boolean argument or option declared
+      through its captured handle as a `Standard.Boolean` value, so that the handler
+      reads a typed Boolean and never a string.
+    parent_req:
+      - hlr_3_cli_validation.1
+      - hlr_3_cli_validation.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Booleans
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
+
+  3:
+    text: |-
+      The framework shall accept for a Boolean argument or option the literals `true`
+      and `false` always, the pairs `1`/`0`, `yes`/`no` and `on`/`off` enabled by
+      default with each pair disabled individually through its declaration toggle,
+      and the single-character spellings `t`/`f` and `y`/`n` only when registered
+      through `Add_Alias_For`, and no other spelling.
+    parent_req:
+      - hlr_3_cli_validation.1
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Booleans
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
+
+  4:
+    text: |-
+      While a Boolean argument or option matches a raw value, the framework shall
+      compare the raw value with each accepted spelling case-insensitively under the
+      simple lowercase folding of llr_11_constrained_enumerations.1 and llr_17_env.11,
+      so that `TRUE`, `Yes` and `OFF` match their canonical spellings.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Booleans
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
+
+  5:
+    text: |-
+      If a Boolean argument or option receives a raw value that matches no effective
+      accepted spelling, then the framework shall return a failure result carrying
+      the translated diagnostic of llr_9_val.32, the diagnostic listing the
+      effective accepted set of the declaration.
+    parent_req:
+      - hlr_3_cli_validation.1
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Booleans
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
+
+  6:
+    text: |-
+      The framework shall show the effective accepted set of a Boolean argument or
+      option in its generated help as the allowed values of that entry, rendered in
+      the form llr_12_help.5 gives an enumeration's allowed values.
+    parent_req:
+      - hlr_4_cli_help.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Types.Constrained.Booleans
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
+
+  7:
+    text: |-
+      When shell completion is requested for the value of a Boolean argument or
+      option, the framework shall offer as candidates the effective accepted set of
+      that declaration and no other spelling.
+    parent_req:
+      - hlr_7_cli_shell.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Engine
+      - Aclida.CLI.Types.Constrained.Booleans
+    meta:
+      origin: synthesized
+      priority: should
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
+
+  8:
+    text: |-
+      When the command description is dumped, the framework shall describe a Boolean
+      positional or option with the `boolean` kind of llr_21_command_ir_json_dump.22,
+      its `acceptedValues` listing the effective accepted set of that declaration,
+      the aliases registered with `Add_Alias_For` included, in place of the Boolean
+      spellings listed by llr_21_command_ir_json_dump.22.
+    parent_req:
+      - hlr_8_cli_ir_dump.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Serialization
+      - Aclida.CLI.Types.Constrained.Booleans
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
+
+  9:
+    text: |-
+      The framework shall apply an alias registered with `Add_Alias_For` on a Boolean
+      instantiation to every Boolean argument and option created from that
+      instantiation, so that two Boolean declarations of the same instantiation both
+      accept the alias and both list it in their effective accepted set.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Booleans
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      origin: synthesized
+      priority: must
+      status: approved
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases."
