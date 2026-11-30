@@ -1,6 +1,6 @@
 # Project Status
 
-> Last updated: 2026-11-29 (KI-051 K0: design frozen in ADR-0044; K1a/K1b merged 2026-11-28)
+> Last updated: 2026-11-30 (main 15bbf899: cli proof baseline 112; KI-048 closed; KI-051 K0/K1a/K1b done)
 >
 > Release target: **1.0.0**. There is no 0.1.0. 1.0.0 ships when `libs/cli` is
 > formally proved on the `standard` string backend, every backend builds and passes the
@@ -25,7 +25,7 @@ D-i + D-m (`workflow/lot1b-polarity/study.md`, sub-lots E1-E3, each reviewed to 
 the argument whose absence or value fires a rule (`when '--age' is absent, '--nightclub' cannot be used`); conditions
 are explained in one pass through the public `Explain` (no user predicate is evaluated twice); the involvement list is
 private and unbounded (`Length` / `Element`, `Role_Absent`); `Rule_Text` keeps a presence test before a negated value.
-Gate: 2,944 AUnit tests on each tested backend, e2e, `.pot` (+1 note msgid), validate-reqs / trace-check, coverage
+Gate: 2,944 AUnit tests per tested backend (lot 1b gate, 2026-11-27), e2e, `.pot` (+1 note msgid), validate-reqs / trace-check, coverage
 88.69 % with no file above the baseline. Carried over: D-n.
 
 ## KI-048 closed — the coverage ratchet is green again (2026-11-27)
@@ -81,7 +81,7 @@ FG-5 (`--help`-vs-validation LLR gap), FG-6 (RRA3-F1), FG-7 (W-RS3
   (4 skip, 0 FAIL), coverage 82.37 % stmt+mcdc, validate-reqs / trace-check /
   check-workflow / .pot / format clean.
 
-Next: the ordered lots of `docs/plans/2026-11-22-road-to-1.0.0.md` (KI-048, lot 1b and
+Next: the ordered lots of `docs/plans/2026-11-22-road-to-1.0.0.md` (lot 1b and
 KI-051 K1 done, K0 written; then the case follow-up and the shortcut lot 3b, KI-051
 K2–K8, T3-13, the library split 2b, KI-045, the Track 3 proof lots and the release
 steps). Track 3 item definitions stay in
@@ -126,21 +126,19 @@ Plan: `docs/plans/2026-10-05-pre-release-verification.md`.
 Remaining work before 1.0.0: ordered in `docs/plans/2026-11-22-road-to-1.0.0.md`
 (accepted 2026-11-22). Done since the remnants study: P1 (document truth), P3
 (`Exit_Code_Store` and `Command_Registry` private), P4 (string pipeline private),
-P5 (dead code), KI-048 lots P7a, P7b-1, P7b-2; anystrings `a481663` pinned (full
+P5 (dead code), KI-048 (closed 2026-11-27); anystrings `a481663` pinned (full
 Unicode case mapping, `Simple_To_Lower` for every case-insensitive comparison).
 
-1. **KI-048**: P7c (`command-serialization.adb`, in progress), P7d (`root_command.adb`
-   and the remaining files), then ratchet the coverage baseline and close the KI.
-2. **T3-13**: translate at render; validators become provable (Q12).
-3. **Case follow-up**: environment-variable name policy, non-ASCII tests, completion
+1. **T3-13**: translate at render; validators become provable (Q12).
+2. **Case follow-up**: environment-variable name policy, non-ASCII tests, completion
    `Lowered`.
-4. **KI-045** study, then 5. its implementation (capacities derived from the input
+3. **KI-045** study, then 4. its implementation (capacities derived from the input
    size, Q8).
-6. **T3-6a2** parser and lexer proofs; 7. **T3-1** remaining `cli` checks;
-   8. **T3-12** numeric generics; 9. **T3-9** `common` / `style`; 10. **T3-4** final
+5. **T3-6a2** parser and lexer proofs; 6. **T3-1** remaining `cli` checks;
+   7. **T3-12** numeric generics; 8. **T3-9** `common` / `style`; 9. **T3-4** final
    scope: 0 unproved check, minimal justified `Off` boundaries (Q9).
-11. **FG-4** targeted (Q6), **P8 / P9** limits reference and "Known limitations" (Q10).
-12. **Human only**: FG-8 first CI run; FG-9 links; publication (Q11, sibling crates
+10. **FG-4** targeted (Q6), **P8 / P9** limits reference and "Known limitations" (Q10).
+11. **Human only**: FG-8 first CI run; FG-9 links; publication (Q11, sibling crates
     first). Nested `Run` stays rejected permanently (Q1); no re-entrancy work.
 
 Historical (the Track 1 queue, not re-verified in this pass): a distinct exit status
@@ -163,8 +161,9 @@ read through `tools/roadmap.ts`.
 
 ## Tests and proof
 
-AUnit tests on the `standard` back end. `cli` is measured on `main` `95bfba56`
-(2026-11-20); the other rows are the 2026-10-27 counts, not re-run for this page:
+AUnit tests on the `standard` back end. The `cli` row is the measurement on `main` `95bfba56`
+(2026-11-20), not re-run since (the lot 1b gate of 2026-11-27 counted 2,944 per tested
+backend); the other rows are the 2026-10-27 counts, not re-run for this page:
 
 | Crate | Tests |
 |-------|-------|
@@ -189,12 +188,11 @@ AUnit tests on the `standard` back end. `cli` is measured on `main` `95bfba56`
   16 approved, 4 draft.
 - **Lineage**: 478 legacy UIDs, 0 lost.
 - **Checks**: `gmake validate-reqs`; rules in `requirements/README.md`.
-- **ADRs**: 35, indexed in `docs/adr/README.md`.
+- **ADRs**: 44, indexed in `docs/adr/README.md`.
 
 ## Known blockers
 
 - **KI-039**: `libs/cli` does not pass GNATprove: 112 unproved checks remain (`docs/known-issues.md`; ratcheted 127 → 112 in 87bca86f, KI-051 K1a/K1b).
-- **KI-048**: `gmake check-coverage` is red on main (stale baseline); debt before 1.0.0.
 - **KI-042**: closed — the toolchain policy is per crate and the family is
   validated on GNAT 15.1.2.
 
