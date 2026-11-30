@@ -236,6 +236,13 @@ package body Aclida_Argument_Arena_Tests is
       References : Reference_Array;
       Before     : Arena.Decl_View;
 
+      procedure Grow_Past_Cap is
+         Unused : Arena.Argument_Count;
+      begin
+         Unused := Arena.Next_Capacity (Arena.Capacity (Values));
+         Assert (Unused = 0, "unreachable");
+      end Grow_Past_Cap;
+
       procedure Insert_One_Too_Many is
          Extra : Arena.Slot_Reference;
       begin
@@ -281,6 +288,7 @@ package body Aclida_Argument_Arena_Tests is
       Expect_Assertion_Error (Insert_One_Too_Many'Access, Arena.FULL_MESSAGE, "insert past MAX_ARGUMENTS");
       Assert (Arena.Count (Values) = Arena.MAX_ARGUMENTS, "a rejected insert leaves the count");
       Assert (Arena.Capacity (Values) = Arena.MAX_ARGUMENTS, "the capacity is capped by MAX_ARGUMENTS");
+      Expect_Assertion_Error (Grow_Past_Cap'Access, Arena.CAPACITY_MESSAGE, "Next_Capacity at MAX_ARGUMENTS");
       Arena.Clear (Values);
       Assert (Arena.Is_Reclaimed (Values), "Clear frees the table");
       Assert (Arena.Identity (Values) = Ids.NO_IDENTITY, "Clear closes the arena");
@@ -355,6 +363,67 @@ package body Aclida_Argument_Arena_Tests is
       Arena.Clear (Mine);
       Arena.Clear (Other);
    end Test_Foreign_Reference;
+
+   procedure Test_Foreign_Reference_Every_Operation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
+      pragma Unreferenced (T);
+      Mine, Other             : Arena.Arena;
+      Mine_Name, Mine_Level   : Arena.Slot_Reference;
+      Other_Name, Other_Level : Arena.Slot_Reference;
+
+      procedure Source_Foreign is
+         Unused : VS.Value_Source;
+      begin
+         Unused := Arena.Source (Mine, Other_Level, LEVEL_SLOT);
+         Assert (Unused = VS.Default, "unreachable");
+      end Source_Foreign;
+
+      procedure Number_At_Foreign is
+         Unused : Arena.Number;
+      begin
+         Unused := Arena.Number_At (Mine, Other_Level, LEVEL_SLOT, 1);
+         Assert (Unused = -1, "unreachable");
+      end Number_At_Foreign;
+
+      procedure Text_At_Foreign is
+         Unused : String_Type;
+      begin
+         Unused := Arena.Text_At (Mine, Other_Name, NAME_SLOT, 1);
+         Assert (Unused = To_String_Type ("unreachable"), "unreachable");
+      end Text_At_Foreign;
+
+      procedure Append_Text_Foreign is
+      begin
+         Arena.Append_Text (Mine, Other_Name, NAME_SLOT, To_String_Type ("x"));
+      end Append_Text_Foreign;
+
+      procedure Clear_Values_Foreign is
+      begin
+         Arena.Clear_Values (Mine, Other_Name, NAME_SLOT);
+      end Clear_Values_Foreign;
+   begin
+      Arena.Open (Mine);
+      Arena.Open (Other);
+      --  The same descriptors at the same indices (1 and 2) in both arenas.
+      Arena.Insert (Mine, Sample.all, NAME_SLOT, Mine_Name);
+      Arena.Insert (Mine, Sample.all, LEVEL_SLOT, Mine_Level);
+      Arena.Insert (Other, Sample.all, NAME_SLOT, Other_Name);
+      Arena.Insert (Other, Sample.all, LEVEL_SLOT, Other_Level);
+      Arena.Append_Text (Mine, Mine_Name, NAME_SLOT, To_String_Type ("kept"));
+      Arena.Append_Number (Mine, Mine_Level, LEVEL_SLOT, 2);
+      Arena.Append_Text (Other, Other_Name, NAME_SLOT, To_String_Type ("other"));
+      Arena.Append_Number (Other, Other_Level, LEVEL_SLOT, 8);
+      Expect_Assertion_Error (Source_Foreign'Access, Arena.NOT_OWNED_MESSAGE, "foreign Source");
+      Expect_Assertion_Error (Number_At_Foreign'Access, Arena.NOT_OWNED_MESSAGE, "foreign Number_At");
+      Expect_Assertion_Error (Text_At_Foreign'Access, Arena.NOT_OWNED_MESSAGE, "foreign Text_At");
+      Expect_Assertion_Error (Append_Text_Foreign'Access, Arena.NOT_OWNED_MESSAGE, "foreign Append_Text");
+      Expect_Assertion_Error (Clear_Values_Foreign'Access, Arena.NOT_OWNED_MESSAGE, "foreign Clear_Values");
+      Assert (Arena.Value_Count (Mine, Mine_Name, NAME_SLOT) = 1, "the rejected calls changed nothing");
+      Assert (Arena.Text_At (Mine, Mine_Name, NAME_SLOT, 1) = To_String_Type ("kept"), "mine keeps its string");
+      Assert (Arena.Number_At (Mine, Mine_Level, LEVEL_SLOT, 1) = 2, "mine keeps its number");
+      Arena.Clear (Mine);
+      Arena.Clear (Other);
+   end Test_Foreign_Reference_Every_Operation;
 
    procedure Test_Wrong_Descriptor (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: K2 unit not used by the root yet; its statements are traced in K3 and K4 (PLAN K2)
@@ -568,17 +637,28 @@ package body Aclida_Argument_Arena_Tests is
       pragma Unreferenced (T);
       Values : Arena.Arena;
       Name   : Arena.Slot_Reference;
+      Level  : Arena.Slot_Reference;
 
       procedure Append_One_Too_Many is
       begin
          Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("extra"));
       end Append_One_Too_Many;
+
+      procedure Append_Number_Too_Many is
+      begin
+         Arena.Append_Number (Values, Level, LEVEL_SLOT, 1);
+      end Append_Number_Too_Many;
    begin
       Arena.Open (Values);
       Arena.Insert (Values, Sample.all, NAME_SLOT, Name);
+      Arena.Insert (Values, Sample.all, LEVEL_SLOT, Level);
       for K in 1 .. Arena.MAX_VALUES loop
          Arena.Append_Text (Values, Name, NAME_SLOT, To_String_Type ("v"));
+         Arena.Append_Number (Values, Level, LEVEL_SLOT, 9);
       end loop;
+      Assert (Arena.Value_Count (Values, Level, LEVEL_SLOT) = Arena.MAX_VALUES, "MAX_VALUES numbers recorded");
+      Expect_Assertion_Error
+        (Append_Number_Too_Many'Access, Arena.VALUES_FULL_MESSAGE, "append a number past MAX_VALUES");
       Assert (Arena.Value_Count (Values, Name, NAME_SLOT) = Arena.MAX_VALUES, "MAX_VALUES values recorded");
       Expect_Assertion_Error (Append_One_Too_Many'Access, Arena.VALUES_FULL_MESSAGE, "append past MAX_VALUES");
       Assert (Arena.Value_Count (Values, Name, NAME_SLOT) = Arena.MAX_VALUES, "the rejected append changed nothing");
@@ -648,6 +728,8 @@ package body Aclida_Argument_Arena_Tests is
       Register_Routine
         (T, Test_Stale_Reference_After_Reinitialization'Access, "stale reference after re-initialization");
       Register_Routine (T, Test_Foreign_Reference'Access, "foreign reference");
+      Register_Routine
+        (T, Test_Foreign_Reference_Every_Operation'Access, "foreign reference rejected by every operation");
       Register_Routine (T, Test_Wrong_Descriptor'Access, "reference with another descriptor");
       Register_Routine (T, Test_Flag_State'Access, "flag family");
       Register_Routine (T, Test_Integer_List'Access, "integer family, multi-occurrence list");

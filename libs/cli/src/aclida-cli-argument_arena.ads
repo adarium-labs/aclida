@@ -105,6 +105,10 @@ is
    --  positions.
    subtype Number is Long_Long_Long_Integer;
 
+   --  The message of the precondition of Next_Capacity.
+   CAPACITY_MESSAGE : constant String :=
+     "Argument_Arena.Next_Capacity: the capacity is already MAX_ARGUMENTS (no growth step left)";
+
    --  The capacity of the table after the growth step from Current slots:
    --  INITIAL_SLOTS (at most MAX_ARGUMENTS) for an empty table, then
    --  doubling, capped by MAX_ARGUMENTS.
@@ -117,7 +121,9 @@ is
        elsif Current > MAX_ARGUMENTS / 2
        then MAX_ARGUMENTS
        else 2 * Current)
-   with Pre => Current < MAX_ARGUMENTS, Post => Next_Capacity'Result > Current;
+   with
+     Pre  => (Current < MAX_ARGUMENTS or else raise Ada.Assertions.Assertion_Error with CAPACITY_MESSAGE),
+     Post => Next_Capacity'Result > Current;
 
    ---------------------------------------------------------------------------
    --  Precondition messages (raised as Assertion_Error under -gnata)
