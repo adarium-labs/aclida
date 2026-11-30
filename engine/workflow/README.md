@@ -71,8 +71,11 @@ The workflow is driven by a **main (orchestrating) session**, human-in-the-loop
       resumes. `test-generation` and `review` cannot edit `workflow/`: they put
       their question at the head of their report under `QUESTION:`, and you
       append it.
-   4. **Re-run the oracle yourself** and read the raw output. Advance only when
-      it passes; never take the agent's word.
+   4. **Verify the oracle independently** and read the raw output: fast checks
+      (`validate-reqs`, `trace-check`, file existence) yourself; heavy gates
+      (build, test, e2e, prove, coverage) through a fresh runner agent that
+      edits no source and reports the exit codes and the commit hash. Advance
+      only when it passes; never take the agent's word.
    5. Update the task's status in `plan.md`; respect the task's human gate.
 4. The feature is done when every task in the chain is `oracle-passed`; then
    present `gmake report` (the verification report, `reports/report/`).

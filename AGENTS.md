@@ -6,14 +6,37 @@
 ## OVERVIEW
 Aclida — Modern CLI framework for Ada 2022/SPARK. Mono-repo with multi-crate Alire workspace. Inspired by clap-rs, cobra, click.
 
+**Global rules:** the user-level `AGENTS.md` (dotfiles `agents/AGENTS.md`) and the `orchestration-discipline`
+skill apply here. This file only gives their project parameters and adds project rules; it **wins on conflict**.
+Machine-specific mappings (model per role, Paseo profiles, lean-ctx) live in `~/.agents/local.md`.
+
 ## PROJECT STATUS
 **Public pre-release, in active development: the repository is public for feedback, but there are no published
 versions, no tags and no compatibility promise.**
-- Breaking API changes are FREE — no deprecation cycle, no compat shims, no `!` markers in commits, no `BREAKING CHANGE:` footers.
-- Prefer the right design over preserving the previous shape. Delete dead code, rename freely, change field types, restructure packages.
-- Commits stay in conventional-commit form for log hygiene (`feat:`, `fix:`, `refactor:`, `docs:`, etc.), but the SemVer signalling (`!` / `BREAKING CHANGE:`) is intentionally NOT used until first public release.
-- Every commit is signed off with `git commit -s` (DCO, see CONTRIBUTING.md). Agents included: never commit without the `Signed-off-by` trailer.
-- ADRs still record significant design decisions for future contributors, even when the change is "obviously right" today.
+The global pre-release rule applies (breaking changes free, no shims, no `!` / `BREAKING CHANGE:`, ADRs kept):
+delete dead code, rename freely, change field types, restructure packages.
+Every commit is signed off with `git commit -s` (DCO, see CONTRIBUTING.md). Agents included: never commit without
+the `Signed-off-by` trailer.
+
+## GLOBAL RULES — PROJECT PARAMETERS
+- **Oracles ("done")**: per task, the oracle column of `engine/workflow/README.md`; otherwise `gmake build`,
+  `gmake test`, `gmake e2e`, `gmake trace-check` (+ `gmake prove-diff`, `gmake check-coverage` when relevant).
+  Validation tiers: `CLAUDE.md` § Toolchain.
+- **Variants to validate**: string backends (`standard` hides bugs): string handling touched →
+  `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`, + `vss` when long-string tests are
+  added; session close → every backend.
+- **Baselines (ratchets)**: `tools/proof_baseline/<crate>.txt` (`gmake prove-diff`, update via
+  `gmake prove-baseline-update`), `tools/coverage_baseline.json` (`gmake coverage-baseline-update`, improvements
+  only). Updates in a dedicated commit, at lot closure.
+- **References** (survey before proposing an API/behaviour): `existing/frameworks/` (clap, click, cobra, cliffy,
+  commander.js, oclif, optparse-applicative, picocli) and `existing/frameworks-analysis/`.
+- **Project memory**: lessons `.opencode/ada-lessons-learned.md`; ADRs `docs/adr/`; run state
+  `workflow/<feature>/`; current state `STATUS.md`; plan `docs/plans/`.
+- **Human-only, in addition to the global list**: `gmake signoff` and `requirements/signoffs.yaml`; extending
+  `requirements/conops.md`; changes to the sibling libs (anystring, termicap, radix_literals, umwi) and their pins;
+  `gh workflow run` (Actions quota). Never edit `config/*_config.*` nor `existing/frameworks/`.
+- **Exceptions to the global rules**: Xcov exemptions are allowed only at `SPARK_Mode Off` boundaries, per block,
+  human-decided; `pragma Assume` / `Annotate (GNATprove, …)` stays forbidden (ADR-0003).
 
 ## AI AGENTS AND CONTRIBUTIONS
 
@@ -125,15 +148,8 @@ aclida/
 - The script is designed for LLM-driven workflows: terse output, stable exit codes, and non-interactive mutations. Validate with `deps` after mutations.
 
 ### Before asking the human a question
-- Survey the reference frameworks first (`existing/frameworks/`: clap, click, cobra, cliffy, commander.js, oclif,
-  optparse-applicative, picocli) when the question touches API or behaviour; cite file:line and prefer the majority
-  convention.
-- Get an independent second opinion through Paseo (read-only Codex advisor, fresh context, the code and the question,
-  not the orchestrator's conclusion): `codex/gpt-5.6-terra` (Paseo profile Reviewer) for classification and
-  reachability checks; `codex/gpt-6.2-astra` (thinking high) for hard design or judgement calls (stronger, about 4x
-  the cost of Terra).
-- Ask only what remains a genuine human choice after both steps, with the framework practice and the advisor's view
-  in the options.
+The global protocol applies (references → independent second opinion → only genuine choices). References: see
+§ Global rules — project parameters. Advisor models: `~/.agents/local.md`.
 
 ## ANTI-PATTERNS (THIS PROJECT)
 - Do NOT use exceptions for control flow — use `Aclida.Results`
@@ -209,8 +225,10 @@ As the orchestrating (main) session:
 2. Write `workflow/<feature>/plan.md`: the selected chain, one status line per
    task (`todo` / `in-progress` / `oracle-passed` / `blocked`).
 3. For each task in order, dispatch its sub-agent with the feature slug.
-   **Advance only when the task's oracle passes — re-run it yourself, never take
-   the sub-agent's word.**
+   **Advance only when the task's oracle passes — never take the sub-agent's
+   word:** check the evidence (commit hash, exit-code table, `git log`/`status`)
+   and have a fresh runner agent re-run the oracle at lot closure
+   (`orchestration-discipline`, rule 3).
 4. After each sub-agent returns, check `workflow/<feature>/questions.md`; relay
    an unanswered `Q` to the human, write the `A` back, re-dispatch.
 5. Update `plan.md`; stop at every human gate (llr review, design approval,
@@ -222,21 +240,6 @@ Sub-agents cannot prompt the human: `workflow/<feature>/questions.md`
 CONOPS leaf: when none covers the behavior it proposes one there and blocks
 until a human extends `requirements/conops.md`. Running `gmake signoff` and
 writing `requirements/signoffs.yaml` are forbidden to every agent.
-
-## COMMANDS
-```bash
-# Build library
-cd libs/cli && alr build
-
-# Run tests (multi-backend — invoke the backend binary directly)
-cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests
-
-# Build example
-cd libs/cli/examples/hello_world && alr build && alr run
-
-# SPARK proofs
-cd libs/cli && alr exec -- gnatprove -P aclida_cli.gpr   # or: alr gnatprove
-```
 
 ## NOTES
 - Roadmap: **67/81 features done** (11 pending, 3 skipped); **no feature has status `next`**. Pending: DOC-PIVOT-OPENCLI (T3) and ten T4 features (prompts, progress, terminal integration, Unicode, layout)

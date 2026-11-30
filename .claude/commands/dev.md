@@ -111,7 +111,7 @@ agents read it, never write it:
 Default order — a feature uses the subset it needs; write the selected chain in
 `plan.md`:
 
-| Task | Oracle (re-run it yourself) | Human gate |
+| Task | Oracle (verify it independently: fast checks yourself, heavy gates via a fresh runner) | Human gate |
 |---|---|---|
 | `hlr` | `gmake validate-reqs TRACE_LAYERS=CONOPS,HLR` | none; may block on the CONOPS-coverage rule |
 | `llr` | `gmake validate-reqs` | the human reviews the statements |
