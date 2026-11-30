@@ -134,8 +134,8 @@ description:
       The framework shall show in the generated help of a Boolean argument or option
       the allowed values of that entry as `true`, `false` and the built-in pairs
       enabled for that declaration, and no spelling registered through
-      `Add_Alias_For`, rendered in the form llr_12_help.5 gives an enumeration's
-      allowed values.
+      `Add_Alias_For`, rendered in the enumeration help form (`Allowed: <true forms>,
+      <false forms>`, each value's enabled spellings joined by `/`).
     parent_req:
       - hlr_4_cli_help.3
     verification: test
@@ -147,7 +147,7 @@ description:
       origin: synthesized
       priority: must
       status: approved
-      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases; D3 (orchestrator, 2026-11-30): effective set per surface follows the enumeration convention — the rejection diagnostic includes registered aliases; help, completion and acceptedValues list true/false and the enabled built-in pairs only; aliases serialize in x-aclida-type.values (llr_21_command_ir_json_dump.22)."
+      decision: "A1 (human, 2026-11-30, lot 3 sub-lot 3-B): Booleans.Create_Argument + Booleans.Create_Option mirroring the enumeration factories (ADR-0015 captured handles); accepted values = the env-var set (true/false always; 1/0, yes/no, on/off default-on and individually disableable; t/f, y/n via Add_Alias_For); case-insensitive with the shared simple lowercase; help/completion/diagnostics show the effective set; serialization Accepted_Values tested on a real positional and option; CONOPS leaf 3.1 covers it, new LLR; out of scope: optional-value option (`--x` alone) and the alias-storage redesign; include the two-declarations test for shared aliases; D3 (orchestrator, 2026-11-30): effective set per surface follows the enumeration convention — the rejection diagnostic includes registered aliases; help, completion and acceptedValues list true/false and the enabled built-in pairs only; aliases serialize in x-aclida-type.values (llr_21_command_ir_json_dump.22); D4 (orchestrator, 2026-11-30): Boolean help uses the enumeration help form; the llr_12_help.5 bracket example is stale versus the code and is tracked separately."
 
   7:
     text: |-

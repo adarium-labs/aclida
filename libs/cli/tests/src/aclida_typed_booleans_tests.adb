@@ -65,13 +65,20 @@ package body Aclida_Typed_Booleans_Tests is
    function Sq (Token : String) return String
    is ("'" & Token & "'");
 
-   --  True when the help text shows Token as one entry of a bracket list
-   --  such as [true|false|1|0], in any order.
-   function In_Group (Text : String; Token : String) return Boolean
-   is (Has (Text, "[" & Token & "|")
-       or else Has (Text, "|" & Token & "|")
-       or else Has (Text, "|" & Token & "]")
-       or else Has (Text, "[" & Token & "]"));
+   --  The entry object of the option Name: from its "name" member up to the
+   --  next option's "name" member (a value holder's "name" never starts with
+   --  a dash), so the holder under "arguments" stays inside the entry.
+   function Option_Text (Text : String; Name : String) return String is
+      Anchor : constant String := """name"": """ & Name & """";
+      Start  : constant Natural := Ada.Strings.Fixed.Index (Text, Anchor);
+      Next   : Natural;
+   begin
+      if Start = 0 then
+         return "";
+      end if;
+      Next := Ada.Strings.Fixed.Index (Text (Start + 1 .. Text'Last), """name"": ""-");
+      return Text (Start .. (if Next = 0 then Text'Last else Next - 1));
+   end Option_Text;
 
    --  The entry object of the dump named Name: from its "name" member up to
    --  the next "name" member (or the end of the text).
@@ -431,12 +438,11 @@ package body Aclida_Typed_Booleans_Tests is
          App : constant Root.Root_Command_Access := Build_App (Positional_Shape);
       begin
          Bool_Enums.Add_Alias_For (Watched, True, +Probe);
-         Bool_Enums.Add_Alias_For (Watched, False, +Probe);
          declare
             Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Probe);
          begin
             Assert (Run.Code = Root.Exit_Success, "the probe after registration must be accepted: " & Run.Stderr);
-            Assert (Seen_One_Set and then Seen_One, "t after registration must bind True");
+            Assert (Seen_One_Set and then Seen_One, "the probe after registration must bind True");
          end;
       end;
       Assert_Accepted (Positional_Shape, Probe, True, "probe after registration");
@@ -468,14 +474,7 @@ package body Aclida_Typed_Booleans_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--help");
       begin
          Assert
-           (In_Group (Run.Stdout, "true")
-            and then In_Group (Run.Stdout, "false")
-            and then In_Group (Run.Stdout, "1")
-            and then In_Group (Run.Stdout, "0")
-            and then In_Group (Run.Stdout, "yes")
-            and then In_Group (Run.Stdout, "no")
-            and then In_Group (Run.Stdout, "on")
-            and then In_Group (Run.Stdout, "off"),
+           (Has (Run.Stdout, "Allowed: true/yes/1/on, false/no/0/off"),
             "help must list true, false and the enabled pairs, got [" & Run.Stdout & "]");
          Assert (not Has (Run.Stdout, "enabled"), "help must not list a registered alias, got [" & Run.Stdout & "]");
       end;
@@ -486,10 +485,10 @@ package body Aclida_Typed_Booleans_Tests is
          Run     : constant Integ.Captured_Run := Integ.Run_Captured (Off_App, "--help");
       begin
          Assert
-           (In_Group (Run.Stdout, "yes") and then In_Group (Run.Stdout, "true"),
+           (Has (Run.Stdout, "Allowed: true/yes/1, false/no/0"),
             "help must list the enabled pairs, got [" & Run.Stdout & "]");
          Assert
-           (not In_Group (Run.Stdout, "on") and then not In_Group (Run.Stdout, "off"),
+           (not Has (Run.Stdout, "/on") and then not Has (Run.Stdout, "/off"),
             "help must not list the disabled on/off pair, got [" & Run.Stdout & "]");
       end;
    end Test_Help_Lists_Builtin_Pairs_Only;
@@ -522,11 +521,11 @@ package body Aclida_Typed_Booleans_Tests is
       end;
       --  The positional case: with the cursor on the expected positional, its
       --  candidates (here the Boolean's allowed values) are offered
-      --  (llr_20_shell: the positional candidates; the option candidates are
-      --  checks only the value lines; this app has no options).
+      --  (llr_20_shell: the positional candidates; the protocol reaches them only
+      --  after a "--" token; this app has no options, so only value lines are checked).
       declare
          P_App  : constant Root.Root_Command_Access := Build_App (Positional_Shape, On_Off => False);
-         P_Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete --");
+         P_Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- --");
       begin
          Occ.Str_Vec.Append (P_Argv, +"");
          declare
@@ -569,7 +568,7 @@ package body Aclida_Typed_Booleans_Tests is
             Run          : constant Integ.Captured_Run := Integ.Run_Captured (App, Ser.Dump_Command_Name);
             Text         : constant String := Run.Stdout;
             Lvl          : constant String := Entry_Text (Text, "level");
-            Mde          : constant String := Entry_Text (Text, "--mode");
+            Mde          : constant String := Option_Text (Text, "--mode");
             Lvl_Accepted : constant String := Between (Lvl, """acceptedValues"": [", "]");
             Mde_Accepted : constant String := Between (Mde, """acceptedValues"": [", "]");
          begin
